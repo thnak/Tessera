@@ -57,6 +57,7 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
         }
     }
     draw.tint = *tint;
+    draw.load_observer = payload.load_observer;
     if (responsive) {
         // Each group's `w` descriptors are measured against that group's `sizes` when the resolver
         // supplied one, else the content box (the HTML default). A non-positive width means "no

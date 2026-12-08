@@ -95,6 +95,7 @@ corpus did not exercise. As written it is accepted 34.9% at the front end and 4.
 | `onClick`, `onChange`, `onFocus`, `onBlur`, `onKeyDown`, `onKeyUp`, `onSubmit` (inputs) | accepted | keep | | `onChange` payload is a record (Q1, option C) |
 | `onMouse*` | rejected (`TESSERA_IR_UNKNOWN_PROP`, measured: the front end accepts the attribute) | no | | Fires for mouse only; use the pointer events. A schema row, not a parser row |
 | `onDoubleClick`, `onContextMenu`, `onDrag*`, `onTouch*` | `onDoubleClick`/`onDrag*`/`onTouch*` rejected (`TESSERA_IR_UNKNOWN_PROP`, measured: same) | later | M | Through the behavior hooks (long press, pan, context menu) of ADR-064, not as raw aliases |
+| `onDoubleClick` | accepted on `View`, `Text`, `Button` and `Scroll` (issue #1328) | keep | | Payload `ClickEvent`; the router synthesizes it from a second click on one node within 500 ms and 8 px. `onLongPress` is still rejected |
 | `onWheel` | accepted on `View`, `Text`, `Button` and `Scroll` (issue #1328) | keep | | Payload `WheelEvent` (`deltaX`/`deltaY` in wheel units, web sign, plus modifier flags) |
 | `e.preventDefault()`, `e.stopPropagation()` | native handlers only (Q3); a native body is `TESSERA_IR_UNSUPPORTED` (measured) | keep | | |
 | Controlled inputs, `value`, `defaultValue`, `placeholder`, `disabled`, `readOnly` | accepted | keep | | `value` without `onChange` is a warning |

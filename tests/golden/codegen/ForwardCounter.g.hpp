@@ -262,4 +262,9 @@ namespace forward {
       }
     }
   }
+  namespace ForwardCounter_ids {
+    inline constexpr std::uint64_t view_1 = 3330383718076698049ull;
+    inline constexpr std::uint64_t add_button = 13032317110770200247ull;
+    inline constexpr std::uint64_t text_input_1 = 9933229183899325470ull;
+  }
 }

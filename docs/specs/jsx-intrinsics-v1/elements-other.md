@@ -43,6 +43,14 @@ lowering and the cases that section does not state.
   `srcSet` or `src` is one group, so its selection is unchanged. The rewrite writes this shape as
   `sources={[...]}` (ADR-092): an array of `{ media?, sizes?, type?, candidates: [{ src, x?, w? }] }`
   that is not a general expression and lowers to `Node::image_sources`, not a node prop.
+- **Load outcome (#1358, runtime half).** The paint sink reports the outcome of each image draw through
+  `ImageLoadObserver` (`include/tessera/ui/paint/image_load.hpp`, `PaintImageStyle::load_observer`):
+  `loaded` with the winning candidate index, or `exhausted` once every matching candidate failed.
+  `ImageLoadTracker` turns those per-paint reports into one call per resolved selection (the matching
+  chain plus the chosen candidate): a media or DPR change that selects a different source restarts
+  the chain, and the old selection's outcome never fires. Reports run on the painting (UI) thread.
+  The `onLoad`/`onError` props themselves (schema row, IR event slot, codegen wiring, and moving
+  `img onLoad`/`onError` out of `HTML_ATTR`) are **not** yet in the schema; they remain on #1358.
 - `Path` lowers to the six `props.*` values above; codegen then synthesizes one SVG document per
   node from those literals, embeds it as an asset named by the node's stable identity, and emits a
   `PaintKind::Vector` payload naming it ([`compiler.md`](../../design/compiler.md) section 11). The

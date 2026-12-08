@@ -422,6 +422,13 @@ target_link_libraries(click_synthesis_tests PRIVATE tessera_scene)
 
 add_test(NAME click_synthesis COMMAND click_synthesis_tests)
 
+add_executable(double_click_tests
+    double_click_tests.cpp)
+
+target_link_libraries(double_click_tests PRIVATE tessera_scene)
+
+add_test(NAME double_click COMMAND double_click_tests)
+
 add_executable(focus_tests
     focus_tests.cpp)
 
@@ -3008,6 +3015,13 @@ target_link_libraries(lowering_nodes_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_nodes COMMAND lowering_nodes_tests)
 
+add_executable(lowering_style_keys_tests
+    lowering_style_keys_tests.cpp)
+
+target_link_libraries(lowering_style_keys_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_style_keys COMMAND lowering_style_keys_tests)
+
 add_executable(lowering_animation_events_tests
     lowering_animation_events_tests.cpp)
 
@@ -3603,6 +3617,14 @@ target_link_libraries(paint_text_decoration_tests PRIVATE
     tessera_paint tessera_frame tessera_runtime)
 
 add_test(NAME paint_text_decoration COMMAND paint_text_decoration_tests)
+
+add_executable(paint_text_decoration_extra_tests
+    paint_text_decoration_extra_tests.cpp)
+
+target_link_libraries(paint_text_decoration_extra_tests PRIVATE
+    tessera_paint tessera_frame tessera_runtime)
+
+add_test(NAME paint_text_decoration_extra COMMAND paint_text_decoration_extra_tests)
 add_executable(paint_text_preedit_tests
     paint_text_preedit_tests.cpp)
 
@@ -3738,6 +3760,13 @@ add_executable(schema_tests
 target_link_libraries(schema_tests PRIVATE tessera_schema)
 
 add_test(NAME schema_table COMMAND schema_tests)
+
+add_executable(schema_types_tests
+    schema_types_tests.cpp)
+
+target_link_libraries(schema_types_tests PRIVATE tessera_schema)
+
+add_test(NAME schema_types COMMAND schema_types_tests)
 
 # The project-file policy the MCP server and the Wasm module share (designer-studio-v1.md section 7).
 add_executable(schema_project_files_tests
@@ -4078,10 +4107,20 @@ target_link_libraries(render_target_extent_tests PRIVATE tessera_scale)
 add_test(NAME render_target_extent COMMAND render_target_extent_tests)
 
 # --- Inline spans in Text (issue #229) ---------------------------------------------------------
+add_executable(lowering_document_tag_tests
+    lowering_document_tag_tests.cpp)
+target_link_libraries(lowering_document_tag_tests PRIVATE tessera_lowering)
+add_test(NAME lowering_document_tag COMMAND lowering_document_tag_tests)
+
 add_executable(lowering_inline_span_tests
     lowering_inline_span_tests.cpp)
 target_link_libraries(lowering_inline_span_tests PRIVATE tessera_lowering)
 add_test(NAME lowering_inline_span COMMAND lowering_inline_span_tests)
+
+add_executable(lowering_inline_group_tests
+    lowering_inline_group_tests.cpp)
+target_link_libraries(lowering_inline_group_tests PRIVATE tessera_lowering)
+add_test(NAME lowering_inline_group COMMAND lowering_inline_group_tests)
 
 # `a href` and `label htmlFor` (issue #542).
 add_executable(lowering_links_labels_tests
@@ -4104,6 +4143,10 @@ add_executable(list_style_tests
     list_style_tests.cpp)
 target_link_libraries(list_style_tests PRIVATE tessera_paint tessera_scene tessera_style tessera_animation)
 add_test(NAME list_style COMMAND list_style_tests)
+
+add_executable(list_style_image_tests list_style_image_tests.cpp)
+target_link_libraries(list_style_image_tests PRIVATE tessera_paint tessera_scene tessera_style tessera_text)
+add_test(NAME list_style_image COMMAND list_style_image_tests)
 
 add_executable(list_style_inside_tests list_style_inside_tests.cpp)
 target_link_libraries(list_style_inside_tests PRIVATE tessera_paint tessera_scene tessera_style tessera_text)
@@ -4727,3 +4770,11 @@ endforeach ()
 add_executable(optimize_windowing_tests optimize_windowing_tests.cpp)
 target_link_libraries(optimize_windowing_tests PRIVATE tessera_lowering)
 add_test(NAME optimize_windowing COMMAND optimize_windowing_tests)
+
+# Image load outcome tracker (issue #1358): one onLoad/onError per resolved selection.
+add_executable(image_load_tests
+    image_load_tests.cpp)
+
+target_link_libraries(image_load_tests PRIVATE tessera_paint)
+
+add_test(NAME image_load COMMAND image_load_tests)

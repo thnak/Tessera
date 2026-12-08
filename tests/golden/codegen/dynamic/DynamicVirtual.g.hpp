@@ -34,9 +34,11 @@ namespace dvirt {
     template <class Self>
     struct DynamicVirtualBase;
     namespace DynamicVirtual_detail {
-      // Hard cap of a generated collection geometry (virtualization-v1.md section
-      // 10): a larger data source is refused loudly by scroll_virtual_<n>().
+      // Initial capacity of a generated collection geometry (virtualization-v1.md
+      // section 10). scroll_virtual_<n>() grows it up to the cap
+      // below (issue #1244); a source past that cap is refused loudly.
       inline constexpr std::size_t kMaxGeneratedVirtualGeometryItems = 4096;
+      inline constexpr std::size_t kMaxGeneratedVirtualGeometryGrowth = 1048576;
       // `onEndReached` throttle (virtualization-v1.md section 10): a re-entry into
       // the end zone within this scroll distance of the last fire is suppressed.
       inline constexpr float kVirtualEndReachedThrottlePx = 200.0F;
@@ -510,9 +512,25 @@ namespace dvirt {
       }
       const auto& tessera_source = state_items_;
       const std::size_t tessera_total = tessera_source.size();
-      if (tessera_total > DynamicVirtual_detail::kMaxGeneratedVirtualGeometryItems) {
+      if (tessera_total > DynamicVirtual_detail::kMaxGeneratedVirtualGeometryGrowth) {
         // Loud refusal: drive apply_virtual_3() with a caller-owned geometry instead.
         return false;
+      }
+      if (tessera_total > virtual_3_geometry_.capacity()) {
+        // Grow by doubling (issue #1244): the geometry is rebuilt empty, so it re-seeds
+        // and re-measures; allocation happens only when the source outgrows it.
+        std::size_t tessera_capacity = virtual_3_geometry_.capacity();
+        while (tessera_capacity < tessera_total) {
+          tessera_capacity *= 2;
+        }
+        if (tessera_capacity > DynamicVirtual_detail::kMaxGeneratedVirtualGeometryGrowth) {
+          tessera_capacity = DynamicVirtual_detail::kMaxGeneratedVirtualGeometryGrowth;
+        }
+        virtual_3_geometry_ = tessera::ui::virtualization::ItemGeometry{{
+            tessera_capacity, static_cast<float>(virtual_3_estimate_size_),
+            static_cast<float>(virtual_3_gap_)}};
+        virtual_3_geometry_count_ = 0;
+        virtual_3_geometry_set_ = false;
       }
       const std::size_t tessera_rows = tessera_total;
       if (tessera_rows != virtual_3_geometry_count_) {
@@ -788,9 +806,25 @@ namespace dvirt {
       virtual_6_column_width_ = static_cast<double>(prop_columnWidth_);
       const auto& tessera_source = state_items_;
       const std::size_t tessera_total = tessera_source.size();
-      if (tessera_total > DynamicVirtual_detail::kMaxGeneratedVirtualGeometryItems) {
+      if (tessera_total > DynamicVirtual_detail::kMaxGeneratedVirtualGeometryGrowth) {
         // Loud refusal: drive apply_virtual_6() with a caller-owned geometry instead.
         return false;
+      }
+      if (tessera_total > virtual_6_geometry_.capacity()) {
+        // Grow by doubling (issue #1244): the geometry is rebuilt empty, so it re-seeds
+        // and re-measures; allocation happens only when the source outgrows it.
+        std::size_t tessera_capacity = virtual_6_geometry_.capacity();
+        while (tessera_capacity < tessera_total) {
+          tessera_capacity *= 2;
+        }
+        if (tessera_capacity > DynamicVirtual_detail::kMaxGeneratedVirtualGeometryGrowth) {
+          tessera_capacity = DynamicVirtual_detail::kMaxGeneratedVirtualGeometryGrowth;
+        }
+        virtual_6_geometry_ = tessera::ui::virtualization::ItemGeometry{{
+            tessera_capacity, static_cast<float>(virtual_6_estimate_size_),
+            static_cast<float>(virtual_6_gap_)}};
+        virtual_6_geometry_count_ = 0;
+        virtual_6_geometry_set_ = false;
       }
       const std::size_t tessera_columns = static_cast<std::size_t>(virtual_6_columns_);
       if (tessera_columns == 0) {

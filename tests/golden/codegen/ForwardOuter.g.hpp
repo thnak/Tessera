@@ -190,4 +190,7 @@ namespace forward {
       apply_state();
     }
   }
+  namespace ForwardOuter_ids {
+    inline constexpr std::uint64_t component_1 = 6343321150138189951ull;
+  }
 }

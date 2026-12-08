@@ -73,7 +73,19 @@ void ClickSynthesizer::cancel(std::uint32_t pointer_id) {
     (void)take(pointer_id, discarded);
 }
 
+bool ClickSynthesizer::register_click(NodeId target, float x, float y, double t) {
+    const bool second = last_click_id_ != 0 && last_click_id_ == target &&
+                        t - last_click_t_ >= 0.0 && t - last_click_t_ <= kDoubleClickSeconds &&
+                        std::hypot(x - last_click_x_, y - last_click_y_) <= kDoubleClickSlop;
+    last_click_id_ = second ? 0 : target;
+    last_click_x_ = x;
+    last_click_y_ = y;
+    last_click_t_ = t;
+    return second;
+}
+
 void ClickSynthesizer::clear() {
+    last_click_id_ = 0;
     presses_ = {};
     press_count_ = 0;
     space_armed_id_ = 0;

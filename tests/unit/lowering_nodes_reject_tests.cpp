@@ -31,7 +31,7 @@ void test_unknown_props_and_events() {
     check_eq(first_code(prop_result), "TESSERA_IR_UNKNOWN_PROP", "the unknown-prop code");
 
     const auto event = parse(component("  const [n, setN] = useState<int>(0);\n",
-                                       "<View onDoubleClick={() => setN(1)} />"));
+                                       "<View onTripleClick={() => setN(1)} />"));
     const auto event_result = lower(*event);
     check(!event_result.has_value(), "an unknown event is rejected");
     check_eq(first_code(event_result), "TESSERA_IR_UNKNOWN_PROP", "the unknown-event code");

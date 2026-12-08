@@ -16,6 +16,7 @@
 
 #include "emit_base.hpp"
 #include "emit_events.hpp"
+#include "emit_locator_ids.hpp"
 #include "emit_props.hpp"
 
 #include <algorithm>
@@ -377,6 +378,12 @@ bool emit_generated_base(const ir::Component& component,
         out_lines.end()) {
         includes.push_back("#include <type_traits>");
     }
+    const Lines locator_ids = emit_locator_ids(component);
+    if (!locator_ids.empty() &&
+        std::find(out_lines.begin(), out_lines.end(), "#include <cstdint>") == out_lines.end() &&
+        std::find(includes.begin(), includes.end(), "#include <cstdint>") == includes.end()) {
+        includes.push_back("#include <cstdint>");
+    }
     out_lines.insert(out_lines.begin() + static_cast<std::ptrdiff_t>(last_include),
                      includes.begin(), includes.end());
     out_lines.push_back(module_open);
@@ -460,6 +467,7 @@ bool emit_generated_base(const ir::Component& component,
         }
     }
     out_lines.push_back("  }");
+    append(out_lines, locator_ids);
     out_lines.push_back("}");
 
     out.path = name + ".g.hpp";

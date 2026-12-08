@@ -660,4 +660,7 @@ namespace demo {
       apply_state();
     }
   }
+  namespace Sample_ids {
+    inline constexpr std::uint64_t view_1 = 1ull;
+  }
 }

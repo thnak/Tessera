@@ -32,6 +32,7 @@ against it.
 7. Resolution runs in analysis; the AST keeps the tag as written; the IR node `source` is the span of
    the element as written. Diagnostics point at the original attribute or tag.
 9. **The tag is kept for selectors.** Every alias also injects `tag` (the tag as written, `h1`, `p`, `a`, ...), so a type selector matches it as well as the carrier: a global `h1 { margin: 8px 0 }` styles the heading, and `p`, `a`, `ul`, `li` work the same way, as in a React + Vite project (issue #610). The carrier (`Text`, `View`, `Button`) still matches too. An explicit `tag` wins like any injected prop.
+10. **The reserved class `tsr-<tag>`** (ADR-059 section 2, issue #1211). A node resolved from a lowercase tag also carries the class `tsr-<tag>` (`tsr-h1`, `tsr-p`), placed first in its `className`, so a stylesheet can write `.tsr-h1 { }` the way a browser's user-agent sheet targets a tag. A literal `className` is extended at compile time (`"tsr-p lead"`); a dynamic one is prefixed by a string concatenation. An intrinsic written as `Text` or `View` gets none. The `tsr-` prefix is reserved: an author `className` literal with a `tsr-` token is `TESSERA_JSX_RESERVED_CLASS`, and a `*.module.css` `.tsr-*` selector is neither scoped nor exported, so it matches the compiler's class.
 8. Event props follow the intrinsic's table. React names that the table lacks (`onMouseDown`,
    `onDoubleClick`, `onInput`, `onKeyPress`, ...) are `TESSERA_JSX_SUBSET_UNKNOWN_PROP` with a
    suggestion where one exists (`onMouseDown` to `onPointerDown`, `onInput` to `onChange`) [Q21].
@@ -82,6 +83,10 @@ The emphasis rows inject a **default run style**, not a wrapper element style: a
 section 2.1 are accepted on a span. The `p`, `label`, `figcaption` and heading aliases are block-ish in
 a browser but are plain `Text` nodes here (no default style, no inline-span default): only a child of
 `Text` becomes an inline span.
+
+### 2.1 Document tags (issue #1209)
+
+`html`, `head`, `body`, `meta`, `link` and `base` are the `ignored` rows of [ADR-059](../../../decisions/ADR-059-html-tags-supported-not-rejected.md) section 1: accepted, no target, no node. Lowering reports `TESSERA_JSX_HTML_DOCUMENT_TAG` (warning, once per element, pointing at the tag name) and splices the element's children where it stood, as it does for `StrictMode`. Their attributes are not read. A component root of `<html><body><View/></body></html>` lowers to the `View`.
 
 ## 3. Attribute rewrites
 
@@ -148,7 +153,7 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 
 | Attribute | Result |
 |---|---|
-| `href` | a non-empty string literal of at most 2048 bytes (`kMaxShellUrlBytes`; the `aria-href` pair is the one aria value with that cap, every other pair keeps 128, and a longer href is `TESSERA_IR_UNSUPPORTED`, never truncated), renamed `aria-href`. A node is also a Tab stop (`tabIndex={0}`) unless the author wrote one. Enter or a click follows it; Space does not |
+| `href` | a non-empty string literal of at most 2048 bytes (`kMaxShellUrlBytes`; the `aria-href` pair is the one aria value with that cap, every other pair keeps 128, and a longer literal is `TESSERA_IR_UNSUPPORTED`, never truncated) or an expression (`href={url}`, state, a prop or a template), renamed `aria-href`. An expression rides the dynamic metadata table like `aria-label={x}`: the generated component owns the string and re-applies it when it changes, and a value is kept whole up to `kMaxAriaHrefBytes` (2048). A node is also a Tab stop (`tabIndex={0}`) unless the author wrote one. Enter or a click follows it; Space does not |
 | `target` | `"_self"` and `"_blank"` are accepted and dropped (an external URL always opens through the shell service); any other value is `HTML_ATTR` |
 | `rel` | `noopener`, `noreferrer`, `noopener noreferrer`, `nofollow`, `external` are accepted and dropped; any other value is `HTML_ATTR` |
 | `download` | `HTML_ATTR` |
@@ -176,7 +181,7 @@ As a child of `Text`, `a` is an inline span: the injected `role="link"` plus `on
 clickable, accessible link. `href` and `htmlFor` on a span are accepted: a span is a child scene node with its own run bounds, so a click on the run
 resolves to it and the default action walks up from there. `href` becomes `aria-href` without a Tab stop (a span has
 no focus order, so a keyboard user reaches the link through the accessibility click, not Tab), and `htmlFor` forwards to
-the control as on a node. A dynamic `href={url}` stays refused (tracked in the dynamic-href follow-up).
+the control as on a node. A dynamic `href={url}` works on a span as on a node (issue #1151).
 
 ### 3.6 Inline spans (`span`, `b`, `strong`, `i`, `em`, `code`, `a`, `u`, `s`, `small`, `mark`, `kbd`, `sub`, `sup`, `abbr`, `cite`, `q`, `br` inside `Text`)
 
@@ -257,7 +262,8 @@ rejected tag has none, and the two lists agree.
 | `video`, `audio`, `track`, `canvas` | planned | #1158 | The media ADR question. Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
 | `dialog` | planned | #1052 | The overlay service and library components ([`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md)) |
 | `menu`, `popover` | planned | #1210 | The overlay service and library components |
-| `html`, `head`, `body`, `meta`, `link`, `base`, `title`, `style`, `noscript`, `template`, `slot` | planned | #1209 | None: the app shell, `tessera.json` and `import "./file.css"` replace them |
+| `title`, `style` | planned | #1209 | None: the app shell, `tessera.json` and `import "./file.css"` replace them. `title` waits for the window-title setting, `style` for the stylesheet engine |
+| `noscript`, `template`, `slot` | rejected | - | There is no scripting-disabled state, no inert fragment and no shadow-DOM slot; a component or fragment is the reusable markup and `children` is the slot (ADR-059 section 1) |
 | `iframe`, `embed`, `object`, `script` | rejected | - | They need a web engine or a JavaScript runtime (ADR-024, ADR-059 owner answer 5). Permanent; the `dangerouslySetInnerHTML` prop is on the same list and keeps its own `TESSERA_JSX_SUBSET_DOM` |
 
 The nine svg tags (`svg`, `g`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `path`) are `partial`
@@ -281,10 +287,12 @@ A front-end pass runs before the rules, so the IR never sees an `svg` (it is a s
 | Code | When | Severity |
 |---|---|---|
 | `TESSERA_JSX_SUBSET_HTML_TAG` | A lowercase tag with no mapping (section 5 or unknown). The code is kept for this case only | error |
+| `TESSERA_JSX_HTML_DOCUMENT_TAG` | `html`, `head`, `body`, `meta`, `link` or `base` written in a component (section 2.1). The tag has no effect; the node tree is unchanged and the children of `html`, `body` and `head` are spliced where it stood | warning |
 | `TESSERA_JSX_SUBSET_HTML_ATTR` | An attribute with no V1 meaning on an alias or any intrinsic (new code) | error |
 | `TESSERA_JSX_SUBSET_HTML_INPUT_TYPE` | `input type` outside section 3.2 (new code) | error |
 | `TESSERA_JSX_PROP_CONFLICT` | `img width` with `style.width` and similar | error |
 | `TESSERA_JSX_SUBSET_SVG` | An SVG feature a `Path` cannot carry, or a shape that is not literal (section 5.1) | error |
+| `TESSERA_JSX_RESERVED_CLASS` | An author `className` literal uses the reserved `tsr-` prefix (rule 10) | error |
 | `TESSERA_JSX_PICTURE_SOURCE` | A `picture` `source` was dropped for the `img` fallback (section 5.1) | warning |
 
 Both new codes carry a suggestion text with one text edit where the fix is mechanical (`class` to

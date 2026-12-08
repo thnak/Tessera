@@ -68,6 +68,7 @@ on:
       - 'scripts/ci/preview_skins.mjs'
       - 'scripts/ci/workbench_layout.mjs'
       - 'scripts/ci/workbench_dock_core.mjs'
+      - 'scripts/ci/workbench_i18n.mjs'
       - 'tests/fixtures/studio-layout/**'
       - 'scripts/ci/preview_project_load.mjs'
       - 'scripts/ci/preview_project_folder_ops.mjs'
@@ -155,6 +156,7 @@ on:
       - 'scripts/ci/preview_skins.mjs'
       - 'scripts/ci/workbench_layout.mjs'
       - 'scripts/ci/workbench_dock_core.mjs'
+      - 'scripts/ci/workbench_i18n.mjs'
       - 'tests/fixtures/studio-layout/**'
       - 'scripts/ci/preview_project_load.mjs'
       - 'scripts/ci/preview_project_folder_ops.mjs'
@@ -775,6 +777,13 @@ jobs:
       # SwiftShader device the gates above get. The adapter probe runs first and fails the step, never skips it.
       - name: Studio WebGPU browser probes (headless Chromium)
         run: bash scripts/ci/run_webgpu_browser_gates.sh build/pages
+
+      # The message-catalog page end to end (#1207, from #1202): Run's Scene view shows the catalog text, Preview
+      # Locale switches it, catalog diagnostics jump to their rows. It needs no GPU (the Scene view is DOM), so it
+      # is not part of the WebGPU gate list; it needs the assembled site with both modules next to it, which is why
+      # it runs here and reports itself skipped (exit 0) anywhere else.
+      - name: Studio message-catalog page (headless Chromium)
+        run: node scripts/ci/workbench_i18n.mjs --site build/pages
 
       # The module is loaded as an ES module by the page, so a wrong MIME type on the host would
       # break it; GitHub Pages serves .js as JavaScript and .wasm as application/wasm, which is why

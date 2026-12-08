@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: MIT
+
+// Initializer-position expression emission (array and record initial values), split from
+// emit_expr.cpp.
+
+#include "codegen_internal.hpp"
+
+#include <string>
+#include <utility>
+
+namespace tessera::compiler::codegen::internal {
+namespace {
+
+ExprEmission fail(std::string message) {
+    return ExprEmission{"", std::move(message)};
+}
+
+} // namespace
+
+ExprEmission emit_initializer_expr(const ir::Expr& expr, const ir::Component& component) {
+    if (expr.kind != ir::ExprKind::Array) {
+        // A record value is an initializer form too (`Size{.w = 1}`), never a bare expression.
+        return emit_expr(expr, component);
+    }
+    std::string text = "{";
+    for (std::size_t i = 0; i < expr.operands.size(); ++i) {
+        if (!expr.operands[i]) {
+            return fail("an array initial has a missing element");
+        }
+        const ExprEmission element = emit_expr(*expr.operands[i], component);
+        if (!element.error.empty()) {
+            return element;
+        }
+        if (i != 0) {
+            text += ", ";
+        }
+        text += element.text;
+    }
+    text += "}";
+    return ExprEmission{std::move(text), {}};
+}
+
+} // namespace tessera::compiler::codegen::internal

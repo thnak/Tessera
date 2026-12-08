@@ -231,10 +231,13 @@ void Batched2DSink::draw_image(const ImageDraw& draw) {
     // The chain (#1299 decision 5): the selected candidate (`draw.asset`) first, then the remaining
     // matching candidates in order. A single-source draw has an empty `sources`, so its chain is
     // the one asset -- exactly the pre-#1299 behaviour.
-    if (draw_image_attempt(draw, draw.asset)) {
-        ++image_stats_.draws;
-        return;
-    }
+    const auto report = [&draw](ImageLoadOutcome outcome, std::size_t index) {
+        if (draw.load_observer != nullptr) {
+            draw.load_observer->on_image_load(ImageLoadReport{
+                outcome, index,
+                image_selection_key(draw.sources.data(), draw.sources.size(), draw.asset)});
+        }
+    };
     std::size_t selected = draw.sources.size();
     for (std::size_t index = 0; index < draw.sources.size(); ++index) {
         if (draw.sources[index].src == draw.asset) {
@@ -242,15 +245,22 @@ void Batched2DSink::draw_image(const ImageDraw& draw) {
             break;
         }
     }
+    if (draw_image_attempt(draw, draw.asset)) {
+        ++image_stats_.draws;
+        report(ImageLoadOutcome::loaded, selected < draw.sources.size() ? selected : 0);
+        return;
+    }
     for (std::size_t index =
              next_image_source_after(draw.sources.data(), draw.sources.size(), selected);
          index < draw.sources.size();
          index = next_image_source_after(draw.sources.data(), draw.sources.size(), index)) {
         if (draw_image_attempt(draw, draw.sources[index].src)) {
             ++image_stats_.draws;
+            report(ImageLoadOutcome::loaded, index);
             return;
         }
     }
+    report(ImageLoadOutcome::exhausted, 0);
 }
 
 bool Batched2DSink::draw_image_attempt(const ImageDraw& draw, std::string_view asset) {

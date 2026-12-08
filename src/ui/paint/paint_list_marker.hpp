@@ -9,6 +9,8 @@
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <cstdint>
+#include <string>
+#include <string_view>
 
 namespace tessera::ui::paint::detail {
 
@@ -19,6 +21,10 @@ inline constexpr const char* kListItemRole = "listitem";
 inline constexpr float kShapeEm = 0.3125f;
 inline constexpr float kShapeGapEm = 0.55f;
 inline constexpr float kShapeRiseEm = 0.35f;
+// A `list-style-image` marker is a square of this many em: the intrinsic size is not known to
+// layout or paint (docs/design/list-style-image.md section 3). Its gap to the item is the shape
+// gap.
+inline constexpr float kImageEm = 1.0f;
 
 struct ListNumber {
     bool item = false;
@@ -33,6 +39,12 @@ struct ListNumber {
 // without dirtying the item.
 [[nodiscard]] ListNumber list_item_number(const Node& node);
 
+// The `list-style-image` asset of `style` that `context` can draw, or empty for `none`, an invalid
+// value or an asset the context's probe reports as unavailable (the marker then falls back to its
+// type).
+[[nodiscard]] std::string marker_image_asset(const style::ComputedStyle& style,
+                                             const PaintContext& context);
+
 // Draws one marker (shape or counter text) whose right edge is `anchor_right`, on the line that
 // starts at `line_top` with its baseline at `baseline`. An outside marker anchors at the item's
 // left edge; an inside marker anchors at the end of the first-line box it was given. Shared so both
@@ -40,7 +52,8 @@ struct ListNumber {
 void draw_list_marker(style::ListStyleType type, std::int32_t ordinal,
                       const text::TextStyle& text_style, const PaintTextMetricsSource& source,
                       const rhi::Color& color, float anchor_right, float line_top, float baseline,
-                      float line_height, PaintSink& sink, PaintStats& stats);
+                      float line_height, PaintSink& sink, PaintStats& stats,
+                      std::string_view image = {});
 
 // Draws the inside marker of the Text it was resolved for into the first-line box the wrap
 // reserved (`text_style.first_line_indent`, set from `marker.width`). `content` is the Text's

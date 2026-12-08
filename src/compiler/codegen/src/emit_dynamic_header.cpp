@@ -44,9 +44,11 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
         emit_item_capture_structs(writer, *adapters);
     }
     if (plan.has_virtual) {
-        writer.line("// Hard cap of a generated collection geometry (virtualization-v1.md section");
-        writer.line("// 10): a larger data source is refused loudly by scroll_virtual_<n>().");
+        writer.line("// Initial capacity of a generated collection geometry (virtualization-v1.md");
+        writer.line("// section 10). scroll_virtual_<n>() grows it up to the cap");
+        writer.line("// below (issue #1244); a source past that cap is refused loudly.");
         writer.line("inline constexpr std::size_t kMaxGeneratedVirtualGeometryItems = 4096;");
+        writer.line("inline constexpr std::size_t kMaxGeneratedVirtualGeometryGrowth = 1048576;");
         writer.line(
             "// `onEndReached` throttle (virtualization-v1.md section 10): a re-entry into");
         writer.line("// the end zone within this scroll distance of the last fire is suppressed.");

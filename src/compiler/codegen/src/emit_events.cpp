@@ -48,6 +48,7 @@ struct EventTypeMapping {
 // Enter.
 constexpr EventTypeMapping kEventTypes[] = {
     {"onClick", "Click"},
+    {"onDoubleClick", "DoubleClick"},
     {"onPointerDown", "PointerDown"},
     {"onPointerUp", "PointerUp"},
     {"onPointerMove", "PointerMove"},

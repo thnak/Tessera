@@ -359,8 +359,9 @@ Rules:
   compiler.md section 11), which owns an `ItemGeometry` seeded from the emitted geometry values
   (re-seeded by `update_virtual_geometry_<n>` when a prop/state input changes), forwards realized-item
   measures through `refine_measure`, re-anchors the caller's offset in place with the section 6
-  rule, and applies the overscanned window. A source past the generated geometry cap (4096 items) is
-  refused by the entry point. An `onEndReached` parameter, an `onScroll` payload other than
+  rule, and applies the overscanned window. The generated geometry starts at 4096 items and doubles on demand up to
+  `kMaxGeneratedVirtualGeometryGrowth` (1048576, issue #1244; a growth rebuilds the geometry empty, so it
+  re-seeds and re-measures); a source past that cap is refused by the entry point. An `onEndReached` parameter, an `onScroll` payload other than
   `ScrollEvent`, a multi-parameter collection handler, a collection-event binding with a return
   value, or a collection event on a `VirtualGrid` without a `columns` literal or prop is a
   compile-time error.

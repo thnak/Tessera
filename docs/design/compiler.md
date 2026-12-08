@@ -458,7 +458,7 @@ metadata. Codegen emits:
 
 **Generated scroll wiring (implemented).** Each virtual collection also emits
 `scroll_virtual_<collection>(float& scroll_offset, float viewport_extent)`. The component owns one
-`tessera::ui::virtualization::ItemGeometry` (capacity `kMaxGeneratedVirtualGeometryItems = 4096`).
+`tessera::ui::virtualization::ItemGeometry` (initial capacity `kMaxGeneratedVirtualGeometryItems = 4096`, doubled on demand up to `kMaxGeneratedVirtualGeometryGrowth = 1048576`).
 One call syncs the count from the loop source, runs the re-seed path, forwards each realized item's
 laid-out main-axis extent through `refine_measure` (a grid maps a cell to its row, keeping the row
 maximum; zero means "not laid out" and is ignored), re-anchors `scroll_offset` **in place** when the

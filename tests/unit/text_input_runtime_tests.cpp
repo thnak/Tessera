@@ -7,6 +7,7 @@
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/text/edit_controller.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
 
@@ -343,6 +344,26 @@ bool borrowed_full_value() {
     return true;
 }
 
+// Issue #1101: the placeholder is published into the decoration only while the buffer is empty.
+bool placeholder_follows_buffer() {
+    Fixture fixture;
+    tessera::ui::PaintData data;
+    data.kind = tessera::ui::PaintKind::Text;
+    fixture.input->set_paint_data(std::move(data));
+    fixture.runtime.set_placeholder("Search");
+    fixture.runtime.publish_decoration();
+    const auto& empty = fixture.input->paint_data();
+    if (!expect(empty && empty->decoration() && empty->decoration()->placeholder == "Search",
+                "an empty field publishes its placeholder")) {
+        return false;
+    }
+    Event insert = text_event('A');
+    fixture.runtime.handle_event(insert);
+    const auto& filled = fixture.input->paint_data();
+    return expect(filled && filled->decoration() && filled->decoration()->placeholder.empty(),
+                  "a non-empty field carries no placeholder");
+}
+
 bool forwarded_through_node_bindings() {
     // Generated components do not override Node::on_event: they register event bindings instead.
     // bind_text_input_events installs the six source-event forwarders for the runtime.
@@ -436,6 +457,10 @@ int main() {
     }
     if (!forwarded_through_node_bindings()) {
         return 10;
+    }
+
+    if (!placeholder_follows_buffer()) {
+        return 11;
     }
 
     std::cout << "text_input_runtime: ok\n";

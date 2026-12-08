@@ -716,4 +716,18 @@ namespace icon_demo {
       return snapshot;
     }
   }
+  namespace IconGlyph_ids {
+    inline constexpr std::uint64_t view_1 = 16912345945207778985ull;
+    inline constexpr std::uint64_t path_1 = 287860623327048437ull;
+    inline constexpr std::uint64_t path_2 = 6299661606168202800ull;
+    inline constexpr std::uint64_t path_3 = 4340353396989181490ull;
+    inline constexpr std::uint64_t path_4 = 11947162040741191197ull;
+    inline constexpr std::uint64_t path_5 = 2851854934422388597ull;
+    inline constexpr std::uint64_t path_6 = 16721193897728421420ull;
+    inline constexpr std::uint64_t path_7 = 6589341616743794399ull;
+    inline constexpr std::uint64_t path_8 = 5522887031857481662ull;
+    inline constexpr std::uint64_t path_9 = 14338809915511903822ull;
+    inline constexpr std::uint64_t path_10 = 3301105740381922028ull;
+    inline constexpr std::uint64_t path_11 = 9244173713681347149ull;
+  }
 }

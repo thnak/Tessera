@@ -36,6 +36,10 @@ public:
     static constexpr std::size_t kMaxPresses = 8;
     static constexpr float kTouchSlop = 10.0f;
     static constexpr float kPenSlop = 6.0f;
+    // Two pointer clicks on one node, at most this far apart in time and space, make a double
+    // click.
+    static constexpr double kDoubleClickSeconds = 0.5;
+    static constexpr float kDoubleClickSlop = 8.0f;
 
     struct Press {
         std::uint32_t pointer_id = 0;
@@ -55,6 +59,10 @@ public:
     // Removes and returns the press for `input.pointer_id`; false when none is recorded.
     bool take(std::uint32_t pointer_id, Press& out);
     void cancel(std::uint32_t pointer_id);
+    // Records a completed pointer click on `target` at (x, y) and time `t` (seconds). True when it
+    // is the second click of a double click; the pair is then consumed, so a third click starts
+    // over.
+    bool register_click(NodeId target, float x, float y, double t);
     void clear();
 
     [[nodiscard]] static bool button_can_click(PointerButton button) {
@@ -86,6 +94,10 @@ private:
     std::size_t press_count_ = 0;
     NodeId space_armed_id_ = 0;
     NodeId key_held_id_ = 0;
+    NodeId last_click_id_ = 0;
+    float last_click_x_ = 0.0f;
+    float last_click_y_ = 0.0f;
+    double last_click_t_ = 0.0;
 };
 
 } // namespace tessera::ui

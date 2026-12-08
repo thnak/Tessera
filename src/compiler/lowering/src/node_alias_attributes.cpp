@@ -66,7 +66,7 @@ bool drop_alias_value(NodeState& state, const ElementInfo& element,
 // `a href` and `label htmlFor` (html-aliases.md section 3.5, issue #542): a static string carried
 // as an `aria-*` pair the scene reads at activation (`htmlFor` may also be an expression). The pair
 // table truncates at `kMaxAriaValueBytes`, and a silently shortened URL would go somewhere else, so
-// a longer value is refused here. A link is also a Tab stop unless the author already chose its
+// a longer literal is refused here. A link is also a Tab stop unless the author already chose its
 // tabIndex.
 bool lower_link_reference(NodeState& state, const ElementInfo& element, std::string_view target,
                           const jsx::JsxAttribute& attribute, ir::Node& node) {
@@ -77,15 +77,20 @@ bool lower_link_reference(NodeState& state, const ElementInfo& element, std::str
                attribute.expr->kind == jsx::ExprKind::String) {
         text = attribute.expr->text;
     }
-    // `htmlFor={id}` is the common React shape (a prop or `useId()`), and an id is short, so it may
-    // be an expression like `aria-labelledby`. A URL may not: a truncated one would go elsewhere.
-    if (!text && target == "aria-for" && attribute.kind == jsx::JsxAttrKind::Expression &&
-        attribute.expr) {
+    // `htmlFor={id}` and `href={url}` (issue #1151) may be expressions: the pair rides the node's
+    // dynamic metadata table (the generated component owns the string and re-applies it on change).
+    // `set_aria` keeps an `aria-href` value up to kMaxAriaHrefBytes, so a URL is never shortened; a
+    // runtime value past that cap is the only truncation, as for any other metadata pair.
+    if (!text && attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr) {
         ir::ExprPtr lowered = lower_node_expression(state, *attribute.expr);
         if (!lowered) {
             return false;
         }
         put_prop(node, target, std::move(lowered));
+        if (target == "aria-href" && state.span_depth == 0 &&
+            node.props.find("tabIndex") == node.props.end()) {
+            put_prop(node, "tabIndex", ir::make_literal(std::int64_t{0}));
+        }
         return true;
     }
     // ui::kMaxAriaValueBytes for an id, ui::kMaxAriaHrefBytes (the shell URL cap) for a URL.

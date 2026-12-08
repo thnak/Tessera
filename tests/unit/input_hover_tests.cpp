@@ -87,6 +87,8 @@ const char* type_name(EventType type) {
     case EventType::TransitionEnd:
     case EventType::TransitionCancel:
         return "animation";
+    case EventType::DoubleClick:
+        return "double-click";
     }
     return "unknown";
 }
