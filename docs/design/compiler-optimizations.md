@@ -43,7 +43,7 @@ inside the generated C++), or **check** (reports, changes nothing).
    the predicate.
 2. `ir/expr.hpp` (`is_list_source`, `list_source_ref`) lets a `loop` repeat over a `Ref` or a `listFilter` or
    `listSlice` of an allowed source. The validator and codegen share the predicate.
-3. `codegen/src/emit_expr.cpp` emits the filter as `tessera::ui::filter_list(list, [this](const auto& item) {...})`:
+3. `codegen/src/emit_expr.cpp` emits the filter as `tessera::ui::filter_list(list, [&](const auto& item) {...})`:
    a **new vector** each time the expression is evaluated.
 4. `emit_list.cpp` reconciles that vector by key against the row table: a key that left is parked (ADR-095), a key
    that is new is revived from the park or built.

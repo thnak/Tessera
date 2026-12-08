@@ -287,9 +287,10 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         if (!predicate.error.empty()) {
             return predicate;
         }
-        // The predicate may read a generated member (`prop_query_`), so the lambda captures
-        // `this` by value; a predicate that reads only its item still compiles with the capture.
-        const std::string text = "tessera::ui::filter_list(" + list.text + ", [this](const auto& " +
+        // The predicate may read a generated member (`prop_query_`) or an enclosing loop's index
+        // and item (`tessera_index`), so the lambda captures by reference: it runs immediately,
+        // inside the full expression, so no reference outlives its referent.
+        const std::string text = "tessera::ui::filter_list(" + list.text + ", [&](const auto& " +
                                  expr.id + ") { return " + predicate.text + "; })";
         return ExprEmission{text, {}};
     }
