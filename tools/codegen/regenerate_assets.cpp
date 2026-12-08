@@ -130,8 +130,18 @@ bool check_font_pack(const ProjectIdentity& identity, const style::ThemeAsset& a
         outcome.exit_code = 1;
         return false;
     };
-    const std::optional<std::string> manifest =
-        read_file(identity.root / fs::path(identity.font_pack));
+    // A font-pack path is untrusted project input: a symlink along it must not take the build
+    // outside the project root (#1475).
+    const std::optional<fs::path> font_pack_file =
+        resolve_inside_root(identity, fs::path(identity.font_pack));
+    if (!font_pack_file) {
+        report(outcome, true,
+               identity.font_pack +
+                   ": TESSERA_SEC_PATH_ESCAPE: the font pack resolves outside the project root");
+        outcome.exit_code = 1;
+        return false;
+    }
+    const std::optional<std::string> manifest = read_file(*font_pack_file);
     if (!manifest) {
         report(outcome, true,
                identity.font_pack + ": TESSERA_FONT_PACK_MANIFEST: cannot read the font pack");
@@ -199,7 +209,16 @@ bool build_theme_embed(const ProjectIdentity& identity, Outcome& outcome,
     if (identity.theme.empty()) {
         return true;
     }
-    const std::optional<std::string> text = read_file(identity.root / fs::path(identity.theme));
+    const std::optional<fs::path> theme_file =
+        resolve_inside_root(identity, fs::path(identity.theme));
+    if (!theme_file) {
+        report(outcome, true,
+               identity.theme +
+                   ": TESSERA_SEC_PATH_ESCAPE: the theme asset resolves outside the project root");
+        outcome.exit_code = 1;
+        return false;
+    }
+    const std::optional<std::string> text = read_file(*theme_file);
     if (!text) {
         report(outcome, true, identity.theme + ": TESSERA_THEME_READ: cannot read the theme asset");
         outcome.exit_code = 1;

@@ -39,6 +39,7 @@
 #include "emit_observables.hpp"
 #include "emit_resources.hpp"
 #include "emit_services.hpp"
+#include "tessera/compiler/spelling.hpp"
 
 #include <algorithm>
 #include <set>
@@ -141,7 +142,10 @@ std::vector<std::string> service_headers(const ir::Component& component) {
     for (const ir::Service& service : component.services) {
         if (!service.header.empty() &&
             std::find(headers.begin(), headers.end(), service.header) == headers.end()) {
-            headers.push_back(service.header);
+            // Defence in depth: the manifest reader and the IR validator already reject a header
+            // that is not a relative include path, so a value that slipped through still cannot
+            // close the `#include "..."` directive (#1474).
+            headers.push_back(spelling::escape_cpp_string(service.header));
         }
     }
     std::sort(headers.begin(), headers.end());

@@ -5,6 +5,7 @@
 // table startup consumes (docs/specs/compiled-stylesheet-v1.md section 9).
 
 #include "codegen_internal.hpp"
+#include "tessera/compiler/spelling.hpp"
 
 #include <cctype>
 #include <cstddef>
@@ -25,18 +26,12 @@ std::string byte_text(std::uint8_t value) {
     return text;
 }
 
-// A project path is POSIX, but a quote or a backslash in a file name must still not break the
-// generated string literal.
+// A project path is POSIX, but a quote, a backslash or a newline in a file name must still not
+// break the generated string literal (#1489). The shared escaper covers all of them and every
+// control byte; the string stays a plain literal rather than using the raw spelling, so a file
+// name cannot also end the literal early.
 std::string escaped(std::string_view text) {
-    std::string out;
-    out.reserve(text.size());
-    for (const char c : text) {
-        if (c == '\\' || c == '"') {
-            out += '\\';
-        }
-        out += c;
-    }
-    return out;
+    return spelling::escape_cpp_string(text);
 }
 
 } // namespace

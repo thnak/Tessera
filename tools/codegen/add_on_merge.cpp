@@ -40,6 +40,12 @@ public:
           out_(out) {}
 
     bool project() {
+        // A `ui/services.json` symbolic link that leaves the project is refused before the reader
+        // opens it (#1475).
+        if (!resolve_inside_root(identity_, fs::path("ui") / "services.json")) {
+            return fail(outcome_, "TESSERA_SEC_PATH_ESCAPE",
+                        "`ui/services.json` resolves outside the project root");
+        }
         const auto manifest = services::load_services_manifest(identity_.root);
         if (!manifest) {
             return fail(outcome_, "ui/services.json: " + manifest.error().code,
@@ -52,8 +58,13 @@ public:
                 out_.services->services.push_back(service);
             }
         }
-        const std::optional<std::string> text =
-            read_file(identity_.root / fs::path("ui") / "elements.json");
+        const std::optional<fs::path> file =
+            resolve_inside_root(identity_, fs::path("ui") / "elements.json");
+        if (!file) {
+            return fail(outcome_, "TESSERA_SEC_PATH_ESCAPE",
+                        "`ui/elements.json` resolves outside the project root");
+        }
+        const std::optional<std::string> text = read_file(*file);
         if (!text) {
             return true;
         }
@@ -78,7 +89,12 @@ public:
 
 private:
     bool add_services(const LoadedAddOn& add_on, const std::string& path) {
-        const std::optional<std::string> text = read_file(identity_.root / fs::path(path));
+        const std::optional<fs::path> file = resolve_inside_root(identity_, fs::path(path));
+        if (!file) {
+            return fail(outcome_, "TESSERA_SEC_PATH_ESCAPE",
+                        "`" + path + "` resolves outside the project root");
+        }
+        const std::optional<std::string> text = read_file(*file);
         if (!text) {
             return fail(outcome_, "TESSERA_PACKAGE_CONTRIBUTION_MISSING",
                         "`" + path + "` cannot be read");
@@ -117,7 +133,12 @@ private:
     }
 
     bool add_elements(const LoadedAddOn& add_on, const std::string& path) {
-        const std::optional<std::string> text = read_file(identity_.root / fs::path(path));
+        const std::optional<fs::path> file = resolve_inside_root(identity_, fs::path(path));
+        if (!file) {
+            return fail(outcome_, "TESSERA_SEC_PATH_ESCAPE",
+                        "`" + path + "` resolves outside the project root");
+        }
+        const std::optional<std::string> text = read_file(*file);
         if (!text) {
             return fail(outcome_, "TESSERA_PACKAGE_CONTRIBUTION_MISSING",
                         "`" + path + "` cannot be read");

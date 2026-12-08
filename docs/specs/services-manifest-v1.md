@@ -52,8 +52,8 @@ file. The file is a build input: the compiler reads it, never the C++ header.
 | `version` | int | Must be `1`. A larger value is `TESSERA_SVC_MANIFEST_VERSION`; the file is not partly read |
 | `services[].id` | string | Reverse-DNS name; the registry id is `service_id(id)` (FNV-1a, `service_id.hpp`). Unique in the file |
 | `services[].name` | string | The TSX type name used as `useService<Name>()`. A TSX identifier, unique in the file |
-| `services[].cpp.type` | string | The C++ spelling of the interface (`demo::Navigator`). Copied to `ir::Component::services[].type` |
-| `services[].cpp.header` | string | Include path of the declaring header. Copied to `...services[].header` |
+| `services[].cpp.type` | string | The C++ spelling of the interface (`demo::Navigator`). Copied to `ir::Component::services[].type`. Must be a qualified type spelling: `ident(::ident)*` with optional leading `::`, `const`, template arguments, `*` and `&`; anything with `"`, `\`, a newline, `#`, `;`, `{` or `}` is `TESSERA_SVC_MANIFEST_SYNTAX` |
+| `services[].cpp.header` | string | Include path of the declaring header. Copied to `...services[].header`. Must be a relative include path with no `..`, `"`, `\` or newline; anything else is `TESSERA_SVC_MANIFEST_SYNTAX` |
 | `services[].methods[]` | array | The methods TSX may call. An omitted method is not callable from TSX |
 | `methods[].name` | string | The C++ member function name; unique per service (no overloads in V1) |
 | `methods[].params[]` | array | `{name, type}`, in call order. `type` is an IR type |
@@ -116,7 +116,7 @@ ignores a key it does not know only inside `cpp`; elsewhere an unknown key is
 
 | Code | When |
 |---|---|
-| `TESSERA_SVC_MANIFEST_SYNTAX` | not valid JSON, or a required field is missing or of the wrong JSON type |
+| `TESSERA_SVC_MANIFEST_SYNTAX` | not valid JSON, or a required field is missing or of the wrong JSON type, or `cpp.type`/`cpp.header` is not a spelling the emitter can copy into generated C++ |
 | `TESSERA_SVC_MANIFEST_VERSION` | `version` is not `1` |
 | `TESSERA_SVC_MANIFEST_DUPLICATE` | two services share an `id` or a `name`, or two methods of one service share a name |
 | `TESSERA_SVC_MANIFEST_TYPE` | a param or return type is not an IR type, or names a record the module does not declare |

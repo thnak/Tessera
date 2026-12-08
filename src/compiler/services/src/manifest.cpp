@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/compiler/services/manifest.hpp"
+#include "tessera/compiler/spelling.hpp"
 #include "tessera/harness/json_parse.hpp"
 
 #include <algorithm>
@@ -253,6 +254,25 @@ std::expected<ManifestService, ManifestError> read_service(const JsonValue& node
     }
     if (!header) {
         return std::unexpected(header.error());
+    }
+    // The C++ spelling and the include path are emitted verbatim into generated headers
+    // (docs/design/security.md section 2: project files are untrusted input), so they are checked
+    // at the boundary: a type that is not `ident(::ident)*(<...>)?` and a header that is not a
+    // relative include path are rejected here, naming the service and the field (#1474).
+    if (!spelling::is_cpp_type_spelling(*cpp_type)) {
+        return std::unexpected(
+            error("TESSERA_SVC_MANIFEST_SYNTAX", at(at(base, "cpp"), "type"),
+                  "service `" + service.name +
+                      "`: `cpp.type` must be a C++ qualified type "
+                      "spelling (`demo::Navigator`, `ns::Store<int>`, `const ns::T&`), not `" +
+                      *cpp_type + "`"));
+    }
+    if (!spelling::is_include_path(*header)) {
+        return std::unexpected(error("TESSERA_SVC_MANIFEST_SYNTAX", at(at(base, "cpp"), "header"),
+                                     "service `" + service.name +
+                                         "`: `cpp.header` must be a relative include path "
+                                         "with no `..`, `\"`, `\\` or newline, not `" +
+                                         *header + "`"));
     }
     service.cpp_type = *cpp_type;
     service.header = *header;

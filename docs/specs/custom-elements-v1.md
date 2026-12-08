@@ -110,9 +110,9 @@ Fields:
 
 | Field | Required | Notes |
 |---|---|---|
-| `id` | yes | Unique static id; JSX `element` literal |
-| `cppClass` | yes | Fully qualified class deriving `CustomElement` |
-| `source` | yes | Project-relative, inside `ui/`; no traversal |
+| `id` | yes | Unique static id; JSX `element` literal. A dotted identifier (`ident(.*ident)*`), so a namespaced add-on id (`acme.Gauge`) is allowed and an injection is not |
+| `cppClass` | yes | Fully qualified class deriving `CustomElement`; a C++ qualified type spelling, checked before it reaches generated code |
+| `source` | yes | Project-relative path, inside `ui/`; no traversal, no absolute form, no quote, backslash or newline |
 | `props` | no | Typed primitive/vector/resource props |
 | `events` | no | Custom event name -> typed payload |
 | `input` | no | `pointer`, `wheel`, `key`, `text`, `gamepad` |

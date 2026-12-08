@@ -101,8 +101,9 @@ bool read_i18n(const tessera::harness::JsonValue& config, ProjectIdentity& ident
     if (const tessera::harness::JsonValue* locale = i18n->find("defaultLocale");
         locale != nullptr && !locale->is_null()) {
         const std::optional<std::string_view> value = locale->as_string();
-        if (!value || value->empty() || value->find_first_of("/\\") != std::string_view::npos ||
-            value->find("..") != std::string_view::npos) {
+        // The tag reaches generated C++ as a string literal and as the catalog file name, so it is
+        // held to the same rule as `locales[]` entries (#1476).
+        if (!value || !valid_locale_tag(*value)) {
             why = "`i18n.defaultLocale` must be a non-empty locale tag";
             return false;
         }

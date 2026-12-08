@@ -115,6 +115,7 @@ if (NOT CMAKE_CROSSCOMPILING)
         ${PROJECT_SOURCE_DIR}/tools/codegen/main.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
@@ -127,6 +128,7 @@ if (NOT CMAKE_CROSSCOMPILING)
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
 
         ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp

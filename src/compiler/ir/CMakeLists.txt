@@ -37,6 +37,13 @@ add_library(tessera_ir STATIC
 target_include_directories(tessera_ir
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        # The shared spelling rules (`tessera/compiler/spelling.hpp`) are header-only: the manifest
+        # reader, the IR validator and codegen all see one implementation, so a project-derived
+        # string cannot be judged by one layer and emitted verbatim by another. A header directory
+        # is not a link dependency, so the no-dependency rule below still holds. PUBLIC because a
+        # consumer that includes tessera_ir's headers (`codegen_internal.hpp`) also includes this
+        # one and must see the same directory.
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
 

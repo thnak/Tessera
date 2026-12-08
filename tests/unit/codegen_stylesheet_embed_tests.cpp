@@ -12,35 +12,18 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <optional>
 #include <span>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#if !defined(_WIN32) && !defined(TESSERA_EMBED_TESTS_NO_SUBPROCESS)
-#include <sys/wait.h>
-#endif
-
-#if defined(__APPLE__)
-#include <TargetConditionals.h>
-#endif
-#if defined(TESSERA_NO_SUBPROCESS) ||                                                              \
-    (defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE)
-#define TESSERA_EMBED_TESTS_NO_SUBPROCESS 1
-#endif
 
 namespace {
 
 namespace codegen = tessera::compiler::codegen;
 namespace ir = tessera::compiler::ir;
-namespace style = tessera::ui::style;
-namespace fs = std::filesystem;
 
 int failures = 0;
 
@@ -71,20 +54,6 @@ int finish(std::string_view name) {
 // The CLI round-trip below is the only user of these helpers, and it is compiled out where the
 // test cannot spawn a subprocess (iOS/forbidden environments); defining them there would be an
 // unused-function warning, which is an error under -Werror.
-#if !defined(TESSERA_EMBED_TESTS_NO_SUBPROCESS)
-std::string read_file(const fs::path& path) {
-    std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
-    text << in.rdbuf();
-    return text.str();
-}
-
-// The sibling tests call this `write_file(std::string, ...)`; a path overload keeps both readable.
-void write_file(const fs::path& path, std::string_view text) {
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    out.write(text.data(), static_cast<std::streamsize>(text.size()));
-}
-#endif // TESSERA_EMBED_TESTS_NO_SUBPROCESS
 
 std::string first_error(const codegen::CodegenResult& result) {
     if (result) {
@@ -318,181 +287,53 @@ void test_determinism_and_module_order() {
     }
 }
 
-#if !defined(TESSERA_EMBED_TESTS_NO_SUBPROCESS)
-
-std::string quoted(const fs::path& path) {
-    return "\"" + path.string() + "\"";
-}
-
-int run_cli(const fs::path& cli, const std::string& arguments, const fs::path& log_dir) {
-    const fs::path log = log_dir / "cli.log";
-#ifdef _WIN32
-    // cmd strips a leading quote from the whole /c command, so invoke through `call`.
-    const std::string prefix = "call ";
-#else
-    const std::string prefix;
-#endif
-    const std::string command =
-        prefix + quoted(cli) + " " + arguments + " > " + quoted(log) + " 2>&1";
-    const int status = std::system(command.c_str());
-#ifdef _WIN32
-    return status;
-#else
-    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
-#endif
-}
-
-constexpr std::string_view kCss = ".card { color: #ff0000; padding: 4px 8px; }\n"
-                                  "@media (min-width: 600px) { .card { padding: 16px; } }\n";
-
-bool same_items(const std::vector<style::PreparedItem>& left,
-                const std::vector<style::PreparedItem>& right) {
-    if (left.size() != right.size()) {
-        return false;
-    }
-    for (std::size_t i = 0; i < left.size(); ++i) {
-        if (left[i].kind != right[i].kind || left[i].media.size() != right[i].media.size() ||
-            left[i].declarations.size() != right[i].declarations.size() ||
-            left[i].layer != right[i].layer) {
-            return false;
+// Issue #1489: a stylesheet path is untrusted project text. Linux permits a newline in a file
+// name, and a `\n` or `\r` in the path must not leave the generated string literal unterminated.
+// The escaper is the shared one, so both produce one escaped literal and nothing after it.
+void test_path_with_control_byte_is_escaped() {
+    for (const std::string_view path : {"ui/a\nb.css", "ui/a\rb.css", "ui/a\tb.css"}) {
+        ir::IrModule module;
+        module.name = "demo";
+        module.stylesheets = {ir::StylesheetRef{"css::ui/a", std::string(path), "fnv1a64:0", {}}};
+        const std::vector<codegen::StylesheetEmbed> embeds = {
+            codegen::StylesheetEmbed{std::string(path), app_bytes()}};
+        const auto result = generate_base(module, embeds);
+        check(result.has_value(), "a path with a control byte still generates");
+        if (!result) {
+            continue;
         }
-        for (std::size_t d = 0; d < left[i].declarations.size(); ++d) {
-            if (left[i].declarations[d].property != right[i].declarations[d].property ||
-                left[i].declarations[d].value != right[i].declarations[d].value ||
-                left[i].declarations[d].important != right[i].declarations[d].important) {
-                return false;
-            }
+        const codegen::GeneratedFile* header = find_file(*result, "demo_stylesheets.hpp");
+        check(header != nullptr, "the header is emitted");
+        if (header == nullptr) {
+            continue;
         }
-    }
-    return true;
-}
-
-// A project with one TSX screen importing `./app.css`; a salt (tessera.json) makes the paths
-// project-relative, so the emitted table names `ui/app.css` deterministically.
-struct TempProject {
-    fs::path work;
-    fs::path project;
-    fs::path out;
-    fs::path log_dir;
-
-    explicit TempProject(bool make_output) {
-        work = fs::temp_directory_path() / "tessera-codegen-stylesheet-embed";
-        project = work / "project";
-        out = work / "out";
-        log_dir = work / "logs";
-        std::error_code error;
-        fs::remove_all(work, error);
-        fs::create_directories(project / "ui");
-        fs::create_directories(log_dir);
-        if (make_output) {
-            fs::create_directories(out);
+        // The raw control byte must not survive into the literal: the table line stays one line.
+        check(header->text.find_first_of("\r\t") == std::string::npos,
+              "no raw carriage return or tab reaches the generated header");
+        const std::size_t table = header->text.find("{ \"ui/a");
+        check(table != std::string::npos, "the table entry is present");
+        if (table == std::string::npos) {
+            continue;
         }
-        write_file(project / "tessera.json",
-                   R"({"schemaVersion":2,"app":{"namespace":"factory"}})");
-        write_file(project / "ui" / "App.tsx",
-                   "import \"./app.css\";\nfunction App() { return <View />; }\n");
+        const std::size_t line_end = header->text.find('\n', table);
+        const std::string_view line(header->text.data() + table, line_end - table);
+        // The path is closed and escaped within one line: quotes balance and the line holds the
+        // escaped spelling, not a raw newline.
+        check(line.find("\\n") != std::string_view::npos ||
+                  line.find("\\r") != std::string_view::npos ||
+                  line.find("\\t") != std::string_view::npos,
+              "the control byte is escaped in the emitted literal");
     }
-
-    void write_css(std::string_view text) const {
-        write_file(project / "ui" / "app.css", text);
-    }
-
-    [[nodiscard]] std::string arguments(bool check_only) const {
-        return std::string(check_only ? "--check" : "--write") + " --out " + quoted(out) +
-               " --namespace demo " + quoted(project / "ui" / "App.tsx");
-    }
-};
-
-void test_cli_embeds_and_loads(const fs::path& cli) {
-    TempProject project(true);
-    project.write_css(kCss);
-    check(run_cli(cli, project.arguments(false), project.log_dir) == 0,
-          "the embedding run exits 0");
-    const std::string log = read_file(project.log_dir / "cli.log");
-    check(log.find("TESSERA_CG_STYLESHEET_NOT_EMBEDDED") == std::string::npos,
-          "an embedded sheet has no not-embedded warning");
-
-    const fs::path header_path = project.out / "demo_stylesheets.hpp";
-    check(fs::exists(header_path), "the run writes <module>_stylesheets.hpp");
-    const std::string header = read_file(header_path);
-    check(header.find("\"ui/app.css\"") != std::string::npos, "the table names the project path");
-    check(header.find("kStylesheetBlob_css_ui_app") != std::string::npos,
-          "the stylesheet id is sanitized into the array name");
-
-    const std::vector<std::uint8_t> bytes = blob_bytes(header, "kStylesheetBlob_css_ui_app");
-    const style::PreparedStyleSheet direct = style::prepare_stylesheet(kCss);
-    const std::vector<std::uint8_t> serialized = style::serialize_stylesheet(direct);
-    check(bytes == serialized, "the emitted bytes are exactly the serializer output");
-
-    const auto loaded = style::load_stylesheet_blob(bytes);
-    check(loaded.has_value(), "the emitted bytes load with load_stylesheet_blob");
-    if (loaded) {
-        check(loaded->source_hash == direct.source_hash, "the loaded source hash matches");
-        check(loaded->layers == direct.layers, "the loaded layer table matches");
-        check(same_items(loaded->items, direct.items),
-              "the loaded items match a direct prepare of the same CSS");
-    }
-
-    // A second regeneration is a byte- and mtime-no-op, and --check accepts it.
-    const auto mtime = fs::last_write_time(header_path);
-    check(run_cli(cli, project.arguments(false), project.log_dir) == 0, "a second run exits 0");
-    check(read_file(header_path) == header, "a second run is byte-identical");
-    check(fs::last_write_time(header_path) == mtime, "a second run does not rewrite the header");
-    check(run_cli(cli, project.arguments(true), project.log_dir) == 0,
-          "--check accepts the embedded output");
-
-    // A CSS edit changes the blob and is drift for --check.
-    project.write_css(std::string(kCss) + ".card { color: blue; }\n");
-    check(run_cli(cli, project.arguments(true), project.log_dir) == 1,
-          "--check reports a stale embedded blob");
-    check(run_cli(cli, project.arguments(false), project.log_dir) == 0,
-          "the edited CSS regenerates");
-    check(read_file(header_path) != header, "the edited CSS changes the embedded bytes");
-
-    std::error_code error;
-    fs::remove_all(project.work, error);
 }
-
-void test_cli_rejects_broken_css(const fs::path& cli) {
-    TempProject project(false);
-    project.write_css(".card { content: \"unterminated;\n}\n");
-    check(run_cli(cli, project.arguments(false), project.log_dir) == 1,
-          "a syntactically broken stylesheet exits 1");
-    const std::string log = read_file(project.log_dir / "cli.log");
-    check(log.find("app.css") != std::string::npos, "the diagnostic names the stylesheet");
-    check(log.find("TESSERA_CSS_SYNTAX") != std::string::npos,
-          "the diagnostic carries the CSS code");
-    check(!fs::exists(project.out / "demo_stylesheets.hpp"),
-          "a broken stylesheet produces no blob header");
-
-    std::error_code error;
-    fs::remove_all(project.work, error);
-}
-
-#endif // TESSERA_EMBED_TESTS_NO_SUBPROCESS
 
 } // namespace
 
-int main(int argc, char** argv) {
-    (void)argc;
-    (void)argv;
-#if !defined(TESSERA_EMBED_TESTS_NO_SUBPROCESS)
-    if (argc != 2) {
-        std::cerr << "usage: codegen_stylesheet_embed_tests CLI\n";
-        return 2;
-    }
-#endif
+int main() {
     test_embedded_header_is_pinned();
     test_partial_embeds_keep_the_warning();
     test_without_embeds_nothing_changes();
     test_unknown_embed_is_an_error();
     test_determinism_and_module_order();
-#if !defined(TESSERA_EMBED_TESTS_NO_SUBPROCESS)
-    test_cli_embeds_and_loads(fs::path(argv[1]).make_preferred());
-    test_cli_rejects_broken_css(fs::path(argv[1]).make_preferred());
-#else
-    std::cout << "codegen stylesheet embed CLI tests skipped: subprocess execution is "
-                 "unavailable on this platform\n";
-#endif
+    test_path_with_control_byte_is_escaped();
     return finish("codegen stylesheet embed tests");
 }

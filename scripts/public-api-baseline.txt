@@ -755,6 +755,19 @@ function include/tessera/compiler/css_module/module_scan.hpp tessera::compiler::
 function include/tessera/compiler/css_module/module_scan.hpp tessera::compiler::css_module::scan_module_css
 function include/tessera/compiler/css_module/module_scan.hpp tessera::compiler::css_module::scoped_name
 
+header include/tessera/compiler/spelling.hpp
+class include/tessera/compiler/spelling.hpp tessera::compiler::spelling::detail::TypeParser
+function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::cpp_string_literal
+function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::detail::is_control
+function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::detail::is_ident_char
+function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::detail::is_ident_start
+function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::escape_cpp_string
+function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::is_cpp_type_spelling
+function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::is_dotted_identifier
+function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::is_identifier
+function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::is_include_path
+function include/tessera/compiler/spelling.hpp tessera::compiler::spelling::is_qualified_identifier
+
 header include/tessera/dbus/address.hpp
 struct include/tessera/dbus/address.hpp tessera::dbus::BusAddress
 struct include/tessera/dbus/address.hpp tessera::dbus::SessionEnvironment

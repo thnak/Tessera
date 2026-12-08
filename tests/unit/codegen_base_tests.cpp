@@ -133,6 +133,36 @@ void test_determinism() {
           "base output is byte-identical across runs");
 }
 
+// Issue #1502: the `static_assert` message quotes a project-relative source path, which on Linux
+// may contain a carriage return or a newline. The message must stay one C++ string literal, so the
+// generated header is still compilable.
+void test_binding_message_escapes_control_bytes() {
+    auto module = make_sample_module();
+    // The first binding's source file carries a carriage return and a newline.
+    module.bindings.front().source.file = "ui/a\rb\nc.tsx";
+    const auto result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value() && !result->empty(),
+          "a source path with control bytes still generates");
+    if (!result || result->empty()) {
+        return;
+    }
+    const std::string& text = result->front().text;
+    const std::size_t message = text.find("TESSERA_CG_MISSING_BINDING");
+    check(message != std::string::npos, "the binding diagnostic survives");
+    if (message == std::string::npos) {
+        return;
+    }
+    // The line the message sits on has no raw carriage return, and the escaped spelling is there.
+    const std::size_t line_start = text.rfind('\n', message);
+    const std::size_t line_end = text.find('\n', message);
+    const std::string_view line(text.data() + (line_start == std::string::npos ? 0 : line_start),
+                                line_end - (line_start == std::string::npos ? 0 : line_start));
+    check(line.find('\r') == std::string_view::npos,
+          "no raw carriage return splits the static_assert message");
+    check(text.find("ui/a\\rb\\nc.tsx") != std::string::npos,
+          "the path is escaped in the message literal");
+}
+
 void test_golden(bool update) {
     const auto result = generate_base();
     if (!result || result->empty()) {
@@ -193,6 +223,7 @@ int main(int argc, char** argv) {
     test_shape();
     test_locator_ids();
     test_determinism();
+    test_binding_message_escapes_control_bytes();
     test_scaffold();
     test_golden(false);
     if (failures != 0) {

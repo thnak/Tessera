@@ -34,8 +34,17 @@ boundaries, and no arbitrary code execution from UI sources.
 
 - Parser runs build-time, but must be robust to malformed/hostile input (fuzz it).
 - Generated C++ identifiers/strings are escaped; user text cannot inject code.
+- Project-derived text that becomes C++ is validated at the boundary **and** escaped at emission
+  (`include/tessera/compiler/spelling.hpp`): `ui/services.json` `cpp.type`/`cpp.header`,
+  `tessera.json` `codegen.namespace` and the `i18n` locale tags, and `ui/elements.json`
+  `id`/`cppClass`/`source` are held to their grammar (a qualified type, a relative include path, a
+  namespace, a dotted identifier, a project path), and every project- or content-derived string —
+  including stylesheet paths and the binding `static_assert` message — is emitted through one
+  escaper that covers `"`, `\`, newline, carriage return, tab and control bytes.
 - Binding ids (stable `bind::<id>` names linking JSX to protected C++ regions, see [glossary](../reference/glossary.md)) are validated (`[A-Za-z0-9_.:-]+`); duplicates/mismatches are errors.
-- Generated paths stay under `codegen.outDir` ([`project-config-v1.md`](../specs/project-config-v1.md)); symlinks are rejected/resolved safely.
+- Generated paths stay under `codegen.outDir` ([`project-config-v1.md`](../specs/project-config-v1.md)); symlinks are rejected/resolved safely. The codegen tools resolve each file they read with `fs::weakly_canonical` and refuse it unless it is under the canonical project root (the same rule as the MCP project walk), so a symbolic link (input, import, stylesheet, asset, manifest or theme) cannot make a build read outside `--root`.
+- `ui.limits.*` is bounded at read time, so a project cannot raise `maxNestingDepth` (and with it the
+  parser's recursion) past a safe ceiling and crash the build.
 - Resource limits: enforced by the front end per section 3.1; loop depth is validated in the IR
   ([`ir-v1.md`](../specs/ir-v1.md) section 5).
 - No network access during generation unless explicitly configured.
@@ -101,11 +110,6 @@ case in that stage's tests; it must not be silently dropped.
 - Validate pointer/keyboard/touch/IME payloads and OS event sizes.
 - No `reinterpret_cast` from untrusted byte buffers without bounds/layout checks.
 - GPU resource creation validates dimensions/formats; avoid integer overflow.
-- Untrusted CSS reaches layout on the UI thread. The layout engines bound every value that sizes an
-  array or drives a search loop: grid track counts, the implicit grid and spans are clamped
-  ([`grid-v1.md`](../specs/grid-v1.md) section 3.3), and an over-track span terminates rather than
-  looping (issues #1479, #1480). A new layout value that indexes or sizes storage needs the same
-  bound and a regression case.
 - Shader/pipeline creation is build-controlled; no runtime shader compilation from user data.
 - FFI/JNI boundaries validate object lifetimes and exceptions.
 - Crash handlers do not execute attacker-controlled code; dumps are bounded/redacted.
@@ -184,7 +188,9 @@ case in that stage's tests; it must not be silently dropped.
 
 - Path traversal/symlink/oversized asset tests.
 - Compiler fuzzing (parser/IR/codegen) with bounded inputs.
-- Codegen injection tests (identifiers/strings).
+- Codegen injection tests (identifiers/strings): `tests/unit/spelling_tests.cpp` pins the shared
+  escaper and spellings, and `tests/unit/project_hardening_tests.cpp` drives the real CLI over a
+  hostile `tessera.json` and a symlinked project.
 - IPC malformed/oversized message tests.
 - TLS failure/redirect/secret-redaction tests.
 - Link-graph/license checks in CI.

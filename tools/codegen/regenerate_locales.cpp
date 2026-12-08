@@ -3,6 +3,7 @@
 // The project's compiled-in locale table (`<module>_locales.hpp`). See regenerate_locales.hpp.
 
 #include "regenerate_locales.hpp"
+#include "tessera/compiler/spelling.hpp"
 
 #include <algorithm>
 #include <array>
@@ -51,10 +52,11 @@ bool is_right_to_left(std::string_view tag) {
            kRightToLeftLanguages.end();
 }
 
-// A tag has already been validated to ASCII alphanumerics and `-_` (read_i18n), so a quoted form
-// needs no escaping. This still quotes defensively: no generated source should depend on that.
+// The tags are validated when `tessera.json` is read (ASCII alphanumerics and `-_` only), so a
+// quoted form needs no escaping. This still escapes defensively, through the shared C++ literal
+// escaper, so no generated source depends on that validation (#1476).
 std::string quoted_tag(std::string_view value) {
-    return "\"" + std::string(value) + "\"";
+    return spelling::cpp_string_literal(value);
 }
 
 } // namespace

@@ -4970,3 +4970,58 @@ add_test(NAME library_date_core COMMAND library_date_core_tests)
 add_executable(date_core_math_tests date_core_math_tests.cpp)
 target_link_libraries(date_core_math_tests PRIVATE tessera_time)
 add_test(NAME date_core_math COMMAND date_core_math_tests)
+
+# === appended: codegen hardening (#1474-#1477, #1489, #1502, #1504) ===
+add_executable(project_hardening_tests
+    project_hardening_tests.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_merge.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_resources.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
+
+target_include_directories(project_hardening_tests
+    PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+
+target_link_libraries(project_hardening_tests PRIVATE
+    tessera_codegen
+    tessera_harness
+    tessera_services_manifest
+    tessera_ir_ids
+    tessera_lowering
+    tessera_css_module
+    tessera_style
+    tessera_image)
+
+add_test(NAME project_hardening COMMAND project_hardening_tests)
+
+# The shared spelling rules (#1474, #1477, #1489, #1502): header-only, so no link line. A type, an
+# include path and a C++ string literal that project-derived text is copied into are held to their
+# grammar by this one implementation.
+add_executable(spelling_tests spelling_tests.cpp)
+target_include_directories(spelling_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
+add_test(NAME spelling COMMAND spelling_tests)

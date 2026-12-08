@@ -26,6 +26,116 @@ const tessera::harness::JsonValue* assets_object(const tessera::harness::JsonVal
 
 } // namespace
 
+// The ceiling of each `ui.limits` key. The defaults are the front end's (jsx-subset-v1.md section
+// 15); a project may raise one, but only within these bounds. `maxNestingDepth` is the one that
+// matters for safety: the parser recurses per nesting level, so a config that raised it without a
+// bound could push a legal-size project past the stack and crash the build (#1504). The others are
+// bounded so no single limit can turn a run into an unbounded allocation or traversal.
+struct LimitBound {
+    std::string_view key;
+    std::size_t* target;
+    std::size_t maximum;
+};
+
+std::size_t limit_maximum(std::string_view key) {
+    if (key == "maxFileBytes") {
+        return 16 * 1024 * 1024;
+    }
+    if (key == "maxTokens") {
+        return 4 * 1024 * 1024;
+    }
+    if (key == "maxNestingDepth") {
+        return 4096;
+    }
+    if (key == "maxDiagnostics") {
+        return 10000;
+    }
+    return 1024; // maxComponents
+}
+
+// Reads the optional `ui.limits` object: each key is an integer greater than 0 that replaces the
+// compiled-in default of the front end limit it names (jsx-subset-v1.md section 15). A wrong type,
+// zero, a negative value, a value above the key's ceiling or an unknown key is an error rather than
+// a silently ignored setting.
+bool read_ui_limits(const tessera::harness::JsonValue& config, ProjectIdentity& identity,
+                    std::string& why) {
+    const tessera::harness::JsonValue* ui = config.find("ui");
+    const tessera::harness::JsonValue* limits = ui != nullptr ? ui->find("limits") : nullptr;
+    if (limits == nullptr || limits->is_null()) {
+        return true;
+    }
+    const tessera::harness::JsonValue::Object* entries = limits->as_object();
+    if (entries == nullptr) {
+        why = "`ui.limits` must be an object";
+        return false;
+    }
+    const LimitBound known[] = {
+        {"maxFileBytes", &identity.limits.max_file_bytes, limit_maximum("maxFileBytes")},
+        {"maxTokens", &identity.limits.max_tokens, limit_maximum("maxTokens")},
+        {"maxNestingDepth", &identity.limits.max_nesting_depth, limit_maximum("maxNestingDepth")},
+        {"maxDiagnostics", &identity.limits.max_diagnostics, limit_maximum("maxDiagnostics")},
+        {"maxComponents", &identity.limits.max_components, limit_maximum("maxComponents")}};
+    for (const auto& [key, value] : *entries) {
+        const LimitBound* bound = nullptr;
+        for (const auto& candidate : known) {
+            if (candidate.key == key) {
+                bound = &candidate;
+            }
+        }
+        if (bound == nullptr) {
+            why = "`ui.limits." + std::string(key) + "` is not a front end limit";
+            return false;
+        }
+        const std::optional<std::int64_t> number = value.as_integer();
+        if (!number || *number <= 0) {
+            why = "`ui.limits." + std::string(key) + "` must be an integer greater than 0";
+            return false;
+        }
+        if (static_cast<std::uint64_t>(*number) > bound->maximum) {
+            why = "`ui.limits." + std::string(key) + "` is " + std::to_string(*number) +
+                  ", above its ceiling of " + std::to_string(bound->maximum) +
+                  " (the compiler must not be asked to recurse or allocate without bound)";
+            return false;
+        }
+        *bound->target = static_cast<std::size_t>(*number);
+    }
+    return true;
+}
+
+// Reads the optional `ui.cost` object: `largeRecordBytes` and `largeRecordFields` are integers of 0
+// or more that replace the limits of the cost warnings (compiler-diagnostics-v1.md section 3.2); 0
+// turns that check off. A wrong type, a negative value or an unknown key is an error, like
+// `ui.limits`.
+bool read_ui_cost(const tessera::harness::JsonValue& config, ProjectIdentity& identity,
+                  std::string& why) {
+    const tessera::harness::JsonValue* ui = config.find("ui");
+    const tessera::harness::JsonValue* cost = ui != nullptr ? ui->find("cost") : nullptr;
+    if (cost == nullptr || cost->is_null()) {
+        return true;
+    }
+    const tessera::harness::JsonValue::Object* entries = cost->as_object();
+    if (entries == nullptr) {
+        why = "`ui.cost` must be an object";
+        return false;
+    }
+    for (const auto& [key, value] : *entries) {
+        std::size_t* target = key == "largeRecordBytes"    ? &identity.cost_record_bytes
+                              : key == "largeRecordFields" ? &identity.cost_record_fields
+                                                           : nullptr;
+        if (target == nullptr) {
+            why = "`ui.cost." + std::string(key) + "` is not a cost limit";
+            return false;
+        }
+        const std::optional<std::int64_t> number = value.as_integer();
+        if (!number || *number < 0) {
+            why = "`ui.cost." + std::string(key) + "` must be an integer of 0 or more";
+            return false;
+        }
+        *target = static_cast<std::size_t>(*number);
+    }
+    return true;
+}
+
 bool normalize_project_path(std::string_view raw, std::string& out, std::string& why) {
     if (raw.empty()) {
         why = "must be a non-empty project-relative path";
