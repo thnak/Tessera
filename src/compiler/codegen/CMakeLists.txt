@@ -164,7 +164,10 @@ set_target_properties(tessera_codegen_cli PROPERTIES OUTPUT_NAME tessera_codegen
 # have no synchronous host filesystem, and it would defeat the point of a self-contained preview
 # module. Both flags therefore live on this one target, not in a global link option.
 if (EMSCRIPTEN)
-    target_link_options(tessera_codegen_cli PRIVATE -sNODERAWFS=1 -sENVIRONMENT=node)
+    # The gallery generates every component in one run; a fixed heap aborted with OOM once the date
+    # family joined it, so the heap may grow.
+    target_link_options(tessera_codegen_cli PRIVATE -sNODERAWFS=1 -sENVIRONMENT=node
+        -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB)
 endif ()
 
 # The browser diagnostics module (issue #165, P1 of docs/design/reference-equantic-ui.md section 7.4):
