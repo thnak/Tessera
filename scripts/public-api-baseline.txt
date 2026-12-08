@@ -3722,6 +3722,66 @@ function include/tessera/ui/layout/table_span.hpp tessera::ui::layout::apply_tab
 header include/tessera/ui/layout/yoga_counters.hpp
 function include/tessera/ui/layout/yoga_counters.hpp tessera::ui::layout::enable_yoga_event_counters
 
+header include/tessera/ui/map/map_raster.hpp
+struct include/tessera/ui/map/map_raster.hpp tessera::ui::map::MapImage
+struct include/tessera/ui/map/map_raster.hpp tessera::ui::map::MapStyle
+struct include/tessera/ui/map/map_raster.hpp tessera::ui::map::RasterStats
+function include/tessera/ui/map/map_raster.hpp tessera::ui::map::compose_map
+function include/tessera/ui/map/map_raster.hpp tessera::ui::map::plan_tiles
+
+header include/tessera/ui/map/map_view.hpp
+class include/tessera/ui/map/map_view.hpp tessera::ui::map::MapView
+struct include/tessera/ui/map/map_view.hpp tessera::ui::map::MapAccessibility
+enum include/tessera/ui/map/map_view.hpp tessera::ui::map::MapKey
+
+header include/tessera/ui/map/map_viewport.hpp
+struct include/tessera/ui/map/map_viewport.hpp tessera::ui::map::MapViewport
+struct include/tessera/ui/map/map_viewport.hpp tessera::ui::map::ScreenPoint
+struct include/tessera/ui/map/map_viewport.hpp tessera::ui::map::VisibleTile
+
+header include/tessera/ui/map/marker_layer.hpp
+class include/tessera/ui/map/marker_layer.hpp tessera::ui::map::MarkerLayer
+struct include/tessera/ui/map/marker_layer.hpp tessera::ui::map::MapColor
+struct include/tessera/ui/map/marker_layer.hpp tessera::ui::map::Marker
+
+header include/tessera/ui/map/procedural_tiles.hpp
+struct include/tessera/ui/map/procedural_tiles.hpp tessera::ui::map::ProceduralOptions
+function include/tessera/ui/map/procedural_tiles.hpp tessera::ui::map::procedural_fetcher
+function include/tessera/ui/map/procedural_tiles.hpp tessera::ui::map::procedural_source
+function include/tessera/ui/map/procedural_tiles.hpp tessera::ui::map::render_procedural_tile
+
+header include/tessera/ui/map/tile_cache.hpp
+class include/tessera/ui/map/tile_cache.hpp tessera::ui::map::TileCache
+
+header include/tessera/ui/map/tile_loader.hpp
+class include/tessera/ui/map/tile_loader.hpp tessera::ui::map::TileLoader
+
+header include/tessera/ui/map/tile_math.hpp
+struct include/tessera/ui/map/tile_math.hpp tessera::ui::map::LatLng
+struct include/tessera/ui/map/tile_math.hpp tessera::ui::map::TileId
+struct include/tessera/ui/map/tile_math.hpp tessera::ui::map::WorldPoint
+function include/tessera/ui/map/tile_math.hpp tessera::ui::map::clamp_latitude
+function include/tessera/ui/map/tile_math.hpp tessera::ui::map::parent_tile
+function include/tessera/ui/map/tile_math.hpp tessera::ui::map::project
+function include/tessera/ui/map/tile_math.hpp tessera::ui::map::tile_key
+function include/tessera/ui/map/tile_math.hpp tessera::ui::map::tile_row_valid
+function include/tessera/ui/map/tile_math.hpp tessera::ui::map::tiles_per_axis
+function include/tessera/ui/map/tile_math.hpp tessera::ui::map::unproject
+function include/tessera/ui/map/tile_math.hpp tessera::ui::map::world_size
+function include/tessera/ui/map/tile_math.hpp tessera::ui::map::wrap_longitude
+function include/tessera/ui/map/tile_math.hpp tessera::ui::map::wrap_tile_x
+constant include/tessera/ui/map/tile_math.hpp tessera::ui::map::kMaxMercatorLatitude
+constant include/tessera/ui/map/tile_math.hpp tessera::ui::map::kMaxTileZoom
+
+header include/tessera/ui/map/tile_source.hpp
+struct include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileFetchResult
+struct include/tessera/ui/map/tile_source.hpp tessera::ui::map::TilePixels
+struct include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileRequest
+struct include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileSource
+enum include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileFetchStatus
+alias include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileFetchDone
+alias include/tessera/ui/map/tile_source.hpp tessera::ui::map::TileFetcher
+
 header include/tessera/ui/overlay/overlay.hpp
 class include/tessera/ui/overlay/overlay.hpp tessera::ui::FocusManager
 class include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayHost
@@ -5616,6 +5676,15 @@ prop packages/tessera-ui/List.tsx List.label
 component packages/tessera-ui/ListItem.tsx ListItem
 prop packages/tessera-ui/ListItem.tsx ListItem.children
 prop packages/tessera-ui/ListItem.tsx ListItem.selected
+
+component packages/tessera-ui/Map.tsx Map
+prop packages/tessera-ui/Map.tsx Map.attribution
+prop packages/tessera-ui/Map.tsx Map.id
+prop packages/tessera-ui/Map.tsx Map.label
+prop packages/tessera-ui/Map.tsx Map.onZoomIn
+prop packages/tessera-ui/Map.tsx Map.onZoomOut
+prop packages/tessera-ui/Map.tsx Map.zoomInLabel
+prop packages/tessera-ui/Map.tsx Map.zoomOutLabel
 
 component packages/tessera-ui/Menu.tsx Menu
 prop packages/tessera-ui/Menu.tsx Menu.align

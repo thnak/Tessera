@@ -1,0 +1,75 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Map frame look (docs/specs/components/Map.md): a 360 by 240 surface the C++ MapView paints,
+   two zoom buttons at its top right and the attribution credit line over its bottom right corner.
+   The frame clips what overflows. Theme tokens only. */
+
+.tmap {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: 360px;
+  height: 240px;
+  overflow: hidden;
+  border-width: var(--border-width);
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface);
+}
+
+.tmap-surface {
+  width: 360px;
+  height: 240px;
+}
+
+.tmap-surface:focus-visible {
+  box-shadow: inset 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tmap-controls {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  gap: var(--space-1);
+}
+
+.tmap-zoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  border-width: var(--border-width);
+  border-color: var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-raised);
+  color: var(--on-surface);
+}
+
+.tmap-zoom:hover {
+  background-color: var(--surface-hover);
+}
+
+.tmap-zoom:active {
+  background-color: var(--surface-pressed);
+}
+
+.tmap-zoom:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tmap-attribution {
+  position: absolute;
+  right: 0px;
+  bottom: 0px;
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
+  background-color: var(--surface-raised);
+  color: var(--on-surface-muted);
+}
