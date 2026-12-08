@@ -72,8 +72,8 @@ bool apply_tab_index(NodeState& state, const jsx::Expr& value, jsx::Span span, i
 
 // A normal prop value: the schema value class decides whether a literal is required, and the rest
 // is a lowered expression (types are checked by slice 4).
-bool apply_prop_value(NodeState& state, const schema::PropRow& prop, const jsx::Expr& value,
-                      jsx::Span span, ir::Node& node) {
+bool apply_prop_value(NodeState& state, const ElementInfo& element, const schema::PropRow& prop,
+                      const jsx::Expr& value, jsx::Span span, ir::Node& node) {
     if (prop.name == "tabIndex") {
         return apply_tab_index(state, value, span, node);
     }
@@ -99,6 +99,10 @@ bool apply_prop_value(NodeState& state, const schema::PropRow& prop, const jsx::
     }
     ir::ExprPtr lowered = lower_node_expression(state, value);
     if (!lowered) {
+        return false;
+    }
+    if (prop.value == schema::ValueKind::Literal &&
+        !check_overlay_literal(state, element, prop.name, *lowered, span)) {
         return false;
     }
     put_prop(node, prop.name, std::move(lowered));
@@ -174,10 +178,13 @@ bool apply_expression_attribute(NodeState& state, const ElementInfo& element, st
         node.automation_id = value.text;
         return true;
     case AttributeInfo::Kind::CommonProp:
-        return apply_prop_value(state, *info.prop, value, span, node);
+        return apply_prop_value(state, element, *info.prop, value, span, node);
     case AttributeInfo::Kind::ElementProp:
+        if (info.prop->value == schema::ValueKind::Name && element.row->tag == "Overlay") {
+            return lower_overlay_anchor(state, value, span, node);
+        }
         if (info.prop->value != schema::ValueKind::Element) {
-            return apply_prop_value(state, *info.prop, value, span, node);
+            return apply_prop_value(state, element, *info.prop, value, span, node);
         }
         // The one element-valued attribute in V1 is the `fallback` of ErrorBoundary and Suspense,
         // which has its own IR node field (`Node::fallback`).
@@ -293,6 +300,9 @@ bool apply_literal_attribute(NodeState& state, const ElementInfo& element, std::
                           "`focusGroup` is \"horizontal\", \"vertical\" or \"both\"", span);
                 return false;
             }
+        }
+        if (!check_overlay_literal(state, element, info.prop->name, *value, span)) {
+            return false;
         }
         put_prop(node, info.prop->name, std::move(value));
         return true;
@@ -412,6 +422,19 @@ bool lower_attributes(NodeState& state, const jsx::JsxNode& element, const Eleme
                       ir::Node& node) {
     if (!check_button_click_owner(state, element, info)) {
         return false;
+    }
+    if (info.kind == ir::NodeKind::Overlay) {
+        if (state.loop_depth > 0) {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                      "an `<Overlay>` is not written inside a `.map` list template (the host owns "
+                      "one content root per entry)",
+                      element.span, "move the overlay out of the list and open it by state");
+            return false;
+        }
+        if (!state.has_overlay) {
+            state.overlay_span = element.span;
+        }
+        state.has_overlay = true;
     }
     for (const jsx::JsxAttribute& attribute : element.attributes) {
         if (!lower_attribute(state, info, attribute, node)) {

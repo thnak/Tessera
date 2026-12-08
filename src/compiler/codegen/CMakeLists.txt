@@ -39,6 +39,7 @@ add_library(tessera_codegen STATIC
     src/emit_layout_observe.cpp
     src/emit_schedule.cpp
     src/emit_observables.cpp
+    src/emit_overlay.cpp
     src/emit_services.cpp
     src/emit_store.cpp
     src/emit_behavior_callbacks.cpp
@@ -1082,6 +1083,39 @@ if (TESSERA_BUILD_TESTS)
                 add_test(NAME codegen_i18n_tsx_runtime
                     COMMAND codegen_i18n_tsx_runtime_tests)
 
+                # ADR-081, the declarative <Overlay> from TSX: a component with an open state, an anchor
+                # ref and onDismiss compiled through the real front end into `Menu.g.hpp`, then
+                # driven over a real OverlayHost through the built-in OverlayService.
+                add_executable(codegen_overlay_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_overlay_emit.cpp)
+                target_link_libraries(codegen_overlay_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                set(_tessera_overlay_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_overlay)
+                add_custom_command(
+                    OUTPUT ${_tessera_overlay_dir}/Menu.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_overlay_dir}
+                    COMMAND codegen_overlay_emit ${_tessera_overlay_dir}
+                    DEPENDS codegen_overlay_emit
+                    VERBATIM)
+                add_executable(codegen_overlay_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_overlay_runtime_tests.cpp
+                    ${_tessera_overlay_dir}/Menu.g.hpp)
+                target_include_directories(codegen_overlay_runtime_tests PRIVATE
+                    ${_tessera_overlay_dir}
+                    ${_tessera_codegen_base_dev_dir}/overlay)
+                target_link_libraries(codegen_overlay_runtime_tests PRIVATE
+                    tessera_scene tessera_appfw_core)
+                target_compile_features(codegen_overlay_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_overlay_runtime
+                    COMMAND codegen_overlay_runtime_tests)
+                # The committed golden is the emitted base: refresh it by copying the generated
+                # file over tests/golden/codegen/overlay/Menu.g.hpp after reviewing the diff.
+                add_test(NAME codegen_overlay_golden
+                    COMMAND ${CMAKE_COMMAND} -E compare_files
+                        ${_tessera_overlay_dir}/Menu.g.hpp
+                        ${PROJECT_SOURCE_DIR}/tests/golden/codegen/overlay/Menu.g.hpp)
+
                 # #656, pending UI from TSX: `useResource`, `Suspense`, `useTransition` and
                 # `useDeferredValue` compiled through the real front end into `Feed.g.hpp`, then
                 # driven next to the IR evaluator over one resource double.
@@ -1649,6 +1683,30 @@ if (TESSERA_BUILD_TESTS)
         tessera_style
         tessera_text_edit)
     add_test(NAME scene_pending COMMAND scene_pending_tests)
+
+    # The declarative <Overlay> in the preview (ADR-081): its content is mounted inline under a
+    # placeholder node. Compiled through the real front end by the #656 fixture's compile helper.
+    add_executable(scene_overlay_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scene_overlay_tests.cpp
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_overlay_tests PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(scene_overlay_tests
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(scene_overlay_tests PRIVATE
+        tessera_automation_scene
+        tessera_behavior
+        tessera_css_module
+        tessera_ir_eval
+        tessera_ir_ids
+        tessera_jsx_frontend
+        tessera_layout
+        tessera_lowering
+        tessera_react_rules
+        tessera_scene
+        tessera_services_types
+        tessera_style
+        tessera_text_edit)
+    add_test(NAME scene_overlay COMMAND scene_overlay_tests)
 
     # The studio's foldable preview (issue #408): a simulated `FoldInfo` reaches the same metrics and
     # safe-area path the app runs, a posture change is one layout pass, and the preview's SafeArea

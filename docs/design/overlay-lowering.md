@@ -1,7 +1,8 @@
 # Overlay lowering: how TSX opens an overlay and names its anchor
 
 Status: design note for issues #1048 and #1059, decision recorded as
-[ADR-081](../../decisions/ADR-081-declarative-overlay-element.md) (Proposed, owner-gated). Terms: an
+[ADR-081](../../decisions/ADR-081-declarative-overlay-element.md) (Accepted; engine and compiler slices
+built). Terms: an
 **anchor** is what a placed overlay is positioned against; a **binding** is the engine object one
 component owns for one overlay element.
 
@@ -57,18 +58,39 @@ prop that does not change opens nothing.
 callbacks share state with the entry, so a dismissal after the owner is gone cannot dangle. Test:
 ctest `overlay_binding`.
 
-### Compiler side (not built, owner-gated)
+### Compiler side (built)
 
-- IR: node kind `Overlay` with the props above and its children as a slot-like subtree
-  ([`ir-v1.md`](../specs/ir-v1.md) additive change, IR stays v1).
-- Analyzer: `Overlay` allowed once per component occurrence, not inside a list template (the host owns
-  one content root per entry); `anchor` must be a `useRef` name whose element is attached in the same
-  component; closed tokens checked like other intrinsics.
-- Codegen: a private `OverlayBinding overlay_N_` per element, constructed in `mount` from the window's
-  `OverlayHost` (a built-in service, as `RouterService` is), content built by the slot builder, the
-  update pass calls `update(open)`. The children's reactive updates run only while the entry is open.
-- Preview: `scene_build.cpp` mounts the content inline under a placeholder layer node, so Studio shows
-  the open state; real placement is a device concern.
+- Schema and IR: `Overlay` is an intrinsic row ([`elements-other.md`](../specs/jsx-intrinsics-v1/elements-other.md)
+  section 4.2) and an additive IR node kind ([`ir-v1.md`](../specs/ir-v1.md) section 3.7, IR stays v1).
+  The props are literals plus the `open` expression, `anchor` is the `ref::` id as a literal string and
+  `onDismiss` is an event. It takes exactly one child element (the `ErrorBoundary`/`Suspense` rule).
+- Analyzer and lowering: `TESSERA_IR_UNSUPPORTED` for a closed token out of range, a second child, a
+  conditional or loop child, an `Overlay` as the component root or inside a `.map` list template;
+  `TESSERA_IR_UNRESOLVED` when `anchor` is not a `useRef` of the component or the ref is not attached to
+  an element of it (checked after the whole tree is lowered, so the trigger may follow the overlay);
+  `TESSERA_IR_UNKNOWN_PROP` for `className`, `style`, `ref` and any other event than `onDismiss`. The IR
+  validator repeats the structural rules as `TESSERA_IR_OVERLAY`. Lowering adds the built-in
+  `OverlayService` to the component's `services` (as the router shim adds `RouterService`).
+- Codegen (`emit_overlay.cpp`): the child subtree is built once, in `build()`, into an ownership slot
+  (`overlay_<n>_owned_`), so every binding in it keeps its node pointers whether or not the overlay is
+  open (the branch-slot rule of ADR-080). `mount()` builds a private `OverlayBinding` over
+  `OverlayService::host()`; its content callback moves the subtree into the host's content root, and its
+  `unmount` callback takes it back before the host destroys that root, on every close path (the one
+  host hook this slice added, `OverlaySpec::unmount`). `apply_state()` hands `open` and the anchor's node
+  id to the binding, which acts on edges. The parent attaches nothing for the element and the child-set
+  walk does not count it. `unmount()` takes the subtree back and closes the entry. A component with no
+  `Overlay` generates not one byte of this.
+- Preview: `scene_build_children.cpp` mounts the content inline under a placeholder node of element kind
+  `Overlay`, always (Studio shows the open state); real placement is a device concern.
+- Tests: `lowering_overlay` (acceptance, rejections, validator, golden IR), `codegen_overlay_golden` and
+  `codegen_overlay_runtime` (the generated base over a real `OverlayHost`: open, dismiss through
+  `onDismiss`, reopen with the state kept, unmount while open), `scene_overlay` (preview).
+
+Known limits: each `<Overlay>` is its own binding (several per component are allowed). The children's
+reactive updates run while the entry is closed too, against the detached subtree, which keeps the
+code path the same as a detached conditional branch. A host that closes an entry by itself because the
+anchor node left the tree does not call `onDismiss` (it is not a dismissal); the component's `open` stays
+true until it changes, so the overlay does not reopen until the prop goes false and true again.
 
 ## (2) Naming the anchor: a `ref`
 
@@ -93,9 +115,8 @@ ref to its `<Overlay>`. That needs no new rule.
   Selection sets the `aria-live` text the a11y builder now reads.
 - `Tooltip`, `Toast`, `Menu`: the other layers; Toast queueing stays library policy.
 
-## Why this is not done in this landing
+## Why the node tree differs from the source tree
 
-It adds an IR node and a primitive element, which ADR-036 reserves to the owner, and it is the first
-construct whose children are built into a node outside their lexical parent (the preview and the
-generated base must agree on it). The engine piece is built and tested so the compiler slice starts from
-a settled contract.
+An `<Overlay>` is the first construct whose children are built into a node outside their lexical
+parent. The generated base and the preview agree on it: the content is the owner's own subtree, mounted
+in the host while open (generated) or inline under a placeholder (preview).

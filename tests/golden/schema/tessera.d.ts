@@ -477,6 +477,22 @@ export interface SuspenseProps extends CommonProps {
   fallback: JSX.Element;
 }
 
+export interface OverlayProps extends CommonProps {
+  open: boolean;
+  anchor?: name of a useRef<View>;
+  layer?: "overlay" | "modal" | "tooltip" | "toast";
+  side?: "top" | "bottom" | "start" | "end" | "center";
+  align?: "start" | "center" | "end";
+  gap?: number;
+  focus?: "content" | "none";
+  dismissOnEscape?: boolean;
+  dismissOnOutside?: boolean;
+  persistent?: boolean;
+  priority?: number;
+  id?: string;
+  onDismiss?: (e: unknown) => void;
+}
+
 export interface CustomElementProps extends CommonProps {
   ref?: ElementRef<CustomElement>;
   element: string;
@@ -872,6 +888,7 @@ declare global {
       VirtualGrid: VirtualGridProps;
       ErrorBoundary: ErrorBoundaryProps;
       Suspense: SuspenseProps;
+      Overlay: OverlayProps;
       CustomElement: CustomElementProps;
       div: divProps;
       section: sectionProps;

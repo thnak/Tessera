@@ -34,6 +34,10 @@ public:
     void set_anchor(NodeId node) noexcept {
         anchor_ = node;
     }
+    // Runs with the content root just before the host destroys it, on every close path. The owner
+    // takes back what it built into the content here, so its nodes outlive the entry (ADR-081). It
+    // is dropped by the destructor, so a close after the owner is gone never calls into it.
+    void set_unmount(std::function<void(Node& content)> callback);
     // Runs after the host dismissed the entry (Escape, back, outside press, blur) and the binding
     // forgot it, so the owner can set its `open` state to false. Not called for update(false).
     void set_on_dismiss(std::function<void(OverlayDismissReason)> callback);

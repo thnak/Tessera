@@ -35,6 +35,8 @@ std::string_view node_kind_name(NodeKind kind) {
         return "ErrorBoundary";
     case NodeKind::Suspense:
         return "Suspense";
+    case NodeKind::Overlay:
+        return "Overlay";
     case NodeKind::CustomElement:
         return "CustomElement";
     case NodeKind::Component:

@@ -9,6 +9,7 @@
 #include "emit_dynamic.hpp"
 #include "emit_dynamic_plan_util.hpp"
 #include "emit_forms.hpp"
+#include "emit_overlay.hpp"
 #include "interpolation.hpp"
 #include "painted_text.hpp"
 #include "value_ops.hpp"
@@ -432,6 +433,11 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
     // The editor sync stays ungated: a controlled field whose handler left the state unchanged
     // must still snap back to it.
     emit_controlled_apply(writer, controlled_inputs);
+    // ADR-081: the overlays' `open` props go to their bindings after every node they hold is
+    // refreshed, so a content that opens in this pass is already current.
+    if (!emit_overlay_update(writer, component, plan, error)) {
+        return false;
+    }
     writer.line("dirty_.clear(consumed_dirty);");
     writer.close("");
     writer.line("");

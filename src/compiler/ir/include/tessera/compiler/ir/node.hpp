@@ -34,6 +34,11 @@ enum class NodeKind : std::uint8_t {
     // `fallback` subtree while a suspending read it covers has no data, and its one child subtree
     // otherwise; it owns no scene node and no layout box.
     Suspense,
+    // ADR-081: the declarative overlay element. It owns no scene node where it is written: its one
+    // child subtree is built into the host's overlay content root while the `open` prop is true.
+    // The static options (layer, side, align, gap, focus, ...) are `props` literals, `anchor` is a
+    // literal `ref::` id naming a component ref, and `events` may carry `onDismiss`.
+    Overlay,
     CustomElement,
     Component,
     Slot, // a component's `{children}` position (section 3.4); replaced by the instance's children

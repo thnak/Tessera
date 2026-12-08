@@ -11,6 +11,7 @@ struct OverlayBinding::State {
     OverlayHandle handle;
     std::function<void(Node&)> content;
     std::function<void(OverlayDismissReason)> on_dismiss;
+    std::function<void(Node&)> unmount;
 };
 
 OverlayBinding::OverlayBinding(OverlayHost& host, OverlaySpec base)
@@ -24,10 +25,15 @@ OverlayBinding::~OverlayBinding() {
     }
     state_->handle = {};
     state_->on_dismiss = nullptr;
+    state_->unmount = nullptr;
 }
 
 void OverlayBinding::set_content(std::function<void(Node&)> content) {
     state_->content = std::move(content);
+}
+
+void OverlayBinding::set_unmount(std::function<void(Node&)> callback) {
+    state_->unmount = std::move(callback);
 }
 
 void OverlayBinding::set_on_dismiss(std::function<void(OverlayDismissReason)> callback) {
@@ -59,6 +65,11 @@ void OverlayBinding::update(bool open) {
     spec.mount = [state](Node& content) {
         if (state->content) {
             state->content(content);
+        }
+    };
+    spec.unmount = [state](Node& content) {
+        if (state->unmount) {
+            state->unmount(content);
         }
     };
     spec.on_dismiss = [state](OverlayHandle handle, OverlayDismissReason reason) {

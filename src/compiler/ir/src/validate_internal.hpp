@@ -8,6 +8,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+#include <variant>
 #include <vector>
 
 namespace tessera::compiler::ir {
@@ -55,6 +56,17 @@ struct ComponentScope {
     std::unordered_set<std::string> writable_environment;
 };
 
+// A literal string expression's text in `out`; false for any other expression.
+inline bool is_literal_string(const Expr& expr, std::string_view& out) {
+    const auto* text =
+        expr.kind == ExprKind::Literal ? std::get_if<std::string>(&expr.literal) : nullptr;
+    if (text == nullptr) {
+        return false;
+    }
+    out = *text;
+    return true;
+}
+
 // Local names in scope (loop item and index, handler parameters).
 using LocalNames = std::vector<std::string>;
 
@@ -85,6 +97,9 @@ void validate_handler_captures(ValidationContext& context, const ComponentScope&
 void validate_type(ValidationContext& context, const std::string& type, const SourceSpan& where,
                    bool mark_used);
 void validate_span(ValidationContext& context, const SourceSpan& span, const std::string& what);
+// ADR-081: the structural rules of one `Overlay` node (validate_overlay.cpp).
+void validate_overlay_node(ValidationContext& context, const ComponentScope& scope,
+                           const Node& node, int loop_depth, bool is_root);
 // ADR-066 item 5 (issue #802): `provider_types` maps a context name to the type its environment
 // entries declare, so a provider node's value is validated as a record value when the context is
 // record-typed. Empty for the plain walk.

@@ -428,6 +428,10 @@ function include/tessera/appfw/notification_service.hpp tessera::appfw::route_no
 header include/tessera/appfw/observable.hpp
 class include/tessera/appfw/observable.hpp tessera::appfw::Observable
 
+header include/tessera/appfw/overlay_service.hpp
+class include/tessera/appfw/overlay_service.hpp tessera::appfw::HostOverlayService
+class include/tessera/appfw/overlay_service.hpp tessera::appfw::OverlayService
+
 header include/tessera/appfw/permission.hpp
 class include/tessera/appfw/permission.hpp tessera::appfw::PermissionBackend
 struct include/tessera/appfw/permission.hpp tessera::appfw::PermissionBackendCapabilities

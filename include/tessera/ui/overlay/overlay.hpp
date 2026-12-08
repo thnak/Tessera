@@ -93,6 +93,11 @@ struct OverlaySpec {
     // Called when the host dismisses the entry, just before it closes, so app state can follow.
     // Not called for close() and close_if().
     std::function<void(OverlayHandle, OverlayDismissReason)> on_dismiss;
+    // Called with the content root once, on whatever path unmounts the entry (close, dismissal,
+    // anchor lost, close_all), before the content nodes are destroyed. An owner that built its own
+    // subtree into the content (ADR-081) takes it back here so the nodes outlive the entry. Not
+    // called when the host itself is destroyed: the whole scene goes with it.
+    std::function<void(Node& content)> unmount;
 };
 
 // What close_if() shows its predicate.

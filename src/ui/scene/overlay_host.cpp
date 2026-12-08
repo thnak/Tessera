@@ -320,6 +320,14 @@ void OverlayHost::unmount_entry(Entry& entry) {
         restore = entry.restore_id;
         focus_->clear_focus();
     }
+    if (entry.content != nullptr && entry.spec.unmount) {
+        // Before the wrapper leaves the tree, so the owner can lift its subtree out of the content.
+        // A throw would leave the entry half unmounted, so it is swallowed like a failed mount.
+        try {
+            entry.spec.unmount(*entry.content);
+        } catch (...) {
+        }
+    }
     if (entry.wrapper != nullptr) {
         if (Node* parent = entry.wrapper->parent()) {
             static_cast<void>(parent->remove_child(*entry.wrapper));

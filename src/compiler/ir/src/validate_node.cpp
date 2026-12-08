@@ -45,18 +45,6 @@ bool valid_local_name(std::string_view name) {
 
 // --- section 3.6 inline spans ----------------------------------------------------------------
 
-bool is_literal_string(const Expr& expr, std::string_view& out) {
-    if (expr.kind != ExprKind::Literal) {
-        return false;
-    }
-    const auto* text = std::get_if<std::string>(&expr.literal);
-    if (text == nullptr) {
-        return false;
-    }
-    out = *text;
-    return true;
-}
-
 // A span may not change line boxes or advances beyond a smaller font size (elements-basic.md
 // section 2.1). `font-size` is allowed: a span below the paragraph's size is a size run
 // (docs/design/inline-size-runs.md), which is what `sub`, `sup` and `small` inject. `font-family`
@@ -444,6 +432,9 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
     check_identity(node);
     check_shape(node);
     check_spans(node);
+    if (node.kind == NodeKind::Overlay) {
+        validate_overlay_node(context, scope, node, loop_depth, is_root);
+    }
     if (node.kind == NodeKind::Slot) {
         check_slot(node, loop_depth, in_slot_content, is_root);
     }

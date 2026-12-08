@@ -312,6 +312,20 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
                                    "template, or into its own component");
         }
         break;
+    case ir::NodeKind::Overlay:
+        // ADR-081: the content root belongs to the host, one per entry, and the element draws
+        // nothing where it is written, so it needs a parent and is not repeated.
+        if (is_root || in_template || node.condition || node.loop) {
+            return fail(error, "an Overlay (`" + node.id +
+                                   "`) is a static child of a container: not the component root, "
+                                   "not conditional and not inside a list template");
+        }
+        if (node.children.size() != 1 || node.children.front().condition ||
+            node.children.front().loop) {
+            return fail(error, "an Overlay (`" + node.id + "`) has one static child element");
+        }
+        plan.overlays.push_back(OverlaySite{self, &node});
+        break;
     case ir::NodeKind::Slot:
         if (is_root) {
             return fail(error, "a Slot cannot be the component root");
@@ -398,6 +412,7 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
             dynamic_children = true;
         }
         entry.slot = child.kind == ir::NodeKind::Slot;
+        entry.detached = child.kind == ir::NodeKind::Overlay;
         group.children.push_back(entry);
     }
     std::size_t group_index = plan.groups.size();

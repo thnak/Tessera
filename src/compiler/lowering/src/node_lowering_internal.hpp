@@ -47,6 +47,15 @@ struct NodeState {
     // Issue #463: the `styles.<class>` reads resolved so far, collected into the lowered component
     // so the module pass can report classes no TSX reads.
     std::vector<CssModuleUse> css_module_uses;
+    // ADR-081: each `<Overlay anchor={ref}>` read, so the lowering can check once the whole tree is
+    // lowered that the ref is attached (the trigger may be written after the overlay).
+    struct OverlayAnchorUse {
+        std::string ref_id;
+        jsx::Span span;
+    };
+    std::vector<OverlayAnchorUse> overlay_anchors;
+    bool has_overlay = false;
+    jsx::Span overlay_span{}; // the first `<Overlay>`: the source of the service it requires
 };
 
 // Reports a TESSERA_IR_* error at `span` unless one was already reported. The diagnostic keeps a
@@ -185,6 +194,14 @@ struct ChildItem {
                                                         const ElementInfo& element,
                                                         const jsx::JsxAttribute& attribute,
                                                         ir::Node& node);
+
+// ADR-081 (node_overlay.cpp): the closed tokens and ranges of an `<Overlay>` literal prop (other
+// elements pass), and `anchor={ref}`, which stores the ref id as a literal string prop.
+[[nodiscard]] bool check_overlay_literal(NodeState& state, const ElementInfo& element,
+                                         std::string_view name, const ir::Expr& value,
+                                         jsx::Span span);
+[[nodiscard]] bool lower_overlay_anchor(NodeState& state, const jsx::Expr& value, jsx::Span span,
+                                        ir::Node& node);
 
 [[nodiscard]] bool lower_attributes(NodeState& state, const jsx::JsxNode& element,
                                     const ElementInfo& info, ir::Node& node);
