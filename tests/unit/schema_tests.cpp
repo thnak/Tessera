@@ -81,7 +81,9 @@ void test_schema_version_and_counts() {
     // `ol reversed` and `li value` (issue #912).
     // 31 with `aria-href` and `aria-for`, the targets of `a href` and `label htmlFor` (issue #542);
     // 33 with `aria-colspan` and `aria-rowspan` (issue #543).
-    check(schema::common_props().size() == 38, "38 common attributes");
+    // 44 with the data grid table state: `aria-sort`, `aria-multiselectable`, `aria-rowcount`,
+    // `aria-colcount`, `aria-rowindex` and `aria-colindex` (ADR-109).
+    check(schema::common_props().size() == 44, "44 common attributes");
 }
 
 void test_element_rows() {

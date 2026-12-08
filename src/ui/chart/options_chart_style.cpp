@@ -121,11 +121,13 @@ std::vector<path::PathShape> make_bar_shapes(const ChartSpec& spec, const Option
             bar_corner_radii(r, scene.horizontal, info.positive, o.bar.border_radius,
                              o.bar.border_radius_application, info.rounded);
         const path::Rgba8 base =
-            chart_apply_tint(pal.series[draw.series % pal.series.size()], draw.tint);
+            draw.has_color
+                ? draw.color
+                : chart_apply_tint(pal.series[draw.series % pal.series.size()], draw.tint);
         const float eff = fill_opacity * draw.opacity;
         switch (o.fill.type) {
         case ChartFillType::Solid:
-            if (draw.opacity >= 1.0f && draw.tint == 0.0f) {
+            if (draw.opacity >= 1.0f && draw.tint == 0.0f && !draw.has_color) {
                 append_rounded_rect(merged[draw.series].path, r, radii);
             } else {
                 extra.push_back(solid(with_opacity(base, eff)));

@@ -24,7 +24,8 @@
 //                      display (Badge, Divider, Card, Avatar, Skeleton, Spinner; #240) or
 //                      charts (BarChart and the shared chart parts; #1076) or
 //                      foundations (Heading, VisuallyHidden, Stack; #240) or
-//                      wavec (the overlay and date components; click a trigger with --click)
+//                      wavec (the overlay and date components; click a trigger with --click) or
+//                      datagrid (DataGrid; #1531)
 //   --device D         none (default), notch, gesture, keyboard or fold: scripts the window metrics
 //                      a SafeArea reads (insets, cutout, keyboard, hinge) and, unless --width and
 //                      --height are given, the window size of that device
@@ -313,7 +314,7 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
            "               [--text-scale 100|125|150] [--rtl] [--state none|hover|active|focus]\n"
            "               [--page "
            "buttons|safe-area|form|dash|swatch|icons|lists|controls|tables|tags|settings|display|"
-           "wavea|wavec|waved|wavee|"
+           "wavea|wavec|waved|wavee|datagrid|"
            "charts|foundations|widgets|inputs|hotkeys|chart-options] "
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"

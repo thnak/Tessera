@@ -24,6 +24,16 @@ std::optional<std::size_t> OptionsChartRaster::key_at(path::PointF point) const 
         return std::nullopt;
     }
     const ChartSpec& spec = config_.spec;
+    if (scene_.composed) { // a line or area point near the pointer (drawn on top), else the column
+        if (const auto mark = probe_scatter(scene_.marks, point)) {
+            return options_chart_key(options_chart_series_id(spec, scene_.mark_series[mark->index]),
+                                     scene_.marks[mark->index].index);
+        }
+        if (const auto hit = probe_bar(scene_.bars, point)) {
+            return options_chart_key(options_chart_series_id(spec, hit->series), hit->category);
+        }
+        return std::nullopt;
+    }
     if (spec.type == ChartType::Bar) {
         if (const auto hit = probe_bar(scene_.bars, point)) {
             return options_chart_key(options_chart_series_id(spec, hit->series), hit->category);

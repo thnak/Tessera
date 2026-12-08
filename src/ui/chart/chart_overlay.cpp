@@ -63,7 +63,9 @@ void crosshair(ChartOverlayDraw& out, const ChartSpec& spec, const OptionsChartS
             const float h = plot.height / n;
             out.shapes.push_back(detail::filled(band, {plot.x, c.y - h * 0.5f, plot.width, h}, 0));
         }
-        return;
+        if (!spec.options.xaxis.crosshair.enabled && !spec.options.yaxis.crosshair.enabled) {
+            return;
+        }
     }
     path::PathShape shape = detail::solid(line);
     const float t = std::max(1.0f, std::round(s));
@@ -243,6 +245,11 @@ ChartOverlayDraw build_chart_overlay(const ChartSpec& spec, const OptionsChartSc
     if (model.tooltip.visible && text.backend != nullptr) {
         detail::tooltip_box(out, model.tooltip, text, theme, static_cast<float>(width),
                             static_cast<float>(height));
+    }
+    if (model.tooltip.visible && text.backend != nullptr &&
+        (spec.options.xaxis.crosshair.enabled || spec.options.yaxis.crosshair.enabled)) {
+        detail::axis_crosshair_tags(out, spec, scene, model.tooltip, text, theme,
+                                    static_cast<float>(width), static_cast<float>(height));
     }
     if (model.zoomed) {
         reset_button(out, spec, scene, model, text, theme);

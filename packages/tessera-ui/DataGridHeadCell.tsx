@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: MIT
+
+// `DataGridHeadCell`, one column header of a `DataGrid` (DataGrid.tsx,
+// docs/specs/components/DataGrid.md). `width` is the column width in px (0 = share the free width
+// equally); the body cells of the column take the same `width`. `sortable` makes the label a
+// button that calls `onSort` (the caller cycles ascending, descending, none and passes the result
+// back as `sort`: `"none"`, `"ascending"` or `"descending"`). `resizable` (with a `width` above 0)
+// adds a drag handle at the inline end: a pointer drag, or Left and Right on the focused handle (a
+// step of 16 px), calls `onResize(width)` with the new width clamped to `minWidth`..`maxWidth`.
+// The width is the caller's state, so the header and its cells stay in step.
+//
+// Accessibility: a `columnheader` named `label`; the sort button is named "<label>, sorted
+// ascending|descending" or just the label (the engine has no `aria-sort` consumer yet, so the state
+// is in the name), the handle is a `separator` named "<resizeLabel> <label>" with `aria-valuenow` (the
+// width) and its bounds. Parts: `tdg-cell`, `tdg-hcell`, `tdg-sortbtn`, `tdg-sorticon`, `tdg-grip`,
+// `tdg-align-<align>`, from `datagrid.css`.
+
+import { useState, KeyEvent, PointerEvent } from "tessera";
+
+export type DataGridHeadCellProps = {
+  label: string;
+  width?: int;
+  align?: string;
+  sortable?: boolean;
+  sort?: string;
+  onSort?: () => void;
+  resizable?: boolean;
+  minWidth?: int;
+  maxWidth?: int;
+  resizeLabel?: string;
+  onResize?: (width: int) => void;
+};
+
+export function DataGridHeadCell({
+  label,
+  width = 0,
+  align = "start",
+  sortable = false,
+  sort = "none",
+  onSort,
+  resizable = false,
+  minWidth = 48,
+  maxWidth = 640,
+  resizeLabel = "Resize",
+  onResize,
+}: DataGridHeadCellProps) {
+  const [drag, setDrag] = useState<bool>(false);
+  const [grab, setGrab] = useState<float>(0);
+  const grip = resizable && width > 0;
+  return (
+    <View
+      role="columnheader"
+      aria-label={label}
+      className={`tdg-cell tdg-hcell ${width > 0 ? "tdg-fixed" : "tdg-flex"} tdg-align-${align}`}
+      style={{ width: width > 0 ? `${width}px` : "auto" }}
+    >
+      {sortable && (
+        <View
+          role="button"
+          tabIndex={0}
+          aria-label={sort === "ascending" ? `${label}, sorted ascending` : sort === "descending" ? `${label}, sorted descending` : label}
+          className={`tdg-sortbtn ${sort === "none" ? "tdg-sort-none" : "tdg-sort-on"}`}
+          onClick={() => onSort()}
+        >
+          <Text>{label}</Text>
+          <Text aria-hidden={true} className="tdg-sorticon">
+            {sort === "ascending" ? "▲" : sort === "descending" ? "▼" : ""}
+          </Text>
+        </View>
+      )}
+      {!sortable && <Text>{label}</Text>}
+      {grip && (
+        <View
+          role="separator"
+          tabIndex={0}
+          aria-label={`${resizeLabel} ${label}`}
+          aria-valuenow={width}
+          aria-valuemin={minWidth}
+          aria-valuemax={maxWidth}
+          className={`tdg-grip ${drag ? "tdg-grip-active" : "tdg-grip-idle"}`}
+          onPointerDown={(e: PointerEvent) => {
+            setDrag(true);
+            setGrab(e.x);
+          }}
+          onPointerMove={(e: PointerEvent) => {
+            drag && onResize(clamp(width + toInt(round(e.x - grab)), minWidth, maxWidth));
+          }}
+          onPointerUp={() => setDrag(false)}
+          onKeyDown={(e: KeyEvent) => {
+            e.key === "ArrowLeft" && onResize(clamp(width - 16, minWidth, maxWidth));
+            e.key === "ArrowRight" && onResize(clamp(width + 16, minWidth, maxWidth));
+          }}
+        ></View>
+      )}
+    </View>
+  );
+}

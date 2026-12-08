@@ -59,7 +59,11 @@ ChartOverlayModel ChartInteraction::overlay_model() const {
         }
         ChartOverlayMarker marker;
         marker.color = e.color;
-        if (base_.type == ChartType::Line || base_.type == ChartType::Area) {
+        const bool line_series =
+            scene_->composed ? (drawn->series < scene_->series_kind.size() &&
+                                scene_->series_kind[drawn->series] != ChartSeriesKind::Bar)
+                             : (base_.type == ChartType::Line || base_.type == ChartType::Area);
+        if (line_series) {
             if (drawn->series >= scene_->line_points.size() ||
                 drawn->index >= scene_->line_points[drawn->series].size()) {
                 continue;

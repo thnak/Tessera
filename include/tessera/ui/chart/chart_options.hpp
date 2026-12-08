@@ -11,6 +11,7 @@
 
 #include "tessera/rendering/path/path_model.hpp"
 #include "tessera/ui/chart/chart_annotations.hpp"
+#include "tessera/ui/chart/chart_axis_options.hpp"
 #include "tessera/ui/chart/chart_curve.hpp"
 #include "tessera/ui/chart/chart_empty_state.hpp"
 #include "tessera/ui/chart/chart_gradient.hpp"
@@ -60,6 +61,12 @@ struct ChartSeriesSpec {
     // controller sets it to the developer's index when it hides a series, so the tween keeps the
     // remaining series' marks (hiding series 0 must not morph series 1 into series 0).
     std::size_t key = static_cast<std::size_t>(-1);
+    // Mixed charts (chart-axes-composition.md): the drawn kind of this series (Bar, Line or Area)
+    // when it differs from the spec's type, the value axis it reads (0 is options.yaxis, n >= 1 is
+    // options.extra_yaxes[n - 1]) and one colour per category that overrides the series colour.
+    std::optional<ChartType> type = std::nullopt;
+    std::size_t y_axis = 0;
+    std::vector<path::Rgba8> point_colors{};
 };
 
 struct ChartXAxisOptions {
@@ -71,6 +78,10 @@ struct ChartXAxisOptions {
     bool show = true;
     ChartAxisLabelOptions labels; // bottom axis tick labels
     ChartAxisTitleOptions title;
+    bool reversed = false; // categories run right to left (also the RTL reading order)
+    bool opposite = false; // the axis, its labels and title sit above the plot
+    ChartTickPlacement tick_placement = ChartTickPlacement::Between;
+    ChartAxisCrosshairOptions crosshair{};
 };
 
 struct ChartYAxisOptions {
@@ -80,6 +91,11 @@ struct ChartYAxisOptions {
     bool show = true;
     ChartAxisLabelOptions labels; // left axis tick labels
     ChartAxisTitleOptions title;
+    ChartAxisScale scale = ChartAxisScale::Linear; // logarithmic axis
+    double log_base = 10.0;
+    bool reversed = false; // values grow downward
+    bool opposite = false; // the axis sits on the right of the plot
+    ChartAxisCrosshairOptions crosshair{};
 };
 
 enum class ChartStackType : std::uint8_t {
@@ -99,6 +115,8 @@ struct ChartBarOptions {
     float border_radius = 0.0f;
     ChartBarRadiusApplication border_radius_application = ChartBarRadiusApplication::End;
     ChartBarRadiusStacked border_radius_stacked = ChartBarRadiusStacked::Last;
+    // plotOptions.bar.distributed: each category takes its own palette colour (every series).
+    bool distributed = false;
 };
 
 enum class ChartFillType : std::uint8_t { Solid, Gradient, Pattern };
@@ -122,6 +140,10 @@ struct ChartFillOptions {
     ChartGradientOptions gradient;
     ChartPatternStyle pattern;
     float pattern_background = 0.18f;
+    // Per series (wrapping): the fill colour when it should differ from the stroke colour, and the
+    // fill opacity; empty uses the series colour and `opacity`. Drawn by the composed chart.
+    std::vector<path::Rgba8> colors{};
+    std::vector<float> opacities{};
 };
 
 // options.stroke: the line of a line or area chart. `dash_array` is the on/off lengths in pixels
@@ -221,6 +243,7 @@ enum class ChartThemeMode : std::uint8_t { Light, Dark };
 
 struct ChartThemeOptions {
     ChartThemeMode mode = ChartThemeMode::Light;
+    ChartMonochromeOptions monochrome{}; // series as shades of one colour (options.colors wins)
 };
 
 // The animation group of a record. Off by default: a chart animates only when its record opts in
@@ -266,6 +289,11 @@ struct ChartOptions {
     ChartNoDataOptions no_data;
     ChartLoadingOptions loading;
     std::vector<ChartResponsiveRule> responsive;
+    // Further value axes (chart-axes-composition.md): axis n >= 1 is extra_yaxes[n - 1], chosen by
+    // ChartSeriesSpec::y_axis. Each has its own scale, bounds, labels and title.
+    std::vector<ChartYAxisOptions> extra_yaxes{};
+    // Area series stack (options.chart.stacked for areas); stack_type Full makes them 100%.
+    bool area_stacked = false;
 };
 
 // `<Chart type options series />` as one value.

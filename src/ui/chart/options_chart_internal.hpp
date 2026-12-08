@@ -62,6 +62,9 @@ struct BarDraw {
     // Hover or selection filter: positive lightens, negative darkens (chart_apply_tint). A tinted
     // bar is drawn as its own shape.
     float tint = 0.0f;
+    // A colour that replaces the series colour (per-point and fill colours of a composed chart).
+    path::Rgba8 color{0, 0, 0, 255};
+    bool has_color = false;
 };
 
 // The shapes of bars under options.fill (solid, gradient bands, pattern) and the bar corner radius,
@@ -79,6 +82,10 @@ struct BarDraw {
                                      std::size_t series);
 
 void append_mark(path::Path& out, const ChartSpec& spec, path::PointF center, float radius);
+
+// The stroke of a line or area chart: `curve` with the width, cap and dash pattern of `stroke`.
+[[nodiscard]] path::PathShape make_line_shape(const ChartStrokeOptions& stroke, path::Rgba8 color,
+                                              std::span<const path::PathSegment> curve);
 
 // Line and area charts: points, area fill, stroke (curve, dash) and markers.
 void build_line_chart(OptionsChartScene& scene, const ChartSpec& spec,

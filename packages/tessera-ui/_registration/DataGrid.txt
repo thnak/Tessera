@@ -1,0 +1,4 @@
+DataGrid + DataGridHeader + DataGridHeadCell + DataGridRow + DataGridCell
+(a) css: packages/tessera-ui/datagrid.css (files: DataGrid.tsx, DataGridHeader.tsx, DataGridHeadCell.tsx, DataGridRow.tsx, DataGridCell.tsx; DataGrid imports Pagination)
+(b) gallery usage: samples/gallery/DataGridPage.tsx (--page datagrid) with samples/gallery/DataGridDemoRow.tsx as the row template
+(c) headless expectations: samples/gallery/datagrid_runtime_tests.cpp (ctest gallery_datagrid_runtime), models in tests/unit/data_grid_*_tests.cpp

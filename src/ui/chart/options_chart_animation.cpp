@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "options_chart_composed.hpp"
 #include "options_chart_internal.hpp"
 #include "tessera/ui/chart/options_chart_animation.hpp"
 
@@ -113,7 +114,10 @@ float state_tint(const StyleCtx& c, const ChartTweenRecord& r) {
 std::vector<path::PathShape>
 options_chart_animated_shapes(const ChartSpec& spec, const OptionsChartScene& scene,
                               std::span<const ChartTweenRecord> records,
-                              const OptionsChartStateView& view) {
+                              const OptionsChartStateView& view, std::span<const ChartAxis> axes) {
+    if (scene.composed) {
+        return detail::composed_animated_shapes(spec, scene, records, axes);
+    }
     const std::size_t keep = std::min(scene.static_shapes, scene.shapes.size());
     std::vector<path::PathShape> shapes(scene.shapes.begin(),
                                         scene.shapes.begin() + static_cast<std::ptrdiff_t>(keep));

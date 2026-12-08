@@ -107,6 +107,17 @@ target_compile_features(tessera_chart PUBLIC cxx_std_23)
 
 # tessera_chart_tween: the options chart owns a ChartTween (defined below; CMake resolves it late).
 target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi tessera_chart_tween tessera_time)
+# Axes and composition (docs/design/chart-axes-composition.md): log, reversed and opposite axes, mixed
+# series, the axis rescale tween, the axis crosshair, synced charts and the brush chart.
+target_sources(tessera_chart PRIVATE
+    chart_axis.cpp
+    chart_axis_tween.cpp
+    chart_composed.cpp
+    chart_overlay_axis.cpp
+    chart_sync.cpp
+    options_chart_composed.cpp
+    options_chart_composed_shapes.cpp
+    options_chart_composed_text.cpp)
 
 # States, annotations, empty states, responsive rules, the update API and their options-chart wiring
 # (docs/design/chart-states.md, chart-annotations.md, chart-responsive.md, chart-update-api.md).
@@ -445,6 +456,21 @@ if (TESSERA_BUILD_TESTS)
         set_tests_properties(chart_area_golden PROPERTIES
             SKIP_REGULAR_EXPRESSION "chart-area-golden: skipped")
     endif()
+    # Axes and composition pixels (log, reversed, opposite and multiple axes, mixed series, per-point
+    # colours, monochrome, the rescale and reveal animation, synced charts and the brush chart): ThorVG
+    # goldens with the real font in tests/golden/baseline/chart_axes/. Regenerate:
+    # `chart_axes_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_axes_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_axes_golden_tests.cpp)
+    target_include_directories(chart_axes_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_axes_golden_tests PRIVATE
+        TESSERA_CHART_AXES_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_axes"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_axes_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_axes_golden COMMAND chart_axes_golden_tests)
+    set_tests_properties(chart_axes_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-axes-golden: skipped")
     # The Vulkan (lavapipe) halves of the golden tests. tessera_rhi_vulkan is created by a directory
     # added AFTER this one, so `if (TARGET tessera_rhi_vulkan)` here was always false and those
     # halves were never compiled; the deferred call runs once the whole tree is configured.
