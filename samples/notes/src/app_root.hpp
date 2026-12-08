@@ -67,6 +67,22 @@ class CommittingRouter final : public tessera::appfw::RouterService {
     [[nodiscard]] tessera::appfw::Observable<std::string>& param(std::string_view key) override {
         return inner_->param(key);
     }
+    void block(bool when) override { inner_->block(when); }
+    void proceed() override {
+        inner_->proceed();
+        (void)controller_->commit();
+    }
+    void reset_block() override { inner_->reset_block(); }
+    void set_query(std::string_view key, std::string_view value) override {
+        inner_->set_query(key, value);
+        (void)controller_->commit();
+    }
+    [[nodiscard]] tessera::appfw::Observable<std::string>& block_state() noexcept override {
+        return inner_->block_state();
+    }
+    [[nodiscard]] tessera::appfw::Observable<std::string>& query(std::string_view key) override {
+        return inner_->query(key);
+    }
 
   private:
     tessera::appfw::NavController* controller_;
