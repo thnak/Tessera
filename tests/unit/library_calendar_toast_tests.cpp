@@ -54,9 +54,9 @@ int main() {
     Project project;
     for (const char* file :
          {"ToastCard.tsx", "Toast.tsx", "ToastRegion.tsx", "ToastRegionBottom.tsx",
-          "CalendarDay.tsx", "CalendarRow.tsx", "CalendarMonth.tsx", "MonthGrid.tsx", "YearGrid.tsx",
-          "Calendar.tsx", "CalendarPresetItem.tsx", "CalendarPresets.tsx", "DatePicker.tsx", "Button.tsx",
-          "Icon.tsx", "icons/IconGlyph.tsx"}) {
+          "CalendarDay.tsx", "CalendarRow.tsx", "CalendarMonth.tsx", "MonthGrid.tsx",
+          "YearGrid.tsx", "Calendar.tsx", "CalendarPresetItem.tsx", "CalendarPresets.tsx",
+          "DatePicker.tsx", "Button.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
         add_library(project, file);
     }
     auto result = project.lower("calendar_toast");

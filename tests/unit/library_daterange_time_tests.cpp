@@ -3,8 +3,8 @@
 // `RangeCalendar` (with `RangeMonth`, `RangeRow`, `RangeDay`), `DateRangePicker`, `TimePicker`
 // (with `TimePanel`, `TimeColumn`, `TimeCell`) and `DateTimePicker` (packages/tessera-ui,
 // docs/specs/components/{RangeCalendar,DateRangePicker,TimePicker,DateTimePicker}.md) lower as one
-// project (with the existing `Calendar` they reuse), get identity, validate and generate C++. They use
-// the declarative `<Overlay>` of ADR-081, so they take the ordinary codegen path. This is the
+// project (with the existing `Calendar` they reuse), get identity, validate and generate C++. They
+// use the declarative `<Overlay>` of ADR-081, so they take the ordinary codegen path. This is the
 // compile-time half of their verification; the behavior half is the headless expectations in
 // _registration/DateRange.txt.
 
@@ -52,8 +52,27 @@ bool has_prop(const ir::Component& component, const std::string& name, const std
 
 int main() {
     Project project;
-    for (const char* file :
-         {"CalendarDay.tsx", "CalendarRow.tsx", "CalendarMonth.tsx", "MonthGrid.tsx", "YearGrid.tsx", "CalendarPresets.tsx", "CalendarPresetItem.tsx", "Calendar.tsx", "RangeDay.tsx", "RangeRow.tsx", "RangeMonth.tsx", "RangeCalendar.tsx", "DateRangePicker.tsx", "TimeCell.tsx", "TimeColumn.tsx", "TimePanel.tsx", "TimePicker.tsx", "DateTimePicker.tsx", "Button.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
+    for (const char* file : {"CalendarDay.tsx",
+                             "CalendarRow.tsx",
+                             "CalendarMonth.tsx",
+                             "MonthGrid.tsx",
+                             "YearGrid.tsx",
+                             "CalendarPresets.tsx",
+                             "CalendarPresetItem.tsx",
+                             "Calendar.tsx",
+                             "RangeDay.tsx",
+                             "RangeRow.tsx",
+                             "RangeMonth.tsx",
+                             "RangeCalendar.tsx",
+                             "DateRangePicker.tsx",
+                             "TimeCell.tsx",
+                             "TimeColumn.tsx",
+                             "TimePanel.tsx",
+                             "TimePicker.tsx",
+                             "DateTimePicker.tsx",
+                             "Button.tsx",
+                             "Icon.tsx",
+                             "icons/IconGlyph.tsx"}) {
         add_library(project, file);
     }
     auto result = project.lower("daterange_time");
@@ -61,7 +80,9 @@ int main() {
     if (!result) {
         return jsx_test::finish("library daterange time");
     }
-    for (const char* name : {"RangeDay", "RangeRow", "RangeMonth", "RangeCalendar", "DateRangePicker", "TimeCell", "TimeColumn", "TimePanel", "TimePicker", "DateTimePicker"}) {
+    for (const char* name :
+         {"RangeDay", "RangeRow", "RangeMonth", "RangeCalendar", "DateRangePicker", "TimeCell",
+          "TimeColumn", "TimePanel", "TimePicker", "DateTimePicker"}) {
         check(find_component(*result, name) != nullptr,
               std::string("component ") + name + " exists");
     }
@@ -69,7 +90,8 @@ int main() {
         check(has_prop(*range, "start", "int"), "RangeCalendar start is an int key");
         check(has_prop(*range, "minDays", "int"), "RangeCalendar minDays is an int");
         check(has_prop(*range, "months", "int"), "RangeCalendar months is an int");
-        check(has_prop(*range, "weekdays", "list<string>"), "RangeCalendar weekdays is a string list");
+        check(has_prop(*range, "weekdays", "list<string>"),
+              "RangeCalendar weekdays is a string list");
     }
     if (const ir::Component* time = find_component(*result, "TimePicker")) {
         check(has_prop(*time, "value", "int"), "TimePicker value is an int hhmm");

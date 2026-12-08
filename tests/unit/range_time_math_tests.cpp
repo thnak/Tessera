@@ -2,9 +2,10 @@
 //
 // The integer arithmetic written into packages/tessera-ui/{RangeMonth,RangeCalendar,TimeCell,
 // TimeColumn,TimePicker}.tsx (the civil day number behind the range span rule, the hhmm/hhmmss
-// encoding, the 12-hour mapping, the clamp of a pick) is a pure-expression copy that cannot call C++.
-// This test repeats those expressions with the same integer and floor operations and proves them
-// against tessera::time::DateOnly over 1900-2200 and exhaustively over the 86400 times of a day.
+// encoding, the 12-hour mapping, the clamp of a pick) is a pure-expression copy that cannot call
+// C++. This test repeats those expressions with the same integer and floor operations and proves
+// them against tessera::time::DateOnly over 1900-2200 and exhaustively over the 86400 times of a
+// day.
 
 #include "tessera/time/civil.hpp"
 #include "tessera/time/date_only.hpp"
