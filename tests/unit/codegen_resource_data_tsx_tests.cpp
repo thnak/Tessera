@@ -55,7 +55,7 @@ int main() {
     inbox.bind_res_maybe(pend::ResourceView::of(maybe_double));
     inbox.update();
     const tessera::ui::Node& view = *root.children().front();
-    const tessera::ui::Node& list = *view.children()[2];
+    const tessera::ui::Node& list = *view.children()[3];
 
     check(text_of(view, 0) == "idle", "before any fetch the status is idle");
     check(text_of(view, 1) == "0 items", "an absent list has no elements");

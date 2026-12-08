@@ -138,9 +138,9 @@ void validate_resources(ValidationContext& context, const ComponentScope& scope,
         }
         // The data type is a scalar or a declared record, alone or inside `list<>`/`optional<>`
         // (ADR-108 slice 1, issue #1525).
-        if (const std::string_view base = innermost_type(resource.type);
+        if (const std::string_view base = record_detail::innermost_type(resource.type);
             !base.empty() && base != "int" && base != "float" && base != "bool" &&
-            base != "string" && find_declared_type(context, base) == nullptr) {
+            base != "string" && record_detail::find_declared_type(context, base) == nullptr) {
             context.report("TESSERA_IR_UNSUPPORTED",
                            "resource `" + resource.id + "` has data type `" + resource.type +
                                "`; a resource's data is a scalar or a declared record, alone or "
