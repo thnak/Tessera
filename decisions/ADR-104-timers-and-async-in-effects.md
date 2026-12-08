@@ -50,11 +50,12 @@ state after the dependency changed) are unrepresentable.
    (`BackgroundCoordinator`), so timers are held while it is in the background. The design-time evaluator treats a
    timer as a no-op, like focus. Static UI still idles: nothing is scheduled while no effect has a timer armed, and
    an armed one is the loop's next wake deadline, never a poll.
-6. **Sugar (specified, not implemented).** `useTimeout(fn, ms)`, `useInterval(fn, ms)` and
+6. **Sugar (implemented, #1526).** `useTimeout(fn, ms)`, `useInterval(fn, ms)` and
    `useDebouncedValue(v, ms)` are not new IR: they are the effects above. `useInterval(tick, d)` is
    `useEffect(() => { setInterval(tick, d); }, [d])`; `useDebouncedValue` is a state cell plus an effect that
-   `setTimeout`s the copy and restarts on every change of `v`. They belong in a library hook module once custom hooks
-   are importable from a package.
+   `setTimeout`s the copy and restarts on every change of `v`. They are implemented as a shim rewrite (`src/compiler/analyzer/src/shim_timers.cpp`, run by the shim
+   pass before the rules), not as a library hook module: custom hooks are not importable from a package yet, and a
+   rewrite adds no runtime. Forms and limits: jsx-subset-v1-jsx.md section 12.1.
 
 ## Decision 2: async effects (design)
 
@@ -94,6 +95,6 @@ state after the dependency changed) are unrepresentable.
 
 Open and exact: (1) async effects, Decision 2 in full (parser: `async` arrow / function declaration inside an
 effect only; rules; IR `async` effect and `await` step actions; services manifest `async` methods; codegen of the
-coroutine; ManualExecutor tests); (2) `useTimeout` / `useInterval` / `useDebouncedValue` library hooks; (3) providing
+coroutine; ManualExecutor tests); (2) done; (3) providing
 `TimerHost` from `Application`/`Window`; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the
 app-level `Suspended` pause exists today); (5) a compile-time warning for a literal interval below the clamp.

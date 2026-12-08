@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: MIT
+//
+// The timer sugar of the shim pass (ADR-104 section 6, issue #1526): `useTimeout`, `useInterval`
+// and `useDebouncedValue` lower to the timer forms of an effect, so they add no IR kind.
+
+#include "shim_router_test_support.hpp"
+
+#include <string>
+#include <string_view>
+
+namespace {
+
+using namespace shim_test;
+
+constexpr std::string_view kTessera = "import { useState } from \"tessera\";\n";
+
+const ir::Action* find_action(const ir::Component& component, ir::ActionKind kind) {
+    for (const ir::Handler& handler : component.handlers) {
+        for (const ir::Action& action : handler.actions) {
+            if (action.kind == kind) {
+                return &action;
+            }
+        }
+    }
+    return nullptr;
+}
+
+void test_use_timeout_is_a_one_shot_effect() {
+    Lowered lowered(app(kTessera,
+                        "  const [open, setOpen] = useState<bool>(true);\n"
+                        "  useTimeout(() => setOpen(false), 3000);\n",
+                        "<View />"));
+    check(lowered.nav != nullptr, "the component lowers");
+    if (lowered.nav == nullptr) {
+        return;
+    }
+    check(lowered.nav->effects.size() == 1, "one effect");
+    check(lowered.nav->effects[0].deps.empty(), "a literal delay has no dependency");
+    const ir::Action* start = find_action(*lowered.nav, ir::ActionKind::StartTimer);
+    check(start != nullptr && start->method == "timeout", "a timeout start");
+    check(lowered.nav->services.size() == 1 &&
+              lowered.nav->services[0].registry_id == "tessera.timers",
+          "the TimerHost requirement is declared");
+}
+
+void test_use_interval_restarts_when_the_delay_changes() {
+    Lowered lowered(app(kTessera,
+                        "  const [count, setCount] = useState<int>(0);\n"
+                        "  const [period, setPeriod] = useState<int>(1000);\n"
+                        "  const tick = () => setCount(count + 1);\n"
+                        "  useInterval(tick, period);\n",
+                        "<View onClick={() => setPeriod(500)} />"));
+    check(lowered.nav != nullptr, "the component lowers");
+    if (lowered.nav == nullptr) {
+        return;
+    }
+    check(lowered.nav->effects.size() == 1 && lowered.nav->effects[0].deps.size() == 1 &&
+              lowered.nav->effects[0].deps[0] == "state::period",
+          "the effect depends on the delay");
+    const ir::Action* start = find_action(*lowered.nav, ir::ActionKind::StartTimer);
+    check(start != nullptr && start->method == "interval", "an interval start");
+}
+
+void test_use_debounced_value_is_a_cell_and_a_restarting_timeout() {
+    Lowered lowered(app(kTessera,
+                        "  const [query, setQuery] = useState<string>(\"\");\n"
+                        "  const settled = useDebouncedValue<string>(query, 300);\n",
+                        "<View onClick={() => setQuery(\"x\")}><Text>{settled}</Text></View>"));
+    check(lowered.nav != nullptr, "the component lowers");
+    if (lowered.nav == nullptr) {
+        return;
+    }
+    check(lowered.nav->effects.size() == 1 && lowered.nav->effects[0].deps.size() == 1 &&
+              lowered.nav->effects[0].deps[0] == "state::query",
+          "a change of the source restarts the timer");
+    const ir::Action* start = find_action(*lowered.nav, ir::ActionKind::StartTimer);
+    check(start != nullptr && start->method == "timeout", "a timeout start");
+    check(find_action(*lowered.nav, ir::ActionKind::Set) != nullptr,
+          "the timeout copies the value into the cell");
+}
+
+void test_rejected_forms() {
+    const auto with = [](std::string_view call) {
+        return app(kTessera, "  const [n, setN] = useState<int>(0);\n" + std::string(call),
+                   "<View />");
+    };
+    expect_code("no delay", with("  useTimeout(() => setN(1));\n"), "TESSERA_SHIM_FORM");
+    expect_code("a compound delay", with("  useInterval(() => setN(1), n + 1);\n"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a bound timeout", with("  const t = useTimeout(() => setN(1), 10);\n"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a debounce without a type", with("  const d = useDebouncedValue(n, 10);\n"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a debounce of an expression",
+                with("  const d = useDebouncedValue<int>(n + 1, 10);\n"), "TESSERA_SHIM_FORM");
+}
+
+} // namespace
+
+int main() {
+    test_use_timeout_is_a_one_shot_effect();
+    test_use_interval_restarts_when_the_delay_changes();
+    test_use_debounced_value_is_a_cell_and_a_restarting_timeout();
+    test_rejected_forms();
+    return finish("shim_timer_sugar");
+}

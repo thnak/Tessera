@@ -34,6 +34,7 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_i18n_key.cpp
     src/shim_i18n_message.cpp
     src/shim_blocker.cpp
+    src/shim_timers.cpp
     src/shim_location.cpp
     src/shim_navigate.cpp
     src/shim_search_params.cpp
