@@ -280,7 +280,7 @@ std::expected<SvgDocument, SvgError> load_svg_thorvg(std::span<const std::uint8_
     }
 
     try {
-        const auto scanned = scan_unsupported_svg(bytes);
+        const auto scanned = scan_unsupported_svg(bytes, limits.max_depth);
         if (!scanned.has_value()) {
             return std::unexpected(scanned.error());
         }

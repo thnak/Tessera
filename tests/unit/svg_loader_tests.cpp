@@ -277,6 +277,61 @@ bool reject_malformed() {
     return ok;
 }
 
+// A `<rect>` under `groups` nested `<g>` elements, in the 8x8 document the icon fixtures use.
+[[nodiscard]] std::string nested_groups(std::size_t groups) {
+    std::string doc = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">";
+    for (std::size_t i = 0; i < groups; ++i) {
+        doc += "<g>";
+    }
+    doc += "<rect width=\"4\" height=\"4\" fill=\"#010203\"/>";
+    for (std::size_t i = 0; i < groups; ++i) {
+        doc += "</g>";
+    }
+    return doc + "</svg>";
+}
+
+// #1511: ThorVG's loader and accessor recurse once per level before the decode walk applies
+// max_depth, so a deeply nested document must be rejected by Tessera's pre-scan (a value) instead
+// of overflowing the stack inside ThorVG. The nesting is as deep as the 1 MiB input cap allows.
+bool pre_scan_depth_budget() {
+    constexpr std::size_t kNested = 149000; // 7 bytes per level, so ~1.04 MB: under the 1 MiB cap
+    const std::string deep = nested_groups(kNested);
+    const auto nested = path::load_svg(std::span<const char>(deep.data(), deep.size()));
+    bool ok = expect(deep.size() < path::SvgLimits{}.max_input_bytes,
+                     "the deep document is under the 1 MiB input cap") &&
+              expect(!nested.has_value() && nested.error() == path::SvgError::limit_exceeded,
+                     "deeply nested <g> is limit_exceeded, not a stack overflow");
+
+    // The pre-scan uses the caller's budget: 64 nested groups pass 128 and fail the default.
+    const std::string groups = nested_groups(64);
+    const auto flat = path::load_svg(std::span<const char>(groups.data(), groups.size()));
+    ok = expect(!flat.has_value() && flat.error() == path::SvgError::limit_exceeded,
+                "64 nested groups exceed the default depth budget") &&
+         ok;
+    path::SvgLimits roomy;
+    roomy.max_depth = 128;
+    const auto accepted =
+        path::load_svg(std::span<const char>(groups.data(), groups.size()), roomy);
+    ok = expect(accepted.has_value() && accepted->shapes.size() == 1,
+                "the same document decodes under a larger depth budget") &&
+         ok;
+
+    // The body skip of a `<style>` must close its scope: siblings do not nest, so a column of them
+    // must not accumulate depth and trip a budget the real tree never reaches.
+    std::string styles = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">";
+    for (std::size_t i = 0; i < 40; ++i) {
+        styles += "<style>.a{fill:#010203}</style>";
+    }
+    styles += "<rect width=\"4\" height=\"4\" fill=\"#010203\"/></svg>";
+    path::SvgLimits tight;
+    tight.max_depth = 4; // root + rect + headroom; 40 leaked styles would exceed it
+    const auto siblings =
+        path::load_svg(std::span<const char>(styles.data(), styles.size()), tight);
+    ok = expect(siblings.has_value(), "sibling <style> elements do not accumulate nesting depth") &&
+         ok;
+    return ok;
+}
+
 bool bounds() {
     const auto bytes = read_fixture("icon_shapes.svg");
     if (bytes.empty()) {
@@ -429,6 +484,7 @@ int main() {
         ok = stroke_and_opacity_geometry() && ok;
         ok = reject_unsupported() && ok;
         ok = reject_malformed() && ok;
+        ok = pre_scan_depth_budget() && ok;
         ok = bounds() && ok;
         ok = determinism() && ok;
     } else {

@@ -95,10 +95,16 @@ namespace {
 
 // Conservative pre-scan of tag names and references. It runs before ThorVG sees the bytes so a
 // rejected asset is rejected for a documented, testable reason rather than by loader behavior.
-std::expected<void, SvgError> scan_unsupported_svg(std::span<const std::uint8_t> bytes) {
+std::expected<void, SvgError> scan_unsupported_svg(std::span<const std::uint8_t> bytes,
+                                                   std::uint32_t max_depth) {
     const auto* data = reinterpret_cast<const char*>(bytes.data());
     const std::size_t size = bytes.size();
     std::size_t i = 0;
+    // Open-element nesting (#1511). ThorVG recurses once per level while it loads and while its
+    // accessor enumerates the paints, both before the decode walk applies `max_depth`, so the
+    // budget has to be enforced here. Counting every open element is conservative: it rejects a
+    // document nested only in non-drawing metadata that the walk would otherwise accept.
+    std::uint32_t depth = 0;
     while (i < size) {
         if (data[i] != '<') {
             ++i;
@@ -141,6 +147,9 @@ std::expected<void, SvgError> scan_unsupported_svg(std::span<const std::uint8_t>
             const std::size_t end = rest.find('>');
             if (end == std::string_view::npos) {
                 return std::unexpected(SvgError::malformed);
+            }
+            if (depth > 0) {
+                --depth;
             }
             i += end + 1;
             continue;
@@ -193,13 +202,26 @@ std::expected<void, SvgError> scan_unsupported_svg(std::span<const std::uint8_t>
         }
         i = end + 1;
 
+        // A self-closing opening tag opens no scope; everything else adds one nesting level. This
+        // counts every open element, drawing or not, so it is conservative: a document whose
+        // non-drawing metadata (`<defs>`, `<metadata>`) nests past the budget is rejected even
+        // though the decode walk, which counts Scene nodes, would accept it. Rejecting before
+        // ThorVG loads the bytes is the point: its own recursion over the same nesting has no
+        // budget (#1511).
+        const bool self_closing = end > name_end && data[end - 1] == '/';
+        if (!self_closing) {
+            ++depth;
+            if (depth > max_depth) {
+                return std::unexpected(SvgError::limit_exceeded);
+            }
+        }
+
         // `<style>` holds raw CSS, not tags, so the opening-tag walk above never sees the body. Run
         // the same reference gate over it: a `url(#gradient)` paint server, an `@import` or an
         // `href` in author CSS is a reference we cannot represent, and it would otherwise reach
         // ThorVG unfiltered. A self-closing `<style/>` has no body; an element with no closing tag
         // is malformed, the same rule the comment and CDATA branches apply.
         if (ascii_iequals(name, "style")) {
-            const bool self_closing = end > name_end && data[end - 1] == '/';
             if (!self_closing) {
                 const std::string_view rest(data + i, size - i);
                 const std::size_t close = ascii_find_iequals(rest, "</style");
@@ -212,6 +234,11 @@ std::expected<void, SvgError> scan_unsupported_svg(std::span<const std::uint8_t>
                     return std::unexpected(SvgError::unsupported);
                 }
                 i += close + 7; // past `</style`; the closing '>' is walked normally
+                // The body skip consumed the `</style` opening, so the closing-tag branch above
+                // never sees it; close the scope here or each sibling `<style>` would leak depth.
+                if (depth > 0) {
+                    --depth;
+                }
             }
         }
     }
