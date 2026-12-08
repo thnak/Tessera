@@ -83,6 +83,9 @@ struct Expr {
     TypePtr return_type;              // optional `): T =>` annotation
     std::vector<TypePtr> type_args;
     bool arrow_block_body = false;
+    // ADR-104 decision 2 (issue #1524): `async () => { ... }`, accepted only as the callback of
+    // `useAsyncEffect`. Inside it `await e` is a Unary node whose operator text is `await`.
+    bool is_async = false;
     // ADR-066 item 3: `{ ...record, field: value }`. The spread base is the record the written
     // members update; `properties` holds the written members. Null for an ordinary object literal.
     ExprPtr spread_base;

@@ -202,8 +202,12 @@ ExprPtr Parser::parse_unary() {
                    std::string(kNotAvailable));
             is_unary = true;
         } else if (text == "await") {
-            report("TESSERA_JSX_SUBSET_ASYNC", "`await` is not supported", cur_.span,
-                   "use the async data primitives");
+            // ADR-104: `await` is the step boundary of a `useAsyncEffect` body; the analyzer
+            // limits what it may await.
+            if (!await_allowed_) {
+                report("TESSERA_JSX_SUBSET_ASYNC", "`await` is not supported", cur_.span,
+                       "use the async data primitives");
+            }
             is_unary = true;
         }
     }
@@ -266,10 +270,14 @@ ExprPtr Parser::parse_postfix() {
             expr = make_operator(optional_chain ? ExprKind::OptionalMember : ExprKind::Member,
                                  begin, std::move(name), std::move(operands));
         } else if (generic || at_punct("(")) {
+            const bool async_callee =
+                expr->kind == ExprKind::Identifier && expr->text == "useAsyncEffect";
             operands.push_back(std::move(expr));
             advance(LexMode::Code);
             while (!fatal_ && !at_punct(")")) {
+                async_arrow_allowed_ = async_callee && operands.size() == 1;
                 ExprPtr argument = parse_expr();
+                async_arrow_allowed_ = false;
                 if (!argument) {
                     return nullptr;
                 }

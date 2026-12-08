@@ -148,6 +148,9 @@ JsonValue to_json(const Component& component) {
         if (!effect.cleanup.empty()) {
             entry.set("cleanup", JsonValue::string(effect.cleanup));
         }
+        if (effect.async) {
+            entry.set("async", JsonValue::boolean(true));
+        }
         entry.set("source", to_json(effect.source));
         effects.push(std::move(entry));
     }

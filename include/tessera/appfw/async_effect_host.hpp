@@ -12,9 +12,9 @@
 //     (`close()` cancels every child) apply to effect work unchanged;
 //   * one `AsyncEffectSlot` per effect, held by the component. `begin()` cancels the run the slot
 //     started before and hands the next run a fresh token linked to the scope's, so a dependency
-//     change, a cleanup and unmount all end the previous run the same way: the task checks its token
-//     before every resume, so a cancelled run never reaches its next setter. The stale-result guard
-//     is structural, there is no `cancelled` flag for generated code to forget;
+//     change, a cleanup and unmount all end the previous run the same way: the task checks its
+//     token before every resume, so a cancelled run never reaches its next setter. The stale-result
+//     guard is structural, there is no `cancelled` flag for generated code to forget;
 //   * the time seams (`Clock`, `TimerQueue`) in each run's `TaskContext`, which is how
 //     `await sleep(ms)` (`runtime::delay`) shares the timers' clock and pause.
 //
@@ -29,6 +29,7 @@
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/task.hpp"
 #include "tessera/runtime/task_context.hpp"
+#include "tessera/runtime/task_time.hpp"
 
 namespace tessera::appfw {
 

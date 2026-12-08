@@ -245,6 +245,18 @@ target_link_libraries(ir_validate_timer_tests PRIVATE tessera_ir)
 
 add_test(NAME ir_validate_timer COMMAND ir_validate_timer_tests)
 
+# ADR-104 decision 2 (issue #1524): the `await` action of an async effect and where it may appear.
+add_executable(ir_validate_async_tests
+    ir_validate_async_tests.cpp
+    ir_samples.cpp
+    ir_samples_resource.cpp
+    ir_samples_rich.cpp
+    ir_samples_valid.cpp)
+
+target_link_libraries(ir_validate_async_tests PRIVATE tessera_ir)
+
+add_test(NAME ir_validate_async COMMAND ir_validate_async_tests)
+
 add_executable(ir_construct_tests
     ir_construct_tests.cpp
     ir_samples.cpp
@@ -322,6 +334,12 @@ add_executable(rules_dom_substitutes_tests
     rules_dom_substitutes_tests.cpp)
 target_link_libraries(rules_dom_substitutes_tests PRIVATE tessera_lowering)
 add_test(NAME rules_dom_substitutes COMMAND rules_dom_substitutes_tests)
+
+# ADR-104 decision 2 (issue #1524): `useAsyncEffect` through parse, rules and lowering.
+add_executable(lowering_async_effect_tests
+    lowering_async_effect_tests.cpp)
+target_link_libraries(lowering_async_effect_tests PRIVATE tessera_lowering)
+add_test(NAME lowering_async_effect COMMAND lowering_async_effect_tests)
 
 add_executable(rules_timing_api_tests
     rules_timing_api_tests.cpp)

@@ -53,7 +53,12 @@ enum class ActionKind : std::uint8_t {
     StartTimer,
     // `clearTimeout(t)` / `clearInterval(t)` on a handle the same effect stored: `target` is that
     // call site's `timer::<n>` id. No value.
-    ClearTimer
+    ClearTimer,
+    // ADR-104 decision 2 (issue #1524): `await sleep(ms)` in the body of an async effect. `method`
+    // is `sleep` and `value` the pure delay in milliseconds; there is no target. It is a step
+    // boundary: the actions after it run in a later resume of the effect's task, and never run when
+    // the run was cancelled meanwhile. Valid only at the top level of an async effect's handler.
+    Await
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults

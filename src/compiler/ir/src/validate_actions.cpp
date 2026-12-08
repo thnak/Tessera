@@ -185,6 +185,19 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             continue;
         }
+        // ADR-104 decision 2: `await sleep(ms)`. Where it may appear (the top level of an async
+        // effect's handler) is checked per component by `validate_async_use`.
+        if (action.kind == ActionKind::Await) {
+            if (action.method != "sleep") {
+                context.report("TESSERA_IR_MALFORMED", "an `await` action waits on `sleep`", where);
+            }
+            if (!action.target.empty() || !action.callback.empty() || action.guard) {
+                context.report("TESSERA_IR_MALFORMED", "an `await` action carries only its delay",
+                               where);
+            }
+            require_expr(context, scope, locals, action.value.get(), where, "an await delay");
+            continue;
+        }
         // ADR-104: timers. The ids are call sites (`timer::<n>`), not declared cells, so there is
         // no scope table to resolve them against; the callback is the one reference, and it must be
         // a parameterless handler of this component. A `clearTimer` must name a call site that some

@@ -21,6 +21,7 @@ ExprPtr clone_expr(const Expr& expr) {
     copy->template_strings = expr.template_strings;
     copy->params = expr.params;
     copy->arrow_block_body = expr.arrow_block_body;
+    copy->is_async = expr.is_async;
     copy->operands.reserve(expr.operands.size());
     for (const ExprPtr& operand : expr.operands) {
         copy->operands.push_back(operand ? clone_expr(*operand) : nullptr);
