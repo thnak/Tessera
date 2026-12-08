@@ -1723,6 +1723,7 @@ struct include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::p
 struct include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::PathRasterJob
 struct include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::PathRasterLayout
 struct include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::PathRasterPush
+enum include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::GpuPathEncodeError
 function include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::encode_gpu_scene
 function include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::make_path_records
 function include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::plan_path_raster
@@ -5036,6 +5037,7 @@ struct include/tessera/ui/text/font_face.hpp tessera::ui::text::FontError
 struct include/tessera/ui/text/font_face.hpp tessera::ui::text::FontFaceMetrics
 struct include/tessera/ui/text/font_face.hpp tessera::ui::text::detail::FontFaceState
 enum include/tessera/ui/text/font_face.hpp tessera::ui::text::FontErrorCode
+constant include/tessera/ui/text/font_face.hpp tessera::ui::text::kMaxFontBytes
 
 header include/tessera/ui/text/font_features.hpp
 struct include/tessera/ui/text/font_features.hpp tessera::ui::text::FontFeature

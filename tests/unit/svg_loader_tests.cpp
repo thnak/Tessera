@@ -225,6 +225,36 @@ bool reject_unsupported() {
                 "DOCTYPE/external entity declaration is rejected") &&
          ok;
 
+    // Regression (#1496): a `<style>` body is raw CSS, so the tag walk alone never examined it. A
+    // `url(#...)` paint-server reference, an `@import`, or an `href` inside it must reach the same
+    // reject rule as the equivalent attribute.
+    constexpr std::string_view kStyleUrl =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
+        "<style>.a { fill: url(#grad); }</style>"
+        "<rect class=\"a\" width=\"8\" height=\"8\"/></svg>";
+    const auto style_url = path::load_svg(std::span<const char>(kStyleUrl));
+    ok = expect(!style_url.has_value() && style_url.error() == path::SvgError::unsupported,
+                "a url(...) inside <style> is rejected as unsupported") &&
+         ok;
+
+    constexpr std::string_view kStyleImport =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
+        "<style>@import 'other.css';</style>"
+        "<rect width=\"8\" height=\"8\"/></svg>";
+    const auto style_import = path::load_svg(std::span<const char>(kStyleImport));
+    ok = expect(!style_import.has_value() && style_import.error() == path::SvgError::unsupported,
+                "an @import inside <style> is rejected as unsupported") &&
+         ok;
+
+    // A `<style>` that references nothing is still scanned and still loads: the gate rejects
+    // references, it does not reject author CSS wholesale.
+    constexpr std::string_view kStyleBenign =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
+        "<style>.a { fill: #010203; }</style>"
+        "<rect class=\"a\" width=\"4\" height=\"4\"/></svg>";
+    const auto style_benign = path::load_svg(std::span<const char>(kStyleBenign));
+    ok = expect(style_benign.has_value(), "a <style> without a reference is not rejected") && ok;
+
     constexpr std::string_view kIgnored =
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
         "<title>ignored</title><desc>ignored</desc><metadata>ignored</metadata>"

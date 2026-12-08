@@ -35,6 +35,27 @@ namespace {
     return std::clamp<std::uint32_t>(edges, 8, 64);
 }
 
+// True when `contour_sizes` describes `contours`. The encoder walks each contour and reads
+// `contours[range.first * 4 ..]`, so a producer whose sizes sum past the segment pool (or whose
+// `contour_open` is a different length) would drive an out-of-bounds read. A shape without
+// `contour_sizes` is one implicit contour over every segment (`open`), which is always well formed.
+[[nodiscard]] bool contours_match(const GpuPathShape& shape) {
+    if (shape.contour_sizes.empty()) {
+        return true;
+    }
+    if (shape.contour_open.size() != shape.contour_sizes.size()) {
+        return false;
+    }
+    std::size_t total = 0;
+    for (const std::uint32_t count : shape.contour_sizes) {
+        total += count;
+        if (total > shape.contours.size() / 4) {
+            return false; // saturating: stop before `total * 4` can overflow on a 32-bit size_t
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 // Rewrites the per-path records for one frame: the affine, and the device-space box that bounds the
@@ -85,8 +106,15 @@ std::vector<std::uint32_t> make_path_records(const EncodedGpuScene& encoded,
     return paths;
 }
 
-EncodedGpuScene encode_gpu_scene(const GpuPathScene& scene, std::uint32_t width,
-                                 std::uint32_t height, float max_scale) {
+std::expected<EncodedGpuScene, GpuPathEncodeError> encode_gpu_scene(const GpuPathScene& scene,
+                                                                    std::uint32_t width,
+                                                                    std::uint32_t height,
+                                                                    float max_scale) {
+    for (const GpuPathShape& shape : scene.shapes) {
+        if (shape.half_width > 0.0f && !contours_match(shape)) {
+            return std::unexpected(GpuPathEncodeError::invalid_shape);
+        }
+    }
     EncodedGpuScene result;
     result.arc_edges = arc_edges_for(scene, max_scale);
     const std::uint32_t stride = 7 + 2 * (result.arc_edges + 2);

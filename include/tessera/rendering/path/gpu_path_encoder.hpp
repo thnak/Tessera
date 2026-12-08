@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <optional>
 #include <span>
 #include <vector>
@@ -20,6 +21,13 @@ namespace tessera::rendering::path {
 // Fill edges, stroke records and dash records are encoded once; the per-path records (transform,
 // device box) are rewritten per frame with `write_path_records`, and a dash phase with
 // `write_dash_offsets`, so an animated frame uploads 64 + 4 bytes per path and nothing else.
+
+// Why `encode_gpu_scene` refused a scene. There is one reason today (a shape's contour metadata
+// does not describe its segment pool); it stays an enum so a caller can branch and a future refusal
+// needs no signature change.
+enum class GpuPathEncodeError : std::uint8_t {
+    invalid_shape = 0, // contour_sizes/contour_open disagree with contours
+};
 
 inline constexpr std::size_t kGpuSegWords = 8; // x0 y0 x1 y1 (f32), path, 3 spare
 inline constexpr std::size_t kGpuPathWords =
@@ -46,9 +54,13 @@ struct EncodedGpuScene {
 };
 
 // `max_scale` is the largest uniform scale a path transform can reach (1 for none): it widens the
-// round-join arc count so a scaled-up rim keeps its chord error, and the row-node bound.
-[[nodiscard]] EncodedGpuScene encode_gpu_scene(const GpuPathScene& scene, std::uint32_t width,
-                                               std::uint32_t height, float max_scale = 1.0f);
+// round-join arc count so a scaled-up rim keeps its chord error, and the row-node bound. Returns
+// nothing when a shape is malformed (a stroke `contour_sizes` that does not describe `contours`, or
+// a `contour_open` of a different length): the encoder walks each contour's range, so it refuses a
+// producer that disagrees instead of reading past the segment pool.
+[[nodiscard]] std::expected<EncodedGpuScene, GpuPathEncodeError>
+encode_gpu_scene(const GpuPathScene& scene, std::uint32_t width, std::uint32_t height,
+                 float max_scale = 1.0f);
 
 // The per-path records for one raster of `encoded` as a new word vector (kGpuPathWords per path),
 // without touching `encoded`: the same affine and clamped device box as `write_path_records`. A

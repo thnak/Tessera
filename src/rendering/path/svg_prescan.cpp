@@ -39,10 +39,24 @@ namespace {
     return false;
 }
 
+[[nodiscard]] std::size_t ascii_find_iequals(std::string_view text,
+                                             std::string_view lower) noexcept {
+    if (lower.empty() || text.size() < lower.size()) {
+        return std::string_view::npos;
+    }
+    for (std::size_t i = 0; i + lower.size() <= text.size(); ++i) {
+        if (ascii_iequals(text.substr(i, lower.size()), lower)) {
+            return i;
+        }
+    }
+    return std::string_view::npos;
+}
+
 // Elements whose meaning we cannot represent. The loader would silently drop some of them (text,
 // images) or decode a paint we cannot express (gradients); rejecting keeps a partial icon loud.
 // `<title>`, `<desc>`, `<metadata>`, `<defs>`, `<style>` and unknown presentation attributes are
-// ignored instead.
+// ignored instead. A `<style>` body is still scanned for references: it is raw CSS, not tags, so
+// the tag walk alone would let a `url(...)`, `@import` or `href` through the reference gate.
 [[nodiscard]] bool is_unsupported_tag(std::string_view name) noexcept {
     static constexpr std::string_view kUnsupported[] = {
         "text",
@@ -178,6 +192,28 @@ std::expected<void, SvgError> scan_unsupported_svg(std::span<const std::uint8_t>
             return std::unexpected(SvgError::unsupported);
         }
         i = end + 1;
+
+        // `<style>` holds raw CSS, not tags, so the opening-tag walk above never sees the body. Run
+        // the same reference gate over it: a `url(#gradient)` paint server, an `@import` or an
+        // `href` in author CSS is a reference we cannot represent, and it would otherwise reach
+        // ThorVG unfiltered. A self-closing `<style/>` has no body; an element with no closing tag
+        // is malformed, the same rule the comment and CDATA branches apply.
+        if (ascii_iequals(name, "style")) {
+            const bool self_closing = end > name_end && data[end - 1] == '/';
+            if (!self_closing) {
+                const std::string_view rest(data + i, size - i);
+                const std::size_t close = ascii_find_iequals(rest, "</style");
+                if (close == std::string_view::npos) {
+                    return std::unexpected(SvgError::malformed);
+                }
+                const std::string_view css = rest.substr(0, close);
+                if (ascii_contains_iequals(css, "href") || ascii_contains_iequals(css, "url(") ||
+                    ascii_contains_iequals(css, "@import")) {
+                    return std::unexpected(SvgError::unsupported);
+                }
+                i += close + 7; // past `</style`; the closing '>' is walked normally
+            }
+        }
     }
     return {};
 }
