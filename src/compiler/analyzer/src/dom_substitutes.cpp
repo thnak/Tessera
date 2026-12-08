@@ -1,0 +1,357 @@
+// SPDX-License-Identifier: MIT
+
+// See dom_substitutes.hpp.
+
+#include "dom_substitutes.hpp"
+#include "shim_ast_build.hpp"
+
+#include <algorithm>
+#include <array>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace tessera::compiler::jsx::dom {
+namespace {
+
+constexpr std::string_view kDom = "TESSERA_JSX_SUBSET_DOM";
+
+struct GlobalRow {
+    std::string_view global;
+    std::string_view member; // empty: any member, and a bare use
+    Substitute substitute;
+};
+
+// The first row whose `member` equals the property read wins; the empty-member row of a global is
+// its fallback. The spec table (dom-substitutes-v1.md section 3) is the normative copy.
+constexpr std::array kGlobals = std::to_array<GlobalRow>({
+    {"document", "title", {"useDocumentTitle(title)", true}},
+    {"document", "querySelector", {"a `useRef` attached with `ref={r}`", false}},
+    {"document", "querySelectorAll", {"a `useRef` attached with `ref={r}`", false}},
+    {"document", "getElementById", {"a `useRef` attached with `ref={r}`", false}},
+    {"document",
+     "addEventListener",
+     {"useWindowEvent(name, handler) or useShortcut(keys, handler)", true}},
+    {"document", "body", {"`className`, `style` or `useTheme` on a component", false}},
+    {"document", "", {"a `useRef` for an element, `useDocumentTitle` for the title", true}},
+    {"window",
+     "addEventListener",
+     {"useWindowEvent(name, handler) or useShortcut(keys, handler)", true}},
+    {"window",
+     "removeEventListener",
+     {"useWindowEvent(name, handler): the listener is removed with the component", true}},
+    {"window", "innerWidth", {"useBreakpoint() or useMediaQuery(query)", false}},
+    {"window",
+     "innerHeight",
+     {"useMediaQuery(query), or useElementSize(ref) on a root element", true}},
+    {"window", "matchMedia", {"useMediaQuery(query)", false}},
+    {"window", "localStorage", {"useStorage(key)", true}},
+    {"window", "sessionStorage", {"useStorage(key)", true}},
+    {"window", "scrollTo", {"scrollIntoView on a ref", true}},
+    {"window", "", {"useWindowEvent for events, useMediaQuery for sizes", true}},
+    {"globalThis", "", {"the typed hooks of docs/specs/dom-substitutes-v1.md", true}},
+    {"self", "", {"the typed hooks of docs/specs/dom-substitutes-v1.md", true}},
+    {"localStorage", "", {"useStorage(key)", true}},
+    {"sessionStorage", "", {"useStorage(key)", true}},
+    {"navigator", "clipboard", {"useClipboard({ text })", false}},
+    {"navigator", "", {"useClipboard for the clipboard, useMediaQuery for capabilities", false}},
+    {"IntersectionObserver", "", {"useIntersection(ref)", true}},
+    {"ResizeObserver", "", {"useElementSize(ref)", true}},
+});
+
+struct MemberRow {
+    std::string_view member;
+    Substitute substitute;
+};
+
+constexpr std::array kMembers = std::to_array<MemberRow>({
+    {"querySelector", {"a `useRef` attached with `ref={r}`", false}},
+    {"querySelectorAll", {"a `useRef` attached with `ref={r}`", false}},
+    {"getElementById", {"a `useRef` attached with `ref={r}`", false}},
+    {"getElementsByClassName", {"a `useRef` attached with `ref={r}`", false}},
+    {"getElementsByTagName", {"a `useRef` attached with `ref={r}`", false}},
+    {"closest", {"a `useRef` attached with `ref={r}`", false}},
+    {"addEventListener", {"an `on...` prop, or useWindowEvent(name, handler)", true}},
+    {"removeEventListener",
+     {"useWindowEvent(name, handler): the listener is removed with the component", true}},
+    {"dispatchEvent", {"a callback prop of the component", false}},
+    {"innerHTML", {"JSX children; there is no HTML string", false}},
+    {"outerHTML", {"JSX children; there is no HTML string", false}},
+    {"insertAdjacentHTML", {"JSX children; there is no HTML string", false}},
+    {"getBoundingClientRect", {"useElementSize(ref)", true}},
+    {"offsetWidth", {"useElementSize(ref)", true}},
+    {"offsetHeight", {"useElementSize(ref)", true}},
+    {"clientWidth", {"useElementSize(ref)", true}},
+    {"clientHeight", {"useElementSize(ref)", true}},
+    {"scrollIntoView", {"r.scrollIntoView() on a `useRef`", true}},
+    {"classList", {"`className` bound to state", false}},
+});
+
+// Reported by the parser with their own code (ADR-090).
+bool is_timing(std::string_view name) {
+    return name == "requestAnimationFrame" || name == "cancelAnimationFrame" ||
+           name == "requestIdleCallback";
+}
+
+class Checker {
+public:
+    Checker(DiagnosticSink& sink, const std::set<std::string>& declared)
+        : sink_(sink),
+          declared_(declared) {}
+
+    bool failed() const {
+        return failed_;
+    }
+
+    void expr(const Expr& e) {
+        if (e.kind == ExprKind::Arrow) {
+            const std::size_t mark = shadowed_.size();
+            shadowed_.insert(shadowed_.end(), e.params.begin(), e.params.end());
+            children(e);
+            shadowed_.resize(mark);
+            return;
+        }
+        if (e.kind == ExprKind::Const) {
+            shadowed_.push_back(
+                e.text); // a handler-body local stays visible to the end of the arrow
+        }
+        if ((e.kind == ExprKind::Member || e.kind == ExprKind::OptionalMember) &&
+            !e.operands.empty() && e.operands[0]) {
+            const Expr& object = *e.operands[0];
+            if (object.kind == ExprKind::Identifier && is_global(object.text)) {
+                if (!is_timing(e.text)) {
+                    report_global(object.text, e.text, e.span);
+                }
+                return;
+            }
+            if (const Substitute* row = member_substitute(e.text)) {
+                report("`." + e.text + "`", *row, e.span);
+            }
+        } else if (e.kind == ExprKind::Identifier && is_global(e.text)) {
+            report_global(e.text, {}, e.span);
+            return;
+        }
+        children(e);
+    }
+
+    void jsx(const JsxNode& node) {
+        for (const JsxAttribute& attribute : node.attributes) {
+            if (attribute.expr) {
+                expr(*attribute.expr);
+            }
+        }
+        for (const JsxPtr& child : node.children) {
+            if (child) {
+                jsx(*child);
+            }
+        }
+        if (node.expr) {
+            expr(*node.expr);
+        }
+    }
+
+private:
+    bool is_global(const std::string& name) const {
+        const bool known =
+            std::ranges::any_of(kGlobals, [&](const GlobalRow& row) { return row.global == name; });
+        return known && !declared_.contains(name) &&
+               std::ranges::find(shadowed_, name) == shadowed_.end();
+    }
+
+    void children(const Expr& e) {
+        for (const ExprPtr& operand : e.operands) {
+            if (operand) {
+                expr(*operand);
+            }
+        }
+        for (const ObjectProperty& property : e.properties) {
+            if (property.value) {
+                expr(*property.value);
+            }
+        }
+        if (e.spread_base) {
+            expr(*e.spread_base);
+        }
+        if (e.jsx) {
+            jsx(*e.jsx);
+        }
+    }
+
+    void report_global(const std::string& global, const std::string& member, Span span) {
+        const Substitute* row = global_substitute(global, member);
+        if (row == nullptr) {
+            return;
+        }
+        report("`" + global + (member.empty() ? "" : "." + member) + "`", *row, span);
+    }
+
+    void report(const std::string& what, const Substitute& row, Span span) {
+        failed_ = true;
+        sink_.error(
+            kDom, what + " is not available: Tessera has no DOM or browser globals (ADR-110)", span,
+            "use " + std::string(row.replacement) +
+                (row.planned ? " (planned, docs/specs/dom-substitutes-v1.md section 3)"
+                             : " (docs/specs/dom-substitutes-v1.md section 3)"));
+    }
+
+    DiagnosticSink& sink_;
+    const std::set<std::string>& declared_;
+    std::vector<std::string> shadowed_;
+    bool failed_ = false;
+};
+
+std::set<std::string> declared_names(const Module& module, const ModuleItem& item) {
+    std::set<std::string> names;
+    for (const ModuleItem& other : module.items) {
+        if (other.kind == ItemKind::Import) {
+            for (const ImportName& name : other.names) {
+                names.emplace(name.local());
+            }
+        } else if (!other.name.empty()) {
+            names.insert(other.name);
+        }
+    }
+    if (!item.props_name.empty()) {
+        names.insert(item.props_name);
+    }
+    for (const PropBinding& binding : item.props_bindings) {
+        names.insert(binding.name);
+    }
+    for (const HelperParam& param : item.helper_params) {
+        names.insert(param.name);
+    }
+    for (const CustomHookParam& param : item.hook_params) {
+        names.insert(param.name);
+    }
+    for (const Statement& statement : item.body) {
+        names.insert(statement.names.begin(), statement.names.end());
+        for (const PatternBinding& binding : statement.object_pattern) {
+            names.insert(binding.local);
+        }
+    }
+    return names;
+}
+
+} // namespace
+
+const Substitute* global_substitute(std::string_view name, std::string_view member) noexcept {
+    const Substitute* fallback = nullptr;
+    for (const GlobalRow& row : kGlobals) {
+        if (row.global != name) {
+            continue;
+        }
+        if (row.member == member && !member.empty()) {
+            return &row.substitute;
+        }
+        if (row.member.empty()) {
+            fallback = &row.substitute;
+        }
+    }
+    return fallback;
+}
+
+const Substitute* member_substitute(std::string_view member) noexcept {
+    for (const MemberRow& row : kMembers) {
+        if (row.member == member) {
+            return &row.substitute;
+        }
+    }
+    return nullptr;
+}
+
+void reject_dom_access(Module& module, DiagnosticSink& sink) {
+    for (ModuleItem& item : module.items) {
+        const bool code = item.kind == ItemKind::Component || item.kind == ItemKind::Hook ||
+                          item.kind == ItemKind::Helper || item.kind == ItemKind::Const;
+        if (!code || !item.valid) {
+            continue;
+        }
+        const std::set<std::string> declared = declared_names(module, item);
+        Checker checker(sink, declared);
+        for (const Statement& statement : item.body) {
+            if (statement.init) {
+                checker.expr(*statement.init);
+            }
+        }
+        if (item.init) {
+            checker.expr(*item.init);
+        }
+        if (item.hook_return) {
+            checker.expr(*item.hook_return);
+        }
+        if (item.returned) {
+            checker.jsx(*item.returned);
+        }
+        if (checker.failed()) {
+            item.valid = false;
+        }
+    }
+}
+
+void rewrite_shortcuts(Module& module, DiagnosticSink& sink) {
+    constexpr std::string_view kShortcut = "useShortcut";
+    constexpr std::string_view kHotkeys = "useHotkeys";
+    bool rewrote = false;
+    for (ModuleItem& item : module.items) {
+        if (item.kind != ItemKind::Component && item.kind != ItemKind::Hook) {
+            continue;
+        }
+        for (Statement& statement : item.body) {
+            Expr* call = statement.init.get();
+            if (call == nullptr || call->kind != ExprKind::Call || call->operands.empty() ||
+                call->operands[0]->kind != ExprKind::Identifier ||
+                call->operands[0]->text != kShortcut) {
+                continue;
+            }
+            if (call->operands.size() != 3) {
+                sink.error("TESSERA_REACT_HOOK_ARG",
+                           "`useShortcut` takes the key chords and a handler", call->span,
+                           "write `useShortcut(\"ctrl+s\", save);`");
+                item.valid = false;
+                continue;
+            }
+            auto options = std::make_unique<Expr>();
+            options->kind = ExprKind::Object;
+            options->span = call->span;
+            options->height = 2;
+            options->properties.push_back(
+                {"chords", false, call->span, std::move(call->operands[1])});
+            options->properties.push_back(
+                {"onTrigger", false, call->span, std::move(call->operands[2])});
+            call->operands.resize(1);
+            call->operands[0]->text = std::string(kHotkeys);
+            call->operands.push_back(std::move(options));
+            rewrote = true;
+        }
+    }
+    if (!rewrote) {
+        return;
+    }
+    // The import binds the alias, not the hook the call became: rename it, or drop it when the
+    // module already imports `useHotkeys`.
+    const bool has_hotkeys = std::ranges::any_of(module.items, [&](const ModuleItem& item) {
+        return item.kind == ItemKind::Import &&
+               std::ranges::any_of(item.names, [&](const ImportName& name) {
+                   return name.name == kHotkeys && name.local() == kHotkeys;
+               });
+    });
+    for (ModuleItem& item : module.items) {
+        if (item.kind != ItemKind::Import) {
+            continue;
+        }
+        if (has_hotkeys) {
+            std::erase_if(item.names,
+                          [&](const ImportName& name) { return name.name == kShortcut; });
+            continue;
+        }
+        for (ImportName& name : item.names) {
+            if (name.name == kShortcut) {
+                name.name = std::string(kHotkeys);
+                name.local_name.clear();
+            }
+        }
+    }
+}
+
+} // namespace tessera::compiler::jsx::dom

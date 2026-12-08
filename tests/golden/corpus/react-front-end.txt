@@ -1,13 +1,13 @@
 corpus: 52 file(s)
-front end accepted: 42 (80.8%), 10 rejected
-front end accepted with a component declaration: 42 (80.8%)
+front end accepted: 41 (78.8%), 11 rejected
+front end accepted with a component declaration: 41 (78.8%)
 pipeline accepted: 33 (63.5%)
 warnings: 2
 
 front-end rejections (code, occurrences, files):
   TESSERA_JSX_PARSE_UNEXPECTED_TOKEN 5 5
+  TESSERA_JSX_SUBSET_DOM 2 2
   TESSERA_JSX_PARSE_MISSING_SEMICOLON 1 1
-  TESSERA_JSX_SUBSET_DOM 1 1
   TESSERA_JSX_SUBSET_MUTATION 1 1
   TESSERA_REACT_EFFECT_DEPS 1 1
   TESSERA_REACT_HOOK_ORDER 1 1
@@ -15,8 +15,8 @@ front-end rejections (code, occurrences, files):
 
 front-end first rejections (code, files):
   TESSERA_JSX_PARSE_UNEXPECTED_TOKEN 4
+  TESSERA_JSX_SUBSET_DOM 2
   TESSERA_JSX_PARSE_MISSING_SEMICOLON 1
-  TESSERA_JSX_SUBSET_DOM 1
   TESSERA_JSX_SUBSET_MUTATION 1
   TESSERA_REACT_EFFECT_DEPS 1
   TESSERA_REACT_HOOK_ORDER 1
@@ -26,10 +26,10 @@ pipeline rejections (first blocking code, files):
   TESSERA_IR_UNSUPPORTED 4
   TESSERA_JSX_PARSE_UNEXPECTED_TOKEN 4
   TESSERA_IR_UNKNOWN_PROP 2
-  TESSERA_IR_UNRESOLVED 2
+  TESSERA_JSX_SUBSET_DOM 2
   TESSERA_IR_BINDING 1
+  TESSERA_IR_UNRESOLVED 1
   TESSERA_JSX_PARSE_MISSING_SEMICOLON 1
-  TESSERA_JSX_SUBSET_DOM 1
   TESSERA_JSX_SUBSET_MUTATION 1
   TESSERA_REACT_EFFECT_DEPS 1
   TESSERA_REACT_HOOK_ORDER 1
@@ -80,7 +80,7 @@ files:
   accepted react/hooks/use-reducer.tsx components=1 pipeline=ok
   accepted react/hooks/use-ref-focus.tsx components=1 pipeline=ok
   accepted react/hooks/use-state-typed.tsx components=1 pipeline=ok
-  accepted react/rejected/browser-api.tsx components=1 pipeline=TESSERA_IR_UNRESOLVED
+  rejected react/rejected/browser-api.tsx components=1: TESSERA_JSX_SUBSET_DOM pipeline=TESSERA_JSX_SUBSET_DOM
   accepted react/rejected/custom-hook.tsx components=1 pipeline=ok
   rejected react/rejected/dangerous-html.tsx components=1: TESSERA_JSX_SUBSET_DOM pipeline=TESSERA_JSX_SUBSET_DOM
   rejected react/rejected/forward-ref.tsx components=0: TESSERA_JSX_PARSE_MISSING_SEMICOLON TESSERA_JSX_PARSE_UNEXPECTED_TOKEN pipeline=TESSERA_JSX_PARSE_MISSING_SEMICOLON

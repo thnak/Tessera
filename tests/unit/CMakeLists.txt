@@ -297,6 +297,11 @@ target_link_libraries(rules_hooks_tests PRIVATE tessera_react_rules)
 
 add_test(NAME rules_hooks COMMAND rules_hooks_tests)
 
+add_executable(rules_dom_substitutes_tests
+    rules_dom_substitutes_tests.cpp)
+target_link_libraries(rules_dom_substitutes_tests PRIVATE tessera_lowering)
+add_test(NAME rules_dom_substitutes COMMAND rules_dom_substitutes_tests)
+
 add_executable(rules_timing_api_tests
     rules_timing_api_tests.cpp)
 target_link_libraries(rules_timing_api_tests PRIVATE tessera_react_rules)

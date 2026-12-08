@@ -40,6 +40,7 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_outlet_hook.cpp
     src/shim_routes.cpp
     src/shim_unify.cpp
+    src/dom_substitutes.cpp
     src/shim_table.cpp
     src/svg_geometry.cpp
     src/svg_picture.cpp

@@ -181,7 +181,7 @@ This page is the map and reading order for the framework.
 - [`specs/state-restoration-v1.md`](specs/state-restoration-v1.md) — versioned route/window/scroll/focus/draft restoration
 - [`specs/platform-shell-v1.md`](specs/platform-shell-v1.md) — clipboard, drag/drop, context
   menus, file dialogs, menu bar/tray; [`specs/permissions-v1.md`](specs/permissions-v1.md) — the
-  permission state model and declaration; [`specs/notifications-v1.md`](specs/notifications-v1.md) — local notifications, consent, activation
+  permission state model and declaration; [`specs/notifications-v1.md`](specs/notifications-v1.md) — local notifications, consent, activation; [`specs/dom-substitutes-v1.md`](specs/dom-substitutes-v1.md) — typed substitutes for DOM/browser APIs and the `TESSERA_JSX_SUBSET_DOM` hints (ADR-110)
 - [`specs/i18n-v1.md`](specs/i18n-v1.md) — locale negotiation, ICU catalogs, formatting, RTL, pseudo-localization
 - [`specs/accessibility-v1.md`](specs/accessibility-v1.md) — semantics/roles/actions/focus/
   announcements/platform bridges/tests
