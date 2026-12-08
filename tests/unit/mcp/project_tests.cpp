@@ -10,6 +10,7 @@
 // Deterministic: fixed files, no clock, no network. Exit 0 pass, 1 failure, 2 usage.
 
 #include "mcp_test_support.hpp"
+#include "project_files.hpp"
 #include "project_test_support.hpp"
 #include "regenerate.hpp"
 #include "session.hpp"
@@ -320,6 +321,41 @@ void test_refusals(const fs::path& base) {
             const harness::JsonValue diagnostics = call(session, "diagnostics", "{}", kWho);
             expect(result_is_error(diagnostics),
                    "mcp_project: the compile tools refuse the same folder");
+        }
+    }
+
+    // A symlinked `tessera.json` is listed (`link`) and never followed: the config read must go
+    // through the walk's verdict rather than opening the path, or `assets.theme` from outside the
+    // root would be read (issue #1484). Here the threat is a link at the config path itself.
+    {
+        const fs::path root = make_project(base, "config_link", false);
+        std::error_code error;
+        // An in-root link is listed, never followed (an out-of-root link would be refused by the
+        // walk itself, which the escape case above covers). The config is a link, so the walk's
+        // verdict is `link` and the listing must not read through it.
+        write_file(root / "real.json", R"({"entry":"ui/App.tsx"})");
+        fs::remove(root / "tessera.json", error);
+        error.clear();
+        fs::create_symlink("real.json", root / "tessera.json", error);
+        if (error) {
+            std::cerr << "mcp_project: symbolic links unavailable (" << error.message()
+                      << "); the symlinked-config case is skipped\n";
+        } else {
+            mcp::McpSession session;
+            mcp_test::greet(session, kWho);
+            open_project(session, root);
+            const harness::JsonValue listing = listing_of(session);
+            const harness::JsonValue* config = file_entry(listing, "tessera.json");
+            expect(config != nullptr && string_at(*config, "kind") == "other",
+                   "mcp_project: a symlinked config is listed as other, not read (#1484)");
+            expect(string_at(listing, "rootSource") == "argument",
+                   "mcp_project: the listing still succeeds with a symlinked config");
+            // The listing's JSON has no `entry`/`outDir` to inspect, so assert the read path every
+            // tool uses: a `link` verdict must refuse rather than open the path (issue #1484).
+            mcp::ListedFile linked{
+                "tessera.json", mcp::policy::ProjectFileKind::Config, 32, {}, true};
+            expect(!mcp::read_listed_text(root, linked).has_value(),
+                   "mcp_project: read_listed_text refuses a listed link (#1484)");
         }
     }
 

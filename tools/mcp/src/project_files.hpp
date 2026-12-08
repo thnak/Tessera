@@ -41,4 +41,12 @@ list_project(const std::filesystem::path& root);
 [[nodiscard]] std::expected<std::string, policy::ProjectFileError>
 read_project_file(const std::filesystem::path& root, const ListedFile& file);
 
+// The text of any listed, non-link, regular file, whatever its kind (`ui/services.json` is `Other`
+// to the policy but is still a project file the server reads). Unlike `read_project_file` this has
+// no kind gate, so it re-validates confinement itself: the file must resolve inside the canonical
+// root, which is what makes it safe to read a path the walk judged a plain regular file (issue
+// #1484). A link, or anything that resolves outside the root, is refused.
+[[nodiscard]] std::expected<std::string, policy::ProjectFileError>
+read_listed_text(const std::filesystem::path& root, const ListedFile& file);
+
 } // namespace tessera::mcp

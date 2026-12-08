@@ -80,7 +80,9 @@ resolved against the root (`Options::base_dir`); its document is byte-identical 
   decision allows it only for an implemented tool, and none has one so far.
 - **`open_project` and files.** `open_project` validates and records a path and reads no file; the
   tools that read the folder are `list_files`, `generate` and `diagnostics` / `get_ir` without `source`
-  (sections 1, 2 and 4).
+  (sections 1, 2 and 4). Every host read goes through the walk's own verdict: `tessera.json` and
+  `ui/services.json` are read only when the listing named them as regular, non-link files, never by
+  path, so a symbolic link at either cannot make the server read outside the root (issue #1484).
 
 ### 3.1 Schema ownership (issue #566, studio-workbench-v1 open decision 5)
 
@@ -171,10 +173,16 @@ default, `write: true` writes":
 - **In memory.** Applied edits are the session's *pending* text. Nothing on disk changes. `diagnostics` and
   `get_ir` with a `file` naming a pending file and no `source` compile that text; the folder-wide forms,
   `list_files` and `generate` read the disk until the text is written.
-- **`write: true`.** Persists every pending file, including earlier calls', and clears the pending set; with
-  an empty `edits` it only flushes. The result is `{write, applied, files:[{path, size, digest, status,
-  diagnostics?}], pending}`, `status` being `pending` or `written` and `diagnostics` the
-  compiler-diagnostics document of an edited source file, so one call shows the effect of an edit.
+- **`write: true`.** Persists every pending file **of the currently open project**, including earlier
+  calls', and clears the pending set; with an empty `edits` it only flushes. The pending overlay is
+  scoped to the root it was staged against: `open_project` (a new explicit root or a new `roots`
+  answer) **drops it**, so an edit staged in project A can never be flushed into project B (issue
+  #1482). The result is `{write, applied, files:[{path, size, digest, status, diagnostics?}],
+  pending}`, `status` being `pending` or `written` and `diagnostics` the compiler-diagnostics
+  document of an edited source file, so one call shows the effect of an edit.
+- **Symlinks.** The flush writes through the HAL no-follow variant (`hal::FileSystem::write_no_follow`,
+  `O_NOFOLLOW` / `FILE_FLAG_OPEN_REPARSE_POINT`), so a symbolic link planted at a pending file's path
+  between the listing and the flush is refused instead of followed (issue #1484).
 
 Not here: `screenshot` (needs the native headless renderer, studio spec open question 4) and `run_script`
 (needs an engine host over the opened project) stay declared and answer `TESSERA_MCP_TOOL_UNIMPLEMENTED`.

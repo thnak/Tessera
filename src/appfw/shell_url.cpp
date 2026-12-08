@@ -15,6 +15,19 @@ namespace {
     return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
 }
 
+// ASCII case-insensitive equality, no allocation (the scheme check is `noexcept`).
+[[nodiscard]] bool equals_ci(std::string_view a, std::string_view b) noexcept {
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        if (lower(a[i]) != b[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // Strict UTF-8: no overlong forms, no surrogates, nothing above U+10FFFF. Returns false at the
 // first bad sequence; `control` is set when a C0, DEL or C1 code point is seen.
 [[nodiscard]] bool scan_utf8(std::string_view text, bool& control) noexcept {
@@ -92,11 +105,21 @@ UrlRejection check_open_url(std::string_view url) noexcept {
     if (end >= url.size() || url[end] != ':' || end < 2) {
         return UrlRejection::NoScheme;
     }
-    if (end == 4 && lower(url[0]) == 'f' && lower(url[1]) == 'i' && lower(url[2]) == 'l' &&
-        lower(url[3]) == 'e') {
+    // Compare the scheme case-insensitively against the allow list without allocating: this
+    // function is `noexcept` and the floor every back end runs, so it must not throw on a hostile
+    // input length. An allow list, not a denylist, so a scheme nobody listed is refused:
+    // `javascript:`, `data:`, `vbscript:`, `ms-msdt:`, `shell:` and anything new cannot slip
+    // through. `file:` is matched first so it keeps its own `FileScheme` refusal.
+    const std::string_view scheme = url.substr(0, end);
+    if (equals_ci(scheme, "file")) {
         return UrlRejection::FileScheme;
     }
-    return UrlRejection::None;
+    for (const std::string_view allowed : kOpenUrlSchemes) {
+        if (equals_ci(scheme, allowed)) {
+            return UrlRejection::None;
+        }
+    }
+    return UrlRejection::SchemeNotAllowed;
 }
 
 } // namespace tessera::appfw

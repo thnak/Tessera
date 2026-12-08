@@ -17,6 +17,7 @@
 
 #include "shell_impl.hpp"
 #include "tessera/appfw/shell_path.hpp"
+#include "tessera/appfw/shell_url.hpp"
 
 #include <utility>
 
@@ -123,6 +124,15 @@ ShellServiceImpl::submit_open_url(std::string url, ShellService::WriteCallback o
     if (url.empty() || url.size() > kMaxShellUrlBytes) {
         ShellError error{url.empty() ? ShellErrorKind::Failed : ShellErrorKind::TooLarge,
                          "open url"};
+        record(error.kind, error.detail);
+        return std::unexpected(std::move(error));
+    }
+    // The shared scheme allow list (shell_url.hpp) runs here, before any back end sees the string,
+    // so the floor holds for a back end that forgets to call it. A refused URL is a normal error,
+    // never a launched one.
+    if (const UrlRejection rejection = check_open_url(url); rejection != UrlRejection::None) {
+        ShellError error{ShellErrorKind::Denied,
+                         redacted_detail("url", url_rejection_name(rejection))};
         record(error.kind, error.detail);
         return std::unexpected(std::move(error));
     }

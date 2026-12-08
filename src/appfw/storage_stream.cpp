@@ -61,7 +61,9 @@ stream_write(Storage::Impl& impl, const std::string& path, const ChunkSource& so
     };
 
     const std::string placeholder(detail::kEnvelopeHeaderBytes, '\0');
-    if (auto written = impl.files.write(temp, placeholder); !written) {
+    // No-follow: a symlink planted at the deterministic temp path is refused, not written through
+    // (issue #1484). The append and header patch that follow act on the regular file this creates.
+    if (auto written = impl.files.write_no_follow(temp, placeholder); !written) {
         return fail(from_file_error("write-temp", written.error()));
     }
 

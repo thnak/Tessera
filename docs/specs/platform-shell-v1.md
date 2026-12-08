@@ -145,6 +145,23 @@ The CSS `cursor` property reaches the native pointer on Windows and X11; the nor
 - A platform with no pointer-shape source warns once with `TESSERA_WINDOW_CURSOR_UNSUPPORTED` and the
   pointer keeps its shape; the app keeps running.
 
+### 6.3 External URL schemes
+
+`ShellService::submit_open_url` and every `start_open_url` back end enforce one shared scheme
+**allow list** (`check_open_url`, `include/tessera/appfw/shell_url.hpp`; issue #1483):
+
+- Accepted: `http:`, `https:`, `mailto:`, `tel:` (matched case-insensitively).
+- Refused: `file:` (a distinct `FileScheme` refusal, so a back end that ever intends it must opt in)
+  and **every other scheme** — `javascript:`, `data:`, `vbscript:`, `ms-msdt:`, `shell:`, `ftp:`,
+  `blob:`, an unlisted custom scheme, and a string with no scheme at all. The list is
+  default-deny, so a scheme nobody anticipated cannot slip through.
+- The check also refuses invalid UTF-8, any C0/C1 control character, and a scheme shorter than two
+  characters (`C:\...` is a drive path, not a URL).
+- The Wasm host import (`src/platform/web/host/library_tessera_web.js`) mirrors the list in
+  JavaScript before `window.open`.
+- `LinkRouter.external_schemes` (default `https`, `http`, `mailto`, `tel`) is a **caller** policy on
+  top of the floor: an app may open a subset, never a scheme the floor refuses.
+
 ## 7. Threading and errors
 
 - All shell operations are async tasks on `io`/platform executors (see

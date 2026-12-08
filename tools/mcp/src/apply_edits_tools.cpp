@@ -4,12 +4,12 @@
 #include "compile_tools.hpp"
 #include "mcp_protocol.hpp"
 #include "project_files.hpp"
+#include "tessera/hal/filesystem.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/harness/json_write.hpp"
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
 #include <map>
 #include <utility>
 
@@ -170,11 +170,15 @@ ToolResult run_apply_edits_tool(SessionState& state, std::span<const TextEdit> e
 
     std::map<std::string, std::string> persisted;
     if (write) {
+        // Write through the HAL's no-follow variant, not `std::ofstream`: a symbolic link planted
+        // at one of these paths between the listing above and this loop would otherwise be followed
+        // and the bytes written through it (TOCTOU, issue #1484). `write_no_follow` opens with
+        // `O_NOFOLLOW` / `FILE_FLAG_OPEN_REPARSE_POINT` and refuses a link instead.
+        hal::NativeFileSystem files;
         for (const auto& [name, text] : state.pending_edits()) {
-            std::ofstream out(project->directory / fs::path(name),
-                              std::ios::binary | std::ios::trunc);
-            out << text;
-            if (!out.good()) {
+            const fs::path target = project->directory / fs::path(name);
+            auto written = files.write_no_follow(target.string(), text);
+            if (!written) {
                 return refusal(policy::kPathEscapeCode, "`" + name + "` cannot be written");
             }
         }

@@ -197,6 +197,12 @@ public:
         return {};
     }
 
+    // The atomic sequence writes the temp through the no-follow variant (issue #1484); this fake
+    // holds no links, so it is `write` with the same recorded step.
+    FileResult write_no_follow(std::string_view path, std::string_view data) override {
+        return write(path, data);
+    }
+
     FileResult flush(std::string_view path) override {
         steps.emplace_back("flush");
         return files.find(std::string(path)) == files.end()

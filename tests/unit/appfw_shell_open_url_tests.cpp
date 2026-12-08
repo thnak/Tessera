@@ -55,6 +55,34 @@ void test_floor() {
            "above U+10FFFF");
 }
 
+// The scheme allow list (issue #1483): the floor accepts exactly `http`, `https`, `mailto` and
+// `tel`, refuses `file:` separately, and refuses every other scheme by default. A denylist would
+// pass a scheme nobody thought of; these cases pin the default-deny.
+void test_scheme_allowlist() {
+    using appfw::UrlRejection;
+    // Accepted: the four legitimate handlers, case-insensitively.
+    expect(appfw::check_open_url("https://example.com") == UrlRejection::None, "https allowed");
+    expect(appfw::check_open_url("http://example.com") == UrlRejection::None, "http allowed");
+    expect(appfw::check_open_url("HTTPS://example.com") == UrlRejection::None, "case-insensitive");
+    expect(appfw::check_open_url("mailto:user@example.com") == UrlRejection::None,
+           "mailto allowed");
+    expect(appfw::check_open_url("tel:+15551234") == UrlRejection::None, "tel allowed");
+    // Refused: script/handler schemes a denylist of `file:` alone would have let through.
+    const char* const refused[] = {
+        "javascript:alert(1)", "JavaScript:alert(1)",       "data:text/html,x",
+        "vbscript:msgbox(1)",  "ms-msdt:/id PCWDiagnostic", "shell:startup",
+        "ftp://example.com/x", "blob:https://x/y",          "chrome://settings"};
+    for (const char* url : refused) {
+        const std::string message = std::string("refused: ") + url;
+        expect(appfw::check_open_url(url) == UrlRejection::SchemeNotAllowed, message.c_str());
+    }
+    // `file:` keeps its own rejection even though it is likewise not on the list.
+    expect(appfw::check_open_url("file:///etc/passwd") == UrlRejection::FileScheme,
+           "file has its own rejection");
+    expect(appfw::url_rejection_name(UrlRejection::SchemeNotAllowed) == "scheme-not-allowed",
+           "the refusal has a stable name");
+}
+
 void test_web() {
     runtime::CompletionQueue completions{16};
     std::vector<std::string> opened;
@@ -79,10 +107,14 @@ void test_web() {
     expect(backend->start_open_url("file:///etc/passwd", {}, done), "refusal still accepted");
     completions.run(8);
     expect(calls == 2 && !last && opened.size() == 1, "file: never reaches the opener");
+    expect(backend->start_open_url("javascript:alert(1)", {}, done), "script refusal accepted");
+    completions.run(8);
+    expect(calls == 3 && !last && opened.size() == 1,
+           "javascript: never reaches the opener (allow list)");
     accept = false;
     (void)backend->start_open_url("https://b.test", {}, done);
     completions.run(8);
-    expect(calls == 3 && !last, "opener refusal reported");
+    expect(calls == 4 && !last, "opener refusal reported");
 }
 
 #ifdef TESSERA_TEST_LINUX_SHELL
@@ -113,12 +145,15 @@ void test_linux() {
     expect(backend->start_open_url("javascript", {}, done), "refusal accepted");
     completions.run(8);
     expect(calls == 2 && !last && launched.size() == 1, "no-scheme refused before launch");
+    expect(backend->start_open_url("data:text/html,x", {}, done), "data: refusal accepted");
+    completions.run(8);
+    expect(calls == 3 && !last && launched.size() == 1, "data: refused before launch");
     result = false;
     (void)backend->start_open_url("https://b.test", {}, done);
     executor.run(4);
     executor.run_completions(4);
     completions.run(8);
-    expect(calls == 3 && !last, "launcher failure reported");
+    expect(calls == 4 && !last, "launcher failure reported");
 
     runtime::CancellationSource source;
     (void)backend->start_open_url("https://c.test", source.token(), done);
@@ -126,7 +161,7 @@ void test_linux() {
     executor.run(4);
     executor.run_completions(4);
     completions.run(8);
-    expect(calls == 3 && launched.size() == 2, "cancelled launch reports nothing");
+    expect(calls == 4 && launched.size() == 2, "cancelled launch reports nothing");
 }
 
 void test_spawn() {
@@ -143,6 +178,7 @@ void test_spawn() {
 
 int main() {
     test_floor();
+    test_scheme_allowlist();
     test_web();
 #ifdef TESSERA_TEST_LINUX_SHELL
     test_linux();

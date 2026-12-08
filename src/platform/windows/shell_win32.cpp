@@ -38,6 +38,7 @@
 
 #include "tessera/appfw/shell_path.hpp"
 #include "tessera/appfw/shell_types.hpp"
+#include "tessera/appfw/shell_url.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/io_task_executor.hpp"
@@ -274,6 +275,19 @@ std::optional<std::wstring> win32_open_url_wide(std::string_view url) {
         c = static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
     }
     if (scheme == "file") {
+        return std::nullopt;
+    }
+    // The same allow list as `check_open_url` (shell_url.hpp): a scheme not listed is refused, so
+    // `javascript:`, `data:`, `ms-msdt:`, `shell:` and any unlisted scheme never reach
+    // `ShellExecuteW`. Kept in lockstep with the shared floor; `appfw_shell_open_url` tests it.
+    bool allowed = false;
+    for (const std::string_view candidate : kOpenUrlSchemes) {
+        if (scheme == candidate) {
+            allowed = true;
+            break;
+        }
+    }
+    if (!allowed) {
         return std::nullopt;
     }
     const int needed = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, url.data(),
