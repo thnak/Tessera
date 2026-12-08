@@ -1,6 +1,6 @@
 # ADR-081: Overlays open from TSX through a declarative `<Overlay>` element anchored by a `ref`
 
-- Status: Proposed (2026-11-28). Owner-gated: adds an IR node and a primitive element (touches
+- Status: Accepted (2026-12-08, owner, as recommended below). Was owner-gated: adds an IR node and a primitive element (touches
   ADR-036's closed IR and the "no portals" line of component-model-v1).
 - Date: 2026-11-28
 - Related: [overlay-lowering.md](../docs/design/overlay-lowering.md),
