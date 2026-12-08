@@ -23,7 +23,7 @@ DateRangePicker, RangeCalendar, RangeMonth, RangeRow, RangeDay, TimePicker, Time
   <RangeCalendar label="Booking" months={2} defaultStart={20261215} defaultEnd={20261220} today={20261208} />
   <TimePicker label="Start time" controlled value={t} step={5} onChange={(k: int) => setT(k)} />
   <TimePicker label="Alarm" twelveHour seconds defaultValue={73005} />
-  <TimePicker label="Opening" inline min={900} max={1730} step={15} defaultValue={930} />
+  <TimePicker label="Opening" embedded min={900} max={1730} step={15} defaultValue={930} />
   <DateTimePicker label="Meeting" zone="Europe/Paris" today={20261208} now={915} defaultDate={0}
                   onDateChange={(k: int) => setD(k)} onTimeChange={(k: int) => setT(k)}>
     <Button label="Tomorrow 09:00" onPress={() => { setD(20261209); setT(900); }}><Text>Tomorrow 09:00</Text></Button>

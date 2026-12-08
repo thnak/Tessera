@@ -41,7 +41,7 @@ export function WaveDPage() {
       <RangeCalendar label="Booking" months={2} defaultStart={20261215} defaultEnd={20261220}
                      today={20261208} />
       <TimePicker label="Start time" controlled value={t} step={5} onChange={(k: int) => setT(k)} />
-      <TimePicker label="Opening" inline min={900} max={1730} step={15} defaultValue={930} />
+      <TimePicker label="Opening" embedded min={900} max={1730} step={15} defaultValue={930} />
       <DateTimePicker label="Meeting" zone="Europe/Paris" today={20261208} now={915} defaultDate={0} />
       <MonthPicker label="Pick a month" controlled value={ym} today={202612} min={202601} max={202712}
                    onChange={(k: int) => setYm(k)} />

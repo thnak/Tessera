@@ -129,7 +129,7 @@ export function TimeColumn({
         windowing="off"
         className="ttm-list"
         onKeyDown={(e: KeyEvent) => {
-          const digit = kind < 3 ? parseIntOr(e.key, 10) : 10;
+          const digit = kind < 3 ? (e.key === "0" ? 0 : e.key === "1" ? 1 : e.key === "2" ? 2 : e.key === "3" ? 3 : e.key === "4" ? 4 : e.key === "5" ? 5 : e.key === "6" ? 6 : e.key === "7" ? 7 : e.key === "8" ? 8 : e.key === "9" ? 9 : 10) : 10;
           const two = bufN === 1 && buf * 10 + digit <= top;
           const tr = two ? buf * 10 + digit : digit;
           const hv = twelve ? (tr === 12 ? 0 : tr) + (pm ? 12 : 0) : tr;

@@ -16,9 +16,9 @@ verified_by: [library_daterange_time, range_time_math, timepicker_headless (pend
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `placeholder`, `doneLabel`, `value`, `defaultValue`, `controlled`, `inline`, `seconds`, `twelveHour`, `step`, `secondStep`, `min`, `max`, `amLabel`, `pmLabel`, `hourLabel`, `minuteLabel`, `secondLabel`, `disabled`, `onChange` | section 3 |
+| Props | `label`, `placeholder`, `doneLabel`, `value`, `defaultValue`, `controlled`, `embedded`, `seconds`, `twelveHour`, `step`, `secondStep`, `min`, `max`, `amLabel`, `pmLabel`, `hourLabel`, `minuteLabel`, `secondLabel`, `disabled`, `onChange` | section 3 |
 | Behavior | Columns pick hour, minute, second, half; digits type a value; bounds clamp | FR1 to FR8 |
-| Overlay | Popup variant on `<Overlay>` (ADR-081); `inline` renders the columns in place | FR2, FR3 |
+| Overlay | Popup variant on `<Overlay>` (ADR-081); `embedded` renders the columns in place | FR2, FR3 |
 | Accessibility | Named button/dialog, each column a `listbox` of `option`s | AR1 to AR4 |
 
 ## 2. Intent and ownership
@@ -35,7 +35,7 @@ valid time, so "no time" is the sentinel `999999` (any value above 235959 is non
 expressed). `step` is the minute step and `secondStep` the second step, 1 to 30 (the column shows
 `ceil(60 / step)` rows; a value off the step, such as one set by the app, is shown unselected).
 `twelveHour` shows 12, 1 to 11 in the hour column plus an AM/PM column (`amLabel`, `pmLabel`). Column
-names are props. `inline` renders the columns without a field or popup. `onChange(key)` fires on every
+names are props. `embedded` renders the columns without a field or popup. `onChange(key)` fires on every
 change of the time, only when it changed.
 
 ## 4. Behavior rules
@@ -43,7 +43,7 @@ change of the time, only when it changed.
 | Id | Rule | Reason |
 |---|---|---|
 | FR1 | The field MUST show `hh:mm`, `hh:mm:ss` or `h:mm AM` (12-hour), or `placeholder` when there is no time. | Locale-neutral text |
-| FR2 | A click, Enter or Space on the field MUST toggle the popup; disabled MUST NOT. `inline` MUST render no field and no overlay. | Button contract |
+| FR2 | A click, Enter or Space on the field MUST toggle the popup; disabled MUST NOT. `embedded` MUST render no field and no overlay. | Button contract |
 | FR3 | The popup MUST be an overlay entry (side bottom, align start, gap 4) that takes focus on open; Escape, a press outside or Done MUST close it, and the host returns focus to the field. | Host dismiss rules |
 | FR4 | Picking an option MUST build the new time from it and the other parts (a missing time starts from 00 for the other parts), clamp it into `[min, max]`, and report it. | One value, always valid |
 | FR5 | An hour, minute or second whose every time lies outside `[min, max]` MUST be disabled and skipped by the arrows. | Bounds |

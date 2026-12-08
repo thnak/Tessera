@@ -62,7 +62,7 @@ export function AgendaDay({
         <View
           role="button"
           tabIndex={0}
-          aria-label={`${year}-${month < 10 ? "0" : ""}${month}-${off < 10 ? "0" : ""}${off}${count > 0 ? ", " + count + " " + eventsLabel : ""}`}
+          aria-label={`${year}-${month < 10 ? "0" : ""}${month}-${off < 10 ? "0" : ""}${off}${count > 0 ? `, ${count} ${eventsLabel}` : ""}`}
           aria-disabled={out}
           aria-current={isToday ? "date" : "false"}
           className={`tag-day ${selected ? "tag-day-selected" : "tag-day-plain"} ${isToday ? "tag-day-today" : "tag-day-other"} ${out ? "tag-day-disabled" : "tag-day-enabled"}`}

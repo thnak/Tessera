@@ -51,8 +51,8 @@ set(_gallery_tags
 set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptyState TextField
     TextAreaField List ListItem
     Accordion AccordionItem Section Breadcrumb BreadcrumbItem Pagination PaginationPage Stepper Step Timeline TimelineItem Stat Descriptions DescriptionItem Gauge Table TableRow TableCell TableHeadCell Tree TreeItem TreeLeaf Toolbar ToolbarGroup ToolbarSeparator Sidebar SidebarItem SidebarGroup BottomNavigation BottomNavigationItem Rating RangeSlider PinInput FieldSet ValidationSummary CopyButton
-    Dialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarMonth CalendarRow CalendarDay MonthGrid YearGrid CalendarPresets CalendarPresetItem DatePicker)
-    RangeDay RangeRow RangeMonth RangeCalendar DateRangePicker TimeCell TimeColumn TimePanel TimePicker DateTimePicker MonthPicker MonthPickerRow MonthPickerCell YearPicker YearPickerRow YearPickerCell WeekStrip WeekStripDay HeatmapCalendar HeatmapColumn HeatmapCell BannerCalendar BannerSlide AgendaCalendar AgendaRow AgendaDay AgendaDot AgendaItem Countdown
+    Dialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarMonth CalendarRow CalendarDay MonthGrid YearGrid CalendarPresets CalendarPresetItem DatePicker
+    RangeDay RangeRow RangeMonth RangeCalendar DateRangePicker TimeCell TimeColumn TimePanel TimePicker DateTimePicker MonthPicker MonthPickerRow MonthPickerCell YearPicker YearPickerRow YearPickerCell WeekStrip WeekStripDay HeatmapCalendar HeatmapColumn HeatmapCell BannerCalendar BannerSlide AgendaCalendar AgendaRow AgendaDay AgendaDot AgendaItem Countdown)
 set(_gallery_widgets)
 set(_gallery_widget_outputs)
 set(_gallery_widget_srcs)
@@ -184,7 +184,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_display} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_gen}/src/DisplayPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${_gallery_gen}/src/WaveAPage.tsx
-    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${_gallery_gen}/src/WaveCPage.tsx ${_gallery_gen}/src/WaveDPage.tsx ${_gallery_gen}/src/WaveEPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${_gallery_gen}/src/WaveCPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveDPage.tsx ${_gallery_gen}/src/WaveDPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveEPage.tsx ${_gallery_gen}/src/WaveEPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_charts} ${_gallery_gen}/src
@@ -213,7 +213,7 @@ add_custom_command(
             ${_gallery_gen}/src/primitives/Slider.tsx
             ${_gallery_gen}/src/WidgetsPage.tsx ${_gallery_gen}/src/InputsPage.tsx
             ${_gallery_widget_srcs}
-            ${_gallery_gen}/src/WaveAPage.tsx ${_gallery_gen}/src/WaveCPage.tsx
+            ${_gallery_gen}/src/WaveAPage.tsx ${_gallery_gen}/src/WaveCPage.tsx ${_gallery_gen}/src/WaveDPage.tsx ${_gallery_gen}/src/WaveEPage.tsx
             ${_gallery_gen}/src/SettingsPage.tsx
             ${_gallery_gen}/src/FoundationsPage.tsx ${_gallery_gen}/src/Heading.tsx ${_gallery_gen}/src/VisuallyHidden.tsx ${_gallery_gen}/src/Stack.tsx ${_gallery_gen}/src/Spacer.tsx
             ${_gallery_gen}/src/DisplayPage.tsx ${_gallery_gen}/src/Badge.tsx ${_gallery_gen}/src/StatusDot.tsx ${_gallery_gen}/src/Divider.tsx ${_gallery_gen}/src/Card.tsx ${_gallery_gen}/src/Avatar.tsx ${_gallery_gen}/src/Skeleton.tsx ${_gallery_gen}/src/Spinner.tsx
@@ -681,6 +681,10 @@ if (TESSERA_BUILD_TESTS)
         list(APPEND _gallery_cases
             "wavec_${_wc_name}|--page wavec --width 560 --height 760 ${_wc_click}")
     endforeach ()
+    # The date family pages (wave D and E), closed: the layout of every component in light.
+    list(APPEND _gallery_cases
+        "waved_closed|--page waved --width 640 --height 2600"
+        "wavee_closed|--page wavee --width 640 --height 1500")
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")
         list(GET _parts 0 _name)

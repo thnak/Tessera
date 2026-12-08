@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
-// `TimePicker`, a time field with a column popup, or the columns inline, of the Instrument library
+// `TimePicker`, a time field with a column popup, or the columns embedded, of the Instrument library
 // (docs/specs/components/TimePicker.md). The popup variant is a field-looking `button` (named by
 // `label`, showing `hh:mm`, `hh:mm:ss` or `h:mm AM`, else `placeholder`) that opens a `TimePanel`
 // (TimePanel.tsx) in a declarative `<Overlay>` (ADR-081) under it: focus moves into the popup, Escape or a
 // press outside closes it and focus returns to the field; the `Done` button closes it too. With
-// `inline` the columns render in place and there is no field or overlay. The value is an `int` `hhmm`
+// `embedded` the columns render in place and there is no field or overlay. The value is an `int` `hhmm`
 // (`hhmmss` with `seconds`), 999999 = none (any value above 235959); `min`/`max` use the same encoding (0 = unbounded);
 // `twelveHour` adds an AM/PM column; `step` and `secondStep` are the minute and second steps (1 to 30).
 // Uncontrolled from `defaultValue`, or `controlled` with `value`; `onChange(key)` fires on every change
@@ -23,7 +23,7 @@ export type TimePickerProps = {
   value?: int;
   defaultValue?: int;
   controlled?: boolean;
-  inline?: boolean;
+  embedded?: boolean;
   seconds?: boolean;
   twelveHour?: boolean;
   step?: int;
@@ -46,7 +46,7 @@ export function TimePicker({
   value = 999999,
   defaultValue = 999999,
   controlled = false,
-  inline = false,
+  embedded = false,
   seconds = false,
   twelveHour = false,
   step = 1,
@@ -75,7 +75,7 @@ export function TimePicker({
   const shown = twelveHour ? (h12 === 0 ? 12 : h12) : h;
   return (
     <View className="ttp">
-      {!inline && (
+      {!embedded && (
         <View
           ref={trigger}
           role="button"
@@ -92,7 +92,7 @@ export function TimePicker({
           <Text aria-hidden={true} className="ttp-glyph">▾</Text>
         </View>
       )}
-      {inline && (
+      {embedded && (
         <TimePanel
           label={label}
           value={current}
@@ -115,7 +115,7 @@ export function TimePicker({
         />
       )}
       <Overlay
-        open={open && !inline}
+        open={open && !embedded}
         anchor={trigger}
         layer="overlay"
         side="bottom"
