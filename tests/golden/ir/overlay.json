@@ -1,0 +1,222 @@
+{
+  "bindings": [],
+  "components": [
+    {
+      "componentId": "",
+      "handlers": [
+        {
+          "actions": [
+            {
+              "kind": "set",
+              "target": "state::open",
+              "value": {
+                "kind": "literal",
+                "value": true
+              }
+            }
+          ],
+          "id": "handler::1",
+          "source": {
+            "column": 41,
+            "endColumn": 60,
+            "endLine": 6,
+            "file": "ui/Menu.tsx",
+            "length": 19,
+            "line": 6,
+            "offset": 179
+          }
+        },
+        {
+          "actions": [
+            {
+              "kind": "set",
+              "target": "state::open",
+              "value": {
+                "kind": "literal",
+                "value": false
+              }
+            }
+          ],
+          "id": "handler::2",
+          "source": {
+            "column": 61,
+            "endColumn": 81,
+            "endLine": 8,
+            "file": "ui/Menu.tsx",
+            "length": 20,
+            "line": 8,
+            "offset": 378
+          }
+        }
+      ],
+      "id": "comp::Menu",
+      "name": "Menu",
+      "refs": [
+        {
+          "id": "ref::triggerRef",
+          "name": "triggerRef",
+          "target": "node::2"
+        }
+      ],
+      "root": {
+        "children": [
+          {
+            "children": [
+              {
+                "id": "node::3",
+                "kind": "Text",
+                "source": {
+                  "column": 62,
+                  "endColumn": 79,
+                  "endLine": 6,
+                  "file": "ui/Menu.tsx",
+                  "length": 17,
+                  "line": 6,
+                  "offset": 200
+                },
+                "text": {
+                  "kind": "literal",
+                  "value": "Open"
+                },
+                "uiId": ""
+              }
+            ],
+            "events": {
+              "onClick": "handler::1"
+            },
+            "id": "node::2",
+            "kind": "Button",
+            "source": {
+              "column": 7,
+              "endColumn": 88,
+              "endLine": 6,
+              "file": "ui/Menu.tsx",
+              "length": 81,
+              "line": 6,
+              "offset": 145
+            },
+            "uiId": ""
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "id": "node::6",
+                    "kind": "Text",
+                    "source": {
+                      "column": 15,
+                      "endColumn": 33,
+                      "endLine": 9,
+                      "file": "ui/Menu.tsx",
+                      "length": 18,
+                      "line": 9,
+                      "offset": 415
+                    },
+                    "text": {
+                      "kind": "literal",
+                      "value": "Panel"
+                    },
+                    "uiId": ""
+                  }
+                ],
+                "id": "node::5",
+                "kind": "View",
+                "source": {
+                  "column": 9,
+                  "endColumn": 40,
+                  "endLine": 9,
+                  "file": "ui/Menu.tsx",
+                  "length": 31,
+                  "line": 9,
+                  "offset": 409
+                },
+                "uiId": ""
+              }
+            ],
+            "events": {
+              "onDismiss": "handler::2"
+            },
+            "id": "node::4",
+            "kind": "Overlay",
+            "props": {
+              "align": "start",
+              "anchor": "ref::triggerRef",
+              "focus": "content",
+              "gap": 4,
+              "id": "menu",
+              "layer": "overlay",
+              "open": {
+                "id": "state::open",
+                "kind": "ref"
+              },
+              "side": "bottom"
+            },
+            "source": {
+              "column": 7,
+              "endColumn": 17,
+              "endLine": 10,
+              "file": "ui/Menu.tsx",
+              "length": 224,
+              "line": 7,
+              "offset": 233
+            },
+            "uiId": ""
+          }
+        ],
+        "id": "node::1",
+        "kind": "View",
+        "source": {
+          "column": 5,
+          "endColumn": 12,
+          "endLine": 11,
+          "file": "ui/Menu.tsx",
+          "length": 337,
+          "line": 5,
+          "offset": 132
+        },
+        "uiId": ""
+      },
+      "services": [
+        {
+          "header": "tessera/appfw/overlay_service.hpp",
+          "id": "svc::overlay_host",
+          "name": "overlay_host",
+          "registryId": "tessera.overlay",
+          "source": {
+            "column": 7,
+            "endColumn": 17,
+            "endLine": 10,
+            "file": "ui/Menu.tsx",
+            "length": 224,
+            "line": 7,
+            "offset": 233
+          },
+          "type": "tessera::appfw::OverlayService"
+        }
+      ],
+      "source": {
+        "column": 1,
+        "endColumn": 2,
+        "endLine": 13,
+        "file": "ui/Menu.tsx",
+        "length": 476,
+        "line": 1,
+        "offset": 0
+      },
+      "state": [
+        {
+          "id": "state::open",
+          "initial": false,
+          "name": "open",
+          "type": "bool"
+        }
+      ]
+    }
+  ],
+  "irVersion": 1,
+  "module": {
+    "name": "overlay"
+  },
+  "stylesheets": []
+}

@@ -268,6 +268,35 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
     if (!root) {
         return std::unexpected(single_error(*state.error));
     }
+    if (state.has_overlay) {
+        // ADR-081: an overlay needs a parent to sit under, an anchor ref attached in this
+        // component (the trigger may be written after the overlay, so this runs on the whole
+        // tree), and the window's OverlayHost as a built-in service.
+        if (root->kind == ir::NodeKind::Overlay) {
+            internal::fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                                "an `<Overlay>` cannot be the component root", root_element->span,
+                                "wrap it in a container element");
+            return std::unexpected(single_error(*state.error));
+        }
+        for (const internal::NodeState::OverlayAnchorUse& use : state.overlay_anchors) {
+            const bool attached =
+                std::any_of(hooks->refs.begin(), hooks->refs.end(), [&](const ir::Ref& ref) {
+                    return ref.id == use.ref_id && !ref.target.empty();
+                });
+            if (!attached) {
+                internal::fail_node(state, "TESSERA_IR_UNRESOLVED",
+                                    "the `anchor` ref of an `<Overlay>` is not attached to an "
+                                    "element of this component",
+                                    use.span, "put `ref={name}` on the trigger element");
+                return std::unexpected(single_error(*state.error));
+            }
+        }
+        hooks->services.push_back(
+            ir::Service{"svc::overlay_host", "overlay_host", "tessera::appfw::OverlayService",
+                        "tessera/appfw/overlay_service.hpp",
+                        to_source_span(context.source_map, state.overlay_span, context.file),
+                        "tessera.overlay"});
+    }
     LoweredComponent lowered;
     ir::Component& component = lowered.component;
     component.props = std::move(declared_props);

@@ -2977,6 +2977,17 @@ target_compile_definitions(lowering_pending_tests PRIVATE
 
 add_test(NAME lowering_pending COMMAND lowering_pending_tests)
 
+# ADR-081 (issues #1048, #1059): the declarative <Overlay> element, front end and validator.
+add_executable(lowering_overlay_tests
+    lowering_overlay_tests.cpp)
+
+target_link_libraries(lowering_overlay_tests PRIVATE tessera_lowering tessera_ir_ids)
+
+target_compile_definitions(lowering_overlay_tests PRIVATE
+    TESSERA_IR_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/ir")
+
+add_test(NAME lowering_overlay COMMAND lowering_overlay_tests)
+
 # Issue #656 slice 3: `useResource` and `useDeferredValue` from TSX (analysis, lowering, validator).
 add_executable(lowering_resource_tests
     lowering_resource_tests.cpp)

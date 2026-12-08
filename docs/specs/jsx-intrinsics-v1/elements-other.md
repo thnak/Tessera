@@ -1,4 +1,4 @@
-# Other elements: Image, Path, Spacer, Scroll, VirtualList, VirtualGrid, ErrorBoundary, Suspense, CustomElement
+# Other elements: Image, Path, Spacer, Scroll, VirtualList, VirtualGrid, ErrorBoundary, Suspense, Overlay, CustomElement
 
 Part of [`jsx-intrinsics-v1`](README.md). Notation: README section 2. Common attributes apply as
 stated in [`common-and-events.md`](common-and-events.md) section 1 (its "Not on" column).
@@ -156,6 +156,40 @@ IR kind `Suspense`; semantics in [`pending-ui-v1.md`](../pending-ui-v1.md). The 
 - Children: exactly one element, with the `ErrorBoundary` rule and code (`TESSERA_JSX_CHILDREN_COUNT`).
 - Events: none. Ref: rejected. A `lazy` component (`pending-ui-v1.md` section 7) is an ordinary
   component element here.
+
+### 4.2 `Overlay`
+
+IR kind `Overlay`; decision [ADR-081](../../../decisions/ADR-081-declarative-overlay-element.md),
+lowering note [`overlay-lowering.md`](../../design/overlay-lowering.md), host semantics
+[`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md). The declarative way to open an overlay:
+it draws nothing where it is written, so it has no `className`, `style`, common `id`, `role`,
+`aria-*`, `key` or `ref`. Its one child is the owning component's own subtree, mounted in the host's
+overlay content root while `open` is true.
+
+| Prop | Type | Req | Default | Value | IR | Notes |
+|---|---|---|---|---|---|---|
+| `open` | bool | yes | - | E | `props.open` | The only input that opens or closes the overlay (controlled, as `checked` is for `Switch`) |
+| `anchor` | name of a `useRef` | no | window | N | `props.anchor` (the `ref::` id, a literal) | The ref must be attached to an element of the same component (`TESSERA_IR_UNRESOLVED`). Absent: a window anchor |
+| `layer` | `"overlay"`, `"modal"`, `"tooltip"`, `"toast"` | no | `"overlay"` | L | `props.layer` | A closed token |
+| `side` | `"top"`, `"bottom"`, `"start"`, `"end"`, `"center"` | no | `"bottom"` | L | `props.side` | With no `anchor`, the window edge the overlay sits against |
+| `align` | `"start"`, `"center"`, `"end"` | no | `"center"` | L | `props.align` | |
+| `gap` | number | no | `0` | L | `props.gap` | Logical pixels, at least 0 |
+| `focus` | `"content"`, `"none"` | no | layer default | L | `props.focus` | |
+| `dismissOnEscape`, `dismissOnOutside` | bool | no | layer default | L | `props.<name>` | |
+| `persistent` | bool | no | `false` | L | `props.persistent` | |
+| `priority` | int | no | `0` | L | `props.priority` | Orders entries of one layer |
+| `id` | string | no | - | L | `props.id` | The content root id and its `aria-label`; not the common selector `id` |
+| `onDismiss` | handler, no payload | no | - | H | `events.onDismiss` | Runs when the host closes the entry (Escape, back, outside press, blur); the component sets its state |
+
+- Children: exactly one element (`TESSERA_JSX_CHILDREN_COUNT`), not conditional, looped or a fragment.
+  Wrap siblings in a `View`.
+- Placement: an `Overlay` is a child of a container, never the component root, and never inside a
+  `.map` list template (the host owns one content root per entry). Each `<Overlay>` of a component is
+  its own binding.
+- Lowering adds the built-in `tessera::appfw::OverlayService` (the window's `OverlayHost`) to the
+  component's `services`; no `ui/services.json` entry is needed.
+- Events: `onDismiss` only. Ref: rejected. The preview mounts the content inline under a placeholder
+  node and shows the open state; placement and layering are device concerns.
 
 ## 5. `CustomElement`
 

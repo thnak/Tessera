@@ -36,6 +36,8 @@ struct DynamicChild {
     bool lazy = false;
     // `mount="idle"`: the branch is also built by the owner's idle hook once the scene is quiet.
     bool idle = false;
+    // An `Overlay` (ADR-081): it attaches nothing to its parent, so it does not advance the walk.
+    bool detached = false;
 };
 
 // A parent node whose child set is dynamic. `children` lists every child in IR order so the
@@ -169,7 +171,15 @@ struct SuspenseSite {
     unsigned read_count = 0;       // suspending reads the boundary covers
 };
 
+// One `<Overlay>` element (ADR-081). Like a Suspense boundary it owns no scene node; its one child
+// subtree is owned by the generated component and mounted into the host while `open` holds.
+struct OverlaySite {
+    unsigned ordinal = 0;           // the Overlay node's pre-order ordinal
+    const ir::Node* node = nullptr; // the IR node, for its props and events
+};
+
 struct DynamicPlan {
+    std::vector<OverlaySite> overlays;   // ascending ordinal
     std::vector<DynamicGroup> groups;    // ascending parent ordinal (IR walk order)
     std::vector<ListTemplate> lists;     // ascending template ordinal
     std::vector<SuspenseSite> suspenses; // ascending boundary ordinal

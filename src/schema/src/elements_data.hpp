@@ -98,6 +98,11 @@ inline constexpr ElementRow kElements[] = {
      {},
      data::kSuspenseConstraints,
      "not painted, no layout effect; shows fallback while a read loads"},
+    // ADR-081: draws nothing where it is written; its one child is built into the host's overlay
+    // content root while `open` is true.
+    {"Overlay", "Overlay", ChildrenKind::One, "", "", false, false, data::kOverlayProps,
+     data::kOverlayEvents, data::kOverlayConstraints,
+     "not painted where written; the child is mounted in the host overlay layer while open"},
     {"CustomElement",
      "CustomElement",
      ChildrenKind::None,
@@ -140,7 +145,7 @@ constexpr bool element_rows_are_valid(std::span<const ElementRow> list) {
     return true;
 }
 
-static_assert(std::size(kElements) == 14, "the intrinsic list of README section 3 has 14 tags");
+static_assert(std::size(kElements) == 15, "the intrinsic list of README section 3 has 15 tags");
 
 static_assert(element_rows_are_valid(kElements), "element rows have names and lowering targets");
 

@@ -100,6 +100,8 @@ private:
     bool build_instance(const ir::Node& node, ui::Node& host, std::size_t depth);
     // A `Suspense` boundary: its live subtree, spliced into `parent` (no scene node of its own).
     bool build_suspense(const ir::Node& node, ui::Node& parent, std::size_t depth);
+    // An `Overlay` (ADR-081): its content, mounted inline under a placeholder node.
+    bool build_overlay(const ir::Node& node, ui::Node& parent, std::size_t depth);
     bool build_slot(const ir::Node& slot, ui::Node& parent, std::size_t depth);
 
     // Everything an instance replaces while its callee builds, restored when it is done.

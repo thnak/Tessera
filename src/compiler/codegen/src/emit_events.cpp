@@ -250,7 +250,9 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
     // A Component node's `events` are callback props (docs/specs/component-model-v1.md section 3):
     // apply_props() binds them into the instance's generated callable, so they are not scene
     // events.
-    const bool callback_props = node.kind == ir::NodeKind::Component;
+    // An Overlay's `onDismiss` (ADR-081) is the OverlayBinding callback, wired by emit_overlay.cpp.
+    const bool callback_props =
+        node.kind == ir::NodeKind::Component || node.kind == ir::NodeKind::Overlay;
     const bool virtual_collection =
         node.kind == ir::NodeKind::VirtualList || node.kind == ir::NodeKind::VirtualGrid;
     for (const auto& [jsx_name, target] : node.events) {

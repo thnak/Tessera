@@ -79,6 +79,9 @@ std::optional<ir::NodeKind> ir_node_kind(std::string_view ir_kind) {
     if (ir_kind == "Suspense") {
         return ir::NodeKind::Suspense;
     }
+    if (ir_kind == "Overlay") {
+        return ir::NodeKind::Overlay;
+    }
     if (ir_kind == "CustomElement") {
         return ir::NodeKind::CustomElement;
     }
@@ -352,10 +355,10 @@ AttributeInfo resolve_attribute(const ElementInfo& element, std::string_view nam
     if (name == "automationId") {
         return AttributeInfo{AttributeInfo::Kind::AutomationId, nullptr, nullptr};
     }
-    if (const schema::PropRow* prop = find_prop(schema::common_props(), name); prop != nullptr) {
-        if (tag_is_listed(prop->not_on, element.row->tag)) {
-            return AttributeInfo{AttributeInfo::Kind::UnknownProp, nullptr, nullptr};
-        }
+    // A common attribute a tag hides may still be an element's own prop of the same name (the
+    // `id` of an Overlay is the content root id, not the common selector id).
+    if (const schema::PropRow* prop = find_prop(schema::common_props(), name);
+        prop != nullptr && !tag_is_listed(prop->not_on, element.row->tag)) {
         return AttributeInfo{AttributeInfo::Kind::CommonProp, nullptr, prop};
     }
     if (const schema::PropRow* prop = find_prop(element.row->props, name); prop != nullptr) {

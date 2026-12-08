@@ -120,6 +120,17 @@ bool Builder::build_suspense(const ir::Node& node, ui::Node& parent, std::size_t
     return build_children(node, parent, depth);
 }
 
+bool Builder::build_overlay(const ir::Node& node, ui::Node& parent, std::size_t depth) {
+    // ADR-081: the generated base mounts the content in the host's overlay layer while `open`
+    // holds. The preview has no host, so it mounts the content inline under a placeholder node and
+    // shows the open state whatever `open` evaluates to; real layering, placement and dismissal are
+    // device concerns.
+    ui::Node& placeholder = parent.add_child(std::make_unique<ui::Node>(next_node_id_++));
+    placeholder.set_element_kind("Overlay");
+    placeholder.set_class_name("tessera-overlay-preview");
+    return build_children(node, placeholder, depth);
+}
+
 bool Builder::build_conditional_child(const ir::Node& child, ui::Node& parent, std::size_t depth) {
     bool show = false;
     if (!detail::evaluate_condition(evaluator_, *scope_, child, show, result_.error)) {

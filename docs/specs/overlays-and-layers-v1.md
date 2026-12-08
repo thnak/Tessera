@@ -200,8 +200,9 @@ Items are open (no decision yet) unless stated otherwise.
 - Overlay transition choreography with navigation (visual only).
 - Whether toasts/dialogs are framework primitives or library components.
 - Virtualized overlay lists and large menus.
-- The `tessera-ui` surface (`Dialog`, `Popover` and friends): the compiler cannot yet open an
-  overlay from TSX; the proposed lowering is [ADR-081](../../decisions/ADR-081-declarative-overlay-element.md).
+- The `tessera-ui` surface (`Dialog`, `Popover` and friends): TSX opens an overlay with the
+  declarative `<Overlay>` element ([ADR-081](../../decisions/ADR-081-declarative-overlay-element.md),
+  built); the library components over it are not written yet.
 - Re-anchoring by stable id, and the rest of the back order (modal route, route stack, OS exit).
 
 ## 10. Implementation (issue #302)
@@ -294,10 +295,15 @@ Tests: ctest `overlay_placement`, `overlay_dismiss`.
   (message `mount threw: <what>` or `mount threw a non-standard exception`; `last_failure()` keeps
   it), and a `fallback` callback, if set, rebuilds the content root from empty and the entry stays
   open. No fallback, or one that throws too, drops the entry as before. The report never throws out.
-- **Owner-gated**: the `tessera-ui` `Dialog`/`Popover`/`Tooltip`/`Toast`/`Menu` components need a
-  compiler lowering story (a generated `open_overlay` with a component as `mount`) and a decision on
-  how a component names its anchor; `aria-live` announcements need the a11y tree builder to
-  interpret live regions. Both are tracked in the issue that replaces #305.
+- **Declared from TSX** ([ADR-081](../../decisions/ADR-081-declarative-overlay-element.md)): the
+  `<Overlay>` element lowers to an `OverlayBinding` over the window's host (the built-in
+  `OverlayService`); the `tessera-ui` `Dialog`/`Popover`/`Tooltip`/`Toast`/`Menu` components are
+  ordinary TSX over it and are not written yet. `aria-live` announcements need the a11y tree builder to
+  interpret live regions (tracked in the issue that replaces #305).
+- **Unmount hook**: `OverlaySpec::unmount` runs with the content root once, on every path that
+  unmounts the entry (close, dismissal, a lost anchor, `close_all`), before the content nodes are
+  destroyed, so an owner that built its own subtree into the content takes it back. It is not called
+  when the host itself is destroyed. Test: ctest `overlay_binding`.
 
 Tests: ctest `overlay_host` (`test_non_modal_focus_and_restore`,
 `test_failed_mount_fallback_and_report`).
