@@ -202,6 +202,10 @@ void build_bars(OptionsChartScene& scene, const ChartSpec& spec, const OptionsCh
     scene.value_ticks = d.ticks;
     const bool vertical = !o.bar.horizontal;
     grid_and_axes(scene, spec, pal, vertical, false);
+    scene.static_shapes = scene.shapes.size();
+    scene.horizontal = !vertical;
+    scene.baseline = vertical ? pixel_of(0.0, d.min, d.max, scene.plot.bottom(), scene.plot.y)
+                              : pixel_of(0.0, d.min, d.max, scene.plot.x, scene.plot.right());
 
     ChartBarLayoutInput in;
     in.plot = scene.plot;
@@ -263,6 +267,8 @@ void build_scatter(OptionsChartScene& scene, const ChartSpec& spec,
     scene.value_max = dy.max;
     scene.value_ticks = dy.ticks;
     grid_and_axes(scene, spec, pal, true, true);
+    scene.static_shapes = scene.shapes.size();
+    scene.baseline = scene.plot.bottom();
 
     for (std::size_t s = 0; s < spec.series.size(); ++s) {
         std::vector<ChartScatterPoint> points = spec.series[s].points;

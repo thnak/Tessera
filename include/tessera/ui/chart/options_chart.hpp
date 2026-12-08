@@ -11,7 +11,16 @@
 //
 // Text (tick labels, data labels, a legend) is not drawn here: the path seam has no text. The
 // axes show gridlines and ruled baselines; the values are in describe_options_chart() for the
-// accessibility tree. Animation is not built yet (docs/design/chart-apexcharts-parity.md, 3).
+// accessibility tree.
+//
+// Animation (docs/design/chart-apexcharts-parity.md section 3): when spec.options.animations is
+// enabled the raster owns a ChartTween over the bar rects and scatter marks. The first update()
+// starts the initial draw (Grow: bars from the baseline, marks from radius 0); set_spec() tweens
+// the old records to the new ones by source index. The host calls advance(dt_ms) per frame while
+// animating() and update() redraws; while the tween runs the image comes from the tweened records
+// (options_chart_animation.hpp), and once it ends from the final scene, so the last frame is
+// bit-identical to a never-animated chart. A chart with animations off, or a tween that is idle,
+// does nothing in advance() and update(). Line, area, pie and donut animation stays open.
 
 #pragma once
 
@@ -21,6 +30,7 @@
 #include "tessera/ui/chart/chart_options.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
 #include "tessera/ui/chart/chart_scatter_layout.hpp"
+#include "tessera/ui/chart/chart_tween.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -54,6 +64,10 @@ struct OptionsChartScene {
     double x_max = 1.0;
     std::vector<double> value_ticks; // gridline values inside the domain
     std::vector<double> x_ticks;
+    std::size_t static_shapes = 0; // shapes[0, static_shapes) are grid and axes; marks follow
+    // Where bars grow from, raster pixels: the y of value 0 (vertical bars) or its x (horizontal).
+    float baseline = 0.0f;
+    bool horizontal = false; // bars grow along x
 };
 
 // Geometry for a bar, scatter or bubble spec; an empty scene (no shapes) for any other type, a
@@ -89,6 +103,20 @@ public:
         invalid_ = true;
     }
 
+    // Advances the chart animation by dt_ms (fixed step). True when the drawn marks changed, so
+    // the next update() redraws. False, and no work, for a static chart, an idle tween or an
+    // update() that has not run yet.
+    bool advance(double dt_ms);
+    // True while a tween has time left: the host needs a frame per tick until it turns false.
+    [[nodiscard]] bool animating() const noexcept {
+        return tween_.is_active();
+    }
+    // The host's prefers-reduced-motion: the end state at once, whatever the spec asks.
+    void set_reduced_motion(bool reduced);
+    [[nodiscard]] const ChartTween& tween() const noexcept {
+        return tween_;
+    }
+
     [[nodiscard]] const ChartSpec& spec() const noexcept {
         return config_.spec;
     }
@@ -110,8 +138,13 @@ private:
     OptionsChartConfig config_;
     OptionsChartScene scene_;
     std::vector<std::uint8_t> pixels_;
+    ChartTween tween_;
     bool rendered_ = false;
     bool invalid_ = true;
+    bool spec_changed_ = true; // scene_ and the tween must be rebuilt from the spec
+    bool scene_ready_ = false; // the tween holds a first state
+    bool host_reduced_motion_ = false;
+    ChartType scene_type_ = ChartType::Bar;
 };
 
 } // namespace tessera::ui::chart

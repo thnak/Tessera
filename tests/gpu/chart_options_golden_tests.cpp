@@ -35,6 +35,7 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <string>
@@ -63,6 +64,9 @@ bool update_goldens = false;
 struct Panel {
     std::vector<chart::ChartSpec> specs; // laid left to right
     bool dark = false;
+    // Animation contact sheet: cell n is drawn after this many milliseconds of animation (cell 0
+    // right after the first draw). Empty means every cell is the static, end-state chart.
+    std::vector<double> instants_ms;
     [[nodiscard]] std::uint32_t width() const {
         return static_cast<std::uint32_t>(specs.size()) * (kChartW + kMargin) + kMargin;
     }
@@ -100,6 +104,12 @@ chart::ChartSpec variant(const chart::ChartSpec& base, bool stacked, bool full, 
     return s;
 }
 
+// The ApexCharts-default animation (800 ms, 150 ms stagger, ease-in-out), switched on.
+chart::ChartSpec animated(chart::ChartSpec spec) {
+    spec.options.animations = chart::ChartAnimationOptions{};
+    return spec;
+}
+
 chart::OptionsChartConfig config_for(const chart::ChartSpec& spec) {
     chart::OptionsChartConfig c;
     c.width = kChartW;
@@ -131,9 +141,18 @@ std::vector<std::uint8_t> composite(path::PathRasterizer& rasterizer, const Pane
     std::vector<std::uint8_t> image = background_image(panel);
     for (std::size_t n = 0; n < panel.specs.size(); ++n) {
         chart::OptionsChartRaster raster(rasterizer, config_for(panel.specs[n]));
-        const auto update = raster.update();
+        auto update = raster.update();
         if (!expect(update.changed && !update.failed, "the options chart draws")) {
             return {};
+        }
+        if (n < panel.instants_ms.size() && panel.instants_ms[n] > 0.0) {
+            if (!expect(raster.advance(panel.instants_ms[n]), "the animation advances")) {
+                return {};
+            }
+            update = raster.update();
+            if (!expect(update.changed && !update.failed, "the animated frame draws")) {
+                return {};
+            }
         }
         const std::uint32_t x0 = kMargin + static_cast<std::uint32_t>(n) * (kChartW + kMargin);
         for (std::uint32_t y = 0; y < kChartH; ++y) {
@@ -328,17 +347,42 @@ int main(int argc, char** argv) {
     }
     bool ok = analytic(*rasterizer);
     std::vector<std::pair<std::string, Panel>> panels;
-    panels.push_back({"bar_light", {{bar_spec(false)}, false}});
-    panels.push_back({"bar_dark", {{bar_spec(true)}, true}});
-    panels.push_back({"scatter_light", {{scatter_spec(false, false)}, false}});
-    panels.push_back({"scatter_dark", {{scatter_spec(true, false)}, true}});
-    panels.push_back({"bubble_light", {{scatter_spec(false, true)}, false}});
+    panels.push_back({"bar_light", {{bar_spec(false)}, false, {}}});
+    panels.push_back({"bar_dark", {{bar_spec(true)}, true, {}}});
+    panels.push_back({"scatter_light", {{scatter_spec(false, false)}, false, {}}});
+    panels.push_back({"scatter_dark", {{scatter_spec(true, false)}, true, {}}});
+    panels.push_back({"bubble_light", {{scatter_spec(false, true)}, false, {}}});
     {
         const chart::ChartSpec base = bar_spec(false);
         panels.push_back({"bar_variants_light",
                           {{variant(base, true, false, false), variant(base, true, true, false),
                             variant(base, false, false, true)},
-                           false}});
+                           false,
+                           {}}});
+    }
+    {
+        // Contact sheets: the same chart at fixed instants of its initial draw (start, 300 ms,
+        // 600 ms, finished). The last cell must equal the static chart of the same spec.
+        constexpr double kInstants[] = {0.0, 300.0, 600.0, 5000.0};
+        for (const auto& [name, spec] :
+             {std::pair<std::string, chart::ChartSpec>{"anim_bar_light", bar_spec(false)},
+              std::pair<std::string, chart::ChartSpec>{"anim_scatter_light",
+                                                       scatter_spec(false, false)}}) {
+            Panel sheet;
+            sheet.specs.assign(4, animated(spec));
+            sheet.instants_ms.assign(std::begin(kInstants), std::end(kInstants));
+            panels.push_back({name, sheet});
+
+            Panel still;
+            still.specs.assign(1, spec);
+            const auto end_cell = composite(*rasterizer, still);
+            Panel sheet_end;
+            sheet_end.specs.assign(1, animated(spec));
+            sheet_end.instants_ms.assign(1, 5000.0);
+            ok = expect(!end_cell.empty() && end_cell == composite(*rasterizer, sheet_end),
+                        "the animation's final frame equals the static render, bit for bit") &&
+                 ok;
+        }
     }
     for (const auto& [name, panel] : panels) {
         const auto image = composite(*rasterizer, panel);

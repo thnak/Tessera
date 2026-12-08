@@ -80,6 +80,28 @@ false` show the end state at once. `is_active()` is the idle signal; `tick_chart
 ([`chart_tween_bridge.hpp`](../../include/tessera/ui/chart/chart_tween_bridge.hpp)) requests a loop
 frame only while it is true. The `easing` option reuses `animation::Easing`.
 
+**Wired into the options chart (bars, scatter, bubble).** `ChartOptions::animations` is a
+`ChartAnimationOptions` (`enabled`, `speed_ms`, `delay_ms`, `gradually`, `dynamic`, `easing`, plus the
+hover and update times). It is **off by default** in the record (`chart_animations_off()`), unlike the
+ApexCharts default: an animating chart must be driven, and a static consumer (a golden, a headless test)
+that never advances would otherwise stay on the first, collapsed frame. The author's `enabled` value
+sets it when the TSX lowering lands. Validation: `TESSERA_CHART_ANIMATION` (Error) for a time that is
+negative, non-finite or over `kMaxChartAnimationMs` (60000). The host's reduced-motion preference is
+`ChartSurface::set_reduced_motion(bool)`; `animations.reduced_motion` in the record wins too.
+
+- `OptionsChartRaster` owns a `ChartTween`. The first `update()` starts the initial Grow (bars from the
+  zero line, marks from radius 0); `set_spec()` tweens the old records to the new ones, keyed by
+  `series * 2^20 + category or point index` (`options_chart_key`), so added items grow and fade in and
+  removed ones shrink and fade out. A different `type` restarts the initial draw.
+- `ChartSurface::advance(dt_ms)` moves the tween, `animating()` says whether it still has time, and
+  `update()` redraws and uploads. `ChartSurfaceHost::tick(dt)` advances every attached surface (and
+  reports `ChartHostTick::animating`, `host.animating()`); a surface outside a host uses
+  `tick_chart_surface(surface, loop, dt)`, which requests a frame only while the tween changed or runs.
+  Use one of the two, not both. A static chart or an idle tween does nothing: no wake, no present.
+- While the tween runs the image is drawn from the tweened records (`options_chart_animated_shapes`);
+  when it ends, from the final scene itself, so the last frame is bit-identical to a chart that never
+  animated. The scene (`scene()`) and the probes always describe the final geometry.
+
 ## 5. Step 1: record, validation, TSX surface, drawing
 
 The closest honest form of `<Chart type options series />` that the current subset allows:
@@ -112,7 +134,7 @@ The closest honest form of `<Chart type options series />` that the current subs
   Bar, scatter and bubble only; the other types are refused with `TESSERA_CHART_TYPE_UNSUPPORTED`.
 - **Accessibility.** The surface box is a named `img`; its description lists every series with its
   per-point values ("Revenue: Q1 10, Q2 -5, Q3 20"), at most 200 points then "and N more".
-- **Not built here.** Text (tick labels, data labels, legend text), animation, tooltips, hover. The
+- **Not built here.** Text (tick labels, data labels, legend text), tooltips, hover. Animation of bars and marks is section 4. The
   gallery page `--page chart-options` reserves three boxes; the pixels are the
   `chart_options_golden` goldens in `tests/golden/baseline/chart_options/` (CPU ThorVG bit-exact, plus
   a lavapipe check that hosted surfaces equal the CPU composite), because the gallery driver does
@@ -121,7 +143,7 @@ The closest honest form of `<Chart type options series />` that the current subs
 ## 6. Open
 
 The full feature list against ApexCharts, with the animation and fill/pattern design, is tracked in
-[`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). The animation unit landed (section 4); wiring it into the Chart surface is open.
+[`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). The animation unit landed and is wired into the bar, scatter and bubble surface (section 4); line, area, pie and donut animation stays open until those types draw through the options record, and hover emphasis is not wired to the probes yet.
 
 - Annotation and legend-toggle units; label formatting (number and date formats); text drawing for
   tick labels and data labels.

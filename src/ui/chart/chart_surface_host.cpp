@@ -78,7 +78,14 @@ ChartHostTick ChartSurfaceHost::tick(double dt, rendering::rhi::Device* device) 
         }
     }
     for (Entry& entry : entries_) {
+        // The tween advances first so update() redraws this frame's state; an idle one is a no-op.
+        if (dt > 0.0) {
+            (void)entry.surface->advance(dt * 1000.0);
+        }
         const ChartSurfaceUpdate update = entry.surface->update();
+        if (entry.surface->animating()) {
+            ++result.animating;
+        }
         if (update.failed) {
             ++result.failed;
         }
@@ -114,6 +121,10 @@ ChartHostTick ChartSurfaceHost::tick(double dt, rendering::rhi::Device* device) 
         }
     }
     return result;
+}
+
+bool ChartSurfaceHost::animating() const noexcept {
+    return std::ranges::any_of(entries_, [](const Entry& e) { return e.surface->animating(); });
 }
 
 void ChartSurfaceHost::set_in_pass_paint(bool in_pass) {

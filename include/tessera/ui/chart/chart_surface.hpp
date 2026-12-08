@@ -91,6 +91,17 @@ public:
     [[nodiscard]] bool set_spec(const ChartSpec& spec,
                                 std::vector<ChartDiagnostic>* diagnostics = nullptr);
 
+    // Chart animation (options surfaces; the other kinds are static and answer false). The host
+    // calls advance(dt_ms) once per frame while animating() and then update(): advance() only moves
+    // the tween, update() redraws and uploads what it changed. A static chart, an idle tween and
+    // a non-positive dt do nothing, so nothing is scheduled and nothing is presented. Use either
+    // ChartSurfaceHost::tick (which advances every attached surface) or tick_chart_surface, not
+    // both, or time runs twice.
+    bool advance(double dt_ms);
+    [[nodiscard]] bool animating() const noexcept;
+    // The host's prefers-reduced-motion preference: animation shows its end state at once.
+    void set_reduced_motion(bool reduced);
+
     ~ChartSurface();
     ChartSurface(const ChartSurface&) = delete;
     ChartSurface& operator=(const ChartSurface&) = delete;
