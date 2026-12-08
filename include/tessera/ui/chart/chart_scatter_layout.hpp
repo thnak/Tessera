@@ -10,6 +10,7 @@
 #include "tessera/rendering/rhi/types.hpp"
 
 #include <cstddef>
+#include <limits>
 #include <span>
 #include <vector>
 
@@ -18,7 +19,7 @@ namespace tessera::ui::chart {
 struct ChartScatterPoint {
     double x = 0.0;
     double y = 0.0;
-    double z = 0.0 / 0.0; // bubble size; NaN for a plain scatter point
+    double z = std::numeric_limits<double>::quiet_NaN(); // bubble size; NaN for a plain scatter
 };
 
 struct ChartScatterLayoutInput {
