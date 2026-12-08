@@ -51,8 +51,13 @@ set(_gallery_tags
 set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptyState TextField
     TextAreaField List ListItem
     Accordion AccordionItem Section Breadcrumb BreadcrumbItem Pagination PaginationPage Stepper Step Timeline TimelineItem Stat Descriptions DescriptionItem Gauge Table TableRow TableCell TableHeadCell Tree TreeItem TreeLeaf Toolbar ToolbarGroup ToolbarSeparator Sidebar SidebarItem SidebarGroup BottomNavigation BottomNavigationItem Rating RangeSlider PinInput FieldSet ValidationSummary CopyButton
+<<<<<<< HEAD
     Dialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarMonth CalendarRow CalendarDay MonthGrid YearGrid CalendarPresets CalendarPresetItem DatePicker
     RangeDay RangeRow RangeMonth RangeCalendar DateRangePicker TimeCell TimeColumn TimePanel TimePicker DateTimePicker MonthPicker MonthPickerRow MonthPickerCell YearPicker YearPickerRow YearPickerCell WeekStrip WeekStripDay HeatmapCalendar HeatmapColumn HeatmapCell BannerCalendar BannerSlide AgendaCalendar AgendaRow AgendaDay AgendaDot AgendaItem Countdown)
+=======
+    Dialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarRow CalendarDay DatePicker
+    DataGrid DataGridHeader DataGridHeadCell DataGridRow DataGridCell)
+>>>>>>> 08956815 (feat(library): DataGrid components, data grid models and gallery page (#1531, ADR-109))
 set(_gallery_widgets)
 set(_gallery_widget_outputs)
 set(_gallery_widget_srcs)
@@ -66,8 +71,12 @@ endforeach ()
 # /gallery under the same names).
 set(_gallery_widget_css tabs.css iconbutton.css link.css chip.css banner.css empty-state.css
     textfield.css list.css breadcrumb.css pagination.css stat.css descriptions.css gauge.css toolbar.css sidebar.css bottom-navigation.css rating.css range-slider.css pin-input.css accordion.css section.css fieldset.css validationsummary.css copybutton.css stepper.css timeline.css table.css tree.css
+<<<<<<< HEAD
     dialog.css popover.css tooltip.css menu.css select.css combobox.css toast.css calendar.css datepicker.css
     rangecalendar.css daterangepicker.css timepicker.css datetimepicker.css monthpicker.css yearpicker.css weekstrip.css heatmap-calendar.css banner-calendar.css agenda-calendar.css countdown.css)
+=======
+    dialog.css popover.css tooltip.css menu.css select.css combobox.css toast.css calendar.css datepicker.css datagrid.css)
+>>>>>>> 08956815 (feat(library): DataGrid components, data grid models and gallery page (#1531, ADR-109))
 set(_gallery_primitives ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Progress.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Slider.tsx)
 set(_gallery_icon_glyph ${PROJECT_SOURCE_DIR}/packages/tessera-ui/icons/IconGlyph.tsx)
@@ -126,8 +135,15 @@ set(_gallery_outputs
     ${_gallery_gen}/DisplayPage.g.hpp ${_gallery_gen}/DisplayPage.hpp ${_gallery_gen}/DisplayPage.cpp
     ${_gallery_gen}/WaveAPage.g.hpp ${_gallery_gen}/WaveAPage.hpp ${_gallery_gen}/WaveAPage.cpp
     ${_gallery_gen}/WaveCPage.g.hpp ${_gallery_gen}/WaveCPage.hpp ${_gallery_gen}/WaveCPage.cpp
+<<<<<<< HEAD
     ${_gallery_gen}/WaveDPage.g.hpp ${_gallery_gen}/WaveDPage.hpp ${_gallery_gen}/WaveDPage.cpp
     ${_gallery_gen}/WaveEPage.g.hpp ${_gallery_gen}/WaveEPage.hpp ${_gallery_gen}/WaveEPage.cpp
+=======
+    ${_gallery_gen}/DataGridPage.g.hpp ${_gallery_gen}/DataGridPage.hpp
+    ${_gallery_gen}/DataGridPage.cpp
+    ${_gallery_gen}/DataGridDemoRow.g.hpp ${_gallery_gen}/DataGridDemoRow.hpp
+    ${_gallery_gen}/DataGridDemoRow.cpp
+>>>>>>> 08956815 (feat(library): DataGrid components, data grid models and gallery page (#1531, ADR-109))
     ${_gallery_gen}/Badge.g.hpp ${_gallery_gen}/Badge.hpp ${_gallery_gen}/Badge.cpp
     ${_gallery_gen}/Divider.g.hpp ${_gallery_gen}/Divider.hpp ${_gallery_gen}/Divider.cpp
     ${_gallery_gen}/Card.g.hpp ${_gallery_gen}/Card.hpp ${_gallery_gen}/Card.cpp
@@ -185,8 +201,13 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_gen}/src/DisplayPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${_gallery_gen}/src/WaveAPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${_gallery_gen}/src/WaveCPage.tsx
+<<<<<<< HEAD
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveDPage.tsx ${_gallery_gen}/src/WaveDPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveEPage.tsx ${_gallery_gen}/src/WaveEPage.tsx
+=======
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DataGridPage.tsx ${_gallery_gen}/src/DataGridPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DataGridDemoRow.tsx ${_gallery_gen}/src/DataGridDemoRow.tsx
+>>>>>>> 08956815 (feat(library): DataGrid components, data grid models and gallery page (#1531, ADR-109))
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_charts} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_gen}/src/ChartsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${_gallery_gen}/src/ChartOptionsPage.tsx
@@ -213,7 +234,12 @@ add_custom_command(
             ${_gallery_gen}/src/primitives/Slider.tsx
             ${_gallery_gen}/src/WidgetsPage.tsx ${_gallery_gen}/src/InputsPage.tsx
             ${_gallery_widget_srcs}
+<<<<<<< HEAD
             ${_gallery_gen}/src/WaveAPage.tsx ${_gallery_gen}/src/WaveCPage.tsx ${_gallery_gen}/src/WaveDPage.tsx ${_gallery_gen}/src/WaveEPage.tsx
+=======
+            ${_gallery_gen}/src/WaveAPage.tsx ${_gallery_gen}/src/WaveCPage.tsx
+            ${_gallery_gen}/src/DataGridPage.tsx ${_gallery_gen}/src/DataGridDemoRow.tsx
+>>>>>>> 08956815 (feat(library): DataGrid components, data grid models and gallery page (#1531, ADR-109))
             ${_gallery_gen}/src/SettingsPage.tsx
             ${_gallery_gen}/src/FoundationsPage.tsx ${_gallery_gen}/src/Heading.tsx ${_gallery_gen}/src/VisuallyHidden.tsx ${_gallery_gen}/src/Stack.tsx ${_gallery_gen}/src/Spacer.tsx
             ${_gallery_gen}/src/DisplayPage.tsx ${_gallery_gen}/src/Badge.tsx ${_gallery_gen}/src/StatusDot.tsx ${_gallery_gen}/src/Divider.tsx ${_gallery_gen}/src/Card.tsx ${_gallery_gen}/src/Avatar.tsx ${_gallery_gen}/src/Skeleton.tsx ${_gallery_gen}/src/Spinner.tsx
@@ -223,7 +249,11 @@ add_custom_command(
             ${_gallery_gen}/src/ChartGrid.tsx ${_gallery_gen}/src/ChartLegend.tsx
             ${_gallery_gen}/src/LineChart.tsx ${_gallery_gen}/src/Sparkline.tsx
             ${_gallery_gen}/src/Chart.tsx ${_gallery_gen}/src/ChartOptionsPage.tsx
+<<<<<<< HEAD
     DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveDPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveEPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+=======
+    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridDemoRow.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+>>>>>>> 08956815 (feat(library): DataGrid components, data grid models and gallery page (#1531, ADR-109))
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/HotkeysPage.tsx
@@ -285,6 +315,7 @@ if (EMSCRIPTEN)
         toast.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/toast.css
         calendar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/calendar.css
         datepicker.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/datepicker.css
+<<<<<<< HEAD
         rangecalendar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/rangecalendar.css
         daterangepicker.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/daterangepicker.css
         timepicker.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/timepicker.css
@@ -296,6 +327,9 @@ if (EMSCRIPTEN)
         banner-calendar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/banner-calendar.css
         agenda-calendar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/agenda-calendar.css
         countdown.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/countdown.css
+=======
+        datagrid.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/datagrid.css
+>>>>>>> 08956815 (feat(library): DataGrid components, data grid models and gallery page (#1531, ADR-109))
         badge.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/badge.css
         status-dot.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/status-dot.css
         divider.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/divider.css
@@ -482,6 +516,16 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(gallery_wavea_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_wavea_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_wavea_runtime COMMAND gallery_wavea_runtime_tests)
+
+    # The DataGrid components (issue #1531, ADR-109) through the generated `DataGridPage`: roles and
+    # counts, sort cycle, client paging, selection, resize by key, the VirtualList window and the
+    # overlays, with the real InputRouter. No GPU.
+    add_executable(gallery_datagrid_runtime_tests datagrid_runtime_tests.cpp ${_gallery_outputs})
+    target_link_libraries(gallery_datagrid_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
+        tessera_animation tessera_layout tessera_virtual)
+    target_include_directories(gallery_datagrid_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_datagrid_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_datagrid_runtime COMMAND gallery_datagrid_runtime_tests)
 
     # Runtime proof of the wave C overlay and date components through the generated `WaveCPage`
     # over the window's AppHost, OverlayHost and OverlayService: open/close, focus, dismissal,
@@ -681,10 +725,19 @@ if (TESSERA_BUILD_TESTS)
         list(APPEND _gallery_cases
             "wavec_${_wc_name}|--page wavec --width 560 --height 760 ${_wc_click}")
     endforeach ()
+<<<<<<< HEAD
     # The date family pages (wave D and E), closed: the layout of every component in light.
     list(APPEND _gallery_cases
         "waved_closed|--page waved --width 640 --height 2600"
         "wavee_closed|--page wavee --width 640 --height 1500")
+=======
+    # The DataGrid page (issue #1531): the paged, sortable grid, the compact virtual list, the empty
+    # and the loading grid, per theme.
+    foreach (_theme light dark)
+        list(APPEND _gallery_cases
+            "datagrid_${_theme}|--page datagrid --theme instrument-${_theme} --width 760 --height 640")
+    endforeach ()
+>>>>>>> 08956815 (feat(library): DataGrid components, data grid models and gallery page (#1531, ADR-109))
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")
         list(GET _parts 0 _name)

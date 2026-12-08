@@ -81,7 +81,8 @@ std::optional<Resources> load_resources() {
                              "heatmap-calendar.css",
                              "banner-calendar.css",
                              "agenda-calendar.css",
-                             "countdown.css"}) {
+                             "countdown.css",
+                             "datagrid.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {

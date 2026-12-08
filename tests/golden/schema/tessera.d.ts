@@ -198,6 +198,12 @@ export interface CommonProps {
   'aria-valuenow'?: number;
   'aria-valuemin'?: number;
   'aria-valuemax'?: number;
+  'aria-sort'?: "ascending" | "descending" | "none" | "other";
+  'aria-multiselectable'?: boolean;
+  'aria-rowcount'?: number;
+  'aria-colcount'?: number;
+  'aria-rowindex'?: number;
+  'aria-colindex'?: number;
   'automationId'?: string;
   'part'?: string;
 }

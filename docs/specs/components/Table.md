@@ -25,7 +25,7 @@ verified_by: []
 ## 2. Intent and ownership
 
 A Table shows a small grid of static facts (a spec sheet, a settings summary). It is not a data grid
-(no sort, edit, resize or virtual rows) and not the HTML `table` alias, which the engine lays out with
+(no sort, edit, resize or virtual rows; see [DataGrid](DataGrid.md)) and not the HTML `table` alias, which the engine lays out with
 its own table engine.
 
 - **Owns:** the table name and role, the row and cell roles, the column sharing, the header, band and selected looks.
