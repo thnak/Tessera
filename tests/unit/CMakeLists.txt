@@ -4837,6 +4837,7 @@ add_executable(codegen_locales_emit_tests
     codegen_locales_emit_tests.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
@@ -4849,6 +4850,7 @@ add_executable(codegen_locales_emit_tests
     ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
