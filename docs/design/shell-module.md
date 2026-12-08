@@ -107,19 +107,15 @@ than assumed, and a destroyed frame is never resumed.
 
 `submit_open_url` (issue #542) hands a URL to the system handler through `ShellBackend::start_open_url`. It is the one
 operation with no `begin`/`end` gate: it is not modal and several may be in flight. The module bounds the length
-(`kMaxShellUrlBytes`) and checks `ShellCapability::OpenUrl`. **The scheme floor is an allow list**
-(`check_open_url`, `shell_url.hpp`, applied by `submit_open_url` and by every back end): only `http:`, `https:`,
-`mailto:` and `tel:` are accepted, everything else — `javascript:`, `data:`, `vbscript:`, `ms-msdt:`, `shell:`,
-`file:` and any unlisted scheme — is refused before a launcher sees it (issue #1483). `LinkRouter`'s
-`external_schemes` is a narrower caller policy on top of that floor (an app may open fewer schemes, never more);
-`file:` stays a distinct `FileScheme` refusal for a back end that would explicitly opt in. `start_open_url`
-defaults to "refused", so a back end with no handler needs no code and the service reports `Unsupported`.
-`FakeShell` records the call and completes it on the next queue drain (`set_open_url_ok(false)` makes the
-platform fail it). The Win32 back end implements it (issue #1040): `ShellExecuteW("open")` on the I/O executor,
-with COM initialised on the worker. Because that call would also run an executable path or open a `file:` URL, the
-back end keeps its own copy of the floor under the caller's policy (`win32_open_url_wide`): valid UTF-8, no
-control character, a scheme of at least two characters (so `C:\x.exe` is not one), never `file`, and only a
-scheme on the shared allow list. A refused URL completes as a failure and never reaches the shell. The launcher is
+(`kMaxShellUrlBytes`) and checks `ShellCapability::OpenUrl`; **which schemes may be opened is the caller's policy**
+(`appfw::LinkRouter`, an allow list that defaults to `https`, `http`, `mailto` and `tel`), because the shell cannot
+know whether `file:` is an attack or an app feature. `start_open_url` defaults to "refused", so a back end with no
+handler needs no code and the service reports `Unsupported`. `FakeShell` records the call and completes it on the
+next queue drain (`set_open_url_ok(false)` makes the platform fail it). The Win32 back end implements it (issue #1040):
+`ShellExecuteW("open")` on the I/O executor, with COM initialised on the worker. Because that call would also
+run an executable path or open a `file:` URL, the back end keeps its own floor under the caller's policy
+(`win32_open_url_wide`): valid UTF-8, no control character, a scheme of at least two characters (so `C:\x.exe`
+is not one), and never `file`. A refused URL completes as a failure and never reaches the shell. The launcher is
 injectable, so `appfw_shell_win32` runs without a browser.
 
 The Android back end (#1129, `src/platform/android/shell_android.*`, target `tessera_appfw_shell_android`) is
@@ -139,18 +135,19 @@ app-side caller (`LinkRouter`) is the next consumer; the first on-device run (AP
 emulator) is still open (#1205).
 
 The Linux and Wasm back ends (#1123) share one floor, `check_open_url` (`shell_url.hpp`), run before anything
-launches: valid UTF-8, no C0/C1 control character, a scheme of two or more characters, never `file:`, and only a
-scheme on the shared allow list (`http`, `https`, `mailto`, `tel`). The Wasm host import
-(`library_tessera_web.js`) mirrors the list in JavaScript so a URL that somehow reaches `window.open` without the
-C++ floor still cannot open `javascript:` or `data:`. The Linux back end (`src/platform/linux/shell_linux.*`, target `tessera_appfw_shell_linux`)
+launches: valid UTF-8, no C0/C1 control character, a scheme of two or more characters, and never
+`file:`. The Linux back end (`src/platform/linux/shell_linux.*`, target `tessera_appfw_shell_linux`)
 runs `xdg-open <url>` on the I/O executor with a 10 s bound (the process is killed and reaped past
 it), the URL being one argv element; `xdg-open` itself goes through the portal in a sandbox. When
 `xdg-open` is not on `PATH` (a minimal Flatpak or container), the launcher calls
 `org.freedesktop.portal.OpenURI.OpenURI("", url, {})` itself (#1129,
-`src/platform/linux/portal_open_uri.*`) over the in-tree D-Bus client: SASL, `Hello` and the call go out
-in one write, the reply is matched by fixed serial, and one deadline bounds every read, so a silent bus
-cannot pin a worker. A method return (the portal accepted the request) is success; the user's later
-`Response` signal is not awaited, the same "handed to the handler" meaning `xdg-open` has. `appfw_shell_portal`
+`src/platform/linux/portal_open_uri.*`) over the in-tree D-Bus client: SASL and `Hello` go out
+together, the portal's unique name is resolved with `GetNameOwner`, then the call is written, and one
+deadline bounds every read, so a silent bus cannot pin a worker. Every reply is matched by serial
+*and* sender: a serial is visible on the wire, so a `MethodReturn` from any other connection is
+dropped and the exchange keeps waiting for the portal's own answer (#1485). A method return (the
+portal accepted the request) is success; the user's later `Response` signal is not awaited, the same
+"handed to the handler" meaning `xdg-open` has. `appfw_shell_portal`
 drives it over the loopback bus; `appfw_shell_portal_live` (#1160) runs it against a real session bus
 (skip with none; under `dbus-run-session` the broker answers `ServiceUnknown`, which proves SASL, `Hello`
 and the refusal path against a live `dbus-daemon`; `TESSERA_LIVE_PORTAL_EXPECT=accept` pins a real

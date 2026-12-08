@@ -33,17 +33,34 @@ void expect(bool condition, std::string_view message) {
 }
 
 // A transport handle the backend can own while the test keeps the service to script and inspect.
+// Issue #1485 (b): the fake's flood mode feeds one complete, unrelated message per read, so
+// `read_some` never reports WouldBlock. Each read advances the injected clock by one second; the
+// scripted handshake takes three reads (inside `open`'s budget), and a call that only ever sees the
+// flood runs out its own deadline.
 class Borrowed final : public tessera::dbus::Transport {
 public:
-    explicit Borrowed(FakeSecretService& service)
-        : service_(service) {}
+    static constexpr int kFloodReadCap = 50;
+
+    Borrowed(FakeSecretService& service, tessera::runtime::ManualClock& clock)
+        : service_(service),
+          clock_(clock) {}
     std::expected<void, tessera::dbus::TransportError>
     connect(const tessera::dbus::BusAddress& a) override {
         return service_.connect(a);
     }
     std::expected<std::size_t, tessera::dbus::TransportError> read_some(std::span<std::uint8_t> out,
                                                                         int t) override {
-        return service_.read_some(out, t);
+        auto read = service_.read_some(out, t);
+        if (read && service_.flood_signals) {
+            clock_.advance(1.0);
+            // A buggy client with no wall-clock bound would read forever; the cap turns that
+            // regression into a fast, wrong error (`Unavailable`, not the expected `Backend`)
+            // instead of a hung test.
+            if (++flood_reads_ > kFloodReadCap) {
+                return std::unexpected(tessera::dbus::TransportError::Closed);
+            }
+        }
+        return read;
     }
     std::expected<void, tessera::dbus::TransportError>
     write_all(std::span<const std::uint8_t> b) override {
@@ -58,19 +75,26 @@ public:
 
 private:
     FakeSecretService& service_;
+    tessera::runtime::ManualClock& clock_;
+    int flood_reads_ = 0;
 };
 
 struct Harness {
     FakeSecretService service;
+    tessera::runtime::ManualClock clock;
     SecretServiceBackend backend{make_config()};
     SecretKey key{"api.example.com", "refresh-token"};
 
     SecretServiceConfig make_config() {
         SecretServiceConfig config;
-        config.transport_factory = [this] { return std::make_unique<Borrowed>(service); };
+        config.transport_factory = [this] { return std::make_unique<Borrowed>(service, clock); };
         config.environment.session_bus_address = "unix:path=/run/user/1000/bus";
         config.call_polls = 3;
         config.prompt_polls = 3;
+        config.call_seconds = 5;
+        config.prompt_seconds = 5;
+        // A ManualClock that does not move: deterministic, and the poll count is what ends a wait.
+        config.clock = &clock;
         return config;
     }
 };
@@ -195,6 +219,54 @@ void silent_peer_is_bounded() {
            "a peer that never answers ends in a Backend error after a bounded number of polls");
 }
 
+// Issue #1485 (a): a reply with our serial from a sender that is not the service's owner is
+// dropped. Here the fake answers every call correctly but stamped with another connection's unique
+// name, standing in for a same-user process racing a forged MethodReturn. The wait must run out and
+// report a timeout rather than accept the forged answer.
+void forged_reply_sender_is_ignored() {
+    Harness h;
+    h.service.forge_replies = true;
+    const auto got = h.backend.get(h.key);
+    expect(!got && got.error().code == SecretErrorCode::Backend,
+           "a reply from an unexpected sender does not satisfy the call");
+    expect(h.service.items.empty() && h.service.create_calls == 0,
+           "the forged reply stored or read nothing");
+    expect(h.service.forged_sender != h.service.service_sender,
+           "the forged sender is not the resolved owner");
+
+    // `open` learns the sender of `Hello`; forging that answer must fail the call too.
+    Harness hello;
+    hello.service.forge_replies = true;
+    expect(!hello.backend.available(), "a forged Hello reply fails the handshake");
+}
+
+// Issue #1485 (b): a peer that always returns a complete message (here a flood of unrelated
+// signals, never WouldBlock once the scripted exchange is done) must not pin the worker. The read
+// clock advances once per read, so the pending call's wall-clock deadline ends the wait; the poll
+// count is what the prior tests drove and must not be the only bound.
+void constant_traffic_is_bounded_by_the_deadline() {
+    Harness h;
+    h.service.flood_signals = true;
+    // The daemon still answers Hello/GetNameOwner (the handshake); only the Secret Service call is
+    // left unanswered, so the flood is the only thing the pending call ever reads.
+    h.service.silent = true;
+    const auto got = h.backend.get(h.key);
+    expect(!got && got.error().code == SecretErrorCode::Backend,
+           "constant unrelated traffic ends in a timeout, not an indefinite wait");
+    bool opened = false;
+    for (const auto& call : h.service.calls) {
+        opened = opened || call == "OpenSession";
+    }
+    expect(opened, "the handshake completed; the flood held the pending call, not the handshake");
+    // `call_polls` is 3: had only the poll count bounded the call, the flood would have stopped
+    // after 3 messages. The deadline is what ended it, so many more messages were read.
+    expect(
+        h.service.flood_reads > 3,
+        "the deadline, not the poll count, ended the flood (more than call_polls messages read)");
+    expect(h.clock.now_seconds() >= 5.0,
+           "the pending call ran to its deadline on the injected clock");
+}
+
 void store_front_end_reports_unavailable() {
     tessera::runtime::ManualIoExecutor executor;
     Harness h;
@@ -232,6 +304,8 @@ int main() {
     locked_item_prompt();
     no_service_is_unavailable();
     silent_peer_is_bounded();
+    forged_reply_sender_is_ignored();
+    constant_traffic_is_bounded_by_the_deadline();
     store_front_end_reports_unavailable();
     if (g_failures != 0) {
         return 1;

@@ -480,7 +480,8 @@ Recorded so the next reviewer does not repeat them:
 
 A follow-up pass covered what section 1 listed as out of scope - the harness, D-Bus, the asset
 decoders, text, the stylesheet value grammars, the compiler stages and the renderer - and re-checked
-that the S1-S10 fixes are complete. It found four more defects of the same classes, all now fixed.
+that the S1-S10 fixes are complete. It found four more defects of the same classes, all now fixed. A
+third pass on the D-Bus reply path added S15 below.
 
 | id | Severity | Finding | Fixed in |
 |---|---|---|---|
@@ -488,6 +489,7 @@ that the S1-S10 fixes are complete. It found four more defects of the same class
 | S12 | high | `var()` resolution had three unbounded recursions: `collect_references` (once per nested fallback), `detect_cycle` (once per dependency link), and `resolve_custom`, which restarted `substitute` at depth 0 so a long acyclic chain never tripped `kMaxVarDepth` either | one `kMaxVarDepth` budget carried through all three; `tests/unit/cascade_tests.cpp` |
 | S13 | medium | JSON duplicate-key detection scanned every prior member, so a wide object was quadratic: a 1 MiB line of ~87 000 short keys cost ~3.8e9 comparisons, a repeatable CPU denial of service on the harness and MCP streams | a side `std::unordered_set` per object in `src/harness/json_parse.cpp`; `tests/unit/harness/json_tests.cpp` |
 | S14 | medium | `find_visible` and `find_visible_item` recursed over the scene with no depth cap, unlike the snapshot walk (64) and the accessibility walk (128). A manifest bounds the node *count* but not the tree *depth*, so a long parent chain reached this recursion before any snapshot ran | both finders stop at `kMaxSnapshotDepth` and return `nullptr`, which surfaces the existing `UiIdNotFound`; `tests/unit/harness/engine_host_tests.cpp` |
+| S15 | high | Both synchronous D-Bus clients (`SecretBus`, the portal `OpenURI` launcher) accepted a `MethodReturn`/`Error` matched by `reply_serial` alone. A serial is visible on the wire, so any same-user process on the session bus could race a forged reply into a keyring read or a launch. `SecretBus`'s wait also decremented its poll budget only on `WouldBlock`, so a peer that always had a complete message (signals, unrelated calls) pinned the I/O worker forever | `dbus::reply_sender_ok` compares the reply's bus-stamped `sender` to the unique name the call was addressed to (the portal/service owner resolved with `GetNameOwner`; the daemon accepted for its own answers), and `dbus::PollBudget` adds a wall-clock deadline on top of the poll count (`include/tessera/dbus/reply.hpp`, `poll_budget.hpp`); `a11y_dbus_reply`, `appfw_secret_service`, `appfw_shell_portal` |
 
 ### 12.1 What the second pass found clean
 
