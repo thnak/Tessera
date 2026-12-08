@@ -160,3 +160,8 @@ source to translate it; do not use the name "ApexCharts" in component, package o
 appears in design notes as a reference only); record any new reference in an ADR. Their license (a paid commercial license above a revenue
 threshold, restrictions on embedding and competing products) binds users of their code, not an
 independent implementation; confirm with counsel before a wide public release.
+
+## 9. Companion types
+
+Sankey, gantt, tree and stock charts (the ApexCharts family's separate products) are planned in
+[`chart-companion-types.md`](chart-companion-types.md), with the same provenance rules as section 8.
