@@ -315,6 +315,16 @@ public:
     // never a throw.
     [[nodiscard]] std::expected<RouteMatch, NavigationError> match(std::string_view path) const;
 
+    // Section 3's typed-param rule for an entry that arrives as `(route_id, params)` rather than a
+    // path, which is what a restore snapshot carries (state-restoration-v1.md section 6: "validate
+    // all restored ids/params/paths; never trust the blob"). The declarations and the optional
+    // trailing-param rule are the same ones `match()` applies, so a restored value that a deep link
+    // would reject is rejected here too. `UnknownRouteId` for an id the table does not declare,
+    // `ParamMissing` for a required declared param the entry omits, `ParamInvalid` for a value that
+    // does not parse. An undeclared param is `String` and passes, as in `match()`.
+    [[nodiscard]] std::expected<void, NavigationError>
+    validate_entry_params(std::string_view route_id, const ParamMap& params) const;
+
     // Section 5: "Startup restore uses the saved stack only if the route table/app version still
     // matches." The fingerprint is FNV-1a over the canonical `id \x1f path` rows in table order, so
     // it changes when a route is renamed, added, removed or re-pathed, and not when a param type or

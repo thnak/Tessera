@@ -123,6 +123,79 @@ void a_version_mismatch_falls_back_rather_than_guessing() {
            "and the default policy accepts it");
 }
 
+void a_restored_entry_whose_params_do_not_validate_is_dropped() {
+    // state-restoration-v1.md section 6: "Validate all restored ids/params/paths; never trust the
+    // blob." A snapshot is data a user or another process can rewrite, so a `params` map that is
+    // well-formed JSON is not yet a value the route declares. Before the fix, `decode_entry` copied
+    // the map verbatim and never ran the typed check `RouteTable::match` applies to a path, so this
+    // tampered snapshot installed `orders.detail` with `id=abc` (the route declares `id` as `Int`).
+    Harness harness;
+    (void)harness.controller.push("/orders");
+    (void)harness.controller.push("/orders/42");
+    auto encoded = tessera::appfw::encode_nav_snapshot(snapshot_of(harness));
+    expect(encoded.has_value(), "the valid snapshot encodes");
+
+    // The untouched snapshot stays a full restore: the new gate must not prune a valid entry.
+    const auto untouched = tessera::appfw::decode_nav_snapshot(*encoded, harness.table);
+    expect(untouched.has_value(), "the valid snapshot still decodes");
+    expect(untouched->dropped == 0, "with nothing dropped");
+    expect(untouched->snapshot.stack.entries.size() == 2, "and every entry restores");
+
+    // One `Int` param that does not parse: the entry is dropped and counted, and the entry below it
+    // is kept, so the restore lands on a safe root rather than an empty stack (section 7.1's "drop
+    // incompatible entries, keep a safe root").
+    std::string tampered = *encoded;
+    const std::string valid_params = "\"params\":{\"id\":\"42\"}";
+    const std::size_t at = tampered.find(valid_params);
+    expect(at != std::string::npos, "the detail entry's params are in the encoded form");
+    tampered.replace(at, valid_params.size(), "\"params\":{\"id\":\"abc\"}");
+    auto decoded = tessera::appfw::decode_nav_snapshot(tampered, harness.table);
+    expect(decoded.has_value(), "the tampered snapshot still decodes");
+    expect(decoded->dropped == 1, "the entry with an unparsable Int param is dropped");
+    expect(decoded->snapshot.stack.entries.size() == 1, "the safe entry below it survives");
+    expect(decoded->snapshot.stack.entries[0].route_id == "orders",
+           "the rest of the stack is kept");
+    expect(decoded->snapshot.active_index == 0, "and the active index is clamped onto it");
+
+    const std::vector<NavEntry> entries = tessera::appfw::restore_entries(*decoded);
+    Harness restarted;
+    expect(restarted.controller.replace_all(entries, entries.size() - 1).has_value(),
+           "the surviving entries install rather than failing the whole restore");
+    expect(restarted.controller.active()->route_id == "orders", "with the safe root active");
+
+    // The same rule covers an `Enum` that names no declared value: the entry is dropped, and a
+    // valid entry after it still restores.
+    RouteTableConfig config = spec_config();
+    RouteDef filter;
+    filter.id = "orders.filter";
+    filter.path = "/orders/filter/:status";
+    filter.params = {ParamSpec{"status", ParamType::Enum, {"open", "closed"}}};
+    config.routes.push_back(filter);
+    Harness enum_harness(std::move(config));
+
+    NavSnapshot snapshot;
+    snapshot.app_version = "1.4.0";
+    snapshot.route_fingerprint = enum_harness.table.fingerprint();
+    NavEntrySnapshot undeclared;
+    undeclared.entry_id = 1;
+    undeclared.route_id = "orders.filter";
+    undeclared.params = {{"status", "deleted"}};
+    NavEntrySnapshot valid;
+    valid.entry_id = 2;
+    valid.route_id = "home";
+    snapshot.stack.entries = {undeclared, valid};
+    snapshot.active_index = 1;
+    auto enum_encoded = tessera::appfw::encode_nav_snapshot(snapshot);
+    expect(enum_encoded.has_value(), "the enum snapshot encodes");
+    const auto enum_decoded =
+        tessera::appfw::decode_nav_snapshot(*enum_encoded, enum_harness.table);
+    expect(enum_decoded.has_value(), "the enum snapshot decodes");
+    expect(enum_decoded->dropped == 1, "the entry with an undeclared Enum value is dropped");
+    expect(enum_decoded->snapshot.stack.entries.size() == 1, "and the following entry is kept");
+    expect(enum_decoded->snapshot.stack.entries[0].route_id == "home",
+           "the valid entry still restores");
+}
+
 void a_deep_link_into_a_flow_that_no_longer_exists_is_dropped() {
     // The case the issue names: "say what the spec says about not restoring (e.g. a deep link into
     // a flow that no longer exists)". state-restoration-v1.md section 7.1: "App/route-table version
@@ -356,6 +429,7 @@ int run_restore_tests() {
     the_stack_round_trips_byte_for_byte();
     a_version_mismatch_falls_back_rather_than_guessing();
     a_deep_link_into_a_flow_that_no_longer_exists_is_dropped();
+    a_restored_entry_whose_params_do_not_validate_is_dropped();
     a_corrupt_snapshot_is_a_named_failure();
     the_snapshot_persists_through_appfw_storage();
     an_absent_snapshot_is_a_first_run_not_a_corruption();

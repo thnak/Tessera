@@ -220,31 +220,14 @@ std::expected<RouteMatch, NavigationError> RouteTable::match(std::string_view pa
     }
 
     const RouteDef& route = routes_[best_route];
-    const CompiledRoute& compiled = compiled_[best_route];
     if (best.params.size() > max_params_) {
         return std::unexpected(NavigationError{NavigationErrorCode::CapacityExceeded, route.id, 0});
     }
-
-    // Section 3: "typed params validated before screen mount". An undeclared param is a `String`
-    // and always passes; a declared one must parse, and a failure names the param so a guard or a
-    // diagnostic can say which one.
-    for (const ParamSpec& spec : route.params) {
-        const std::string* value = find_param(best.params, spec.name);
-        if (value == nullptr) {
-            const bool optional = !compiled.segments.empty() &&
-                                  compiled.segments.back().kind == PatternSegment::Kind::Param &&
-                                  compiled.segments.back().optional &&
-                                  compiled.segments.back().text == spec.name;
-            if (!optional) {
-                return std::unexpected(
-                    NavigationError{NavigationErrorCode::ParamMissing, spec.name, 0});
-            }
-            continue;
-        }
-        if (!validate_param_value(spec, *value)) {
-            return std::unexpected(
-                NavigationError{NavigationErrorCode::ParamInvalid, spec.name, 0});
-        }
+    // Section 3: "typed params validated before screen mount". The same rule a restore snapshot's
+    // `(route_id, params)` goes through, so a deep link and a restored entry cannot disagree about
+    // what a valid param value is.
+    if (auto validated = validate_entry_params(route.id, best.params); !validated.has_value()) {
+        return std::unexpected(validated.error());
     }
 
     RouteMatch result;
@@ -255,6 +238,42 @@ std::expected<RouteMatch, NavigationError> RouteTable::match(std::string_view pa
     result.matched_path = route.path;
     result.rest = std::move(best.rest);
     return result;
+}
+
+std::expected<void, NavigationError>
+RouteTable::validate_entry_params(std::string_view route_id, const ParamMap& params) const {
+    for (std::size_t route_index = 0; route_index < routes_.size(); ++route_index) {
+        if (routes_[route_index].id != route_id) {
+            continue;
+        }
+        const RouteDef& route = routes_[route_index];
+        const CompiledRoute& compiled = compiled_[route_index];
+        // Section 3: an undeclared param is a `String` and always passes; a declared one must
+        // parse, and a failure names the param so a guard or a diagnostic can say which one. This
+        // is the identical loop `match()` runs, factored out so a restored entry is validated by
+        // the same code rather than by a second, drifting spelling.
+        for (const ParamSpec& spec : route.params) {
+            const std::string* value = find_param(params, spec.name);
+            if (value == nullptr) {
+                const bool optional =
+                    !compiled.segments.empty() &&
+                    compiled.segments.back().kind == PatternSegment::Kind::Param &&
+                    compiled.segments.back().optional && compiled.segments.back().text == spec.name;
+                if (!optional) {
+                    return std::unexpected(
+                        NavigationError{NavigationErrorCode::ParamMissing, spec.name, 0});
+                }
+                continue;
+            }
+            if (!validate_param_value(spec, *value)) {
+                return std::unexpected(
+                    NavigationError{NavigationErrorCode::ParamInvalid, spec.name, 0});
+            }
+        }
+        return {};
+    }
+    return std::unexpected(
+        NavigationError{NavigationErrorCode::UnknownRouteId, std::string(route_id), 0});
 }
 
 } // namespace tessera::appfw
