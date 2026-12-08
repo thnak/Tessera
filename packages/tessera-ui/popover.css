@@ -1,0 +1,75 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Popover look (ADR-064 tier 6): a button-like trigger and a raised panel with an optional arrow on
+   the edge that faces the trigger (the panel sits below it, so the arrow is on the top edge). The
+   arrow is a square rotated 45 degrees with only its top and left borders, which form the point; its
+   -6px offset is half the diagonal of the square, a geometry constant rather than a theme value. Theme tokens only. */
+
+.tpop {
+  display: flex;
+  flex-direction: row;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tpop-trigger {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline-start: var(--control-padding-x);
+  padding-inline-end: var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  cursor: pointer;
+}
+
+.tpop-trigger:hover {
+  background-color: var(--surface-hover);
+}
+
+.tpop-trigger:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tpop-open .tpop-trigger {
+  border-color: var(--accent);
+}
+
+.tpop-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-2);
+  padding: var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  background-color: var(--surface-raised);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}
+
+.tpop-arrow {
+  position: absolute;
+  top: -6px;
+  left: var(--space-4);
+  width: var(--space-3);
+  height: var(--space-3);
+  background-color: var(--surface-raised);
+  border-width: 0px;
+  border-top-width: var(--border-width);
+  border-left-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  transform: rotate(45deg);
+}

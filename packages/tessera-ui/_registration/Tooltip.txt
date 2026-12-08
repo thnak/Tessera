@@ -1,0 +1,17 @@
+Tooltip
+(a) CSS: packages/tessera-ui/tooltip.css (files: Tooltip.tsx)
+(b) Gallery page "Tooltip":
+  import { Tooltip } from "tessera-ui/Tooltip";
+  <Tooltip text="Save the file"><Button label="Save" onPress={...}><Text>Save</Text></Button></Tooltip>
+  <Tooltip text="Slow hint" delay="slow"><Text>Hover me</Text></Tooltip>
+  <Tooltip text="Quick hint" delay="fast"><Text>Hover me too</Text></Tooltip>
+(c) Headless expectations (OverlayService required):
+  - rest: no tooltip-layer entry; the trigger wrapper has aria-describedby set to the hint id.
+  - pointer enter on the wrapper -> a tooltip-layer entry with a node of role tooltip carrying that id and the text;
+    pointer leave -> closed. The tooltip layer never takes focus or pointer hits.
+  - Escape while shown: host dismisses and the state returns to hidden.
+  - class ttip-fast | ttip-normal | ttip-slow follows delay.
+(d) Visual check on a device: the delay is a fade-in animation-delay from --motion-* tokens; confirm the hint is
+    transparent until the delay passes and var() works in animation-delay (not covered by a test).
+(e) Verified so far: lowers and generates C++ through tessera_codegen (Linux, Release); no runtime test run.
+(f) Docs: add docs/specs/components/Tooltip.md to docs/README.md (check_docs reports it as an orphan until then).

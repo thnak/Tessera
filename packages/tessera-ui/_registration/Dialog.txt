@@ -1,0 +1,23 @@
+Dialog
+(a) CSS: packages/tessera-ui/dialog.css (files: Dialog.tsx; imports ./Button)
+(b) Gallery page "Dialog" (page component with state):
+  import { Dialog } from "tessera-ui/Dialog";
+  const [open, setOpen] = useState<bool>(false);
+  <Button label="Delete project" onPress={() => setOpen(true)}><Text>Delete project</Text></Button>
+  <Dialog open={open} title="Delete project?" description="This cannot be undone."
+          primaryLabel="Delete" secondaryLabel="Cancel"
+          onClose={() => setOpen(false)} onPrimary={() => setOpen(false)} onSecondary={() => setOpen(false)}>
+    <Text>All files in the project are removed.</Text>
+  </Dialog>
+  Size variants: size="sm" | "md" (default) | "lg".
+(c) Headless expectations (need the OverlayService in the test app; mount over a real OverlayHost):
+  - open=false: no entry in the modal layer, base tree reachable.
+  - open=true: a modal-layer entry with a region named by title (aria-describedby set when description is non-empty),
+    a heading level 2, a button named "Close", buttons "Cancel" and "Delete" in that order; base nodes are inert.
+  - Focus moves inside on open; Tab stays inside; on close focus returns to the opener.
+  - Escape: host dismisses, onClose runs once; the caller sets open=false and the entry closes. A press outside does not dismiss.
+  - Click Close, Cancel, Delete: onClose, onSecondary, onPrimary run once each.
+  - closeLabel="" hides the close button; primaryLabel and secondaryLabel both "" removes the footer.
+  - class tdlg-sm / tdlg-md / tdlg-lg follows size.
+(d) Verified so far: lowers and generates C++ through tessera_codegen (Linux, Release); no runtime test run.
+(e) Docs: docs/specs/components/Dialog.md was rewritten from draft to current (already indexed).
