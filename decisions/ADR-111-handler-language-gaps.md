@@ -89,6 +89,6 @@ per gap. Reading the code first changed the picture: three of the five items wer
 
 1. `forEach` action: IR kind and JSON, validator scoping of the item, evaluator, generated `for`, the element type
    for the item local, spec rows, parity test. Needs the element-type derivation exposed to action emission.
-2. `includes` over a list (expression kind), then `Set<T>` as a unique list and `map<K, V>`.
+2. `includes` over a list: **built** as the existing `includes` call with a list receiver (evaluator, `string_includes` template in `list_ops.hpp`, tests `ir_eval_string`, `lowering_list_ops`, `codegen_derived_source`; no new IR kind, no schema change). Still open: `Set<T>` as a unique list and `map<K, V>`.
 3. `listConcat` plus list-valued `set` in generated code, then array spread.
 4. Measure the private app with `tessera_corpus_measure` once its sources can be run through it locally.
