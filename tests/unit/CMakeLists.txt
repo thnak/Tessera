@@ -4333,6 +4333,16 @@ foreach (chart_anim_area IN ITEMS chart_line_anim chart_pie_anim chart_hover)
     add_test(NAME ${chart_anim_area} COMMAND ${chart_anim_area}_tests)
 endforeach()
 
+# Polar charts (radialBar, gauge, polarArea, radar, funnel, pyramid; docs/design/chart-polar.md):
+# pure layout, drawing and validation units, then the raster (animation, hover, keyboard, legend).
+foreach (chart_polar_area IN ITEMS chart_polar chart_polar_draw chart_polar_text chart_polar_anim
+                                  chart_polar_ui)
+    add_executable(${chart_polar_area}_tests ${chart_polar_area}_tests.cpp)
+    target_link_libraries(${chart_polar_area}_tests PRIVATE
+        tessera_chart tessera_chart_host tessera_chart_tween_loop tessera_rhi_null tessera_accessibility)
+    add_test(NAME ${chart_polar_area} COMMAND ${chart_polar_area}_tests)
+endforeach()
+
 # Issue #239: a `{children}` Slot in a salted project gets a uiId and no automation id.
 add_executable(ir_ids_slot_tests
     ir_ids_slot_tests.cpp)

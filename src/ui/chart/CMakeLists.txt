@@ -78,6 +78,15 @@ add_library(tessera_chart STATIC
     options_chart_style.cpp
     options_chart_text.cpp
     pie_chart.cpp
+    chart_polar_draw.cpp
+    chart_polar_layout.cpp
+    chart_polar_marks.cpp
+    chart_polar_options.cpp
+    chart_polar_surface.cpp
+    chart_polar_stack.cpp
+    chart_polar_text.cpp
+    polar_chart.cpp
+    polar_chart_text.cpp
     sparkline.cpp
     tree_chart_text.cpp
     stock_calendar.cpp
@@ -314,6 +323,22 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME chart_overlay_golden COMMAND chart_overlay_golden_tests)
     set_tests_properties(chart_overlay_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-overlay-golden: skipped")
+
+    # Polar charts (radialBar, gauge, polarArea, radar, funnel, pyramid): light and dark, fills, RTL,
+    # the grow animation at fixed instants and hover tooltips through ThorVG and the real font.
+    # Goldens in tests/golden/baseline/chart_polar/. Regenerate:
+    # `chart_polar_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_polar_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_polar_golden_tests.cpp)
+    target_include_directories(chart_polar_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_polar_golden_tests PRIVATE
+        TESSERA_CHART_POLAR_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_polar"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_polar_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_polar_golden COMMAND chart_polar_golden_tests)
+    set_tests_properties(chart_polar_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-polar-golden: skipped")
 
     # Companion chart text (StockChart, GanttChart, TreeChart, SankeyChart labels and readouts):
     # analytic ink checks, determinism and ThorVG goldens with the real font in

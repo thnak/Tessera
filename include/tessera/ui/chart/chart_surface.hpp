@@ -18,6 +18,7 @@
 #include "tessera/ui/chart/line_chart.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 #include "tessera/ui/chart/pie_chart.hpp"
+#include "tessera/ui/chart/polar_chart.hpp"
 #include "tessera/ui/chart/sparkline.hpp"
 
 #include <cstddef>
@@ -90,6 +91,17 @@ public:
     [[nodiscard]] static std::unique_ptr<ChartSurface>
     make_options(rendering::rhi::Device& device, path::PathRasterizer& rasterizer,
                  const OptionsChartConfig& config, std::string label = {});
+    // A radialBar, gauge, polarArea, radar, funnel or pyramid chart drawn from a ChartSpec
+    // (polar_chart.hpp, docs/design/chart-polar.md): grow-in, update tween, hover emphasis and
+    // tooltip, set_spec(), accessibility text. The raster is reachable through polar() for the
+    // keyboard, the legend toggle and the data table. Throws what PolarChartRaster refuses and
+    // std::runtime_error when the device refuses the texture.
+    [[nodiscard]] static std::unique_ptr<ChartSurface> make_polar(rendering::rhi::Device& device,
+                                                                  path::PathRasterizer& rasterizer,
+                                                                  const PolarChartConfig& config,
+                                                                  std::string label = {});
+    [[nodiscard]] PolarChartRaster* polar() noexcept;
+
     // Replaces an options surface's spec and redraws on the next update(). False, with the old spec
     // kept, for a spec with an Error diagnostic and for a surface that is not an options chart;
     // `diagnostics` receives the validation list.

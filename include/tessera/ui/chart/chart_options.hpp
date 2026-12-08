@@ -13,6 +13,7 @@
 #include "tessera/ui/chart/chart_curve.hpp"
 #include "tessera/ui/chart/chart_gradient.hpp"
 #include "tessera/ui/chart/chart_pattern.hpp"
+#include "tessera/ui/chart/chart_polar_options.hpp"
 #include "tessera/ui/chart/chart_scatter_layout.hpp"
 #include "tessera/ui/chart/chart_shape.hpp"
 #include "tessera/ui/chart/chart_text_options.hpp"
@@ -27,7 +28,22 @@
 
 namespace tessera::ui::chart {
 
-enum class ChartType : std::uint8_t { Bar, Line, Area, Scatter, Bubble, Pie, Donut };
+enum class ChartType : std::uint8_t {
+    Bar,
+    Line,
+    Area,
+    Scatter,
+    Bubble,
+    Pie,
+    Donut,
+    // The polar group (chart_polar.hpp): drawn by PolarChartRaster, read from `options.polar`.
+    RadialBar,
+    Gauge,
+    PolarArea,
+    Radar,
+    Funnel,
+    Pyramid
+};
 
 // One series. A category chart (bar, line, area, pie, donut) reads `data` (the y value per
 // category, a non-finite value is a gap); a scatter or bubble chart reads `points` (x, y and an
@@ -229,6 +245,7 @@ struct ChartOptions {
     ChartStrokeOptions stroke;
     ChartMarkerOptions markers;
     ChartThemeOptions theme;
+    ChartPolarOptions polar; // radialBar, gauge, polarArea, radar, funnel, pyramid
     ChartTitleOptions title;
     ChartTitleOptions subtitle = {"", ChartTextAlign::Left, 12.0f};
     // Series colors (ApexCharts `colors`); empty uses the palette of the theme mode, and a series

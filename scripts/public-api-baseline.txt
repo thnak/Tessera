@@ -3144,6 +3144,48 @@ function include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::compute_pie_
 function include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::pie_slice_at
 constant include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::kPieTwoPi
 
+header include/tessera/ui/chart/chart_polar.hpp
+struct include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::PolarDataTable
+struct include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::PolarLayout
+struct include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::PolarLayoutParams
+struct include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::PolarMark
+struct include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::PolarTrack
+enum include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::PolarMarkKind
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::apply_polar_records
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::describe_polar_chart
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::is_polar_type
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::layout_polar
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_baseline
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_colors_by_point
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_data_table
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_draws_fill
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_hit
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_item_count
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_item_name
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_mark_bounds
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_mark_label
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_records
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_series_name
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::polar_tooltip
+function include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::validate_polar_options
+constant include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::kMaxPolarItems
+constant include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::kPolarPi
+constant include/tessera/ui/chart/chart_polar.hpp tessera::ui::chart::kPolarTwoPi
+
+header include/tessera/ui/chart/chart_polar_draw.hpp
+class include/tessera/ui/chart/chart_polar_draw.hpp tessera::ui::chart::PolarShapes
+function include/tessera/ui/chart/chart_polar_draw.hpp tessera::ui::chart::append_arc
+function include/tessera/ui/chart/chart_polar_draw.hpp tessera::ui::chart::append_ring_segment
+function include/tessera/ui/chart/chart_polar_draw.hpp tessera::ui::chart::build_polar_shapes
+function include/tessera/ui/chart/chart_polar_draw.hpp tessera::ui::chart::polar_focus_color
+function include/tessera/ui/chart/chart_polar_draw.hpp tessera::ui::chart::polar_mark_color
+function include/tessera/ui/chart/chart_polar_draw.hpp tessera::ui::chart::ring_segment_polygon
+
+header include/tessera/ui/chart/chart_polar_options.hpp
+struct include/tessera/ui/chart/chart_polar_options.hpp tessera::ui::chart::ChartPolarOptions
+struct include/tessera/ui/chart/chart_polar_options.hpp tessera::ui::chart::ChartThresholdZone
+enum include/tessera/ui/chart/chart_polar_options.hpp tessera::ui::chart::ChartFunnelStyle
+
 header include/tessera/ui/chart/chart_probe.hpp
 struct include/tessera/ui/chart/chart_probe.hpp tessera::ui::chart::ChartProbeHit
 struct include/tessera/ui/chart/chart_probe.hpp tessera::ui::chart::ChartValueRange
@@ -3543,6 +3585,10 @@ constant include/tessera/ui/chart/options_chart_animation.hpp tessera::ui::chart
 header include/tessera/ui/chart/pie_chart.hpp
 class include/tessera/ui/chart/pie_chart.hpp tessera::ui::chart::PieChartRaster
 struct include/tessera/ui/chart/pie_chart.hpp tessera::ui::chart::PieChartConfig
+
+header include/tessera/ui/chart/polar_chart.hpp
+class include/tessera/ui/chart/polar_chart.hpp tessera::ui::chart::PolarChartRaster
+struct include/tessera/ui/chart/polar_chart.hpp tessera::ui::chart::PolarChartConfig
 
 header include/tessera/ui/chart/sparkline.hpp
 class include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineRaster

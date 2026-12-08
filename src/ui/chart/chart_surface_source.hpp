@@ -10,6 +10,7 @@
 #include "tessera/ui/chart/chart_raster.hpp"
 #include "tessera/ui/chart/chart_surface.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
+#include "tessera/ui/chart/polar_chart.hpp"
 
 #include <cstdint>
 #include <span>
@@ -53,6 +54,10 @@ public:
         return 1.0f;
     }
     [[nodiscard]] virtual const OptionsChartRaster* options_raster() const noexcept {
+        return nullptr;
+    }
+    // The polar raster of a make_polar surface; null for every other kind.
+    [[nodiscard]] virtual PolarChartRaster* polar_raster() noexcept {
         return nullptr;
     }
     // The interaction overlay of an options chart (chart_overlay.hpp); true when it changed.

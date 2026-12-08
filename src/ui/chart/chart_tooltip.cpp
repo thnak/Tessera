@@ -230,6 +230,12 @@ ChartTooltip build_impl(const ChartSpec& spec, const OptionsChartScene& scene, P
         break;
     case ChartType::Pie:
     case ChartType::Donut:
+    case ChartType::RadialBar: // the polar group has its own raster, hit model and keyboard
+    case ChartType::Gauge:     // (polar_chart.hpp)
+    case ChartType::PolarArea:
+    case ChartType::Radar:
+    case ChartType::Funnel:
+    case ChartType::Pyramid:
         break;
     }
     if (!tip.visible) {

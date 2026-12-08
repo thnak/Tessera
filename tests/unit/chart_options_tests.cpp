@@ -105,7 +105,9 @@ void validation() {
                has_code(d, "TESSERA_CHART_CATEGORY_COUNT"),
            "gaps, plotOptions.bar on a line and a category mismatch are warnings only");
 
-    expect(chart_type_from_name("donut") == ChartType::Donut && !chart_type_from_name("radar") &&
+    expect(chart_type_from_name("donut") == ChartType::Donut &&
+               chart_type_from_name("radar") == ChartType::Radar &&
+               !chart_type_from_name("not-a-type") &&
                chart_type_name(ChartType::Bubble) == "bubble",
            "type names round-trip");
     expect(!has_chart_errors(validate_chart_options(bar_spec({{1, 2, 3}}))),
