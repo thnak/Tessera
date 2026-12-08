@@ -146,20 +146,20 @@ bool emit_capturing_callback(CppWriter& writer, const ir::Component& owner,
         // can print (scalars and strings), so the lambda rebinds when any of them changes. A
         // nested record, list or optional member is not tracked.
         const LocalBinding* local = find_local(locals, name);
-        const ir::RecordType* record = nullptr;
+        const ir::RecordType* record_type = nullptr;
         for (const ir::RecordType& candidate : records) {
             if (local != nullptr && candidate.name == local->ir_type) {
-                record = &candidate;
+                record_type = &candidate;
             }
         }
-        if (record == nullptr) {
+        if (record_type == nullptr) {
             const ir::ExprPtr reference = ir::make_ref(name);
             if (!emit_value_ops(writer, *reference, owner, records, locals, hash_var, "", error)) {
                 return false;
             }
             continue;
         }
-        for (const ir::RecordMember& member_field : record->members) {
+        for (const ir::RecordMember& member_field : record_type->members) {
             const ir::ExprPtr reference = ir::make_ref(name + "." + member_field.name);
             if (member_field.optional ||
                 !printable_text_expression(*reference, owner, records, locals)) {
