@@ -3065,6 +3065,46 @@ function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::chart_app
 function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::paint_chart
 function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::paint_chart_immediate
 
+header include/tessera/ui/chart/chart_sankey.hpp
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyData
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyDiagnostic
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyLayout
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyLink
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyLinkLayout
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyNode
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyNodeLayout
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyOptions
+enum include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyAlign
+alias include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::layout_sankey
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kChartSankeyCycle
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kChartSankeyDuplicateId
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kChartSankeySelfLink
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kChartSankeyUnknownNode
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kChartSankeyValue
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kMaxSankeyOrderSweeps
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kMaxSankeyRelaxIterations
+
+header include/tessera/ui/chart/chart_sankey_draw.hpp
+class include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyRaster
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyDrawLink
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyDrawNode
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyDrawOptions
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyHighlight
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyHit
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyRibbon
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyScene
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::build_sankey_ribbon_path
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::flatten_sankey_ribbon
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::make_sankey_scene
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_highlight
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_hit_test
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_ribbon
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_ribbon_reach
+
+header include/tessera/ui/chart/chart_sankey_tween.hpp
+class include/tessera/ui/chart/chart_sankey_tween.hpp tessera::ui::chart::SankeyTween
+
 header include/tessera/ui/chart/chart_scale.hpp
 struct include/tessera/ui/chart/chart_scale.hpp tessera::ui::chart::ChartNiceScale
 struct include/tessera/ui/chart/chart_scale.hpp tessera::ui::chart::ChartTimeTicks

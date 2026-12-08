@@ -19,6 +19,11 @@ add_library(tessera_chart STATIC
     chart_pattern.cpp
     chart_pattern_region.cpp
     chart_pie.cpp
+    chart_sankey.cpp
+    chart_sankey_place.cpp
+    chart_sankey_raster.cpp
+    chart_sankey_ribbon.cpp
+    chart_sankey_tween.cpp
     chart_probe.cpp
     chart_raster.cpp
     chart_scale.cpp
@@ -168,6 +173,18 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME chart_pie_golden COMMAND chart_pie_golden_tests)
     set_tests_properties(chart_pie_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-pie-golden: skipped")
+
+    # Sankey pixels: analytic colours, determinism, ThorVG golden. Regenerate:
+    # `chart_sankey_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_sankey_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_sankey_golden_tests.cpp)
+    target_include_directories(chart_sankey_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_sankey_golden_tests PRIVATE
+        TESSERA_SANKEY_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_sankey")
+    target_link_libraries(chart_sankey_golden_tests PRIVATE tessera_chart tessera_golden tessera_stb)
+    add_test(NAME chart_sankey_golden COMMAND chart_sankey_golden_tests)
+    set_tests_properties(chart_sankey_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-sankey-golden: skipped")
 
     # Options-object chart pixels (bars, scatter, bubble): analytic colours, determinism, ThorVG
     # goldens and the hosted Vulkan (lavapipe) equality. Regenerate: `chart_options_golden_tests

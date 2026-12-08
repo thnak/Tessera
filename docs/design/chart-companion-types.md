@@ -91,6 +91,29 @@ Flows between nodes.
   parity note's section 2 item); labels need text (section 1).
 - **Animation:** ribbons grow from the source side; update tween by node id.
 
+### 5.1 Status
+
+The foundation is a pure layout unit plus drawing, probe, hover data and an update tween. Text labels,
+node dragging, keyboard focus, tooltips and the ribbon grow-in are not built. Evidence per row (ctest names
+`chart_sankey`, `chart_sankey_draw`, `chart_sankey_tween`, `chart_sankey_golden`):
+
+| Feature | Status | Test (function) |
+| --- | --- | --- |
+| Model: nodes `{id, label, color}`, links `{source, target, value}` (`chart_sankey.hpp`) | done | `chart_sankey` (`layers_and_heights`) |
+| Layers by longest path; node height proportional to `max(in, out)`; one shared scale for nodes and ribbons | done | `chart_sankey` (`layers_and_heights`) |
+| Alignment left, right, center, justify | done | `chart_sankey` (`alignment`) |
+| Barycentric ordering sweeps (bounded, 0 to 32) and relaxation rounds (bounded, 0 to 64) with collision resolution; node padding and width | done | `chart_sankey` (`crossings_are_reduced`, `large_and_deterministic`) |
+| Link stacking at nodes ordered by the other end's position | done | `chart_sankey` (`stacking`) |
+| Validation: duplicate ids, unknown ids, self links, negative or non-finite values; each drop is a diagnostic (`TESSERA_CHART_SANKEY_DUPLICATE_ID`, `_UNKNOWN_NODE`, `_SELF_LINK`, `_VALUE`) | done | `chart_sankey` (`validation`) |
+| Cycle detection with `TESSERA_CHART_SANKEY_CYCLE`; back edges dropped, or kept as loop ribbons (`loop_back_edges`) | done | `chart_sankey` (`cycles`); loop drawn in `chart_sankey_golden` |
+| 1,000 nodes and 10,000 links: bounded time, no overlaps, deterministic | done | `chart_sankey` (`large_and_deterministic`) |
+| Ribbons as cubic bezier bands, width equals value times scale | done | `chart_sankey_draw` (`ribbon_geometry`) |
+| Probe: node or link under a point | done | `chart_sankey_draw` (`probe`) |
+| Hover highlight as data (dim the others) | done | `chart_sankey_draw` (`highlight`, `scene`) |
+| Retained raster through the path seam: source-to-target stepped gradient (`chart_gradient`) or solid fallback, nodes as rects | done | `chart_sankey_draw` (`raster`), `chart_sankey_golden` (`analytic`, golden `sankey_panel`) |
+| Update tween by node id (move, grow in, shrink out), hover dimming tween, reduced motion, idle zero-wake | done | `chart_sankey_tween` (all functions) |
+| Labels, tooltip, node dragging, keyboard focus, ribbon grow-in from the source | planned | needs the chart text unit and the interaction layer |
+
 ## 6. Order of work and evidence
 
 1. Text-in-chart (section 1) and zoom/pan/brush from the parity note: both unblock three of the four.
