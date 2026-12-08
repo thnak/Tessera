@@ -59,6 +59,27 @@ int main() {
     is_bool(call("includes", text("Banana"), text("")), true, "the empty part is included");
     is_bool(call("includes", text("Banana"), text("NAN")), false, "includes is case-sensitive");
     is_bool(call("includes", text("Banana"), text("xyz")), false, "a missing part is not included");
+    // ADR-111: the list form is element membership.
+    {
+        const auto strings = [] {
+            std::vector<ir::ExprPtr> items;
+            items.push_back(text("a"));
+            items.push_back(text("b"));
+            return ir::make_array(std::move(items));
+        };
+        is_bool(call("includes", strings(), text("b")), true, "a list includes a member");
+        is_bool(call("includes", strings(), text("B")), false, "list membership is exact");
+        is_bool(call("includes", ir::make_array({}), text("a")), false, "an empty list has none");
+        const auto numbers = [] {
+            std::vector<ir::ExprPtr> items;
+            items.push_back(ir::make_literal(std::int64_t{1}));
+            items.push_back(ir::make_literal(2.5));
+            return ir::make_array(std::move(items));
+        };
+        is_bool(call("includes", numbers(), ir::make_literal(2.5)), true, "a float member");
+        is_bool(call("includes", numbers(), ir::make_literal(std::int64_t{1})), true, "an int member");
+        is_bool(call("includes", numbers(), ir::make_literal(std::int64_t{3})), false, "a non-member");
+    }
     is_bool(call("endsWith", text("report.pdf"), text(".pdf")), true, "endsWith matches");
     is_bool(call("endsWith", text("pdf"), text("report.pdf")), false,
             "a longer suffix never matches");

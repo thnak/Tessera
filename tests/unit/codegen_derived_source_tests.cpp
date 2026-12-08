@@ -143,6 +143,23 @@ void test_derived_source_shapes() {
                   std::string("the filter emits the `") + predicate_name + "` helper: " + want);
         }
     }
+    // ADR-111: the list form, `rows.filter(row => rows.includes(row))`; the same helper name takes
+    // the list as its first argument.
+    {
+        ir::IrModule module = make_filtered_module();
+        std::vector<ir::ExprPtr> predicate_args;
+        predicate_args.push_back(ir::make_ref("prop::rows"));
+        predicate_args.push_back(ir::make_ref("row"));
+        module.components[0].root.children[0].loop->source = ir::make_list_filter(
+            ir::make_ref("prop::rows"), "row", ir::make_call("includes", std::move(predicate_args)));
+        const auto result = generate_base(module);
+        check(result.has_value(), "a list `includes` filter generates");
+        if (result) {
+            check((*result)[0].text.find("tessera::ui::string_includes(prop_rows_, row)") !=
+                      std::string::npos,
+                  "the list form emits string_includes with the list receiver");
+        }
+    }
 }
 
 } // namespace

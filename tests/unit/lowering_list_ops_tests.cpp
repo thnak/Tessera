@@ -75,6 +75,25 @@ void test_string_methods_lower_to_calls() {
     check(lowered.has_value(), "the component lowers: " + describe_errors(*fixture, lowered));
 }
 
+// ADR-111 item 3: `list.includes(x)` is the `includes` call with the list as its first argument.
+void test_list_includes_lowers_to_a_call() {
+    const auto fixture = parse("function A({ rows }: { rows: string[] }) {\n"
+                               "  const [sel, setSel] = useState<string[]>([]);\n"
+                               "  const act = () => {\n"
+                               "    if (sel.includes(rows[0])) {\n"
+                               "      setSel(sel.filter(s => s != rows[0]));\n"
+                               "    }\n"
+                               "  };\n"
+                               "  return <View onClick={act} />;\n"
+                               "}");
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (lowered) {
+        check(describe(*lowered).find("\"callee\":\"includes\"") != std::string::npos,
+              "includes is a call: " + describe(*lowered));
+    }
+}
+
 void test_filter_predicate_must_be_an_expression() {
     // A block body has no IR form: the IR carries the item name and one expression.
     const auto fixture =
@@ -105,6 +124,7 @@ int main() {
     test_slice_lowers_to_list_slice();
     test_length_is_the_pure_function();
     test_string_methods_lower_to_calls();
+    test_list_includes_lowers_to_a_call();
     test_filter_predicate_must_be_an_expression();
     test_filter_needs_one_parameter();
     test_unknown_method_is_rejected();
