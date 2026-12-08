@@ -2881,6 +2881,18 @@ class include/tessera/ui/chart/chart_brush.hpp tessera::ui::chart::ChartBrush
 enum include/tessera/ui/chart/chart_brush.hpp tessera::ui::chart::ChartBrushHandle
 enum include/tessera/ui/chart/chart_brush.hpp tessera::ui::chart::ChartBrushStep
 
+header include/tessera/ui/chart/chart_companion_text.hpp
+struct include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::ChartTextOverlay
+struct include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::CompanionTooltip
+function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::chart_date_text
+function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::chart_date_time_text
+function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::chart_month_name
+function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::chart_text_fit
+function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::chart_text_runs_hash
+function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::chart_time_label
+function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::companion_text_palette
+function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::layout_companion_tooltip
+
 header include/tessera/ui/chart/chart_curve.hpp
 struct include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::ChartDashSpan
 enum include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::ChartCurve
@@ -2983,6 +2995,7 @@ struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartDiagn
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartFillOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartGradientOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartGridOptions
+struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartLegendEntry
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartLegendOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartMarkerOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartOptions
@@ -3008,6 +3021,18 @@ function include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::chart_ty
 function include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::has_chart_errors
 function include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::validate_chart_options
 constant include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::kMaxChartAnimationMs
+
+header include/tessera/ui/chart/chart_overlay.hpp
+function include/tessera/ui/chart/chart_overlay.hpp tessera::ui::chart::build_chart_overlay
+function include/tessera/ui/chart/chart_overlay.hpp tessera::ui::chart::chart_legend_hit
+function include/tessera/ui/chart/chart_overlay.hpp tessera::ui::chart::chart_reset_button_rect
+constant include/tessera/ui/chart/chart_overlay.hpp tessera::ui::chart::kChartResetLabel
+
+header include/tessera/ui/chart/chart_overlay_model.hpp
+struct include/tessera/ui/chart/chart_overlay_model.hpp tessera::ui::chart::ChartOverlayDraw
+struct include/tessera/ui/chart/chart_overlay_model.hpp tessera::ui::chart::ChartOverlayMarker
+struct include/tessera/ui/chart/chart_overlay_model.hpp tessera::ui::chart::ChartOverlayModel
+function include/tessera/ui/chart/chart_overlay_model.hpp tessera::ui::chart::same_chart_overlay
 
 header include/tessera/ui/chart/chart_pattern.hpp
 struct include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::ChartHatch
@@ -3102,6 +3127,11 @@ function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sank
 function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_ribbon
 function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_ribbon_reach
 
+header include/tessera/ui/chart/chart_sankey_text.hpp
+struct include/tessera/ui/chart/chart_sankey_text.hpp tessera::ui::chart::SankeyTextOptions
+function include/tessera/ui/chart/chart_sankey_text.hpp tessera::ui::chart::sankey_text_runs
+function include/tessera/ui/chart/chart_sankey_text.hpp tessera::ui::chart::sankey_tooltip_lines
+
 header include/tessera/ui/chart/chart_sankey_tween.hpp
 class include/tessera/ui/chart/chart_sankey_tween.hpp tessera::ui::chart::SankeyTween
 
@@ -3171,6 +3201,7 @@ class include/tessera/ui/chart/chart_text_font.hpp tessera::ui::chart::FontChart
 
 header include/tessera/ui/chart/chart_text_layout.hpp
 struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartAxisLabels
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartLegendHit
 struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartLegendSwatch
 struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartTextAxes
 struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartTextContext
@@ -3229,12 +3260,14 @@ constant include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::kChart
 constant include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::kChartTimeMinSpanUs
 
 header include/tessera/ui/chart/chart_tooltip.hpp
-struct include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::ChartCrosshair
-struct include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::ChartTooltip
-struct include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::ChartTooltipEntry
 function include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::build_chart_tooltip
 function include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::chart_datum_at
 function include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::format_chart_value
+
+header include/tessera/ui/chart/chart_tooltip_types.hpp
+struct include/tessera/ui/chart/chart_tooltip_types.hpp tessera::ui::chart::ChartCrosshair
+struct include/tessera/ui/chart/chart_tooltip_types.hpp tessera::ui::chart::ChartTooltip
+struct include/tessera/ui/chart/chart_tooltip_types.hpp tessera::ui::chart::ChartTooltipEntry
 
 header include/tessera/ui/chart/chart_tree_edge.hpp
 struct include/tessera/ui/chart/chart_tree_edge.hpp tessera::ui::chart::TreeEdgeOptions
@@ -3346,6 +3379,12 @@ struct include/tessera/ui/chart/gantt_route.hpp tessera::ui::chart::GanttRoute
 struct include/tessera/ui/chart/gantt_route.hpp tessera::ui::chart::GanttRouteContext
 function include/tessera/ui/chart/gantt_route.hpp tessera::ui::chart::gantt_route_dependency
 
+header include/tessera/ui/chart/gantt_text.hpp
+struct include/tessera/ui/chart/gantt_text.hpp tessera::ui::chart::GanttTextOptions
+function include/tessera/ui/chart/gantt_text.hpp tessera::ui::chart::gantt_cell_label
+function include/tessera/ui/chart/gantt_text.hpp tessera::ui::chart::gantt_task_lines
+function include/tessera/ui/chart/gantt_text.hpp tessera::ui::chart::gantt_text_runs
+
 header include/tessera/ui/chart/gantt_timeline.hpp
 struct include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::GanttTimelineCell
 enum include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::GanttScale
@@ -3373,6 +3412,8 @@ function include/tessera/ui/chart/options_chart_animation.hpp tessera::ui::chart
 function include/tessera/ui/chart/options_chart_animation.hpp tessera::ui::chart::options_chart_baseline
 function include/tessera/ui/chart/options_chart_animation.hpp tessera::ui::chart::options_chart_key
 function include/tessera/ui/chart/options_chart_animation.hpp tessera::ui::chart::options_chart_records
+function include/tessera/ui/chart/options_chart_animation.hpp tessera::ui::chart::options_chart_series_id
+function include/tessera/ui/chart/options_chart_animation.hpp tessera::ui::chart::options_chart_series_slot
 constant include/tessera/ui/chart/options_chart_animation.hpp tessera::ui::chart::kOptionsChartKeyStride
 
 header include/tessera/ui/chart/pie_chart.hpp
@@ -3422,12 +3463,20 @@ struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockChartSc
 struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockChartSpec
 struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockIndicatorLines
 struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockIndicatorSpec
+struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockTextInset
 enum include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockIndicatorKind
 enum include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockXMode
 function include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::build_stock_chart_scene
 function include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::stock_chart_palette
 function include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::stock_indicator_resolved
 function include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::validate_stock_chart
+
+header include/tessera/ui/chart/stock_chart_text.hpp
+function include/tessera/ui/chart/stock_chart_text.hpp tessera::ui::chart::stock_chart_text_inset
+function include/tessera/ui/chart/stock_chart_text.hpp tessera::ui::chart::stock_chart_text_palette
+function include/tessera/ui/chart/stock_chart_text.hpp tessera::ui::chart::stock_chart_text_runs
+function include/tessera/ui/chart/stock_chart_text.hpp tessera::ui::chart::stock_indicator_name
+function include/tessera/ui/chart/stock_chart_text.hpp tessera::ui::chart::stock_readout_lines
 
 header include/tessera/ui/chart/stock_indicators.hpp
 struct include/tessera/ui/chart/stock_indicators.hpp tessera::ui::chart::StockBollinger
@@ -3454,6 +3503,11 @@ struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartNode
 struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartOptions
 struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartTextSlot
 struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartView
+
+header include/tessera/ui/chart/tree_chart_text.hpp
+struct include/tessera/ui/chart/tree_chart_text.hpp tessera::ui::chart::TreeTextOptions
+function include/tessera/ui/chart/tree_chart_text.hpp tessera::ui::chart::tree_node_lines
+function include/tessera/ui/chart/tree_chart_text.hpp tessera::ui::chart::tree_text_runs
 
 header include/tessera/ui/devtools/compiler_error_overlay.hpp
 class include/tessera/ui/devtools/compiler_error_overlay.hpp tessera::ui::devtools::BoundaryOverlaySink
@@ -5275,6 +5329,49 @@ prop packages/tessera-ui/Button.tsx Button.onPress
 prop packages/tessera-ui/Button.tsx Button.size
 prop packages/tessera-ui/Button.tsx Button.variant
 
+component packages/tessera-ui/Calendar.tsx Calendar
+prop packages/tessera-ui/Calendar.tsx Calendar.controlled
+prop packages/tessera-ui/Calendar.tsx Calendar.defaultValue
+prop packages/tessera-ui/Calendar.tsx Calendar.disabled
+prop packages/tessera-ui/Calendar.tsx Calendar.firstDay
+prop packages/tessera-ui/Calendar.tsx Calendar.label
+prop packages/tessera-ui/Calendar.tsx Calendar.max
+prop packages/tessera-ui/Calendar.tsx Calendar.min
+prop packages/tessera-ui/Calendar.tsx Calendar.monthNames
+prop packages/tessera-ui/Calendar.tsx Calendar.nextLabel
+prop packages/tessera-ui/Calendar.tsx Calendar.onChange
+prop packages/tessera-ui/Calendar.tsx Calendar.onPick
+prop packages/tessera-ui/Calendar.tsx Calendar.prevLabel
+prop packages/tessera-ui/Calendar.tsx Calendar.today
+prop packages/tessera-ui/Calendar.tsx Calendar.value
+prop packages/tessera-ui/Calendar.tsx Calendar.viewDate
+prop packages/tessera-ui/Calendar.tsx Calendar.weekdays
+
+component packages/tessera-ui/CalendarDay.tsx CalendarDay
+prop packages/tessera-ui/CalendarDay.tsx CalendarDay.dim
+prop packages/tessera-ui/CalendarDay.tsx CalendarDay.disabled
+prop packages/tessera-ui/CalendarDay.tsx CalendarDay.max
+prop packages/tessera-ui/CalendarDay.tsx CalendarDay.min
+prop packages/tessera-ui/CalendarDay.tsx CalendarDay.month
+prop packages/tessera-ui/CalendarDay.tsx CalendarDay.off
+prop packages/tessera-ui/CalendarDay.tsx CalendarDay.onSelect
+prop packages/tessera-ui/CalendarDay.tsx CalendarDay.today
+prop packages/tessera-ui/CalendarDay.tsx CalendarDay.value
+prop packages/tessera-ui/CalendarDay.tsx CalendarDay.year
+
+component packages/tessera-ui/CalendarRow.tsx CalendarRow
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.dim
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.disabled
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.lead
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.max
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.min
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.month
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.onSelect
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.row
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.today
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.value
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.year
+
 component packages/tessera-ui/CapsuleStatus.tsx CapsuleStatus
 prop packages/tessera-ui/CapsuleStatus.tsx CapsuleStatus.dot
 prop packages/tessera-ui/CapsuleStatus.tsx CapsuleStatus.label
@@ -5337,6 +5434,16 @@ prop packages/tessera-ui/Chip.tsx Chip.selected
 component packages/tessera-ui/Code.tsx Code
 prop packages/tessera-ui/Code.tsx Code.label
 
+component packages/tessera-ui/ComboBox.tsx ComboBox
+prop packages/tessera-ui/ComboBox.tsx ComboBox.defaultText
+prop packages/tessera-ui/ComboBox.tsx ComboBox.disabled
+prop packages/tessera-ui/ComboBox.tsx ComboBox.disabledOptions
+prop packages/tessera-ui/ComboBox.tsx ComboBox.label
+prop packages/tessera-ui/ComboBox.tsx ComboBox.onChange
+prop packages/tessera-ui/ComboBox.tsx ComboBox.options
+prop packages/tessera-ui/ComboBox.tsx ComboBox.placeholder
+part packages/tessera-ui/ComboBox.tsx ComboBox::field-label
+
 component packages/tessera-ui/CopyButton.tsx CopyButton
 prop packages/tessera-ui/CopyButton.tsx CopyButton.copied
 prop packages/tessera-ui/CopyButton.tsx CopyButton.copiedLabel
@@ -5347,6 +5454,21 @@ prop packages/tessera-ui/CopyButton.tsx CopyButton.label
 prop packages/tessera-ui/CopyButton.tsx CopyButton.onCopy
 prop packages/tessera-ui/CopyButton.tsx CopyButton.size
 prop packages/tessera-ui/CopyButton.tsx CopyButton.variant
+
+component packages/tessera-ui/DatePicker.tsx DatePicker
+prop packages/tessera-ui/DatePicker.tsx DatePicker.controlled
+prop packages/tessera-ui/DatePicker.tsx DatePicker.defaultValue
+prop packages/tessera-ui/DatePicker.tsx DatePicker.disabled
+prop packages/tessera-ui/DatePicker.tsx DatePicker.firstDay
+prop packages/tessera-ui/DatePicker.tsx DatePicker.label
+prop packages/tessera-ui/DatePicker.tsx DatePicker.max
+prop packages/tessera-ui/DatePicker.tsx DatePicker.min
+prop packages/tessera-ui/DatePicker.tsx DatePicker.monthNames
+prop packages/tessera-ui/DatePicker.tsx DatePicker.onChange
+prop packages/tessera-ui/DatePicker.tsx DatePicker.placeholder
+prop packages/tessera-ui/DatePicker.tsx DatePicker.today
+prop packages/tessera-ui/DatePicker.tsx DatePicker.value
+prop packages/tessera-ui/DatePicker.tsx DatePicker.weekdays
 
 component packages/tessera-ui/DescriptionItem.tsx DescriptionItem
 prop packages/tessera-ui/DescriptionItem.tsx DescriptionItem.children
@@ -5362,6 +5484,19 @@ component packages/tessera-ui/Details.tsx Details
 prop packages/tessera-ui/Details.tsx Details.children
 prop packages/tessera-ui/Details.tsx Details.defaultOpen
 prop packages/tessera-ui/Details.tsx Details.summary
+
+component packages/tessera-ui/Dialog.tsx Dialog
+prop packages/tessera-ui/Dialog.tsx Dialog.children
+prop packages/tessera-ui/Dialog.tsx Dialog.closeLabel
+prop packages/tessera-ui/Dialog.tsx Dialog.description
+prop packages/tessera-ui/Dialog.tsx Dialog.onClose
+prop packages/tessera-ui/Dialog.tsx Dialog.onPrimary
+prop packages/tessera-ui/Dialog.tsx Dialog.onSecondary
+prop packages/tessera-ui/Dialog.tsx Dialog.open
+prop packages/tessera-ui/Dialog.tsx Dialog.primaryLabel
+prop packages/tessera-ui/Dialog.tsx Dialog.secondaryLabel
+prop packages/tessera-ui/Dialog.tsx Dialog.size
+prop packages/tessera-ui/Dialog.tsx Dialog.title
 
 component packages/tessera-ui/Divider.tsx Divider
 prop packages/tessera-ui/Divider.tsx Divider.orientation
@@ -5474,6 +5609,24 @@ component packages/tessera-ui/ListItem.tsx ListItem
 prop packages/tessera-ui/ListItem.tsx ListItem.children
 prop packages/tessera-ui/ListItem.tsx ListItem.selected
 
+component packages/tessera-ui/Menu.tsx Menu
+prop packages/tessera-ui/Menu.tsx Menu.children
+prop packages/tessera-ui/Menu.tsx Menu.disabled
+prop packages/tessera-ui/Menu.tsx Menu.label
+prop packages/tessera-ui/Menu.tsx Menu.triggerLabel
+
+component packages/tessera-ui/MenuGroup.tsx MenuGroup
+prop packages/tessera-ui/MenuGroup.tsx MenuGroup.children
+prop packages/tessera-ui/MenuGroup.tsx MenuGroup.label
+
+component packages/tessera-ui/MenuItem.tsx MenuItem
+prop packages/tessera-ui/MenuItem.tsx MenuItem.disabled
+prop packages/tessera-ui/MenuItem.tsx MenuItem.label
+prop packages/tessera-ui/MenuItem.tsx MenuItem.onSelect
+prop packages/tessera-ui/MenuItem.tsx MenuItem.shortcut
+
+component packages/tessera-ui/MenuSeparator.tsx MenuSeparator
+
 component packages/tessera-ui/Meter.tsx Meter
 prop packages/tessera-ui/Meter.tsx Meter.high
 prop packages/tessera-ui/Meter.tsx Meter.label
@@ -5541,6 +5694,15 @@ prop packages/tessera-ui/PinInput.tsx PinInput.onChange
 prop packages/tessera-ui/PinInput.tsx PinInput.onComplete
 prop packages/tessera-ui/PinInput.tsx PinInput.readOnly
 part packages/tessera-ui/PinInput.tsx PinInput::field-status
+
+component packages/tessera-ui/Popover.tsx Popover
+prop packages/tessera-ui/Popover.tsx Popover.children
+prop packages/tessera-ui/Popover.tsx Popover.controlled
+prop packages/tessera-ui/Popover.tsx Popover.label
+prop packages/tessera-ui/Popover.tsx Popover.onToggle
+prop packages/tessera-ui/Popover.tsx Popover.open
+prop packages/tessera-ui/Popover.tsx Popover.showArrow
+prop packages/tessera-ui/Popover.tsx Popover.triggerLabel
 
 component packages/tessera-ui/ProgressBar.tsx ProgressBar
 prop packages/tessera-ui/ProgressBar.tsx ProgressBar.label
@@ -5641,6 +5803,23 @@ prop packages/tessera-ui/SegmentedControl.tsx SegmentedControl.label
 prop packages/tessera-ui/SegmentedControl.tsx SegmentedControl.onChange
 prop packages/tessera-ui/SegmentedControl.tsx SegmentedControl.options
 prop packages/tessera-ui/SegmentedControl.tsx SegmentedControl.value
+
+component packages/tessera-ui/Select.tsx Select
+prop packages/tessera-ui/Select.tsx Select.controlled
+prop packages/tessera-ui/Select.tsx Select.defaultValue
+prop packages/tessera-ui/Select.tsx Select.disabled
+prop packages/tessera-ui/Select.tsx Select.disabledOptions
+prop packages/tessera-ui/Select.tsx Select.label
+prop packages/tessera-ui/Select.tsx Select.onChange
+prop packages/tessera-ui/Select.tsx Select.options
+prop packages/tessera-ui/Select.tsx Select.placeholder
+prop packages/tessera-ui/Select.tsx Select.value
+
+component packages/tessera-ui/SelectOption.tsx SelectOption
+prop packages/tessera-ui/SelectOption.tsx SelectOption.disabled
+prop packages/tessera-ui/SelectOption.tsx SelectOption.label
+prop packages/tessera-ui/SelectOption.tsx SelectOption.onSelect
+prop packages/tessera-ui/SelectOption.tsx SelectOption.selected
 
 component packages/tessera-ui/Sidebar.tsx Sidebar
 prop packages/tessera-ui/Sidebar.tsx Sidebar.children
@@ -5784,6 +5963,40 @@ prop packages/tessera-ui/TimelineItem.tsx TimelineItem.time
 prop packages/tessera-ui/TimelineItem.tsx TimelineItem.title
 prop packages/tessera-ui/TimelineItem.tsx TimelineItem.tone
 
+component packages/tessera-ui/Toast.tsx Toast
+prop packages/tessera-ui/Toast.tsx Toast.actionLabel
+prop packages/tessera-ui/Toast.tsx Toast.closable
+prop packages/tessera-ui/Toast.tsx Toast.closeLabel
+prop packages/tessera-ui/Toast.tsx Toast.description
+prop packages/tessera-ui/Toast.tsx Toast.duration
+prop packages/tessera-ui/Toast.tsx Toast.onAction
+prop packages/tessera-ui/Toast.tsx Toast.onDismiss
+prop packages/tessera-ui/Toast.tsx Toast.open
+prop packages/tessera-ui/Toast.tsx Toast.placement
+prop packages/tessera-ui/Toast.tsx Toast.title
+prop packages/tessera-ui/Toast.tsx Toast.variant
+
+component packages/tessera-ui/ToastCard.tsx ToastCard
+prop packages/tessera-ui/ToastCard.tsx ToastCard.actionLabel
+prop packages/tessera-ui/ToastCard.tsx ToastCard.closable
+prop packages/tessera-ui/ToastCard.tsx ToastCard.closeLabel
+prop packages/tessera-ui/ToastCard.tsx ToastCard.description
+prop packages/tessera-ui/ToastCard.tsx ToastCard.duration
+prop packages/tessera-ui/ToastCard.tsx ToastCard.onAction
+prop packages/tessera-ui/ToastCard.tsx ToastCard.onDismiss
+prop packages/tessera-ui/ToastCard.tsx ToastCard.title
+prop packages/tessera-ui/ToastCard.tsx ToastCard.variant
+
+component packages/tessera-ui/ToastRegion.tsx ToastRegion
+prop packages/tessera-ui/ToastRegion.tsx ToastRegion.children
+prop packages/tessera-ui/ToastRegion.tsx ToastRegion.label
+prop packages/tessera-ui/ToastRegion.tsx ToastRegion.open
+
+component packages/tessera-ui/ToastRegionBottom.tsx ToastRegionBottom
+prop packages/tessera-ui/ToastRegionBottom.tsx ToastRegionBottom.children
+prop packages/tessera-ui/ToastRegionBottom.tsx ToastRegionBottom.label
+prop packages/tessera-ui/ToastRegionBottom.tsx ToastRegionBottom.open
+
 component packages/tessera-ui/ToggleButton.tsx ToggleButton
 prop packages/tessera-ui/ToggleButton.tsx ToggleButton.children
 prop packages/tessera-ui/ToggleButton.tsx ToggleButton.controlled
@@ -5804,6 +6017,11 @@ prop packages/tessera-ui/ToolbarGroup.tsx ToolbarGroup.children
 prop packages/tessera-ui/ToolbarGroup.tsx ToolbarGroup.label
 
 component packages/tessera-ui/ToolbarSeparator.tsx ToolbarSeparator
+
+component packages/tessera-ui/Tooltip.tsx Tooltip
+prop packages/tessera-ui/Tooltip.tsx Tooltip.children
+prop packages/tessera-ui/Tooltip.tsx Tooltip.delay
+prop packages/tessera-ui/Tooltip.tsx Tooltip.text
 
 component packages/tessera-ui/Tree.tsx Tree
 prop packages/tessera-ui/Tree.tsx Tree.children

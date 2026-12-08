@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: MIT
+
+// The wave C gallery page: the overlay components (Dialog, Popover, Tooltip, Menu, Select, ComboBox,
+// Toast) and the date components (Calendar, DatePicker). Every overlay opens on the window's overlay
+// host; the page holds only state, no appearance logic.
+
+import { Button } from "./Button";
+import { Dialog } from "./Dialog";
+import { Popover } from "./Popover";
+import { Tooltip } from "./Tooltip";
+import { Menu } from "./Menu";
+import { MenuItem } from "./MenuItem";
+import { MenuGroup } from "./MenuGroup";
+import { MenuSeparator } from "./MenuSeparator";
+import { Select } from "./Select";
+import { ComboBox } from "./ComboBox";
+import { Toast } from "./Toast";
+import { Calendar } from "./Calendar";
+import { DatePicker } from "./DatePicker";
+
+export function WaveCPage() {
+  const [dialogOpen, setDialogOpen] = useState<bool>(false);
+  const [picked, setPicked] = useState<string>("none");
+  const [fruit, setFruit] = useState<int>(2);
+  const [saved, setSaved] = useState<bool>(false);
+  const [day, setDay] = useState<int>(20261208);
+  return (
+    <View className="g-page">
+      <Text className="g-title">Wave C components</Text>
+      <Button label="Delete project" onPress={() => setDialogOpen(true)}>
+        <Text>Delete project</Text>
+      </Button>
+      <Dialog open={dialogOpen} title="Delete project?" description="This cannot be undone."
+              primaryLabel="Delete" secondaryLabel="Cancel"
+              onClose={() => setDialogOpen(false)} onPrimary={() => setDialogOpen(false)}
+              onSecondary={() => setDialogOpen(false)}>
+        <Text>All files in the project are removed.</Text>
+      </Dialog>
+      <Popover label="Filters" triggerLabel="Filters" showArrow>
+        <Text>Status: any</Text>
+        <Text>Owner: me</Text>
+      </Popover>
+      <Tooltip text="Save the file">
+        <Button label="Save" onPress={() => setSaved(true)}>
+          <Text>Save</Text>
+        </Button>
+      </Tooltip>
+      <Toast open={saved} title="Saved" description="Your changes are stored." variant="success"
+             duration={4.0} actionLabel="Undo" onAction={() => setSaved(false)}
+             onDismiss={(r: int) => setSaved(false)} />
+      <Menu label="Actions" triggerLabel="Actions">
+        <MenuItem label="Open" shortcut="Ctrl+O" onSelect={() => setPicked("open")} />
+        <MenuItem label="Save" shortcut="Ctrl+S" onSelect={() => setPicked("save")} />
+        <MenuSeparator />
+        <MenuGroup label="Danger">
+          <MenuItem label="Delete" disabled />
+          <MenuItem label="Archive" onSelect={() => setPicked("archive")} />
+        </MenuGroup>
+      </Menu>
+      <Text>{picked}</Text>
+      <Select label="Fruit" options={["Apple", "Banana", "Cherry", "Date"]} disabledOptions={[3]}
+              controlled value={fruit} onChange={(v: int) => setFruit(v)} />
+      <ComboBox label="City" options={["Hanoi", "Hue", "Da Nang", "Hoi An"]} disabledOptions={[4]}
+                placeholder="Type or pick" />
+      <Calendar label="Pick a date" controlled value={day} today={20261208} min={20261201}
+                max={20270131} onChange={(k: int) => setDay(k)} />
+      <DatePicker label="Departure" today={20261208} min={20261208} defaultValue={0}
+                  onChange={(k: int) => setDay(k)} />
+    </View>
+  );
+}

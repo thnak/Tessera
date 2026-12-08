@@ -305,7 +305,7 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
            "               [--text-scale 100|125|150] [--rtl] [--state none|hover|active|focus]\n"
            "               [--page "
            "buttons|safe-area|form|dash|swatch|icons|lists|controls|tables|tags|settings|display|"
-           "wavea|"
+           "wavea|wavec|"
            "charts|foundations|widgets|inputs|hotkeys|chart-options] "
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"
