@@ -306,6 +306,11 @@ std::optional<ChartType> chart_type_from_name(std::string_view name) noexcept {
     return std::nullopt;
 }
 
+namespace detail {
+// chart_options_extra.cpp: states, annotations, empty states, responsive rules, spring.
+void check_extra_options(const ChartSpec& spec, std::vector<ChartDiagnostic>& out);
+} // namespace detail
+
 std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec) {
     Sink sink;
     check_series(spec, sink);
@@ -331,6 +336,7 @@ std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec) {
     check_interaction(spec, sink);
     check_text(spec, sink);
     validate_polar_options(spec, sink.out);
+    detail::check_extra_options(spec, sink.out);
     return std::move(sink.out);
 }
 

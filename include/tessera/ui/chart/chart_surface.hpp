@@ -39,6 +39,10 @@ struct ChartSurfaceAccessibility {
     // Live-region text: the label of the keyboard-focused data point (chart_keynav.hpp), empty
     // without focus. The binding maps it to aria-live and aria-valuetext.
     std::string live;
+    // The data table fallback (chart_export.hpp, chart_data_table_text) of an options chart:
+    // caption, column names and rows, tab separated, empty for other surfaces. A binding exposes
+    // it as the table a screen reader can read in place of the picture.
+    std::string data_table;
 };
 
 struct ChartSurfaceUpdate {

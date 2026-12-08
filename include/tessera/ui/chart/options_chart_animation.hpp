@@ -48,4 +48,20 @@ inline constexpr std::size_t kOptionsChartKeyStride = std::size_t{1} << 20;
 options_chart_animated_shapes(const ChartSpec& spec, const OptionsChartScene& scene,
                               std::span<const ChartTweenRecord> records);
 
+// The same frame with the held states applied (docs/design/chart-states.md): the hover filter and
+// the dim of the other items by each record's emphasis, the selected items under the active
+// filter, and the dimmed series of a legend highlight. Line and area records are one per point
+// (center.x, y): the frame draws the series through them, cut at `reveal` (0..1, the tween's
+// line_progress) and with a marker on every emphasised or selected point.
+[[nodiscard]] std::vector<path::PathShape>
+options_chart_animated_shapes(const ChartSpec& spec, const OptionsChartScene& scene,
+                              std::span<const ChartTweenRecord> records,
+                              const OptionsChartStateView& view);
+
+// A line or area frame at `reveal` of the initial draw (1 once it ends).
+[[nodiscard]] std::vector<path::PathShape>
+options_chart_line_shapes(const ChartSpec& spec, const OptionsChartScene& scene,
+                          std::span<const ChartTweenRecord> records, float reveal,
+                          const OptionsChartStateView& view);
+
 } // namespace tessera::ui::chart

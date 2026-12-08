@@ -4945,3 +4945,14 @@ foreach (chart_matrix_area IN ITEMS chart_heatmap chart_treemap chart_boxplot ch
     target_link_libraries(${chart_matrix_area}_tests PRIVATE tessera_chart tessera_chart_tween_loop)
     add_test(NAME ${chart_matrix_area} COMMAND ${chart_matrix_area}_tests)
 endforeach ()
+# Hover and selection states, annotations, spring easing and the animated line, the update API with
+# the empty states and responsive rules, and export (parity doc sections 3, 5 and 6). Each test
+# executable has one area; the golden is tests/gpu/chart_states_golden_tests.cpp.
+foreach (chart_dyn_area IN ITEMS chart_states chart_spring_line chart_update chart_annotations)
+    add_executable(${chart_dyn_area}_tests ${chart_dyn_area}_tests.cpp)
+    target_link_libraries(${chart_dyn_area}_tests PRIVATE tessera_chart)
+    add_test(NAME ${chart_dyn_area} COMMAND ${chart_dyn_area}_tests)
+endforeach ()
+add_executable(chart_export_tests chart_export_tests.cpp)
+target_link_libraries(chart_export_tests PRIVATE tessera_chart tessera_chart_export_png tessera_rhi_null)
+add_test(NAME chart_export COMMAND chart_export_tests)

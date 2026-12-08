@@ -59,6 +59,9 @@ struct BarDraw {
     std::size_t category = 0;
     rendering::rhi::Rect rect;
     float opacity = 1.0f;
+    // Hover or selection filter: positive lightens, negative darkens (chart_apply_tint). A tinted
+    // bar is drawn as its own shape.
+    float tint = 0.0f;
 };
 
 // The shapes of bars under options.fill (solid, gradient bands, pattern) and the bar corner radius,
@@ -80,6 +83,47 @@ void append_mark(path::Path& out, const ChartSpec& spec, path::PointF center, fl
 // Line and area charts: points, area fill, stroke (curve, dash) and markers.
 void build_line_chart(OptionsChartScene& scene, const ChartSpec& spec,
                       const OptionsChartPalette& pal);
+
+// One line or area series as shapes: the area fill, the stroke and the markers, of `points` (one
+// per category, a NaN y is a gap). `reveal` (0..1) draws only the left part of the series, up to
+// that fraction of the points' x span (the initial draw); `opacity` scales every colour (a dimmed
+// series). reveal 1 and opacity 1 give exactly the shapes of the static scene.
+void append_line_series(std::vector<path::PathShape>& out, const ChartSpec& spec, path::Rgba8 base,
+                        std::span<const path::PointF> points, float baseline_y, float reveal,
+                        float opacity);
+
+// The held states of one frame (options_chart_animation.cpp): the strongest hover emphasis among
+// the records and its series, plus the selection and highlight views.
+struct StyleCtx {
+    const ChartSpec& spec;
+    const OptionsChartStateView& view;
+    float hover_strength = 0.0f;
+    std::optional<std::size_t> hover_series;
+};
+[[nodiscard]] StyleCtx make_style_ctx(const ChartSpec& spec, const OptionsChartStateView& view,
+                                      std::span<const ChartTweenRecord> records);
+// The opacity factor a record takes from the states (1 when none applies; the record's own opacity
+// is not included) and its colour tint.
+[[nodiscard]] float state_opacity(const StyleCtx& ctx, const ChartTweenRecord& record);
+[[nodiscard]] float state_tint(const StyleCtx& ctx, const ChartTweenRecord& record);
+
+// A line or area frame (options_chart_line_anim.cpp): `shapes` already holds the static grid,
+// axes and bands.
+[[nodiscard]] std::vector<path::PathShape> line_frame(std::vector<path::PathShape> shapes,
+                                                      const ChartSpec& spec,
+                                                      const OptionsChartScene& scene,
+                                                      std::span<const ChartTweenRecord> records,
+                                                      float reveal, const StyleCtx& style);
+
+// The no-data and loading frames (options_chart_empty.cpp): the axis rules, the skeleton while
+// loading, and the centred message. `pulse` is chart_loading_pulse.
+struct EmptyStateDraw {
+    std::vector<path::PathShape> shapes;
+    std::vector<ChartTextRun> runs;
+};
+[[nodiscard]] EmptyStateDraw build_empty_state(const ChartSpec& spec, std::uint32_t width,
+                                               std::uint32_t height, const ChartTextContext* text,
+                                               bool loading, float pulse);
 
 // Text (options_chart_text.cpp, docs/design/chart-text.md): the colours of titles and labels for a
 // theme, the axis labels a built scene implies, and the overlay a laid-out scene needs (legend

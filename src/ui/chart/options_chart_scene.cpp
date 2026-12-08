@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "options_chart_internal.hpp"
+#include "tessera/ui/chart/chart_annotation_layout.hpp"
 #include "tessera/ui/chart/chart_scale.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 
@@ -319,6 +320,7 @@ OptionsChartScene build_in_plot(const ChartSpec& spec, const rendering::rhi::Rec
     } else {
         build_scatter(scene, spec, pal);
     }
+    layout_chart_annotation_geometry(scene, spec, pal);
     return scene;
 }
 
@@ -351,6 +353,7 @@ OptionsChartScene build_options_chart_scene(const ChartSpec& spec, std::uint32_t
             detail::add_text_overlays(scene, spec, pal, *text, width, height);
         }
     }
+    layout_chart_annotation_text(scene, spec, text != nullptr ? *text : ChartTextContext{});
     return scene;
 }
 

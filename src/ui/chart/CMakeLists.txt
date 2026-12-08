@@ -107,6 +107,28 @@ target_compile_features(tessera_chart PUBLIC cxx_std_23)
 # tessera_chart_tween: the options chart owns a ChartTween (defined below; CMake resolves it late).
 target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi tessera_chart_tween tessera_time)
 
+# States, annotations, empty states, responsive rules, the update API and their options-chart wiring
+# (docs/design/chart-states.md, chart-annotations.md, chart-responsive.md, chart-update-api.md).
+target_sources(tessera_chart PRIVATE
+    chart_annotation_image.cpp
+    chart_annotation_layout.cpp
+    chart_empty_state.cpp
+    chart_export.cpp
+    chart_options_extra.cpp
+    chart_responsive.cpp
+    chart_states.cpp
+    chart_update.cpp
+    options_chart_empty.cpp
+    options_chart_interact.cpp
+    options_chart_line_anim.cpp)
+
+# PNG export of an options chart (chart_export_png.hpp): needs the harness image codec, so it is its
+# own library and tessera_chart stays codec-free.
+add_library(tessera_chart_export_png STATIC chart_export_png.cpp)
+target_include_directories(tessera_chart_export_png PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_chart_export_png PUBLIC cxx_std_23)
+target_link_libraries(tessera_chart_export_png PUBLIC tessera_chart tessera_harness_image)
+
 # The text engine's ChartTextBackend (docs/design/chart-text.md): HarfBuzz shaping and FreeType glyphs.
 # Separate so tessera_chart keeps no text dependency.
 add_library(tessera_chart_text STATIC chart_text_font.cpp)
@@ -339,6 +361,21 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME chart_polar_golden COMMAND chart_polar_golden_tests)
     set_tests_properties(chart_polar_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-polar-golden: skipped")
+    # Hover and selection states, annotations, no-data and loading states, responsive rules, the
+    # animated options line and the spring easing: lavapipe-free CPU goldens with the real font in
+    # tests/golden/baseline/chart_states/. Regenerate: `chart_states_golden_tests --update-goldens`
+    # on the reference host.
+    add_executable(chart_states_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_states_golden_tests.cpp)
+    target_include_directories(chart_states_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_states_golden_tests PRIVATE
+        TESSERA_CHART_STATES_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_states"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_states_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_states_golden COMMAND chart_states_golden_tests)
+    set_tests_properties(chart_states_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-states-golden: skipped")
 
     # Companion chart text (StockChart, GanttChart, TreeChart, SankeyChart labels and readouts):
     # analytic ink checks, determinism and ThorVG goldens with the real font in
