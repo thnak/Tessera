@@ -149,6 +149,11 @@ void append_line_series(std::vector<path::PathShape>& out, const ChartSpec& spec
     }
 }
 
+path::PathShape make_line_shape(const ChartStrokeOptions& stroke, path::Rgba8 color,
+                                std::span<const PathSegment> curve) {
+    return line_shape(stroke, color, curve);
+}
+
 void build_line_chart(OptionsChartScene& scene, const ChartSpec& spec,
                       const OptionsChartPalette& pal) {
     const ChartOptions& o = spec.options;

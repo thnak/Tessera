@@ -32,4 +32,11 @@ struct OverlayTheme {
 void tooltip_box(ChartOverlayDraw& out, const ChartTooltip& tip, const ChartTextContext& text,
                  const OverlayTheme& theme, float width, float height);
 
+// The tags of an enabled axis crosshair (xaxis.crosshair, yaxis.crosshair): the category or x value
+// below the plot and the value at the pointer beside it. Needs a text backend.
+void axis_crosshair_tags(ChartOverlayDraw& out, const ChartSpec& spec,
+                         const OptionsChartScene& scene, const ChartTooltip& tip,
+                         const ChartTextContext& text, const OverlayTheme& theme, float width,
+                         float height);
+
 } // namespace tessera::ui::chart::detail

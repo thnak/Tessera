@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "options_chart_composed.hpp"
 #include "options_chart_internal.hpp"
 #include "tessera/ui/chart/chart_annotation_layout.hpp"
 #include "tessera/ui/chart/chart_layout_probe.hpp"
@@ -98,15 +99,19 @@ void OptionsChartRaster::set_reduced_motion(bool reduced) {
     host_reduced_motion_ = reduced;
     ChartAnimationOptions options = config_.spec.options.animations;
     options.reduced_motion = options.reduced_motion || reduced;
-    const bool was_active = tween_.is_active();
+    const bool was_active = tween_.is_active() || axis_tween_.active();
+    if (host_reduced_motion_ || options.reduced_motion) {
+        axis_tween_.finish();
+    }
     tween_.set_options(std::move(options));
-    if (was_active && !tween_.is_active()) {
+    if (was_active && !animating()) {
         invalid_ = true; // snapped to the end state: redraw it
     }
 }
 
 bool OptionsChartRaster::advance(double dt_ms) {
     bool changed = tween_.advance(dt_ms);
+    changed = axis_tween_.advance(dt_ms) || changed;
     changed = advance_highlight(dt_ms) || changed;
     if (loading_animates() && dt_ms > 0.0 && std::isfinite(dt_ms)) {
         loading_phase_ms_ =
@@ -146,21 +151,46 @@ bool OptionsChartRaster::clear_hover() {
     return true;
 }
 
+// The ThorVG CPU backend draws onto a straight-alpha target but reads the buffer as premultiplied
+// and un-premultiplies all of it after every pass (thorvg_path_rasterizer.cpp), so pixels an
+// earlier pass left translucent come out brighter after the next one (a translucent area, then the
+// legend swatches). A composed chart premultiplies the buffer first, so the second pass restores
+// it. The original builders keep their bytes (their goldens are bit-exact); the root fix belongs to
+// the rasterizer.
+void OptionsChartRaster::premultiply_for_next_pass() {
+    if (!scene_.composed || rasterizer_->backend_name() != "thorvg-cpu") {
+        return;
+    }
+    for (std::size_t i = 0; i + 3 < pixels_.size(); i += 4) {
+        const unsigned a = pixels_[i + 3];
+        if (a != 0U && a != 255U) {
+            for (std::size_t c = 0; c < 3; ++c) {
+                pixels_[i + c] = static_cast<std::uint8_t>((pixels_[i + c] * a + 127U) / 255U);
+            }
+        }
+    }
+}
+
 // Legend swatches, then the text over the marks: titles, axis labels, legend names and, once the
 // tween has settled, the data labels (their anchors are the final geometry).
 void OptionsChartRaster::draw_text() {
     text_failed_ = false;
     if (!single_pass() && !scene_.overlay.empty()) {
         // The legend swatches, in their own pass (the first pass has no translucent content).
+        if (scene_.composed) {
+            premultiply_for_next_pass();
+        }
         const path::RasterTarget target{std::span<std::uint8_t>(pixels_.data(), pixels_.size()),
                                         config_.width, config_.height, config_.width * 4U};
         text_failed_ = !rasterizer_->rasterize(scene_.overlay, target).has_value();
     }
     const std::span<std::uint8_t> image(pixels_.data(), pixels_.size());
-    draw_chart_text(*config_.text.backend, scene_.text.runs, image, config_.width, config_.height);
+    // A rescaling axis moves its tick labels with the gridlines.
+    const std::vector<ChartTextRun>& runs = axis_tween_.active() ? moved_runs_ : scene_.text.runs;
+    draw_chart_text(*config_.text.backend, runs, image, config_.width, config_.height);
     draw_chart_text(*config_.text.backend, scene_.annotations.runs, image, config_.width,
                     config_.height);
-    if (!tween_.is_active()) {
+    if (!tween_.is_active() && !axis_tween_.active()) {
         draw_chart_text(*config_.text.backend, scene_.data_labels, image, config_.width,
                         config_.height);
     }
@@ -185,6 +215,7 @@ void OptionsChartRaster::draw_overlay() {
     const path::RasterTarget target{std::span<std::uint8_t>(pixels_.data(), pixels_.size()),
                                     config_.width, config_.height, config_.width * 4U};
     if (!draw.shapes.empty()) {
+        premultiply_for_next_pass();
         text_failed_ = text_failed_ || !rasterizer_->rasterize(draw.shapes, target).has_value();
     }
     if (config_.text.backend != nullptr && !draw.runs.empty()) {
@@ -214,10 +245,13 @@ void OptionsChartRaster::rebuild_scene() {
         return;
     }
     const bool type_changed = scene_ready_ && scene_type_ != config_.spec.type;
+    const std::vector<ChartAxis> previous_axes = std::move(scene_.axes);
     scene_ = build_options_chart_scene(config_.spec, config_.width, config_.height,
                                        config_.text.backend != nullptr ? &config_.text : nullptr);
     scene_type_ = config_.spec.type;
-    std::vector<ChartTweenRecord> records = options_chart_records(scene_);
+    std::vector<ChartTweenRecord> records = scene_.composed
+                                                ? detail::composed_records(config_.spec, scene_)
+                                                : options_chart_records(scene_);
     for (ChartTweenRecord& r : records) { // keyed by series identity, not by slot
         r.key =
             options_chart_key(options_chart_series_id(config_.spec, r.key / kOptionsChartKeyStride),
@@ -225,11 +259,21 @@ void OptionsChartRaster::rebuild_scene() {
     }
     const ChartTweenBaseline baseline = options_chart_baseline(scene_);
     if (!scene_ready_ || type_changed || was_empty_) {
-        const bool line =
-            config_.spec.type == ChartType::Line || config_.spec.type == ChartType::Area;
+        const bool line = !scene_.composed && (config_.spec.type == ChartType::Line ||
+                                               config_.spec.type == ChartType::Area);
         tween_.start(records, line ? ChartInitialDraw::LineDraw : ChartInitialDraw::Grow, baseline);
     } else if (tween_.is_active() || !same_records(tween_.records(), records)) {
         tween_.update(records, baseline);
+    }
+    if (scene_.composed && scene_ready_ && !type_changed && !was_empty_) {
+        ChartAnimationOptions axis_options = config_.spec.options.animations;
+        axis_options.reduced_motion = axis_options.reduced_motion || host_reduced_motion_;
+        axis_tween_.begin(previous_axes, scene_.axes, axis_options);
+        if (snap_next_) {
+            axis_tween_.finish();
+        }
+    } else {
+        axis_tween_.finish();
     }
     if (snap_next_) {
         tween_.finish();
@@ -263,9 +307,9 @@ ChartRasterUpdate OptionsChartRaster::update() {
     // A running tween draws its own records; an idle one draws the final scene itself, which is
     // what makes the last frame bit-identical to a chart that never animated. A held hover
     // emphasis, a selection and a series highlight are drawn from the records too.
-    const bool dynamic =
-        state_ == ChartEmptyState::None && (tween_.is_active() || tween_.has_emphasis() ||
-                                            !selection_.empty() || highlight_value_ > 0.0f);
+    const bool dynamic = state_ == ChartEmptyState::None &&
+                         (tween_.is_active() || tween_.has_emphasis() || axis_tween_.active() ||
+                          !selection_.empty() || highlight_value_ > 0.0f);
     std::vector<path::PathShape> animated;
     detail::EmptyStateDraw empty;
     if (state_ != ChartEmptyState::None) {
@@ -277,12 +321,17 @@ ChartRasterUpdate OptionsChartRaster::update() {
                                           loading, pulse);
         animated = std::move(empty.shapes);
     } else if (dynamic) {
-        const bool line =
-            config_.spec.type == ChartType::Line || config_.spec.type == ChartType::Area;
-        animated = line ? options_chart_line_shapes(config_.spec, scene_, tween_.records(),
-                                                    tween_.line_progress(), state_view())
-                        : options_chart_animated_shapes(config_.spec, scene_, tween_.records(),
-                                                        state_view());
+        const bool line = !scene_.composed && (config_.spec.type == ChartType::Line ||
+                                               config_.spec.type == ChartType::Area);
+        animated =
+            line ? options_chart_line_shapes(config_.spec, scene_, tween_.records(),
+                                             tween_.line_progress(), state_view())
+                 : options_chart_animated_shapes(
+                       config_.spec, scene_, tween_.records(), state_view(),
+                       axis_tween_.active() ? axis_tween_.current() : std::span<const ChartAxis>{});
+        if (axis_tween_.active()) {
+            moved_runs_ = detail::composed_moved_runs(scene_, axis_tween_.current());
+        }
     }
     const std::vector<path::PathShape>& base_shapes =
         (dynamic || state_ != ChartEmptyState::None) ? animated : scene_.shapes;
