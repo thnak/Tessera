@@ -113,6 +113,15 @@ void NetClientImpl::handle_response(NetRecord& record, NetResponse response) {
     if (response.final_url.empty()) {
         response.final_url = record.request.url;
     }
+    // Section 3 item 5 (issue #1481): a header block past the request's cap is `too_large`, the
+    // same named outcome an over-cap body gets. This is the module's backstop; a real back end
+    // stops reading before it gets here.
+    if (!headers_within_limits(response.headers, record.request.max_response_headers,
+                               record.request.max_response_header_bytes)) {
+        resolve(ticket, std::unexpected(NetError{NetErrorKind::TooLarge,
+                                                 "the response headers exceed the cap", 0}));
+        return;
+    }
     if (record.request.redirect == RedirectPolicy::Follow &&
         is_followable_redirect(response.status) && redirect_location(response) != nullptr) {
         // `attempts` counts requests, so after N requests N-1 redirects were followed.
@@ -183,8 +192,11 @@ bool NetClientImpl::resolve(NetTicket ticket, NetResult result) {
 
 void NetClientImpl::resolve_later(NetTicket ticket, NetError error) {
     std::weak_ptr<NetClientImpl> weak = weak_from_this();
-    const bool posted = completions_->post(
-        runtime::CompletionPriority::Visible, [weak, ticket, error = std::move(error)]() mutable {
+    // The error is captured by copy rather than moved: the inline fallback below still needs it,
+    // and a conditional move is a use-after-move to a static analyzer even though the two paths
+    // are exclusive.
+    const bool posted =
+        completions_->post(runtime::CompletionPriority::Visible, [weak, ticket, error]() mutable {
             if (auto impl = weak.lock()) {
                 impl->resolve(ticket, std::unexpected(std::move(error)));
             }

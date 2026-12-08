@@ -55,7 +55,7 @@ enum class NetOutcome : std::uint8_t {
     Cancelled,  // section 3 item 4
     Transport,  // offline / dns / connect / tls: no response (section 3 item 6)
     Limit,      // too_large or too_many_redirects (section 3 items 2 and 5)
-    Request,    // bad_url / unsupported / other: refused before or by the transport
+    Request, // bad_url / unsupported / invalid_request / other: refused before or by the transport
 };
 
 [[nodiscard]] constexpr std::string_view net_outcome_name(NetOutcome outcome) noexcept {
@@ -98,6 +98,7 @@ enum class NetOutcome : std::uint8_t {
         return NetOutcome::Limit;
     case NetErrorKind::BadUrl:
     case NetErrorKind::Unsupported:
+    case NetErrorKind::InvalidRequest:
     case NetErrorKind::Other:
         return NetOutcome::Request;
     }

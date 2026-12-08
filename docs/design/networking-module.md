@@ -18,7 +18,7 @@ otherwise duplicate and get subtly different:
 
 | Landed | Where |
 |---|---|
-| the interface of section 2 (`NetRequest`, `NetResponse`, `NetError`, the eleven kinds, the defaults) | `net_types.hpp` |
+| the interface of section 2 (`NetRequest`, `NetResponse`, `NetError`, the twelve kinds, the defaults) | `net_types.hpp` |
 | URL parsing, origin comparison, diagnostic redaction (section 3 items 2, 8, 9) | `net_url.hpp/.cpp` |
 | the redirect rules (section 3 item 2), once, for every back end | `net_redirect.hpp/.cpp` |
 | the per-request state machine and the outcome vocabulary | `net_state.hpp/.cpp` |
@@ -115,6 +115,22 @@ stricter behaviour:
   `RedirectPolicy::Manual` does. Section 3 item 2 names five statuses, so following more would be
   inventing policy.
 
+**Header safety and the response-header bound (issues #1478, #1481).** A request header is written
+as `name: value\r\n`, so `valid_header_name`/`valid_header_value` (`net_types.hpp`) are the one rule
+for what may be sent: a name must be an RFC 9110 token, a value may not contain CR, LF, NUL or any
+control character other than HTAB. `NetClientImpl::submit` refuses a violating request with
+`NetErrorKind::InvalidRequest` before a record exists, and each back end re-checks before it builds
+its list (libcurl's `curl_slist`, WinHTTP's wide block), because a transport can be driven directly
+and would otherwise be a way around the module. A header that is invalid is *not* sanitised: a
+caller that meant to send one is told, and a caller that was injected into is refused.
+
+The header block is bounded like the body (section 3 item 5): `NetRequest` carries
+`max_response_headers` and `max_response_header_bytes`, `NetClientConfig` carries the client-wide
+defaults, and the record is given the stricter pair, so both a per-request test and a per-app policy
+are expressible. libcurl aborts the transfer at the cap, WinHTTP refuses an over-cap raw block
+before allocating the wide copy, and the module re-checks the delivered list as a backstop. The
+outcome is `too_large`, the same named result as an over-cap body.
+
 ## 3. The state machine
 
 `NetStateMachine` is a value type with no I/O, no time and no allocation, so the transitions are
@@ -135,9 +151,9 @@ Idle --dispatch--> Loading --response--> Done      (Ok for 2xx, HttpStatus other
   error at this layer". `NetOutcome::HttpStatus` keeps that distinguishable from `Ok` without
   putting it in `Error`.
 - **`Error` is five outcomes, not one.** `Timeout`, `Cancelled`, `Transport` (offline/dns/connect/
-  tls), `Limit` (too_large/too_many_redirects) and `Request` (bad_url/unsupported/other). The first
-  three are the ones the acceptance names: a caller retries the first, drops the second, and shows
-  the third.
+  tls), `Limit` (too_large/too_many_redirects) and `Request`
+  (bad_url/unsupported/invalid_request/other). The first three are the ones the acceptance names: a
+  caller retries the first, drops the second, and shows the third.
 - **Terminal is final.** `NetStateMachine::finish` is the only terminal transition, so a late
   transport completion cannot overwrite a cancellation. It is dropped and counted
   (`NetDiagnostics::stale_completions`) rather than silently forgotten.
@@ -203,7 +219,7 @@ One executable, `appfw_net`, five groups, one TU each so a failure names the gro
 | `appfw_net_error_tests` | timeout, cancel (explicit and token), a late completion dropped, offline ≠ connect, dns/connect/tls, too_large, the redirect loop, an unavailable back end, destruction mid-flight |
 | `appfw_net_redirect_tests` | 301/302/303 rewrite and 307/308 preserve, cross-origin drops `Authorization`, same-origin keeps it, https→http refused, `manual`, an unlisted 3xx, a relative target resolved per RFC 3986 section 5 (`resolve_reference`), the `User-Agent` rule, cleartext refusal, redaction, `bad_url` |
 | `appfw_net_thread_tests` | `submit` does no work, the three stages stay separate, a frame tick completes while a request is pending, zero presents for a pending request, the deadline is a timer the loop wakes on, the in-flight bound refuses |
-| `appfw_net_request_tests` | the section 2 defaults as values, header case-insensitivity, `send` through a coroutine (value, immediate result, cancellation, refusal), the record bound, `release`, the bounded redacted diagnostics ring |
+| `appfw_net_request_tests` | the section 2 defaults as values, header case-insensitivity, header-injection refusal (`invalid_request`, never on the wire), the response-header cap (`too_large`), `send` through a coroutine (value, immediate result, cancellation, refusal), the record bound, `release`, the bounded redacted diagnostics ring |
 
 Determinism: `ManualClock`, `ManualIoExecutor`, `FakeNet`, a hand-fired `TimerQueue` and a
 hand-drained `CompletionQueue` throughout. No test opens a socket, reads a wall clock, sleeps, starts

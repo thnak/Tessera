@@ -46,6 +46,14 @@
 //      proxy the OS configuration names is the back end's business (ADR-052 item 5), but the
 //      request's header list is the caller's.
 //   6. It enforces `max_response_bytes` by stopping the read, and reports `too_large` with no body.
+//   7. It enforces `max_response_headers` and `max_response_header_bytes` the same way (section 3
+//      item 5, issue #1481): a header block past either cap ends the transfer as `too_large`, so a
+//      peer cannot grow the response buffer without bound. The module re-checks, as a backstop.
+//   8. It writes no header it was not given, and refuses one it cannot write safely: a name that is
+//      not an RFC 9110 token, or a value carrying CR, LF, NUL or another control byte other than
+//      HTAB (section 3 item 7, issue #1478). The module refuses such a request before `start`, but
+//      a transport driven directly did not pass through `submit`, so it re-checks rather than
+//      trusting its caller.
 //
 // `FakeNet` (`net_fake.hpp`) is the in-tree implementation section 4 orders first, and the one the
 // contract suite runs against in normal CI.

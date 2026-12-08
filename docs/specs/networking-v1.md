@@ -27,14 +27,14 @@ timeout. It exposes no sockets and no platform handles.
 
 | Type | Fields |
 |---|---|
-| `Request` | `method` (`GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`), `url` (absolute `https` or `http`), `headers` (ordered name/value list), `body` (bytes, optional), `timeout` (per-attempt, milliseconds, default 30000), `max_response_bytes` (default 16 MiB), `redirect` (`follow` or `manual`, default `follow`) |
+| `Request` | `method` (`GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`), `url` (absolute `https` or `http`), `headers` (ordered name/value list), `body` (bytes, optional), `timeout` (per-attempt, milliseconds, default 30000), `max_response_bytes` (default 16 MiB), `max_response_headers` (default 256) and `max_response_header_bytes` (default 64 KiB) for the response header block, `redirect` (`follow` or `manual`, default `follow`) |
 | `Response` | `status` (int), `headers`, `body` (bytes, or a stream when `Request.stream` is set), `final_url`, `protocol` (`h1`, `h2`, `h3`, `unknown`) |
 | `NetError` | `kind`, `message`, `os_code` (optional, diagnostic only) |
 
 `NetError.kind` is one of: `cancelled`, `timeout`, `offline`, `dns`, `connect`, `tls`,
-`too_large`, `too_many_redirects`, `bad_url`, `unsupported`, `other`. A `Response` with a 4xx or
-5xx `status` is **not** an error at this layer; the caller decides ([`async-data-v1.md`](async-data-v1.md)
-maps statuses to retry rules).
+`too_large`, `too_many_redirects`, `bad_url`, `unsupported`, `invalid_request`, `other`. A
+`Response` with a 4xx or 5xx `status` is **not** an error at this layer; the caller decides
+([`async-data-v1.md`](async-data-v1.md) maps statuses to retry rules).
 
 `send(Request, CancelToken) -> Task<std::expected<Response, NetError>>`. The result is delivered
 through the completion queue on the UI thread, in submission order per request. The call itself
@@ -55,13 +55,21 @@ returns at once.
    tick of the back end observing it, and releases the connection; cancelling after completion does
    nothing. A cancelled request never delivers a body.
 5. **Size limit:** a body larger than `max_response_bytes` yields `too_large` and discards the
-   data read so far.
+   data read so far. The response header block has the same bound: more than `max_response_headers`
+   fields, or more than `max_response_header_bytes` of header lines, yields `too_large` and ends the
+   transfer before the body is read. The caps are the request's or the client's
+   (`NetClientConfig::max_response_*`), whichever is stricter; `0` disables one. A back end stops
+   reading at the cap; the module re-checks the delivered list as a backstop.
 6. **Offline:** when the platform reports no connectivity the result is `offline`, not `connect`,
    if the platform can tell the two apart; otherwise `connect`.
 7. **Headers:** names compare case-insensitively and are stored as sent; the library adds no
    `User-Agent` beyond a fixed `Tessera/<version>` and sets no cookie, cache or `Accept-Encoding`
    header the caller did not ask for (a back end may negotiate compression and must hand back the
-   decoded body).
+   decoded body). A request header must be writable as `name: value` followed by CRLF, so a name
+   outside RFC 9110's token set, or a value containing CR, LF, NUL or another control character
+   other than horizontal tab, is refused with `invalid_request` before any I/O - never escaped,
+   silently dropped or sent. The module enforces this at submission and every back end re-checks
+   before it builds its header list, so the wire can never carry an injected field.
 8. **TLS:** certificate and host validation always on, using the OS trust store; no API to disable
    it. A validation failure is `tls`. Plain `http` is allowed only when the app enables it (a
    `net.allowCleartext` project setting, default `false`); iOS App Transport Security and Android

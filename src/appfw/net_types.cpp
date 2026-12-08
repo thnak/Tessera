@@ -55,8 +55,10 @@ void set_header(NetHeaders& headers, std::string_view name, std::string value) {
         }
         if (!replaced) {
             // The first slot keeps the caller's name spelling and send position (section 3 item 7:
-            // "stored as sent"), and only the value changes.
-            iterator->second = std::move(value);
+            // "stored as sent"), and only the value changes. Copied rather than moved: the same
+            // `value` is used on the append path below, and a conditional move is a use-after-move
+            // to a static analyzer even though the two branches are exclusive.
+            iterator->second = value;
             replaced = true;
             ++iterator;
             continue;
@@ -66,6 +68,82 @@ void set_header(NetHeaders& headers, std::string_view name, std::string value) {
     if (!replaced) {
         headers.emplace_back(std::string(name), std::move(value));
     }
+}
+
+bool valid_header_name(std::string_view name) noexcept {
+    // RFC 9110 section 5.6.2's token: ALPHA / DIGIT / "!" / "#" / "$" / "%" / "&" / "'" / "*" /
+    // "+" / "-" / "." / "^" / "_" / "`" / "|" / "~". Anything else - a space, a colon, CR/LF, NUL,
+    // a non-ASCII byte - is not a field name, and a colon or a line break is exactly the injection.
+    if (name.empty()) {
+        return false;
+    }
+    for (const char character : name) {
+        const bool alpha =
+            (character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z');
+        const bool digit = character >= '0' && character <= '9';
+        bool punctuation = false;
+        switch (character) {
+        case '!':
+        case '#':
+        case '$':
+        case '%':
+        case '&':
+        case '\'':
+        case '*':
+        case '+':
+        case '-':
+        case '.':
+        case '^':
+        case '_':
+        case '`':
+        case '|':
+        case '~':
+            punctuation = true;
+            break;
+        default:
+            punctuation = false;
+            break;
+        }
+        if (!alpha && !digit && !punctuation) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool valid_header_value(std::string_view value) noexcept {
+    // RFC 9110 section 5.5's field value: VCHAR plus SP/HTAB, with no CR, LF or NUL. A control
+    // character other than HTAB is refused, so CRLF cannot terminate the field early and a NUL
+    // cannot truncate the C string a back end hands to its platform.
+    for (const char character : value) {
+        const auto byte = static_cast<unsigned char>(character);
+        if (byte < 0x20 && byte != '\t') {
+            return false;
+        }
+        if (byte == 0x7f) {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::size_t header_list_bytes(const NetHeaders& headers) noexcept {
+    std::size_t total = 0;
+    for (const auto& [key, value] : headers) {
+        total += key.size() + 2 + value.size() + 2; // ": " and "\r\n"
+    }
+    return total;
+}
+
+bool headers_within_limits(const NetHeaders& headers, std::size_t max_count,
+                           std::size_t max_bytes) noexcept {
+    if (max_count != 0 && headers.size() > max_count) {
+        return false;
+    }
+    if (max_bytes != 0 && header_list_bytes(headers) > max_bytes) {
+        return false;
+    }
+    return true;
 }
 
 std::size_t remove_header(NetHeaders& headers, std::string_view name) {

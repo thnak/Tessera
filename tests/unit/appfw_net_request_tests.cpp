@@ -34,6 +34,173 @@ void the_spec_defaults_are_the_defaults() {
     expect(config.send_default_user_agent, "the module sends the fixed User-Agent by default");
 }
 
+// Section 3 item 5 (issue #1481): the response-header caps are values with the module's defaults,
+// so a lane without a real back end still asserts the bound.
+void the_response_header_caps_have_defaults() {
+    const NetRequest request;
+    expect(request.max_response_headers == 256, "the default header-count cap is 256");
+    expect(request.max_response_header_bytes == 64u * 1024u, "the default is 64 KiB");
+    const NetClientConfig config;
+    expect(config.max_response_headers == 256, "the client's header-count cap defaults to 256");
+    expect(config.max_response_header_bytes == 64u * 1024u, "the client's byte cap is 64 KiB");
+}
+
+// Section 3 item 7 (issue #1478): a header that cannot be written as `name: value\r\n` is refused,
+// and the refusal happens before the back end, so the injected field never reaches the wire.
+void a_header_value_cannot_inject_a_field() {
+    const std::string injected = std::string("safe") + "\r\n" + "X-Injected: yes";
+    Harness harness;
+    NetRequest request = request_for("https://api.example/x");
+    request.headers.emplace_back("X-Test", injected);
+    const auto refused = harness.client.submit(request, {}, {});
+    expect(!refused.has_value(), "a CRLF in a header value is refused at submit");
+    expect(!refused.has_value() && refused.error().kind == NetErrorKind::InvalidRequest,
+           "verbatim: the refusal kind is invalid_request");
+    pump(harness);
+    expect(harness.fake.received().empty(), "verbatim: the injected header never reached the wire");
+    expect(harness.fake.in_flight() == 0, "no attempt was started");
+    expect(harness.client.diagnostics().refused == 1, "the refusal is counted");
+
+    // A lone LF is the same injection without the CR, and a lone CR truncates a line on a lenient
+    // parser; both are refused.
+    for (const std::string& value :
+         {std::string("a\nb"), std::string("a\rb"), std::string("a\0b", 3), std::string("a\x7f", 2),
+          std::string("a\r\n")}) {
+        Harness probe;
+        NetRequest attempt = request_for("https://api.example/x");
+        attempt.headers.emplace_back("X-Test", value);
+        const auto result = probe.client.submit(attempt, {}, {});
+        expect(!result.has_value() && result.error().kind == NetErrorKind::InvalidRequest,
+               "every control character in a value is refused");
+        expect(probe.fake.received().empty(), "the request never reached the back end");
+    }
+}
+
+// The name half of the same rule: a name outside RFC 9110's token set is refused, including the
+// space and the colon that would start an injected field.
+void a_header_name_must_be_a_token() {
+    for (const std::string& name :
+         {std::string("Bad Name"), std::string("X-Injected:"), std::string("X\tName"),
+          std::string("X\r\nInjected"), std::string(), std::string("X-\x1f")}) {
+        Harness harness;
+        NetRequest request = request_for("https://api.example/x");
+        request.headers.emplace_back(name, "value");
+        const auto refused = harness.client.submit(request, {}, {});
+        expect(!refused.has_value(), "a non-token header name is refused at submit");
+        expect(!refused.has_value() && refused.error().kind == NetErrorKind::InvalidRequest,
+               "the name refusal kind is invalid_request");
+        pump(harness);
+        expect(harness.fake.received().empty(), "the request never reached the back end");
+    }
+    // The validator itself, because a back end calls it directly: a token is accepted, a value may
+    // carry horizontal tab, and an empty value is legal.
+    expect(appfw::valid_header_name("Authorization"), "an ordinary name is a valid token");
+    expect(appfw::valid_header_name("x-custom!#$%&'*+-.^_`|~"),
+           "the whole RFC 9110 tchar set is accepted");
+    expect(!appfw::valid_header_name("X-Test "), "a trailing space is not a token");
+    expect(appfw::valid_header_value("Bearer a b\tc"), "HTAB is legal inside a field value");
+    expect(appfw::valid_header_value(""), "an empty field value is legal");
+    expect(!appfw::valid_header_value("a\r\nb"), "CRLF is not");
+}
+
+// The back end's half of the rule, reachable without libcurl or WinHTTP in the build: `start` is
+// the seam's entry point, and a transport driven directly (not through `submit`) still refuses a
+// header it cannot write safely, so the module boundary is not the only line of defence.
+void a_back_end_refuses_an_unwritable_header_directly() {
+    Harness harness;
+    harness.fake.push_response(response_with(200, "should not arrive"));
+    NetRequest request = request_for("https://api.example/x");
+    request.headers.emplace_back("X-Test", std::string("safe") + "\r\nX-Injected: yes");
+    bool called = false;
+    appfw::NetResult delivered =
+        NetResult{std::unexpected(NetError{NetErrorKind::Other, "never delivered", 0})};
+    const bool started = harness.fake.start(request, {}, [&](appfw::NetResult result) {
+        called = true;
+        delivered = std::move(result);
+    });
+    expect(started, "the fake accepts the call and reports a result");
+    pump(harness);
+    expect(called, "the completion was posted and drained");
+    expect(!delivered.has_value() && delivered.error().kind == NetErrorKind::InvalidRequest,
+           "a directly driven back end refuses the injected header itself");
+    expect(harness.fake.received().size() == 1,
+           "the call was recorded, which is what makes the refusal observable");
+}
+
+// Section 3 item 5 (issue #1481): an over-cap header block is a named `too_large`, exactly like an
+// over-cap body, and no response is delivered.
+void a_response_past_the_header_cap_is_too_large() {
+    // The request's count cap.
+    {
+        Harness harness;
+        NetResponse response = response_with(200, "body");
+        for (int index = 0; index < 4; ++index) {
+            response.headers.emplace_back("X-" + std::to_string(index), "v");
+        }
+        harness.fake.push_response(response);
+        NetRequest request = request_for("https://api.example/many");
+        request.max_response_headers = 3;
+        const NetTicket ticket = submit(harness, request);
+        pump(harness);
+        const auto status = harness.client.status_of(ticket);
+        expect(status.state == appfw::NetRequestState::Error, "an over-cap header list is Error");
+        expect(status.outcome == appfw::NetOutcome::Limit, "too_large is the Limit outcome");
+        expect(status.error_kind == NetErrorKind::TooLarge, "verbatim: the kind is too_large");
+        expect(harness.client.response_of(ticket) == nullptr,
+               "no response is delivered for an over-cap header block");
+    }
+    // The byte cap, which a block of few but large fields reaches.
+    {
+        Harness harness;
+        NetResponse response = response_with(200);
+        response.headers.emplace_back("X-Large", std::string(64, 'a'));
+        harness.fake.push_response(response);
+        NetRequest request = request_for("https://api.example/big-header");
+        request.max_response_header_bytes = 32;
+        const NetTicket ticket = submit(harness, request);
+        pump(harness);
+        expect(harness.client.status_of(ticket).error_kind == NetErrorKind::TooLarge,
+               "an over-cap header byte total is too_large");
+        expect(harness.fake.too_large_refusals() == 1,
+               "the back end refused it rather than handing it back");
+    }
+    // The client's cap applies when the request leaves its own at the default, because the stricter
+    // of the two wins.
+    {
+        NetClientConfig config;
+        config.max_response_headers = 2;
+        Harness harness(config);
+        NetResponse response = response_with(200);
+        response.headers.emplace_back("A", "1");
+        response.headers.emplace_back("B", "2");
+        response.headers.emplace_back("C", "3");
+        harness.fake.push_response(response);
+        const NetTicket ticket = submit(harness, request_for("https://api.example/x"));
+        pump(harness);
+        expect(harness.client.status_of(ticket).error_kind == NetErrorKind::TooLarge,
+               "the client-wide cap bounds a request that did not lower its own");
+    }
+    // 0 disables a cap once both sides say so; a 300-field response is then delivered.
+    {
+        NetClientConfig config;
+        config.max_response_headers = 0;
+        config.max_response_header_bytes = 0;
+        Harness harness(config);
+        NetResponse response = response_with(200);
+        for (int index = 0; index < 300; ++index) {
+            response.headers.emplace_back("X-" + std::to_string(index), "v");
+        }
+        harness.fake.push_response(response);
+        NetRequest request = request_for("https://api.example/x");
+        request.max_response_headers = 0;
+        request.max_response_header_bytes = 0;
+        const NetTicket ticket = submit(harness, request);
+        pump(harness);
+        expect(harness.client.status_of(ticket).state == appfw::NetRequestState::Done,
+               "0 on both sides disables the header cap");
+    }
+}
+
 // Section 3 item 7: names compare case-insensitively and are stored as sent.
 void header_names_compare_case_insensitively() {
     NetHeaders headers;
@@ -263,6 +430,11 @@ void diagnostics_are_bounded_and_redacted() {
 
 int run_request_tests() {
     the_spec_defaults_are_the_defaults();
+    the_response_header_caps_have_defaults();
+    a_header_value_cannot_inject_a_field();
+    a_header_name_must_be_a_token();
+    a_back_end_refuses_an_unwritable_header_directly();
+    a_response_past_the_header_cap_is_too_large();
     header_names_compare_case_insensitively();
     repeated_names_are_preserved_until_replaced();
     a_status_response_is_a_value_not_an_error();

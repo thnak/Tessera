@@ -187,7 +187,10 @@ void fail(Op& op, std::uint32_t code) {
     finish(op, failure(kind, "WinHTTP error " + std::to_string(code), code));
 }
 
-void read_headers(Op& op, HINTERNET handle) {
+// Returns false when the header block exceeded the request's cap (issue #1481). The caller then
+// ends the transfer as `too_large` rather than reading the body; WinHTTP has already buffered the
+// block in the OS, but nothing more is copied into this op, which is the bound the module owns.
+bool read_headers(Op& op, HINTERNET handle) {
     DWORD status = 0;
     DWORD size = sizeof(status);
     if (WinHttpQueryHeaders(handle, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
@@ -198,6 +201,12 @@ void read_headers(Op& op, HINTERNET handle) {
     DWORD raw_bytes = 0;
     (void)WinHttpQueryHeaders(handle, WINHTTP_QUERY_RAW_HEADERS_CRLF, WINHTTP_HEADER_NAME_BY_INDEX,
                               WINHTTP_NO_OUTPUT_BUFFER, &raw_bytes, WINHTTP_NO_HEADER_INDEX);
+    // The size query is in wide bytes, so comparing it directly is conservative: an over-cap block
+    // is refused before the wide string is allocated at all.
+    if (op.request.max_response_header_bytes != 0 &&
+        raw_bytes > op.request.max_response_header_bytes) {
+        return false;
+    }
     if (raw_bytes >= sizeof(wchar_t)) {
         std::wstring raw(raw_bytes / sizeof(wchar_t), L'\0');
         if (WinHttpQueryHeaders(handle, WINHTTP_QUERY_RAW_HEADERS_CRLF,
@@ -219,6 +228,12 @@ void read_headers(Op& op, HINTERNET handle) {
             }
         }
     }
+    // The parsed list is what the response carries, so the cap is checked against it as well as
+    // against the raw block above: a block of many tiny fields is bounded by the count.
+    if (!headers_within_limits(op.response.headers, op.request.max_response_headers,
+                               op.request.max_response_header_bytes)) {
+        return false;
+    }
     op.response.final_url = op.request.url;
     op.response.protocol = NetProtocol::H1;
 #if defined(WINHTTP_OPTION_HTTP_PROTOCOL_USED) && defined(WINHTTP_PROTOCOL_FLAG_HTTP2)
@@ -235,6 +250,7 @@ void read_headers(Op& op, HINTERNET handle) {
 #endif
     }
 #endif
+    return true;
 }
 
 void on_status(HINTERNET handle, DWORD_PTR context, DWORD status, LPVOID info, DWORD info_length) {
@@ -249,7 +265,12 @@ void on_status(HINTERNET handle, DWORD_PTR context, DWORD status, LPVOID info, D
         }
         break;
     case WINHTTP_CALLBACK_STATUS_HEADERS_AVAILABLE:
-        read_headers(*op, handle);
+        // Section 3 item 5 (issue #1481): an over-cap header block ends the transfer instead of
+        // reading the body, exactly as the body cap does below.
+        if (!read_headers(*op, handle)) {
+            finish(*op, failure(NetErrorKind::TooLarge, "the response headers exceed the cap"));
+            break;
+        }
         if (!WinHttpQueryDataAvailable(handle, nullptr)) {
             fail(*op, GetLastError());
         }
@@ -396,7 +417,14 @@ bool WinHttpTransport::start(const NetRequest& request, runtime::CancellationTok
     op->body_in = request.has_body ? request.body : std::string();
     op->impl_key = impl_.get();
     op->hook = std::make_shared<CloseHook>();
+    // Section 3 item 7 (issue #1478): `WinHttpSendRequest` takes the block verbatim, so a value
+    // with CRLF injects a field. `NetClient::submit` refuses such a request, but this transport can
+    // be driven directly, so it re-checks and reports `invalid_request` before any handle is made.
     for (const auto& [name, value] : request.headers) {
+        if (!valid_header_name(name) || !valid_header_value(value)) {
+            return report(failure(NetErrorKind::InvalidRequest,
+                                  "a request header is not a valid HTTP field"));
+        }
         op->wide_headers += widen(name) + L": " + widen(value) + L"\r\n";
     }
 

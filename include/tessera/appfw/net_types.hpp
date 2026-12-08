@@ -18,7 +18,7 @@
 //     `follow` or `manual`.
 //   * `status` is an `int` and **a 4xx/5xx response is not an error at this layer**: it is a
 //     `NetResponse` and the caller decides (async-data-v1.md maps statuses to retry rules).
-//   * `NetError.kind` is exactly the spec's eleven kinds, in the spec's order, so an added kind is
+//   * `NetError.kind` is exactly the spec's twelve kinds, in the spec's order, so an added kind is
 //     visible as a diff against section 6's "adding an error kind is a minor change" rule.
 //   * `protocol` reports h1/h2/h3/unknown; nothing in V1 asks for a version, the platform stack
 //     picks it (section 7's third open question).
@@ -100,6 +100,9 @@ enum class NetProtocol : std::uint8_t { Unknown = 0, H1, H2, H3 };
 // outcomes because a caller retries the first, drops the second and surfaces the third.
 // `unsupported` is section 4's "a back end may be unavailable in a build", and also this module's
 // refusal of cleartext `http` when `net.allowCleartext` is off (section 3 item 8).
+// `invalid_request` (issue #1478) is a request refused before any I/O because a header cannot be
+// written safely: a name that is not a token, or a value with a control character. It is a caller
+// bug, never a transport failure, so it is a named kind rather than `other`.
 enum class NetErrorKind : std::uint8_t {
     Cancelled = 0,
     Timeout,
@@ -111,6 +114,7 @@ enum class NetErrorKind : std::uint8_t {
     TooManyRedirects,
     BadUrl,
     Unsupported,
+    InvalidRequest,
     Other,
 };
 
@@ -136,6 +140,8 @@ enum class NetErrorKind : std::uint8_t {
         return "bad_url";
     case NetErrorKind::Unsupported:
         return "unsupported";
+    case NetErrorKind::InvalidRequest:
+        return "invalid_request";
     case NetErrorKind::Other:
         return "other";
     }
@@ -186,6 +192,28 @@ void set_header(NetHeaders& headers, std::string_view name, std::string value);
 // Removes every entry under `name`; returns how many were removed.
 std::size_t remove_header(NetHeaders& headers, std::string_view name);
 
+// Section 3 item 7's wire-safety rule (issue #1478). A request header is written as `name: value`
+// followed by CRLF, so a name that is not an RFC 9110 token or a value containing CR, LF, NUL or
+// any other control character (horizontal tab excepted) would let a caller inject a field or split
+// the message. `NetClient::submit` refuses such a request before any I/O; each back end re-checks,
+// so a transport driven directly cannot be used to inject one either.
+[[nodiscard]] bool valid_header_name(std::string_view name) noexcept;
+[[nodiscard]] bool valid_header_value(std::string_view value) noexcept;
+
+// The bytes a field list occupies on the wire: `name: value\r\n` per entry. Section 3 item 5's
+// response-header bound is measured with this, so the module and a back end agree on the number.
+[[nodiscard]] std::size_t header_list_bytes(const NetHeaders& headers) noexcept;
+
+// True when `headers` fits both caps; `0` disables a cap. Section 3 item 5's header companion
+// (issue #1481): an over-cap response's header block is `too_large`, like an over-cap body.
+[[nodiscard]] bool headers_within_limits(const NetHeaders& headers, std::size_t max_count,
+                                         std::size_t max_bytes) noexcept;
+
+// Section 3 item 5's response-header defaults (issue #1481): a few hundred fields and 64 KiB of
+// header bytes, several times what a normal response needs and a bound a peer cannot exceed.
+inline constexpr std::size_t kDefaultMaxResponseHeaders = 256;
+inline constexpr std::size_t kDefaultMaxResponseHeaderBytes = 64u * 1024u;
+
 // Section 2's `Request`, with the spec's defaults: a GET with a 30 s per-attempt timeout, a 16 MiB
 // response cap and `follow`.
 struct NetRequest {
@@ -202,6 +230,11 @@ struct NetRequest {
     // `0` disables the cap. Section 3 item 5: a larger body is `too_large` and the bytes read so
     // far are discarded.
     std::size_t max_response_bytes = 16u * 1024u * 1024u;
+    // Section 3 item 5's header companion (issue #1481): the most response fields, and the most
+    // header bytes, this request will buffer. A peer that exceeds either ends the transfer with
+    // `too_large`; `0` disables that cap. The defaults are the module's (`kDefaultMaxResponse*`).
+    std::size_t max_response_headers = kDefaultMaxResponseHeaders;
+    std::size_t max_response_header_bytes = kDefaultMaxResponseHeaderBytes;
     RedirectPolicy redirect = RedirectPolicy::Follow;
 };
 

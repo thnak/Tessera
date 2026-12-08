@@ -57,7 +57,12 @@ struct Op {
     runtime::CancellationRegistration registration;
     NetResponse response;
     std::string body;
+    // Section 3 item 5 (issue #1481): the header block is bounded like the body - a count and a
+    // byte total - so a peer cannot grow this struct's buffer without limit. `header_bytes` is what
+    // the lines received so far occupy; the abort is a short return, exactly like `on_write`.
+    std::size_t header_bytes = 0;
     bool too_large = false;
+    bool headers_too_large = false;
     char error[CURL_ERROR_SIZE] = {};
 };
 
@@ -89,6 +94,16 @@ std::string_view trim(std::string_view text) {
 std::size_t on_header(char* data, std::size_t size, std::size_t count, void* user) {
     auto* const op = static_cast<Op*>(user);
     const std::size_t bytes = size * count;
+    // Section 3 item 5 (issue #1481): stop reading rather than buffer an unbounded header block.
+    // Returning less than `bytes` aborts the transfer with CURLE_WRITE_ERROR, which `finish` maps
+    // back to too_large through `headers_too_large`. A status line starts a new block (an interim
+    // or earlier one is dropped), so the byte budget restarts with it.
+    if (op->request.max_response_header_bytes != 0 &&
+        op->header_bytes + bytes > op->request.max_response_header_bytes) {
+        op->headers_too_large = true;
+        return 0;
+    }
+    op->header_bytes += bytes;
     const std::string_view line = trim(std::string_view(data, bytes));
     if (line.rfind("HTTP/", 0) == 0) {
         op->response.headers.clear(); // a new status line: an interim or earlier block is dropped
@@ -96,6 +111,11 @@ std::size_t on_header(char* data, std::size_t size, std::size_t count, void* use
     }
     const std::size_t colon = line.find(':');
     if (colon != std::string_view::npos && colon > 0) {
+        if (op->request.max_response_headers != 0 &&
+            op->response.headers.size() >= op->request.max_response_headers) {
+            op->headers_too_large = true;
+            return 0;
+        }
         op->response.headers.emplace_back(std::string(trim(line.substr(0, colon))),
                                           std::string(trim(line.substr(colon + 1))));
     }
@@ -105,7 +125,17 @@ std::size_t on_header(char* data, std::size_t size, std::size_t count, void* use
 // The header list: the caller's, in the caller's order. libcurl adds Accept, Expect, User-Agent and
 // (for a body) Content-Type by itself; the seam says the transport adds nothing, so each is
 // suppressed unless the caller sent it. A value-less header is sent as `Name;`, curl's spelling.
+//
+// Section 3 item 7 (issue #1478): libcurl writes each string verbatim, so a value carrying CRLF
+// would inject a field. `NetClient::submit` refuses such a request, but this list is built here and
+// a transport can be driven directly, so the check is repeated: null means "do not send", and
+// `start` reports `invalid_request` instead of a transfer the caller did not ask for.
 curl_slist* build_headers(const NetRequest& request) {
+    for (const auto& [name, value] : request.headers) {
+        if (!valid_header_name(name) || !valid_header_value(value)) {
+            return nullptr;
+        }
+    }
     curl_slist* list = nullptr;
     for (const auto& [name, value] : request.headers) {
         const std::string line = value.empty() ? name + ";" : name + ": " + value;
@@ -176,6 +206,9 @@ struct CurlTransport::Impl {
         } else if (op->too_large) {
             result = std::unexpected(NetError{NetErrorKind::TooLarge,
                                               "the response body exceeds max_response_bytes", 0});
+        } else if (op->headers_too_large) {
+            result = std::unexpected(
+                NetError{NetErrorKind::TooLarge, "the response headers exceed the cap", 0});
         } else if (code != CURLE_OK) {
             const std::string detail = op->error[0] != '\0' ? op->error : curl_easy_strerror(code);
             result =
@@ -318,6 +351,16 @@ bool CurlTransport::start(const NetRequest& request, runtime::CancellationToken 
     }
     CURL* const easy = op->easy;
     op->headers = build_headers(request);
+    if (op->headers == nullptr) {
+        // Section 3 item 7 (issue #1478): a header that cannot be written safely fails the attempt
+        // with a named request error, and nothing reaches the wire.
+        curl_easy_cleanup(op->easy);
+        op->easy = nullptr;
+        impl_->post(*op,
+                    std::unexpected(NetError{NetErrorKind::InvalidRequest,
+                                             "a request header is not a valid HTTP field", 0}));
+        return true;
+    }
     (void)curl_easy_setopt(easy, CURLOPT_URL, request.url.c_str());
     (void)curl_easy_setopt(easy, CURLOPT_NOSIGNAL, 1L);
     // Nothing is followed here: the module owns redirects.
