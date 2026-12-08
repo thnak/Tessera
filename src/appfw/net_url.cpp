@@ -58,6 +58,23 @@ constexpr char ascii_lower(char value) noexcept {
     return 0;
 }
 
+// The fallback still may not leak a query string or a userinfo, and it may not carry a control byte
+// either: a newline in a diagnostic forges a second log line, which is the exact shape
+// `has_forbidden_character` exists to refuse (issue #1498). C0 controls and DEL are dropped, never
+// replaced, so nothing is smuggled in their place; a space is not a control byte and stays, because
+// an unparsable URL is still shown to a person as it was written.
+[[nodiscard]] std::string without_control_characters(std::string_view text) {
+    std::string result;
+    result.reserve(text.size());
+    for (const char value : text) {
+        const auto byte = static_cast<unsigned char>(value);
+        if (byte >= 0x20 && byte != 0x7f) {
+            result.push_back(value);
+        }
+    }
+    return result;
+}
+
 } // namespace
 
 std::expected<NetUrl, NetError> parse_url(std::string_view text) {
@@ -227,13 +244,13 @@ std::string redacted_url(std::string_view text) {
             if (slash != std::string_view::npos) {
                 result += remainder.substr(slash);
             }
-            return result;
+            return without_control_characters(result);
         }
     }
     if (kept.size() > kMaxUrlLength) {
         kept = kept.substr(0, kMaxUrlLength);
     }
-    return std::string(kept);
+    return without_control_characters(kept);
 }
 
 NetOrigin origin_of(const NetUrl& url) {

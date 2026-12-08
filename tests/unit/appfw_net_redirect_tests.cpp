@@ -324,6 +324,36 @@ void a_backslash_in_the_authority_is_refused() {
     expect(path_ticket.has_value(), "a backslash after the authority is left alone");
 }
 
+// Issue #1498: the unparsable fallback redacted the query and userinfo but kept raw control bytes,
+// so `https://a/b\nLOG FORGED x` put a second line into a diagnostic. The fallback now runs the
+// same control-character sweep `parse_url` refuses with: a URL in a diagnostic is one line.
+void the_redacted_url_is_one_line() {
+    using appfw::redacted_url;
+    const auto one_line = [](std::string_view text) {
+        return text.find_first_of("\r\n") == std::string_view::npos &&
+               text.find('\0') == std::string_view::npos;
+    };
+    const std::string forged = redacted_url("https://a/b\nLOG FORGED x");
+    expect(one_line(forged), "a URL with an embedded newline does not keep it");
+    const std::string crlf = redacted_url("https://a/b\r\nLOG FORGED x");
+    expect(one_line(crlf), "a CRLF does not survive the fallback");
+    const std::string tab = redacted_url("not a url\twith a tab");
+    expect(tab.find('\t') == std::string::npos, "a tab does not survive the fallback");
+    const std::string del = redacted_url(std::string("https://a/b") + '\x7f' + "tail");
+    expect(del.find('\x7f') == std::string::npos, "a DEL byte does not survive the fallback");
+
+    // The parts the fallback still redacts stay redacted, and the rest is unchanged.
+    expect(redacted_url("https://user:pass@a.example/p\n?token=secret") == "https://a.example/p",
+           "the fallback still cuts the query, drops the userinfo and strips the newline");
+    expect(redacted_url("not a url?token=secret") == "not a url",
+           "an unparsable URL still cannot smuggle its query string");
+    // A normal parse path is untouched, including a URL a control byte made unparsable.
+    expect(redacted_url("https://api.example/path?token=secret") == "https://api.example/path",
+           "the parse path is unchanged");
+    expect(redacted_url("https://user:pass@api.example/path") == "https://api.example/path",
+           "the parse path still drops the userinfo");
+}
+
 } // namespace
 
 int run_redirect_tests() {
@@ -341,6 +371,7 @@ int run_redirect_tests() {
     diagnostics_redact_the_query_string_and_userinfo();
     a_bad_url_is_refused_before_any_io();
     a_backslash_in_the_authority_is_refused();
+    the_redacted_url_is_one_line();
     return g_failures;
 }
 

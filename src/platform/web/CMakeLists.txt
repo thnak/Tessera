@@ -9,6 +9,7 @@ add_library(tessera_web_hal STATIC
     web_frame_scheduler.cpp
     web_host.cpp
     web_input_translation.cpp
+    web_sample_validation.cpp
     web_surface_extent.cpp)
 
 # The headers are private to the web HAL (the app target reaches them through this library), like
@@ -57,7 +58,8 @@ endif ()
 if (TESSERA_BUILD_TESTS AND NOT EMSCRIPTEN)
     enable_testing()
 
-    foreach (_web_test web_input_translation web_frame_scheduler web_host web_surface_extent)
+    foreach (_web_test web_input_translation web_frame_scheduler web_host web_sample_validation
+            web_surface_extent)
         add_executable(${_web_test}_tests ${PROJECT_SOURCE_DIR}/tests/unit/${_web_test}_tests.cpp)
         target_link_libraries(${_web_test}_tests PRIVATE tessera_web_hal)
         add_test(NAME ${_web_test} COMMAND ${_web_test}_tests)

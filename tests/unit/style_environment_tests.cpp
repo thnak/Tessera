@@ -244,13 +244,63 @@ bool test_continuous_variables() {
                   "an appearing hinge beside an inset change is not");
 }
 
+bool test_env_reference_scan_is_bounded() {
+    // Issue #1507: `collect_env_references` recursed into the fallback with no budget, so a
+    // hostile stylesheet could exhaust the UI thread's stack. Thirty thousand nested fallbacks is
+    // far past any real declaration and past `kMaxVarDepth`.
+    std::string deep = "env(safe-area-inset-top";
+    constexpr int kDepth = 30000;
+    for (int i = 0; i < kDepth; ++i) {
+        deep += ", env(safe-area-inset-bottom";
+    }
+    for (int i = 0; i < kDepth; ++i) {
+        deep += ')';
+    }
+    deep += ')';
+    std::vector<std::string> names;
+    collect_env_references(deep, names);
+    // The walk stops one level past the budget (kMaxVarDepth = 32 in var_scan.hpp, the same budget
+    // `var_resolve.cpp` uses), so it collects the outermost frame plus one name per level 1..32 and
+    // then returns: a fixed count, not merely "few".
+    const bool bounded =
+        expect(names.size() == 33U, "the deep walk stops at the shared var() depth budget");
+    const bool normal_deep_ok =
+        expect(!names.empty() && names.front() == "safe-area-inset-top",
+               "the outermost env() is still collected on the bounded walk");
+
+    // A normal nested fallback still collects both names, innermost included.
+    std::vector<std::string> nested;
+    collect_env_references("env(safe-area-inset-top, env(safe-area-inset-bottom, 0px))", nested);
+    const bool nested_ok =
+        expect(nested.size() == 2, "a normal nested env() collects both names") &&
+        expect(nested.size() == 2 && nested[0] == "safe-area-inset-top" &&
+                   nested[1] == "safe-area-inset-bottom",
+               "names are collected outer first");
+
+    // A chain just under the budget still collects every name.
+    std::string under = "env(safe-area-inset-top";
+    constexpr int kUnder = 8;
+    for (int i = 0; i < kUnder; ++i) {
+        under += ", env(safe-area-inset-bottom";
+    }
+    for (int i = 0; i < kUnder; ++i) {
+        under += ')';
+    }
+    under += ')';
+    std::vector<std::string> under_names;
+    collect_env_references(under, under_names);
+    const bool under_ok = expect(under_names.size() == static_cast<std::size_t>(kUnder + 1),
+                                 "a chain under the budget collects every name");
+    return bounded && normal_deep_ok && nested_ok && under_ok;
+}
+
 } // namespace
 
 int main() {
     return test_standard_variables() && test_substitution() &&
                    test_invalid_at_computed_value_time() && test_parse_time_validity() &&
                    test_sheet_reads_env_through_compiled_sheet() && test_answer_can_change() &&
-                   test_continuous_variables()
+                   test_continuous_variables() && test_env_reference_scan_is_bounded()
                ? 0
                : 1;
 }
