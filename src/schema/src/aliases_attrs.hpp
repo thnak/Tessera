@@ -141,8 +141,21 @@ inline constexpr AliasAttr kImgAttrs[] = {
     {"loading", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},
     {"decoding", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},
     {"crossOrigin", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},
-    {"onLoad", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},
-    {"onError", AliasAttrKind::Reject, "", "no V1 meaning; use ErrorBoundary", {}, ""},
+    // `img onLoad`/`onError` lower onto the `Image` load-outcome events (#1358, ADR-098): the
+    // sink reports once per resolved selection, the generated component defers the handler to the
+    // next flush.
+    {"onLoad",
+     AliasAttrKind::Keep,
+     "",
+     "",
+     {},
+     "the Image onLoad event: the winning candidate index (#1358)"},
+    {"onError",
+     AliasAttrKind::Keep,
+     "",
+     "",
+     {},
+     "the Image onError event: no candidate loaded (#1358)"},
 };
 
 // `ol start`/`reversed` and `li value` number the markers of the list (docs/design/list-style.md

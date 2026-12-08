@@ -1,6 +1,6 @@
 # Map
 
-A raster tile map the developer's C++ drives: frame, attribution line and zoom buttons in TSX; tiles, view and markers in the `tessera_map` engine. Design: [map-component](../../design/map-component.md), decision: [ADR-098](../../../decisions/ADR-098-raster-map-component.md).
+A raster tile map the developer's C++ drives: frame, attribution line and zoom buttons in TSX; tiles, view and markers in the `tessera_map` engine. Design: [map-component](../../design/map-component.md), decision: [ADR-101](../../../decisions/ADR-101-raster-map-component.md).
 
 ```text
 component: Map
@@ -94,6 +94,6 @@ Engine and frame are complete and tested offline on gcc (Linux). Not yet done: s
 
 ## 10. Decisions and open questions
 
-- **DEC1:** Raster first; vector tiles later ([ADR-098](../../../decisions/ADR-098-raster-map-component.md)).
+- **DEC1:** Raster first; vector tiles later ([ADR-101](../../../decisions/ADR-101-raster-map-component.md)).
 - **DEC2:** Markers and source are C++ because props are scalar.
 - **Open:** one-slot marker children once the subset can carry typed child records; a `tessera_map_host` target.

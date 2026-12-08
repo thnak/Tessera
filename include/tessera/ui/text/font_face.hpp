@@ -15,10 +15,17 @@ namespace tessera::ui::text {
 
 enum class FontErrorCode : std::uint8_t {
     file_not_found,
+    file_too_large, // the file is over kMaxFontBytes, or does not fit FT_Long
     invalid_font,
     not_scalable,
     index_out_of_range,
 };
+
+// The largest font file `load_from_file` will read. A font is an asset a build ships, not user
+// data: every pinned face is well under this, and the cap keeps a mistyped path to a huge file (or
+// a special file such as `/dev/zero`) from allocating without bound. A non-regular file (FIFO,
+// device, directory) is refused regardless of size, since reading it would block or never end.
+inline constexpr std::size_t kMaxFontBytes = 128U * 1024U * 1024U;
 
 struct FontError {
     FontErrorCode code = FontErrorCode::invalid_font;

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 
-# Raster map engine (ADR-098, docs/design/map-component.md): Web-Mercator tile math, the tile source
+# Raster map engine (ADR-101, docs/design/map-component.md): Web-Mercator tile math, the tile source
 # seam, bounded tile cache, async loader on the runtime completion queue, software compositor,
 # markers and the MapView interaction model. No network, no bundled tiles, no GPU dependency.
 add_library(tessera_map STATIC

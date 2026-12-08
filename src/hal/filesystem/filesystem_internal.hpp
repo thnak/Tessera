@@ -32,4 +32,10 @@ namespace tessera::hal::detail {
 // Make the directory's entries durable. Succeeds on platforms where the replace already did.
 [[nodiscard]] FileResult platform_flush_directory(std::string_view path);
 
+// Write `data` to `path` (creating its parent directories, truncating any existing regular file),
+// but refuse to follow a symbolic link at `path`: POSIX opens with `O_NOFOLLOW`, Windows with
+// `FILE_FLAG_OPEN_REPARSE_POINT` and a reparse-point check. A refusal is `AccessDenied` and, by
+// construction, writes nothing through the link (issue #1484).
+[[nodiscard]] FileResult platform_write_no_follow(std::string_view path, std::string_view data);
+
 } // namespace tessera::hal::detail

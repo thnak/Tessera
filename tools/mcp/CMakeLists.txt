@@ -82,6 +82,8 @@ target_include_directories(tessera_mcp_core PRIVATE ${PROJECT_SOURCE_DIR}/tools/
 
 target_link_libraries(tessera_mcp_core PUBLIC
     tessera_codegen
+    # `apply_edits` writes project text through the no-follow HAL variant (issue #1484).
+    tessera_hal_filesystem
     tessera_hal_metrics
     tessera_harness
     tessera_services_manifest

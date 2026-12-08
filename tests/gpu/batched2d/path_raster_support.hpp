@@ -39,7 +39,11 @@ public:
                                                    std::uint32_t width, std::uint32_t height) {
         namespace rhi = rendering::rhi;
         namespace path = rendering::path;
-        const path::EncodedGpuScene encoded = path::encode_gpu_scene(scene, width, height);
+        auto maybe_encoded = path::encode_gpu_scene(scene, width, height);
+        if (!maybe_encoded) {
+            throw std::runtime_error("encode_gpu_scene refused the scene");
+        }
+        const path::EncodedGpuScene& encoded = *maybe_encoded;
         const auto layout = path::plan_path_raster(encoded, width, height);
         if (!layout) {
             throw std::runtime_error("plan_path_raster refused the scene");

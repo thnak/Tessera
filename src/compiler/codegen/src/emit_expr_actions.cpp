@@ -73,6 +73,11 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             locals.push_back({param.name + ".deltaY", param.name + ".delta_y", "float"});
             continue;
         }
+        if (param.type == "ImageLoadEvent" && !param.name.empty()) {
+            // `e.index` of an Image onLoad result: the winning candidate index (#1358).
+            locals.push_back({param.name + ".index", param.name + ".index", "int"});
+            continue;
+        }
         if (param.type != "SizeChangeEvent" && !param.name.empty() &&
             find_payload(param.type) == nullptr) {
             // A loop item of a record or list type captured by a handler (issue #1196).

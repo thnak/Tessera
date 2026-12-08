@@ -141,10 +141,13 @@ runs `xdg-open <url>` on the I/O executor with a 10 s bound (the process is kill
 it), the URL being one argv element; `xdg-open` itself goes through the portal in a sandbox. When
 `xdg-open` is not on `PATH` (a minimal Flatpak or container), the launcher calls
 `org.freedesktop.portal.OpenURI.OpenURI("", url, {})` itself (#1129,
-`src/platform/linux/portal_open_uri.*`) over the in-tree D-Bus client: SASL, `Hello` and the call go out
-in one write, the reply is matched by fixed serial, and one deadline bounds every read, so a silent bus
-cannot pin a worker. A method return (the portal accepted the request) is success; the user's later
-`Response` signal is not awaited, the same "handed to the handler" meaning `xdg-open` has. `appfw_shell_portal`
+`src/platform/linux/portal_open_uri.*`) over the in-tree D-Bus client: SASL and `Hello` go out
+together, the portal's unique name is resolved with `GetNameOwner`, then the call is written, and one
+deadline bounds every read, so a silent bus cannot pin a worker. Every reply is matched by serial
+*and* sender: a serial is visible on the wire, so a `MethodReturn` from any other connection is
+dropped and the exchange keeps waiting for the portal's own answer (#1485). A method return (the
+portal accepted the request) is success; the user's later `Response` signal is not awaited, the same
+"handed to the handler" meaning `xdg-open` has. `appfw_shell_portal`
 drives it over the loopback bus; `appfw_shell_portal_live` (#1160) runs it against a real session bus
 (skip with none; under `dbus-run-session` the broker answers `ServiceUnknown`, which proves SASL, `Hello`
 and the refusal path against a live `dbus-daemon`; `TESSERA_LIVE_PORTAL_EXPECT=accept` pins a real

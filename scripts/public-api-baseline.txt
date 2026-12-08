@@ -366,7 +366,9 @@ alias include/tessera/appfw/net_types.hpp tessera::appfw::NetResult
 function include/tessera/appfw/net_types.hpp tessera::appfw::default_user_agent
 function include/tessera/appfw/net_types.hpp tessera::appfw::find_header
 function include/tessera/appfw/net_types.hpp tessera::appfw::has_header
+function include/tessera/appfw/net_types.hpp tessera::appfw::header_list_bytes
 function include/tessera/appfw/net_types.hpp tessera::appfw::header_name_equals
+function include/tessera/appfw/net_types.hpp tessera::appfw::headers_within_limits
 function include/tessera/appfw/net_types.hpp tessera::appfw::http_method_is_idempotent
 function include/tessera/appfw/net_types.hpp tessera::appfw::http_method_name
 function include/tessera/appfw/net_types.hpp tessera::appfw::net_error_kind_name
@@ -374,6 +376,10 @@ function include/tessera/appfw/net_types.hpp tessera::appfw::net_protocol_name
 function include/tessera/appfw/net_types.hpp tessera::appfw::redirect_policy_name
 function include/tessera/appfw/net_types.hpp tessera::appfw::remove_header
 function include/tessera/appfw/net_types.hpp tessera::appfw::set_header
+function include/tessera/appfw/net_types.hpp tessera::appfw::valid_header_name
+function include/tessera/appfw/net_types.hpp tessera::appfw::valid_header_value
+constant include/tessera/appfw/net_types.hpp tessera::appfw::kDefaultMaxResponseHeaderBytes
+constant include/tessera/appfw/net_types.hpp tessera::appfw::kDefaultMaxResponseHeaders
 constant include/tessera/appfw/net_types.hpp tessera::appfw::kMaxRedirects
 
 header include/tessera/appfw/net_url.hpp
@@ -771,6 +777,13 @@ function include/tessera/dbus/auth.hpp tessera::dbus::external_identity
 function include/tessera/dbus/auth.hpp tessera::dbus::to_string
 constant include/tessera/dbus/auth.hpp tessera::dbus::kMaxAuthIdentityBytes
 constant include/tessera/dbus/auth.hpp tessera::dbus::kMaxAuthLineBytes
+
+header include/tessera/dbus/poll_budget.hpp
+struct include/tessera/dbus/poll_budget.hpp tessera::dbus::PollBudget
+
+header include/tessera/dbus/reply.hpp
+function include/tessera/dbus/reply.hpp tessera::dbus::reply_sender_ok
+constant include/tessera/dbus/reply.hpp tessera::dbus::kBusDaemonName
 
 header include/tessera/dbus/transport.hpp
 class include/tessera/dbus/transport.hpp tessera::dbus::LoopbackTransport
@@ -1710,6 +1723,7 @@ struct include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::p
 struct include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::PathRasterJob
 struct include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::PathRasterLayout
 struct include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::PathRasterPush
+enum include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::GpuPathEncodeError
 function include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::encode_gpu_scene
 function include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::make_path_records
 function include/tessera/rendering/path/gpu_path_encoder.hpp tessera::rendering::path::plan_path_raster
@@ -4148,6 +4162,7 @@ struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ClickEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::CompositionEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ErrorInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::FocusEventInfo
+struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ImageLoadEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::KeyEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::PointerEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ScrollEventInfo
@@ -5086,6 +5101,7 @@ struct include/tessera/ui/text/font_face.hpp tessera::ui::text::FontError
 struct include/tessera/ui/text/font_face.hpp tessera::ui::text::FontFaceMetrics
 struct include/tessera/ui/text/font_face.hpp tessera::ui::text::detail::FontFaceState
 enum include/tessera/ui/text/font_face.hpp tessera::ui::text::FontErrorCode
+constant include/tessera/ui/text/font_face.hpp tessera::ui::text::kMaxFontBytes
 
 header include/tessera/ui/text/font_features.hpp
 struct include/tessera/ui/text/font_features.hpp tessera::ui::text::FontFeature

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// `Map`, the raster map frame of the Instrument library (ADR-098, docs/design/map-component.md,
+// `Map`, the raster map frame of the Instrument library (ADR-101, docs/design/map-component.md,
 // docs/specs/components/Map.md). Like `Chart`, the subset cannot draw tiles, so the component is the
 // frame plus ONE empty surface box (`id`) that a C++ `MapView` (include/tessera/ui/map/) fills at
 // run time: the developer-owned class (ADR-040) builds the `MapView` with its own `TileSource` and

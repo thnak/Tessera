@@ -18,6 +18,7 @@
 #include "emit_events.hpp"
 #include "emit_forms.hpp"
 #include "emit_handler_captures.hpp"
+#include "emit_image_load.hpp"
 #include "emit_item_captures.hpp"
 #include "emit_layout_observe.hpp"
 #include "emit_node.hpp"
@@ -195,6 +196,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     emit_item_capture_adapters(writer, component.name, adapters);
     emit_controlled_adapters(writer, component.name, controlled_inputs);
     emit_form_adapters(writer, component, forms);
+    // Image load outcome (#1358, ADR-098): a component that binds `Image onLoad`/`onError` gets the
+    // flush-time dispatcher. No adapters, no definition (and flush_update emits no call).
+    emit_image_load_dispatch(writer, component.name, adapters);
     if (takes_children) {
         writer.open("void " + component.name + "::build(tessera::ui::Node& parent)");
         writer.line("build(parent, {});");
@@ -296,8 +300,8 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     if (!emit_pending_sources(writer, component, plan, error)) {
         return false;
     }
-    if (!emit_lifecycle(component, module, bindings, instances, plan, controlled_inputs, writer,
-                        error)) {
+    if (!emit_lifecycle(component, module, bindings, instances, plan, controlled_inputs,
+                        component_has_image_loads(adapters), writer, error)) {
         return false;
     }
     emit_dirty_definitions(writer, component);

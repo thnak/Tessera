@@ -216,6 +216,28 @@ void the_real_file_system_replaces_an_existing_target() {
     expect(files->read(target, 1024).value_or("") == "second content",
            "the target survived the failed replace");
 
+    // Issue #1484: `write_no_follow` refuses a symbolic link and writes nothing through it. A link
+    // planted at a project file's path (or the atomic write's temp path) must not redirect bytes.
+    const std::string victim = (root / "victim").string();
+    expect(files->write(victim, "untouched").has_value(), "the link target starts with its bytes");
+    const std::string link = (root / "link").string();
+    fs::create_symlink(fs::path(victim), fs::path(link), code);
+    if (!code) {
+        const auto through_link = files->write_no_follow(link, "redirected");
+        expect(!through_link.has_value(), "write_no_follow refuses a symlink");
+        expect(!through_link.has_value() &&
+                   through_link.error().code == tessera::hal::FileErrorCode::AccessDenied,
+               "the symlink refusal is AccessDenied");
+        expect(files->read(victim, 64).value_or("") == "untouched",
+               "the bytes never reach the link target");
+        // A regular file is written in place, exactly like `write`.
+        expect(files->write_no_follow(target, "third content").has_value(),
+               "write_no_follow writes a regular file");
+        expect(files->read(target, 64).value_or("") == "third content",
+               "the regular file holds the new bytes");
+    }
+    fs::remove(link, code);
+
     fs::remove_all(root, code);
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "web_host.hpp"
+#include "web_sample_validation.hpp"
 
 namespace tessera::hal::web {
 
@@ -33,10 +34,19 @@ void WebHost::push(const ui::InputEvent& event) {
 }
 
 void WebHost::on_pointer(const DomPointerSample& sample) {
+    // The page is untrusted input: a NaN, an infinity or a value no canvas could have is not a
+    // pointer position, and forwarding it would put it into hit-testing and the gesture clocks.
+    // The sample is dropped whole, never partially applied (issue #1499).
+    if (!valid_pointer_sample(sample)) {
+        return;
+    }
     push(make_pointer_event(sample));
 }
 
 void WebHost::on_wheel(const DomWheelSample& sample) {
+    if (!valid_wheel_sample(sample)) {
+        return;
+    }
     push(make_wheel_event(sample));
 }
 
@@ -64,6 +74,12 @@ void WebHost::on_focus(bool focused, double timestamp_ms) {
 }
 
 void WebHost::on_resize(const WebSurfaceMetrics& metrics) {
+    // `AppHost::resize` refuses a zero, negative, non-finite or over-limit size by throwing, so a
+    // resize the page cannot legitimately have produced is dropped here rather than forwarded. The
+    // last valid metrics stay in place, which is the shape the driver already sees (issue #1499).
+    if (!valid_surface_metrics(metrics)) {
+        return;
+    }
     metrics_ = metrics;
     resized_ = true;
     apply(scheduler_.wake());

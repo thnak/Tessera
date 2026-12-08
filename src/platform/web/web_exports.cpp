@@ -4,6 +4,7 @@
 // the first compile of this file (docs/design/web-target.md section 6).
 
 #include "web_exports.hpp"
+#include "web_sample_validation.hpp"
 
 #include <emscripten.h>
 
@@ -65,6 +66,12 @@ EMSCRIPTEN_KEEPALIVE void tessera_web_pointer(int phase, int pointer_type, unsig
     sample.pressure = pressure;
     sample.modifiers = modifiers;
     sample.timestamp_ms = timestamp_ms;
+    // The export boundary is where an untrusted page's number stops: the native back ends read
+    // values the OS already normalized, and the web page is the one producer that does not. A
+    // non-finite or absurd sample is dropped whole, never partially applied (issue #1499).
+    if (!web::valid_pointer_sample(sample)) {
+        return;
+    }
     web::g_host->on_pointer(sample);
 }
 
@@ -82,6 +89,9 @@ EMSCRIPTEN_KEEPALIVE void tessera_web_wheel(float x, float y, float dx, float dy
         mode >= 0 && mode <= 2 ? static_cast<web::DomWheelMode>(mode) : web::DomWheelMode::Unknown;
     sample.modifiers = modifiers;
     sample.timestamp_ms = timestamp_ms;
+    if (!web::valid_wheel_sample(sample)) {
+        return;
+    }
     web::g_host->on_wheel(sample);
 }
 
@@ -108,9 +118,17 @@ EMSCRIPTEN_KEEPALIVE void tessera_web_focus(int focused, double timestamp_ms) {
 }
 
 EMSCRIPTEN_KEEPALIVE void tessera_web_resize(float width, float height, float device_pixel_ratio) {
-    if (web::g_host != nullptr) {
-        web::g_host->on_resize({width, height, device_pixel_ratio});
+    if (web::g_host == nullptr) {
+        return;
     }
+    const web::WebSurfaceMetrics metrics{width, height, device_pixel_ratio};
+    // A size outside the app host's own bounds (1..65535 logical pixels, a scale of at most 8)
+    // would make `AppHost::resize` refuse the request at the next frame; the export drops it and
+    // keeps the last valid canvas instead (issue #1499).
+    if (!web::valid_surface_metrics(metrics)) {
+        return;
+    }
+    web::g_host->on_resize(metrics);
 }
 
 EMSCRIPTEN_KEEPALIVE void tessera_web_visibility(int visible) {

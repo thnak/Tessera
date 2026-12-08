@@ -3,7 +3,7 @@ Map
     Register component: Map. No imports.
     Engine: new library tessera_map is already added to CMakeLists.txt (add_subdirectory(src/ui/map)); tests are in
     tests/unit/CMakeLists.txt (map_* and library_map). Docs: docs/specs/components/Map.md, docs/design/map-component.md,
-    decisions/ADR-098-raster-map-component.md (indexed in docs/README.md and decisions/README.md).
+    decisions/ADR-101-raster-map-component.md (indexed in docs/README.md and decisions/README.md).
     No new dependency: dependencies.md and THIRD_PARTY_NOTICES need no entry (no tiles, no map data, no network code).
 (b) Gallery page "Map" (needs the surface host, not written yet). Developer class sketch:
     struct Pending { rt::CompletionQueue ui; } ; auto view = std::make_unique<MapView>(procedural_source(),

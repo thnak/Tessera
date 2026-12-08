@@ -23,6 +23,7 @@ Only `web_exports.cpp` (the `extern "C"` surface and two JS imports) needs the E
 | `web_input_translation.*` | Flattened DOM pointer/wheel/key samples to `ui::InputEvent` (item 3) |
 | `web_frame_scheduler.*` | When a `requestAnimationFrame` may be requested (item 5) |
 | `web_host.*` | Queue, scheduler, resize and visibility lifecycle, overflow counter |
+| `web_sample_validation.*` | The bound on every number the page hands an export: `std::isfinite`, documented coordinate/delta/timestamp ranges, and the `AppHost::resize` extent/scale limits (issue #1499) |
 | `web_exports.*` | `tessera_web_pointer/wheel/key/focus/resize/visibility/wake/frame`; Emscripten only |
 | `web_surface_extent.*` | The canvas backing-store size rule (css size times device pixel ratio, clamped) |
 | `web_canvas_surface.*` | The web app driver's GPU half: the page's device as an `rhi::Device`, the canvas surface, one render target per frame; Emscripten only |
@@ -43,6 +44,11 @@ Only `web_exports.cpp` (the `extern "C"` surface and two JS imports) needs the E
   types. Malformed UTF-8 becomes U+FFFD. The hidden-textarea IME path (ADR-046 item 7) is not built; it
   is only needed when the gallery shows text controls.
 - A touch contact is the left button, a pen reports pressure, an unknown pointer type behaves as a mouse.
+- A number the page could not have measured (NaN, an infinity, a coordinate, wheel delta or
+  timestamp outside its documented range, a resize the app host would refuse) drops the whole
+  sample at the export; it never reaches hit-testing, the wheel accumulator or `AppHost::resize`
+  (issue #1499). The rule lives in `web_sample_validation.*`, tested natively, because `web_exports.cpp`
+  itself is Emscripten-only.
 - Ctrl/Meta chords are not `preventDefault`ed, so browser shortcuts keep working.
 
 ## 3. Frame callbacks (acceptance: zero when idle)
@@ -104,8 +110,8 @@ layout runs and input is dispatched; only the canvas is missing (`tessera_render
 
 ## 5. Tests
 
-ctest `web_input_translation`, `web_frame_scheduler`, `web_host` (C++, no browser) and
-`web_host_glue` (Node, fake DOM; skipped when Node is absent).
+ctest `web_input_translation`, `web_frame_scheduler`, `web_host`, `web_sample_validation` (C++, no
+browser) and `web_host_glue` (Node, fake DOM; skipped when Node is absent).
 
 Under Emscripten, `samples/web_smoke` is the minimal web app (no renderer; it counts frames and
 consumed events). It is linked for `web,node`, and `scripts/ci/web_smoke.mjs` runs it under Node in the

@@ -79,6 +79,11 @@ bool emit_event_bindings(NodeEmitContext& context) {
             // component.
             continue;
         }
+        if (adapter->image_load || adapter->image_load_error) {
+            // Installed by the ImageLoadTracker the image paint group arms (#1358), not by
+            // bind_event: the outcome comes from the paint sink, not a scene Event.
+            continue;
+        }
         context.writer.line(context.variable + "->bind_event(" + adapter->event_type + ", &" +
                             adapter->function + ", this);");
     }
@@ -238,7 +243,19 @@ bool emit_image_paint_group(NodeEmitContext& context) {
     if (context.node.kind != ir::NodeKind::Image) {
         return true;
     }
-    return emit_image_paint(context.writer, context.node, context.variable, context.error);
+    // A node with `onLoad`/`onError` carries a tracker member (#1358, ADR-098); its paint payload
+    // names the tracker as the load observer. The adapters are the source of truth, so a node
+    // whose ordinals drift from emit_node's still gets the right member.
+    unsigned load_ordinal = 0;
+    for (const EventAdapter& adapter : context.state.adapters) {
+        if (adapter.ordinal == context.ordinal &&
+            (adapter.image_load || adapter.image_load_error)) {
+            load_ordinal = adapter.ordinal;
+            break;
+        }
+    }
+    return emit_image_paint(context.writer, context.node, context.variable, context.error,
+                            load_ordinal);
 }
 
 bool emit_path_paint(NodeEmitContext& context) {

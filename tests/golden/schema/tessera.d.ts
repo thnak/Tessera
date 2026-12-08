@@ -143,6 +143,10 @@ export interface SizeChangeEvent {
   contentHeight: number;
 }
 
+export interface ImageLoadEvent {
+  index: number;
+}
+
 export interface AnimationEvent {
   animationName: string;
   elapsedTime: number;
@@ -367,6 +371,8 @@ export interface ImageProps extends CommonProps {
   sizes?: string;
   sources?: ImageSourceGroup[];
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onLoad?: (e: ImageLoadEvent) => void;
+  onError?: (e: unknown) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;
   onAnimationEnd?: (e: AnimationEvent) => void;

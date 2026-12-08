@@ -111,6 +111,7 @@ public:
 
     [[nodiscard]] FileReadResult read(std::string_view path, std::size_t max_bytes) override;
     [[nodiscard]] FileResult write(std::string_view path, std::string_view data) override;
+    [[nodiscard]] FileResult write_no_follow(std::string_view path, std::string_view data) override;
     [[nodiscard]] FileResult append(std::string_view path, std::string_view data) override;
     [[nodiscard]] FileResult write_at(std::string_view path, std::uint64_t offset,
                                       std::string_view data) override;

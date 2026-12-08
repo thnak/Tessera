@@ -303,7 +303,7 @@ void emit_stop_propagation_field(CppWriter& writer, const ir::Component& compone
                                   const std::vector<ComponentInstance>& instances,
                                   const DynamicPlan& plan,
                                   const std::vector<ControlledInput>& controlled_inputs,
-                                  CppWriter& writer, std::string& error);
+                                  bool has_image_loads, CppWriter& writer, std::string& error);
 
 // Appends the one header-only `<Component>.g.hpp` of the ADR-040 generated base to `files`, or sets
 // `error` and returns false. `options` carries the emission switches; the only one today is the

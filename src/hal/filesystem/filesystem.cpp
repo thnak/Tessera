@@ -82,6 +82,10 @@ FileResult NativeFileSystem::write(std::string_view path, std::string_view data)
     return {};
 }
 
+FileResult NativeFileSystem::write_no_follow(std::string_view path, std::string_view data) {
+    return detail::platform_write_no_follow(path, data);
+}
+
 FileResult NativeFileSystem::append(std::string_view path, std::string_view data) {
     std::error_code code;
     const std::filesystem::path target{std::string(path)};

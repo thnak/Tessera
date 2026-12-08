@@ -1,6 +1,6 @@
 # Map component (raster, v1)
 
-Design note for [ADR-098](../../decisions/ADR-098-raster-map-component.md). Normative component contract:
+Design note for [ADR-101](../../decisions/ADR-101-raster-map-component.md). Normative component contract:
 [Map spec](../specs/components/Map.md). Code: `include/tessera/ui/map/`, `src/ui/map/` (library `tessera_map`),
 frame `packages/tessera-ui/Map.tsx`. Original design: slippy-map conventions are public (Web Mercator, XYZ tiles);
 no code or assets from a map library or provider are used, and the design references (ApexCharts, Astryx) for the

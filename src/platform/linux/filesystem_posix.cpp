@@ -19,7 +19,9 @@
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
+#include <filesystem>
 #include <string>
+#include <system_error>
 #include <unistd.h>
 
 namespace tessera::hal::detail {
@@ -39,6 +41,56 @@ FileResult platform_replace(std::string_view from, std::string_view to) {
     const std::string target(to);
     if (::rename(source.c_str(), target.c_str()) != 0) {
         return std::unexpected(errno_error("replace"));
+    }
+    return {};
+}
+
+FileResult platform_write_no_follow(std::string_view path, std::string_view data) {
+    if (path.empty()) {
+        return std::unexpected(FileError{FileErrorCode::Io, "write-no-follow", 0});
+    }
+    const std::string target(path);
+    // Create the parent directories first, exactly as `write` does, so this is a drop-in variant.
+    std::error_code code;
+    const std::filesystem::path parent = std::filesystem::path(target).parent_path();
+    if (!parent.empty()) {
+        std::filesystem::create_directories(parent, code);
+        if (code && code != std::errc::file_exists) {
+            return std::unexpected(FileError{FileErrorCode::Io, "write-no-follow",
+                                             static_cast<std::int64_t>(code.value())});
+        }
+    }
+    // `O_NOFOLLOW` makes `open` fail with ELOOP when the final component is a symbolic link, so the
+    // bytes can never be written through a link planted at this path (TOCTOU, issue #1484).
+    // `O_EXCL` is deliberately *not* set: an existing regular file is truncated and rewritten in
+    // place, which is the same contract as `write`.
+    const int flags = O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW;
+    const int descriptor = ::open(target.c_str(), flags, 0644);
+    if (descriptor < 0) {
+        const int saved = errno;
+        const FileErrorCode mapped =
+            saved == ELOOP ? FileErrorCode::AccessDenied : FileErrorCode::Io;
+        return std::unexpected(
+            FileError{mapped, "write-no-follow", static_cast<std::int64_t>(saved)});
+    }
+    std::size_t written = 0;
+    while (written < data.size()) {
+        const ssize_t result = ::write(descriptor, data.data() + written, data.size() - written);
+        if (result < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            const int saved = errno;
+            ::close(descriptor);
+            return std::unexpected(
+                FileError{FileErrorCode::Io, "write-no-follow", static_cast<std::int64_t>(saved)});
+        }
+        written += static_cast<std::size_t>(result);
+    }
+    const int closed = ::close(descriptor);
+    if (closed != 0) {
+        return std::unexpected(
+            FileError{FileErrorCode::Io, "write-no-follow", static_cast<std::int64_t>(errno)});
     }
     return {};
 }

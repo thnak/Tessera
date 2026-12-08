@@ -3,8 +3,9 @@
 #include "compile_tools.hpp"
 #include "diagnose.hpp"
 #include "in_memory_ir.hpp"
+#include "project_files.hpp"
 
-#include <fstream>
+#include <algorithm>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -30,17 +31,28 @@ std::string read_project_services_manifest(SessionState& session) {
     if (project == nullptr) {
         return {};
     }
-    std::ifstream in(project->directory / "ui" / "services.json", std::ios::binary);
-    if (!in) {
-        return {}; // a project with no manifest has no services
+    // Read `ui/services.json` only if the project walk listed it as a regular, non-link file: the
+    // old path-based read followed a symbolic link and ignored the root boundary (issue #1484).
+    // A config that lists no such file (or lists it as a link) has no services.
+    auto listing = list_project(project->directory);
+    if (!listing) {
+        return {};
     }
-    std::string text(kMaxSourceBytes + 1, '\0');
-    in.read(text.data(), static_cast<std::streamsize>(text.size()));
-    text.resize(static_cast<std::size_t>(in.gcount()));
-    if (text.size() > kMaxSourceBytes) {
-        text.clear(); // over the per-file limit: treated as absent, the front end then rejects uses
+    const auto found =
+        std::find_if(listing->files.begin(), listing->files.end(), [](const ListedFile& file) {
+            return file.path == "ui/services.json" && !file.link && file.size <= kMaxSourceBytes;
+        });
+    if (found == listing->files.end()) {
+        return {};
     }
-    return text;
+    // `ui/services.json` is `Other` under the shared kind policy (it is not UI source), so
+    // `read_project_file` would refuse it; `read_listed_text` reads it while still re-validating
+    // that it resolves inside the root.
+    auto text = read_listed_text(project->directory, *found);
+    if (!text) {
+        return {};
+    }
+    return std::move(*text);
 }
 
 std::string resolve_buffer_name(const SessionState& session, std::string_view file) {

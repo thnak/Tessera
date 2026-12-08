@@ -121,6 +121,19 @@ public:
 
     // --- FileSystem -------------------------------------------------------------------------
 
+    FileResult write_impl(std::string_view path, std::string_view data) {
+        calls.push_back(Call{"write", std::string(path)});
+        if (fail == FailStep::Write) {
+            if (leave_partial_on_write_failure) {
+                // Model a torn write: some bytes reached the file. The sequence must remove it.
+                files[std::string(path)] = std::string(data.substr(0, data.size() / 2));
+            }
+            return std::unexpected(FileError{FileErrorCode::Io, "write", 0});
+        }
+        files[std::string(path)] = std::string(data);
+        return {};
+    }
+
     FileReadResult read(std::string_view path, std::size_t max_bytes) override {
         calls.push_back(Call{"read", std::string(path)});
         if (fail == FailStep::Read) {
@@ -137,16 +150,13 @@ public:
     }
 
     FileResult write(std::string_view path, std::string_view data) override {
-        calls.push_back(Call{"write", std::string(path)});
-        if (fail == FailStep::Write) {
-            if (leave_partial_on_write_failure) {
-                // Model a torn write: some bytes reached the file. The sequence must remove it.
-                files[std::string(path)] = std::string(data.substr(0, data.size() / 2));
-            }
-            return std::unexpected(FileError{FileErrorCode::Io, "write", 0});
-        }
-        files[std::string(path)] = std::string(data);
-        return {};
+        return write_impl(path, data);
+    }
+
+    // The sequence now writes the temp through the no-follow variant (issue #1484); the fake has no
+    // links, so it behaves exactly like `write` and records the same "write" step.
+    FileResult write_no_follow(std::string_view path, std::string_view data) override {
+        return write_impl(path, data);
     }
 
     FileResult flush(std::string_view path) override {

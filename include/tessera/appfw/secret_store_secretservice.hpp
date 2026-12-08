@@ -12,15 +12,21 @@
 // needs big-number code we do not want to own. Items carry the attributes `service` and
 // `account`, in the default collection, with `replace` on write.
 //
-// A locked collection or item is unlocked through the service's prompt; the call then waits (a
-// bounded number of polls, no clock) for the user. A dismissed prompt is `AccessDenied`. No bus or
-// no service on it is `Unavailable`, never a fallback. Blocking: call only through `SecretStore`.
+// A locked collection or item is unlocked through the service's prompt; the call then waits for the
+// user until the prompt deadline. A dismissed prompt is `AccessDenied`. No bus or no service on it
+// is `Unavailable`, never a fallback. Blocking: call only through `SecretStore`.
+//
+// Both waits are bounded by a count of empty reads *and* a wall-clock deadline (issue #1485): a
+// peer that always has a complete message to hand back never reports WouldBlock, so a poll count
+// alone cannot end the wait. Deadlines read the injected `Clock` (the HAL steady clock by default),
+// never the wall clock directly, so tests stay deterministic with `ManualClock`.
 
 #pragma once
 
 #include "tessera/appfw/secret_store.hpp"
 #include "tessera/dbus/address.hpp"
 #include "tessera/dbus/transport.hpp"
+#include "tessera/runtime/clock.hpp"
 
 #include <functional>
 #include <memory>
@@ -36,8 +42,12 @@ struct SecretServiceConfig {
     dbus::SessionEnvironment environment;
     int read_timeout_ms = 50;
     int call_polls = 100;    // empty reads tolerated while waiting for a reply (about 5 s)
+    int call_seconds = 5;    // wall-clock bound on one call; a peer with constant data still ends
     int prompt_polls = 2400; // while the user answers an unlock prompt (about 2 minutes)
+    int prompt_seconds = 120;
     std::string collection = "/org/freedesktop/secrets/aliases/default";
+    // The deadline clock for every wait. Null: the HAL steady clock.
+    const runtime::Clock* clock = nullptr;
 };
 
 class SecretServiceBackend final : public SecretBackend {

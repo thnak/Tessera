@@ -460,7 +460,11 @@ using Encoded = path::EncodedGpuScene;
 
 [[nodiscard]] Encoded encode(const SceneDescription& scene, std::uint32_t width,
                              std::uint32_t height, float max_scale) {
-    return path::encode_gpu_scene(path::GpuPathScene{scene.gpu}, width, height, max_scale);
+    auto encoded = path::encode_gpu_scene(path::GpuPathScene{scene.gpu}, width, height, max_scale);
+    if (!encoded) {
+        throw std::runtime_error("encode_gpu_scene refused the scene");
+    }
+    return std::move(*encoded);
 }
 
 void write_paths(Encoded& encoded, const std::vector<Affine>& matrices, std::uint32_t width,
