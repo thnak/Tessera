@@ -4946,3 +4946,15 @@ target_link_libraries(library_date_views_tests PRIVATE tessera_lowering tessera_
 target_compile_definitions(library_date_views_tests PRIVATE
     TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
 add_test(NAME library_date_views COMMAND library_date_views_tests)
+# Creative date components (wave C step 4): BannerCalendar, AgendaCalendar and Countdown lower, validate and
+# generate C++ with the calendar rows they compose; countdown_math proves Countdown's TSX integer date
+# arithmetic against tessera::time::DateOnly.
+add_executable(library_date_creative_tests library_date_creative_tests.cpp)
+target_link_libraries(library_date_creative_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_date_creative_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_date_creative COMMAND library_date_creative_tests)
+
+add_executable(countdown_math_tests countdown_math_tests.cpp)
+target_link_libraries(countdown_math_tests PRIVATE tessera_time)
+add_test(NAME countdown_math COMMAND countdown_math_tests)
