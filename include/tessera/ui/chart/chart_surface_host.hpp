@@ -107,6 +107,11 @@ public:
     bool pointer_leave(const Node& node);
     bool wheel(const Node& node, float world_x, float world_y, double notches);
     bool click(const Node& node, float world_x, float world_y);
+    // A drag on the plot: pans a zoomed window, or sweeps the brush selection after
+    // interaction()->set_drag_mode(ChartDragMode::Select). True when something visible changed.
+    bool drag_begin(const Node& node, float world_x, float world_y);
+    bool drag_move(const Node& node, float world_x, float world_y);
+    bool drag_end(const Node& node, float world_x, float world_y);
     [[nodiscard]] ChartTooltipOverlay tooltip_overlay(const Node& node) const;
 
     // `device` is only needed to finish a pending restore; null never restores.

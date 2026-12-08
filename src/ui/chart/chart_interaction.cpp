@@ -4,9 +4,11 @@
 // input are in chart_interaction_zoom.cpp.
 
 #include "tessera/ui/chart/chart_interaction.hpp"
+#include "tessera/ui/chart/chart_overlay.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace tessera::ui::chart {
 
@@ -186,7 +188,7 @@ ChartPointEvent ChartInteraction::point_event(rendering::path::PointF pointer,
 
 bool ChartInteraction::refresh_tooltip() {
     ChartTooltip next;
-    if (pointer_ && drawn_spec_ != nullptr && scene_ != nullptr) {
+    if (pointer_ && !over_ui(*pointer_) && drawn_spec_ != nullptr && scene_ != nullptr) {
         next = build_chart_tooltip(*drawn_spec_, *scene_, *pointer_);
         for (ChartTooltipEntry& e : next.entries) {
             const ChartFocus full = to_full({e.series, e.index});
@@ -203,7 +205,8 @@ bool ChartInteraction::refresh_tooltip() {
 
 bool ChartInteraction::pointer_move(rendering::path::PointF pointer) {
     pointer_ = pointer;
-    const bool changed = refresh_tooltip();
+    const bool ui = update_ui_hover(pointer);
+    const bool changed = refresh_tooltip() || ui;
     if (events_.on_mouse_move && drawn_spec_ != nullptr && scene_ != nullptr) {
         events_.on_mouse_move(point_event(pointer, chart_datum_at(*drawn_spec_, *scene_, pointer)));
     }
@@ -212,7 +215,9 @@ bool ChartInteraction::pointer_move(rendering::path::PointF pointer) {
 
 bool ChartInteraction::pointer_leave() {
     pointer_.reset();
-    return refresh_tooltip();
+    const bool hot = std::exchange(reset_hot_, false);
+    const bool legend = legend_leave();
+    return refresh_tooltip() || hot || legend;
 }
 
 bool ChartInteraction::toggle_selected(const ChartFocus& full) {
@@ -235,6 +240,15 @@ bool ChartInteraction::is_selected(std::size_t series, std::size_t index) const 
 }
 
 bool ChartInteraction::click(rendering::path::PointF pointer) {
+    if (scene_ != nullptr) {
+        if (const auto entry = chart_legend_hit(*scene_, pointer)) {
+            return legend_click(*entry);
+        }
+        if (over_reset(pointer)) {
+            reset_hot_ = false;
+            return reset_zoom();
+        }
+    }
     std::optional<ChartTooltipEntry> datum;
     if (drawn_spec_ != nullptr && scene_ != nullptr) {
         datum = chart_datum_at(*drawn_spec_, *scene_, pointer);

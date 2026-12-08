@@ -11,6 +11,7 @@
 #include "tessera/ui/chart/options_chart.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -25,6 +26,12 @@ inline constexpr std::size_t kOptionsChartKeyStride = std::size_t{1} << 20;
                                                       std::size_t index) noexcept {
     return series * kOptionsChartKeyStride + index;
 }
+
+// The tween identity of the series drawn in slot `slot` (its ChartSeriesSpec::key, else the slot),
+// and the slot drawing identity `id` (nullopt when that series is not drawn, e.g. hidden).
+[[nodiscard]] std::size_t options_chart_series_id(const ChartSpec& spec, std::size_t slot) noexcept;
+[[nodiscard]] std::optional<std::size_t> options_chart_series_slot(const ChartSpec& spec,
+                                                                   std::size_t id) noexcept;
 
 // One record per drawn bar or mark of the final scene (rect in raster pixels for bars, centre and
 // radius for marks), in scene order.

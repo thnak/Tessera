@@ -4252,7 +4252,7 @@ endforeach()
 
 # Chart interaction foundation (docs/design/chart-interaction.md): viewport, brush, windowing,
 # tooltip, legend, keyboard navigation, and the controller wired through the surface and the host.
-foreach (chart_interact IN ITEMS chart_viewport chart_tooltip)
+foreach (chart_interact IN ITEMS chart_viewport chart_tooltip chart_overlay)
     add_executable(${chart_interact}_tests ${chart_interact}_tests.cpp)
     target_link_libraries(${chart_interact}_tests PRIVATE tessera_chart)
     add_test(NAME ${chart_interact} COMMAND ${chart_interact}_tests)

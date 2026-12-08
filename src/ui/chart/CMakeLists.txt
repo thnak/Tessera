@@ -11,11 +11,14 @@ add_library(tessera_chart STATIC
     chart_decimate.cpp
     chart_gradient.cpp
     chart_interaction.cpp
+    chart_interaction_overlay.cpp
     chart_interaction_zoom.cpp
     chart_keynav.cpp
     chart_layout_probe.cpp
     chart_legend.cpp
     chart_options.cpp
+    chart_overlay.cpp
+    chart_overlay_tooltip.cpp
     chart_pattern.cpp
     chart_pattern_region.cpp
     chart_pie.cpp
@@ -279,6 +282,21 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME chart_text_golden COMMAND chart_text_golden_tests)
     set_tests_properties(chart_text_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-text-golden: skipped")
+    # The interaction overlay (docs/design/chart-interaction.md section 8): tooltip, crosshair,
+    # markers, legend toggles, brush and reset button, light and dark, through ThorVG and the real
+    # font. Goldens in tests/golden/baseline/chart_overlay/. Regenerate:
+    # `chart_overlay_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_overlay_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_overlay_golden_tests.cpp)
+    target_include_directories(chart_overlay_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_overlay_golden_tests PRIVATE
+        TESSERA_CHART_OVERLAY_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_overlay"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_overlay_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_overlay_golden COMMAND chart_overlay_golden_tests)
+    set_tests_properties(chart_overlay_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-overlay-golden: skipped")
     # StockChart pixels (candles, OHLC, volume, indicator panes, log and business-time axes):
     # analytic checks, determinism, the streamed-equals-final check and ThorVG goldens.
     # Regenerate: `stock_chart_golden_tests --update-goldens` on the reference host.

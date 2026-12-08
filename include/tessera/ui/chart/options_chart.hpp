@@ -37,6 +37,7 @@
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/chart/chart_bar_layout.hpp"
 #include "tessera/ui/chart/chart_options.hpp"
+#include "tessera/ui/chart/chart_overlay_model.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
 #include "tessera/ui/chart/chart_scatter_layout.hpp"
 #include "tessera/ui/chart/chart_text_layout.hpp"
@@ -154,6 +155,13 @@ public:
         return hover_key_;
     }
 
+    // The interaction overlay (chart_overlay.hpp): crosshair, hover markers, tooltip, brush and
+    // the reset button, drawn over the image after the marks and the text. True when it differs
+    // from the one held, so the next update() redraws; an equal model does no work.
+    bool set_overlay(const ChartOverlayModel& model);
+    [[nodiscard]] const ChartOverlayModel& overlay() const noexcept {
+        return overlay_;
+    }
     [[nodiscard]] const ChartSpec& spec() const noexcept {
         return config_.spec;
     }
@@ -172,12 +180,14 @@ public:
 
 private:
     void draw_text();
+    void draw_overlay();
 
     path::PathRasterizer* rasterizer_;
     OptionsChartConfig config_;
     OptionsChartScene scene_;
     std::vector<std::uint8_t> pixels_;
     ChartTween tween_;
+    ChartOverlayModel overlay_;
     bool text_failed_ = false;
     bool rendered_ = false;
     bool invalid_ = true;

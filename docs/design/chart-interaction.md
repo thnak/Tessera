@@ -1,6 +1,6 @@
 # Chart interaction foundation
 
-Status: implemented as pure units plus wiring (2026-12-08). Companion of
+Status: implemented as pure units plus wiring, with the overlay drawing (section 8) (2026-12-08). Companion of
 [`chart-apexcharts-parity.md`](chart-apexcharts-parity.md) section 5 and
 [`chart-options-api.md`](chart-options-api.md). ApexCharts is a design reference only (parity doc
 section 8); nothing here reuses its code, text or assets.
@@ -78,8 +78,59 @@ Enter/Space toggle the data point selection, Escape clears. The focused point's 
 `aria-valuetext`); `keynav_children` lists up to 24 points around the focus with label and bounds for
 per-point accessibility children.
 
+## 8. Drawing: the overlay
+
+`chart_overlay.hpp` turns the controller's state into pixels. `ChartInteraction::overlay_model()` is plain data
+(`chart_overlay_model.hpp`): the tooltip with its crosshair, hover markers, the brush range in raster pixels,
+`zoomed` and the reset button's hot state. `OptionsChartRaster::set_overlay(model)` stores it (an equal model
+does no work; a changed one invalidates) and `update()` composites `build_chart_overlay(spec, scene, model, text,
+w, h)` over the marks and the text, so a hosted surface shows exactly these pixels. `ChartSurface::update()` pushes
+the model before every raster update. Clearing the overlay gives back the chart without it byte for byte
+(checked by the golden test). A pointer move therefore repaints the chart image, not just a layer: the raster has
+no cached base image (a second copy of the pixels would cost memory); the cost is one raster pass per hover change,
+which a future cached base layer can remove.
+
+- **Crosshair and markers.** A line chart gets a 1 px vertical hairline at the category and a ring plus a dot in
+  the series colour on every datum of a shared tooltip; scatter and bubble get the hairlines where the datum is and
+  a dot on the mark; a bar chart highlights the whole category band instead (a hairline through the bars reads
+  as noise).
+- **Tooltip box.** A rounded box with a shadow, a 1 px border and the surface colour; the title in the muted colour
+  on top, then one line per series: swatch, name, and the value right-aligned. It sits 12 px right of and below
+  the anchor, flips to the other side when it would leave the raster and is clamped inside it. Without a text
+  backend the box is omitted (the crosshair and markers still draw).
+- **Legend.** `apply_legend` hands the layout the full entry list (`options.legend.entries`, name, colour,
+  hidden), so a hidden series stays clickable: its swatch becomes a ghost (a third of the alpha), its name takes
+  the muted colour and a strike line crosses it. The layout returns one hit box per entry (`legend_hits`);
+  `ChartInteraction` routes a pointer over one to `legend_hover` (dim the others, when
+  `legend.highlight_on_hover`) and a click to `legend_click` (toggle, when `legend.on_item_click` is Toggle),
+  and the tooltip hides while the pointer is over the legend. A chart without a controller keeps one entry per
+  spec series, as before.
+- **Toggle tween.** The filtered spec renumbers the series, so the raster keys its tween records by
+  `ChartSeriesSpec::key` (the developer's series index, set by `apply_legend` when anything is hidden) instead of
+  the slot: hiding series 0 tweens series 1 to its new place instead of morphing it into slot 0, and showing it
+  again grows it in. The leaving series' bars are not drawn while they leave (the others tween around the gap).
+  Duration and easing are `animations.dynamic_speed_ms` and `animations.easing`.
+- **Reduced motion.** The overlay has no animation of its own (it follows the pointer). The things that do animate
+  (the legend toggle, the zoom and reset) run on the tween and viewport that already honour
+  `ChartSurface::set_reduced_motion` and `animations.reduced_motion`: the end state at once.
+- **Brush.** The selection draws as a wash of the accent colour over the plot between the two edges, a 1 px edge
+  line on each side and a grip on each edge. `ChartDragMode::Select` (or `ChartSurfaceHost::drag_*`) sweeps it.
+- **Reset zoom.** While the viewport is zoomed a small "Reset zoom" button sits in the top-right of the plot (hot
+  state on hover); a click calls `reset_zoom()`, so the zoomed event and the tween behave as the wheel and the
+  keyboard do. It needs the text backend (the label); without one there is no button, and `reset_zoom()` stays
+  the way back.
+- **Themes.** Light and dark come from `options.theme.mode`: surface, border, text, muted text, accent and shadow
+  colours of the overlay are constants of the theme (the chart's own palette, not the app's token CSS, since the
+  overlay is part of the chart image).
+
+Tests: `chart_overlay` (unit: legend layout and keys, tooltip placement and flip, themes, markers, routing,
+reset button, brush, the raster layer, toggle tween and reduced motion) and `chart_overlay_golden` (ThorVG and
+NotoSans, `tests/golden/baseline/chart_overlay/`: `tooltips`, `legend`, `brush`, light and dark, plus the
+clear-restores-the-chart check).
+
 ## Open
 
-Drawing the tooltip, crosshair, legend and brush (text and overlay mounting), the toolbar, pie and donut
-interaction, per-point accessibility child nodes, drawing of selected points, snapping dynamic updates for
-pan frames (the raster tweens each new window like a data update), and TSX props for the events.
+The toolbar (zoom in and out, pan and selection mode buttons), pie and donut interaction, a cached base layer so
+a pointer move does not re-rasterize the marks, per-point accessibility child nodes, drawing of selected points,
+snapping dynamic updates for pan frames (the raster tweens each new window like a data update), a fade for the
+leaving series on a toggle, and TSX props for the events.

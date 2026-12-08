@@ -211,6 +211,13 @@ void add_text_overlays(OptionsChartScene& scene, const ChartSpec& spec,
         append_rounded_rect(shape.path, swatch.rect, {});
         scene.overlay.push_back(std::move(shape));
     }
+    if (!scene.text.strikes.empty()) {
+        path::PathShape strike = solid(text_palette(spec.options, pal).muted);
+        for (const rendering::rhi::Rect& r : scene.text.strikes) {
+            append_rounded_rect(strike.path, r, {});
+        }
+        scene.overlay.push_back(std::move(strike));
+    }
     const ChartDataLabelsOptions& dl = spec.options.data_labels;
     if (!dl.enabled || context.backend == nullptr) {
         return;
