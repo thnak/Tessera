@@ -32,3 +32,4 @@ Toast, ToastCard, ToastRegion, ToastRegionBottom
   - Danger: if the engine skips the no-op ttst-life keyframes, onAnimationEnd never fires (change keyframes to animate opacity 1 -> 0.99).
 Blockers/notes: onDismiss carries an int (1 timeout, 2 close, 3 host) because scalar callback props are int/float/bool only; no imperative show() service
 (no timer hook, Instance::tick has no caller; ADR-081 is declarative); codegen has no formatNumber or % yet (workarounds in source).
+(g) Runtime run 2026-12-08: samples/gallery/wavec_runtime_tests.cpp (ctest gallery_wavec_runtime) implements the section (c) expectations over the page "wavec"; the results and the fixes are in the component spec section 9.

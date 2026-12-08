@@ -8,10 +8,9 @@
 //
 // Accessibility: a focusable `option` named by `label` (what typeahead matches) with `aria-selected`
 // and `aria-disabled`; a disabled option is skipped by the arrow keys. `hidden` (ComboBox's
-// filter, ADR-098) adds `tsel-opt-hidden`, which is `display: none`. `option` is not in
-// `ClickSynthesizer::keyboard_activatable`, so the row's own `onKeyDown` handles Enter and Space.
-
-import { KeyEvent } from "tessera";
+// filter, ADR-098) adds `tsel-opt-hidden`, which is `display: none`. The engine turns Enter and Space
+// on a focused `option` into a click (`ClickSynthesizer::keyboard_activatable`), so the row has one
+// handler, `onClick`, for the pointer and the keyboard.
 
 export type SelectOptionProps = {
   label: string;
@@ -37,8 +36,6 @@ export function SelectOption({
       aria-disabled={disabled}
       className={`tsel-opt ${selected ? "tsel-opt-on" : "tsel-opt-off"} ${disabled ? "tsel-opt-disabled" : "tsel-opt-enabled"} ${hidden ? "tsel-opt-hidden" : "tsel-opt-shown"}`}
       onClick={() => !disabled && onSelect && onSelect()}
-      onKeyDown={(e: KeyEvent) =>
-        (e.key === "Enter" || e.key === " ") && !disabled && onSelect && onSelect()}
     >
       <Text className="tsel-opt-label">{label}</Text>
     </View>

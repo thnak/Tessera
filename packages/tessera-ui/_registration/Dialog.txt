@@ -22,3 +22,4 @@ Dialog
   - class tdlg-sm / tdlg-md / tdlg-lg follows size.
 (d) Verified so far: lowers and generates C++ through tessera_codegen (Linux, Release); no runtime test run.
 (e) Docs: docs/specs/components/Dialog.md was rewritten from draft to current (already indexed).
+(g) Runtime run 2026-12-08: samples/gallery/wavec_runtime_tests.cpp (ctest gallery_wavec_runtime) implements the section (c) expectations over the page "wavec"; the results and the fixes are in the component spec section 9.

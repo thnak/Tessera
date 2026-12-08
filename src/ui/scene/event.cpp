@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "event_bindings.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -34,6 +35,8 @@ bool carries_pointer_position(EventType type) {
     }
 }
 
+} // namespace
+
 // Generated bindings read `x`/`y` as node-local logical px (jsx-intrinsics-v1 common-and-events
 // section 2), so a handler can turn a pointer position into a fraction of its own box (a slider
 // track). Dispatch carries scene coordinates, which `Node::on_event` listeners keep; only the
@@ -58,8 +61,6 @@ void run_bindings_in_node_space(const Node& node, const Event& event) {
         event.stop_propagation();
     }
 }
-
-} // namespace
 
 bool dispatch_event_to(Node& target, Event& event) {
     std::size_t depth = 0;

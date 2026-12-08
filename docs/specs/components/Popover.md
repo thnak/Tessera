@@ -97,7 +97,7 @@ Composes `View`, `Text`; hooks `useRef`, `useState`. Layer: overlay layer of `Ov
 
 ## 9. Current state and JSX-subset limits
 
-Implemented; lowers and generates C++ through `tessera_codegen`, not run headless yet.
+Implemented, and run headless (see the runtime run at the end of this section).
 
 - Placement is three props, not one `placement` token: `side`, `align` and `gap` are expressions on `<Overlay>`
   (ADR-098), read when the panel opens. The arrow follows the requested side (`tpop-arrow-<side>`), not a side the
@@ -106,6 +106,8 @@ Implemented; lowers and generates C++ through `tessera_codegen`, not run headles
   unspecified). A custom trigger needs named slots or ref props.
 - The trigger reports `aria-haspopup="dialog"` and `aria-expanded` (ADR-098 added `aria-haspopup`).
 - `dismissOnEscape` and `dismissOnOutside` are expressible now but not Popover props: layer defaults apply.
+
+**Runtime run (`wavec_runtime_tests`).** Verified: trigger `aria-expanded` false to true, one overlay-layer entry holding a `dialog` named by the label with `tpop-arrow` first, a second trigger click closes, Escape and an outside press close, focus returns to a keyboard-focused trigger. Component fix: the panel is now `tabIndex={-1}`; a panel of plain text had nothing focusable, so the host took no focus in and had nothing to restore. Controlled mode is not on the gallery page and is not covered.
 
 ## 10. Decisions and open questions
 

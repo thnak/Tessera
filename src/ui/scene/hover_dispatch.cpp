@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "event_bindings.hpp"
 #include "hover_dispatch.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -63,6 +64,9 @@ void dispatch_bubbling(Node& target, const Node* exclusive, EventType type,
     Event event = boundary_event(type, input);
     event.phase = EventPhase::Target;
     target.on_event(event);
+    // Bindings stay Target-only for every type but click and the animation events, as in
+    // `dispatch_event_to`.
+    run_bindings_in_node_space(target, event);
     if (event.stopped) {
         return;
     }
@@ -80,6 +84,9 @@ void dispatch_target_only(Node& node, EventType type, const InputEvent& input) {
     Event event = boundary_event(type, input);
     event.phase = EventPhase::Target;
     node.on_event(event);
+    // Generated `onPointerEnter` / `onPointerLeave` handlers are bindings, which run after the
+    // node's own listeners, as in `dispatch_event_to`.
+    run_bindings_in_node_space(node, event);
 }
 
 // Non-bubbling enter events: recurse to the root first so the outermost ancestor fires before its

@@ -17,6 +17,9 @@
 // `center`, `end`; default `start`) and `gap` (default 6 logical px) are props handed to `<Overlay>`
 // as expressions, read when the panel opens. The host still flips a side that does not fit; the arrow
 // follows the requested side (`tpop-arrow-<side>`), not the flipped one.
+// The panel is focusable (`tabIndex={-1}`, so out of the Tab order) because the host moves focus to
+// the first focusable node of the content: a panel of plain text would otherwise take no focus and
+// lose the restore.
 // Parts: `tpop`, `tpop-trigger`, `tpop-open`/`tpop-closed`, `tpop-panel` and `tpop-arrow` with a
 // side class, from `popover.css`.
 
@@ -81,7 +84,7 @@ export function Popover({
           setOwn(false);
         }}
       >
-        <View role="dialog" aria-label={label} className="tpop-panel">
+        <View role="dialog" aria-label={label} tabIndex={-1} className="tpop-panel">
           {showArrow && <View className={`tpop-arrow tpop-arrow-${side}`} />}
           {children}
         </View>

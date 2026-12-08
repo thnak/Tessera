@@ -21,8 +21,9 @@
 //
 // Accessibility: a focusable `menuitem` named by `label` (the name typeahead matches) that reports
 // `aria-disabled`, and for a submenu `aria-haspopup="menu"` and `aria-expanded`; a disabled item
-// is skipped by the arrow keys. `menuitem` is not in `ClickSynthesizer::keyboard_activatable`, so
-// Enter and Space are handled by the item's own `onKeyDown`, as in `Item`.
+// is skipped by the arrow keys. The engine turns Enter and Space on a focused `menuitem` into a click
+// (`ClickSynthesizer::keyboard_activatable`), so the item has one handler, `onClick`, for the pointer
+// and the keyboard; ArrowRight opens a submenu.
 
 import { Children, ClickEvent, KeyEvent, useRef, useState } from "tessera";
 
@@ -61,12 +62,7 @@ export function MenuItem({
         !disabled && !submenu && onSelect && onSelect();
       }}
       onKeyDown={(e: KeyEvent) => {
-        (e.key === "Enter" || e.key === " ") && (disabled || submenu) && e.stopPropagation();
-        (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") &&
-          !disabled &&
-          submenu &&
-          setSubOpen(true);
-        (e.key === "Enter" || e.key === " ") && !disabled && !submenu && onSelect && onSelect();
+        e.key === "ArrowRight" && !disabled && submenu && setSubOpen(true);
       }}
     >
       <Text className="tmenu-item-label">{label}</Text>

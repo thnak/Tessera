@@ -85,7 +85,7 @@ Composes `View`, `Text`; hooks `useRef`, `useState`, `useId`. Layer: tooltip lay
 
 ## 9. Current state and JSX-subset limits
 
-Partial: lowers and generates C++ through `tessera_codegen`, not run headless yet.
+Partial (hover only), and run headless (see the runtime run at the end of this section).
 
 - Hover only: `onFocus`/`onBlur` reach a focusable node only and do not bubble from a wrapped control, so the hint
   does not show on keyboard focus (a WCAG 1.4.13 gap for keyboard users). Needs bubbling focus events or
@@ -96,6 +96,8 @@ Partial: lowers and generates C++ through `tessera_codegen`, not run headless ye
   above by default.
 - Keyboard focus is still not a trigger (ADR-098 did not change focus delivery): `onFocus`/`onBlur` do not bubble from a
   wrapped control. A bubbling focus event or a `focus-within` style is the follow-up.
+
+**Runtime run (`wavec_runtime_tests`).** Verified: at rest no tooltip entry and the wrapper's `aria-describedby` names the hint id; pointer enter opens one tooltip-layer entry whose `ttip-normal` node carries that id and the text; leave and Escape close it; the layer never holds focus. Engine fix that this needed: hover boundary events (`PointerEnter`, `PointerLeave`, `PointerOver`, `PointerOut`) ran only a node's own listeners, never its generated bindings, so no `onPointerEnter` or `onPointerLeave` handler ever ran; `hover_dispatch.cpp` now runs the bindings of the target node (Target only, like every non-click event). The `fast` and `slow` delay classes are not on the page and are not covered.
 
 ## 10. Decisions and open questions
 

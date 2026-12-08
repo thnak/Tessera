@@ -5358,6 +5358,7 @@ prop packages/tessera-ui/CalendarDay.tsx CalendarDay.max
 prop packages/tessera-ui/CalendarDay.tsx CalendarDay.min
 prop packages/tessera-ui/CalendarDay.tsx CalendarDay.month
 prop packages/tessera-ui/CalendarDay.tsx CalendarDay.off
+prop packages/tessera-ui/CalendarDay.tsx CalendarDay.onPage
 prop packages/tessera-ui/CalendarDay.tsx CalendarDay.onSelect
 prop packages/tessera-ui/CalendarDay.tsx CalendarDay.today
 prop packages/tessera-ui/CalendarDay.tsx CalendarDay.value
@@ -5370,6 +5371,7 @@ prop packages/tessera-ui/CalendarRow.tsx CalendarRow.lead
 prop packages/tessera-ui/CalendarRow.tsx CalendarRow.max
 prop packages/tessera-ui/CalendarRow.tsx CalendarRow.min
 prop packages/tessera-ui/CalendarRow.tsx CalendarRow.month
+prop packages/tessera-ui/CalendarRow.tsx CalendarRow.onPage
 prop packages/tessera-ui/CalendarRow.tsx CalendarRow.onSelect
 prop packages/tessera-ui/CalendarRow.tsx CalendarRow.row
 prop packages/tessera-ui/CalendarRow.tsx CalendarRow.today

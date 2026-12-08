@@ -29,3 +29,4 @@ Calendar, CalendarRow, CalendarDay, DatePicker
     Escape closes it without changing the date. A press outside closes it. Days before min are aria-disabled.
 Blockers/notes: no typed date input (the subset cannot split a string); no aria-haspopup prop on View (TESSERA_IR_UNKNOWN_PROP);
 nested list templates are unsupported by codegen (#1191), hence CalendarRow; indexing a list is rejected, so names are rotated with two slice().map loops.
+(g) Runtime run 2026-12-08: samples/gallery/wavec_runtime_tests.cpp (ctest gallery_wavec_runtime) implements the section (c) expectations over the page "wavec"; the results and the fixes are in the component spec section 9.

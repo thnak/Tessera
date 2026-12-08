@@ -19,7 +19,7 @@ event.
 | Source | Fires when | Does not fire when |
 |---|---|---|
 | Pointer | primary pointer, left button or touch/pen contact, press then release in the scene, no slop excursion | press cancelled, window blur or focus change, release outside the scene, right/middle button, non-primary pointer |
-| Keyboard | Enter key-down (not auto-repeat), or Space key-up after its own key-down, on a focused `Button` (element kind `Button` or role `button`) | key event consumed (`handled`/`prevent_default`), Ctrl/Alt/Meta held, focus moved between Space down and up, focused node is not a button |
+| Keyboard | Enter key-down (not auto-repeat), or Space key-up after its own key-down, on a focused `Button` (element kind `Button` or role `button`, and the roles `switch`, `checkbox`, `radio`, `link`, `tab`, `menuitem`, `option` as `ClickSynthesizer::keyboard_activatable` lists them) | key event consumed (`handled`/`prevent_default`), Ctrl/Alt/Meta held, focus moved between Space down and up, focused node is not a button |
 | Accessibility | `InputRouter::invoke(root, node)`, called by the host when the a11y bridge drains a `Press` action | n/a |
 
 Pointer clicks fire on the **nearest common ancestor** of the pressed node and the node under the

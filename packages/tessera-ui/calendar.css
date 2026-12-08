@@ -59,6 +59,14 @@
   cursor: default;
 }
 
+/* A component host box sizes to its content, so a flex-grow on the cell would never reach the row:
+   the host is the flex item. The author type selector matches the host by component name, and
+   contents makes the row and the cell the flex container and item. */
+CalendarRow,
+CalendarDay {
+  display: contents;
+}
+
 .tcal-grid {
   display: flex;
   flex-direction: column;

@@ -22,6 +22,7 @@ export type CalendarRowProps = {
   max: int;
   disabled: boolean;
   onSelect: (value: int) => void;
+  onPage: (step: int) => void;
 };
 
 export function CalendarRow({
@@ -36,6 +37,7 @@ export function CalendarRow({
   max,
   disabled,
   onSelect,
+  onPage,
 }: CalendarRowProps) {
   const [cols, setCols] = useState<int[]>([0, 1, 2, 3, 4, 5, 6]);
   return (
@@ -57,6 +59,7 @@ export function CalendarRow({
           max={max}
           disabled={disabled}
           onSelect={onSelect}
+          onPage={onPage}
         />
       ))}
     </View>

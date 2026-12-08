@@ -160,7 +160,11 @@ for `event.type` in registration order, then bubbling continues. A binding recei
 make is `stop_propagation()` (a const call on a `mutable` flag; the node-space copy of a pointer event hands
 it back, ADR-098), which a generated `e.stopPropagation()` makes after its handler returns; the route log
 is identical when no binding is installed. `Click` is the one event whose bindings also run on every
-ancestor while it bubbles (see [`click-synthesis.md`](click-synthesis.md)).
+ancestor while it bubbles (see [`click-synthesis.md`](click-synthesis.md)). The hover boundary events
+(`PointerEnter`, `PointerLeave`, `PointerOver`, `PointerOut`) run the bindings of the node they are
+dispatched to (not of the ancestors an over/out bubbles through), so an `onPointerEnter` handler runs;
+a key event reaches only the focused node's bindings, so an ancestor's `onKeyDown` never sees a key
+pressed on a descendant.
 
 ## Tests
 

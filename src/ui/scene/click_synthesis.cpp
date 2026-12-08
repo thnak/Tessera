@@ -119,15 +119,18 @@ Node* ClickSynthesizer::common_ancestor(Node* a, Node* b) {
 bool ClickSynthesizer::keyboard_activatable(const Node& node) {
     const std::string_view role = node.role();
     return node.element_kind() == ElementKind::Button || role == "button" || role == "switch" ||
-           role == "checkbox" || role == "radio" || role == "link" || role == "tab";
+           role == "checkbox" || role == "radio" || role == "link" || role == "tab" ||
+           role == "menuitem" || role == "option";
 }
 
 // A checkbox and a radio take Space only, as on the web; a button and a switch also take Enter, a
-// link takes Enter only; a tab takes both (manual activation, issue #240).
+// link takes Enter only; a tab takes both (manual activation, issue #240). A menu item and a
+// listbox option take both (WAI-ARIA menu and listbox patterns), so a Menu or Select item needs no
+// key handler of its own, and the click bubbles to the popup that closes on it.
 bool ClickSynthesizer::enter_activates(const Node& node) {
     const std::string_view role = node.role();
     return node.element_kind() == ElementKind::Button || role == "button" || role == "switch" ||
-           role == "link" || role == "tab";
+           role == "link" || role == "tab" || role == "menuitem" || role == "option";
 }
 
 bool ClickSynthesizer::key(InputEventType type, KeyCode key_code, bool repeat, Modifier modifiers,

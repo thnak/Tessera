@@ -15,3 +15,4 @@ Tooltip
     transparent until the delay passes and var() works in animation-delay (not covered by a test).
 (e) Verified so far: lowers and generates C++ through tessera_codegen (Linux, Release); no runtime test run.
 (f) Docs: add docs/specs/components/Tooltip.md to docs/README.md (check_docs reports it as an orphan until then).
+(g) Runtime run 2026-12-08: samples/gallery/wavec_runtime_tests.cpp (ctest gallery_wavec_runtime) implements the section (c) expectations over the page "wavec"; the results and the fixes are in the component spec section 9.

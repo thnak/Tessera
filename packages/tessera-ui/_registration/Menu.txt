@@ -29,3 +29,4 @@ Menu + MenuItem + MenuGroup + MenuSeparator
   (Verified on thnak-remote: lowers, validates, generates; passes.)
 (e) docs/README.md: add docs/specs/components/Menu.md, Select.md, ComboBox.md (check_docs.py reports exactly these three orphans).
     Optional: mark docs/specs/components/DropdownMenu.md and Selector.md as superseded by Menu.md / Select.md.
+(g) Runtime run 2026-12-08: samples/gallery/wavec_runtime_tests.cpp (ctest gallery_wavec_runtime) implements the section (c) expectations over the page "wavec"; the results and the fixes are in the component spec section 9.

@@ -82,7 +82,7 @@ export function DatePicker({
         <Text className="tdp-value">
           {current > 0 ? `${y}-${m < 10 ? "0" : ""}${m}-${d < 10 ? "0" : ""}${d}` : placeholder}
         </Text>
-        <Text aria-hidden={true} className="tdp-glyph">▾</Text>
+        <Text aria-hidden={true} className="tdp-glyph">v</Text>
       </View>
       <Overlay
         open={open}
@@ -107,8 +107,8 @@ export function DatePicker({
             weekdays={weekdays}
             monthNames={monthNames}
             onPick={(k: int) => {
-              setOwn(k);
               k !== current && onChange(k);
+              setOwn(k);
               setOpen(false);
             }}
           />

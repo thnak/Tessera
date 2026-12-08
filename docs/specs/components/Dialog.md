@@ -106,7 +106,7 @@ Composes `View`, `Text`, [Button](Button.md); hooks `useId`. Layer: the modal la
 
 ## 9. Current state and JSX-subset limits
 
-Implemented; lowers and generates C++ through `tessera_codegen`, not run headless yet.
+Implemented, and run headless (see the runtime run at the end of this section).
 
 - `dismissOnEscape` and `dismissOnOutside` are props handed to `<Overlay>` as bool expressions (ADR-098), read
   when the dialog opens: a change while it is open applies on the next open. A non-dismissible dialog
@@ -116,6 +116,8 @@ Implemented; lowers and generates C++ through `tessera_codegen`, not run headles
 - `<Overlay id>` is a literal, so the host's content root is labelled `dialog`, not by the title; the title
   names the inner region.
 - No `aria-modal` prop on `View`; the host's modal root carries it.
+
+**Runtime run (`samples/gallery/wavec_runtime_tests.cpp`, the page `wavec`).** Verified over a real `AppHost`, `OverlayHost` and `OverlayService`: closed means no modal entry; open mounts one entry whose region is named by the title with `aria-describedby`, a level 2 heading and the buttons Close, Cancel, Delete in that order; focus moves inside (the frame after the entry mounts, when the window loop's per-frame `sync_focus_trap` sees the trap); Tab and Shift+Tab stay inside; Escape reaches `onClose` and closes; a press outside does not dismiss; Close, Cancel and Delete each close it. The page does not exercise `size` other than `md`, an empty `closeLabel` or the footer-less form, or the once-each count of the three callbacks (the page maps all to one flag). Engine finding: a pointer press on a Button's label focuses nothing (the hit target is the non-focusable child `Text`, and the router clears focus instead of focusing the nearest focusable ancestor), so a mouse-opened Dialog has no opener to return focus to; opened from the keyboard, focus returns.
 
 ## 10. Decisions and open questions
 

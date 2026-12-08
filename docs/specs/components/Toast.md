@@ -123,7 +123,7 @@ Composes `Button`, `Text`, `View`, `<Overlay>` (ADR-081). Hooks: `useState` only
 
 ## 9. Current state
 
-Implemented, pending verification. Known gaps:
+Implemented, and run headless (see the runtime run at the end of this section). Known gaps:
 
 - **No service or hook to raise a toast.** `<Overlay>` is declarative and a component cannot take a
   component as a value, so the app keeps a flag. A `ToastService` with an imperative `show()` needs a
@@ -131,10 +131,11 @@ Implemented, pending verification. Known gaps:
 - **`onDismiss` carries an int**, not a reason string (scalar callbacks are int, float or bool).
 - **Overlay props are literals**, so `placement` is two `Overlay`s in `Toast` and two components for
   regions (one `{children}` slot per component).
-- **Not verified in a running window:** a no-op opacity animation reaching `onAnimationEnd`, and the
-  `:hover`/`:focus-within` pause on the same node. If the engine skips a keyframe set that changes
-  nothing, change `ttst-life` to animate a property (for example `opacity` 1 to 0.99).
+- A no-op opacity animation does reach `onAnimationEnd`, and the `:hover` pause holds; the resume after
+  a hover does not work (see the runtime run below).
 - No enter/exit motion (issues #1313, #1319).
+
+**Runtime run (`wavec_runtime_tests`; time is the host frame deltas).** Verified: Save opens one toast-layer entry with a `group` named by the title and the `ttst-timed` class, focus does not move; still open at 3.9 s, dismissed with `onDismiss(1)` after 4.0 s (frames of 1/60 s through `AppHost`), so the no-op `ttst-life` keyframes do reach `onAnimationEnd`; hovering the card holds the timer for 10 s; Dismiss and Undo reach their callbacks. Component fix: `.ttst-timed` now uses the `animation-*` longhands. Engine findings: (1) `parse_style_animations` parses the `animation` shorthand wholesale and reads `animation-duration` and the other longhands only when `animation-name` is set, so the inline `animation-duration` of the `duration` prop was ignored next to a shorthand (the toast closed at the stylesheet's 5 s); (2) an animation paused by `.ttst-timed:hover` never resumes after the pointer leaves, although the computed `animation-play-state` is unset again, so a toast that was hovered stays open; `apply_style_play_state` is only called from tests. The resume is therefore not asserted. Reduced motion and `duration` 0 are not on the page.
 
 ## 10. Decisions and open questions
 

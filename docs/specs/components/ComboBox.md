@@ -83,7 +83,7 @@ Composes `TextInput`, `SelectOption`, `Overlay`; hooks `useState`, `useRef`; req
 
 ## 9. Current state
 
-Partial. Filtering is implemented (ADR-098): `includes` is a string method of the expression language
+Partial, and run headless (see the runtime run at the end of this section).  Filtering is implemented (ADR-098): `includes` is a string method of the expression language
 ([ir-v1-expr.md](../ir-v1-expr.md) section 4.2), and each `SelectOption` gets `hidden` when no option is chosen
 and its lowercased label does not contain the lowercased text. Rows are hidden, not removed from the list, because
 `.map` bodies cannot index arrays and the position `onChange` reports (and `disabledOptions` uses) must stay the
@@ -92,6 +92,8 @@ prefix. Typing does not open the popup (DEC1), so narrowing shows once it is ope
 focus move into the listbox leaves the input. The toggle carries `aria-haspopup="listbox"`. Other gaps: no `combobox` role token (the field is a `textbox`), no `aria-activedescendant`
 (focus moves into the listbox, so the input loses it while the list is open), `onChange` reports
 positions only (string payloads need #1091), the popup width is a minimum, arrows wrap.
+
+**Runtime run (`wavec_runtime_tests`).** Verified: a text input named by the label and an options toggle (`<label> options`); typing edits the text and opens nothing; ArrowDown in the input opens the listbox and focus enters it; Down roves and wraps past the disabled Hoi An to Hanoi; typeahead; choosing Hue writes it into the input and closes; Escape closes and focus returns to the toggle; typing after a choice clears `aria-selected`; an outside press closes. Filtering while typing stays the documented blocker.
 
 ## 10. Decisions and open questions
 

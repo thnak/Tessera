@@ -19,3 +19,4 @@ Popover
   - showArrow adds the tpop-arrow node as the first child of the panel.
 (d) Verified so far: lowers and generates C++ through tessera_codegen (Linux, Release); no runtime test run.
 (e) Docs: add docs/specs/components/Popover.md to docs/README.md (check_docs reports it as an orphan until then).
+(g) Runtime run 2026-12-08: samples/gallery/wavec_runtime_tests.cpp (ctest gallery_wavec_runtime) implements the section (c) expectations over the page "wavec"; the results and the fixes are in the component spec section 9.
