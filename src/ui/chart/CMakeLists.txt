@@ -17,6 +17,7 @@ add_library(tessera_chart STATIC
     chart_surface.cpp
     line_chart.cpp
     options_chart.cpp
+    options_chart_animation.cpp
     options_chart_describe.cpp
     options_chart_scene.cpp
     pie_chart.cpp
@@ -27,7 +28,8 @@ target_include_directories(tessera_chart PUBLIC
 
 target_compile_features(tessera_chart PUBLIC cxx_std_23)
 
-target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi)
+# tessera_chart_tween: the options chart owns a ChartTween (defined below; CMake resolves it late).
+target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi tessera_chart_tween)
 
 # Frame-loop host (#1097). A separate target so tessera_chart keeps no scene dependency.
 add_library(tessera_chart_host STATIC chart_surface_host.cpp)
@@ -47,7 +49,7 @@ target_link_libraries(tessera_chart_tween PUBLIC tessera_path tessera_rhi tesser
 add_library(tessera_chart_tween_loop STATIC chart_tween_bridge.cpp)
 target_include_directories(tessera_chart_tween_loop PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(tessera_chart_tween_loop PUBLIC cxx_std_23)
-target_link_libraries(tessera_chart_tween_loop PUBLIC tessera_chart_tween tessera_runtime)
+target_link_libraries(tessera_chart_tween_loop PUBLIC tessera_chart tessera_chart_tween tessera_runtime)
 
 if (TESSERA_BUILD_TESTS)
     # This directory is added before the top-level enable_testing(); without it none of the chart

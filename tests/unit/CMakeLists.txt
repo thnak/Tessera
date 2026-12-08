@@ -4201,6 +4201,12 @@ add_executable(chart_options_tests chart_options_tests.cpp)
 target_link_libraries(chart_options_tests PRIVATE tessera_chart tessera_rhi_null)
 add_test(NAME chart_options COMMAND chart_options_tests)
 
+# Options chart animation: initial Grow, set_spec tween, reduced motion, idle zero-wake, host tick.
+add_executable(chart_options_animation_tests chart_options_animation_tests.cpp)
+target_link_libraries(chart_options_animation_tests PRIVATE
+    tessera_chart tessera_chart_host tessera_chart_tween_loop tessera_rhi_null tessera_accessibility)
+add_test(NAME chart_options_animation COMMAND chart_options_animation_tests)
+
 # Issue #239: a `{children}` Slot in a salted project gets a uiId and no automation id.
 add_executable(ir_ids_slot_tests
     ir_ids_slot_tests.cpp)

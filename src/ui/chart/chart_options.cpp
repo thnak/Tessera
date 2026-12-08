@@ -97,6 +97,22 @@ void check_axis(const std::optional<double>& lo, const std::optional<double>& hi
     }
 }
 
+void check_time(double ms, const char* field, Sink& sink) {
+    if (!std::isfinite(ms) || ms < 0.0 || ms > kMaxChartAnimationMs) {
+        sink.error("TESSERA_CHART_ANIMATION", std::string("options.animations.") + field,
+                   std::format("an animation time is milliseconds between 0 and {:g}",
+                               kMaxChartAnimationMs));
+    }
+}
+
+void check_animations(const ChartAnimationOptions& a, Sink& sink) {
+    check_time(a.speed_ms, "speed_ms", sink);
+    check_time(a.delay_ms, "delay_ms", sink);
+    check_time(a.gradually_delay_ms, "gradually_delay_ms", sink);
+    check_time(a.dynamic_speed_ms, "dynamic_speed_ms", sink);
+    check_time(a.hover_ms, "hover_ms", sink);
+}
+
 } // namespace
 
 std::string_view chart_type_name(ChartType type) noexcept {
@@ -137,6 +153,7 @@ std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec) {
         sink.error("TESSERA_CHART_BAR_WIDTH", "options.plotOptions.bar.group_gap",
                    "group_gap is a fraction between 0 and 0.95");
     }
+    check_animations(o.animations, sink);
     return std::move(sink.out);
 }
 

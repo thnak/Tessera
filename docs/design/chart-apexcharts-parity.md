@@ -48,7 +48,7 @@ the engine has. ApexCharts `fill.type` is solid, gradient, image or pattern; `st
 | Rounded bars (`borderRadius`, `borderRadiusApplication`) | planned | rounded rectangle for the bar record |
 | Grid: row/column lines, alternating row stripes, padding, dashed grid | planned | the grid is five hairlines today (`ChartGrid`); tick-driven grid follows `chart_nice_ticks` |
 
-## 3. Animation (required; unit done, surface wiring open)
+## 3. Animation (required; unit done, options-chart surface wiring done for bars and scatter)
 
 ApexCharts animates in three ways: the initial draw (bars grow, lines draw, pie sectors sweep), dynamic
 updates (tween from old to new data), and hover or selection emphasis. Options: `animations.enabled`,
@@ -57,7 +57,7 @@ animation; the engine has the animation runtime, easing curves, a spring integra
 clamping and the runtime-loop wake bridge, and the GPU path scene already supports an animated dash
 phase (a line-draw effect without re-encoding geometry).
 
-Design (decided here; the unit is implemented in `chart_tween.hpp`, the Chart surface does not call it yet):
+Design (decided here; the unit is implemented in `chart_tween.hpp` and wired into the options chart surface for bars, scatter and bubble; line, area, pie and donut animation is still open):
 
 - A `ChartTween` unit in C++ interpolates the **data and the layout records** (bar height, point y,
   sector angle, path length), not CSS properties. CSS cannot reach them: SVG property animation is #1322
@@ -71,7 +71,7 @@ Design (decided here; the unit is implemented in `chart_tween.hpp`, the Chart su
 - Hover emphasis: a short tween of opacity and size, driven by the probe units.
 - Reduced motion: show the end state at once. Idle chart: no tween running means no wake, zero presents.
 - Options: `animations: { enabled, speed, delay, gradually, dynamic }` in the options record.
-- Evidence still to ship: a contact-sheet golden (see #1312 for the format) once the surface wires the unit.
+- Evidence: contact-sheet goldens `anim_bar_light` and `anim_scatter_light` (instants 0, 300, 600 ms and finished; `tests/golden/baseline/chart_options/`, test `chart_options_golden`).
 
 Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart_tween`):
 
@@ -89,7 +89,14 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 | Deterministic, fixed-step invariant | done | `determinism_and_step_invariance` |
 | Idle chart: no work, no wake | done | `idle_does_nothing`, `bridge_requests_frames_only_while_active` |
 | Runtime-loop bridge (`tick_chart_tween`) | done | `bridge_requests_frames_only_while_active` |
-| Wiring into `ChartSurface` / TSX `Chart`, spring easing option, bubble/area-fill tweens | planned | none yet |
+| `options.animations` record (enabled, speed, delay, gradually, dynamic, easing) with validation (`TESSERA_CHART_ANIMATION`: times 0..60000 ms, finite) | done | `chart_options_animation` (`validation`) |
+| Surface wiring: initial Grow of bars and scatter/bubble marks from the first `update()`; instants t=0, 25%, 50%, end | done | `chart_options_animation` (`bar_grow_instants`, `scatter_grow_instants`, `gradually_stagger`) |
+| Drawn scene comes from tweened records; final frame bit-identical to the non-animated scene | done | `chart_options_animation` (`records_equal_final_scene`, `bar_grow_instants`); `chart_options_golden` (final cell equals the static render) |
+| `set_spec` tweens old to new by source index; added and removed bars/marks; `dynamic: false` snaps | done | `chart_options_animation` (`set_spec_tween`) |
+| Reduced motion from the host (`ChartSurface::set_reduced_motion`) or the record; mid-flight flip | done | `chart_options_animation` (`reduced_motion_end_state`) |
+| `ChartSurface::advance(dt_ms)` / `animating()`; `ChartSurfaceHost::tick` advances attached surfaces; `tick_chart_surface` wakes the loop only while animating; a static chart schedules nothing | done | `chart_options_animation` (`idle_wakes_nothing`, `host_drives_the_tween`) |
+| Contact-sheet goldens of bar and scatter at fixed instants (light) | done | `chart_options_golden` (`anim_bar_light`, `anim_scatter_light`) |
+| Line draw, pie/donut sweep, area-fill tweens through the surface; hover emphasis wiring; TSX `animations` prop; spring easing option | planned | unit tests exist (`line_draw_dash_phase`, `sweep_sectors`, `hover_emphasis`); the options chart does not draw those types yet |
 
 ## 4. Axes, labels and scales
 

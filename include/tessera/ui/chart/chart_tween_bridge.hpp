@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "tessera/ui/chart/chart_surface.hpp"
 #include "tessera/ui/chart/chart_tween.hpp"
 
 namespace tessera::runtime {
@@ -22,5 +23,11 @@ struct ChartTweenTickResult {
 // dt is in seconds like tick_animations (the loop's fixed-step delta). request_frame() is called
 // when the tween changed or must keep running; an idle tween and a zero dt never wake the loop.
 ChartTweenTickResult tick_chart_tween(ChartTween& tween, runtime::RuntimeLoop& loop, double dt);
+
+// The same for a chart surface that is not attached to a ChartSurfaceHost: advances its tween by dt
+// seconds and requests a frame only while it changed or still runs. The caller then calls
+// surface.update() and paints. A static surface never wakes the loop.
+ChartTweenTickResult tick_chart_surface(ChartSurface& surface, runtime::RuntimeLoop& loop,
+                                        double dt);
 
 } // namespace tessera::ui::chart

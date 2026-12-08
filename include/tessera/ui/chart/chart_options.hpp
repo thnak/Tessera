@@ -11,6 +11,7 @@
 
 #include "tessera/rendering/path/path_model.hpp"
 #include "tessera/ui/chart/chart_scatter_layout.hpp"
+#include "tessera/ui/chart/chart_tween.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -80,6 +81,18 @@ struct ChartThemeOptions {
     ChartThemeMode mode = ChartThemeMode::Light;
 };
 
+// The animation group of a record. Off by default: a chart animates only when its record opts in
+// (enabled = true), because an animating chart must be driven (ChartSurface::advance, or the
+// ChartSurfaceHost tick) and a static consumer that never advances would otherwise stay on the
+// first, collapsed frame. ApexCharts defaults to on; the lowering of the TSX options object sets
+// enabled from the author's value. Times are milliseconds. Bound: kMaxChartAnimationMs.
+inline constexpr double kMaxChartAnimationMs = 60000.0;
+[[nodiscard]] inline ChartAnimationOptions chart_animations_off() {
+    ChartAnimationOptions o;
+    o.enabled = false;
+    return o;
+}
+
 struct ChartOptions {
     ChartXAxisOptions xaxis;
     ChartYAxisOptions yaxis;
@@ -92,6 +105,10 @@ struct ChartOptions {
     // Series colors (ApexCharts `colors`); empty uses the palette of the theme mode, and a series
     // beyond the list wraps around.
     std::vector<rendering::path::Rgba8> colors;
+    // options.animations: initial draw (bars and scatter marks grow, see options_chart.hpp) and the
+    // tween on set_spec. The host's reduced-motion preference is ChartSurface::set_reduced_motion;
+    // 'animations.reduced_motion' set here wins too.
+    ChartAnimationOptions animations = chart_animations_off();
 };
 
 // `<Chart type options series />` as one value.
@@ -126,6 +143,10 @@ struct ChartDiagnostic {
 //   TESSERA_CHART_BAR_ON_NON_BAR     plotOptions.bar set on a type that is not a bar (warning)
 //   TESSERA_CHART_PIE_SERIES         a pie or donut series with a negative value (warning)
 //   TESSERA_CHART_NON_FINITE         a non-finite value in a series, treated as a gap (warning)
+//   TESSERA_CHART_ANIMATION          an animations time (speed, delay, gradually_delay,
+//   dynamic_speed,
+//                                    hover) that is negative, non-finite or over
+//                                    kMaxChartAnimationMs
 [[nodiscard]] std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec);
 
 [[nodiscard]] bool has_chart_errors(const std::vector<ChartDiagnostic>& diagnostics) noexcept;

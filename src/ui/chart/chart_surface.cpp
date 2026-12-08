@@ -32,6 +32,14 @@ public:
     virtual bool set_spec(const ChartSpec&, std::vector<ChartDiagnostic>*) {
         return false;
     }
+    // Chart animation (options charts only; every other source is static).
+    virtual bool advance(double) {
+        return false;
+    }
+    [[nodiscard]] virtual bool animating() const noexcept {
+        return false;
+    }
+    virtual void set_reduced_motion(bool) {}
 };
 
 namespace {
@@ -178,6 +186,15 @@ public:
     bool set_spec(const ChartSpec& spec, std::vector<ChartDiagnostic>* diagnostics) override {
         return raster_.set_spec(spec, diagnostics);
     }
+    bool advance(double dt_ms) override {
+        return raster_.advance(dt_ms);
+    }
+    bool animating() const noexcept override {
+        return raster_.animating();
+    }
+    void set_reduced_motion(bool reduced) override {
+        raster_.set_reduced_motion(reduced);
+    }
 
 private:
     OptionsChartRaster raster_;
@@ -259,6 +276,18 @@ std::unique_ptr<ChartSurface> ChartSurface::make_options(rhi::Device& device,
 
 bool ChartSurface::set_spec(const ChartSpec& spec, std::vector<ChartDiagnostic>* diagnostics) {
     return source_->set_spec(spec, diagnostics);
+}
+
+bool ChartSurface::advance(double dt_ms) {
+    return source_->advance(dt_ms);
+}
+
+bool ChartSurface::animating() const noexcept {
+    return source_->animating();
+}
+
+void ChartSurface::set_reduced_motion(bool reduced) {
+    source_->set_reduced_motion(reduced);
 }
 
 bool ChartSurface::set_value(std::size_t index, float value) noexcept {

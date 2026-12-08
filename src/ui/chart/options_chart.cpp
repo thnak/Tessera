@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/chart/options_chart.hpp"
+#include "tessera/ui/chart/options_chart_animation.hpp"
 
+#include <algorithm>
 #include <format>
 #include <stdexcept>
 #include <utility>
@@ -26,6 +28,17 @@ std::string refusal(const ChartSpec& spec, const std::vector<ChartDiagnostic>& d
         }
     }
     return {};
+}
+
+bool same_record(const ChartTweenRecord& a, const ChartTweenRecord& b) noexcept {
+    return a.key == b.key && a.rect.x == b.rect.x && a.rect.y == b.rect.y &&
+           a.rect.width == b.rect.width && a.rect.height == b.rect.height &&
+           a.center.x == b.center.x && a.center.y == b.center.y && a.radius == b.radius &&
+           a.opacity == b.opacity;
+}
+
+bool same_records(std::span<const ChartTweenRecord> a, std::span<const ChartTweenRecord> b) {
+    return std::ranges::equal(a, b, same_record);
 }
 
 } // namespace
@@ -55,8 +68,28 @@ bool OptionsChartRaster::set_spec(const ChartSpec& spec, std::vector<ChartDiagno
     if (ok) {
         config_.spec = spec;
         invalid_ = true;
+        spec_changed_ = true;
     }
     return ok;
+}
+
+void OptionsChartRaster::set_reduced_motion(bool reduced) {
+    host_reduced_motion_ = reduced;
+    ChartAnimationOptions options = config_.spec.options.animations;
+    options.reduced_motion = options.reduced_motion || reduced;
+    const bool was_active = tween_.is_active();
+    tween_.set_options(std::move(options));
+    if (was_active && !tween_.is_active()) {
+        invalid_ = true; // snapped to the end state: redraw it
+    }
+}
+
+bool OptionsChartRaster::advance(double dt_ms) {
+    if (!tween_.advance(dt_ms)) {
+        return false;
+    }
+    invalid_ = true;
+    return true;
 }
 
 ChartRasterUpdate OptionsChartRaster::update() {
@@ -64,7 +97,30 @@ ChartRasterUpdate OptionsChartRaster::update() {
     if (!invalid_ && rendered_) {
         return result;
     }
-    scene_ = build_options_chart_scene(config_.spec, config_.width, config_.height);
+    if (spec_changed_ || !scene_ready_) {
+        const bool type_changed = scene_ready_ && scene_type_ != config_.spec.type;
+        scene_ = build_options_chart_scene(config_.spec, config_.width, config_.height);
+        scene_type_ = config_.spec.type;
+        ChartAnimationOptions options = config_.spec.options.animations;
+        options.reduced_motion = options.reduced_motion || host_reduced_motion_;
+        tween_.set_options(std::move(options));
+        const std::vector<ChartTweenRecord> records = options_chart_records(scene_);
+        const ChartTweenBaseline baseline = options_chart_baseline(scene_);
+        if (!scene_ready_ || type_changed) {
+            tween_.start(records, ChartInitialDraw::Grow, baseline);
+        } else if (tween_.is_active() || !same_records(tween_.records(), records)) {
+            tween_.update(records, baseline);
+        }
+        scene_ready_ = true;
+        spec_changed_ = false;
+    }
+    // A running tween draws its own records; an idle one draws the final scene itself, which is
+    // what makes the last frame bit-identical to a chart that never animated.
+    std::vector<path::PathShape> animated;
+    if (tween_.is_active()) {
+        animated = options_chart_animated_shapes(config_.spec, scene_, tween_.records());
+    }
+    const std::vector<path::PathShape>& shapes = tween_.is_active() ? animated : scene_.shapes;
     const path::Rgba8 bg = config_.background;
     for (std::size_t i = 0; i + 3 < pixels_.size(); i += 4) {
         pixels_[i] = bg.r;
@@ -76,10 +132,10 @@ ChartRasterUpdate OptionsChartRaster::update() {
     result.full = true;
     result.band_count = 1;
     result.bands[0] = ChartColumnBand{0, config_.width};
-    if (!scene_.shapes.empty()) {
+    if (!shapes.empty()) {
         const path::RasterTarget target{std::span<std::uint8_t>(pixels_.data(), pixels_.size()),
                                         config_.width, config_.height, config_.width * 4U};
-        result.failed = !rasterizer_->rasterize(scene_.shapes, target).has_value();
+        result.failed = !rasterizer_->rasterize(shapes, target).has_value();
     }
     rendered_ = !result.failed;
     invalid_ = result.failed;
