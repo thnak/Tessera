@@ -2,6 +2,7 @@
 
 #include "secret_service_bus.hpp"
 #include "tessera/appfw/secret_store_secretservice.hpp"
+#include "tessera/runtime/steady_clock.hpp"
 
 #include <cstddef>
 #include <string_view>
@@ -23,6 +24,11 @@ constexpr std::string_view kItemIface = "org.freedesktop.Secret.Item";
 constexpr std::string_view kPromptIface = "org.freedesktop.Secret.Prompt";
 constexpr std::string_view kCollectionIface = "org.freedesktop.Secret.Collection";
 constexpr std::string_view kNoPrompt = "/";
+
+const runtime::Clock& default_steady_clock() {
+    static const runtime::SteadyClock clock;
+    return clock;
+}
 
 std::unexpected<SecretError> fail(SecretErrorCode code, std::string_view step) {
     return std::unexpected(SecretError{code, step, 0});
@@ -82,9 +88,12 @@ struct Session {
     const SecretServiceConfig& config;
     std::string path;
 
+    [[nodiscard]] dbus::PollBudget call_budget() const noexcept {
+        return dbus::PollBudget{config.call_polls, static_cast<double>(config.call_seconds), 0.0};
+    }
     [[nodiscard]] std::expected<BusMessage, SecretError> call(const BusCall& c,
                                                               std::string_view step) {
-        return bus.call(c, config.call_polls, step);
+        return bus.call(c, call_budget(), step);
     }
 };
 
@@ -94,7 +103,10 @@ std::expected<Session, SecretError> open_session(const SecretServiceConfig& conf
     if (!address) {
         return std::unexpected(address.error());
     }
-    Session session{SecretBus(make_transport(config), config.read_timeout_ms), config, {}};
+    Session session{SecretBus(make_transport(config), config.read_timeout_ms,
+                              config.clock != nullptr ? config.clock : &default_steady_clock()),
+                    config,
+                    {}};
     if (auto opened = session.bus.open(*address, step); !opened) {
         return std::unexpected(opened.error());
     }
@@ -145,7 +157,10 @@ std::expected<void, SecretError> run_prompt(Session& s, const std::string& promp
     if (auto started = s.call(prompt_call, step); !started) {
         return std::unexpected(started.error());
     }
-    const auto done = s.bus.wait_signal(prompt, "Completed", s.config.prompt_polls, step);
+    const auto done = s.bus.wait_signal(
+        prompt, "Completed",
+        dbus::PollBudget{s.config.prompt_polls, static_cast<double>(s.config.prompt_seconds), 0.0},
+        step);
     if (!done) {
         return fail(SecretErrorCode::AccessDenied, step);
     }
@@ -204,23 +219,12 @@ bool SecretServiceBackend::available() noexcept {
     if (!address) {
         return false;
     }
-    SecretBus bus(make_transport(config_), config_.read_timeout_ms);
-    if (!bus.open(*address, "probe")) {
-        return false;
-    }
-    BusCall has_owner{"org.freedesktop.DBus",
-                      "/org/freedesktop/DBus",
-                      "org.freedesktop.DBus",
-                      "NameHasOwner",
-                      "s",
-                      {}};
-    has_owner.body = [](wire::MessageWriter& w) { w.write_string(kService); };
-    const auto reply = bus.call(has_owner, config_.call_polls, "probe");
-    bool owned = false;
-    if (reply) {
-        auto reader = reply->reader();
-        owned = reader.read_bool() && !reader.failed();
-    }
+    // `open` already resolves `org.freedesktop.secrets` to its unique-name owner (issue #1485), so
+    // the probe is one handshake: no owner means `open` failed, and there is no second call whose
+    // reply could come from anyone but that owner.
+    SecretBus bus(make_transport(config_), config_.read_timeout_ms,
+                  config_.clock != nullptr ? config_.clock : &default_steady_clock());
+    const bool owned = bus.open(*address, "probe").has_value();
     bus.close();
     return owned;
 }

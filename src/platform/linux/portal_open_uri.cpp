@@ -5,6 +5,7 @@
 #include "portal_open_uri.hpp"
 #include "tessera/dbus/address.hpp"
 #include "tessera/dbus/auth.hpp"
+#include "tessera/dbus/reply.hpp"
 #include "tessera/dbus/wire.hpp"
 
 #include <array>
@@ -26,9 +27,14 @@ constexpr std::string_view kPortalPath = "/org/freedesktop/portal/desktop";
 constexpr std::string_view kOpenUriInterface = "org.freedesktop.portal.OpenURI";
 
 // Hello is serial 1 and OpenURI serial 2: the exchange is one fixed script, so the reply is matched
-// by number rather than by a table.
+// by number rather than by a table. A serial alone does not authenticate a reply (issue #1485):
+// any same-user process on the session bus can race a `MethodReturn` carrying our `reply_serial`.
+// Every reply must also come from the sender the call was addressed to - the bus daemon for
+// `Hello`, and the portal's unique name for `OpenURI`, resolved with `GetNameOwner` (serial 3)
+// after `Hello` and before the call goes out.
 constexpr std::uint32_t kHelloSerial = 1;
 constexpr std::uint32_t kOpenUriSerial = 2;
+constexpr std::uint32_t kNameOwnerSerial = 3;
 
 constexpr std::size_t kReadChunkBytes = 4096;
 constexpr std::size_t kMaxInboundBytes = 64 * 1024;
@@ -42,6 +48,28 @@ std::uint32_t read_u32(const std::uint8_t* bytes, bool big_endian) {
         value = (value << 8U) | byte;
     }
     return value;
+}
+
+// `GetNameOwner("org.freedesktop.portal.Desktop")` as a method call with `serial`; empty when the
+// message cannot be framed.
+std::vector<std::uint8_t> build_portal_name_owner_call(std::uint32_t serial) {
+    dbus::MessageHeader header;
+    header.type = dbus::MessageType::MethodCall;
+    header.serial = serial;
+    header.destination = std::string(kBusName);
+    header.path = std::string(kBusPath);
+    header.interface = std::string(kBusName);
+    header.member = "GetNameOwner";
+    header.signature = "s";
+    dbus::MessageWriter writer;
+    if (!writer.begin_message(header)) {
+        return {};
+    }
+    writer.write_string(kPortalName);
+    if (!writer.end_message() || writer.error() != dbus::WireError::None) {
+        return {};
+    }
+    return {writer.bytes().begin(), writer.bytes().end()};
 }
 
 // Bytes one complete message occupies, or 0 while more are needed or the header is hostile.
@@ -126,7 +154,9 @@ bool portal_open_uri(dbus::Transport& transport, const dbus::BusAddress& address
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
     std::vector<std::uint8_t> inbound;
     bool authenticated = false;
-    bool hello_ok = false;
+    bool owner_requested = false;
+    bool call_sent = false;
+    std::string portal_owner;
     std::array<std::uint8_t, kReadChunkBytes> chunk{};
     for (;;) {
         if (std::chrono::steady_clock::now() >= deadline) {
@@ -152,9 +182,10 @@ bool portal_open_uri(dbus::Transport& transport, const dbus::BusAddress& address
             }
             if (*phase == dbus::AuthPhase::Complete) {
                 authenticated = true;
-                // BEGIN is already in `out`; Hello and the call follow on the same write.
+                // BEGIN is already in `out`; Hello follows on the same write. The portal call does
+                // not: it goes out only after `GetNameOwner` has named its owner, so a forged
+                // reply can never beat the call it claims to answer.
                 out.insert(out.end(), hello_writer.bytes().begin(), hello_writer.bytes().end());
-                out.insert(out.end(), call.begin(), call.end());
             }
         }
         if (!out.empty()) {
@@ -179,15 +210,60 @@ bool portal_open_uri(dbus::Transport& transport, const dbus::BusAddress& address
                 return false;
             }
             const dbus::MessageHeader& header = parsed->header;
+            const auto inb_order =
+                inbound[0] == 'B' ? dbus::ByteOrder::Big : dbus::ByteOrder::Little;
             const bool is_reply = header.type == dbus::MessageType::MethodReturn ||
                                   header.type == dbus::MessageType::Error;
             if (is_reply && header.reply_serial == kHelloSerial) {
-                if (header.type == dbus::MessageType::Error) {
+                // `Hello` is addressed to the daemon, which is the only valid sender.
+                if (header.type == dbus::MessageType::Error ||
+                    !dbus::reply_sender_ok(kBusName, header.sender)) {
                     return false;
                 }
-                hello_ok = true;
+                // Resolve the portal's unique name now, before the call goes out, so a forged
+                // reply can never beat the call it claims to answer.
+                if (!owner_requested) {
+                    owner_requested = true;
+                    const std::vector<std::uint8_t> owner_call =
+                        build_portal_name_owner_call(kNameOwnerSerial);
+                    if (owner_call.empty() || !transport.write_all(owner_call)) {
+                        return false;
+                    }
+                }
+            } else if (is_reply && header.reply_serial == kNameOwnerSerial) {
+                if (!dbus::reply_sender_ok(kBusName, header.sender)) {
+                    // Not the daemon: a forged owner answer is dropped, never believed, and this
+                    // message is the one being consumed below (not a `continue`).
+                    inbound.erase(inbound.begin(),
+                                  inbound.begin() + static_cast<std::ptrdiff_t>(size));
+                    continue;
+                }
+                if (header.type == dbus::MessageType::Error) {
+                    // No owner: no portal to hand the URL to (ServiceUnknown/NameHasNoOwner).
+                    return false;
+                }
+                dbus::MessageReader reader(parsed->body, inb_order);
+                const std::string_view owner = reader.read_string();
+                if (reader.failed() || owner.empty()) {
+                    return false;
+                }
+                portal_owner = std::string(owner);
+                if (!call_sent) {
+                    call_sent = transport.write_all(call).has_value();
+                    if (!call_sent) {
+                        return false;
+                    }
+                }
             } else if (is_reply && header.reply_serial == kOpenUriSerial) {
-                return hello_ok && header.type == dbus::MessageType::MethodReturn;
+                // Only the portal's own answer counts (issue #1485): a `MethodReturn` from any
+                // other sender is dropped, and the loop keeps waiting to the deadline.
+                if (!call_sent || portal_owner.empty() ||
+                    !dbus::reply_sender_ok(portal_owner, header.sender)) {
+                    inbound.erase(inbound.begin(),
+                                  inbound.begin() + static_cast<std::ptrdiff_t>(size));
+                    continue;
+                }
+                return header.type == dbus::MessageType::MethodReturn;
             }
             inbound.erase(inbound.begin(), inbound.begin() + static_cast<std::ptrdiff_t>(size));
         }

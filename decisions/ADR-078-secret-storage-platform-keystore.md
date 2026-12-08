@@ -103,7 +103,10 @@ itself.
 **Secret Service transfer.** The back end uses the `plain` algorithm. The bus is a per-user,
 UID-checked socket, the same trust the keyring extends to every client of that user, and the DH
 algorithm adds nothing against the only attacker in scope (same-user malware) while needing
-big-number code. Revisit only if a keyring refuses `plain`.
+big-number code. Revisit only if a keyring refuses `plain`. The same-user attacker can still race a
+forged reply onto a call, so a reply is authenticated by its bus-stamped `sender` (the service's
+unique-name owner, resolved with `GetNameOwner`), not by `reply_serial` alone, and every wait has a
+wall-clock deadline as well as a poll count (`dbus::reply_sender_ok`, `dbus::PollBudget`; #1485).
 
 **Large secrets.** A secret over the keystore's cap (Credential Manager 2560 bytes) uses the
 **wrapped-key form**: a random 256-bit key goes in the keystore and the payload is AES-GCM encrypted

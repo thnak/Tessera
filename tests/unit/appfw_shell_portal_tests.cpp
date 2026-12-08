@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -37,22 +38,49 @@ std::vector<std::uint8_t> bytes_of(std::string_view text) {
     return {text.begin(), text.end()};
 }
 
-std::vector<std::uint8_t> reply(dbus::MessageType type, std::uint32_t reply_serial) {
+// `sender` is what a real bus daemon would stamp on the reply: itself for daemon answers, and the
+// portal's unique name for the portal's own. Issue #1485, so a forged reply can be scripted.
+std::vector<std::uint8_t> reply(dbus::MessageType type, std::uint32_t reply_serial,
+                                std::string_view sender = "org.freedesktop.DBus",
+                                std::string_view body_signature = "",
+                                const std::function<void(dbus::MessageWriter&)>& body = {}) {
     dbus::MessageHeader header;
     header.type = type;
     header.serial = 100 + reply_serial;
     header.reply_serial = reply_serial;
+    header.sender = std::string(sender);
+    header.signature = std::string(body_signature);
     if (type == dbus::MessageType::Error) {
         header.error_name = "org.freedesktop.DBus.Error.ServiceUnknown";
     }
     dbus::MessageWriter writer;
     (void)writer.begin_message(header);
+    if (body) {
+        body(writer);
+    }
     (void)writer.end_message();
     return {writer.bytes().begin(), writer.bytes().end()};
 }
 
 void append(std::vector<std::uint8_t>& to, const std::vector<std::uint8_t>& from) {
     to.insert(to.end(), from.begin(), from.end());
+}
+
+std::vector<std::uint8_t> owner_reply(std::string_view unique_name) {
+    return reply(dbus::MessageType::MethodReturn, 3, "org.freedesktop.DBus", "s",
+                 [&](dbus::MessageWriter& w) { w.write_string(unique_name); });
+}
+
+// The full scripted exchange: Hello, GetNameOwner (the portal at :1.9), then OpenURI from the
+// portal. `final_sender` is the sender of the third reply.
+std::vector<std::uint8_t> scripted_exchange(dbus::MessageType final_type,
+                                            std::string_view final_sender,
+                                            std::string_view owner = ":1.9") {
+    std::vector<std::uint8_t> server = bytes_of("OK 0123456789abcdef\r\n");
+    append(server, reply(dbus::MessageType::MethodReturn, 1));
+    append(server, owner_reply(owner));
+    append(server, reply(final_type, 2, final_sender));
+    return server;
 }
 
 bool contains(const std::vector<std::uint8_t>& haystack, const std::vector<std::uint8_t>& needle) {
@@ -91,12 +119,14 @@ void test_call_bytes() {
 }
 
 void test_exchange() {
-    std::vector<std::uint8_t> server = bytes_of("OK 0123456789abcdef\r\n");
-    append(server, reply(dbus::MessageType::MethodReturn, 1));
-    append(server, reply(dbus::MessageType::MethodReturn, 2));
+    std::vector<std::uint8_t> server = scripted_exchange(dbus::MessageType::MethodReturn, ":1.9");
     const Run good = run_portal(server, "https://a.test/");
-    expect(good.ok, "method return is success");
+    expect(good.ok, "method return from the portal owner is success");
     expect(contains(good.written, bytes_of("BEGIN\r\n")), "SASL completes before binary traffic");
+    expect(contains(good.written, bytes_of("GetNameOwner")),
+           "the portal owner is resolved before the call");
+    expect(contains(good.written, bytes_of("org.freedesktop.portal.Desktop")),
+           "GetNameOwner asks for the portal's well-known name");
     expect(contains(good.written, appfw::build_portal_open_uri_call(2, "https://a.test/")),
            "the exact OpenURI call is sent");
     expect(contains(good.written, bytes_of("Hello")), "Hello is sent");
@@ -110,17 +140,48 @@ void test_exchange() {
     }
     expect(auth_lines == 1, "the AUTH line is written exactly once");
 
+    // Issue #1485 (a): a `MethodReturn` with the right serial but a different sender is not the
+    // portal's answer and must not count. The launcher falls through to its deadline and refuses.
+    const Run forged = run_portal(scripted_exchange(dbus::MessageType::MethodReturn, ":1.66"),
+                                  "https://a.test/", 120);
+    expect(!forged.ok, "a reply from an unexpected sender is ignored");
+    // A deny-answer the portal never sent is equally refused.
+    const Run forged_error =
+        run_portal(scripted_exchange(dbus::MessageType::Error, ":1.66"), "https://a.test/", 120);
+    expect(!forged_error.ok, "a forged error reply is ignored");
+
+    // A forged `GetNameOwner` answer must not nominate the attacker as the portal owner.
+    std::vector<std::uint8_t> forged_owner = bytes_of("OK 0123456789abcdef\r\n");
+    append(forged_owner, reply(dbus::MessageType::MethodReturn, 1));
+    append(forged_owner, reply(dbus::MessageType::MethodReturn, 3, ":1.66", "s",
+                               [](dbus::MessageWriter& w) { w.write_string(":1.66"); }));
+    append(forged_owner, reply(dbus::MessageType::MethodReturn, 2, ":1.66"));
+    expect(!run_portal(forged_owner, "https://a.test/", 120).ok,
+           "a forged owner answer is dropped and the call times out");
+
     std::vector<std::uint8_t> refused = bytes_of("OK 0123456789abcdef\r\n");
     append(refused, reply(dbus::MessageType::MethodReturn, 1));
-    append(refused, reply(dbus::MessageType::Error, 2));
+    append(refused, owner_reply(":1.9"));
+    append(refused, reply(dbus::MessageType::Error, 2, ":1.9"));
     expect(!run_portal(refused, "https://a.test/").ok, "a portal error is failure");
+
+    // The portal has no owner: the daemon answers GetNameOwner with an error. Refused, promptly.
+    std::vector<std::uint8_t> no_portal = bytes_of("OK 0123456789abcdef\r\n");
+    append(no_portal, reply(dbus::MessageType::MethodReturn, 1));
+    append(no_portal, reply(dbus::MessageType::Error, 3));
+    expect(!run_portal(no_portal, "https://a.test/").ok, "no portal owner is a refusal");
 
     std::vector<std::uint8_t> no_hello = bytes_of("OK 0123456789abcdef\r\n");
     append(no_hello, reply(dbus::MessageType::Error, 1));
     expect(!run_portal(no_hello, "https://a.test/").ok, "a failed Hello is failure");
 
+    // A forged Hello (from another connection) fails the handshake.
+    std::vector<std::uint8_t> forged_hello = bytes_of("OK 0123456789abcdef\r\n");
+    append(forged_hello, reply(dbus::MessageType::MethodReturn, 1, ":1.66"));
+    expect(!run_portal(forged_hello, "https://a.test/").ok, "a forged Hello is refused");
+
     std::vector<std::uint8_t> skipped = bytes_of("OK 0123456789abcdef\r\n");
-    append(skipped, reply(dbus::MessageType::MethodReturn, 2));
+    append(skipped, reply(dbus::MessageType::MethodReturn, 2, ":1.9"));
     expect(!run_portal(skipped, "https://a.test/").ok, "an answer without Hello is not trusted");
 
     expect(!run_portal(bytes_of("REJECTED EXTERNAL\r\n"), "https://a.test/").ok, "auth rejected");

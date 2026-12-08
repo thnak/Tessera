@@ -778,6 +778,13 @@ function include/tessera/dbus/auth.hpp tessera::dbus::to_string
 constant include/tessera/dbus/auth.hpp tessera::dbus::kMaxAuthIdentityBytes
 constant include/tessera/dbus/auth.hpp tessera::dbus::kMaxAuthLineBytes
 
+header include/tessera/dbus/poll_budget.hpp
+struct include/tessera/dbus/poll_budget.hpp tessera::dbus::PollBudget
+
+header include/tessera/dbus/reply.hpp
+function include/tessera/dbus/reply.hpp tessera::dbus::reply_sender_ok
+constant include/tessera/dbus/reply.hpp tessera::dbus::kBusDaemonName
+
 header include/tessera/dbus/transport.hpp
 class include/tessera/dbus/transport.hpp tessera::dbus::LoopbackTransport
 class include/tessera/dbus/transport.hpp tessera::dbus::Transport

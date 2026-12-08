@@ -39,6 +39,15 @@ target_link_libraries(a11y_dbus_auth_tests PRIVATE tessera_accessibility)
 
 add_test(NAME a11y_dbus_auth COMMAND a11y_dbus_auth_tests)
 
+# The shared reply-provenance rule and request budget (issue #1485). Links `tessera_dbus` directly
+# because the helpers are named by every D-Bus client, not by the accessibility layer alone.
+add_executable(a11y_dbus_reply_tests
+    a11y_dbus_reply_tests.cpp)
+
+target_link_libraries(a11y_dbus_reply_tests PRIVATE tessera_dbus)
+
+add_test(NAME a11y_dbus_reply COMMAND a11y_dbus_reply_tests)
+
 add_executable(a11y_atspi_mapping_tests
     a11y_atspi_mapping_tests.cpp)
 

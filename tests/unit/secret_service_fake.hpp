@@ -40,9 +40,26 @@ public:
     bool dismiss_prompt = false;
     bool silent = false; // never answers a Secret Service call
     bool refuse_connect = false;
+    // Issue #1485: every reply carries the sender the real daemon would stamp -- the daemon for
+    // Hello/GetNameOwner, the service's unique name for Secret Service calls. `forge_replies` makes
+    // it answer with `forged_sender` instead, standing in for another same-user process racing a
+    // reply with the right serial.
+    bool forge_replies = false;
+    // Issue #1485 (b): after the scripted exchange, every read yields one more complete,
+    // unrelated signal. Reads never report WouldBlock, which is the peer a poll count cannot bound.
+    bool flood_signals = false;
+    // How many flood messages `read_some` produced. A test asserts this exceeded the call's poll
+    // count, so the deadline (not the count) is what ended the wait.
+    int flood_reads = 0;
+    std::string forged_sender = ":1.66";
+    std::string unique_name = ":1.7";
+    std::string service_sender = ":1.9";
     std::vector<StoredItem> items;
     int prompts_run = 0;
     int create_calls = 0;
+    // Every request the back end framed, in order. A test counts OpenSession/SearchItems calls to
+    // tell "the call was refused" from "the call was retried until the deadline".
+    std::vector<std::string> calls;
 
     static constexpr const char* kCollection = "/org/freedesktop/secrets/aliases/default";
 
@@ -61,7 +78,12 @@ public:
     std::expected<std::size_t, dbus::TransportError> read_some(std::span<std::uint8_t> out,
                                                                int) override {
         if (out_.empty()) {
-            return std::unexpected(dbus::TransportError::WouldBlock);
+            if (flood_signals) {
+                ++flood_reads;
+                send_unrelated_signal();
+            } else {
+                return std::unexpected(dbus::TransportError::WouldBlock);
+            }
         }
         const std::size_t n = std::min(out.size(), out_.size());
         std::copy_n(out_.begin(), n, out.begin());
@@ -96,6 +118,15 @@ private:
         (void)w.end_message();
         out_.insert(out_.end(), w.bytes().begin(), w.bytes().end());
     }
+    // The sender the real bus daemon stamps on a reply: itself for daemon calls, the service's
+    // unique name for requests routed to `org.freedesktop.secrets`.
+    std::string reply_sender(const dbus::MessageHeader& call) const {
+        if (forge_replies) {
+            return forged_sender;
+        }
+        return call.destination == "org.freedesktop.DBus" ? std::string("org.freedesktop.DBus")
+                                                          : service_sender;
+    }
     void reply(const dbus::MessageHeader& call, std::string signature,
                const std::function<void(dbus::MessageWriter&)>& body = {}) {
         dbus::MessageHeader h;
@@ -103,6 +134,7 @@ private:
         h.serial = ++serial_;
         h.reply_serial = call.serial;
         h.signature = std::move(signature);
+        h.sender = reply_sender(call);
         send(h, body);
     }
     void error(const dbus::MessageHeader& call, std::string name) {
@@ -111,6 +143,7 @@ private:
         h.serial = ++serial_;
         h.reply_serial = call.serial;
         h.error_name = std::move(name);
+        h.sender = reply_sender(call);
         send(h, {});
     }
     void completed(const std::string& prompt, bool dismissed) {
@@ -120,6 +153,7 @@ private:
         h.path = prompt;
         h.interface = "org.freedesktop.Secret.Prompt";
         h.member = "Completed";
+        h.sender = service_sender;
         h.signature = "bv";
         send(h, [&](dbus::MessageWriter& w) {
             w.write_bool(dismissed);
@@ -128,6 +162,20 @@ private:
                 v.end_array();
             });
         });
+    }
+
+    // One complete, valid signal that is not the reply under test: the traffic a busy or hostile
+    // peer can always supply. `NameAcquired` is daemon chatter the clients already ignore.
+    void send_unrelated_signal() {
+        dbus::MessageHeader h;
+        h.type = dbus::MessageType::Signal;
+        h.serial = ++serial_;
+        h.sender = "org.freedesktop.DBus";
+        h.path = "/org/freedesktop/DBus";
+        h.interface = "org.freedesktop.DBus";
+        h.member = "NameAcquired";
+        h.signature = "s";
+        send(h, [](dbus::MessageWriter& w) { w.write_string(":1.7"); });
     }
 
     void pump() {
@@ -162,9 +210,17 @@ private:
 
     void handle(const dbus::MessageHeader& h, const std::vector<std::uint8_t>& body) {
         dbus::MessageReader r(body);
+        calls.push_back(h.member);
         if (h.interface == "org.freedesktop.DBus") {
             if (h.member == "Hello") {
-                reply(h, "s", [](dbus::MessageWriter& w) { w.write_string(":1.7"); });
+                reply(h, "s", [&](dbus::MessageWriter& w) { w.write_string(unique_name); });
+            } else if (h.member == "GetNameOwner") {
+                // The owner exists exactly when the service is on the bus.
+                if (!service_on_bus) {
+                    error(h, "org.freedesktop.DBus.Error.NameHasNoOwner");
+                } else {
+                    reply(h, "s", [&](dbus::MessageWriter& w) { w.write_string(service_sender); });
+                }
             } else if (h.member == "NameHasOwner") {
                 reply(h, "b", [&](dbus::MessageWriter& w) { w.write_bool(service_on_bus); });
             } else {
