@@ -134,9 +134,11 @@ void test_the_body_is_constrained() {
         "TESSERA_REACT_EFFECT_RETURN", "an async effect with a cleanup");
     expect_rejected("  useAsyncEffect(() => { setStage(1); }, []);\n", "TESSERA_REACT_HOOK_ARG",
                     "useAsyncEffect with a callback that is not async");
+    // The annotation pairs with a `useEffect` call by name, so it cannot bind `useAsyncEffect`: a
+    // native region is refused, as the position rule.
     expect_rejected("  // Note: bind::run\n"
                     "  useAsyncEffect(async () => { await sleep(1); }, []);\n",
-                    "TESSERA_JSX_SUBSET_ASYNC", "an async effect with a native region");
+                    "TESSERA_REACT_BIND_POSITION", "an async effect with a native region");
 }
 
 } // namespace

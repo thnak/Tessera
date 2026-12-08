@@ -79,6 +79,8 @@ bool emit_async_handler(CppWriter& writer, const ir::Component& component,
                         bool has_update, std::string& error) {
     writer.open("tessera::runtime::Task<void> " + component.name + "::" + method_name(handler.id) +
                 "(tessera::runtime::TaskContext tessera_context)");
+    // An effect with no `await` never reads its context.
+    writer.line("(void)tessera_context;");
     const std::span<const ir::Action> actions(handler.actions);
     std::size_t begin = 0;
     // The ordinary statements since the last step boundary, then what any handler ends with: the
