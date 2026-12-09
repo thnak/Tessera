@@ -33,11 +33,20 @@ struct PendingEffect {
     const jsx::Expr* cleanup = nullptr; // the `return () => ...` arrow (#1235), or null
 };
 
+// A `useMutation` callback (`onSuccess`/`onError`) arrow, lowered after the body pass so its
+// `handler::N` follows every declared handler (ADR-115).
+struct PendingMutation {
+    std::size_t mutation = 0; // index into LoweredHooks::mutations
+    const jsx::Expr* on_success = nullptr;
+    const jsx::Expr* on_error = nullptr;
+};
+
 struct HookState {
     const HookLoweringContext& context;
     std::optional<jsx::Diagnostic> error; // the first error; later reports are ignored
     std::vector<PendingCallback> pending_callbacks{};
     std::vector<PendingEffect> pending_effects{};
+    std::vector<PendingMutation> pending_mutations{};
     // Issue #1196: the loop item/index names of the list template the handler is written in. They
     // resolve to themselves, like a handler parameter, so a handler may read them.
     std::vector<std::string> loop_locals{};
@@ -143,6 +152,11 @@ void lower_observable_hook(HookState& state, std::size_t index, LoweredHooks& ou
 void lower_deferred_value_hook(HookState& state, std::size_t index, LoweredHooks& out,
                                const NameResolver& names);
 void lower_declared_arrow_hook(HookState& state, std::size_t index, LoweredHooks& out);
+// ADR-115 (issue #1525): one `useMutation(service.method, options)` call, lowered to an IR
+// `mutations[]` entry plus its pending/failed/error state cells; the callbacks are queued and
+// lowered by `lower_pending_mutations` after the body pass.
+void lower_mutation_hook(HookState& state, std::size_t index, LoweredHooks& out);
+void lower_pending_mutations(HookState& state, LoweredHooks& out);
 
 // One `const [state, dispatch] = useReducer(reduce, initial)` in its accepted form (ADR-066 item
 // 4): the state cell plus one handler per case. `rules/reducer.cpp` has already resolved the shape,

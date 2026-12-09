@@ -21,10 +21,8 @@ void add_arrow(Context& ctx, const Expr& arrow, ArrowRole role, std::string bind
     }
 }
 
-// ADR-067 item 4: `startTransition(() => setX(v))`. The argument is one parameterless arrow whose
-// whole body is one state-setter call: a transition mark belongs to a state write (the validator's
-// `TESSERA_IR_TRANSITION`), so a dispatch, an animated `.set` or a service call has nothing to
-// mark.
+// ADR-067 item 4: `startTransition(() => setX(v))`: one parameterless arrow whose whole body is
+// one state-setter call, since a transition mark belongs to a state write (TESSERA_IR_TRANSITION).
 bool is_transition_start_call(const Context& ctx, const Expr& call) {
     if (call.operands.size() != 2 || !call.operands[1] ||
         call.operands[1]->kind != ExprKind::Arrow) {
@@ -64,10 +62,13 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         }
         return symbol != nullptr && symbol->kind == SymbolKind::StateSetter;
     }
-    // Checked before the animated `.set` form so a service method named `set` is not shadowed by
-    // it. ADR-050 section 3.1 item 4: `nav.push(route)` on a `useService` binding is a side effect
-    // an inline handler can run, so a body made of such calls needs no native binding.
+    // Before the animated `.set` form so a service method named `set` is not shadowed. ADR-050 3.1
+    // item 4: `nav.push(route)` on a `useService` binding is a side effect a handler can run.
     if (is_service_call(ctx, expr)) {
+        return true;
+    }
+    // ADR-115: `save.mutate(a, b)` on a `useMutation` binding is a side effect like a service call.
+    if (mutate_receiver(ctx.out, expr) != nullptr) {
         return true;
     }
     if (callee.kind == ExprKind::Member && callee.text == "set" && !callee.operands.empty() &&
@@ -75,9 +76,8 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         const Symbol* symbol = ctx.out.find(callee.operands[0]->text);
         return symbol != nullptr && symbol->kind == SymbolKind::AnimatedValue;
     }
-    // ADR-100: `e.stopPropagation()` on the handler's event parameter. A parameter is not an
-    // analysed symbol, so the receiver must simply not be one; lowering checks it is the arrow's
-    // own first parameter.
+    // ADR-100: `e.stopPropagation()` on the handler's event parameter (not an analysed symbol);
+    // lowering checks it is the arrow's own first parameter.
     if (callee.kind == ExprKind::Member && callee.text == "stopPropagation" &&
         expr.operands.size() == 1 && !callee.operands.empty() &&
         callee.operands[0]->kind == ExprKind::Identifier) {
@@ -93,8 +93,7 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
 }
 
 // Spec 9.2, extended by ADR-066 item 2: a handler body may also hold `if`/`else`, `const` and an
-// early `return;`. Each is checked here so the role classification sees the same set of forms the
-// lowering accepts; a body outside them is still `TESSERA_REACT_BIND_MISSING`.
+// early `return;`, as lowering accepts; another body is still `TESSERA_REACT_BIND_MISSING`.
 bool is_handler_statement(const Context& ctx, const Expr& statement);
 
 // The statements of one `if`/`else` branch, which are handler statements too. An `else if` nests an
@@ -252,9 +251,8 @@ bool is_global_call(const Context& ctx, const Expr& expr, std::string_view first
     return (name == first || name == second) && ctx.out.find(name) == nullptr;
 }
 
-// The callback of a timer: a parameterless arrow made of setter calls only, or the name of a
-// declared inline handler. A native (`bind::`) handler is not accepted: the timer runs inside the
-// generated base, which has no thunk to the developer class for it.
+// The callback of a timer: a parameterless arrow of setter calls only, or a declared inline
+// handler. A native (`bind::`) handler is not accepted: the base has no thunk to the developer.
 bool is_timer_callback(const Context& ctx, const Expr& callback) {
     if (callback.kind == ExprKind::Arrow) {
         return callback.params.empty() && is_setter_only(ctx, callback);
@@ -290,8 +288,7 @@ bool is_timer_clear_call(const Context& ctx, const Expr& expr,
 }
 
 // ADR-104 decision 2: `await sleep(ms)`, the step boundary of an async effect. `sleep` is the
-// global (a component symbol of the same name shadows it). The parser lets `await` through only
-// inside the body of a `useAsyncEffect` arrow, so no other body can hold this form.
+// global (shadowed by a component symbol of the same name); `await` parses in `useAsyncEffect`.
 bool is_await_sleep(const Context& ctx, const Expr& expr) {
     if (expr.kind != ExprKind::Unary || expr.text != "await" || expr.operands.size() != 1 ||
         !expr.operands[0]) {
@@ -356,9 +353,8 @@ bool is_effect_statement(const Context& ctx, const Expr& statement,
            is_try_statement(ctx, statement) || is_handler_statement(ctx, statement);
 }
 
-// An effect with no annotation needs no native region when its body and its cleanup (#1235) are
-// both setter, dispatch, service and timer calls. The cleanup is the body's last statement, so the
-// body proper is every statement before it; it may be empty when the effect only has a cleanup.
+// An effect with no annotation needs no native region when its body and cleanup (#1235) are both
+// setter, dispatch, service and timer calls; the cleanup is the last statement, the body the rest.
 bool inline_effect_shape(const Context& ctx, const EffectInfo& effect) {
     std::vector<std::string> handles;
     const auto& statements = effect.body->operands;
@@ -472,6 +468,10 @@ private:
 };
 
 } // namespace
+
+bool is_inline_handler_arrow(const Context& ctx, const Expr& arrow) {
+    return arrow.params.empty() && is_setter_only(ctx, arrow);
+}
 
 void classify_arrows(Context& ctx) {
     const auto& body = ctx.item.body;

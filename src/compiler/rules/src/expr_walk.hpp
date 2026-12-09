@@ -74,7 +74,10 @@ inline bool is_core_hook(std::string_view name) {
            // (service.cpp) checks against the project's services manifest.
            name == "useService" ||
            // ADR-050 open question 6: `useObservable(svc.member)`, checked by observable.cpp.
-           name == "useObservable";
+           name == "useObservable" ||
+           // ADR-115 (issue #1525): `useMutation(service.method, options)`, checked by
+           // mutation.cpp.
+           name == "useMutation";
 }
 
 // True for a name that is a hook call: a core hook, or a hook the manifest declares. The expansion

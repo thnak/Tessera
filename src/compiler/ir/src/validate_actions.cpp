@@ -326,6 +326,37 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             continue;
         }
+        // ADR-115: `save.mutate(a, b)`. The target is a declared `mut::` id and the arguments are
+        // the service method's parameters, in order; the mutation entry itself is checked by
+        // `validate_mutations`.
+        if (action.kind == ActionKind::Mutate) {
+            const Mutation* mutation = nullptr;
+            if (scope.component != nullptr) {
+                for (const Mutation& candidate : scope.component->mutations) {
+                    if (candidate.id == action.target) {
+                        mutation = &candidate;
+                    }
+                }
+            }
+            if (mutation == nullptr) {
+                context.report("TESSERA_IR_UNRESOLVED",
+                               "action target `" + action.target + "` is not a mutation", where);
+            } else if (action.args.size() != mutation->params.size()) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "`mutate` on `" + action.target + "` takes " +
+                                   std::to_string(mutation->params.size()) + " argument(s), not " +
+                                   std::to_string(action.args.size()),
+                               where);
+            }
+            if (action.value || !action.method.empty() || !action.callback.empty()) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a `mutate` action carries only its target and arguments", where);
+            }
+            for (const ExprPtr& arg : action.args) {
+                require_expr(context, scope, locals, arg.get(), where, "a mutate argument");
+            }
+            continue;
+        }
         if (action.kind == ActionKind::CallProp) {
             const bool is_prop = starts_with(action.target, "prop::") &&
                                  scope.props.count(action.target.substr(6)) != 0;

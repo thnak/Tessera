@@ -16,6 +16,7 @@ add_library(tessera_react_rules STATIC
     src/reducer.cpp
     src/observable.cpp
     src/resource.cpp
+    src/mutation.cpp
     src/service.cpp)
 
 target_include_directories(tessera_react_rules

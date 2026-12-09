@@ -220,6 +220,8 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "await";
         } else if (action.kind == ActionKind::Try) {
             kind = "try";
+        } else if (action.kind == ActionKind::Mutate) {
+            kind = "mutate";
         }
         json.set("kind", JsonValue::string(kind));
         // ADR-066 item 4: a `dispatch({ type: "x" })` names the reducer state and the `type`
@@ -299,9 +301,11 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
         }
         // ADR-050 section 3.1 item 4: a service call names the requirement, the manifest method and
         // its arguments in call order. `args` is always written, so a no-argument call is explicit.
-        if (action.kind == ActionKind::CallService) {
+        if (action.kind == ActionKind::CallService || action.kind == ActionKind::Mutate) {
             json.set("target", JsonValue::string(action.target));
-            json.set("method", JsonValue::string(action.method));
+            if (action.kind == ActionKind::CallService) {
+                json.set("method", JsonValue::string(action.method));
+            }
             JsonValue args = JsonValue::array();
             for (const ExprPtr& arg : action.args) {
                 args.push(value_to_json(arg.get()));

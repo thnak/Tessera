@@ -11,12 +11,14 @@ namespace data_test {
 int run_query_tests();
 int run_mutation_tests();
 int run_interceptor_tests();
+int run_port_tests();
 } // namespace data_test
 
 int main() {
     (void)data_test::run_query_tests();
     (void)data_test::run_mutation_tests();
     (void)data_test::run_interceptor_tests();
+    (void)data_test::run_port_tests();
     if (net_test::g_failures != 0) {
         std::cerr << "appfw_data_layer: " << net_test::g_failures << " failure(s)\n";
         return 1;

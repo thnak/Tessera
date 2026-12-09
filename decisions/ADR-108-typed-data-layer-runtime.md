@@ -67,15 +67,16 @@ and building them first makes the lowering target concrete and testable with `Ma
 
 ## Remaining slices (not in this ADR's first commit)
 
-1. TSX. **Done (issue #1525, slice 1):** `useResource` publishing a list of records, a record or an
+1. TSX. **Done (issue #1525, slice 3):** `useMutation` (analyzer rules, IR `mutations[]`, `mutate` action,
+   codegen, `MutationProvider` seam and `appfw::MutationPort`), see [ADR-115](ADR-115-use-mutation.md).
+   **Done (issue #1525, slice 1):** `useResource` publishing a list of records, a record or an
    optional record to the view: the analyzer records the method's return type, lowering keeps it as
    `Resource.type` when it is a scalar or a declared record (alone or in `list<>`/`optional<>`),
    the validator member-checks `res::x.data.field`, `ResourceState` carries a typed in-place value
    (`StoreResource::value<T>`, `FakeResource::resolve_value`), and codegen emits a `res_<name>_data()`
    accessor that list templates, field reads and effect deps use (`codegen_resource_data_tsx`,
    `lowering_resource`). **Done (slice 2, `useQuery` read side):** a shim rewrite onto `useResource` with the scope-checked `queryKey` form, the `isPending`/`isFetching`/`isError` reads and a diagnostic for every option not built (query-v1.md section 4.1; `shim_query`).
-   **Still open:** the `useMutation` analyzer rules and IR (mutation
-   handler with pending/error/onSuccess and keyed invalidation), the `fetch` chain rules with the
+   **Still open:** the `fetch` chain rules with the
    base-URL check, and `json<T>()` decoder generation.
 2. OpenAPI to services-manifest generator (issue slice 3).
 3. Optimistic updates, offline queue, retry/backoff policy, pagination keys (async-data-v1 sections 3-5).

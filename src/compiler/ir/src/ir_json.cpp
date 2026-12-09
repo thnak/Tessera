@@ -279,6 +279,37 @@ JsonValue to_json(const Component& component) {
         observables.push(std::move(entry));
     }
     add_if_not_empty(json, "observables", std::move(observables));
+
+    // ADR-115: omitted when the component calls no `useMutation`.
+    JsonValue mutations = JsonValue::array();
+    for (const auto& mutation : component.mutations) {
+        JsonValue entry = JsonValue::object();
+        entry.set("id", JsonValue::string(mutation.id));
+        entry.set("service", JsonValue::string(mutation.service));
+        entry.set("method", JsonValue::string(mutation.method));
+        JsonValue params = JsonValue::array();
+        for (const std::string& param : mutation.params) {
+            params.push(JsonValue::string(param));
+        }
+        entry.set("params", std::move(params));
+        entry.set("pendingState", JsonValue::string(mutation.pending_state));
+        entry.set("failedState", JsonValue::string(mutation.failed_state));
+        entry.set("errorState", JsonValue::string(mutation.error_state));
+        if (!mutation.on_success.empty()) {
+            entry.set("onSuccess", JsonValue::string(mutation.on_success));
+        }
+        if (!mutation.on_error.empty()) {
+            entry.set("onError", JsonValue::string(mutation.on_error));
+        }
+        JsonValue invalidates = JsonValue::array();
+        for (const std::string& id : mutation.invalidates) {
+            invalidates.push(JsonValue::string(id));
+        }
+        entry.set("invalidates", std::move(invalidates));
+        entry.set("source", to_json(mutation.source));
+        mutations.push(std::move(entry));
+    }
+    add_if_not_empty(json, "mutations", std::move(mutations));
     return json;
 }
 

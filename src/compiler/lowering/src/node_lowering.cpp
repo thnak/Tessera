@@ -405,6 +405,7 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
     component.services = std::move(hooks->services);
     component.resources = std::move(hooks->resources);
     component.observables = std::move(hooks->observables);
+    component.mutations = std::move(hooks->mutations);
     component.root = std::move(*root);
     lowered.bindings = std::move(hooks->bindings);
     // Issue #463: the CSS module reads belong to the module pass, which compares them against every

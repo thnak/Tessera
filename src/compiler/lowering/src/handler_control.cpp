@@ -68,6 +68,10 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
         if (service || state.error) {
             return service;
         }
+        std::optional<ir::Action> mutate = lower_mutate_call(state, statement, callee, names);
+        if (mutate || state.error) {
+            return mutate;
+        }
     }
     // ADR-100: `e.stopPropagation()` where `e` is the handler's first parameter.
     if (callee.kind == jsx::ExprKind::Member && callee.text == "stopPropagation" &&

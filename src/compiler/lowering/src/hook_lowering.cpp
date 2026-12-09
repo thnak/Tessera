@@ -344,6 +344,8 @@ HookLoweringResult lower_hooks(const HookLoweringContext& context) {
             internal::lower_observable_hook(state, index, out);
         } else if (hook == "useResource") {
             internal::lower_resource_hook(state, index, out, names);
+        } else if (hook == "useMutation") {
+            internal::lower_mutation_hook(state, index, out);
         } else if (hook == "useDeferredValue") {
             internal::lower_deferred_value_hook(state, index, out, names);
         } else if (hook == "useContext") {
@@ -369,6 +371,10 @@ HookLoweringResult lower_hooks(const HookLoweringContext& context) {
         return error_result(state);
     }
     internal::lower_pending_effects(state, out);
+    if (state.error) {
+        return error_result(state);
+    }
+    internal::lower_pending_mutations(state, out);
     if (state.error) {
         return error_result(state);
     }

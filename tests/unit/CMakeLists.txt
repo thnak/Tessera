@@ -3095,6 +3095,14 @@ target_link_libraries(lowering_resource_data_tests PRIVATE tessera_lowering tess
 
 add_test(NAME lowering_resource_data COMMAND lowering_resource_data_tests)
 
+# Issue #1525 (ADR-115): `useMutation` rules, lowering and validation.
+add_executable(lowering_mutation_tests
+    lowering_mutation_tests.cpp)
+
+target_link_libraries(lowering_mutation_tests PRIVATE tessera_lowering tessera_ir_ids)
+
+add_test(NAME lowering_mutation COMMAND lowering_mutation_tests)
+
 add_executable(lowering_hooks_reject_tests
     lowering_hooks_reject_tests.cpp)
 

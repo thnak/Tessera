@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// Symbol table and hook forms (docs/specs/jsx-subset-v1.md section 7). Nesting and declaration
-// order are in hook_placement.cpp.
+// Symbol table and hook forms (jsx-subset-v1.md section 7); nesting and order: hook_placement.cpp.
 
 #include "behavior_option.hpp"
 #include "expr_walk.hpp"
@@ -21,8 +20,7 @@ using jsx::ExprKind;
 using jsx::Statement;
 using jsx::StatementKind;
 
-// The `options` parameter of a behavior hook, or nullptr when the hook takes none. The manifest is
-// the authority on the option list, so the analyzer asks it rather than keeping a second copy.
+// The `options` parameter of a behavior hook (the manifest is the authority), or nullptr.
 const jsx::HookParam* find_options_param(const jsx::HookEntry& hook) {
     for (const jsx::HookParam& param : hook.params) {
         if (param.kind == "options") {
@@ -411,6 +409,8 @@ void check_hook_statement(Context& ctx, std::size_t index, const Statement& stat
         check_transition(ctx, index, statement, call, *transition);
     } else if (name == "useResource") {
         check_resource(ctx, index, statement, call);
+    } else if (name == "useMutation") {
+        check_mutation(ctx, index, statement, call);
     } else if (name == "useObservable") {
         check_observable(ctx, index, statement, call);
     } else if (const jsx::HookEntry* deferred = ctx.manifest.find(name);
