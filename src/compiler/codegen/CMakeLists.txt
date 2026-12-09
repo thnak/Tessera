@@ -1059,6 +1059,41 @@ if (TESSERA_BUILD_TESTS)
                 add_test(NAME codegen_observable_tsx_runtime
                     COMMAND codegen_observable_tsx_runtime_tests)
 
+                # ADR-114, the live connection from TSX: a component that reads the built-in LiveHub and
+                # one that reads an app-declared typed topic are compiled through the real front end into
+                # `Orders.g.hpp` and `Feed.g.hpp`, then driven under TestApp over a real LiveService on
+                # a FakeLiveTransport.
+                add_executable(codegen_live_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_live_tsx_emit.cpp)
+                target_link_libraries(codegen_live_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                set(_tessera_live_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_live_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_live_tsx_dir}/Orders.g.hpp
+                        ${_tessera_live_tsx_dir}/Feed.g.hpp
+                        ${_tessera_live_tsx_dir}/LiveFeedPage.g.hpp
+                        ${_tessera_live_tsx_dir}/demo_types.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_live_tsx_dir}
+                    COMMAND codegen_live_tsx_emit ${_tessera_live_tsx_dir}
+                        ${PROJECT_SOURCE_DIR}/samples/live-feed/LiveFeedPage.tsx
+                    DEPENDS codegen_live_tsx_emit ${PROJECT_SOURCE_DIR}/samples/live-feed/LiveFeedPage.tsx
+                    VERBATIM)
+                add_executable(codegen_live_tsx_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_live_tsx_runtime_tests.cpp
+                    ${_tessera_live_tsx_dir}/Orders.g.hpp
+                    ${_tessera_live_tsx_dir}/Feed.g.hpp
+                    ${_tessera_live_tsx_dir}/LiveFeedPage.g.hpp
+                    ${_tessera_live_tsx_dir}/demo_types.hpp)
+                target_include_directories(codegen_live_tsx_runtime_tests PRIVATE
+                    ${_tessera_live_tsx_dir}
+                    ${_tessera_codegen_base_dev_dir}/live_tsx)
+                target_link_libraries(codegen_live_tsx_runtime_tests PRIVATE
+                    tessera_scene tessera_appfw_core tessera_appfw_live tessera_testing tessera_virtual)
+                target_compile_features(codegen_live_tsx_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_live_tsx_runtime
+                    COMMAND codegen_live_tsx_runtime_tests)
+
                 # #1102, a zustand-shim store from TSX: the store's service class and a component that
                 # reads and drives it are compiled through the real front end into `CartStore.store.hpp`
                 # and `Badge.g.hpp`, then driven against a real UpdateScheduler.

@@ -244,6 +244,7 @@ target_link_libraries(tessera_appfw_net
 add_library(tessera_appfw_live STATIC
     live_codec.cpp
     live_fake.cpp
+    live_hub.cpp
     live_service.cpp)
 
 target_include_directories(tessera_appfw_live PUBLIC
@@ -679,7 +680,8 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_live_main.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_live_codec_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_live_service_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_live_cookie_tests.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_live_cookie_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_live_hub_tests.cpp)
     target_include_directories(appfw_live_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_live_tests PRIVATE

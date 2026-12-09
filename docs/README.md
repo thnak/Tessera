@@ -185,7 +185,7 @@ This page is the map and reading order for the framework.
 - [`specs/i18n-v1.md`](specs/i18n-v1.md) — locale negotiation, ICU catalogs, formatting, RTL, pseudo-localization
 - [`specs/accessibility-v1.md`](specs/accessibility-v1.md) — semantics/roles/actions/focus/
   announcements/platform bridges/tests
-- [`specs/networking-v1.md`](specs/networking-v1.md) — the `net` module: `fetch`-shaped interface, normative behavior, back ends and contract suite (ADR-052); typed queries, mutations and interceptors over it: [`specs/query-v1.md`](specs/query-v1.md) (ADR-108); the live connection (topics as observables, reconnect, polling fallback, invalidation, opt-in cookie jar): [`specs/live-v1.md`](specs/live-v1.md) (ADR-112)
+- [`specs/networking-v1.md`](specs/networking-v1.md) — the `net` module: `fetch`-shaped interface, normative behavior, back ends and contract suite (ADR-052); typed queries, mutations and interceptors over it: [`specs/query-v1.md`](specs/query-v1.md) (ADR-108); the live connection (topics as observables, reconnect, polling fallback, invalidation, opt-in cookie jar): [`specs/live-v1.md`](specs/live-v1.md) (ADR-112; its TSX surface, the built-in `LiveHub` service, section 8, ADR-114)
 - [`specs/async-data-v1.md`](specs/async-data-v1.md) — resource cache, fetch policy, mutations,
   offline, pagination; pending UI (accepted, normative, #656 implemented but `.error`): [`specs/pending-ui-v1.md`](specs/pending-ui-v1.md)
 - [`specs/devtools-protocol-v1.md`](specs/devtools-protocol-v1.md) — local inspector, events,
@@ -361,7 +361,7 @@ This page is the map and reading order for the framework.
   class, `bind::` members, regeneration
 - [`guides/real-gpu-ci.md`](guides/real-gpu-ci.md) — the real-GPU lane: a local script (not a GitHub workflow) that runs the window and Vulkan tests hosted CI skips
 - [`guides/code-style.md`](guides/code-style.md) — style, file size, build-cache rules
-- [`guides/sx-to-stylesheet.md`](guides/sx-to-stylesheet.md) — porting MUI `sx`/emotion styles: dynamic values as CSS custom properties, `tessera sx-classify`, palette to theme token mapping (ADR-113)
+- [`guides/sx-to-stylesheet.md`](guides/sx-to-stylesheet.md) — porting MUI `sx`/emotion styles: dynamic values as CSS custom properties, `tessera sx-classify`, palette to theme token mapping, the project-wide `sx-classify --project` (ADR-113, ADR-114)
 - [`guides/testing.md`](guides/testing.md) — run/add tests, sanitizers, CI, triage; [`guides/sanitizers-msan-cfi.md`](guides/sanitizers-msan-cfi.md) — the by-hand MSan and CFI lanes; [`guides/testing-your-app.md`](guides/testing-your-app.md) — app-level test support (`tessera_testing`): service fakes, `tap`/`find`/`advance`, structural assertions; [`guides/android-lane.md`](guides/android-lane.md) — NDK cross-compile and emulator tests
 - [`guides/chrome-parity.md`](guides/chrome-parity.md) — compare what the engine paints with Chrome for the same markup and stylesheet; [`guides/studio-keyboard.md`](guides/studio-keyboard.md) — the studio's keyboard model (F6, panel moves, separators, zen, presets)
 - [`guides/packaging.md`](guides/packaging.md) — release checklist: gates, per-OS install/package,
