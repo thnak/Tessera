@@ -111,15 +111,17 @@ How they get everywhere (direct header includers, from the same graph):
 
 The set `<string> <vector> <cstdint> <string_view> <utility> <algorithm> <memory> <optional> <array>
 <span> <expected>` is reached by 56% to 95% of TUs, so it is the right PCH candidate. `<iostream>` is
-reachable from 1360 TUs but only 1059 include it directly (many via `include/tessera/testing/expect.hpp`,
-which includes `<iostream>` and `<sstream>` for the test macros).
+reachable from 1360 TUs and 1199 files include it directly, 1084 of them in `tests/` (each test has its own `check` helper
+that prints with `std::cerr`); only 15 files use `include/tessera/testing/expect.hpp`, so that header is not the lever.
+Measured with gcc 15 (`-std=c++23 -O0`, 10 runs, loaded box): a TU with `<string>` and `<vector>` costs 0.38 s CPU,
+adding `<iostream>` makes it 1.05 s, so `<iostream>` is about 0.68 s per TU.
 
 Heavy standard headers inside project **headers** (not .cpp), each one taxes every includer:
 
 | Header | Project headers that include it |
 |---|---|
 | `<functional>` | 105 (`app/window.hpp`, most of `appfw/`, ...) |
-| `<iostream>` | 51, mostly test support headers and `testing/expect.hpp` |
+| `<iostream>` | 51 in headers (test support); 1084 test `.cpp` include it directly |
 | `<map>` | 42 (`style/cascade.hpp`, paint caches, `appfw/`) |
 | `<unordered_map>` | 38 (`ui/frame_pipeline.hpp`, caches, `damage_pass.hpp`) |
 | `<filesystem>` | 12, mostly `tools/codegen` and test support |
@@ -192,7 +194,7 @@ compile CPU.
 | # | Change | Expected saving | Risk |
 |---|---|---|---|
 | 1 | Shared PCH of the common std set (target_precompile_headers on the big libraries, reuse across targets with `REUSE_FROM`) | The std set is reachable from 56-95% of TUs; if parsing it costs 0.2-0.3 s per TU, that is up to 10-20% of compile CPU. Measured in B2 | Low: no source change; MSVC and clang-cl need the same list; ccache needs `pch_defines,time_macros` sloppiness; flags must match across reusing targets |
-| 2 | Stop including heavy std headers from headers: `<functional>` (105 headers), `<map>` (42), `<unordered_map>` (38), `<iostream>` (51, mainly test support) | `<iostream>` alone is reachable from 1360 TUs; dropping it from `testing/expect.hpp` (use `<cstdio>`/`<ostream>`) helps every test TU. Likely 2-5% | Low-medium: each removal can break transitive users; fixed by include-what-you-use, one header at a time |
+| 2 | Stop including heavy std headers from headers: `<functional>` (105 headers), `<map>` (42), `<unordered_map>` (38), `<iostream>` (51, mainly test support) | `<iostream>` costs about 0.68 s CPU per TU and 1084 test files include it directly (about 735 s of CPU); the fix is a light test output header (tracked in the test-err-stream work) or a PCH of the test targets, not `testing/expect.hpp` (15 users) | Low-medium: each removal can break transitive users; fixed by include-what-you-use, one header at a time |
 | 3 | Cut the widest project headers: forward-declare in `rhi/types.hpp` users (95 header includers), narrow `style/cascade.hpp` (40 includers that mostly need type names), keep `scene/node_identity.hpp` from pulling `style/symbol.hpp` | Fewer TUs rebuilt per edit (each of the ten headers above 25% rebuilds 760-1300 TUs); in time, a few percent. Incremental-build benefit is the larger one | Medium: API churn in public headers (public-api baseline), needs forward-declaration discipline |
 | 4 | Fix the slow TU bodies once B1 names the cause (split 12 files, hoist string building out of templates, `std::format` to a small non-template helper) | Up to 150-200 s of CPU (about 5%) and, more important, they sit on the critical path of every codegen and lowering test | Low per file; needs tests to stay green |
 | 5 | Third-party single TUs at `-O1`/`-O2` (harfbuzz.cc 110 s) | Up to the 110 s (3%) at `-O1` if B3 shows the saving; text goldens decide safety | Low-medium: shaping output must stay byte-identical (golden tests) and runtime shaping speed may drop |
