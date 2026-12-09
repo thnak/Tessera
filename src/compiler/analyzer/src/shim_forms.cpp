@@ -302,8 +302,8 @@ struct Pass {
             }
             const std::string indent(source.substr(line, span.offset - line));
             std::string joined;
-            for (std::size_t index = 0; index < state_texts.size(); ++index) {
-                joined += (index == 0 ? "" : "\n" + indent) + state_texts[index];
+            for (std::size_t at = 0; at < state_texts.size(); ++at) {
+                joined += (at == 0 ? "" : "\n" + indent) + state_texts[at];
             }
             ctx.edits->replace(with_semicolon(source, span), joined);
         }
