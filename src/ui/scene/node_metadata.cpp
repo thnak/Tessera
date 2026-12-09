@@ -278,6 +278,11 @@ void NodeMetadataApi::set_element_id(std::string_view id) {
     self.mark_dirty(self.ident().names.set_element_id(id));
 }
 
+void NodeMetadataApi::set_element_id(style::Symbol id) {
+    Node& self = node();
+    self.mark_dirty(self.ident().names.set_element_id(id));
+}
+
 void NodeMetadataApi::clear_element_id() {
     Node& self = node();
     self.mark_dirty(self.ident().names.clear_element_id());
@@ -286,6 +291,11 @@ void NodeMetadataApi::clear_element_id() {
 void NodeMetadataApi::set_class_name(std::string_view class_name) {
     Node& self = node();
     self.mark_dirty(self.ident().names.set_class_name(class_name));
+}
+
+void NodeMetadataApi::set_class_name(style::ClassList list) {
+    Node& self = node();
+    self.mark_dirty(self.ident().names.set_class_name(list));
 }
 
 void NodeMetadataApi::clear_class_name() {

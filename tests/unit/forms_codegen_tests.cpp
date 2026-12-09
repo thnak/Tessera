@@ -122,7 +122,8 @@ void test_library_components_are_ordinary_components() {
           "Form declares its payload-free validate callback prop");
     check(form_header.find("std::function<void()> prop_onSubmit_") != std::string::npos,
           "Form declares its payload-free onSubmit callback prop");
-    check(form_source.find("set_class_name(\"form\")") != std::string::npos,
+    check(form_source.find("set_class_name(tessera::ui::style::kClassList<\"form\">)") !=
+              std::string::npos,
           "the library Form builds its own container tree");
     check(form_source.find("for (auto& slot_node : slot)") != std::string::npos,
           "Form attaches the caller's Fields at its Slot");

@@ -162,7 +162,11 @@ bool emit_generated_base(const ir::Component& component,
     // ---- legacy header: preamble, comment, auxiliary declarations, struct body
     const Lines header = split_lines(legacy_header);
     std::size_t ns_open = 0;
-    while (ns_open < header.size() && !starts_with(header[ns_open], "namespace ")) {
+    // The static-name block (ADR-120) is a namespace of its own ahead of the module namespace, so
+    // the module's is the one whose next line opens `gen`.
+    while (ns_open < header.size() &&
+           !(starts_with(header[ns_open], "namespace ") && ns_open + 1 < header.size() &&
+             header[ns_open + 1] == "  namespace gen {")) {
         ++ns_open;
     }
     if (ns_open + 4 >= header.size() || header[ns_open + 1] != "  namespace gen {") {

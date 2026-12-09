@@ -206,10 +206,13 @@ Files outside `--out` are never touched, and generated names are validated
 generator never writes them. A stale `--check` therefore means exactly one thing: the TSX or the
 generator changed and `<Component>.g.hpp` was not regenerated.
 
-A module that imports CSS also gets one `<module>_stylesheets.hpp` next to the component files: the
-compiled style blobs as `constexpr` byte arrays plus the `kEmbeddedStylesheets` table
-([`compiled-stylesheet-v1.md`](../specs/compiled-stylesheet-v1.md) section 9). It is generated
-output with no developer half and is covered by `--check` like the bases. A stylesheet the compiler
+A module that imports CSS also gets one `<module>_style_tables.hpp` next to the component files:
+the compiled sheets as `constexpr` typed tables plus the `kStaticStylesheets` table, registered with
+`AppHost::register_static_stylesheets` (no parse, hash or allocation at start-up;
+[ADR-120](../../decisions/ADR-120-build-time-names-and-style-tables.md),
+[`compiled-stylesheet-v1.md`](../specs/compiled-stylesheet-v1.md) section 12). Pass `--embed-blobs`
+for the design-time blob form instead, `<module>_stylesheets.hpp` with `kEmbeddedStylesheets` (section 9).
+Either is generated output with no developer half and is covered by `--check` like the bases. A stylesheet the compiler
 cannot read, or whose string literal is unterminated, fails the run with a `file:line:column`
 diagnostic before any C++ is written; a sheet without a blob keeps its
 `TESSERA_CG_STYLESHEET_NOT_EMBEDDED` warning.

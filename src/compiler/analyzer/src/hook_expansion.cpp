@@ -12,6 +12,7 @@
 // and the front end keeps the `TESSERA_REACT_CUSTOM_HOOK` rejection.
 
 #include "async_effects.hpp"
+#include "dom_queries.hpp"
 #include "dom_substitutes.hpp"
 #include "hook_expansion_expander.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
@@ -144,6 +145,7 @@ ExpansionMetrics expand_custom_hooks(Module& module, const SourceMap& map,
     // switch: a shim import is checked and rewritten before any hook is expanded.
     // ADR-110: a browser global is rejected with its replacement, and `useShortcut` becomes the
     // `useHotkeys` behavior hook, before the other passes see either.
+    dom::resolve_literal_queries(module, sink);
     dom::reject_dom_access(module, sink);
     dom::rewrite_shortcuts(module, sink);
     dom::rewrite_storage(module, sink);

@@ -19,8 +19,24 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of SafeAreaOptions (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <type_traits>
+namespace safe_area_demo::gen::static_names_SafeAreaOptions {
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"fill">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"fill", tessera::ui::style::kSymbol<"fill">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
+    {"fill", tessera::ui::style::kClassList<"fill">, kTokens0},
+  }};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace safe_area_demo::gen::static_names_SafeAreaOptions
 
 namespace safe_area_demo {
   namespace gen {
@@ -107,7 +123,7 @@ namespace safe_area_demo {
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2426463100051970288ull + node_id_base_));
       node_1->set_element_kind("View");
-      node_1->set_class_name("fill");
+      node_1->set_class_name(tessera::ui::style::kClassList<"fill">);
       node_1->set_automation_id(2426463100051970288ull);
       // node::2 ("comp::SafeArea" instance, slot children: 1)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(4717646283319773291ull + node_id_base_));
@@ -118,7 +134,7 @@ namespace safe_area_demo {
       // node::3
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(15209958566444086313ull + node_id_base_));
       node_3->set_element_kind("View");
-      node_3->set_class_name("fill");
+      node_3->set_class_name(tessera::ui::style::kClassList<"fill">);
       node_3->set_automation_id(15209958566444086313ull);
       slot_2.push_back(std::move(node_3));
       this->child_2_.node_id_base_ = static_cast<tessera::ui::NodeId>(4717646283319773291ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;

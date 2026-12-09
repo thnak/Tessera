@@ -30,11 +30,14 @@ public:
     [[nodiscard]] ElementKind element_kind() const;
     // `id` and `className` are selector inputs: setting or clearing them marks Dirty::Style.
     void set_element_id(std::string_view id);
+    void set_element_id(style::Symbol id);
     void clear_element_id();
     [[nodiscard]] std::string_view element_id() const;
     [[nodiscard]] style::Symbol element_id_symbol() const;
     [[nodiscard]] style::ClassList class_list() const;
     void set_class_name(std::string_view class_name);
+    // A build-time handle (ADR-120): no interning, no allocation.
+    void set_class_name(style::ClassList list);
     void clear_class_name();
     [[nodiscard]] std::string_view class_name() const;
     void set_part(std::string_view part);

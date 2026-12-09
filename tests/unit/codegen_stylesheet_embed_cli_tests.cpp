@@ -174,8 +174,13 @@ struct TempProject {
     }
 
     [[nodiscard]] std::string arguments(bool check_only) const {
-        return std::string(check_only ? "--check" : "--write") + " --out " + quoted(out) +
-               " --namespace demo " + quoted(project / "ui" / "App.tsx");
+        return std::string(check_only ? "--check" : "--write") + " --embed-blobs --out " +
+               quoted(out) + " --namespace demo " + quoted(project / "ui" / "App.tsx");
+    }
+    // The default run (ADR-120): the constexpr tables only, no blob.
+    [[nodiscard]] std::string table_arguments() const {
+        return "--write --out " + quoted(out) + " --namespace demo " +
+               quoted(project / "ui" / "App.tsx");
     }
 };
 
@@ -229,6 +234,31 @@ void test_cli_embeds_and_loads(const fs::path& cli) {
     fs::remove_all(project.work, error);
 }
 
+// ADR-120: without `--embed-blobs` the run writes the constexpr tables and no blob, and the tables
+// name the selectors as build-time symbols.
+void test_cli_default_embeds_tables(const fs::path& cli) {
+    TempProject project(true);
+    project.write_css(kCss);
+    check(run_cli(cli, project.table_arguments(), project.log_dir) == 0, "the default run exits 0");
+    check(!fs::exists(project.out / "demo_stylesheets.hpp"),
+          "no blob header without --embed-blobs");
+    const fs::path tables_path = project.out / "demo_style_tables.hpp";
+    check(fs::exists(tables_path), "the run writes <module>_style_tables.hpp");
+    const std::string tables = read_file(tables_path);
+    check(tables.find("kStaticStylesheets") != std::string::npos &&
+              tables.find("\"ui/app.css\"") != std::string::npos,
+          "the registration table names the project path");
+    check(tables.find("constexpr") != std::string::npos &&
+              tables.find("kSheet_compounds") != std::string::npos,
+          "the sheet is constexpr arrays");
+    const auto mtime = fs::last_write_time(tables_path);
+    check(run_cli(cli, project.table_arguments(), project.log_dir) == 0, "a second run exits 0");
+    check(read_file(tables_path) == tables && fs::last_write_time(tables_path) == mtime,
+          "a second run is a byte- and mtime-no-op");
+    std::error_code error;
+    fs::remove_all(project.work, error);
+}
+
 void test_cli_rejects_broken_css(const fs::path& cli) {
     TempProject project(false);
     project.write_css(".card { content: \"unterminated;\n}\n");
@@ -254,6 +284,7 @@ int main(int argc, char** argv) {
     }
     const fs::path cli = fs::path(argv[1]).make_preferred();
     test_cli_embeds_and_loads(cli);
+    test_cli_default_embeds_tables(cli);
     test_cli_rejects_broken_css(cli);
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";

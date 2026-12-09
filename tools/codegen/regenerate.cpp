@@ -245,10 +245,16 @@ Outcome run_impl(const Options& options) {
                                        outcome)) {
         return outcome;
     }
-    const std::optional<std::vector<StylesheetEmbed>> embeds =
+    std::optional<std::vector<StylesheetEmbed>> embeds =
         build_stylesheet_embeds(stylesheets, outcome);
     if (!embeds) {
         return outcome;
+    }
+    if (!options.embed_blobs) {
+        // ADR-120: production embeds the constexpr tables; the blob is for design time.
+        for (StylesheetEmbed& embed : *embeds) {
+            embed.bytes.clear();
+        }
     }
     const auto stylesheet_files = internal::lowering_stylesheets(stylesheets);
     ir::optimize::PipelineReport optimized;

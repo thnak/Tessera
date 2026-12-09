@@ -15,6 +15,7 @@ add_library(tessera_scene STATIC
     # here because `tessera_style` links this library and not the other way round.
     symbol_table.cpp
     class_list.cpp
+    static_names.cpp
     node_metadata.cpp
     node_metadata_component.cpp
     node_scroll.cpp

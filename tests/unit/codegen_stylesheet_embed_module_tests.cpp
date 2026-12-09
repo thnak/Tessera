@@ -179,8 +179,8 @@ void test_module_blob_is_scoped(const fs::path& cli) {
                                            "import \"./Card.module.css\";\n"
                                            "function App() { return <View />; }\n");
 
-    const std::string arguments =
-        "--write --out " + quoted(out) + " --namespace demo " + quoted(project / "ui" / "App.tsx");
+    const std::string arguments = "--write --embed-blobs --out " + quoted(out) +
+                                  " --namespace demo " + quoted(project / "ui" / "App.tsx");
     check(run_cli(cli, arguments, log) == 0, "the module-sheet run exits 0");
 
     const fs::path header_path = out / "demo_stylesheets.hpp";

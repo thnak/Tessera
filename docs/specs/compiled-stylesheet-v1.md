@@ -383,3 +383,41 @@ host.set_theme("dark");                           // false for an unknown id
   ([`window-chrome-v1.md`](window-chrome-v1.md) section 3.1). This blob only carries the tokens the
   style engine injects; resolving the chrome pair before the first frame is the chrome slice's
   reader of the same asset.
+
+## 12. Static tables (production form)
+
+[ADR-120](../../decisions/ADR-120-build-time-names-and-style-tables.md) makes the production form of a
+sheet **constexpr typed tables**, not the byte blob. The blob of sections 3-9 stays for design time and
+hot reload (`tessera_codegen --embed-blobs`); the engine, the cascade and the prepared model are the
+same for both, and a table materializes into exactly the model a blob loads into.
+
+- **Generated file.** `<module>_style_tables.hpp` holds, per sheet, `inline constexpr` arrays in the
+  namespace `style_tables_<id>` and `kStaticStylesheets` (a `std::array<StaticStylesheet, N>` of
+  path and `StaticStyleSheetView`, in import-graph order). `AppHost::register_static_stylesheets`
+  materializes each view (`materialize_static_stylesheet`) and combines the results as section 10
+  says. Nothing is tokenized, parsed, hashed or validated: there is no header, no string table and no
+  payload size to check, because the data is the program.
+- **Shape.** About twenty flat arrays, each element a trivially copyable struct: items, declarations,
+  selector lists, complex selectors, compounds, classes, attributes, pseudos, combinators, media
+  lists, queries and conditions, container queries and conditions, `@scope` regions, keyframe steps,
+  diagnostics and layer names (`include/tessera/ui/style/static_stylesheet.hpp`). A list is a
+  `(begin, count)` range into one array, so a sheet is arrays and no pointers. `@scope`, `::part()`,
+  nested `:not()`/`:is()` lists, `@layer` order, `@container` and `@media` survive: the corpus test
+  compares the materialized model with `prepare_stylesheet` field by field and byte for byte after
+  `serialize_stylesheet`.
+- **Symbols, not strings.** A tag, id or class in a compound is a build-time symbol
+  ([ADR-086](../../decisions/ADR-086-symbols-not-strings.md)): a 31-bit content id with the top bit set
+  (`tessera/ui/style/static_names.hpp`). The generated header lists the names and installs them in the
+  process registry from an `inline const bool`, so the engine's `symbols()` answers the same id for the
+  same text and a selector compares integers. A hash collision between two names of a module is a
+  build error (`TESSERA_CODEGEN_NAME_COLLISION`).
+- **Typed values.** Each declaration carries its text (the cascade reads text until
+  [ADR-085](../../decisions/ADR-085-typed-style-values.md)'s storage change) and, when the value is a
+  scalar (keyword, number, px length, percentage, time, angle, colour), the eight-byte
+  `ComputedValue` with sheet-local keyword and float-RGBA colour tables (`typed`). The test re-parses every
+  declaration and requires the stored value to equal the parse.
+- **Determinism.** Equal input gives equal text: arrays follow item order, strings are escaped
+  byte-wise, floats print with enough digits to round-trip.
+- **Compatibility.** There is no version field to check; a table and the engine are built together
+  from one tree. A change to `StaticStyleSheetView` is a source change that fails to compile an old
+  header, which is the same guarantee the blob's `EngineSchemaMismatch` gave at run time.

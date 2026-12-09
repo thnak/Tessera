@@ -20,8 +20,24 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of FieldPage (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <type_traits>
+namespace demo::gen::static_names_FieldPage {
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"field-page">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"field-page", tessera::ui::style::kSymbol<"field-page">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
+    {"field-page", tessera::ui::style::kClassList<"field-page">, kTokens0},
+  }};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace demo::gen::static_names_FieldPage
 
 namespace demo {
   namespace gen {
@@ -146,7 +162,7 @@ namespace demo {
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(401ull + node_id_base_));
       node_1->set_element_kind("View");
-      node_1->set_class_name("field-page");
+      node_1->set_class_name(tessera::ui::style::kClassList<"field-page">);
       // node::2 events={onClick:handler::1}
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(402ull + node_id_base_));
       node_2->set_element_kind("Button");

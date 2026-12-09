@@ -19,9 +19,25 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of Icon (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <charconv>
 #include <type_traits>
+namespace icon_demo::gen::static_names_Icon {
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"ticon-box">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"ticon-box", tessera::ui::style::kSymbol<"ticon-box">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
+    {"ticon-box", tessera::ui::style::kClassList<"ticon-box">, kTokens0},
+  }};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace icon_demo::gen::static_names_Icon
 
 namespace icon_demo {
   namespace gen {
@@ -228,7 +244,7 @@ namespace icon_demo {
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16093509041792844043ull + node_id_base_));
       node_2->set_element_kind("View");
       meta_2_aria_aria_label_node_ = node_2.get();
-      node_2->set_class_name("ticon-box");
+      node_2->set_class_name(tessera::ui::style::kClassList<"ticon-box">);
       node_2->set_automation_id(16093509041792844043ull);
       node_2->set_role("img");
       // node::3 ("comp::IconGlyph" instance, slot children: 0)
@@ -245,7 +261,7 @@ namespace icon_demo {
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(9765446521346637525ull + node_id_base_));
       node_4->set_element_kind("View");
       meta_4_aria_aria_hidden_node_ = node_4.get();
-      node_4->set_class_name("ticon-box");
+      node_4->set_class_name(tessera::ui::style::kClassList<"ticon-box">);
       node_4->set_automation_id(9765446521346637525ull);
       node_4->set_role("presentation");
       // node::5 ("comp::IconGlyph" instance, slot children: 0)

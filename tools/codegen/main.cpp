@@ -68,6 +68,9 @@ constexpr std::string_view kUsage =
     "                    convert one i18next resource file to the flat catalog (ids prefixed\n"
     "                    `NAME.`) and merge it into FILE; with --check writes nothing and fails\n"
     "                    when FILE would change. Needs no input .tsx file and no --out\n"
+    "  --embed-blobs     also write the serialized stylesheet blobs (<module>_stylesheets.hpp)\n"
+    "                    for design time and hot reload; production embeds the constexpr\n"
+    "                    tables of <module>_style_tables.hpp only (ADR-120)\n"
     "  --line-directives emit `#line <TSX line> \"<TSX file>\"` into the generated base, so a C++\n"
     "                    compiler error or debugger frame points at the TSX statement the code\n"
     "                    came from (issue #78). Off by default; a dev-build switch, not release\n"
@@ -155,6 +158,8 @@ int main(int argc, char** argv) {
             options.verbose = true;
         } else if (arg == "--line-directives") {
             options.line_directives = true;
+        } else if (arg == "--embed-blobs") {
+            options.embed_blobs = true;
         } else if (arg == "--strict-catalog") {
             options.strict_catalog = true;
         } else if (arg == "--extract-catalog") {

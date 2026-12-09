@@ -225,7 +225,7 @@ and no silent skipping.
 | Arrow or function values outside section 9 | `TESSERA_JSX_SUBSET_FUNCTION_VALUE` | Declare a handler |
 | Object/array literals outside sections 8.4 and 8.5 | `TESSERA_JSX_SUBSET_LITERAL` | Use state or a constant |
 | Dynamic `style` keys or spread in `style` | `TESSERA_JSX_SUBSET_STYLE_DYNAMIC` | Use literal keys |
-| `dangerouslySetInnerHTML`, `innerHTML`, DOM/window/document/localStorage/navigator access, `querySelector`, `addEventListener` | `TESSERA_JSX_SUBSET_DOM` | The typed substitute the hint names ([`dom-substitutes-v1.md`](dom-substitutes-v1.md), ADR-110); `dangerouslySetInnerHTML` has none |
+| `dangerouslySetInnerHTML`, `innerHTML`, DOM/window/document/localStorage/navigator access, `querySelector`, `addEventListener` | `TESSERA_JSX_SUBSET_DOM` | The typed substitute the hint names ([`dom-substitutes-v1.md`](dom-substitutes-v1.md), ADR-110); a literal `querySelector`/`getElementById`/`closest` is resolved at compile time inside the component (section 3.1, ADR-120); `dangerouslySetInnerHTML` has none |
 | Hooks in conditions, loops, handlers or nested functions | `TESSERA_REACT_HOOK_ORDER` | Move to the top of the component |
 | State setter called during render | `TESSERA_REACT_SETTER_IN_RENDER` | Call it in a handler or an effect |
 | Missing or extra effect dependency | `TESSERA_REACT_EFFECT_DEPS` | Match dependencies exactly |

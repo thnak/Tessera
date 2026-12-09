@@ -18,8 +18,24 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of Form (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <type_traits>
+namespace demo::gen::static_names_Form {
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"form">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"form", tessera::ui::style::kSymbol<"form">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
+    {"form", tessera::ui::style::kClassList<"form">, kTokens0},
+  }};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace demo::gen::static_names_Form
 
 namespace demo {
   namespace gen {
@@ -124,7 +140,7 @@ namespace demo {
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14678135247258877049ull + node_id_base_));
       node_1->set_element_kind("View");
-      node_1->set_class_name("form");
+      node_1->set_class_name(tessera::ui::style::kClassList<"form">);
       // node::2 (the caller's slot content attaches here)
       for (auto& slot_node : slot) {
         node_1->add_child(std::move(slot_node));

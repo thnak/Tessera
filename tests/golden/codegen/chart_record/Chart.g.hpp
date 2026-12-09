@@ -18,9 +18,28 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of Chart (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <charconv>
 #include <type_traits>
+namespace demo::gen::static_names_Chart {
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"tchartx">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens1 = {tessera::ui::style::kSymbol<"tchartx-surface">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 2> kSymbols = {{
+    {"tchartx", tessera::ui::style::kSymbol<"tchartx">},
+    {"tchartx-surface", tessera::ui::style::kSymbol<"tchartx-surface">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 2> kClassLists = {{
+    {"tchartx", tessera::ui::style::kClassList<"tchartx">, kTokens0},
+    {"tchartx-surface", tessera::ui::style::kClassList<"tchartx-surface">, kTokens1},
+  }};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace demo::gen::static_names_Chart
 
 namespace demo {
   namespace gen {
@@ -171,14 +190,14 @@ namespace demo {
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1u + node_id_base_));
       node_1->set_element_kind("View");
       meta_1_aria_aria_label_node_ = node_1.get();
-      node_1->set_class_name("tchartx");
+      node_1->set_class_name(tessera::ui::style::kClassList<"tchartx">);
       node_1->set_role("group");
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2u + node_id_base_));
       node_2->set_element_kind("View");
       meta_2_id_node_ = node_2.get();
       meta_2_aria_aria_label_node_ = node_2.get();
-      node_2->set_class_name("tchartx-surface");
+      node_2->set_class_name(tessera::ui::style::kClassList<"tchartx-surface">);
       node_2->set_role("img");
       node_1->add_child(std::move(node_2));
       parent.add_child(std::move(node_1));

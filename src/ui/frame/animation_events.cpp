@@ -53,9 +53,8 @@ void deliver(void* context, const animation::AnimationEvent& event) {
     }
     Event scene;
     scene.type = scene_type(event);
-    // The name is borrowed from `event`, which outlives this synchronous dispatch.
-    const std::string& name = event.name;
-    scene.set_text(name);
+    // The name is a view of the symbol table, valid for the process lifetime.
+    scene.set_text(event.name);
     scene.timestamp_s = event.elapsed;
     dispatch_event_to(*target, scene);
     ++delivery.delivered;

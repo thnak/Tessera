@@ -346,6 +346,7 @@ struct ResolvedStylesheet {
     std::string_view id;
     std::string_view path;
     std::span<const std::uint8_t> bytes;
+    std::string_view table_source; // ADR-120 constexpr tables; empty when the caller sent none
 };
 
 // The C++ identifier suffix of a `StylesheetRef::id` (`css::ui/app` -> `css_ui_app`): every run of
@@ -358,6 +359,11 @@ struct ResolvedStylesheet {
 // sheets, same bytes.
 [[nodiscard]] std::string emit_stylesheet_header(std::string_view module_name,
                                                  std::span<const ResolvedStylesheet> sheets);
+
+// Emits `<module.name>_style_tables.hpp` (ADR-120): each sheet's constexpr tables in the namespace
+// `style_tables_<id>` and the `kStaticStylesheets` table of `tessera::ui::style::StaticStylesheet`.
+[[nodiscard]] std::string emit_style_tables_header(std::string_view module_name,
+                                                   std::span<const ResolvedStylesheet> sheets);
 
 // Emits `<module.name>_theme.hpp` (docs/specs/compiled-stylesheet-v1.md "Theme asset blob"): one
 // `inline constexpr` byte array named `kThemeBlob` and the `kEmbeddedTheme` record of the engine's

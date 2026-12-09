@@ -28,6 +28,10 @@ struct GeneratedFile {
 struct StylesheetEmbed {
     std::string path;                // must equal an ir::StylesheetRef::path
     std::vector<std::uint8_t> bytes; // serialize_stylesheet() output
+    // The constexpr table source of the same sheet (ADR-120): `write_static_stylesheet_source` with
+    // the identifier `Sheet`, which `generate` wraps in a namespace of its own. Empty when the
+    // caller wants the blob only. When any embed has it, `<module>_style_tables.hpp` is written.
+    std::string table_source = {};
 };
 
 // The project's theme asset as the CLI serialized it (issue #81, ADR-048;
@@ -66,6 +70,12 @@ struct CodegenOptions {
 // the blobs as `inline constexpr` byte arrays plus the `kEmbeddedStylesheets` table, in
 // `module.stylesheets` order. A sheet without a blob is skipped and keeps its warning. An embed
 // whose `path` is not a stylesheet of the module is a `TESSERA_CODEGEN_STYLESHEET_UNKNOWN` error.
+//
+// When at least one embed carries a `table_source`, exactly one more file
+// `<module.name>_style_tables.hpp` is appended (ADR-120): each sheet's tables in a namespace of
+// its own and the `kStaticStylesheets` registration table, in `module.stylesheets` order. A sheet
+// without a blob byte array is still listed there; the blob header is written only for embeds with
+// bytes.
 //
 // When `theme` is set, exactly one more file `<module.name>_theme.hpp` is appended: the blob as an
 // `inline constexpr` byte array and a `kEmbeddedTheme` record. No theme means no extra file and no

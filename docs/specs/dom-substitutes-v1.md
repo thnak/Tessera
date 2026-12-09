@@ -43,6 +43,9 @@ A port still writes browser calls inside effects, and this spec says what replac
 | `el.scrollIntoView()` | `r.scrollIntoView()` | implemented |
 | `document.querySelector`, `getElementById`, `closest` | a `useRef` attached with `ref={r}` | implemented |
 | `localStorage`, `sessionStorage` | `useStorage(key, default)`, `useStorageJson(key, default)` | implemented |
+| `el.scrollIntoView()` | `r.scrollIntoView()` | planned |
+| `document.querySelector`, `getElementById`, `closest` | a `useRef` attached with `ref={r}`, or a **literal** selector the compiler resolves against the component (section 3.1) | implemented |
+| `localStorage`, `sessionStorage` | `useStorage(key)` | planned |
 | `document.title = t` | `useDocumentTitle(t)` | implemented |
 | `navigator.clipboard.writeText` | `useClipboard({ text })` | implemented |
 | `navigator.clipboard.readText` | `useClipboardRead({ active })` | implemented |
@@ -52,6 +55,29 @@ A port still writes browser calls inside effects, and this spec says what replac
 | `dispatchEvent` | a callback prop | n/a |
 
 The table in `dom_substitutes.cpp` mirrors this one; a row added to one is added to the other.
+
+### 3.1 Literal queries are resolved at compile time
+
+`document.querySelector("<selector>")`, `document.getElementById("<id>")` and `r.closest("<selector>")` (`r` a
+`useRef` of the component) with a **string-literal** argument are resolved by the compiler against the JSX
+the component writes ([ADR-120](../../decisions/ADR-120-build-time-names-and-style-tables.md) decision 5;
+`src/compiler/analyzer/src/dom_queries.cpp`, `dom_queries_tests`). The statement becomes
+`const x = useRef(null)` and the first matching element in document order gains `ref={x}`, so the result is
+an ordinary ref and costs nothing at run time.
+
+- **Scope is the component.** The query sees the elements this component's JSX writes, including elements it
+  passes to another component as `{children}` (they belong to the component where the JSX is written, not to
+  the callee). It does not see the inside of another component, and it does not see list-loop items (many
+  nodes, no single ref); a conditional element is visible.
+- **Forms.** Tags (case-insensitive), `#id`, `.class`, compounds of them, joined by a space or `>`. No
+  attribute, pseudo-class, sibling or list forms.
+- **Undecidable.** A class or id the author wrote as an expression, a selector that matches nothing, an
+  element that already has a `ref`, or a form outside the list is `TESSERA_JSX_SUBSET_DOM` and the hint names
+  the supported forms. A **dynamic** selector string stays rejected in production.
+- **Planned** (ADR-120 slice 4b): a precompiled selector (symbols and specificity) that queries the component's
+  subtree at run time and returns a bounded span with no allocation, `querySelectorAll`, and `matches`
+  as a build-time boolean. The scene must record the component boundary (`component_lifecycle.hpp`,
+  `node_parts.hpp`) first.
 
 ## 4. Diagnostic
 

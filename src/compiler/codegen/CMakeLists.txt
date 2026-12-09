@@ -62,6 +62,7 @@ add_library(tessera_codegen STATIC
     src/emit_resources.cpp
     src/emit_suspense.cpp
     src/emit_stylesheet_embed.cpp
+    src/emit_static_names.cpp
     src/emit_theme_embed.cpp
     src/emit_record_hash.cpp
     src/emit_types_header.cpp

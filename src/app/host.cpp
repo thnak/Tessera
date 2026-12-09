@@ -443,6 +443,10 @@ void AppHost::register_embedded_stylesheets(std::span<const ui::style::EmbeddedS
     impl_->register_embedded_stylesheets(sheets);
 }
 
+void AppHost::register_static_stylesheets(std::span<const ui::style::StaticStylesheet> sheets) {
+    impl_->register_static_stylesheets(sheets);
+}
+
 std::size_t AppHost::rejected_stylesheet_count() const {
     return impl_->rejected_stylesheet_count;
 }

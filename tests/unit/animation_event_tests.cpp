@@ -147,7 +147,7 @@ int main() {
                 if (e.phase != AnimationPhase::End) {
                     return;
                 }
-                order.push_back("first:" + e.name);
+                order.push_back("first:" + std::string(e.name));
                 if (e.name == "one") {
                     (void)start(runtime, 1, "two", 1.0);
                     (void)runtime.remove_event_listener(second_id);
@@ -155,7 +155,7 @@ int main() {
             });
         second_id = runtime.add_event_listener([&](const AnimationEvent& e) {
             if (e.phase == AnimationPhase::End) {
-                order.push_back("second:" + e.name);
+                order.push_back("second:" + std::string(e.name));
             }
         });
         (void)start(runtime, 1, "one", 1.0);

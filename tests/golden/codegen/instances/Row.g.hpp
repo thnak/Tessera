@@ -21,9 +21,25 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of Row (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <charconv>
 #include <type_traits>
+namespace demo::gen::static_names_Row {
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"row">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 1> kSymbols = {{
+    {"row", tessera::ui::style::kSymbol<"row">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 1> kClassLists = {{
+    {"row", tessera::ui::style::kClassList<"row">, kTokens0},
+  }};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace demo::gen::static_names_Row
 
 namespace demo {
   namespace gen {
@@ -171,7 +187,7 @@ namespace demo {
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1101ull + node_id_base_));
       node_1->set_element_kind("View");
-      node_1->set_class_name("row");
+      node_1->set_class_name(tessera::ui::style::kClassList<"row">);
       this->children_parent_1_ = node_1.get();
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1102ull + node_id_base_));
