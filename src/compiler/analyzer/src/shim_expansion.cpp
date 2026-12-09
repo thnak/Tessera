@@ -8,10 +8,7 @@
 //   navigate(-1)                         ->  navigate.back()
 //   <Link to="/orders">x</Link>          ->  <a href="/orders">x</a>     (also NavLink)
 //   const { pathname } = useLocation();  ->  shim_location.cpp
-// The zustand `create` half lives in shim_store.cpp.
-//
-// The rewritten module is ordinary subset code: the service rules check the call, lowering emits
-// the usual `callService` action and codegen the typed accessor, so the shim adds no IR kind.
+// Zustand: shim_store.cpp; forms: shim_forms.cpp. The output is subset code, adding no IR kind.
 
 #include "shim_blocker.hpp"
 #include "shim_forms.hpp"
