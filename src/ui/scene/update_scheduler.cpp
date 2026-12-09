@@ -40,7 +40,9 @@ void UpdateScheduler::attach(UpdateTicket& ticket) {
     ticket.scheduler_ = this;
     ticket.queued_ = false;
     ticket.order_ = next_order_++;
+    ticket.slot_ = static_cast<std::uint32_t>(tickets_.size());
     tickets_.push_back(&ticket);
+    lists_stale_ = true;
     if (reduced_motion_ && ticket.motion != nullptr) {
         ticket.motion(ticket.context, true);
     }
@@ -53,17 +55,53 @@ void UpdateScheduler::detach(UpdateTicket& ticket) {
     }
     ticket.scheduler_ = nullptr;
     ticket.queued_ = false;
-    // Order-preserving erase: attach order is the parent-before-child flush order. A detach during
-    // a flush leaves a null hole instead, so the running pass never walks a shifted vector.
-    const auto found = std::find(tickets_.begin(), tickets_.end(), &ticket);
-    if (found == tickets_.end()) {
+    // Attach order is the parent-before-child flush order, so a detach leaves a null hole and the
+    // vector is compacted in one pass later (tearing down a 3,000-row page used to erase from the
+    // middle of a 3,000-entry vector 3,000 times).
+    lists_stale_ = true;
+    if (ticket.slot_ < tickets_.size() && tickets_[ticket.slot_] == &ticket) {
+        tickets_[ticket.slot_] = nullptr;
+        ++holes_;
         return;
     }
-    if (flushing_) {
+    const auto found = std::find(tickets_.begin(), tickets_.end(), &ticket);
+    if (found != tickets_.end()) {
         *found = nullptr;
-    } else {
-        tickets_.erase(found);
+        ++holes_;
     }
+}
+
+void UpdateScheduler::compact() {
+    if (holes_ == 0) {
+        return;
+    }
+    std::erase(tickets_, nullptr);
+    for (std::size_t i = 0; i < tickets_.size(); ++i) {
+        tickets_[i]->slot_ = static_cast<std::uint32_t>(i);
+    }
+    holes_ = 0;
+}
+
+void UpdateScheduler::refresh_lists() {
+    if (!lists_stale_ || flushing_) {
+        return;
+    }
+    compact();
+    tick_list_.clear();
+    sync_list_.clear();
+    idle_list_.clear();
+    for (UpdateTicket* ticket : tickets_) {
+        if (ticket->tick != nullptr) {
+            tick_list_.push_back(ticket);
+        }
+        if (ticket->sync != nullptr) {
+            sync_list_.push_back(ticket);
+        }
+        if (ticket->idle != nullptr) {
+            idle_list_.push_back(ticket);
+        }
+    }
+    lists_stale_ = false;
 }
 
 void UpdateScheduler::mark(UpdateTicket& ticket) {
@@ -107,12 +145,12 @@ bool UpdateScheduler::tick(double dt) {
         return false;
     }
     bool animating = false;
-    // Index loop, like flush(): a tick may schedule its owner but never attaches or detaches.
-    for (std::size_t i = 0; i < tickets_.size(); ++i) {
-        const UpdateTicket* ticket = tickets_[i];
-        if (ticket != nullptr && ticket->tick != nullptr) {
-            animating = ticket->tick(ticket->context, dt) || animating;
-        }
+    refresh_lists();
+    // Index loop, like flush(): a tick may schedule its owner but never attaches or detaches (one
+    // that did leaves the lists stale, and the loop stops rather than read a dead ticket).
+    for (std::size_t i = 0; i < tick_list_.size() && !lists_stale_; ++i) {
+        const UpdateTicket* ticket = tick_list_[i];
+        animating = ticket->tick(ticket->context, dt) || animating;
     }
     if (animating && wake_ != nullptr) {
         wake_(wake_context_);
@@ -123,23 +161,23 @@ bool UpdateScheduler::tick(double dt) {
 bool UpdateScheduler::sync_layout() {
     assert(on_owner_thread() && "UpdateScheduler::sync_layout must run on the UI thread");
     bool changed = false;
+    refresh_lists();
     // Index loop, like tick(): a sync never attaches or detaches a ticket.
-    for (std::size_t i = 0; i < tickets_.size(); ++i) {
-        const UpdateTicket* ticket = tickets_[i];
-        if (ticket != nullptr && ticket->sync != nullptr) {
-            changed = ticket->sync(ticket->context) || changed;
-        }
+    for (std::size_t i = 0; i < sync_list_.size() && !lists_stale_; ++i) {
+        const UpdateTicket* ticket = sync_list_[i];
+        changed = ticket->sync(ticket->context) || changed;
     }
     return changed;
 }
 
 bool UpdateScheduler::run_idle() {
     assert(on_owner_thread() && "UpdateScheduler::run_idle must run on the UI thread");
+    refresh_lists();
     // Index loop: the unit may attach tickets (a branch built late attaches its instance), which
-    // can grow the vector, so nothing is held across the call and the loop ends right after it.
-    for (std::size_t i = 0; i < tickets_.size(); ++i) {
-        UpdateTicket* ticket = tickets_[i];
-        if (ticket != nullptr && ticket->idle != nullptr && ticket->idle(ticket->context)) {
+    // makes the list stale, so nothing is held across the call and the loop ends right after it.
+    for (std::size_t i = 0; i < idle_list_.size() && !lists_stale_; ++i) {
+        UpdateTicket* ticket = idle_list_[i];
+        if (ticket->idle(ticket->context)) {
             return true;
         }
     }
@@ -171,8 +209,8 @@ UpdateFlushStats UpdateScheduler::flush() {
         }
         running_order_ = 0;
     }
-    std::erase(tickets_, nullptr);
     flushing_ = false;
+    compact();
     if (pending_) {
         // Still dirty after the budget: keep the queued marks for the next flush and ask for
         // another frame so the cycle surfaces in metrics instead of spinning this tick.

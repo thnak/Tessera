@@ -918,6 +918,24 @@ target_link_libraries(node_builder_tests PRIVATE tessera_scene)
 
 add_test(NAME node_builder COMMAND node_builder_tests)
 
+add_executable(input_router_hover_target_tests
+    input_router_hover_target_tests.cpp)
+
+target_link_libraries(input_router_hover_target_tests PRIVATE tessera_scene)
+
+target_compile_features(input_router_hover_target_tests PRIVATE cxx_std_23)
+
+add_test(NAME input_router_hover_target COMMAND input_router_hover_target_tests)
+
+add_executable(scroll_registry_tests
+    scroll_registry_tests.cpp)
+
+target_link_libraries(scroll_registry_tests PRIVATE tessera_scene)
+
+target_compile_features(scroll_registry_tests PRIVATE cxx_std_23)
+
+add_test(NAME scroll_registry COMMAND scroll_registry_tests)
+
 add_executable(update_scheduler_tests
     update_scheduler_tests.cpp)
 

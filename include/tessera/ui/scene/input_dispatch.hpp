@@ -255,7 +255,7 @@ private:
     NodeId hovered_id_ = 0;
     Node* active_ = nullptr;
     NodeId active_id_ = 0;
-    // The structure epoch each pointer was last known to be attached at (see hovered()).
+    // The identity epoch each pointer was last known to be attached at (see hovered()).
     mutable std::uint64_t hovered_epoch_ = 0;
     mutable std::uint64_t active_epoch_ = 0;
     std::uint32_t primary_pointer_id_ = 0;

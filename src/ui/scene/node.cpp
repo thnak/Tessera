@@ -9,6 +9,7 @@
 
 #include "detached_table.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/scroll_registry.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/scene/structure_journal.hpp"
 #include "tessera/ui/scene/style_mark_log.hpp"
@@ -163,6 +164,7 @@ Node::~Node() {
         g_identity_epoch.fetch_add(1, std::memory_order_relaxed);
     }
     g_detached.erase(this); // an address a new node may reuse must not read as a moved row
+    scroll_registry::forget(this);
     if (children_.size() >= kWideChildren) {
         wide::wide_erase(this);
     }

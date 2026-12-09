@@ -90,5 +90,8 @@ struct PanVelocity {
 bool advance_scroll_motion(Node& node, double dt, bool reduced_motion = false);
 // The same for every scroll container of the subtree; returns how many are still active.
 std::size_t advance_scroll_motions(Node& root, double dt, bool reduced_motion = false);
+// The same for the given nodes only (the scroll containers among them).
+std::size_t advance_scroll_motions(std::span<Node* const> nodes, double dt,
+                                   bool reduced_motion = false);
 
 } // namespace tessera::ui

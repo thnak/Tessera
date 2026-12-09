@@ -36,6 +36,7 @@ add_library(tessera_scene STATIC
     input_router_state.cpp
     scroll.cpp
     scroll_animation.cpp
+    scroll_registry.cpp
     scrollbar.cpp
     text_input_dispatch.cpp
     update_scheduler.cpp

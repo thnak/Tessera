@@ -182,7 +182,7 @@ std::size_t advance_scrollbars(Node& root, double dt, bool reduced_motion) {
 
 namespace {
 
-void advance_activity(Node& node, double dt, bool reduced_motion, ScrollbarActivity& activity) {
+void advance_activity_of(Node& node, double dt, bool reduced_motion, ScrollbarActivity& activity) {
     if (advance_scrollbar(node, dt, reduced_motion)) {
         const float hold = node.scrollbar_hold();
         if (node.scrollbar_held()) {
@@ -194,6 +194,10 @@ void advance_activity(Node& node, double dt, bool reduced_motion, ScrollbarActiv
             ++activity.fading;
         }
     }
+}
+
+void advance_activity(Node& node, double dt, bool reduced_motion, ScrollbarActivity& activity) {
+    advance_activity_of(node, dt, reduced_motion, activity);
     for (const auto& child : node.children()) {
         advance_activity(*child, dt, reduced_motion, activity);
     }
@@ -204,6 +208,15 @@ void advance_activity(Node& node, double dt, bool reduced_motion, ScrollbarActiv
 ScrollbarActivity advance_scrollbars_activity(Node& root, double dt, bool reduced_motion) {
     ScrollbarActivity activity;
     advance_activity(root, dt, reduced_motion, activity);
+    return activity;
+}
+
+ScrollbarActivity advance_scrollbars_activity(std::span<Node* const> nodes, double dt,
+                                              bool reduced_motion) {
+    ScrollbarActivity activity;
+    for (Node* node : nodes) {
+        advance_activity_of(*node, dt, reduced_motion, activity);
+    }
     return activity;
 }
 

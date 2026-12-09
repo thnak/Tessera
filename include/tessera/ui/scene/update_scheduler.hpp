@@ -56,6 +56,7 @@ private:
     // Attach sequence number: attach order is flush order, so a mark made during a flush knows
     // whether the ticket is still ahead of the running one in the same pass (ADR-056 decision 4).
     std::uint64_t order_ = 0;
+    std::uint32_t slot_ = 0; // the position in the scheduler's ticket vector (O(1) detach)
 };
 
 // Counters of one `flush()`; `UpdateScheduler::total()` accumulates them.
@@ -130,7 +131,7 @@ public:
         return pending_;
     }
     [[nodiscard]] std::size_t attached_count() const {
-        return tickets_.size();
+        return tickets_.size() - holes_;
     }
     [[nodiscard]] const UpdateFlushStats& total() const {
         return total_;
@@ -144,7 +145,18 @@ private:
     void mark(UpdateTicket& ticket);
     [[nodiscard]] bool on_owner_thread() const;
 
-    std::vector<UpdateTicket*> tickets_;
+    // Rebuilds the per-hook lists (and drops detached holes) after an attach or detach, so a frame
+    // visits the tickets that have a `tick`, `sync` or `idle` hook and not every component of the
+    // scene: a 3,000-row table mounts 3,000 tickets, almost none of which animate.
+    void refresh_lists();
+    void compact();
+
+    std::vector<UpdateTicket*> tickets_; // attach order; a detached ticket leaves a null hole
+    std::vector<UpdateTicket*> tick_list_;
+    std::vector<UpdateTicket*> sync_list_;
+    std::vector<UpdateTicket*> idle_list_;
+    std::size_t holes_ = 0;
+    bool lists_stale_ = false;
     std::uint32_t max_passes_ = kDefaultMaxPasses;
     bool pending_ = false;
     bool flushing_ = false;

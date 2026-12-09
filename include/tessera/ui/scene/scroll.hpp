@@ -4,6 +4,8 @@
 
 #include "tessera/ui/scene/node_fwd.hpp"
 
+#include <span>
+
 namespace tessera::ui {
 
 // Scroll container core (docs/specs/scroll-and-gestures-v1.md section 1). Scroll offsets are in
@@ -113,6 +115,9 @@ bool advance_scroll_animation(Node& node, double dt, bool reduced_motion = false
 
 // Advances every animated node in the subtree; returns the number of nodes still animating.
 std::size_t advance_scroll_animations(Node& root, double dt, bool reduced_motion = false);
+// The same for the given nodes only (the frame loop passes the scroll registry's snapshot).
+std::size_t advance_scroll_animations(std::span<Node* const> nodes, double dt,
+                                      bool reduced_motion = false);
 
 // Minimal scroll-into-view: walks the scrollable ancestors (inner to outer) and adjusts each one so
 // the node's world rect is inside that ancestor's scrollport (border box inset by its

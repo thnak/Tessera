@@ -340,6 +340,46 @@ bool test_siblings_sharing_one_nonzero_z_keep_child_order() {
 
 } // namespace
 
+// A wide parent (a table body) is searched through its vertical index: only the rows whose extent
+// holds the point, and the ones that cannot be bounded, are asked. The answer must be the one the
+// straightforward scan gives for every point, including the seams between rows, rows an unbounded
+// text row overlaps, and points left of, right of and beyond the rows.
+bool test_wide_parent_index_matches_reference() {
+    Node root(1);
+    root.set_bounds(Rect{0, 0, 200, 6000});
+    for (int i = 0; i < 300; ++i) {
+        auto row = std::make_unique<Node>(static_cast<NodeId>(100 + i));
+        row->set_bounds(Rect{0, 20.0f * static_cast<float>(i), 200, 20});
+        auto cell = std::make_unique<Node>(static_cast<NodeId>(1000 + i));
+        cell->set_bounds(Rect{10, 2, 50, 16});
+        row->add_child(std::move(cell));
+        if (i == 150) {
+            PaintData data; // an unproven text row: unbounded, so it is always asked
+            data.kind = PaintKind::Text;
+            data.text = "wraps well past its box";
+            row->set_paint_data(data);
+        }
+        root.add_child(std::move(row));
+    }
+    bool ok = true;
+    int checked = 0;
+    for (float y = -10.0f; y < 6030.0f; y += 3.7f) {
+        for (const float x : {-5.0f, 5.0f, 30.0f, 199.0f, 250.0f}) {
+            Node* expected = reference_hit(root, x, y);
+            Node* got = root.hit_test_deep(x, y);
+            if (expected != got) {
+                std::cerr << "scene_hit_test_prune: wide parent differs at (" << x << ", " << y
+                          << ")\n";
+                ok = false;
+            }
+            ++checked;
+        }
+    }
+    const Node* hit = root.hit_test_deep(30.0f, 20.0f * 77.0f + 10.0f);
+    return ok && expect(hit != nullptr && hit->id() == 1000 + 77, "a point in a cell finds it") &&
+           expect(checked > 5000, "the sweep covered the rows");
+}
+
 int main() {
     bool ok = true;
     ok &= test_first_line_flags_follow_the_values();
@@ -351,5 +391,6 @@ int main() {
     ok &= test_unbounded_text_subtree_is_not_pruned();
     ok &= test_transformed_subtree_is_hit_where_it_paints();
     ok &= test_stale_cache_is_not_trusted_after_a_move();
+    ok &= test_wide_parent_index_matches_reference();
     return ok ? 0 : 1;
 }

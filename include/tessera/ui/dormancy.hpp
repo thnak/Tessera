@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <span>
 #include <unordered_map>
+#include <vector>
 
 namespace tessera::ui::frame {
 
@@ -44,7 +45,17 @@ public:
 
     // Applies `content-visibility` to the live tree below `root` against its current layout.
     // `viewport` is the window's rect, the scrollport of a node with no scrolling ancestor.
+    // `restyled` says what the restyle that ran just before this pass touched; `known = false` (the
+    // default) means nothing is known and every node is visited. With it a wide parent (a table
+    // body) is walked through its vertical index instead of row by row, see `Walk::visit_wide`.
+    struct RestyleScope {
+        bool known = false;
+        std::span<const Node* const> roots;
+        std::span<const Node* const> nodes;
+    };
     Result update(Node& root, paint::StyleProvider& styles, const rhi::Rect& viewport);
+    Result update(Node& root, paint::StyleProvider& styles, const rhi::Rect& viewport,
+                  RestyleScope restyled);
 
     // The same decision for a frame in which no box moved and no scrollport scrolled, and only the
     // style of some nodes changed: `subtrees` were restyled whole, `nodes` one by one. Nothing
@@ -85,14 +96,26 @@ private:
                    (static_cast<std::size_t>(key.height_bits) * 0x9E3779B97F4A7C15ULL);
         }
     };
+    // What a pass learned about a wide parent: how many children it had, which ones were not
+    // quiet (see `Walk::visit`), and the structure journal cursor the record is good from.
+    struct WideState {
+        std::uint64_t cursor = 0;
+        bool recorded = false;
+        std::size_t count = 0;
+        std::vector<std::uint32_t> awake;
+    };
     struct Walk;
     friend struct Walk;
+    void stamp_wide();
 
     bool enabled_ = false;
     const style::CompiledStyleSheet* bound_ = nullptr;
     std::size_t bound_rules_ = 0;
     std::uint64_t pass_ = 0;
     std::unordered_map<const Node*, Entry> entries_;
+    std::unordered_map<const Node*, WideState> wide_;
+    std::vector<const Node*> wide_fresh_; // parents recorded by the running pass
+    bool full_walk_ = false;
     std::unordered_map<ShapeKey, style::ComputedStyle, ShapeHash> shapes_;
 };
 

@@ -101,24 +101,24 @@ void InputRouter::promote_primary_after(std::uint32_t pointer_id) {
 }
 
 Node* InputRouter::hovered() const {
-    if (hovered_ == nullptr || hovered_epoch_ == scene_structure_epoch()) {
+    if (hovered_ == nullptr || hovered_epoch_ == scene_identity_epoch()) {
         return hovered_;
     }
     if (root_ == nullptr || find_node_in(*root_, hovered_id_) != hovered_) {
         return nullptr;
     }
-    hovered_epoch_ = scene_structure_epoch();
+    hovered_epoch_ = scene_identity_epoch();
     return hovered_;
 }
 
 Node* InputRouter::active() const {
-    if (active_ == nullptr || active_epoch_ == scene_structure_epoch()) {
+    if (active_ == nullptr || active_epoch_ == scene_identity_epoch()) {
         return active_;
     }
     if (root_ == nullptr || find_node_in(*root_, active_id_) != active_) {
         return nullptr;
     }
-    active_epoch_ = scene_structure_epoch();
+    active_epoch_ = scene_identity_epoch();
     return active_;
 }
 
@@ -130,14 +130,17 @@ void InputRouter::set_hover(Node* target, const InputEvent& input) {
     // still-attached node is cleared and receives out/leave.
     Node* previous = nullptr;
     if (hovered_ != nullptr && root_ != nullptr) {
-        Node* const found = find_node_in(*root_, hovered_id_);
-        if (found == hovered_) {
+        // No node was added or removed since the target was recorded, so it is still the live
+        // node it was: the id search below visits every node of the scene (48,000 for a
+        // 3,000-row table) and ran for each pointer move that changed the hovered element.
+        if (hovered_epoch_ == scene_identity_epoch() ||
+            find_node_in(*root_, hovered_id_) == hovered_) {
             previous = hovered_;
         }
     }
     hovered_ = target;
     hovered_id_ = target != nullptr ? target->id() : 0;
-    hovered_epoch_ = scene_structure_epoch();
+    hovered_epoch_ = scene_identity_epoch();
     // `:hover` matches the hovered element and its ancestors (Selectors 4), like `:active`: a
     // Button whose label is under the pointer is hovered too. Only the part of the old chain that
     // the new one does not share is cleared, so a shared ancestor is not restyled on every move.
@@ -163,11 +166,9 @@ void InputRouter::clear_hover(bool emit_events, const InputEvent& input) {
         return;
     }
     Node* previous = nullptr;
-    if (root_ != nullptr) {
-        Node* const found = find_node_in(*root_, hovered_id_);
-        if (found == hovered_) {
-            previous = hovered_;
-        }
+    if (root_ != nullptr && (hovered_epoch_ == scene_identity_epoch() ||
+                             find_node_in(*root_, hovered_id_) == hovered_)) {
+        previous = hovered_;
     }
     hovered_ = nullptr;
     hovered_id_ = 0;
@@ -191,7 +192,7 @@ void InputRouter::set_active(Node* target) {
     }
     active_ = target;
     active_id_ = target->id();
-    active_epoch_ = scene_structure_epoch();
+    active_epoch_ = scene_identity_epoch();
     // `:active` matches the pressed element and its ancestors (Selectors 4), so a Button whose
     // label is under the pointer is `:active` as well.
     for (Node* node = target; node != nullptr; node = node->parent()) {
@@ -201,7 +202,11 @@ void InputRouter::set_active(Node* target) {
 
 void InputRouter::clear_active() {
     if (active_ != nullptr) {
-        Node* live = root_ != nullptr ? find_node_in(*root_, active_id_) : nullptr;
+        Node* live = nullptr;
+        if (root_ != nullptr) {
+            live = active_epoch_ == scene_identity_epoch() ? active_
+                                                           : find_node_in(*root_, active_id_);
+        }
         if (live == active_) {
             for (Node* node = live; node != nullptr; node = node->parent()) {
                 node->set_pseudo_state(style::PseudoState::Active, false);

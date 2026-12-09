@@ -5086,6 +5086,12 @@ constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollRest
 constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollStiffness
 constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kPadReleaseSeconds
 
+header include/tessera/ui/scene/scroll_registry.hpp
+function include/tessera/ui/scene/scroll_registry.hpp tessera::ui::scroll_registry::collect_under
+function include/tessera/ui/scene/scroll_registry.hpp tessera::ui::scroll_registry::forget
+function include/tessera/ui/scene/scroll_registry.hpp tessera::ui::scroll_registry::note
+function include/tessera/ui/scene/scroll_registry.hpp tessera::ui::scroll_registry::size
+
 header include/tessera/ui/scene/scrollbar.hpp
 struct include/tessera/ui/scene/scrollbar.hpp tessera::ui::ScrollbarActivity
 struct include/tessera/ui/scene/scrollbar.hpp tessera::ui::ScrollbarGeometry

@@ -259,6 +259,12 @@ struct AppHost::Impl {
     double scroll_hold_deadline = 0.0;
     double scroll_skipped_dt = 0.0;
     std::optional<runtime::TimerId> hold_timer;
+    std::vector<ui::Node*> scroll_nodes; // the registry's snapshot, reused every walk
+    // Whether the last restyle patched the selector tree (its restyled sets are then exact) and did
+    // not rebuild it; the dormancy walk prunes only on exact sets.
+    bool last_restyle_incremental = false;
+    std::uint64_t restyle_count = 0;         // restyle rounds run
+    std::uint64_t dormancy_restyle_seen = 0; // the count at the last dormancy pass
     void step_scroll(double dt);
     // The OS appearance snapshot in force (issue #187) and the media context it produces. The
     // stylesheet's `@media (prefers-color-scheme/...)` rules resolved against `media_context`; a

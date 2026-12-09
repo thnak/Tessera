@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <span>
 
 // The overlay scrollbar of a scroll container (docs/specs/interaction-defaults-v1.md section 7.4,
 // scroll-and-gestures-v1.md G-07): geometry from the logical content length, and the show / hold /
@@ -82,5 +83,8 @@ struct ScrollbarActivity {
 };
 // Steps every node of the subtree by `dt` and reports what is left to do.
 ScrollbarActivity advance_scrollbars_activity(Node& root, double dt, bool reduced_motion = false);
+// The same for the given nodes only.
+ScrollbarActivity advance_scrollbars_activity(std::span<Node* const> nodes, double dt,
+                                              bool reduced_motion = false);
 
 } // namespace tessera::ui
