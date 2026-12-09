@@ -31,8 +31,10 @@ target_compile_features(tessera_appfw_core PUBLIC cxx_std_23)
 # completion queue, cancellation and `Task`. The lifecycle's platform surface is the normalized
 # `hal::WindowEventType` enumerator and the header-only `app::LifecycleSink` seam, so no HAL library
 # is linked: a headless app-framework build stays free of a window backend (and its platform libs).
+# `tessera_hal_caps` is the capability registry (ADR-119): a registration may declare required
+# capabilities, which `ServiceRunner::add` checks. It links no window or GPU backend.
 target_link_libraries(tessera_appfw_core
-    PUBLIC tessera_runtime)
+    PUBLIC tessera_runtime tessera_hal_caps)
 
 # ADR-050 layer 1 module: `tessera_appfw_storage` (AF7, issue #179). It is a separate static library
 # because ADR-050 section 1 rule 2 makes the layer split an enforced build boundary: an app that does

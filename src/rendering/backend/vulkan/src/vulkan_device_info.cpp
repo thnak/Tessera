@@ -5,6 +5,7 @@
 // rasterizer. The class is decided from the physical device itself, not from `VK_ICD_FILENAMES`,
 // because an environment variable says what was requested, not what answered.
 
+#include "tessera/platform/platform_caps.hpp"
 #include "tessera/rendering/vulkan/vulkan_device_info.hpp"
 #include "vulkan_internal.hpp"
 
@@ -26,6 +27,22 @@ bool names_software(std::string_view driver_name) {
            driver_name.find("lavapipe") != std::string_view::npos ||
            driver_name.find("SwiftShader") != std::string_view::npos ||
            driver_name.find("swiftshader") != std::string_view::npos;
+}
+
+platform::GpuClass gpu_class_of(const VulkanDeviceInfo& info) {
+    if (info.software()) {
+        return platform::GpuClass::software;
+    }
+    switch (info.device_type) {
+    case 1: // VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU
+        return platform::GpuClass::integrated;
+    case 2: // VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
+        return platform::GpuClass::discrete;
+    case 3: // VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU
+        return platform::GpuClass::virtual_gpu;
+    default:
+        return platform::GpuClass::unknown;
+    }
 }
 
 VulkanDeviceInfo read_properties(const VulkanDevice& device) {
@@ -50,6 +67,9 @@ VulkanDeviceInfo read_properties(const VulkanDevice& device) {
     vkGetPhysicalDeviceProperties2(physical, &properties2);
     info.driver_name = driver.driverName;
     info.driver_id = static_cast<std::uint32_t>(driver.driverID);
+    // The adapter class is a capability the registry cannot know before a device exists (ADR-119).
+    // First publication wins, so a later query or a second device does not change it.
+    platform::publish_gpu_class(gpu_class_of(info));
     return info;
 }
 

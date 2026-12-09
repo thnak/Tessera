@@ -1549,6 +1549,36 @@ header include/tessera/harness/utf8.hpp
 function include/tessera/harness/utf8.hpp tessera::harness::append_utf8
 function include/tessera/harness/utf8.hpp tessera::harness::is_valid_utf8
 
+header include/tessera/platform/capability_requirement.hpp
+struct include/tessera/platform/capability_requirement.hpp tessera::platform::CapabilityRequirement
+enum include/tessera/platform/capability_requirement.hpp tessera::platform::CapabilityGap
+function include/tessera/platform/capability_requirement.hpp tessera::platform::capability_gaps
+function include/tessera/platform/capability_requirement.hpp tessera::platform::has_gap
+function include/tessera/platform/capability_requirement.hpp tessera::platform::satisfies
+
+header include/tessera/platform/isa.hpp
+class include/tessera/platform/isa.hpp tessera::platform::IsaSet
+enum include/tessera/platform/isa.hpp tessera::platform::Isa
+function include/tessera/platform/isa.hpp tessera::platform::compiled_isas
+function include/tessera/platform/isa.hpp tessera::platform::isa_name
+constant include/tessera/platform/isa.hpp tessera::platform::kIsaCount
+
+header include/tessera/platform/platform_caps.hpp
+struct include/tessera/platform/platform_caps.hpp tessera::platform::PlatformCaps
+enum include/tessera/platform/platform_caps.hpp tessera::platform::Availability
+enum include/tessera/platform/platform_caps.hpp tessera::platform::CpuArch
+enum include/tessera/platform/platform_caps.hpp tessera::platform::GpuClass
+enum include/tessera/platform/platform_caps.hpp tessera::platform::MemoryClass
+function include/tessera/platform/platform_caps.hpp tessera::platform::classify_memory
+function include/tessera/platform/platform_caps.hpp tessera::platform::detail::set_platform_caps_override
+function include/tessera/platform/platform_caps.hpp tessera::platform::detect_platform_caps
+function include/tessera/platform/platform_caps.hpp tessera::platform::detected_platform_caps
+function include/tessera/platform/platform_caps.hpp tessera::platform::isa_can_execute
+function include/tessera/platform/platform_caps.hpp tessera::platform::platform_caps
+function include/tessera/platform/platform_caps.hpp tessera::platform::publish_gpu_class
+constant include/tessera/platform/platform_caps.hpp tessera::platform::kMemoryLowBelow
+constant include/tessera/platform/platform_caps.hpp tessera::platform::kMemoryMidBelow
+
 header include/tessera/rendering/damage.hpp
 class include/tessera/rendering/damage.hpp tessera::rendering::DamageAccumulator
 struct include/tessera/rendering/damage.hpp tessera::rendering::DamageConfig
@@ -2255,6 +2285,10 @@ function include/tessera/testing/expect.hpp tessera::testing::report_failure
 variable include/tessera/testing/expect.hpp tessera::testing::g_failures
 variable include/tessera/testing/expect.hpp tessera::testing::g_messages
 
+header include/tessera/testing/fake_platform_caps.hpp
+class include/tessera/testing/fake_platform_caps.hpp tessera::testing::ScopedPlatformCaps
+function include/tessera/testing/fake_platform_caps.hpp tessera::testing::fake_desktop_caps
+
 header include/tessera/testing/fake_window_title.hpp
 class include/tessera/testing/fake_window_title.hpp tessera::testing::FakeWindowTitle
 
@@ -2275,6 +2309,9 @@ struct include/tessera/testing/test_app.hpp tessera::testing::AdvanceConfig
 struct include/tessera/testing/test_app.hpp tessera::testing::SettleConfig
 struct include/tessera/testing/test_app.hpp tessera::testing::SettleResult
 enum include/tessera/testing/test_app.hpp tessera::testing::SettleOutcome
+
+header include/tessera/testing/test_app_caps.hpp
+class include/tessera/testing/test_app_caps.hpp tessera::testing::TestAppWithCaps
 
 header include/tessera/time/civil.hpp
 struct include/tessera/time/civil.hpp tessera::time::CivilYmd

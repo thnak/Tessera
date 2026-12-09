@@ -112,6 +112,13 @@ endif()
 
 # Opt-in SQLite adapter for the app framework (issue #837). OFF: nothing is fetched or linked.
 option(TESSERA_APPFW_SQLITE "Build the opt-in tessera_appfw_storage_sqlite module (SQLite)" OFF)
+# Per-ISA kernel tiers (ADR-119, docs/specs/platform-caps-v1.md). Each OFF drops that tier's kernels
+# from the binary and the dispatchers fall back to the next tier that remains, down to the portable
+# reference. Defaults are ON; the `minimal` preset turns them all OFF for wasm/embedded size.
+option(TESSERA_ISA_SSE2 "Compile the x86-64 SSE2 kernels" ON)
+option(TESSERA_ISA_AVX2 "Compile the x86-64 AVX2 kernels" ON)
+option(TESSERA_ISA_AVX512 "Compile the x86-64 AVX-512 (F+BW) kernels" ON)
+option(TESSERA_ISA_NEON "Compile the AArch64 NEON kernels (none exist yet)" ON)
 option(TESSERA_BUILD_POC "Build Phase 0 proof-of-concept tools" ON)
 option(TESSERA_BUILD_TESTS "Build unit tests" ON)
 option(TESSERA_BUILD_VULKAN "Build the Vulkan backend and PoC" ON)
@@ -234,6 +241,8 @@ add_subdirectory(src/rendering/gpu)
 add_subdirectory(src/rendering/damage)
 add_subdirectory(src/rendering/golden)
 add_subdirectory(src/rendering/null)
+# The capability registry (ADR-119): CPU tiers, memory/GPU class and feature flags, detected once.
+add_subdirectory(src/hal/caps)
 add_subdirectory(src/rendering/path)
 add_subdirectory(src/rendering/image)
 add_subdirectory(src/rendering/software)
@@ -541,6 +550,9 @@ endif()
 if (TESSERA_SHADER_CROSS)
     add_subdirectory(tools/shaders/cross)
 endif()
+
+# The build's variant manifest (ADR-119): which backends, ISA tiers and features this build carries.
+include(cmake/tessera_variant.cmake)
 
 # Ship the project license, third-party notices and the generated license bundle with an install.
 # Kept last so the module can see every option and target defined above.

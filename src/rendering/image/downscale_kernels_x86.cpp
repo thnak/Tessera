@@ -6,12 +6,9 @@
 
 #include <immintrin.h>
 
-#if defined(_MSC_VER)
-#include <intrin.h>
-#endif
-
 // GCC and Clang need the target on the function to use the intrinsics without a global -mavx2;
-// MSVC compiles them as they are. Dispatch (downscale_kernels.cpp) only calls a kernel the CPU has.
+// MSVC compiles them as they are. Dispatch (downscale_kernels.cpp) only calls a kernel the CPU has,
+// as reported by the capability registry (src/hal/caps), which also owns the CPUID/XGETBV probe.
 #if defined(__GNUC__) || defined(__clang__)
 #define TESSERA_TARGET(features) __attribute__((target(features)))
 #else
@@ -20,78 +17,35 @@
 
 namespace tessera::rendering::image {
 
-namespace {
-
-struct Features {
-    bool avx2 = false;
-    bool avx512 = false;
-};
-
-Features probe() noexcept {
-    Features f;
-#if defined(_MSC_VER)
-    int info[4] = {};
-    __cpuid(info, 0);
-    if (info[0] < 7) {
-        return f;
-    }
-    __cpuid(info, 1);
-    const bool os_xsave = ((info[2] >> 27) & 1) != 0;
-    const bool avx = ((info[2] >> 28) & 1) != 0;
-    if (!os_xsave || !avx) {
-        return f;
-    }
-    // XCR0: bits 1-2 are the XMM/YMM state, bits 5-7 the opmask and ZMM state; without them the OS
-    // does not preserve the registers across a context switch and the CPU flag alone is not enough.
-    const unsigned long long xcr0 = _xgetbv(0);
-    const bool ymm = (xcr0 & 0x6U) == 0x6U;
-    const bool zmm = (xcr0 & 0xE0U) == 0xE0U;
-    __cpuidex(info, 7, 0);
-    f.avx2 = ymm && ((info[1] >> 5) & 1) != 0;
-    f.avx512 = f.avx2 && zmm && ((info[1] >> 16) & 1) != 0 && ((info[1] >> 30) & 1) != 0;
-#else
-    __builtin_cpu_init();
-    f.avx2 = __builtin_cpu_supports("avx2") != 0;
-    f.avx512 = __builtin_cpu_supports("avx512f") != 0 && __builtin_cpu_supports("avx512bw") != 0;
-#endif
-    return f;
-}
-
-const Features& features() noexcept {
-    static const Features cached = probe();
-    return cached;
-}
-
-} // namespace
-
-bool x86_avx2_available() noexcept {
-    return features().avx2;
-}
-
-bool x86_avx512_available() noexcept {
-    return features().avx512;
-}
-
 // Accumulate helpers are named functions carrying the same target as their kernels: a lambda inside
 // a target-attributed function does not inherit the target on GCC, so the intrinsics it calls
 // cannot be inlined into it and the build fails ("target specific option mismatch").
 namespace {
 
+#if TESSERA_ISA_SSE2
 void add_u32x4(std::uint32_t* plane, __m128i value) {
     auto* p = reinterpret_cast<__m128i*>(plane);
     _mm_storeu_si128(p, _mm_add_epi32(_mm_loadu_si128(p), value));
 }
 
+#endif
+
+#if TESSERA_ISA_AVX2
 TESSERA_TARGET("avx2")
 void add_u32x8(std::uint32_t* plane, __m256i value) {
     auto* p = reinterpret_cast<__m256i*>(plane);
     _mm256_storeu_si256(p, _mm256_add_epi32(_mm256_loadu_si256(p), value));
 }
 
+#endif
+
+#if TESSERA_ISA_AVX512
 TESSERA_TARGET("avx512f,avx512bw")
 void add_u32x16(std::uint32_t* plane, __m512i value) {
     _mm512_storeu_si512(plane, _mm512_add_epi32(_mm512_loadu_si512(plane), value));
 }
+
+#endif
 
 } // namespace
 
@@ -99,6 +53,7 @@ void add_u32x16(std::uint32_t* plane, __m512i value) {
 // 65025 and a 16-bit multiply of lanes whose upper half is zero is exact, with a zero upper half
 // again: mullo_epi16 is the cheapest exact multiply here.
 
+#if TESSERA_ISA_SSE2
 void accumulate_row_sse2(const std::uint8_t* rgba_row, std::uint32_t* planes, std::size_t stride,
                          std::size_t pixels) {
     std::uint32_t* const pr = planes;
@@ -121,6 +76,9 @@ void accumulate_row_sse2(const std::uint8_t* rgba_row, std::uint32_t* planes, st
     accumulate_row_scalar(rgba_row, planes, stride, i, pixels);
 }
 
+#endif
+
+#if TESSERA_ISA_AVX2
 TESSERA_TARGET("avx2")
 void accumulate_row_avx2(const std::uint8_t* rgba_row, std::uint32_t* planes, std::size_t stride,
                          std::size_t pixels) {
@@ -144,6 +102,9 @@ void accumulate_row_avx2(const std::uint8_t* rgba_row, std::uint32_t* planes, st
     accumulate_row_scalar(rgba_row, planes, stride, i, pixels);
 }
 
+#endif
+
+#if TESSERA_ISA_AVX512
 TESSERA_TARGET("avx512f,avx512bw")
 void accumulate_row_avx512(const std::uint8_t* rgba_row, std::uint32_t* planes, std::size_t stride,
                            std::size_t pixels) {
@@ -166,6 +127,7 @@ void accumulate_row_avx512(const std::uint8_t* rgba_row, std::uint32_t* planes, 
     }
     accumulate_row_scalar(rgba_row, planes, stride, i, pixels);
 }
+#endif
 
 } // namespace tessera::rendering::image
 

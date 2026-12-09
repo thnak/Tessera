@@ -123,3 +123,13 @@ target_link_libraries(testing_host_wiring_tests PRIVATE
     tessera_testing_host_panel)
 
 add_test(NAME testing_host_wiring COMMAND testing_host_wiring_tests)
+
+# The capability registry's TestApp seam (ADR-119): fake caps for the app's lifetime and a service
+# whose declared requirements the fake machine does not meet.
+add_executable(platform_caps_testapp_tests
+    platform_caps_testapp_tests.cpp)
+
+target_link_libraries(platform_caps_testapp_tests PRIVATE
+    tessera_testing)
+
+add_test(NAME platform_caps_testapp COMMAND platform_caps_testapp_tests)

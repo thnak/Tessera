@@ -48,6 +48,22 @@
       }
     },
     {
+      "name": "minimal",
+      "inherits": "release",
+      "displayName": "Minimal portable (no SIMD tiers, no GPU backend)",
+      "description": "ADR-119: every TESSERA_ISA_* tier compiled out so dispatch is portable-only, no Vulkan, no PoCs, no vector-path rasterizer. The smallest native configuration that still builds and passes its unit tests; the shape a wasm or embedded build starts from.",
+      "cacheVariables": {
+        "TESSERA_BUILD_TESTS": "ON",
+        "TESSERA_BUILD_POC": "OFF",
+        "TESSERA_BUILD_VULKAN": "OFF",
+        "TESSERA_ENABLE_THORVG": "OFF",
+        "TESSERA_ISA_SSE2": "OFF",
+        "TESSERA_ISA_AVX2": "OFF",
+        "TESSERA_ISA_AVX512": "OFF",
+        "TESSERA_ISA_NEON": "OFF"
+      }
+    },
+    {
       "name": "vs2026",
       "inherits": "base",
       "displayName": "Visual Studio 2026",
@@ -163,6 +179,10 @@
       "configurePreset": "ci"
     },
     {
+      "name": "minimal",
+      "configurePreset": "minimal"
+    },
+    {
       "name": "vs2026-release",
       "configurePreset": "vs2026",
       "configuration": "Release"
@@ -229,6 +249,13 @@
     {
       "name": "ci",
       "configurePreset": "ci",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "minimal",
+      "configurePreset": "minimal",
       "output": {
         "outputOnFailure": true
       }

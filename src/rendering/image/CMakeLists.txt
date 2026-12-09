@@ -18,6 +18,7 @@ target_compile_features(tessera_image PUBLIC cxx_std_23)
 # stb_image is vendored and already built as tessera_stb; this makes the dependency production-linked
 # (decode of embedded image assets), so its license/notice/SBOM rows are updated with this slice.
 target_link_libraries(tessera_image PUBLIC
+    tessera_hal_caps
     tessera_rhi
     tessera_stb
     tessera_jpeg
@@ -49,6 +50,34 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(image_downscale_isa_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(image_downscale_isa_tests PRIVATE tessera_image)
     add_test(NAME image_downscale_isa COMMAND image_downscale_isa_tests)
+
+    # The option-off proof (ADR-119): the same test against a copy of the dispatcher compiled with
+    # every TESSERA_ISA_* tier dropped. It must dispatch to portable and match the reference bytes,
+    # so a build configured with the options off cannot rot unnoticed.
+    add_library(tessera_image_noisa STATIC
+        downscale_kernels.cpp
+        downscale_kernels_x86.cpp)
+    target_include_directories(tessera_image_noisa PUBLIC
+        ${PROJECT_SOURCE_DIR}/include)
+    target_compile_features(tessera_image_noisa PUBLIC cxx_std_23)
+    target_link_libraries(tessera_image_noisa PUBLIC tessera_hal_caps_noisa)
+    add_executable(image_downscale_isa_off_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/image_downscale_isa_tests.cpp)
+    target_include_directories(image_downscale_isa_off_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(image_downscale_isa_off_tests PRIVATE TESSERA_EXPECT_NO_SIMD)
+    target_link_libraries(image_downscale_isa_off_tests PRIVATE tessera_image_noisa)
+    add_test(NAME image_downscale_isa_off COMMAND image_downscale_isa_off_tests)
+
+    # Dispatch through the capability registry (ADR-119): fake caps steer the kernel choice, the
+    # bytes never change, and TESSERA_FORCE_PORTABLE=1 alone selects the portable kernel.
+    add_executable(platform_dispatch_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/platform_dispatch_tests.cpp)
+    target_include_directories(platform_dispatch_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(platform_dispatch_tests PRIVATE tessera_image)
+    add_test(NAME platform_dispatch COMMAND platform_dispatch_tests)
+    add_test(NAME platform_dispatch_forced_portable COMMAND platform_dispatch_tests --expect-forced)
+    set_tests_properties(platform_dispatch_forced_portable PROPERTIES
+        ENVIRONMENT "TESSERA_FORCE_PORTABLE=1")
 
     add_executable(jpeg_scaled_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/jpeg_scaled_tests.cpp)

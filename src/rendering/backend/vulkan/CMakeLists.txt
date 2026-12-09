@@ -193,6 +193,8 @@ target_include_directories(tessera_rhi_vulkan PRIVATE
     ${PROJECT_SOURCE_DIR}/third_party/vma)
 
 target_compile_definitions(tessera_rhi_vulkan PRIVATE VK_NO_PROTOTYPES)
+# The adapter class is published to the capability registry once a device exists (ADR-119).
+target_link_libraries(tessera_rhi_vulkan PRIVATE tessera_hal_caps)
 if (TESSERA_VULKAN_TEST_HOOKS)
     target_compile_definitions(tessera_rhi_vulkan PUBLIC TESSERA_VULKAN_TEST_HOOKS)
 endif()

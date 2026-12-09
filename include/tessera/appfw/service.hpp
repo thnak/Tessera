@@ -8,6 +8,7 @@
 
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/service_id.hpp"
+#include "tessera/platform/capability_requirement.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/task.hpp"
 
@@ -137,6 +138,10 @@ struct ServiceRegistration {
     // A required service gates app readiness (P4 in ADR-050 section 4 item 2). AF1 records the flag
     // and its failures; routing a required failure to the root error boundary belongs to AF3.
     bool required = false;
+    // What this service needs from the machine (ADR-119). `ServiceRunner::add` refuses the
+    // registration with `CapabilityUnmet` when `platform_caps()` does not satisfy it. The default
+    // requires nothing.
+    platform::CapabilityRequirement capabilities{};
 };
 
 } // namespace tessera::appfw
