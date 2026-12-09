@@ -46,9 +46,9 @@ eagerly and silently. An author who wrote `lazy` believes the route is deferred 
    `img` or `Image` defers the fetch, decode and GPU upload until the node first intersects the viewport (with a margin
    so it is ready as it scrolls in), as a browser does; the node reserves its layout from `width`/`height` meanwhile so
    nothing shifts. `loading="eager"` (the default, as in a browser) starts at mount. The detection reuses the viewport
-   and parking state of ADR-087 and the `useIntersection` machinery of ADR-118, not a new observer. A Tessera addition
-   `loading="idle"` (proposed spelling, owner to confirm) starts the load when the scene is quiet, the image
-   counterpart of `mount="idle"`. The same contract is the goal for other deferrable resources (fonts, Lottie and
+   and parking state of ADR-087 and the `useIntersection` machinery of ADR-118, not a new observer. The idle pre-init uses the same spelling
+   as components, `mount="idle"` (owner, 2026-12-09): the load starts when the scene is quiet, so the first scroll to
+   the image finds it ready. The same contract is the goal for other deferrable resources (fonts, Lottie and
    map tiles, `resourcePolicy: "lazy"` in project config), each decided in its own slice.
 8. **Measure before and after.** Time to first frame and resident memory of an app with many routes, with and without
    `lazy`, on the Linux box, recorded in `docs/design/performance-findings.md`.
