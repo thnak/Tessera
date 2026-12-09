@@ -330,6 +330,16 @@ bool advance_scroll_motion(Node& node, double dt, bool reduced_motion) {
     return active;
 }
 
+std::size_t advance_scroll_motions(std::span<Node* const> nodes, double dt, bool reduced_motion) {
+    std::size_t active = 0;
+    for (Node* node : nodes) {
+        if (node->scrollable_x() || node->scrollable_y()) {
+            active += advance_scroll_motion(*node, dt, reduced_motion) ? 1 : 0;
+        }
+    }
+    return active;
+}
+
 std::size_t advance_scroll_motions(Node& root, double dt, bool reduced_motion) {
     std::size_t active = 0;
     if (root.scrollable_x() || root.scrollable_y()) {

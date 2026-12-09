@@ -11,6 +11,7 @@
 #include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
+#include "tessera/ui/scene/scroll_registry.hpp"
 #include "tessera/ui/scene/scrollbar.hpp"
 
 #include <algorithm>
@@ -44,9 +45,13 @@ void AppHost::Impl::step_scroll(double dt) {
     scroll_skipped_dt = 0.0;
     scroll_hold_only = false;
     // Smooth moves, flings and the overscroll spring all keep the loop ticking while they run.
-    const std::size_t moving = ui::advance_scroll_animations(root, step, reduced_motion) +
-                               ui::advance_scroll_motions(root, step, reduced_motion);
-    const ui::ScrollbarActivity bars = ui::advance_scrollbars_activity(root, step, reduced_motion);
+    // The scroll containers only: a pointer move that shows a thumb used to start three walks of
+    // every node (a 3,000-row table is 48,000) on each frame of the fade.
+    ui::scroll_registry::collect_under(root, scroll_nodes);
+    const std::size_t moving = ui::advance_scroll_animations(scroll_nodes, step, reduced_motion) +
+                               ui::advance_scroll_motions(scroll_nodes, step, reduced_motion);
+    const ui::ScrollbarActivity bars =
+        ui::advance_scrollbars_activity(scroll_nodes, step, reduced_motion);
     scroll_active = moving > 0 || bars.active() > 0;
     scroll_activity_seen = ui::scroll_activity_epoch();
 

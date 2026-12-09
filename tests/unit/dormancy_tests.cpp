@@ -6,6 +6,7 @@
 // at.
 
 #include "tessera/ui/dormancy.hpp"
+#include "tessera/ui/scene/dirty_pass.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <iostream>
@@ -29,11 +30,16 @@ class FakeStyles final : public paint::StyleProvider {
 public:
     std::string mode_for_rows = "auto";
     std::uint64_t hidden_id = 0;
+    std::uint64_t visible_id = 0; // one row whose mode is `visible` whatever the others say
+    std::size_t computed = 0;     // how many styles the passes asked for
 
     style::ComputedStyle compute(const Node& node) override {
+        ++computed;
         style::ComputedStyle style;
         if (node.id() >= 100 && node.id() < 200) {
-            style.set("content-visibility", node.id() == hidden_id ? "hidden" : mode_for_rows);
+            style.set("content-visibility", node.id() == hidden_id    ? "hidden"
+                                            : node.id() == visible_id ? "visible"
+                                                                      : mode_for_rows);
             style.set("contain-intrinsic-size", "auto 40px");
         }
         return style;
@@ -211,6 +217,112 @@ bool scoped_pass_skips_a_node_under_a_parked_ancestor() {
                   "a node under a parked row changes nothing");
 }
 
+// A wide parent (a table body) is walked through its vertical index once a pass has seen every
+// row: a pass that follows a scroll or a restyle of one row asks for the rows near the scrollport,
+// the awake ones and the restyled one, not for the other thousand, and parks and wakes exactly what
+// a walk of every row does.
+void scroll_by(Page& page, float dy) {
+    for (std::size_t i = 0; i < page.rows.size(); ++i) {
+        page.rows[i]->set_bounds({0.0f, 50.0f * static_cast<float>(i) + dy, 100.0f, 50.0f});
+    }
+}
+
+// What the frame's dirty pass leaves behind: a scene nothing has marked since.
+void settle(Page& page) {
+    DirtyPass pass(1 << 20);
+    pass.clear(page.root, Dirty::All);
+}
+
+bool wide_parent_pass_asks_only_for_the_rows_that_can_change() {
+    Page pruned(100);
+    Page full(100);
+    Dormancy by_index;
+    Dormancy by_walk;
+    const auto sheet = sheet_with_property();
+    by_index.bind(sheet);
+    by_walk.bind(sheet);
+    FakeStyles styles;
+    FakeStyles twin;
+    const rhi::Rect viewport{0.0f, 0.0f, 100.0f, 100.0f};
+    const Dormancy::RestyleScope nothing{true, {}, {}};
+    (void)by_index.update(pruned.root, styles, viewport, nothing);
+    (void)by_walk.update(full.root, twin, viewport);
+    settle(pruned);
+    settle(full);
+    bool ok =
+        expect(parked_rows(pruned) == parked_rows(full), "the first pass parks the same rows");
+
+    // Nothing moved: the second pass resolves the root and a handful of rows, not a hundred.
+    styles.computed = 0;
+    const Dormancy::Result idle = by_index.update(pruned.root, styles, viewport, nothing);
+    ok = ok && expect(!idle.changed(), "nothing moved, nothing changed") &&
+         expect(styles.computed < 25, "an idle pass does not ask for every row");
+
+    // A scroll far down: the rows that left the window park, the ones that entered wake.
+    scroll_by(pruned, -2500.0f);
+    scroll_by(full, -2500.0f);
+    settle(pruned);
+    settle(full);
+    styles.computed = 0;
+    const Dormancy::Result moved = by_index.update(pruned.root, styles, viewport, nothing);
+    const Dormancy::Result moved_full = by_walk.update(full.root, twin, viewport);
+    ok = ok &&
+         expect(parked_rows(pruned) == parked_rows(full), "a scroll leaves the same rows awake") &&
+         expect(moved.parked == moved_full.parked && moved.woken == moved_full.woken,
+                "and reports the same change") &&
+         expect(moved.parked > 0 && moved.woken > 0, "the scroll moved the window") &&
+         expect(styles.computed < 60, "the scroll pass asks for the window, not for every row");
+
+    // One parked row far outside the window turns `visible` and is named by the restyle.
+    styles.visible_id = 100 + 90;
+    twin.visible_id = 100 + 90;
+    const Node* changed[] = {pruned.rows[90]};
+    const Dormancy::RestyleScope one{true, {}, changed};
+    (void)by_index.update(pruned.root, styles, viewport, one);
+    (void)by_walk.update(full.root, twin, viewport);
+    return ok &&
+           expect(parked_rows(pruned) == parked_rows(full),
+                  "a restyled row outside the window is still seen") &&
+           expect(!pruned.rows[90]->parked(), "and wakes");
+}
+
+// An unknown restyle (a rebuilt tree) and a restyled ancestor are walked in full.
+bool wide_parent_walks_every_row_when_the_restyle_is_unknown() {
+    Page page(100);
+    Dormancy dormancy;
+    const auto sheet = sheet_with_property();
+    dormancy.bind(sheet);
+    FakeStyles styles;
+    const rhi::Rect viewport{0.0f, 0.0f, 100.0f, 100.0f};
+    (void)dormancy.update(page.root, styles, viewport, Dormancy::RestyleScope{true, {}, {}});
+    styles.mode_for_rows = "visible";
+    const Dormancy::Result unknown = dormancy.update(page.root, styles, viewport);
+    bool ok = expect(unknown.woken == 96, "an unknown restyle wakes every parked row");
+    styles.mode_for_rows = "auto";
+    const Node* roots[] = {&page.root};
+    const Dormancy::Result by_root =
+        dormancy.update(page.root, styles, viewport, Dormancy::RestyleScope{true, roots, {}});
+    return ok && expect(by_root.parked == 96, "a restyled root walks every row below it");
+}
+
+// A row added to the wide parent between passes is part of the next one.
+bool wide_parent_sees_a_row_added_between_passes() {
+    Page page(100);
+    Dormancy dormancy;
+    const auto sheet = sheet_with_property();
+    dormancy.bind(sheet);
+    FakeStyles styles;
+    const rhi::Rect viewport{0.0f, 0.0f, 100.0f, 100.0f};
+    const Dormancy::RestyleScope nothing{true, {}, {}};
+    (void)dormancy.update(page.root, styles, viewport, nothing);
+    Node& added = page.root.add_child(std::make_unique<Node>(150));
+    added.set_bounds({0.0f, 6000.0f, 100.0f, 50.0f});
+    added.add_child(std::make_unique<Node>(5000));
+    const Dormancy::Result result = dormancy.update(page.root, styles, viewport, nothing);
+    return expect(added.parked() && result.parked == 1,
+                  "a row added after the record is walked and parks");
+}
+
 } // namespace
 
 int main() {
@@ -222,6 +334,9 @@ int main() {
     ok = scoped_pass_matches_the_full_walk_for_a_restyled_node() && ok;
     ok = scoped_pass_walks_a_restyled_subtree() && ok;
     ok = scoped_pass_skips_a_node_under_a_parked_ancestor() && ok;
+    ok = wide_parent_pass_asks_only_for_the_rows_that_can_change() && ok;
+    ok = wide_parent_walks_every_row_when_the_restyle_is_unknown() && ok;
+    ok = wide_parent_sees_a_row_added_between_passes() && ok;
     if (!ok) {
         return 1;
     }

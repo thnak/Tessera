@@ -223,6 +223,9 @@ private:
     // subtree paint box before descending.
     [[nodiscard]] Node* hit_test_local(float local_x, float local_y);
     [[nodiscard]] Node* hit_test_in_parent_space(float parent_x, float parent_y);
+    // `hit_test_local`'s search of the children for a wide parent, by its vertical index; false
+    // when the index does not apply and every child must be asked.
+    [[nodiscard]] bool hit_test_indexed(float x, float y, Node*& hit);
 
     // --- Members: the hot line and one pointer (docs/design/cache-lines.md section 10) -----------
     //

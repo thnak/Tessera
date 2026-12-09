@@ -354,7 +354,105 @@ bool run_idle_does_one_unit_per_call() {
     return ok;
 }
 
+// A scene mounts a ticket per component but only a few have a tick, sync or idle hook: the hook
+// loops visit those, and a detach leaves the attach order of the rest alone (no erase from the
+// middle of a vector per component when a page is torn down).
+struct Hooked {
+    UpdateTicket ticket;
+    int ticks = 0;
+    int syncs = 0;
+    int idles = 0;
+    int updates = 0;
+    std::vector<int>* order = nullptr;
+    int label = 0;
+};
+
+bool plain_tickets_cost_the_hook_loops_nothing() {
+    UpdateScheduler scheduler;
+    std::vector<Hooked> tickets(2000);
+    std::vector<int> order;
+    for (int i = 0; i < 2000; ++i) {
+        Hooked& hooked = tickets[static_cast<std::size_t>(i)];
+        hooked.order = &order;
+        hooked.label = i;
+        hooked.ticket.context = &hooked;
+        hooked.ticket.update = [](void* context) {
+            auto* self = static_cast<Hooked*>(context);
+            ++self->updates;
+            self->order->push_back(self->label);
+        };
+        if (i == 702) {
+            hooked.ticket.tick = [](void* context, double) {
+                ++static_cast<Hooked*>(context)->ticks;
+                return false;
+            };
+        }
+        if (i == 1300) {
+            hooked.ticket.sync = [](void* context) {
+                ++static_cast<Hooked*>(context)->syncs;
+                return false;
+            };
+            hooked.ticket.idle = [](void* context) {
+                ++static_cast<Hooked*>(context)->idles;
+                return false;
+            };
+        }
+        scheduler.attach(hooked.ticket);
+    }
+    (void)scheduler.tick(0.016);
+    (void)scheduler.sync_layout();
+    (void)scheduler.run_idle();
+    bool ok =
+        expect(tickets[702].ticks == 1 && tickets[1300].syncs == 1 && tickets[1300].idles == 1,
+               "each hook ran once on its ticket") &&
+        expect(scheduler.attached_count() == 2000, "every ticket is attached");
+
+    // Tear down most of the scene in an odd order, as a page leaving does.
+    for (int i = 1999; i >= 0; i -= 2) {
+        scheduler.detach(tickets[static_cast<std::size_t>(i)].ticket);
+    }
+    for (int i = 0; i < 2000; i += 4) {
+        scheduler.detach(tickets[static_cast<std::size_t>(i)].ticket);
+    }
+    ok = ok && expect(scheduler.attached_count() == 500, "500 tickets are left");
+    (void)scheduler.tick(0.016);
+    ok = ok &&
+         expect(tickets[702].ticks == 2, "a surviving ticket still ticks after the detaches") &&
+         expect(tickets[1300].syncs == 1, "the detached ticket's hooks are gone");
+    for (Hooked& hooked : tickets) {
+        if (hooked.ticket.attached()) {
+            hooked.ticket.schedule();
+        }
+    }
+    (void)scheduler.flush();
+    bool ascending = order.size() == 500;
+    for (std::size_t i = 1; i < order.size(); ++i) {
+        ascending = ascending && order[i - 1] < order[i];
+    }
+    ok = ok && expect(ascending, "the survivors flush in attach order");
+    // A ticket attached after the detaches takes a place at the end and gets its hooks.
+    Hooked late;
+    late.order = &order;
+    late.ticket.context = &late;
+    late.ticket.tick = [](void* context, double) {
+        ++static_cast<Hooked*>(context)->ticks;
+        return false;
+    };
+    scheduler.attach(late.ticket);
+    (void)scheduler.tick(0.016);
+    ok = ok && expect(late.ticks == 1 && scheduler.attached_count() == 501,
+                      "a ticket attached later joins the hook list");
+    for (Hooked& hooked : tickets) {
+        scheduler.detach(hooked.ticket);
+    }
+    scheduler.detach(late.ticket);
+    return ok && expect(scheduler.attached_count() == 0, "everything detaches");
+}
+
 int main() {
+    if (!plain_tickets_cost_the_hook_loops_nothing()) {
+        return 12;
+    }
     if (!run_idle_does_one_unit_per_call()) {
         return 11;
     }

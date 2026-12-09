@@ -8,6 +8,7 @@
 
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
+#include "tessera/ui/scene/scroll_registry.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -117,6 +118,9 @@ void NodeScrollApi::set_scrollable_x(bool scrollable) {
     if (!self.scroll_style_.set_scrollable_x(scrollable)) {
         return;
     }
+    if (scrollable) {
+        scroll_registry::note(self);
+    }
     // The paint clip and hit-testing clipping start or stop at this node, so it is visible even
     // when the re-clamped offset stays at 0.
     self.mark_dirty(Dirty::Paint | Dirty::Render);
@@ -127,6 +131,9 @@ void NodeScrollApi::set_scrollable_y(bool scrollable) {
     Node& self = node();
     if (!self.scroll_style_.set_scrollable_y(scrollable)) {
         return;
+    }
+    if (scrollable) {
+        scroll_registry::note(self);
     }
     self.mark_dirty(Dirty::Paint | Dirty::Render);
     set_scroll_offset(self.peek<NodeScroll>().scroll_x(), self.peek<NodeScroll>().scroll_y());
@@ -194,6 +201,7 @@ void NodeScrollApi::set_scroll_animation_target(float x, float y, float time_con
     Node& self = node();
     self.slot<NodeScroll>().set_animation_target(x, y, time_constant, budget);
     self.hints_.set_scroll_animation_active(true);
+    scroll_registry::note(self);
     g_scroll_activity_epoch.fetch_add(1, std::memory_order_relaxed);
 }
 
@@ -208,6 +216,9 @@ void NodeScrollApi::set_scrollbar_state(float alpha, float hold, bool held) {
     const float before = self.peek<NodeScroll>().scrollbar_alpha();
     const bool was_held = self.peek<NodeScroll>().scrollbar_held();
     self.slot<NodeScroll>().set_scrollbar(alpha, hold, held);
+    if (alpha > 0.0f || held) {
+        scroll_registry::note(self);
+    }
     // Showing the thumb, or a pointer pinning or releasing it, is what starts a hold: the fade
     // stepping down (alpha falling, held unchanged) is not.
     if (self.peek<NodeScroll>().scrollbar_alpha() > before || held != was_held) {
@@ -238,6 +249,7 @@ void NodeScrollApi::set_scroll_motion(const ScrollMotion& motion) {
         return;
     }
     if (!motion.at_rest()) {
+        scroll_registry::note(self);
         g_scroll_activity_epoch.fetch_add(1, std::memory_order_relaxed);
     }
     if (motion.stretch[0] != before_x || motion.stretch[1] != before_y) {

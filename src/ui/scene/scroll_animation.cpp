@@ -140,6 +140,15 @@ bool apply_wheel_scroll_smooth(Node& target, float wheel_x, float wheel_y, bool 
     return changed;
 }
 
+std::size_t advance_scroll_animations(std::span<Node* const> nodes, double dt,
+                                      bool reduced_motion) {
+    std::size_t animating = 0;
+    for (Node* node : nodes) {
+        animating += advance_scroll_animation(*node, dt, reduced_motion) ? 1 : 0;
+    }
+    return animating;
+}
+
 std::size_t advance_scroll_animations(Node& root, double dt, bool reduced_motion) {
     std::size_t animating = advance_scroll_animation(root, dt, reduced_motion) ? 1 : 0;
     for (const auto& child : root.children()) {

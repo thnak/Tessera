@@ -240,6 +240,57 @@ Node* Node::hit_test_deep(float x, float y) {
     return hit_test_local(local_x, local_y);
 }
 
+// A wide parent (a table body with thousands of rows) keeps the vertical extent of every child's
+// painted box (wide_children.hpp), the box the prune above tests against. Only the children whose
+// extent holds the point's y, and the ones that could not be bounded, can be hit, so the search
+// binary-searches that window instead of asking every row from the last one up (two hit tests run
+// per pointer move). Answers false, having done nothing, when the index does not apply; true with
+// the topmost hit (or none) in `hit` otherwise, which is what the full scan would have found.
+bool Node::hit_test_indexed(float x, float y, Node*& hit) {
+    if (live_children().size() < kWideChildren) {
+        return false;
+    }
+    (void)subtree_paint_bounds(); // fills the vertical index when it is stale
+    WideChildren wide;
+    const auto& children = live_children();
+    if (!wide_children(wide) || !wide.has_y_index() || wide.y_min.size() != children.size() ||
+        !std::isfinite(y)) {
+        return false;
+    }
+    constexpr float kSlack = 1.0f; // the prune's slack, doubled for the one-level float difference
+    const std::size_t first = static_cast<std::size_t>(
+        std::upper_bound(wide.y_max.begin(), wide.y_max.end(), y - kSlack) - wide.y_max.begin());
+    std::size_t last = static_cast<std::size_t>(
+        std::lower_bound(wide.y_min.begin(), wide.y_min.end(), y + kSlack) - wide.y_min.begin());
+    last = std::max(last, first);
+    // Topmost first: later siblings over earlier ones, merging the window and the pinned list
+    // from the high end.
+    std::size_t window = last;
+    std::size_t pinned = wide.pinned.size();
+    while (window > first || pinned > 0) {
+        const std::size_t from_window = window > first ? window - 1 : 0;
+        const std::size_t from_pinned = pinned > 0 ? wide.pinned[pinned - 1] : 0;
+        std::size_t position = 0;
+        if (window > first && (pinned == 0 || from_window >= from_pinned)) {
+            position = from_window;
+            if (pinned > 0 && from_pinned == position) {
+                --pinned; // the same child twice: visit it once
+            }
+            --window;
+        } else {
+            position = from_pinned;
+            --pinned;
+        }
+        if (position < children.size()) {
+            hit = children[position]->hit_test_in_parent_space(x, y);
+            if (hit != nullptr) {
+                return true;
+            }
+        }
+    }
+    return true;
+}
+
 Node* Node::hit_test_local(float local_x, float local_y) {
     // A scroll container clips its children to its scrollport (the border box inset by
     // scrollport_insets, so a caller that set them to the border widths gets the padding box):
@@ -268,10 +319,12 @@ Node* Node::hit_test_local(float local_x, float local_y) {
 
     // Topmost first: highest z-index, and later siblings over earlier ones at equal z-index.
     Node* hit = nullptr;
-    for_each_by_z(live_children(), true, [&](Node& child) {
-        hit = child.hit_test_in_parent_space(content_x, content_y);
-        return hit != nullptr;
-    });
+    if (!hit_test_indexed(content_x, content_y, hit)) {
+        for_each_by_z(live_children(), true, [&](Node& child) {
+            hit = child.hit_test_in_parent_space(content_x, content_y);
+            return hit != nullptr;
+        });
+    }
     if (hit != nullptr) {
         return hit;
     }

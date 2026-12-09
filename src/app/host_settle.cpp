@@ -33,6 +33,8 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
     // input, reuse the previous result instead of rebuilding the layout input and hashing the tree.
     // `restyled_layout_changed` recomputes only the restyled nodes, which is the work the sync
     // below would do anyway, so a declined gate costs nothing extra.
+    last_restyle_incremental = incremental && tree != nullptr;
+    ++restyle_count;
     const bool layout_unchanged = this->layout_unchanged(incremental);
     const bool scoped_after_layout = !layout_unchanged && scoped_sync_allowed(incremental);
     last_pass_layout_stable = layout_unchanged && incremental && tree != nullptr;
@@ -171,10 +173,25 @@ void AppHost::Impl::layout_frame(HostFrame& frame, bool geometry_work) {
         bool changed = scheduler_changed;
         if (dormancy.enabled() && window_dirt) {
             const bool scoped = restyle_only && first_round && !scheduler_changed;
+            // What the restyle just before this pass touched: nothing after a scroll, the patched
+            // tree's sets after one restyle, and unknown after a rebuilt tree (every row may have
+            // changed).
+            // Exactly one restyle since the last pass leaves its sets exact; more than one leaves
+            // only the latest in the tree, so nothing is claimed.
+            ui::frame::Dormancy::RestyleScope restyled;
+            const std::uint64_t since = restyle_count - dormancy_restyle_seen;
+            if (since == 0) {
+                restyled.known = true;
+            } else if (since == 1 && last_restyle_incremental && tree != nullptr) {
+                restyled.known = true;
+                restyled.roots = tree->restyled_roots();
+                restyled.nodes = tree->restyled_nodes();
+            }
+            dormancy_restyle_seen = restyle_count;
             const ui::frame::Dormancy::Result result =
                 scoped ? dormancy.update_scoped(root, *provider, root.bounds(),
                                                 tree->restyled_roots(), tree->restyled_nodes())
-                       : dormancy.update(root, *provider, root.bounds());
+                       : dormancy.update(root, *provider, root.bounds(), restyled);
             changed = result.changed() || changed;
             dormancy_scroll_epoch = scroll_epoch;
         }
