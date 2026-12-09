@@ -18,7 +18,8 @@ namespace demo {
 
 class Catalog {
 public:
-    static constexpr tessera::appfw::ServiceId kServiceId = tessera::appfw::service_id("demo.catalog");
+    static constexpr tessera::appfw::ServiceId kServiceId =
+        tessera::appfw::service_id("demo.catalog");
     virtual ~Catalog() = default;
     virtual tessera::runtime::Task<std::string> load(tessera::runtime::TaskContext context,
                                                      std::int64_t id) = 0;
