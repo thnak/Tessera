@@ -143,6 +143,26 @@
       "lowering": { "kind": "behavior", "behavior": "clipboard_copy" }
     },
     {
+      "name": "useClipboardRead",
+      "params": [
+        {
+          "name": "options",
+          "kind": "options",
+          "ts": "ClipboardReadOptions",
+          "ir": "record",
+          "fields": [{ "name": "active", "ts": "boolean", "ir": "bool", "default": false }]
+        }
+      ],
+      "returns": {
+        "fields": [
+          { "name": "text", "ts": "string", "ir": "string" },
+          { "name": "read", "ts": "boolean", "ir": "bool", "default": false },
+          { "name": "failed", "ts": "boolean", "ir": "bool", "default": false }
+        ]
+      },
+      "lowering": { "kind": "behavior", "behavior": "clipboard_read" }
+    },
+    {
       "name": "useOverflow",
       "params": [
         { "name": "target", "kind": "ref", "element": "any" },
@@ -175,6 +195,26 @@
         ]
       },
       "lowering": { "kind": "behavior", "behavior": "element_size" }
+    },
+    {
+      "name": "useIntersection",
+      "params": [
+        { "name": "target", "kind": "ref", "element": "any" },
+        {
+          "name": "options",
+          "kind": "options",
+          "ts": "IntersectionOptions",
+          "ir": "record",
+          "fields": [{ "name": "threshold", "ts": "number", "ir": "number", "default": 0 }]
+        }
+      ],
+      "returns": {
+        "fields": [
+          { "name": "visible", "ts": "boolean", "ir": "bool", "default": false },
+          { "name": "ratio", "ts": "number", "ir": "number", "default": 0 }
+        ]
+      },
+      "lowering": { "kind": "behavior", "behavior": "intersection" }
     },
     {
       "name": "useDocumentTitle",

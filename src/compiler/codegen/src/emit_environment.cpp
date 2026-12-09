@@ -127,6 +127,29 @@ bool environment_initial_value(const ir::Environment& env, std::span<const ir::R
     return true;
 }
 
+bool emit_environment_set(const ir::Action& action, const ir::Component& component,
+                          const std::string& value, std::string& body, std::string& error) {
+    // #1236: `setTheme(value)` on a writable environment hook sets nothing here. An environment
+    // value is host-owned, so the handler asks the host through the attached `EnvironmentSet`,
+    // which validates the value and pushes it back through the generated setter. No host attached
+    // (a bare harness) makes it a no-op, like an unset service, never a dropped write to the
+    // component's own copy.
+    const ir::Environment* env = nullptr;
+    for (const ir::Environment& candidate : component.environment) {
+        if (candidate.id == action.target) {
+            env = &candidate;
+        }
+    }
+    if (env == nullptr) {
+        error = "an environment set names `" + action.target + "`, which is not declared";
+        return false;
+    }
+    body += "if (environment_ != nullptr) {\n";
+    body += "environment_->request(" + escape_string(env->provider) + ", " + value + ");\n";
+    body += "}\n";
+    return true;
+}
+
 void emit_environment_declarations(CppWriter& writer, const ir::Component& component,
                                    const ir::IrModule& module) {
     if (!has_environment(component)) {

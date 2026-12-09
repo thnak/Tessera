@@ -150,9 +150,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     for (const std::string& header : pending_headers(component, plan)) {
         writer.line("#include \"" + header + "\"");
     }
-    if (component_uses_focus_actions(component)) {
-        writer.line("#include \"tessera/ui/scene/focus.hpp\"");
-    }
+    emit_scene_action_includes(writer, component);
     // ADR-064 item 7: the behavior seam. A component with behaviors needs the instance, the
     // registry and the router it attaches through; a component without them includes nothing.
     if (uses_behaviors(component)) {

@@ -39,6 +39,12 @@ struct State {
     // reads this rather than a second IR concept, so the reducer needs no new state kind: it is one
     // state cell plus one handler per case.
     std::vector<DispatchCase> dispatch{};
+    // ADR-110 (`useStorage`, `useStorageJson`): the storage key this cell persists under, empty for
+    // every ordinary state, which keeps each existing golden byte-identical. `persist_json` selects
+    // the JSON text form (a scalar `type`) over the raw string (a `string` `type`). The component
+    // requires the `svc::state_storage` service when any cell persists.
+    std::string persist_key{};
+    bool persist_json = false;
 };
 
 struct Effect {

@@ -47,7 +47,9 @@ void test_rejections_name_the_replacement() {
                     "window.addEventListener(\"resize\", f); }, []);\n",
                     "window.addEventListener", "useWindowEvent", false);
     expect_rejected("  const v = localStorage.getItem(\"k\");\n", "localStorage", "useStorage",
-                    true);
+                    false);
+    expect_rejected("  const o = IntersectionObserver;\n", "IntersectionObserver",
+                    "useIntersection", false);
     expect_rejected("  const w = window.innerWidth;\n", "window.innerWidth", "useBreakpoint",
                     false);
     expect_rejected("  const f = () => { navigator.clipboard.writeText(\"x\"); };\n", "clipboard",
@@ -138,6 +140,51 @@ void test_window_event_lowers_like_the_options_form() {
           "one argument is TESSERA_REACT_HOOK_ARG: " + first_diagnostic(one));
 }
 
+void test_scroll_into_view_on_a_ref_is_the_substitute() {
+    const Pipeline on_ref(
+        component(
+            "  const r = useRef<Element>(null);\n  const go = () => { r.scrollIntoView(); };\n"),
+        true);
+    check_eq(dom_report(on_ref), "", "ref.scrollIntoView() is not a DOM report");
+    check(on_ref.ok(), "ref.scrollIntoView() is accepted: " + first_diagnostic(on_ref));
+    expect_rejected("  const f = () => { el.scrollIntoView(); };\n", "scrollIntoView on a non-ref",
+                    "r.scrollIntoView() on a `useRef`", false);
+}
+
+void test_storage_lowers_to_a_persisted_state() {
+    const std::string tail = "  return <Text>{name}</Text>;\n}\n";
+    const Pipeline raw("import { useStorage } from \"tessera\";\nexport function S() {\n"
+                       "  const [name, setName] = useStorage(\"k\", \"anon\");\n" +
+                           tail,
+                       true);
+    check(raw.ok(), "useStorage is accepted: " + first_diagnostic(raw));
+    const Pipeline json("import { useStorageJson } from \"tessera\";\nexport function S() {\n"
+                        "  const [name, setName] = useStorageJson(\"k\", 3);\n" +
+                            tail,
+                        true);
+    check(json.ok(), "useStorageJson is accepted: " + first_diagnostic(json));
+    const Pipeline plain("import { useState } from \"tessera\";\nexport function S() {\n"
+                         "  const [name, setName] = useState<string>(\"anon\");\n" +
+                             tail,
+                         true);
+    const auto raw_ir = raw.lower();
+    const auto plain_ir = plain.lower();
+    check(raw_ir.has_value() && plain_ir.has_value(), "both lower");
+    if (raw_ir && plain_ir) {
+        const std::string text = component_ir(*raw_ir);
+        check(text.find("\"persist\"") != std::string::npos &&
+                  text.find("\"key\": \"k\"") != std::string::npos,
+              "the state carries its persist key: " + text);
+        check(text.find("\"format\": \"raw\"") != std::string::npos, "raw format");
+        check(text.find("tessera.state_storage") != std::string::npos ||
+                  text.find("svc::state_storage") != std::string::npos,
+              "the component requires the storage service");
+    }
+    const Pipeline bad(component("  const [v, setV] = useStorage(key, \"d\");\n"), true);
+    check(first_diagnostic(bad).find("TESSERA_REACT_HOOK_ARG") == 0,
+          "a non-literal key is TESSERA_REACT_HOOK_ARG: " + first_diagnostic(bad));
+}
+
 void test_shortcut_argument_count() {
     const Pipeline pipeline(component("  useShortcut(\"ctrl+s\");\n"), true);
     check(dom_report(pipeline).find("SUBSET_DOM") == std::string::npos, "no DOM report");
@@ -153,6 +200,8 @@ int main() {
     test_one_report_per_use();
     test_shortcut_lowers_like_hotkeys();
     test_shortcut_argument_count();
+    test_scroll_into_view_on_a_ref_is_the_substitute();
+    test_storage_lowers_to_a_persisted_state();
     test_document_title_lowers_like_the_options_form();
     test_window_event_lowers_like_the_options_form();
     return failures == 0 ? 0 : 1;

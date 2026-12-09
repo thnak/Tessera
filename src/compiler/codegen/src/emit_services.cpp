@@ -40,6 +40,7 @@
 #include "emit_observables.hpp"
 #include "emit_resources.hpp"
 #include "emit_services.hpp"
+#include "emit_storage.hpp"
 #include "emit_timers.hpp"
 #include "tessera/compiler/spelling.hpp"
 
@@ -194,6 +195,8 @@ bool emit_service_fields(CppWriter& writer, const ir::Component& component,
         emit_timer_fields(writer, component);
         // ADR-104 decision 2: the run of an async effect lives in a slot the host cancels.
         emit_async_effect_fields(writer, component);
+        // ADR-110: a persisted state cell (`useStorage`) holds its subscription here.
+        emit_storage_fields(writer, component);
     }
     if (forwards_services(instances)) {
         writer.line(
@@ -214,8 +217,7 @@ bool claim_service_names(const ir::Component& component, std::set<std::string>& 
 }
 
 bool emit_service_accessors(CppWriter& writer, const ir::Component& component,
-                            const std::vector<ComponentInstance>& instances,
-                            std::string& /*error*/) {
+                            const std::vector<ComponentInstance>& instances, std::string& error) {
     const bool forwards = forwards_services(instances);
     if (!uses_services(component)) {
         if (forwards) {
@@ -259,6 +261,9 @@ bool emit_service_accessors(CppWriter& writer, const ir::Component& component,
         writer.line("        &context.get<" + component.services[i].type + ">()" + separator);
     }
     emit_observable_attach(writer, component);
+    if (!emit_storage_attach(writer, component, error)) {
+        return false;
+    }
     if (uses_resources(component)) {
         // A resource whose service is a `ResourceProvider` binds its view as soon as the service is
         // known (pending-ui-v1.md section 10.2).

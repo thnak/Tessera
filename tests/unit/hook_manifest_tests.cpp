@@ -48,7 +48,7 @@ bool test_committed_manifest_parses() {
     if (!expect(manifest.has_value(), "the committed manifest parses: " + error.detail)) {
         return false;
     }
-    bool ok = expect(manifest->hooks.size() == 20, "the manifest declares twenty hooks");
+    bool ok = expect(manifest->hooks.size() == 22, "the manifest declares twenty-two hooks");
     ok = expect(manifest->find("useTheme") != nullptr, "useTheme is declared") && ok;
     ok = expect(manifest->find("useThemeState") != nullptr, "useThemeState is declared") && ok;
     ok = expect(manifest->find("useBreakpoint") != nullptr, "useBreakpoint is declared") && ok;
@@ -222,6 +222,12 @@ bool test_behavior_lowering() {
                     size->provider == "element_size" && size->outputs.size() == 2 &&
                     size->params.size() == 1 && size->params.front().kind == "ref",
                 "useElementSize is a one-target behavior hook with width and height") &&
+         ok;
+    const auto* intersection = manifest->find("useIntersection");
+    ok = expect(intersection != nullptr && intersection->provider == "intersection" &&
+                    intersection->outputs.size() == 2 && intersection->params.size() == 2 &&
+                    intersection->params.front().kind == "ref",
+                "useIntersection is a one-target behavior hook with visible and ratio") &&
          ok;
     const auto* title = manifest->find("useDocumentTitle");
     ok = expect(title != nullptr && title->provider == "document_title" && title->outputs.empty() &&

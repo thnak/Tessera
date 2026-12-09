@@ -57,6 +57,38 @@ void emit_stop_propagation_field(CppWriter& writer, const ir::Component& compone
     writer.line("bool stop_propagation_requested_ = false;");
 }
 
+namespace {
+
+bool has_scroll_action(const std::vector<ir::Action>& actions) {
+    for (const ir::Action& action : actions) {
+        if (action.kind == ir::ActionKind::ScrollIntoView ||
+            has_scroll_action(action.then_actions) || has_scroll_action(action.else_actions)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+bool component_uses_scroll_actions(const ir::Component& component) {
+    for (const ir::Handler& handler : component.handlers) {
+        if (has_scroll_action(handler.actions)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void emit_scene_action_includes(CppWriter& writer, const ir::Component& component) {
+    if (component_uses_scroll_actions(component)) {
+        writer.line("#include \"tessera/ui/scene/scroll.hpp\"");
+    }
+    if (component_uses_focus_actions(component)) {
+        writer.line("#include \"tessera/ui/scene/focus.hpp\"");
+    }
+}
+
 bool component_uses_focus_actions(const ir::Component& component) {
     for (const ir::Handler& handler : component.handlers) {
         if (has_focus_action(handler.actions)) {

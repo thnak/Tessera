@@ -110,6 +110,8 @@ Statement clone_statement(const Statement& statement) {
     copy.init = statement.init ? clone_expr(*statement.init) : nullptr;
     copy.bind_id = statement.bind_id;
     copy.bind_span = statement.bind_span;
+    copy.persist_key = statement.persist_key;
+    copy.persist_json = statement.persist_json;
     // Issue #829: a memo/callback inside a hook body keeps its recorded dependency list, so the
     // rules pass checks the list at the expanded position. Only plain names are stored, so nothing
     // here needs a rename or a substitution.

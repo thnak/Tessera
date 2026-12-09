@@ -728,6 +728,18 @@ alias include/tessera/appfw/sql.hpp tessera::appfw::sql::Blob
 alias include/tessera/appfw/sql.hpp tessera::appfw::sql::Row
 function include/tessera/appfw/sql.hpp tessera::appfw::sql::sql_error_code_name
 
+header include/tessera/appfw/state_codec.hpp
+function include/tessera/appfw/state_codec.hpp tessera::appfw::state_codec_detail::append_utf8
+function include/tessera/appfw/state_codec.hpp tessera::appfw::state_codec_detail::hex_digit
+function include/tessera/appfw/state_codec.hpp tessera::appfw::state_codec_detail::trim
+function include/tessera/appfw/state_codec.hpp tessera::appfw::state_json_decode
+function include/tessera/appfw/state_codec.hpp tessera::appfw::state_json_decode_integer
+function include/tessera/appfw/state_codec.hpp tessera::appfw::state_json_encode
+
+header include/tessera/appfw/state_storage.hpp
+class include/tessera/appfw/state_storage.hpp tessera::appfw::StateStorage
+class include/tessera/appfw/state_storage.hpp tessera::appfw::StorageSlot
+
 header include/tessera/appfw/storage.hpp
 class include/tessera/appfw/storage.hpp tessera::appfw::Storage
 struct include/tessera/appfw/storage.hpp tessera::appfw::AtomicWriteTrace
@@ -2883,6 +2895,10 @@ header include/tessera/ui/behavior/clipboard_copy.hpp
 class include/tessera/ui/behavior/clipboard_copy.hpp tessera::hal::Clipboard
 class include/tessera/ui/behavior/clipboard_copy.hpp tessera::ui::behavior::ClipboardCopy
 
+header include/tessera/ui/behavior/clipboard_read.hpp
+class include/tessera/ui/behavior/clipboard_read.hpp tessera::hal::Clipboard
+class include/tessera/ui/behavior/clipboard_read.hpp tessera::ui::behavior::ClipboardRead
+
 header include/tessera/ui/behavior/deferred_value.hpp
 class include/tessera/ui/behavior/deferred_value.hpp tessera::ui::behavior::DeferredValue
 
@@ -2908,6 +2924,9 @@ function include/tessera/ui/behavior/instance.hpp tessera::ui::behavior::hash_ar
 
 header include/tessera/ui/behavior/interactive_role.hpp
 class include/tessera/ui/behavior/interactive_role.hpp tessera::ui::behavior::InteractiveRole
+
+header include/tessera/ui/behavior/intersection.hpp
+class include/tessera/ui/behavior/intersection.hpp tessera::ui::behavior::Intersection
 
 header include/tessera/ui/behavior/overflow.hpp
 class include/tessera/ui/behavior/overflow.hpp tessera::ui::behavior::Overflow

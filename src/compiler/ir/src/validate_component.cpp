@@ -84,6 +84,17 @@ void ComponentChecker::check_declarations() {
         }
         // ADR-066 item 4: a reducer state's dispatch table. Each case's handler must be a declared
         // handler of this component, and a `default` case is at most one.
+        if (!state.persist_key.empty()) {
+            const bool scalar = state.type == "string" || state.type == "int" ||
+                                state.type == "float" || state.type == "bool";
+            if (!scalar || (!state.persist_json && state.type != "string")) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "persisted state " + state.id + " has type `" + state.type +
+                                   "`; `useStorage` keeps a string and `useStorageJson` a string, "
+                                   "int, float or bool",
+                               where);
+            }
+        }
         bool seen_default = false;
         for (const DispatchCase& entry : state.dispatch) {
             if (entry.action.empty()) {
@@ -151,8 +162,11 @@ void ComponentChecker::check_declarations() {
             }
         }
         for (const auto& output : behavior.outputs) {
-            validate_type(context, output.type, behavior.source);
-            scope.declared_types.emplace(behavior.id + "." + output.name, output.type);
+            // A manifest `number` output is a double in the generated accessor
+            // (emit_behaviors.cpp), so the IR reads it as the `float` of ir-v1.md section 2.
+            const std::string output_type = output.type == "number" ? "float" : output.type;
+            validate_type(context, output_type, behavior.source);
+            scope.declared_types.emplace(behavior.id + "." + output.name, output_type);
         }
     }
     // ADR-050 section 3.1 (AF5): a service requirement is an `svc::<name>` id with the C++ spelling

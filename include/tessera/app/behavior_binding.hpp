@@ -62,6 +62,10 @@ public:
         if constexpr (requires { host.layout_read_model(); }) {
             services_.layout = &host.layout_read_model();
         }
+        // A host that owns a clipboard (`useClipboardRead`, `useClipboard`) offers it the same way.
+        if constexpr (requires { host.clipboard(); }) {
+            services_.clipboard = &host.clipboard();
+        }
         if constexpr (requires(std::string_view text) {
                           host.set_title(text);
                           host.title();

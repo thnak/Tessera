@@ -338,7 +338,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     };
     if (component.effects.empty()) {
         writer.line("");
-        if (static_instances.empty() && !item_instances && !uses_observables(component) &&
+        if (static_instances.empty() && !item_instances && !uses_mount_services(component) &&
             plan.overlays.empty()) {
             writer.line("void " + component.name + "::mount() {}");
             writer.line("");

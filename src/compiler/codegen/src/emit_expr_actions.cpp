@@ -108,6 +108,14 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         body += "}\n";
         return true;
     }
+    if (action.kind == ir::ActionKind::ScrollIntoView) {
+        // The scroll system is a free function over the node (no host wiring): it moves every
+        // scrolling ancestor until the node is visible, and does nothing while the ref is empty.
+        const std::string node = member_name(action.target);
+        body += "if (" + node + " != nullptr) {\n(void)tessera::ui::scroll_into_view(*" + node +
+                ");\n}\n";
+        return true;
+    }
     if (action.kind == ir::ActionKind::CallProp) {
         return emit_call_prop(action, component, params, body, error);
     }
@@ -209,26 +217,8 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         return false;
     }
     const std::string_view target = action.target;
-    // #1236: `setTheme(value)` on a writable environment hook sets nothing here. An environment
-    // value is host-owned, so the handler asks the host through the attached `EnvironmentSet`,
-    // which validates it and pushes it back through the generated setter. No host (a bare
-    // harness) makes it a no-op, like an unset service, never a write to the component's own copy.
     if (action.kind == ir::ActionKind::Set && target.rfind(kEnvPrefix, 0) == 0) {
-        const ir::Environment* env = nullptr;
-        for (const ir::Environment& candidate : component.environment) {
-            if (candidate.id == action.target) {
-                env = &candidate;
-            }
-        }
-        if (env == nullptr) {
-            error = "an environment set names `" + action.target + "`, which is not declared";
-            return false;
-        }
-        body += "if (environment_ != nullptr) {\n";
-        body +=
-            "environment_->request(" + escape_string(env->provider) + ", " + value.text + ");\n";
-        body += "}\n";
-        return true;
+        return emit_environment_set(action, component, value.text, body, error);
     }
     if (action.kind == ir::ActionKind::Set && target.rfind(kStatePrefix, 0) == 0) {
         // ADR-067 item 4: a transition-marked setter starts the transition under the resource's
@@ -297,6 +287,8 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         // ADR-056: a handler's write marks the cell dirty even when the value is unchanged, so the
         // apply_state() it ends with re-evaluates (a controlled input snaps back this way).
         body += "dirty_.set(kBit_" + member_name(target) + ");\n";
+        // ADR-110: a persisted cell (`useStorage`) stores the new value.
+        body += storage_write_line(component, std::string(target));
         // A resource keyed by this cell: bind the new key now (a `ResourceProvider` starts the
         // fetch), so the update this handler ends with already sees the loading state.
         if (const std::optional<std::size_t> keyed = ir::resource_keyed_by(component, target)) {

@@ -137,10 +137,11 @@ private:
     // the state/anim assignment path and handled by `run_host_action` (evaluator_service.cpp).
     [[nodiscard]] static bool is_host_action(ir::ActionKind kind) noexcept {
         return kind == ir::ActionKind::Focus || kind == ir::ActionKind::Blur ||
-               kind == ir::ActionKind::CallProp || kind == ir::ActionKind::CallService ||
-               kind == ir::ActionKind::StopPropagation || kind == ir::ActionKind::StartTimer ||
-               kind == ir::ActionKind::ClearTimer || kind == ir::ActionKind::Await ||
-                 kind == ir::ActionKind::Try || kind == ir::ActionKind::Mutate;
+               kind == ir::ActionKind::ScrollIntoView || kind == ir::ActionKind::CallProp ||
+               kind == ir::ActionKind::CallService || kind == ir::ActionKind::StopPropagation ||
+               kind == ir::ActionKind::StartTimer || kind == ir::ActionKind::ClearTimer ||
+               kind == ir::ActionKind::Await || kind == ir::ActionKind::Try ||
+               kind == ir::ActionKind::Mutate;
     }
     [[nodiscard]] std::expected<void, EvalError> run_host_action(const ir::Action& action,
                                                                  const Scope& scope);

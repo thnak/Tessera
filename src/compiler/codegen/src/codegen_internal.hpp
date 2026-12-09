@@ -290,6 +290,20 @@ struct DynamicMetadata {
 // Whether a handler holds `ref.focus()` / `ref.blur()`, also inside an `if` branch
 // (emit_focus.cpp): the generated base then declares `focus_manager_`.
 [[nodiscard]] bool component_uses_focus_actions(const ir::Component& component);
+// `r.scrollIntoView()` (ADR-110): the header then includes the scroll system.
+[[nodiscard]] bool component_uses_scroll_actions(const ir::Component& component);
+// The scene-action includes of the header: `scroll.hpp` and `focus.hpp` (emit_focus.cpp).
+void emit_scene_action_includes(CppWriter& writer, const ir::Component& component);
+// True when mount()/unmount() have service work to do beyond instances and overlays: an
+// observable subscription or a persisted state (emit_storage.cpp).
+[[nodiscard]] bool uses_mount_services(const ir::Component& component);
+// ADR-110: the statement that stores a persisted state after a `set` of `target`; empty otherwise.
+[[nodiscard]] std::string storage_write_line(const ir::Component& component,
+                                             const std::string& target);
+// #1236: a `set` of a writable environment value asks the host (emit_environment.cpp).
+[[nodiscard]] bool emit_environment_set(const ir::Action& action, const ir::Component& component,
+                                        const std::string& value, std::string& body,
+                                        std::string& error);
 
 // ADR-100 (emit_focus.cpp): whether a handler holds `e.stopPropagation()`, also inside an `if`
 // branch; the owner then declares `stop_propagation_requested_` and each scene-event adapter that

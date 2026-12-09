@@ -119,6 +119,12 @@ JsonValue to_json(const Component& component) {
             }
             entry.set("dispatch", std::move(table));
         }
+        if (!item.persist_key.empty()) {
+            JsonValue persist = JsonValue::object();
+            persist.set("key", JsonValue::string(item.persist_key));
+            persist.set("format", JsonValue::string(item.persist_json ? "json" : "raw"));
+            entry.set("persist", std::move(persist));
+        }
         state.push(std::move(entry));
     }
     add_if_not_empty(json, "state", std::move(state));

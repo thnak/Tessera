@@ -46,17 +46,21 @@ constexpr std::array kGlobals = std::to_array<GlobalRow>({
      "innerHeight",
      {"useMediaQuery(query), or useElementSize(ref) on a root element", false}},
     {"window", "matchMedia", {"useMediaQuery(query)", false}},
-    {"window", "localStorage", {"useStorage(key)", true}},
-    {"window", "sessionStorage", {"useStorage(key)", true}},
-    {"window", "scrollTo", {"scrollIntoView on a ref", true}},
+    {"window", "localStorage", {"useStorage(key, default) or useStorageJson(key, default)", false}},
+    {"window",
+     "sessionStorage",
+     {"useStorage(key, default) or useStorageJson(key, default)", false}},
+    {"window", "scrollTo", {"r.scrollIntoView() on a `useRef`", false}},
     {"window", "", {"useWindowEvent for events, useMediaQuery for sizes", false}},
     {"globalThis", "", {"the typed hooks of docs/specs/dom-substitutes-v1.md", true}},
     {"self", "", {"the typed hooks of docs/specs/dom-substitutes-v1.md", true}},
-    {"localStorage", "", {"useStorage(key)", true}},
-    {"sessionStorage", "", {"useStorage(key)", true}},
-    {"navigator", "clipboard", {"useClipboard({ text })", false}},
+    {"localStorage", "", {"useStorage(key, default) or useStorageJson(key, default)", false}},
+    {"sessionStorage", "", {"useStorage(key, default) or useStorageJson(key, default)", false}},
+    {"navigator",
+     "clipboard",
+     {"useClipboard({ text }) to copy, useClipboardRead({ active }) to paste", false}},
     {"navigator", "", {"useClipboard for the clipboard, useMediaQuery for capabilities", false}},
-    {"IntersectionObserver", "", {"useIntersection(ref)", true}},
+    {"IntersectionObserver", "", {"useIntersection(ref)", false}},
     {"ResizeObserver", "", {"useElementSize(ref)", false}},
 });
 
@@ -84,7 +88,7 @@ constexpr std::array kMembers = std::to_array<MemberRow>({
     {"offsetHeight", {"useElementSize(ref)", false}},
     {"clientWidth", {"useElementSize(ref)", false}},
     {"clientHeight", {"useElementSize(ref)", false}},
-    {"scrollIntoView", {"r.scrollIntoView() on a `useRef`", true}},
+    {"scrollIntoView", {"r.scrollIntoView() on a `useRef`", false}},
     {"classList", {"`className` bound to state", false}},
 });
 
@@ -96,9 +100,11 @@ bool is_timing(std::string_view name) {
 
 class Checker {
 public:
-    Checker(DiagnosticSink& sink, const std::set<std::string>& declared)
+    Checker(DiagnosticSink& sink, const std::set<std::string>& declared,
+            const std::set<std::string>& refs)
         : sink_(sink),
-          declared_(declared) {}
+          declared_(declared),
+          refs_(refs) {}
 
     bool failed() const {
         return failed_;
@@ -125,7 +131,12 @@ public:
                 }
                 return;
             }
-            if (const Substitute* row = member_substitute(e.text)) {
+            // `r.scrollIntoView()` on a `useRef` is the substitute itself (ADR-110), not the DOM
+            // method.
+            const bool ref_call = e.text == "scrollIntoView" &&
+                                  object.kind == ExprKind::Identifier &&
+                                  refs_.contains(object.text);
+            if (const Substitute* row = ref_call ? nullptr : member_substitute(e.text)) {
                 report("`." + e.text + "`", *row, e.span);
             }
         } else if (e.kind == ExprKind::Identifier && is_global(e.text)) {
@@ -197,6 +208,7 @@ private:
 
     DiagnosticSink& sink_;
     const std::set<std::string>& declared_;
+    const std::set<std::string>& refs_;
     std::vector<std::string> shadowed_;
     bool failed_ = false;
 };
@@ -268,7 +280,16 @@ void reject_dom_access(Module& module, DiagnosticSink& sink) {
             continue;
         }
         const std::set<std::string> declared = declared_names(module, item);
-        Checker checker(sink, declared);
+        std::set<std::string> refs;
+        for (const Statement& statement : item.body) {
+            if (statement.init != nullptr && statement.init->kind == ExprKind::Call &&
+                !statement.init->operands.empty() &&
+                statement.init->operands[0]->kind == ExprKind::Identifier &&
+                statement.init->operands[0]->text == "useRef") {
+                refs.insert(statement.names.begin(), statement.names.end());
+            }
+        }
+        Checker checker(sink, declared, refs);
         for (const Statement& statement : item.body) {
             if (statement.init) {
                 checker.expr(*statement.init);

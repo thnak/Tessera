@@ -35,7 +35,9 @@ expression failed later with `TESSERA_IR_UNRESOLVED`, and the corpus fixture mea
    unmounts or the dependency changes. There is no handle to leak and no `removeEventListener` to forget.
 4. **`useShortcut(keys, handler)` is sugar for `useHotkeys`.** A front-end rewrite before the rules, so it adds no
    hook, behavior or IR kind; it lowers to the same IR as the `useHotkeys` call it stands for.
-5. **Staged.** Slice 1 (this ADR's commit): the diagnostics and `useShortcut`. `useClipboard`, `useHotkeys` and the
+5. **Staged.** (Update, [ADR-118](ADR-118-persisted-state-use-storage.md): `useStorage`/`useStorageJson`,
+   `useIntersection`, `r.scrollIntoView()` and `useClipboardRead` are implemented; `useWindowEvent`, `useElementSize` and
+   `useDocumentTitle` follow the behavior-options work.) Slice 1 (this ADR's commit): the diagnostics and `useShortcut`. `useClipboard`, `useHotkeys` and the
    `focus()`/`blur()` ref operations already exist and are the substitutes for their DOM counterparts. The
    remainder (`useWindowEvent`, `useElementSize`, `useIntersection`, `useStorage`, `useDocumentTitle`,
    `scrollIntoView`) each needs a runtime provider and an IR/codegen path; the spec section 6 fixes the design of each

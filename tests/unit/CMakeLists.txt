@@ -4090,6 +4090,7 @@ endif ()
 # the single index while the slice owns its own registrations.
 add_subdirectory(testing)
 add_subdirectory(forms_rhf)
+add_subdirectory(dom_tsx)
 
 # ICU-backed text tests exist only when the reduced-data option is on (CI keeps it off).
 if (TESSERA_ICU_REDUCED_DATA)

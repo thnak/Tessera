@@ -3,12 +3,14 @@
 add_library(tessera_behavior STATIC
     announce.cpp
     clipboard_copy.cpp
+    clipboard_read.cpp
     deferred_value.cpp
     document_title.cpp
     element_size.cpp
     focus_trap.cpp
     hotkeys.cpp
     instance.cpp
+    intersection.cpp
     interactive_role.cpp
     overflow.cpp
     press_feedback.cpp
@@ -79,6 +81,16 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/element_size_tests.cpp)
     target_link_libraries(element_size_tests PRIVATE tessera_behavior tessera_layout)
     add_test(NAME element_size COMMAND element_size_tests)
+
+    add_executable(intersection_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/intersection_tests.cpp)
+    target_link_libraries(intersection_tests PRIVATE tessera_behavior tessera_layout)
+    add_test(NAME intersection COMMAND intersection_tests)
+
+    add_executable(clipboard_read_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/clipboard_read_tests.cpp)
+    target_link_libraries(clipboard_read_tests PRIVATE tessera_behavior tessera_hal_clipboard)
+    add_test(NAME clipboard_read COMMAND clipboard_read_tests)
 
     add_executable(overflow_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/overflow_tests.cpp)

@@ -111,7 +111,9 @@ std::optional<ir::Action> lower_ref_focus(HookState& state, const jsx::Expr& cal
         return std::nullopt;
     }
     ir::Action action;
-    action.kind = callee.text == "focus" ? ir::ActionKind::Focus : ir::ActionKind::Blur;
+    action.kind = callee.text == "focus"  ? ir::ActionKind::Focus
+                  : callee.text == "blur" ? ir::ActionKind::Blur
+                                          : ir::ActionKind::ScrollIntoView;
     action.target = "ref::" + ref->name;
     return action;
 }
