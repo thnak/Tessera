@@ -57,8 +57,18 @@ enum class ActionKind : std::uint8_t {
     // ADR-104 decision 2 (issue #1524): `await sleep(ms)` in the body of an async effect. `method`
     // is `sleep` and `value` the pure delay in milliseconds; there is no target. It is a step
     // boundary: the actions after it run in a later resume of the effect's task, and never run when
-    // the run was cancelled meanwhile. Valid only at the top level of an async effect's handler.
-    Await
+    // the run was cancelled meanwhile. Valid only in an async effect's handler: at its top level or
+    // inside the try body of a `Try`. `await svc.method(args)` (issue #1524, the typed service
+    // call) is the same kind with `method` `call`: `target` is the requirement's `svc::` id,
+    // `callee` the manifest method (declared `async`) and `args` its arguments; `result` names the
+    // local the awaited value is bound to (`const r = await ...`), typed `result_type`.
+    Await,
+    // ADR-104 decision 2 (issue #1524): `try { ... } catch (e) { ... } finally { ... }` in the body
+    // of an async effect. `then_actions` is the try body, `catch_actions` the catch body (a catch
+    // that only calls setters), `finally_actions` the finally body, `result` the catch variable
+    // (empty for `catch {}`), and `has_catch` whether a catch clause exists. A cancelled run runs
+    // none of them: cancellation is not an error and a cancelled task never calls a setter.
+    Try
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults
@@ -116,6 +126,28 @@ struct Action {
     std::vector<ExprPtr> args{};
     // `StartTimer` only: the `handler::N` the timer runs. Empty for every other kind.
     std::string callback{};
+    // `Await` of a service call (`method` `call`): the manifest method name. Empty otherwise.
+    std::string callee{};
+    // `Await` of a service call: the local the value is bound to, or empty when it is not bound.
+    // `Try`: the catch variable (a string, the error text), or empty. The name is the TSX one and
+    // is the C++ local's name too, readable by the actions after it.
+    std::string result{};
+    // `Await` of a service call: the IR type of the awaited value (the manifest's `returns`).
+    std::string result_type{};
+    // `Try` only: the catch body and the finally body, and whether a catch clause was written
+    // (a `try` with only `finally` hands an error to the host after the finally ran).
+    std::vector<Action> catch_actions{};
+    std::vector<Action> finally_actions{};
+    bool has_catch = false;
 };
+
+// Calls `visit(list)` for each nested action list of `action`: the branches of an `If` and the
+// three bodies of a `Try`. One place, so a walker cannot forget a list.
+template<typename Visitor> void for_each_child_list(const Action& action, Visitor&& visit) {
+    visit(action.then_actions);
+    visit(action.else_actions);
+    visit(action.catch_actions);
+    visit(action.finally_actions);
+}
 
 } // namespace tessera::compiler::ir

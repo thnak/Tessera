@@ -55,6 +55,29 @@ std::string with_service(std::string_view service) {
     return std::string(R"({"version":1,"services":[)") + std::string(service) + "]}";
 }
 
+// Issue #1524: `async` marks a method TSX may only await.
+void async_methods() {
+    const auto parsed = svc::parse_services_manifest(with_service(
+        R"({"id":"demo.c","name":"Catalog","cpp":{"type":"demo::Catalog","header":"demo/c.hpp"},
+            "methods":[{"name":"load","params":[],"returns":"string","async":true},
+                       {"name":"peek","params":[],"returns":"int"},
+                       {"name":"slow","params":[],"returns":"int","async":false}]})"));
+    check(parsed.has_value(), "a manifest with async methods parses");
+    if (!parsed) {
+        return;
+    }
+    const svc::ManifestService* catalog = parsed->find_name("Catalog");
+    check(catalog != nullptr && catalog->find_method("load")->async, "async: true is read");
+    check(catalog != nullptr && !catalog->find_method("peek")->async, "async defaults to false");
+    check(catalog != nullptr && !catalog->find_method("slow")->async, "async: false is read");
+    check(
+        code_of(with_service(
+            R"({"id":"demo.c","name":"Catalog","cpp":{"type":"demo::Catalog","header":"demo/c.hpp"},
+                  "methods":[{"name":"load","params":[],"returns":"string","async":"yes"}]})")) ==
+            "TESSERA_SVC_MANIFEST_SYNTAX",
+        "a non-boolean async is a syntax error");
+}
+
 void a_valid_file_round_trips() {
     const auto parsed = svc::parse_services_manifest(kValid);
     check(parsed.has_value(), "a valid manifest parses");
@@ -247,6 +270,7 @@ void cpp_spelling_is_validated() {
 
 int main() {
     observables();
+    async_methods();
     a_valid_file_round_trips();
     each_diagnostic_has_its_code();
     types_and_duplicates();

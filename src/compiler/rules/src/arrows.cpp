@@ -302,6 +302,42 @@ bool is_await_sleep(const Context& ctx, const Expr& expr) {
            call.operands[1] != nullptr;
 }
 
+// Issue #1524: `await svc.method(args)`; that the method is `async` is service.cpp's rule.
+bool is_awaited_service_call(const Context& ctx, const Expr& expr) {
+    return expr.kind == ExprKind::Unary && expr.text == "await" && expr.operands.size() == 1 &&
+           expr.operands[0] && is_service_call(ctx, *expr.operands[0]);
+}
+
+// A statement of an async effect's try, catch or finally body: a handler statement, an awaited call
+// (also `const r = await ...`), `await sleep(ms)` or a nested `try`; no `await` in catch/finally.
+bool is_try_body_statement(const Context& ctx, const Expr& statement, bool allow_await);
+
+bool is_try_block(const Context& ctx, const Expr& block, bool allow_await) {
+    return block.kind == ExprKind::Block &&
+           std::all_of(block.operands.begin(), block.operands.end(), [&](const jsx::ExprPtr& s) {
+               return s && is_try_body_statement(ctx, *s, allow_await);
+           });
+}
+
+bool is_try_statement(const Context& ctx, const Expr& statement) {
+    // The parser always writes three non-null blocks.
+    return statement.kind == ExprKind::Try && statement.operands.size() == 3 &&
+           is_try_block(ctx, *statement.operands[0], true) &&
+           is_try_block(ctx, *statement.operands[1], false) &&
+           is_try_block(ctx, *statement.operands[2], false);
+}
+
+bool is_try_body_statement(const Context& ctx, const Expr& statement, bool allow_await) {
+    const bool bound = statement.kind == ExprKind::Const && statement.operands.size() == 1 &&
+                       statement.operands[0] &&
+                       is_awaited_service_call(ctx, *statement.operands[0]);
+    if (allow_await &&
+        (bound || is_awaited_service_call(ctx, statement) || is_await_sleep(ctx, statement))) {
+        return true;
+    }
+    return is_try_statement(ctx, statement) || is_handler_statement(ctx, statement);
+}
+
 // One statement of an inline effect body or cleanup: a handler statement, a timer start (also as
 // `const t = setTimeout(...)`, which records the handle) or a clear of a recorded handle.
 bool is_effect_statement(const Context& ctx, const Expr& statement,
@@ -311,8 +347,13 @@ bool is_effect_statement(const Context& ctx, const Expr& statement,
         handles.push_back(statement.text);
         return true;
     }
+    if (statement.kind == ExprKind::Const && statement.operands.size() == 1 &&
+        statement.operands[0] && is_awaited_service_call(ctx, *statement.operands[0])) {
+        return true;
+    }
     return is_timer_start_call(ctx, statement) || is_timer_clear_call(ctx, statement, handles) ||
-           is_await_sleep(ctx, statement) || is_handler_statement(ctx, statement);
+           is_await_sleep(ctx, statement) || is_awaited_service_call(ctx, statement) ||
+           is_try_statement(ctx, statement) || is_handler_statement(ctx, statement);
 }
 
 // An effect with no annotation needs no native region when its body and its cleanup (#1235) are

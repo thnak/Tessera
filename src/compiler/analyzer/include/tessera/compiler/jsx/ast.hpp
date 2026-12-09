@@ -47,6 +47,11 @@ enum class ExprKind : std::uint8_t {
     // ADR-066 item 4: the reducer form. `operands[0]` is the subject and the rest are `Block`s,
     // each with its `case` label first (a `default` has no label).
     Switch,
+    // Issue #1524: `try { } catch (e) { } finally { }` in an async effect body. operands = [try
+    // block, catch block, finally block] (a missing clause is an empty block), `text` the catch
+    // variable (empty for `catch {}` and when there is no catch), `boolean` true when a catch
+    // clause was written.
+    Try,
 };
 
 struct ParamBinding {

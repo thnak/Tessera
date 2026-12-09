@@ -339,6 +339,13 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
                           statement_ptr->span);
                 return actions;
             }
+            // Issue #1524: `const r = await svc.method(...)` binds the awaited value.
+            if (lower_await_const(state, *statement_ptr, names, actions)) {
+                if (state.error) {
+                    return actions;
+                }
+                continue;
+            }
             // ADR-104: `const t = setTimeout(...)` is a timer start that stores its handle.
             if (lower_timer_const(state, *statement_ptr, names, actions)) {
                 if (state.error) {
@@ -360,6 +367,15 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
                 return actions;
             }
             break;
+        }
+        if (statement_ptr->kind == jsx::ExprKind::Try) {
+            std::optional<ir::Action> attempt =
+                lower_try_action(state, *statement_ptr, arrow, names);
+            if (state.error || !attempt) {
+                return actions;
+            }
+            actions.push_back(std::move(*attempt));
+            continue;
         }
         // ADR-104 decision 2: `await sleep(ms)`, a step boundary of an async effect.
         if (statement_ptr->kind == jsx::ExprKind::Unary && statement_ptr->text == "await") {

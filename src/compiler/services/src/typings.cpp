@@ -50,7 +50,10 @@ std::string write_services_typings(const ServicesManifest& manifest) {
                 out += (i == 0 ? "" : ", ") + method.params[i].name + ": " +
                        manifest_type_to_ts(method.params[i].type);
             }
-            out += "): " + manifest_type_to_ts(method.returns) + ";\n";
+            out += "): " +
+                   (method.async ? "Promise<" + manifest_type_to_ts(method.returns) + ">"
+                                 : manifest_type_to_ts(method.returns)) +
+                   ";\n";
         }
         for (const ManifestObservable& observable : service.observables) {
             if (observable.keyed) {

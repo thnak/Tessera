@@ -45,6 +45,7 @@ add_library(tessera_codegen STATIC
     src/emit_services.cpp
     src/emit_timers.cpp
     src/emit_async_effects.cpp
+    src/emit_payload_locals.cpp
     src/emit_store.cpp
     src/emit_behavior_callbacks.cpp
     src/emit_behavior_options.cpp
@@ -1032,6 +1033,14 @@ if (TESSERA_BUILD_TESTS)
                 target_compile_features(codegen_async_tsx_runtime_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_async_tsx_runtime COMMAND codegen_async_tsx_runtime_tests)
 
+                # Issue #1524: the emitter for the async-service-await component pair; the runtime test
+                # that drives it over a TestApp lives in tests/unit/CMakeLists.txt (a shipping target
+                # may not link tessera_testing, issue #454).
+                add_executable(codegen_async_service_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_async_service_tsx_emit.cpp)
+                target_link_libraries(codegen_async_service_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
                 # ADR-050 open question 6, `useObservable` from TSX: a component that reads two service
                 # observables in render is compiled through the real front end into `Header.g.hpp`,
                 # then driven against a hand-written `demo::Navigator` that owns the observables.

@@ -51,7 +51,9 @@ bool actions_read_name(std::span<const ir::Action> actions, std::string_view nam
     for (const ir::Action& action : actions) {
         if (reads_name(action.value.get(), name) || reads_name(action.guard.get(), name) ||
             actions_read_name(action.then_actions, name) ||
-            actions_read_name(action.else_actions, name)) {
+            actions_read_name(action.else_actions, name) ||
+            actions_read_name(action.catch_actions, name) ||
+            actions_read_name(action.finally_actions, name)) {
             return true;
         }
         for (const ir::ExprPtr& arg : action.args) {

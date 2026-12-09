@@ -63,6 +63,22 @@ matches every parameter set).
   queue and is never retried.
 - `send()` applies request interceptors only; the refresh path is `submit`.
 
+## 4.1 `useQuery` from TSX (read side, issue #1525)
+
+`useQuery` is a compile-time rewrite onto `useResource` ([`pending-ui-v1.md`](pending-ui-v1.md) section 3), not a second cache:
+`const q = useQuery({ queryKey: ["feed", tenant, query], queryFn: () => api.loadFeed(query) });` becomes
+`useResource(api.loadFeed, query)`. Import it from `"tessera"` like the timer sugar.
+
+| Form | Rule |
+|---|---|
+| `queryKey` | `["type", scope, ...params]`: a literal type name and at least one scope part (the user or tenant, ADR-075 section 3), all pure values; anything else is `TESSERA_SHIM_FORM`. It is checked and then dropped: the resource identity is the method and its arguments |
+| `queryFn` | `() => service.method(arg)`, an expression body calling a method of a `useService` interface with at most one pure argument (none gives an empty key). A URL, a `fetch` chain, a block body or a second argument is `TESSERA_SHIM_FORM` / `TESSERA_SHIM_UNSUPPORTED`; for several arguments use `useResource` with a key record |
+| Reads | `q.data`, `q.error`, `q.status` are the resource's; `q.isPending` is `status === "loading"`, `q.isFetching` is loading or refreshing, `q.isError` is `error !== ""`; any other member (`refetch`, `isSuccess`, ...) is `TESSERA_SHIM_UNSUPPORTED` |
+| Options | `staleTime`, `enabled`, `refetchInterval`, `select`, `suspense` are not built (`TESSERA_SHIM_UNSUPPORTED`); the provider behind the service decides staleness (it can be a `QueryClient`-backed `ResourceProvider`) |
+
+Tests: `shim_query` (front end to the IR `resources` entry and every diagnostic). Typed `.data` of a list, record or optional comes
+from the `useResource` slice ([ADR-108](../../decisions/ADR-108-typed-data-layer-runtime.md)).
+
 ## 5. Constrained raw `fetch` in effects (TSX, not yet implemented)
 
 Per issue #1525 and [ADR-075](../../decisions/ADR-075-fetch-shim-and-query-layer.md) section 2: a URL
@@ -80,5 +96,5 @@ single-flight 401 refresh, retry-once, failed refresh, cancel while waiting.
 
 ## 7. Open
 
-TSX lowering and `useResource` list/nullable publishing, OpenAPI manifest generator, optimistic updates,
+`QueryClient` as the provider behind `useQuery` (invalidation by `queryKey`, `refetch`, `staleTime`, `enabled`), constrained raw `fetch` and `json<T>()` decoders, the OpenAPI manifest generator, optimistic updates,
 retry/backoff, reconnect/focus revalidation, pagination keys, a `send()` refresh path.

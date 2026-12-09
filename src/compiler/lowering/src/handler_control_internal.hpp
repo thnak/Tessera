@@ -70,6 +70,21 @@ namespace tessera::compiler::lowering::internal {
 // error in `state` for anything else the statement could be.
 [[nodiscard]] std::optional<ir::Action>
 lower_await_statement(HookState& state, const jsx::Expr& statement, ComponentNames& names);
+// `await svc.method(args)` on a manifest method declared `async` (issue #1524).
+[[nodiscard]] std::optional<ir::Action>
+lower_await_service_call(HookState& state, const jsx::Expr& call, ComponentNames& names);
+
+// Issue #1524: `const r = await svc.method(args);` as an `await` action that binds `r`. True when
+// `statement` (a `const` with one initializer) is an `await`, consumed even when the lowering
+// failed (the error is in `state`); false for any other `const`.
+[[nodiscard]] bool lower_await_const(HookState& state, const jsx::Expr& statement,
+                                     ComponentNames& names, std::vector<ir::Action>& actions);
+
+// Issue #1524: `try { } catch (e) { } finally { }` in an async effect body as a `Try` action.
+[[nodiscard]] std::optional<ir::Action> lower_try_action(HookState& state,
+                                                         const jsx::Expr& statement,
+                                                         const jsx::Expr& arrow,
+                                                         ComponentNames& names);
 
 // One call statement as an action: a setter, an animated-value `.set(...)`, a ref `focus`/`blur`,
 // or a callback prop. Shared by the body walk and by an `if` branch, so both accept exactly the

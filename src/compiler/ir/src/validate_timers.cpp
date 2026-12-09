@@ -22,8 +22,11 @@ bool is_timer_action(const Action& action) {
 
 bool has_timer_action(const std::vector<Action>& actions) {
     for (const Action& action : actions) {
-        if (is_timer_action(action) || has_timer_action(action.then_actions) ||
-            has_timer_action(action.else_actions)) {
+        bool nested = false;
+        for_each_child_list(action, [&](const std::vector<Action>& list) {
+            nested = nested || has_timer_action(list);
+        });
+        if (is_timer_action(action) || nested) {
             return true;
         }
     }

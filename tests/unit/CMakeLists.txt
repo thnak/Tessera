@@ -4895,6 +4895,40 @@ target_link_libraries(shim_timer_sugar_tests PRIVATE tessera_lowering tessera_ir
 
 add_test(NAME shim_timer_sugar COMMAND shim_timer_sugar_tests)
 
+# Issue #1524: an async effect that awaits a typed service call (an `async` manifest method) inside
+# try/catch/finally, compiled into `Loader.g.hpp`/`Bare.g.hpp` by the emitter of the codegen directory
+# and driven over a TestApp, an AsyncEffectHost and a fake Catalog.
+if (TARGET codegen_async_service_tsx_emit)
+    set(_tessera_async_service_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_async_service_tsx)
+    add_custom_command(
+        OUTPUT ${_tessera_async_service_tsx_dir}/Loader.g.hpp
+            ${_tessera_async_service_tsx_dir}/Bare.g.hpp
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_async_service_tsx_dir}
+        COMMAND codegen_async_service_tsx_emit ${_tessera_async_service_tsx_dir}
+        DEPENDS codegen_async_service_tsx_emit
+        VERBATIM)
+    add_executable(codegen_async_service_tsx_runtime_tests
+        codegen_async_service_tsx_runtime_tests.cpp
+        ${_tessera_async_service_tsx_dir}/Loader.g.hpp
+        ${_tessera_async_service_tsx_dir}/Bare.g.hpp)
+    target_include_directories(codegen_async_service_tsx_runtime_tests PRIVATE
+        ${_tessera_async_service_tsx_dir}
+        ${CMAKE_CURRENT_SOURCE_DIR}/codegen_base/async_service_tsx)
+    target_link_libraries(codegen_async_service_tsx_runtime_tests PRIVATE
+        tessera_testing tessera_scene tessera_appfw_core)
+    target_compile_features(codegen_async_service_tsx_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME codegen_async_service_tsx_runtime
+        COMMAND codegen_async_service_tsx_runtime_tests)
+endif()
+
+# `useQuery` over a typed service method, rewritten onto `useResource` (ADR-075/108, issue #1525).
+add_executable(shim_query_tests
+    shim_query_tests.cpp)
+
+target_link_libraries(shim_query_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME shim_query COMMAND shim_query_tests)
+
 # The zustand `create` shim, front-end half (issue #1045, docs/design/store-i18n-shims.md).
 add_executable(shim_store_tests
     shim_store_tests.cpp)

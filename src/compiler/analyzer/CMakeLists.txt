@@ -15,6 +15,7 @@ add_library(tessera_jsx_frontend STATIC
     src/parser_jsx_attributes.cpp
     src/parser_primary.cpp
     src/parser_async.cpp
+    src/parser_try.cpp
     src/parser_literals.cpp
     src/parser_type.cpp
     src/parser_type_expand.cpp
@@ -35,6 +36,7 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_i18n_key.cpp
     src/shim_i18n_message.cpp
     src/shim_blocker.cpp
+    src/shim_query.cpp
     src/shim_timers.cpp
     src/shim_location.cpp
     src/shim_navigate.cpp

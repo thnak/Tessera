@@ -283,7 +283,8 @@ bool Parser::parse_statement_list(std::vector<ExprPtr>& statements) {
         }
         // An `if` is self-terminating: it ends with its branch's `}`, so a `;` after it is optional
         // and a missing one is not an error. Every other statement needs its `;` (spec 3.6).
-        const bool self_terminating = statement->kind == ExprKind::If;
+        const bool self_terminating =
+            statement->kind == ExprKind::If || statement->kind == ExprKind::Try;
         statements.push_back(std::move(statement));
         if (at_punct(";")) {
             advance(LexMode::Code);
@@ -307,6 +308,9 @@ ExprPtr Parser::parse_block_statement() {
     }
     if (cur_.is_keyword("switch")) {
         return parse_switch_statement();
+    }
+    if (cur_.is_keyword("try") && await_allowed_) {
+        return parse_try_statement();
     }
     if (cur_.is_keyword("const")) {
         return parse_const_in_block();
@@ -465,35 +469,5 @@ ExprPtr Parser::parse_branch_block() {
     }
     block->span = span_from(begin);
     return finish_node(*block) ? std::move(block) : nullptr;
-}
-
-// `const x = <PureExpr>;` inside a block body (ADR-066 item 2). The name is recorded on the node so
-// the lowering can bind it; the value is a pure expression, because a handler body has no
-// statements beyond the ones this file parses.
-ExprPtr Parser::parse_const_in_block() {
-    const std::uint32_t begin = cur_.span.offset;
-    advance(LexMode::Code); // past `const`
-    if (cur_.kind != TokenKind::Identifier) {
-        fail_unexpected("a name after `const`");
-        return nullptr;
-    }
-    ExprPtr expr = make_expr(ExprKind::Const, begin);
-    expr->text = std::string(cur_.text);
-    advance(LexMode::Code);
-    if (at_punct(":")) {
-        advance(LexMode::Code);
-        if (!parse_type_expr()) {
-            return nullptr;
-        }
-    }
-    if (!expect_punct("=", LexMode::Code)) {
-        return nullptr;
-    }
-    ExprPtr value = parse_expr();
-    if (!value) {
-        return nullptr;
-    }
-    expr->operands.push_back(std::move(value));
-    return finish_node(*expr) ? std::move(expr) : nullptr;
 }
 } // namespace tessera::compiler::jsx
