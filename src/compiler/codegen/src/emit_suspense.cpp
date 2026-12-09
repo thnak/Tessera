@@ -160,7 +160,7 @@ void emit_pending_fields(CppWriter& writer, const ir::Component& component,
 }
 
 void emit_pending_declarations(CppWriter& writer, const ir::Component& component,
-                               const DynamicPlan& plan) {
+                               const DynamicPlan& plan, std::span<const ir::RecordType> records) {
     if (!uses_pending(component, plan)) {
         return;
     }
@@ -170,7 +170,7 @@ void emit_pending_declarations(CppWriter& writer, const ir::Component& component
         writer.line("void apply_suspense_" + ordinal_text(site.ordinal) + "();");
     }
     if (uses_resources(component)) {
-        emit_resource_declarations(writer, component);
+        emit_resource_declarations(writer, component, records);
         return;
     }
     writer.line("// The fake resource seams (spike #661): the same operations the evaluator's");

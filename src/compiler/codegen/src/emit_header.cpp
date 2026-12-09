@@ -3,6 +3,7 @@
 // Per-component header emission (struct fields and method declarations).
 
 #include "codegen_internal.hpp"
+#include "emit_async_effects.hpp"
 #include "emit_base.hpp"
 #include "emit_behaviors.hpp"
 #include "emit_controlled.hpp"
@@ -469,8 +470,15 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     if (!plan.groups.empty() || !plan.lists.empty()) {
         emit_dynamic_declarations(writer, plan);
     }
-    emit_pending_declarations(writer, component, plan);
+    emit_pending_declarations(writer, component, plan, module.types);
     for (const ir::Handler& handler : component.handlers) {
+        // ADR-104 decision 2: the body of an async effect is a coroutine, spawned by the effect
+        // host, so it returns the task and takes the run's context.
+        if (is_async_effect_handler(component, handler.id)) {
+            writer.line("tessera::runtime::Task<void> " + method_name(handler.id) +
+                        "(tessera::runtime::TaskContext tessera_context);");
+            continue;
+        }
         const std::optional<PayloadParams> params = handler_params(handler, capture_table);
         if (!params) {
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");

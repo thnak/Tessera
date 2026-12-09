@@ -44,6 +44,13 @@ std::optional<std::string> declared_field_type(const ir::Component& component,
             return observable.type;
         }
     }
+    // A resource's list-typed `.data` (issue #1525) is read through its generated accessor too.
+    for (const ir::Resource& resource : component.resources) {
+        if (starts_with(ref_id, resource.id) && ref_id.substr(resource.id.size()) == ".data" &&
+            !resource.type.empty()) {
+            return resource.type;
+        }
+    }
     if (starts_with(ref_id, "prop::")) {
         const std::string_view name = ref_id.substr(6);
         for (const ir::Prop& prop : component.props) {

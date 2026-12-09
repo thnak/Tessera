@@ -4,6 +4,7 @@
 // plus mount/update_effects/unmount, and the ref-target assignment the generated build() performs.
 
 #include "codegen_internal.hpp"
+#include "emit_async_effects.hpp"
 #include "emit_controlled.hpp"
 #include "emit_dynamic.hpp"
 #include "emit_events.hpp"
@@ -148,10 +149,15 @@ bool resource_dep_hash_expression(const ir::Component& component, const std::str
             expression = "static_cast<std::int64_t>(" + stem + "_state().number)";
         } else if (resource.type == "float") {
             expression = stem + "_state().number";
+        } else if (!resource.type.empty()) {
+            // A list, record or optional (issue #1525): the data changes exactly when the
+            // resource publishes a new epoch, so the epoch is the dependency.
+            expression = "static_cast<std::int64_t>(" + stem + "_state().epoch)";
         } else {
             return fail(error, "effect dep `" + dep +
                                    "` reads the data of an untyped resource (the service method's "
-                                   "declared return type is not a scalar)");
+                                   "declared return type is neither a scalar nor a declared "
+                                   "record)");
         }
         return true;
     }
@@ -429,7 +435,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
                     (effect.cleanup.empty() ? "" : ", " + effect.cleanup) + ")");
         // ADR-104: the timers an effect started end with the run that started them, so a changed
         // dependency cancels them before the effect starts them again.
-        const std::vector<std::string> disarms = timer_disarm_lines(component, effect);
+        const std::vector<std::string> disarms = effect_teardown_lines(component, effect);
         if (!effect.cleanup.empty() || !disarms.empty()) {
             std::string call;
             if (!effect.cleanup.empty() && !cleanup_call(bindings, effect, call, error)) {
@@ -440,8 +446,15 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         }
         writer.line("if (tessera::ui::effect_needs_run(" + state + ", " + hash + ")) {");
         ++writer.indent;
-        writer.line(inline_handler ? method_name(effect.handler) + "(tessera::ui::Event{});"
-                                   : handler->region + "();");
+        if (effect.async) {
+            // ADR-104 decision 2: the run is a task under the host; nothing runs inline.
+            for (const std::string& line : async_start_lines(effect)) {
+                writer.line(line);
+            }
+        } else {
+            writer.line(inline_handler ? method_name(effect.handler) + "(tessera::ui::Event{});"
+                                       : handler->region + "();");
+        }
         --writer.indent;
         writer.line("}");
     }
@@ -464,7 +477,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     for (std::size_t i = component.effects.size(); i-- > 0;) {
         const ir::Effect& effect = component.effects[i];
         const std::string state = effect_state_name(effect.id);
-        const std::vector<std::string> disarms = timer_disarm_lines(component, effect);
+        const std::vector<std::string> disarms = effect_teardown_lines(component, effect);
         if (effect.cleanup.empty() && disarms.empty()) {
             writer.line("tessera::ui::effect_mark_cleaned(" + state + ");");
             continue;

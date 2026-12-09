@@ -216,6 +216,8 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "startTimer";
         } else if (action.kind == ActionKind::ClearTimer) {
             kind = "clearTimer";
+        } else if (action.kind == ActionKind::Await) {
+            kind = "await";
         }
         json.set("kind", JsonValue::string(kind));
         // ADR-066 item 4: a `dispatch({ type: "x" })` names the reducer state and the `type`
@@ -246,6 +248,16 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
                 json.set("delayMs", value_to_json(action.value.get()));
                 json.set("callback", JsonValue::string(action.callback));
             }
+            if (action.guard) {
+                json.set("guard", expr_to_json(action.guard.get()));
+            }
+            list.push(std::move(json));
+            continue;
+        }
+        // ADR-104 decision 2: an await names what it waits on and the delay.
+        if (action.kind == ActionKind::Await) {
+            json.set("await", JsonValue::string(action.method));
+            json.set("delayMs", value_to_json(action.value.get()));
             if (action.guard) {
                 json.set("guard", expr_to_json(action.guard.get()));
             }

@@ -45,6 +45,9 @@ bool gated_kind(BindingKind kind) {
 }
 
 std::string identifier(std::string_view text) {
+    if (text.starts_with("--")) {
+        return custom_property_fragment(text); // injective, unlike the fold below
+    }
     std::string out;
     for (const char c : text) {
         out += std::isalnum(static_cast<unsigned char>(c)) != 0 ? c : '_';

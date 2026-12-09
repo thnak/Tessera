@@ -289,7 +289,46 @@ void reject_dom_access(Module& module, DiagnosticSink& sink) {
     }
 }
 
+namespace {
+
+// `useDocumentTitle(title)` is the spec's spelling; the behavior hook takes an options object, so a
+// bare value becomes `{ title: value }`. An object literal is left alone (the long form).
+void rewrite_document_title(Module& module, DiagnosticSink& sink) {
+    for (ModuleItem& item : module.items) {
+        if (item.kind != ItemKind::Component && item.kind != ItemKind::Hook) {
+            continue;
+        }
+        for (Statement& statement : item.body) {
+            Expr* call = statement.init.get();
+            if (call == nullptr || call->kind != ExprKind::Call || call->operands.empty() ||
+                call->operands[0]->kind != ExprKind::Identifier ||
+                call->operands[0]->text != "useDocumentTitle") {
+                continue;
+            }
+            if (call->operands.size() != 2) {
+                sink.error("TESSERA_REACT_HOOK_ARG", "`useDocumentTitle` takes the title",
+                           call->span, "write `useDocumentTitle(title);`");
+                item.valid = false;
+                continue;
+            }
+            if (call->operands[1]->kind == ExprKind::Object) {
+                continue;
+            }
+            auto options = std::make_unique<Expr>();
+            options->kind = ExprKind::Object;
+            options->span = call->span;
+            options->height = 2;
+            options->properties.push_back(
+                {"title", false, call->span, std::move(call->operands[1])});
+            call->operands[1] = std::move(options);
+        }
+    }
+}
+
+} // namespace
+
 void rewrite_shortcuts(Module& module, DiagnosticSink& sink) {
+    rewrite_document_title(module, sink);
     constexpr std::string_view kShortcut = "useShortcut";
     constexpr std::string_view kHotkeys = "useHotkeys";
     bool rewrote = false;

@@ -69,6 +69,12 @@ Child       = JsxElement | JsxText | "{" ChildExpr "}" ;
   compatibility matrix. A number value stays a bare number (`{"--gap": 8}` lowers to `8`, never
   `8px`), because the using property's substitution adds the unit. The value is a string or a pure
   expression; it applies to the node's own style and inherits to descendants at run time.
+- State and prop values reach a stylesheet only through such a custom property
+  (`style={{ "--w": width }}` read by `width: var(--w)`), because the keys of `style` stay static
+  (`TESSERA_JSX_SUBSET_STYLE_DYNAMIC`). The generated update path rewrites the inline declaration
+  only when its dependency cells are dirty, and the write marks the style domain only when the text
+  changed ([ADR-113](../../decisions/ADR-113-dynamic-style-values-via-custom-properties.md); porting
+  `sx` objects: [guide](../guides/sx-to-stylesheet.md)).
 
 ### 10.4 Children and conditional rendering
 
@@ -205,7 +211,7 @@ and no silent skipping.
 | `class`, `this`, `new`, `extends` | `TESSERA_JSX_SUBSET_CLASS` | Use function components |
 | `let`, `var`, reassignment, `++`, `--`, `+=` and other assignment operators | `TESSERA_JSX_SUBSET_MUTATION` | Use `const` and setters |
 | `if`, `for`, `while`, `do`, `switch`, `try`, `throw`, labels in a component body | `TESSERA_JSX_SUBSET_STATEMENT` | Use `?:`, `&&`, `.map` in JSX. In a handler, `if`/`else` is accepted (section 9.2) and `for` names ADR-111 item 1 |
-| `async`, `await`, `yield`, generators, promises | `TESSERA_JSX_SUBSET_ASYNC` | Use async data primitives ([`async-data-v1.md`](async-data-v1.md)); async effects are designed in [ADR-104](../../decisions/ADR-104-timers-and-async-in-effects.md), not available yet |
+| `async`, `await`, `yield`, generators, promises | `TESSERA_JSX_SUBSET_ASYNC` | Use async data primitives ([`async-data-v1.md`](async-data-v1.md)); the one exception is `useAsyncEffect(async () => { ... })` with `await sleep(ms)` ([section 12.2](#122-async-effects-adr-104)) |
 | `import()`, `require`, default import/export, `import * as` | `TESSERA_JSX_SUBSET_IMPORT` | Use named imports |
 | Custom hooks | supported | Expanded at each call site ([`custom-hooks-v1.md`](custom-hooks-v1.md)) |
 | Context, `createContext`, `useContext`, suspense, portals | `TESSERA_REACT_UNSUPPORTED_API` | Use services and overlays ([`overlays-and-layers-v1.md`](overlays-and-layers-v1.md)) |
@@ -273,8 +279,48 @@ useEffect(() => { setInterval(tick, 1000); }, []); // `tick` is a declared inlin
 - **Clock.** Deadlines are on the injected clock and the loop's timer queue, through the `TimerHost` service the
   component requires (`tessera.timers`, added implicitly): no wall-clock read, a static UI idles until the next
   deadline, a `Suspended` app holds the timers. An interval below 50 ms runs at 50 ms (ADR-090: not a frame driver).
-- **Not yet** (ADR-104 follow-up): `useTimeout`, `useInterval`, `useDebouncedValue`; the occlusion pause and its
-  `keepAlive` opt-out. `await` in an effect is designed (ADR-104 decision 2) and still `TESSERA_JSX_SUBSET_ASYNC`.
+- **Sugar.** `useTimeout(fn, ms);` and `useInterval(fn, ms);` as component-body statements, and
+  `const d = useDebouncedValue<T>(v, ms);`, are rewritten by the shim pass to the effects above (no new IR):
+  `useEffect(() => { setTimeout(fn, ms); }, [ms])`; the debounce is `const [d, set] = useState<T>(v)` plus
+  `useEffect(() => { setTimeout(() => set(v), ms); }, [v, ms])`, so every change of `v` or `ms` cancels the pending
+  copy and starts it again. `fn` is an arrow or a declared handler name (a callback that reads state is a declared
+  handler, so the effect needs no extra dependency); `ms` is a number literal or a name; `v` is a name and
+  `useDebouncedValue` requires its type argument, as `useState` does. Any other shape (a bound result for the two
+  statement hooks, a compound argument, a missing delay) is `TESSERA_SHIM_FORM`. A project hook of the same name
+  keeps its meaning. Bare names, no import: there is no package to import them from.
+- **Not yet** (ADR-104 follow-up): the occlusion pause and its `keepAlive` opt-out.
+
+### 12.2 Async effects (ADR-104)
+
+`useAsyncEffect` is the one place `async` and `await` are accepted. Implemented in a constrained form; the design
+and what is still open are [ADR-104](../../decisions/ADR-104-timers-and-async-in-effects.md) decision 2.
+
+```tsx
+useAsyncEffect(async () => {
+  setStatus("saving");
+  await sleep(delayMs);
+  setStatus("saved");
+  await sleep(3000);
+  setStatus("idle");
+}, [delayMs]);
+```
+
+- **Form.** `useAsyncEffect(async () => { ... }, [deps])` as a component-body statement: a parameterless `async` arrow
+  with a block body, imported from `"tessera"` like `useEffect` (the front end rewrites it to the `useEffect` of an
+  async arrow). `async` and `await` are rejected everywhere else (`TESSERA_JSX_SUBSET_ASYNC`), including in an arrow
+  nested in the body. The dependency rule is unchanged (`TESSERA_REACT_EFFECT_DEPS`): the delay's reads are dependencies.
+- **Body.** The inline-effect statements of section 12.1 (setter, dispatch, service and timer calls) and top-level
+  `await sleep(ms)`, where `ms` is a pure expression; `sleep` is the global (a component symbol of that name shadows
+  it). Each `await` is a step boundary. No `bind::` region (it cannot hold an `await`), no `await` inside an `if`
+  or another arrow, no `await` of anything but `sleep`, and no cleanup: `TESSERA_JSX_SUBSET_ASYNC` or
+  `TESSERA_REACT_EFFECT_RETURN`.
+- **Lifetime.** The body is a coroutine run as a task under the `AsyncEffectHost` service the component requires
+  (`tessera.async_effects`, added implicitly). A changed dependency, and unmount, cancel the run; the task checks its token
+  before every resume, so a cancelled run never reaches its next setter. Nothing runs inline: the first step is
+  posted to the completion queue. A full scope refuses the run; nothing runs detached. `sleep` is on the injected
+  clock and shares the timers' pause.
+- **Not yet** (ADR-104 follow-up): awaiting a typed service call whose manifest method is `async` (and binding its
+  result), `catch` / `onError`, and the `useEffect(() => { void run(); async function run() { ... } })` spelling.
 
 ## 13. Diagnostics
 

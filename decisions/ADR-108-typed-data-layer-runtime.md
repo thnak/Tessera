@@ -67,9 +67,15 @@ and building them first makes the lowering target concrete and testable with `Ma
 
 ## Remaining slices (not in this ADR's first commit)
 
-1. TSX: `useResource` publishing list-of-records and nullable data to the view (needs
-   `StoreResource` beyond scalars and ADR-103 record props), `useQuery`/`useMutation` analyzer rules
-   and IR, the `fetch` chain rules with the base-URL check, and `json<T>()` decoder generation.
+1. TSX. **Done (issue #1525, slice 1):** `useResource` publishing a list of records, a record or an
+   optional record to the view: the analyzer records the method's return type, lowering keeps it as
+   `Resource.type` when it is a scalar or a declared record (alone or in `list<>`/`optional<>`),
+   the validator member-checks `res::x.data.field`, `ResourceState` carries a typed in-place value
+   (`StoreResource::value<T>`, `FakeResource::resolve_value`), and codegen emits a `res_<name>_data()`
+   accessor that list templates, field reads and effect deps use (`codegen_resource_data_tsx`,
+   `lowering_resource`). **Still open:** `useQuery`/`useMutation` analyzer rules and IR (mutation
+   handler with pending/error/onSuccess and keyed invalidation), the `fetch` chain rules with the
+   base-URL check, and `json<T>()` decoder generation.
 2. OpenAPI to services-manifest generator (issue slice 3).
 3. Optimistic updates, offline queue, retry/backoff policy, pagination keys (async-data-v1 sections 3-5).
 

@@ -293,6 +293,19 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
         if (args.size() != 2) {
             return arity(name, 2);
         }
+        // The list form of `includes` (ADR-111 item 3): element membership, numbers compared by
+        // value (so 0.0 and -0.0 match, as in generated C++), everything else by `identical`.
+        if (name == "includes" && args[0].as_list() != nullptr) {
+            for (const Value& element : *args[0].as_list()) {
+                const bool same = element.is_number() && args[1].is_number()
+                                      ? element.number() == args[1].number()
+                                      : identical(element, args[1]);
+                if (same) {
+                    return Value::of_bool(true);
+                }
+            }
+            return Value::of_bool(false);
+        }
         const std::string* text = args[0].as_string();
         const std::string* part = args[1].as_string();
         if (text == nullptr || part == nullptr) {

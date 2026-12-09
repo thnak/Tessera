@@ -289,6 +289,19 @@ bool is_timer_clear_call(const Context& ctx, const Expr& expr,
            std::find(handles.begin(), handles.end(), expr.operands[1]->text) != handles.end();
 }
 
+// ADR-104 decision 2: `await sleep(ms)`, the step boundary of an async effect. `sleep` is the
+// global (a component symbol of the same name shadows it). The parser lets `await` through only
+// inside the body of a `useAsyncEffect` arrow, so no other body can hold this form.
+bool is_await_sleep(const Context& ctx, const Expr& expr) {
+    if (expr.kind != ExprKind::Unary || expr.text != "await" || expr.operands.size() != 1 ||
+        !expr.operands[0]) {
+        return false;
+    }
+    const Expr& call = *expr.operands[0];
+    return is_global_call(ctx, call, "sleep", "sleep") && call.operands.size() == 2 &&
+           call.operands[1] != nullptr;
+}
+
 // One statement of an inline effect body or cleanup: a handler statement, a timer start (also as
 // `const t = setTimeout(...)`, which records the handle) or a clear of a recorded handle.
 bool is_effect_statement(const Context& ctx, const Expr& statement,
@@ -299,7 +312,7 @@ bool is_effect_statement(const Context& ctx, const Expr& statement,
         return true;
     }
     return is_timer_start_call(ctx, statement) || is_timer_clear_call(ctx, statement, handles) ||
-           is_handler_statement(ctx, statement);
+           is_await_sleep(ctx, statement) || is_handler_statement(ctx, statement);
 }
 
 // An effect with no annotation needs no native region when its body and its cleanup (#1235) are
@@ -326,12 +339,34 @@ bool inline_effect_shape(const Context& ctx, const EffectInfo& effect) {
            });
 }
 
+// ADR-104 decision 2: an async effect is an inline body (no native region can hold an `await`)
+// with no cleanup, because the run is cancelled for it on a dependency change and on unmount.
+void check_async_effect(Context& ctx, const EffectInfo& effect) {
+    constexpr std::string_view kShape =
+        "an async effect body is setter, dispatch, service and timer calls and `await sleep(ms)`";
+    if (!effect.bind_id.empty()) {
+        ctx.error("TESSERA_JSX_SUBSET_ASYNC", "an async effect has no `bind::` region",
+                  effect.body->span, std::string(kShape));
+    } else if (effect.cleanup != nullptr) {
+        ctx.error("TESSERA_REACT_EFFECT_RETURN",
+                  "an async effect returns no cleanup: its run is cancelled for it when its "
+                  "dependencies change and on unmount",
+                  effect.cleanup->span, "remove the `return`");
+    } else if (!effect.inline_body) {
+        ctx.error("TESSERA_JSX_SUBSET_ASYNC", "this async effect body is not an inline body",
+                  effect.body->span, std::string(kShape));
+    }
+}
+
 void classify_effects(Context& ctx) {
     for (auto& effect : ctx.out.effects) {
         add_arrow(ctx, *effect.body, ArrowRole::Effect, effect.bind_id);
         EffectReturnChecker checker(ctx, *effect.body);
         effect.cleanup = checker.find_cleanup();
         effect.inline_body = effect.bind_id.empty() && inline_effect_shape(ctx, effect);
+        if (effect.body->is_async) {
+            check_async_effect(ctx, effect);
+        }
         if (effect.cleanup != nullptr) {
             add_arrow(ctx, *effect.cleanup, ArrowRole::Cleanup,
                       effect.bind_id.empty() ? std::string() : effect.bind_id + "_cleanup");

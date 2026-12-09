@@ -3,6 +3,8 @@
 #include "tessera/ui/behavior/announce.hpp"
 #include "tessera/ui/behavior/clipboard_copy.hpp"
 #include "tessera/ui/behavior/deferred_value.hpp"
+#include "tessera/ui/behavior/document_title.hpp"
+#include "tessera/ui/behavior/element_size.hpp"
 #include "tessera/ui/behavior/focus_trap.hpp"
 #include "tessera/ui/behavior/hotkeys.hpp"
 #include "tessera/ui/behavior/interactive_role.hpp"
@@ -62,10 +64,18 @@ std::unique_ptr<Behavior> make_deferred_value() {
     return std::make_unique<DeferredValue>();
 }
 
+std::unique_ptr<Behavior> make_document_title() {
+    return std::make_unique<DocumentTitle>();
+}
+
+std::unique_ptr<Behavior> make_element_size() {
+    return std::make_unique<ElementSize>();
+}
+
 // The registry is a fixed array rather than a map: the set is closed (the library hook manifest is
 // the only place that may declare a behavior hook), so a lookup is a linear scan over a handful of
 // entries and the build allocates nothing to answer it.
-constexpr std::array<Registration, 11> kRegistry{{
+constexpr std::array<Registration, 13> kRegistry{{
     {"press_feedback", &make_press_feedback},
     {"focus_trap", &make_focus_trap},
     {"roving_focus", &make_roving_focus},
@@ -77,6 +87,8 @@ constexpr std::array<Registration, 11> kRegistry{{
     {"announce", &make_announce},
     {"transition", &make_transition},
     {"deferred_value", &make_deferred_value},
+    {"document_title", &make_document_title},
+    {"element_size", &make_element_size},
 }};
 
 } // namespace

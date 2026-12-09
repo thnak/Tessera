@@ -7,6 +7,7 @@
 
 add_library(tessera_appfw_core STATIC
     application.cpp
+    async_effect_host.cpp
     application_lifecycle_sink.cpp
     background.cpp
     background_job_fake.cpp
@@ -190,6 +191,8 @@ add_library(tessera_appfw_net STATIC
     query_client.cpp
     query_mutation.cpp
     http_interceptors.cpp
+    # The opt-in cookie jar and its HttpService wrapper (ADR-112); nothing uses it unless wrapped.
+    cookie_jar.cpp
     # The libcurl back end's error table (issue #836): pure, so every lane tests it.
     net_curl_map.cpp)
 
@@ -232,6 +235,25 @@ target_compile_features(tessera_appfw_net PUBLIC cxx_std_23)
 
 target_link_libraries(tessera_appfw_net
     PUBLIC tessera_appfw_core tessera_runtime)
+
+# ADR-050 layer 1 module: `tessera_appfw_live` (issue #1535, ADR-112). The live connection service:
+# a transport seam (no socket anywhere in it), two wire dialects, reconnect/polling, topic observables
+# and invalidation into `QueryClient`. A separate library so an app without live data links none of
+# it. `Observable` (appfw_core) needs the scene's `UpdateScheduler` at the final link, as for
+# navigation. The JSON codec is the harness leaf library, PRIVATE like navigation's.
+add_library(tessera_appfw_live STATIC
+    live_codec.cpp
+    live_fake.cpp
+    live_service.cpp)
+
+target_include_directories(tessera_appfw_live PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+
+target_compile_features(tessera_appfw_live PUBLIC cxx_std_23)
+
+target_link_libraries(tessera_appfw_live
+    PUBLIC tessera_appfw_net tessera_appfw_core tessera_runtime
+    PRIVATE tessera_harness)
 
 # ADR-050 layer 1 module: `tessera_appfw_shell` (issue #450, docs/specs/platform-shell-v1.md,
 # ADR-030). A separate static library for the same reason as storage, i18n, navigation and net: an
@@ -541,6 +563,12 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/timer_host_tests.cpp)
     target_link_libraries(appfw_timer_host_tests PRIVATE tessera_appfw_core)
     add_test(NAME appfw_timer_host COMMAND appfw_timer_host_tests)
+    # ADR-104 decision 2 (issue #1524): `AsyncEffectHost`, the effect runs of `useAsyncEffect` as
+    # tasks under a lent `TaskScope`.
+    add_executable(appfw_async_effect_host_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/async_effect_host_tests.cpp)
+    target_link_libraries(appfw_async_effect_host_tests PRIVATE tessera_appfw_core)
+    add_test(NAME appfw_async_effect_host COMMAND appfw_async_effect_host_tests)
     # Issue #453: the in-process background policy (checkpoint, timer pause, scope cancel).
     add_executable(appfw_background_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_background_tests.cpp)
@@ -646,6 +674,17 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_data_layer_tests PRIVATE tessera_appfw_net tessera_runtime)
     add_test(NAME appfw_data_layer COMMAND appfw_data_layer_tests)
+
+    add_executable(appfw_live_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_live_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_live_codec_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_live_service_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_live_cookie_tests.cpp)
+    target_include_directories(appfw_live_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_live_tests PRIVATE
+        tessera_appfw_live tessera_appfw_net tessera_scene tessera_runtime)
+    add_test(NAME appfw_live COMMAND appfw_live_tests)
 
     add_executable(appfw_net_winhttp_map_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_net_winhttp_map_tests.cpp)

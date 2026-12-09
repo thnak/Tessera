@@ -245,6 +245,18 @@ target_link_libraries(ir_validate_timer_tests PRIVATE tessera_ir)
 
 add_test(NAME ir_validate_timer COMMAND ir_validate_timer_tests)
 
+# ADR-104 decision 2 (issue #1524): the `await` action of an async effect and where it may appear.
+add_executable(ir_validate_async_tests
+    ir_validate_async_tests.cpp
+    ir_samples.cpp
+    ir_samples_resource.cpp
+    ir_samples_rich.cpp
+    ir_samples_valid.cpp)
+
+target_link_libraries(ir_validate_async_tests PRIVATE tessera_ir)
+
+add_test(NAME ir_validate_async COMMAND ir_validate_async_tests)
+
 add_executable(ir_construct_tests
     ir_construct_tests.cpp
     ir_samples.cpp
@@ -322,6 +334,12 @@ add_executable(rules_dom_substitutes_tests
     rules_dom_substitutes_tests.cpp)
 target_link_libraries(rules_dom_substitutes_tests PRIVATE tessera_lowering)
 add_test(NAME rules_dom_substitutes COMMAND rules_dom_substitutes_tests)
+
+# ADR-104 decision 2 (issue #1524): `useAsyncEffect` through parse, rules and lowering.
+add_executable(lowering_async_effect_tests
+    lowering_async_effect_tests.cpp)
+target_link_libraries(lowering_async_effect_tests PRIVATE tessera_lowering)
+add_test(NAME lowering_async_effect COMMAND lowering_async_effect_tests)
 
 add_executable(rules_timing_api_tests
     rules_timing_api_tests.cpp)
@@ -1780,6 +1798,14 @@ target_link_libraries(style_var_tests PRIVATE tessera_style)
 
 add_test(NAME style_var COMMAND style_var_tests)
 
+# Dynamic style values through inline custom properties (ADR-113, issue #1534).
+add_executable(style_custom_dynamic_tests
+    style_custom_dynamic_tests.cpp)
+
+target_link_libraries(style_custom_dynamic_tests PRIVATE tessera_style)
+
+add_test(NAME style_custom_dynamic COMMAND style_custom_dynamic_tests)
+
 # The computed style's representation (issue #735, slices E and F): a delta over the registry's
 # shared initial values, with a stable small id per registered longhand.
 add_executable(perf_counters_tests
@@ -3061,6 +3087,14 @@ target_link_libraries(lowering_resource_tests PRIVATE tessera_lowering tessera_i
 
 add_test(NAME lowering_resource COMMAND lowering_resource_tests)
 
+# Issue #1525: `useResource` data of a list, record or optional record.
+add_executable(lowering_resource_data_tests
+    lowering_resource_data_tests.cpp)
+
+target_link_libraries(lowering_resource_data_tests PRIVATE tessera_lowering tessera_ir_ids)
+
+add_test(NAME lowering_resource_data COMMAND lowering_resource_data_tests)
+
 add_executable(lowering_hooks_reject_tests
     lowering_hooks_reject_tests.cpp)
 
@@ -4313,7 +4347,9 @@ foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout c
                                chart_sankey chart_sankey_draw chart_sankey_tween
                                chart_text chart_text_draw chart_options_text
                                chart_tree_layout chart_tree_edge
-                               chart_companion_text chart_sankey_text tree_chart_text)
+                               chart_companion_text chart_sankey_text tree_chart_text
+                               chart_map_projection chart_map_arc chart_map_geo chart_map_choropleth
+                               chart_map_hex)
     add_executable(${chart_area}_tests ${chart_area}_tests.cpp)
     target_link_libraries(${chart_area}_tests PRIVATE tessera_chart)
     add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)
@@ -4837,6 +4873,14 @@ add_executable(shim_router_guards_tests
 target_link_libraries(shim_router_guards_tests PRIVATE tessera_lowering tessera_ir_eval)
 
 add_test(NAME shim_router_guards COMMAND shim_router_guards_tests)
+
+# `useTimeout`, `useInterval` and `useDebouncedValue` sugar over the timer effects (ADR-104, issue #1526).
+add_executable(shim_timer_sugar_tests
+    shim_timer_sugar_tests.cpp)
+
+target_link_libraries(shim_timer_sugar_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME shim_timer_sugar COMMAND shim_timer_sugar_tests)
 
 # The zustand `create` shim, front-end half (issue #1045, docs/design/store-i18n-shims.md).
 add_executable(shim_store_tests

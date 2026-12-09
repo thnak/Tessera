@@ -44,6 +44,8 @@ public:
         value_ = value;
         number_ = static_cast<double>(value);
         text_ = {};
+        value_ptr_ = nullptr;
+        value_type_ = nullptr;
         has_data_ = true;
         loading_ = false;
         failed_ = false;
@@ -65,6 +67,17 @@ public:
             return false;
         }
         text_ = value;
+        return true;
+    }
+
+    // A completion that carries a record, list or optional (issue #1525). The caller keeps
+    // `value` alive until the next publish; the fake never copies it.
+    template<typename T> bool resolve_value(std::uint64_t epoch, const T& value) noexcept {
+        if (!resolve(epoch, 0)) {
+            return false;
+        }
+        value_ptr_ = &value;
+        value_type_ = value_token<T>();
         return true;
     }
 
@@ -99,7 +112,8 @@ public:
 
     // The state a `ResourceView` reads.
     [[nodiscard]] constexpr ResourceState state() const noexcept {
-        return ResourceState{epoch_, loading_, has_data_, failed_, number_, text_, error_};
+        return ResourceState{epoch_, loading_, has_data_,  failed_,    number_,
+                             text_,  error_,   value_ptr_, value_type_};
     }
 
     // A suspending read: a fetch is in flight and there is nothing to show yet.
@@ -120,6 +134,8 @@ private:
     bool loading_ = false;
     bool has_data_ = false;
     bool failed_ = false;
+    const void* value_ptr_ = nullptr;
+    const void* value_type_ = nullptr;
 };
 
 } // namespace tessera::ui::pending

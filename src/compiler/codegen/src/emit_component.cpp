@@ -9,6 +9,7 @@
 // two-space indent; LF only. Nothing depends on clang-format or the wall clock.
 
 #include "codegen_internal.hpp"
+#include "emit_async_effects.hpp"
 #include "emit_base.hpp"
 #include "emit_behaviors.hpp"
 #include "emit_controlled.hpp"
@@ -327,6 +328,14 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     for (const ir::Handler& handler : component.handlers) {
+        if (is_async_effect_handler(component, handler.id)) {
+            std::string async_error;
+            if (!emit_async_handler(writer, component, handler, module.types, has_update,
+                                    async_error)) {
+                return fail(error, async_error);
+            }
+            continue;
+        }
         const std::optional<PayloadParams> params = handler_params(handler, handler_captures);
         if (!params) {
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");

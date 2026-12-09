@@ -361,6 +361,15 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
             }
             break;
         }
+        // ADR-104 decision 2: `await sleep(ms)`, a step boundary of an async effect.
+        if (statement_ptr->kind == jsx::ExprKind::Unary && statement_ptr->text == "await") {
+            std::optional<ir::Action> step = lower_await_statement(state, *statement_ptr, names);
+            if (!step) {
+                return actions;
+            }
+            actions.push_back(std::move(*step));
+            continue;
+        }
         // `guard && call(...)`: the call runs only when the pure guard holds (issue #236).
         ir::ExprPtr guard;
         if (statement_ptr->kind == jsx::ExprKind::Binary && statement_ptr->text == "&&" &&

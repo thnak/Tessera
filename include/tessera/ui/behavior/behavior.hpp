@@ -18,6 +18,9 @@ class Clipboard;
 
 namespace tessera::ui {
 class InputRouter;
+namespace behavior {
+class WindowTitleSink;
+}
 namespace layout {
 class LayoutReadModel;
 }
@@ -79,6 +82,9 @@ struct Services {
     // The window's announcement queue (`accessibility::AnnouncementQueue`). Null in a build with no
     // accessibility bridge, which a behavior must treat as "nothing can be announced".
     accessibility::AnnouncementQueue* announcements = nullptr;
+    // The window title seam (`useDocumentTitle`). Null on a host with no title, which a behavior
+    // must treat as a no-op.
+    WindowTitleSink* window_title = nullptr;
     // The current time in seconds, from the runtime clock interface. A behavior that needs a
     // deadline reads it here rather than calling a wall clock, so a `ManualClock` test is
     // deterministic (behavior-hooks-v1.md section 8 rule 4).

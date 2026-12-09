@@ -148,7 +148,7 @@ struct ExprEmission {
 // Emits the body of an inline handler or preview: one line per action. `records` is the module's
 // record type table (ADR-056 decision 1, #834): a `set` of a record-typed state splits its dirty
 // bit into one per changed field. The default empty table keeps every record-free handler's bytes.
-[[nodiscard]] std::optional<std::string> emit_actions(const std::vector<ir::Action>& actions,
+[[nodiscard]] std::optional<std::string> emit_actions(std::span<const ir::Action> actions,
                                                       const ir::Component& component,
                                                       std::span<const ir::Param> params,
                                                       std::span<const ir::RecordType> records,
@@ -346,5 +346,29 @@ struct VectorAsset;
                                          std::vector<VectorAsset>& assets, std::string& error);
 [[nodiscard]] std::string emit_vector_assets_header(std::string_view module_name,
                                                     std::span<const VectorAsset> assets);
+
+// An injective C++ identifier fragment for a CSS custom property name (`--pad-x`): letters and
+// digits stay, every other byte becomes `_` plus a code (`-` is `_d`, `_` is `_u`, anything
+// else `_xHH`). The older `-`/`:` to `_` fold maps `--pad-x` and `--pad_x` to one member, which
+// is a duplicate-declaration compile error in generated code (ADR-113).
+[[nodiscard]] inline std::string custom_property_fragment(std::string_view name) {
+    constexpr std::string_view kHex = "0123456789ABCDEF";
+    std::string out;
+    for (const char raw : name) {
+        const auto c = static_cast<unsigned char>(raw);
+        if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
+            out += raw;
+        } else if (c == '-') {
+            out += "_d";
+        } else if (c == '_') {
+            out += "_u";
+        } else {
+            out += "_x";
+            out += kHex[c >> 4];
+            out += kHex[c & 0xF];
+        }
+    }
+    return out;
+}
 
 } // namespace tessera::compiler::codegen::internal

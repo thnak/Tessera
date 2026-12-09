@@ -44,6 +44,7 @@ add_library(tessera_codegen STATIC
     src/emit_overlay.cpp
     src/emit_services.cpp
     src/emit_timers.cpp
+    src/emit_async_effects.cpp
     src/emit_store.cpp
     src/emit_behavior_callbacks.cpp
     src/emit_behaviors.cpp
@@ -1003,6 +1004,32 @@ if (TESSERA_BUILD_TESTS)
                 target_compile_features(codegen_timers_tsx_runtime_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_timers_tsx_runtime COMMAND codegen_timers_tsx_runtime_tests)
 
+                # ADR-104 decision 2 (issue #1524): a component with a `useAsyncEffect` is compiled through
+                # the real front end into `Sequence.g.hpp`, then mounted against an `AsyncEffectHost` over
+                # a `TaskScope`, a `ManualClock` and a `TimerQueue`.
+                add_executable(codegen_async_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_async_tsx_emit.cpp)
+                target_link_libraries(codegen_async_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir)
+                set(_tessera_async_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_async_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_async_tsx_dir}/Sequence.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_async_tsx_dir}
+                    COMMAND codegen_async_tsx_emit ${_tessera_async_tsx_dir}
+                    DEPENDS codegen_async_tsx_emit
+                    VERBATIM)
+                add_executable(codegen_async_tsx_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_async_tsx_runtime_tests.cpp
+                    ${_tessera_async_tsx_dir}/Sequence.g.hpp)
+                target_include_directories(codegen_async_tsx_runtime_tests PRIVATE
+                    ${_tessera_async_tsx_dir}
+                    ${_tessera_codegen_base_dev_dir}/async_tsx)
+                target_link_libraries(codegen_async_tsx_runtime_tests PRIVATE
+                    tessera_scene tessera_appfw_core)
+                target_compile_features(codegen_async_tsx_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_async_tsx_runtime COMMAND codegen_async_tsx_runtime_tests)
+
                 # ADR-050 open question 6, `useObservable` from TSX: a component that reads two service
                 # observables in render is compiled through the real front end into `Header.g.hpp`,
                 # then driven against a hand-written `demo::Navigator` that owns the observables.
@@ -1193,6 +1220,35 @@ if (TESSERA_BUILD_TESTS)
                     tessera_services_types)
                 target_compile_features(codegen_pending_tsx_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_pending_tsx COMMAND codegen_pending_tsx_tests)
+
+                # #1525 (ADR-108): `useResource` over a list of records, a record and an optional
+                # record, compiled through the real front end into `Inbox.g.hpp` and driven over
+                # `FakeResource` doubles that publish typed values.
+                add_executable(codegen_resource_data_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_resource_data_tsx_emit.cpp)
+                target_link_libraries(codegen_resource_data_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                set(_tessera_resource_data_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_resource_data_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_resource_data_tsx_dir}/Inbox.g.hpp
+                        ${_tessera_resource_data_tsx_dir}/resdata_types.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_resource_data_tsx_dir}
+                    COMMAND codegen_resource_data_tsx_emit ${_tessera_resource_data_tsx_dir}
+                    DEPENDS codegen_resource_data_tsx_emit
+                    VERBATIM)
+                add_executable(codegen_resource_data_tsx_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_resource_data_tsx_tests.cpp
+                    ${_tessera_resource_data_tsx_dir}/Inbox.g.hpp
+                    ${_tessera_resource_data_tsx_dir}/resdata_types.hpp)
+                target_include_directories(codegen_resource_data_tsx_tests PRIVATE
+                    ${_tessera_resource_data_tsx_dir}
+                    ${_tessera_codegen_base_dev_dir}/resource_data_tsx
+                    ${_tessera_codegen_base_dev_dir}/services)
+                target_link_libraries(codegen_resource_data_tsx_tests PRIVATE
+                    tessera_scene tessera_appfw_core tessera_virtual)
+                target_compile_features(codegen_resource_data_tsx_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_resource_data_tsx COMMAND codegen_resource_data_tsx_tests)
 
                 # #1055: a `useState` whose initializer reads a prop starts at the caller's value
                 # in the generated C++, through a generated parent.
@@ -2205,6 +2261,14 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(codegen_list_metadata_tests PRIVATE tessera_codegen)
 
     add_test(NAME codegen_list_metadata COMMAND codegen_list_metadata_tests)
+
+    # ADR-113 (#1534): dynamic custom properties in an inline `style` get distinct generated members.
+    add_executable(codegen_custom_property_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_custom_property_tests.cpp)
+
+    target_link_libraries(codegen_custom_property_tests PRIVATE tessera_codegen)
+
+    add_test(NAME codegen_custom_property COMMAND codegen_custom_property_tests)
 
     # Issue #830: a derived (`listFilter`/`listSlice`) `.map` source, split from
     # `codegen_dynamic_tests` when that file reached the 500-line limit.

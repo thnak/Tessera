@@ -226,9 +226,10 @@ void check_resource_services(Context& ctx) {
             resources.erase(resources.begin() + static_cast<std::ptrdiff_t>(at));
             continue;
         }
-        const std::string& returns = method->returns;
-        if (returns == "int" || returns == "float" || returns == "bool" || returns == "string") {
-            info.type = returns;
+        // Any non-void return type is recorded: lowering keeps it when it is a scalar or names a
+        // declared record (alone, in `list<>` or in `optional<>`, ADR-108 slice 1, issue #1525).
+        if (method->returns != "void") {
+            info.type = method->returns;
         }
         for (const services::ManifestParam& param : method->params) {
             info.params.emplace_back(param.name, param.type);

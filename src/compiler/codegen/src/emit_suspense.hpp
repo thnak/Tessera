@@ -6,6 +6,7 @@
 #include "emit_dynamic.hpp"
 #include "emit_node_groups.hpp"
 
+#include <span>
 #include <string>
 #include <vector>
 
@@ -40,7 +41,7 @@ void emit_pending_fields(CppWriter& writer, const ir::Component& component,
 
 // Emits the `apply_suspense_<n>()` declarations and the test seams that drive the fake resource.
 void emit_pending_declarations(CppWriter& writer, const ir::Component& component,
-                               const DynamicPlan& plan);
+                               const DynamicPlan& plan, std::span<const ir::RecordType> records);
 
 // Emits `apply_suspense_<n>()` (attach the live subtree) and the fake-resource seams.
 [[nodiscard]] bool emit_pending_sources(CppWriter& writer, const ir::Component& component,

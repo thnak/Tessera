@@ -15,7 +15,8 @@ A port still writes browser calls inside effects, and this spec says what replac
 | `TESSERA_JSX_SUBSET_DOM` for browser globals and DOM members, with the substitute in the hint (section 4) | implemented, `src/compiler/analyzer/src/dom_substitutes.cpp` |
 | `useShortcut(keys, handler)` (section 5) | implemented, a rewrite to `useHotkeys` |
 | `useClipboard`, `useHotkeys`, `r.focus()`, `r.blur()`, `useMediaQuery`, `useBreakpoint`, refs | already exist; they are the substitutes of their DOM counterparts |
-| `useWindowEvent`, `useElementSize`, `useIntersection`, `useStorage`, `useDocumentTitle`, `r.scrollIntoView()` | planned, design in section 6; the hint says "planned" |
+| `useElementSize(ref)`, `useDocumentTitle(title)` | engine half landed (#1527): manifest entry, `element_size` and `document_title` behaviors, tests `element_size`, `document_title`, `hook_manifest`, `rules_dom_substitutes`. Not yet end-to-end: the generated base passes only the router in `Services`, so the layout read model and a `WindowTitleSink` are not wired from the host yet (section 9); the diagnostic hint still says "planned" until they are |
+| `useWindowEvent`, `useIntersection`, `useStorage`, `r.scrollIntoView()` | planned, design in section 6; the hint says "planned" |
 
 ## 2. Rules
 
@@ -110,10 +111,47 @@ Each is one landing: manifest entry, lowering, runtime provider, codegen, test, 
 | `useShortcut` | Same IR as `useHotkeys`; wrong argument count | same file |
 | Corpus | The browser-API fixtures are rejected | `tests/golden/corpus/react-front-end.txt` |
 
+## 9. Slice 2 (#1527) and what remains
+
+Landed: `behavior::WindowTitleSink` (the title seam, no window handle), `Services::window_title`,
+`DocumentTitle` (sets on attach, writes only on change, restores the title it found at detach or
+destruction, no-op without a sink) and `ElementSize` (border box of the target from the last layout pass,
+re-read in `tick`, 0 x 0 while unmeasured). Both are registered in the behavior registry and declared in
+`hooks-manifest.json`; `useDocumentTitle(title)` is rewritten to the options form `useDocumentTitle({ title })`
+by `rewrite_shortcuts` (same IR, test `rules_dom_substitutes`).
+
+Remaining, in order (see section 10 for the two decisions that shape it):
+
+1. Host wiring: `emit_behaviors.cpp` builds `Services{&router}` only. The host binding
+   (`include/tessera/app/behavior_binding.hpp`) must supply `layout` (the `LayoutReadModel`) and a
+   `WindowTitleSink` over `WindowHost` (no `set_title` exists on the HAL window yet), and call `tick` after
+   layout. Then clear the `planned` flag of the `document.title` and size rows in `dom_substitutes.cpp`, in the
+   same landing as the wiring (section 10, decision 2).
+2. `useIntersection(ref)`: needs the scroll viewport clip chain in the read model to compute `ratio`.
+3. `useWindowEvent(name, handler)`: a behavior over `appfw/lifecycle.hpp` events needs a handler-dispatch path
+   that is not accelerator-keyed (`handler_for_binding` is).
+4. `useStorage(key)`: a `[value, setValue]` pair is a state hook, not a behavior; it needs the async `Storage`
+   service (ADR-104 async effects) and a new lowering kind. Its own slice, after wiring and `useWindowEvent`.
+5. `r.scrollIntoView()`: `ActionKind::ScrollIntoView` through lowering, validation, codegen and the scroll system.
+
 ## 8. Open items
 
 - The key-chord spelling accepted by `useShortcut` follows `useHotkeys` (`"ctrl+s"`), not the W3C `KeyboardEvent.key`
   strings; whether a port-friendly alias (`"Control+S"`) is accepted is the owner's call.
-- `useStorage` value type: string only in V1, or a typed record through the persist codec.
+- `useStorage` value type: decided, see section 10.
 - The DOM member list is lexical and will miss an alias (`const q = document.querySelector` is caught at `document`,
   `const w = window` at `window`).
+
+## 10. Decisions (#1527)
+
+1. **`useStorage` is string-only in V1.** `localStorage` is string-only, so a port behaves the same. A typed value
+   needs a serialization format (JSON, per-type encoding, versioning), which is hard to reverse once apps persist
+   data, so it gets its own ADR. Strings do not block it: a later `useStorage(key, codec)` form sits on top without
+   breaking string callers. A non-string type argument is rejected with a diagnostic that names the planned codec
+   form. The read is synchronous from an in-memory cache (the default until the async load completes); the write posts
+   to the I/O worker and never blocks.
+2. **Host wiring lands before, and in the same change as, clearing the `planned` flags.** Until the host supplies the
+   layout read model and a `WindowTitleSink`, `useElementSize` reads 0 x 0 and `useDocumentTitle` does nothing; the
+   `planned` hint is the honest signal while that is true. The wiring (the `Services` fields, `WindowHost::set_title`,
+   `tick` after layout) and the flag removal ship together with an end-to-end test of a generated app that changes
+   the title and reads a size.

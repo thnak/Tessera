@@ -96,6 +96,26 @@ void test_shortcut_lowers_like_hotkeys() {
     }
 }
 
+void test_document_title_lowers_like_the_options_form() {
+    const std::string head =
+        "import { useState, useDocumentTitle } from \"tessera\";\n"
+        "export function T() {\n  const [t, setT] = useState<string>(\"Inbox\");\n";
+    const std::string tail = "  return <Text>{t}</Text>;\n}\n";
+    const Pipeline longform(head + "  useDocumentTitle({ title: t });\n" + tail, true);
+    const Pipeline shortform(head + "  useDocumentTitle(t);\n" + tail, true);
+    check(longform.ok(), "the options form is accepted: " + first_diagnostic(longform));
+    check(shortform.ok(), "the bare form is accepted: " + first_diagnostic(shortform));
+    const auto expected = longform.lower();
+    const auto actual = shortform.lower();
+    check(expected.has_value() && actual.has_value(), "both lower");
+    if (expected && actual) {
+        check_eq(component_ir(*actual), component_ir(*expected), "same IR as the options form");
+    }
+    const Pipeline none(head + "  useDocumentTitle();\n" + tail, true);
+    check(first_diagnostic(none).find("TESSERA_REACT_HOOK_ARG") == 0,
+          "no argument is TESSERA_REACT_HOOK_ARG: " + first_diagnostic(none));
+}
+
 void test_shortcut_argument_count() {
     const Pipeline pipeline(component("  useShortcut(\"ctrl+s\");\n"), true);
     check(dom_report(pipeline).find("SUBSET_DOM") == std::string::npos, "no DOM report");
@@ -111,5 +131,6 @@ int main() {
     test_one_report_per_use();
     test_shortcut_lowers_like_hotkeys();
     test_shortcut_argument_count();
+    test_document_title_lowers_like_the_options_form();
     return failures == 0 ? 0 : 1;
 }
