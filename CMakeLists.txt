@@ -537,6 +537,11 @@ if (TESSERA_BUILD_TESTS)
     endif()
     # Preview parity (issue #7): IR evaluator versus generated C++ for a native handler.
     add_subdirectory(tests/parity)
+    # ADR-122 generative-UI spike (issue #1566, docs/design/genui-spike.md): TSX text evaluated in
+    # process. After enable_testing() so its tests register with ctest.
+    if (TARGET tessera_scene_preview)
+        add_subdirectory(tools/poc/genui_spike)
+    endif()
 endif()
 
 # Fuzz targets (docs/guides/testing.md section 8). Independent of TESSERA_BUILD_TESTS: a fuzz run

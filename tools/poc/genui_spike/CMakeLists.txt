@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: MIT
+#
+# The generative-UI spike (ADR-122, issue #1566; docs/design/genui-spike.md): TSX held in a string
+# parsed, analysed, lowered and evaluated into a scene tree inside the host process, with the
+# compile and state caches and the service channel the ADR proposes. Phase 0 PoC rules: the library
+# is a prototype, the tests are deterministic (no wall clock, no network), and the benchmark is a
+# separate executable that is never registered with ctest.
+
+add_library(tessera_genui_spike STATIC
+    genui_cache.cpp
+    genui_compile.cpp
+    genui_fixtures.cpp
+    genui_instance.cpp
+    genui_package_fs.cpp
+    genui_service.cpp)
+target_include_directories(tessera_genui_spike PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(tessera_genui_spike PUBLIC
+    TESSERA_GENUI_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    TESSERA_GENUI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
+    TESSERA_GENUI_EXPECTED_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(tessera_genui_spike PUBLIC
+    tessera_message_format
+    tessera_harness
+    tessera_scene_preview
+    tessera_jsx_frontend
+    tessera_react_rules
+    tessera_services_types
+    tessera_lowering
+    tessera_ir_ids
+    tessera_ir_eval)
+
+add_executable(genui_spike_bench bench_main.cpp)
+target_link_libraries(genui_spike_bench PRIVATE tessera_genui_spike)
+
+# Size fixtures (docs/design/genui-spike.md section 4): a runtime-only baseline, baseline plus the front
+# end, and baseline plus everything. Measurement targets: build them with -ffunction-sections
+# -fdata-sections and --gc-sections (the size build of the note) and compare the stripped binaries.
+add_executable(genui_size_base size/size_base.cpp)
+target_link_libraries(genui_size_base PRIVATE tessera_layout tessera_style tessera_scene tessera_automation_scene)
+add_executable(genui_size_compile size/size_compile.cpp)
+target_link_libraries(genui_size_compile PRIVATE tessera_genui_spike tessera_layout tessera_style tessera_scene
+    tessera_automation_scene)
+add_executable(genui_size_full size/size_full.cpp)
+target_link_libraries(genui_size_full PRIVATE tessera_genui_spike tessera_layout tessera_style tessera_scene
+    tessera_automation_scene)
+
+foreach (_name IN ITEMS genui_spike genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service)
+    add_executable(${_name}_tests ${PROJECT_SOURCE_DIR}/tests/unit/${_name}_tests.cpp)
+    target_link_libraries(${_name}_tests PRIVATE tessera_genui_spike)
+    add_test(NAME ${_name} COMMAND ${_name}_tests)
+endforeach ()

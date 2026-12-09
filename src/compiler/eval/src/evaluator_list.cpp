@@ -59,6 +59,10 @@ std::expected<void, EvalError> Evaluator::run_for_each(const ir::Action& action,
     }
     std::expected<void, EvalError> result;
     for (const Value& item : snapshot) {
+        if (auto charged = charge_step(); !charged) {
+            result = std::move(charged);
+            break;
+        }
         scope[action.item] = item;
         result = run(action.then_actions, scope);
         if (!result) {

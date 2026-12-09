@@ -1,0 +1,329 @@
+# Generative UI spike: evaluating model-written TSX in process
+
+- Status: spike result (issue [#1566](https://github.com/thnak/Tessera/issues/1566); decisions in
+  ADR-122, proposed on branch `docs/adr-122-generative-ui`, PR #1567)
+- Code: `tools/poc/genui_spike/` (prototype, benchmark, size fixtures), `tests/unit/genui_spike_*.cpp`
+- Reproduce: [section 12](#12-reproduce)
+
+ADR-122 proposes a `GenUi` component that takes TSX text a model wrote, checks it, lowers it to IR and
+evaluates it into a scene subtree inside the running app, with no C++ compile. This note answers the
+spike's seven questions with measurements and a prototype. Nothing here changes the TSX subset or the IR
+specs; the only change outside the prototype is two small, additive behavior changes listed in
+[section 9](#9-changes-outside-the-prototype).
+
+## 1. Summary and recommendation
+
+| # | Question | Answer | Verdict |
+|---|---|---|---|
+| 1 | Pipeline in process | Text to scene tree works natively and is byte-identical to the `scene_preview` document. Median **0.8 ms** (20-line card), **2.9 ms** (105-line form), **4.9 ms** (285-line dashboard), of which parse, analyze and lower are 65 to 75 percent | go |
+| 2 | Size | The front end is **+5.7 MB** stripped, the evaluator and scene build only **+1.0 MB** more (**+6.8 MB** total, 2.4 MB baseline). The Wasm preview module is **4.19 MB** raw, **1.51 MB gzip** (the existing preview module already carries the front end, so there is no delta to pay in the browser) | go with changes (slim the front end before it ships in every app) |
+| 3 | tessera-ui coverage | **154 of 155** components evaluate to a scene (127 before a one-line scene-build fix). The package resolves through a `PackageRoot` over embedded sources; the whole package pre-lowered would hold **44.6 MB**, so embed sources and lower per source | go |
+| 4 | Service channel | An incoming path **already exists** (the scene build keeps any `obs::` value the scope holds) but nothing publishes into it. The spike adds the smallest channel: plain values at a frame boundary, a call sink, a broker with a grant. A call's result comes back as the service's next observable value, not as a value in the handler | go with changes |
+| 5 | Caches | Waking from the caches skips parse, analyze and lower: **2.6x to 2.9x** faster than a full recompile, and the same tree. The remaining cost is scene build and layout (**0.23 to 1.5 ms**). Per instance: **0.8 to 13 KB** of state, **9 to 135 KB** of scene, **111 to 580 KB** of IR shared across instances | go |
+| 6 | Limits and untrusted input | Source, token, nesting and component limits already exist in the parser. Two unbounded cases were found and fixed (a handler that doubles a value, a nested handler loop). 900 mutated sources, a policy corpus and recursion all answer with a diagnostic. A wall-clock limit inside a stage is **not possible** without evaluator cooperation | go with changes |
+| 7 | Evaluator gaps | Of the five items in the issue: payload callbacks for inputs work in the preview session and for scalars in the spike, **dynamic inline style is silently ignored**, `CustomElement` and virtual collections are rejected or unsupported, nested list templates are unsupported. Three more gaps matter more to a model: object literals, array indexing and `join`/`Math.max` | go with changes |
+
+**Overall: go.** The TSX route is viable with the existing front end and evaluator. Before a first slice
+ships, four things have to change: the size of the front end, the evaluator gaps that a model hits in its
+first ten attempts (object literals, `.join`, dynamic style), a text-input event path in the sandbox, and
+a wake path that rebuilds only the part of the tree that changed (section 7).
+
+## 2. What was built
+
+A prototype under `tools/poc/genui_spike/`, about 2,500 lines of C++ (sources, headers, the benchmark), no new dependency:
+
+| File | Role |
+|---|---|
+| `genui_compile.*` | `compile(source, package, options)`: size check, parse, policy (imports, components, URLs), expansion, analyze, lower with a `PackageRoot`, identity. One `Diagnostic` on any failure. Result `CompiledUnit` is immutable IR, shared |
+| `genui_instance.*` | `Instance`: a scope, a scene tree built from the shared IR (`build_scene`, style, layout), a scripted click, a state capture and restore, `publish` for the service channel. A failed rebuild keeps the previous tree |
+| `genui_service.*` | `ServiceBroker`: the `callService` sink, grant and per-frame call budget, a call log, and the frame-boundary publisher of observables |
+| `genui_cache.*` | `CompileCache` (content hash to shared IR, bounded by bytes, LRU), `StateCache` (per instance, keyed by source hash), and `Host::wake`/`sleep` |
+| `genui_fixtures.*`, `genui_gaps.hpp` | the three measured sources, the generated usage of every tessera-ui component, the gap table |
+| `bench_main.cpp` | the measurements of this note (never run by ctest) |
+| `size/` | three link fixtures for the size question |
+
+The pipeline reuses the preview's own stages: `scene_build`, `layout_scene`, `prepare_preview_sheets`,
+`PreparedPreviewSheets::resolve`. It differs from `prepare_scene` in three places that a host needs:
+a `PackageRoot` for `tessera-ui`, an import and URL policy, and an instance whose scope survives a
+rebuild and can be captured. `genui_spike_tests` checks that for a source with no package import its
+snapshot equals `scene_preview_document` byte for byte.
+
+There is no generated C++ in these tests on purpose: the sandbox exists so that nothing is compiled, so
+the tests run the real front end and evaluator rather than the `TestApp` path.
+
+## 3. Pipeline and timings (question 1)
+
+Native Release build, gcc 15.2, `-O3`, one pinned core of a shared 28-core box, median of 200 runs,
+microseconds. The source is a string; the host stylesheet is the preview's built-in one (a second table
+adds the tessera-ui sheets). Package files are the tessera-ui files the source reaches, parsed and
+analysed on every compile.
+
+| Source | Lines | Package files | Scene nodes | parse | analyze | pkg parse | pkg analyze | lower | identity | build | layout | **total** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| card | 23 | 4 | 19 | 75 | 26 | 200 | 66 | 166 | 44 | 47 | 186 | **820** |
+| form (state) | 105 | 14 | 121 | 291 | 76 | 826 | 228 | 533 | 146 | 199 | 555 | **2,864** |
+| dashboard | 285 | 25 | 242 | 575 | 133 | 1,082 | 302 | 812 | 425 | 340 | 1,234 | **4,914** |
+
+With the tessera-ui stylesheets (81 files, 152 KB of CSS) compiled once at host level, the totals are
+**729, 3,291 and 5,309 us**: the larger sheet set does not change the order of magnitude. The sheet itself
+is prepared once per host, never per message.
+
+What the numbers say:
+
+- A 20-line card is under a millisecond, a 300-line dashboard about 5 ms: one frame of budget at
+  60 Hz, paid once when the source completes, not per frame.
+- **Parsing and analysing the package files costs more than the model's own text** (pkg parse plus pkg
+  analyze is 28 percent of the dashboard, parse plus analyze of the user source 14 percent). The
+  package is recompiled for every source that imports it. This is what the compile cache removes and
+  what pre-lowered package IR would also remove (section 5).
+- Lowering is the next cost (17 to 20 percent), then layout (19 to 25 percent). Layout does not shrink
+  with caching.
+- Identity assignment is 5 to 9 percent: it hashes every node and is cheap per node but not free.
+
+## 4. Size (question 2)
+
+Three executables, built Release, `-ffunction-sections -fdata-sections`, `-Wl,--gc-sections`, gcc 15.2,
+statically linked libstdc++. The baseline is an app that already links what a host of generated UI has:
+scene graph, stylesheet engine, Yoga layout, text, the snapshot walk; no TSX front end.
+
+| Binary | .text | stripped total | gzip of stripped | delta stripped |
+|---|---|---|---|---|
+| baseline (runtime only) | 2.00 MB | 2,370,848 | 1.01 MB | |
+| + front end (parse, analyze, lower, identity) | 7.05 MB | 8,088,864 | 3.54 MB | +5.72 MB |
+| + evaluator, scene build, instance, caches, broker | 7.98 MB | 9,137,536 | 4.03 MB | **+6.77 MB** |
+
+Where the front end's 5.7 MB lives (input sections of the link map, after gc):
+
+| Library | .text |
+|---|---|
+| `tessera_jsx_frontend` (lexer, parser, ASTs, subset checks) | 1.88 MB |
+| `tessera_lowering_core` (lowering, the optimize stage) | 1.71 MB |
+| `tessera_ir` (IR model, JSON writer, validator, optimizer passes) | 0.72 MB |
+| `tessera_react_rules` (analyzer rules) | 0.50 MB |
+| `tessera_css_module`, `tessera_library_components`, `tessera_ir_ids` | 0.23 MB |
+| evaluator `tessera_ir_eval` | 0.18 MB |
+| scene build glue `tessera_scene_preview` | 0.21 MB |
+| stylesheet engine growth (media, prepare) | 0.24 MB |
+
+The IR validator, the JSON writer and the optimizer passes (about 1 MB between `tessera_ir` and the
+optimize stage of lowering) are build-tool code that an in-process sandbox does not need.
+
+Wasm: `tessera_scene_preview.wasm` (Emscripten 7.0.0, Release, the module the studio already ships: parse, analyze, lower, evaluate, layout, snapshot) is 4,192,249 bytes, 1,511,770 gzip. A sandbox in a Wasm app adds only the host glue (about 0.2 MB of native text in the table above), so the Wasm question is the cost of the front end that the preview already pays, not a new one. The same module run under Node, medians of 100 stagings plus one `tessera_scene_json` each (this includes the preview's own sheet preparation and the JSON text of the snapshot, so it is not comparable stage by stage): counter 2.1 ms, card 4.0 ms, form 13.2 ms, dashboard 21.7 ms, which is **4 to 5 times the native median**. The timings are for a relative import of staged package files, since the module has no `PackageRoot` (section 5). A WebGPU or canvas module links the same stack and is larger; its budget is in `tools/web_budgets.json`.
+
+**Verdict: go with changes.** +6.8 MB stripped (+3 MB gzip) is acceptable for a desktop app that offers
+generative UI and is not acceptable for every app by default. The change that matters: make the
+sandbox a separately linked, opt-in module (a static library an app links only when it uses `GenUi`,
+which the CMake model already allows) and cut the IR validator, JSON writer and optimizer out of the
+in-process path (about 1 MB). A tessera-ui source copy of 405 KB (99 KB gzip) is the only embedded
+asset; the 81 stylesheets are 152 KB and a host with the library already ships them.
+
+## 5. tessera-ui coverage and package resolution (question 3)
+
+**Resolution.** The front end resolves a bare specifier through a `PackageRoot` (`lower_project`, ADR-014):
+`from "tessera-ui/Button"` becomes `packages/tessera-ui/Button`. The bundled library registry holds
+only `Field` and `Form` (pre-lowered IR compiled into the binary). The existing
+preview (`evaluate_project`, the Wasm module) passes **no** package roots, so a bare `tessera-ui` import
+produces an empty document there (a test pins it); only a relative import of staged package files
+works. The sandbox therefore does its own walk: import discovery over relative paths and the package
+prefix, demand driven (a file is parsed only when an import reaches it), and passes the root to the lowering.
+
+**Coverage.** For every one of the 159 files in `packages/tessera-ui` the test writes a minimal usage from
+the component's props type (required props only, callbacks as setters, children as a `Text`), then
+compiles and builds it. `genui_coverage_expected.txt` pins each outcome.
+
+| Outcome | Components |
+|---|---|
+| evaluates to a scene | **154 of 155** that declare a props type (4 files declare none and are helpers) |
+| fails | `BannerCalendar`: `TESSERA_SCENE_UNSUPPORTED`, a null where a condition needs a bool (an optional prop with no default read in a condition) |
+
+**Before a fix, 127 of 155 evaluated.** The 28 failures were one cause: a state initializer that reads a
+prop (`useState(defaultChecked)`, the uncontrolled-input pattern of Checkbox, Switch, TextField,
+Select, DatePicker, Range, Rating and 20 more) was evaluated with an empty scope, so
+`prop::defaultChecked is not in scope`. The callee's props are already in the scope when the initializer
+runs; evaluating it there fixes all 28 (one line in `scene_build.cpp`, section 9). This is the single
+most valuable evaluator fix for generated UI: every form control a model writes uses it.
+
+**Embedded sources or pre-lowered IR** (heap bytes measured with `mallinfo2`, median times above):
+
+| | Embedded TSX, lowered per source | Whole package pre-lowered |
+|---|---|---|
+| resident | 405 KB of text (99 KB gzip) | **44.6 MB** of IR (162 components, 275 KB each) |
+| one-time cost | none | 57 ms to parse, analyze and lower 159 files |
+| per source | the files the source reaches: 111 KB (4 files), 305 KB (14), 580 KB (25) of IR | none, if IR could be linked |
+| IR on disk | | 67.7 MB of IR JSON |
+| blocker | none | the IR has a JSON writer and no reader; the lowering resolves imports at lowering time and cannot take pre-lowered callees |
+
+Pre-lowered IR is **not viable as a whole**: the IR is heavy (a std::map of expressions per node), and the
+lowering would need a link step it does not have. The demand-driven walk plus the compile cache
+(section 7) gets the same effect: a component's IR is paid for by the sources that use it, once per
+distinct source.
+
+## 6. Service channel (question 4)
+
+What exists: the evaluator models the **outgoing** side. `Evaluator::set_service_call_sink` receives the
+target, the method and the evaluated arguments; the sink returns `void`. the preview session publishes a
+resource's status and a **scalar** `data` for a `useResource`. For the **incoming** side there is no
+publisher, but there is a path: the scene build seeds `obs::<name>` for every observable the scope
+does not already hold (a store observable from its initial record, any other from the zero value of its
+type) and never overwrites one that is present. A value placed in the scope before a build is therefore
+read by the build, including a `list<Record>`.
+
+What the spike adds, with no change to the evaluator's behavior:
+
+| Piece | Behavior |
+|---|---|
+| `Instance::publish(id, Value)` | stores a plain `Value` under `obs::x`, marks the instance dirty when it changed |
+| `Instance::flush()` | rebuilds the tree when dirty; the evaluator stays pure and reads its scope |
+| `ServiceChannel::sync` | runs at a frame boundary (after a handler, before a rebuild, and from the host) |
+| `ServiceBroker` | maps the IR's `svc::` id to the registered service by the manifest id, publishes every observable whose version moved, refuses a method that is not granted, spends a per-frame call budget, logs every call with the instance id |
+| `HostService` | `read(member)`, `version(member)`, `call(method, args)` over `Value` (numbers, strings, bools, lists, records) |
+
+`genui_spike_service_tests` proves: a list of records pushed by the host re-evaluates `{items.map(...)}`
+and the count (a push of an equal value does not mark the instance dirty); a handler calls a granted
+method and the call reaches the broker with the interface, the method, the evaluated arguments and the
+instance id; the service's result is recorded and the **result comes back as the service's next
+observable value** (the new row and the new count); a method outside the grant is a compile diagnostic
+(`TESSERA_REACT_SERVICE_METHOD`) and, if the grant is narrower than the manifest, a refused call at
+run time; a service nobody registered is refused; the last published value rides in the cached state, so
+a woken instance shows its data before any service answers (stale while revalidate).
+
+**What is not possible today:** the handler cannot receive the call's return value. `callService` has
+no result target, and `const r = await svc.m()` (an `Await` action) is a no-op in the evaluator (it
+needs a loop and a task). A generated UI that needs a result reads it from an observable the service
+updates, or from `useQuery`-style data the service publishes. `useResource`'s `data` is a scalar, so a
+list result must be an observable, not a resource. `useMutation` (`Mutate`) is a no-op in the evaluator
+for the same reason; the broker is where a mutation would run.
+
+**Verdict: go with changes.** The channel is small and fits the ADR (plain values at a frame boundary).
+It should become an evaluator-side contract rather than a convention: a typed `publish`, and a
+`ServiceCallSink` that can return a `Value` so a handler can bind a result.
+
+## 7. Caches (question 5)
+
+Same sources, native Release, median of 200, microseconds. `wake` is `Host::wake` after `Host::sleep`:
+compile cache hit, state cache restore, build and layout, no parse, analyze or lower. `rebuild` is a
+second `build()` of a live instance. `recompile` is compile plus build into a fresh unit.
+
+| Source | first build | wake | rebuild | full recompile | wake vs recompile |
+|---|---|---|---|---|---|
+| card | 763 | 259 | 262 | 761 | **2.9x** |
+| form | 3,476 | 1,243 | 1,238 | 3,448 | **2.8x** |
+| dashboard | 5,721 | 2,176 | 2,161 | 5,664 | **2.6x** |
+
+A woken instance **reproduces the same tree**: the test compares the whole snapshot JSON before sleep
+and after wake, and the captured state with `==`. A sibling instance of the same source shares the
+immutable IR (same pointer) and starts from its own initial state. A changed source has a new key, its
+old state is dropped, not applied. Both caches are bounded and evict least recently used first.
+
+Memory per instance (heap bytes, `mallinfo2` deltas, a warm-up instance built first):
+
+| Source | source text | IR (shared) | state | scene | scene nodes | IR JSON |
+|---|---|---|---|---|---|---|
+| card | 741 | 111,568 | 779 | 9,344 | 19 | 19,907 |
+| form | 4,423 | 305,232 | 7,360 | 73,472 | 121 | 130,160 |
+| dashboard | 13,023 | 580,400 | 12,993 | 135,104 | 242 | 351,116 |
+
+The scene is about 500 to 600 bytes per node, the IR three to five times that, and the state is small.
+Hence the design of ADR-122 decision 9 is right: **share the IR by content hash, keep only the small
+state per dormant instance, and drop the scene** (a parked scene is the most expensive part per
+instance, the IR the most expensive per source).
+
+What the numbers also say: the wake is no faster than a plain rebuild. After the compile cache the cost
+is scene build plus layout, 34 to 38 percent of a first build. A **keyed reconcile** (rebuild only the
+changed part of the tree, ADR-122 decision 6) is where the next factor comes from, not more compile
+caching. With the scene dropped for dormant instances the wake budget is a frame (0.3 ms for a card, 2
+ms for a dashboard).
+
+## 8. Limits and untrusted input (question 6)
+
+`genui_spike_limits_tests` is the corpus; it runs in under a second.
+
+| Limit | Where | Outcome |
+|---|---|---|
+| source bytes (default 64 KiB) | before parsing | `GENUI_LIMIT_SOURCE_BYTES` |
+| tokens, nesting depth, components | parser limits, `jsx-subset-v1` section 15 | `GENUI_PARSE` with `TESSERA_JSX_LIMIT_*` |
+| scene nodes (2,048) and depth | after the build | `GENUI_LIMIT_NODES`, previous tree kept |
+| value size (64 KiB) and handler steps (10,000) | evaluator budget (new, opt-in) | `GENUI_HANDLER`, state unchanged |
+| stage time | injected clock, between stages | `GENUI_LIMIT_TIME` |
+| imports, components, URLs | policy | `GENUI_IMPORT_DENIED`, `GENUI_COMPONENT_DENIED`, `GENUI_URL_DENIED` |
+
+Cases that were **not safe** and what happened to them:
+
+| Case | Result |
+|---|---|
+| a handler that repeats `setS(s + s)` doubles a string per statement, so a few dozen statements ask for terabytes in one click | **fixed**: `Evaluator::Budget` (off by default, so no caller changes) caps a stored value; the handler's scope is a copy, so a failed handler leaves the state as it was |
+| a nested handler loop of two 200-element lists is 40,000 steps, and nesting deeper multiplies | **fixed**: the same budget counts loop iterations and stores |
+| an unused `const r = fetch("x")` is accepted | **listed**: the lowering drops an unreferenced local, so the call is never made; a use (`{fetch("x")}`) is a diagnostic. A stricter sandbox could reject it |
+| time inside one stage (an adversarial source that is slow to analyze) | **not possible** to interrupt without evaluator and parser cooperation; the stages are bounded by their size limits, and the stage time limit is checked between stages |
+| external image URL | **fixed** in the prototype: an attribute scan of the lowered IR (the front end accepts it) |
+| an unknown import, `require`, `eval`, `window`, `Date`, `Math.random`, `dangerouslySetInnerHTML` | already diagnostics of the subset; a default import (`import fs from "fs"`) is a parse error and a named import of `fs` or `node:` is `GENUI_IMPORT_DENIED` |
+
+Also pinned: empty and comment-only sources, binary noise and NUL bytes, 300 nested elements, 5,000
+nested parentheses, a 20,000-term operator chain, a 50 KiB text
+node, 5,000 list rows, self and mutual recursion, and **900 mutated copies** of the three fixtures
+(delete, duplicate, flip, truncate, splice, deep parentheses; fixed seed) that all answered: either a scene or a diagnostic with a code, and more than 100 were diagnostics. The tests ran clean under
+AddressSanitizer and UBSan (gcc, `-DTESSERA_SANITIZERS=address,undefined`; the limits, interaction, service and gap tests; leak detection off).
+
+**Verdict: go with changes.** A shipped sandbox needs the budget as a real evaluator contract (it is in
+this PR as an opt-in), a stage deadline that the front end honors, and a fuzz target on the sandbox entry
+(`tests/fuzz`) with a cryptographic cache key.
+
+## 9. Changes outside the prototype
+
+| File | Change | Effect on existing callers |
+|---|---|---|
+| `src/compiler/eval/*` | `Evaluator::Budget`, `set_budget`, `reset_steps`, `store()` and `charge_step()` (`evaluator_budget.cpp`); `run_for_each` charges a step per iteration | none: the budget is zero (off) by default; the assignment path is the same code moved into `store()` |
+| `tools/codegen/scene_build.cpp` | a state initializer is evaluated in the component's scope (props included) instead of an empty one | a build that failed with `TESSERA_IR_EVAL_UNKNOWN_REF` for `prop::x` now succeeds; a root component has no props, so nothing else changes |
+
+## 10. Evaluator gaps (question 7)
+
+Each is a minimal source in `genui_gaps.hpp` and pinned by `genui_spike_gaps_tests`:
+
+| Gap (issue item) | Minimal TSX | Today |
+|---|---|---|
+| payload callback, scalar | `<Checkbox onChange={(v: bool) => setA(v)} />` | works in the spike's `Instance` (the evaluator reports the payload; the preview session reports it as unrun) |
+| payload callback, record (inputs) | `<TextInput value={t} onChange={(e: TextChangeEvent) => setT(e.value)} />` | builds; typing is delivered by `PreviewSession` (tested), but the sandbox `Instance` has no text path: **work to wire it** |
+| dynamic inline style | `<View style={{ width: w, height: 20 }} />` with `w` state | compiles and runs, but **the value is ignored** (a literal `width: 40` applies, `width: w` fills the row), pinned by bounds |
+| `CustomElement` | `<native-chart kind="bar" />` | `TESSERA_JSX_SUBSET_HTML_TAG`: a native element needs `ui/elements.json` staged, which the sandbox has no way to grant |
+| virtual collection | `<VirtualList itemSize={24}>{rows.map(...)}</VirtualList>` | lowers, then `TESSERA_SCENE_UNSUPPORTED` in the scene build |
+| nested list template | a `.map` inside a `.map` | lowers, then `TESSERA_SCENE_UNSUPPORTED` ("deferred") |
+| list of records in state | `useState<Row[]>([{ id: 1, name: "a" }])` | `TESSERA_IR_UNSUPPORTED`: an object literal is not an IR expression. **A model writes this first** |
+| array indexing | `names[0]` | `TESSERA_JSX_SUBSET_MEMBER` |
+| `join`, `Math.max` | `xs.join(", ")`, `Math.max(1, 2)` | `TESSERA_JSX_SUBSET_ARRAY_METHOD`, `TESSERA_IR_UNSUPPORTED` |
+| loop item in a handler | `{names.map((n) => <View onClick={() => setSel(n)} />)}` | works (#1196, #1199) |
+
+Priority for a model-facing sandbox: (1) object literals and list-of-record state, (2) dynamic inline style,
+(3) `join` and `Math`, (4) indexing, (5) nested list templates, (6) text input events, (7) virtual
+collections. `CustomElement` is a host capability, not an evaluator gap.
+
+## 11. Decisions the spike made (for the owner)
+
+- **Where the walk lives.** The sandbox has its own demand-driven import walk instead of extending
+  `ProjectWalk` (shared by the diagnostics module) so that nothing in the preview changes.
+- **Dispatch by label, not by hit test.** The `Instance` runs the parity runner's scripted click; a real
+  `GenUi` node is a node in the app's live tree and uses the app's input router.
+- **A state initializer sees its props** (section 9); this is a preview behavior change, flagged.
+- **Cache key.** FNV-1a 64 plus the length is enough to measure; use a cryptographic hash before any text
+  from a model is a key.
+- **No ADR is added**; ADR-122 on its branch owns the decisions. Findings that change it: package
+  resolution is embedded sources through a `PackageRoot` (decision 7 settled); the front end must be
+  opt-in linked (decision 10); the evaluator needs a budget (decision 3).
+
+## 12. Reproduce
+
+```sh
+cmake -S . -B build-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-rel --target genui_spike_bench genui_spike_tests genui_spike_service_tests \
+  genui_spike_limits_tests genui_spike_gaps_tests genui_spike_coverage_tests
+ctest --test-dir build-rel -R genui_spike
+taskset -c 3 build-rel/tools/poc/genui_spike/genui_spike_bench bench 200   # per-stage medians
+taskset -c 3 build-rel/tools/poc/genui_spike/genui_spike_bench cache 200   # wake versus recompile
+build-rel/tools/poc/genui_spike/genui_spike_bench memory                   # heap bytes
+build-rel/tools/poc/genui_spike/genui_spike_bench package                  # whole package lowered
+build-rel/tools/poc/genui_spike/genui_spike_bench coverage                 # tessera-ui table
+build-rel/tools/poc/genui_spike/genui_spike_bench gaps                     # gap table
+```
+
+The size build adds `-DCMAKE_CXX_FLAGS="-ffunction-sections -fdata-sections"` and
+`-DCMAKE_EXE_LINKER_FLAGS=-Wl,--gc-sections` and builds `genui_size_base`, `genui_size_compile` and
+`genui_size_full`; compare them stripped. A link map (`-Wl,-Map`) gives the per-library table.

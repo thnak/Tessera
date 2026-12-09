@@ -121,7 +121,10 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
             scope[id] = eval::Value::null();
             return true;
         }
-        auto value = evaluator.evaluate(*initial, empty);
+        // A component instance reads its props in an initializer (`useState(defaultChecked)`): the
+        // callee's props are already in `scope` (ADR-122 spike), so it is the evaluation scope. A
+        // root component has no props, which leaves it what it was.
+        auto value = evaluator.evaluate(*initial, scope);
         if (!value) {
             error = id + ": " + value.error().code + ": " + value.error().message;
             return false;

@@ -1,0 +1,408 @@
+// SPDX-License-Identifier: MIT
+
+#include "genui_compile.hpp"
+#include "tessera/compiler/ids/assign_identity.hpp"
+#include "tessera/compiler/jsx/hook_expansion.hpp"
+#include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/compiler/lowering/node_lowering.hpp"
+#include "tessera/compiler/rules/analyze.hpp"
+
+#include <algorithm>
+#include <array>
+#include <map>
+#include <optional>
+#include <span>
+#include <utility>
+#include <variant>
+
+namespace tessera::genui_spike {
+namespace {
+
+namespace ids = tessera::compiler::ids;
+namespace ir = tessera::compiler::ir;
+namespace jsx = tessera::compiler::jsx;
+namespace lowering = tessera::compiler::lowering;
+namespace rules = tessera::compiler::rules;
+
+constexpr std::string_view kUserPath = "ui/Genui.tsx";
+
+std::uint64_t now_of(const Clock& clock) {
+    return clock ? clock() : 0;
+}
+
+bool is_relative(std::string_view specifier) {
+    return specifier.rfind("./", 0) == 0 || specifier.rfind("../", 0) == 0;
+}
+
+std::string directory_of(std::string_view path) {
+    const std::size_t slash = path.rfind('/');
+    return slash == std::string_view::npos ? std::string() : std::string(path.substr(0, slash));
+}
+
+bool is_package_specifier(std::string_view specifier) {
+    return specifier == PackageSources::kName || (specifier.size() > PackageSources::kName.size() &&
+                                                  specifier.starts_with(PackageSources::kName) &&
+                                                  specifier[PackageSources::kName.size()] == '/');
+}
+
+Diagnostic diag(std::string code, std::string stage, std::string detail) {
+    return Diagnostic{std::move(code), std::move(stage), std::move(detail)};
+}
+
+std::string first_error(const std::vector<jsx::Diagnostic>& diagnostics) {
+    for (const jsx::Diagnostic& d : diagnostics) {
+        if (d.severity == jsx::Severity::Error) {
+            return std::string(d.code) + ": " + d.message;
+        }
+    }
+    return "an error without a message";
+}
+
+// One parsed, expanded and analysed file. Heap-allocated and never moved: the map views the text,
+// the analysis views the parse tree, and a ModuleSource holds pointers to all three.
+struct Unit {
+    std::string path;
+    bool package = false;
+    jsx::ModuleParseResult parsed;
+    std::unique_ptr<jsx::SourceMap> map;
+    jsx::ExpansionMetrics expansion;
+    rules::AnalyzedModule analyzed;
+};
+
+class Walk {
+public:
+    Walk(const PackageSources& package, const CompileOptions& options, StageTimes& times)
+        : package_(package),
+          options_(options),
+          times_(times) {
+        limits_.max_file_bytes = options.limits.max_source_bytes;
+        limits_.max_tokens = options.limits.max_tokens;
+        limits_.max_nesting_depth = options.limits.max_nesting_depth;
+        limits_.max_components = options.limits.max_components;
+    }
+
+    bool run(std::string_view source) {
+        return visit(std::string(kUserPath), source, false) != nullptr;
+    }
+    [[nodiscard]] const std::optional<Diagnostic>& error() const noexcept {
+        return error_;
+    }
+    [[nodiscard]] const std::vector<std::unique_ptr<Unit>>& units() const noexcept {
+        return units_;
+    }
+
+private:
+    void fail(Diagnostic d) {
+        if (!error_) {
+            error_ = std::move(d);
+        }
+    }
+
+    // The imports a model may write: the built-in modules and the allowed package components.
+    bool admit_import(const jsx::ModuleItem& item) {
+        if (item.side_effect || !item.css_module_binding.empty()) {
+            fail(diag("GENUI_IMPORT_DENIED", "policy",
+                      "a stylesheet import is not allowed in generated source"));
+            return false;
+        }
+        if (is_relative(item.source)) {
+            fail(diag("GENUI_IMPORT_DENIED", "policy",
+                      "relative import `" + item.source + "` is not allowed"));
+            return false;
+        }
+        const Policy& policy = options_.policy;
+        if (std::ranges::find(policy.modules, item.source) != policy.modules.end()) {
+            return true;
+        }
+        if (policy.allow_package && is_package_specifier(item.source)) {
+            if (policy.components.empty()) {
+                return true;
+            }
+            for (const jsx::ImportName& name : item.names) {
+                if (std::ranges::find(policy.components, std::string(name.name)) ==
+                    policy.components.end()) {
+                    fail(diag("GENUI_COMPONENT_DENIED", "policy",
+                              "component `" + std::string(name.name) +
+                                  "` is not on the allow list"));
+                    return false;
+                }
+            }
+            return true;
+        }
+        fail(diag("GENUI_IMPORT_DENIED", "policy", "import `" + item.source + "` is not allowed"));
+        return false;
+    }
+
+    Unit* visit(const std::string& path, std::string_view text, bool is_package) {
+        if (const auto known = by_path_.find(path); known != by_path_.end()) {
+            return known->second;
+        }
+        auto unit = std::make_unique<Unit>();
+        unit->path = path;
+        unit->package = is_package;
+        std::uint64_t& parse_ns = is_package ? times_.package_parse_ns : times_.parse_ns;
+        std::uint64_t& analyze_ns = is_package ? times_.package_analyze_ns : times_.analyze_ns;
+        if (is_package) {
+            ++times_.package_files;
+            times_.package_bytes += text.size();
+        }
+        const jsx::Limits limits = is_package ? jsx::Limits{} : limits_;
+
+        std::uint64_t t0 = now_of(options_.clock);
+        unit->parsed = jsx::parse_module(text, limits);
+        parse_ns += now_of(options_.clock) - t0;
+        if (unit->parsed.root == nullptr || unit->parsed.has_errors()) {
+            fail(diag("GENUI_PARSE", "parse", path + ": " + first_error(unit->parsed.diagnostics)));
+            return nullptr;
+        }
+        t0 = now_of(options_.clock);
+        unit->map = std::make_unique<jsx::SourceMap>(text);
+        jsx::DiagnosticSink sink(*unit->map, limits);
+        unit->expansion =
+            jsx::expand_custom_hooks(*unit->parsed.root, *unit->map, jsx::FrontEndOptions{}, sink);
+        for (const jsx::Diagnostic& d : sink.diagnostics()) {
+            if (d.severity == jsx::Severity::Error) {
+                fail(diag("GENUI_ANALYZE", "analyze",
+                          path + ": " + std::string(d.code) + ": " + d.message));
+                return nullptr;
+            }
+        }
+        unit->analyzed = rules::analyze_module(*unit->parsed.root, *unit->map, limits, nullptr,
+                                               &unit->expansion.call_sites, options_.grant);
+        analyze_ns += now_of(options_.clock) - t0;
+        if (unit->analyzed.has_errors()) {
+            fail(diag("GENUI_ANALYZE", "analyze",
+                      path + ": " + first_error(unit->analyzed.diagnostics)));
+            return nullptr;
+        }
+
+        // Collect the imports before the unit is stored, then walk them.
+        struct Edge {
+            std::string source;
+        };
+        std::vector<Edge> edges;
+        for (const jsx::ModuleItem& item : unit->parsed.root->items) {
+            if ((item.kind != jsx::ItemKind::Import && item.kind != jsx::ItemKind::ReExport) ||
+                item.source.empty()) {
+                continue;
+            }
+            if (!is_package && !admit_import(item)) {
+                return nullptr;
+            }
+            edges.push_back(Edge{item.source});
+        }
+        Unit* raw = unit.get();
+        by_path_.emplace(path, raw);
+        units_.push_back(std::move(unit));
+        for (const Edge& edge : edges) {
+            std::string key;
+            if (is_relative(edge.source)) {
+                key = lowering::join_project_path(directory_of(path), edge.source);
+            } else if (is_package_specifier(edge.source) &&
+                       edge.source.size() > PackageSources::kName.size()) {
+                key = std::string(PackageSources::kRoot) + "/" +
+                      edge.source.substr(PackageSources::kName.size() + 1);
+            } else {
+                continue; // `tessera`, `react`, or a bare package the lowering reports
+            }
+            const std::string* text_of = package_.find(key + ".tsx");
+            if (text_of == nullptr) {
+                // The lowering reports an unresolved import with its span; nothing to walk here.
+                continue;
+            }
+            if (visit(key + ".tsx", *text_of, true) == nullptr) {
+                return nullptr;
+            }
+        }
+        return raw;
+    }
+
+    const PackageSources& package_;
+    const CompileOptions& options_;
+    StageTimes& times_;
+    jsx::Limits limits_;
+    std::map<std::string, Unit*> by_path_;
+    std::vector<std::unique_ptr<Unit>> units_;
+    std::optional<Diagnostic> error_;
+};
+
+std::size_t count_node(const ir::Node& node) {
+    std::size_t total = 1;
+    for (const ir::Node& child : node.children) {
+        total += count_node(child);
+    }
+    if (node.fallback) {
+        total += count_node(*node.fallback);
+    }
+    if (node.item_template) {
+        total += count_node(*node.item_template);
+    }
+    return total;
+}
+
+bool is_external_url(std::string_view text) {
+    return text.find("://") != std::string_view::npos || text.starts_with("//") ||
+           text.starts_with("javascript:");
+}
+
+// The first external URL an attribute of this subtree carries (ADR-122 decision 3: no external URL
+// attribute unless the host grants it). Only attributes are read: a Text may show a URL as text.
+std::optional<std::string> external_url_in(const ir::Node& node) {
+    for (const auto& [name, expr] : node.props) {
+        if (expr && expr->kind == ir::ExprKind::Literal) {
+            if (const auto* text = std::get_if<std::string>(&expr->literal);
+                text != nullptr && is_external_url(*text)) {
+                return name + "=" + *text;
+            }
+        }
+    }
+    for (const ir::ImageSourceGroup& group : node.image_sources) {
+        for (const ir::ImageSourceFile& file : group.candidates) {
+            if (is_external_url(file.src)) {
+                return "src=" + file.src;
+            }
+        }
+    }
+    for (const ir::Node& child : node.children) {
+        if (auto found = external_url_in(child)) {
+            return found;
+        }
+    }
+    for (const ir::Node* extra : {node.fallback.get(), node.item_template.get()}) {
+        if (extra != nullptr) {
+            if (auto found = external_url_in(*extra)) {
+                return found;
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+void PackageSources::add(std::string path, std::string text) {
+    bytes_ += text.size();
+    files_[std::move(path)] = std::move(text);
+}
+
+const std::string* PackageSources::find(std::string_view path) const {
+    const auto found = files_.find(std::string(path));
+    return found == files_.end() ? nullptr : &found->second;
+}
+
+std::vector<std::string> PackageSources::paths() const {
+    std::vector<std::string> out;
+    out.reserve(files_.size());
+    for (const auto& entry : files_) {
+        out.push_back(entry.first);
+    }
+    std::ranges::sort(out);
+    return out;
+}
+
+std::size_t count_ir_nodes(const ir::IrModule& module) {
+    std::size_t total = 0;
+    for (const ir::Component& component : module.components) {
+        total += count_node(component.root);
+    }
+    return total;
+}
+
+std::expected<std::shared_ptr<const CompiledUnit>, Diagnostic>
+compile(std::string_view source, const PackageSources& package, const CompileOptions& options) {
+    if (source.size() > options.limits.max_source_bytes) {
+        return std::unexpected(diag("GENUI_LIMIT_SOURCE_BYTES", "limits",
+                                    std::to_string(source.size()) + " bytes exceed the " +
+                                        std::to_string(options.limits.max_source_bytes) +
+                                        " byte limit"));
+    }
+    auto unit = std::make_shared<CompiledUnit>();
+    unit->source_bytes = source.size();
+    StageTimes& times = unit->times;
+    const std::uint64_t started = now_of(options.clock);
+    const auto over_time = [&](std::string_view stage) -> std::optional<Diagnostic> {
+        if (options.clock && options.limits.max_stage_ns != 0 &&
+            now_of(options.clock) - started > options.limits.max_stage_ns) {
+            return diag("GENUI_LIMIT_TIME", std::string(stage),
+                        "the compile exceeded its time limit");
+        }
+        return std::nullopt;
+    };
+
+    Walk walk(package, options, times);
+    if (!walk.run(source)) {
+        return std::unexpected(
+            walk.error().value_or(diag("GENUI_PARSE", "parse", "unknown failure")));
+    }
+    if (auto late = over_time("analyze")) {
+        return std::unexpected(*late);
+    }
+
+    std::vector<lowering::ModuleSource> sources;
+    sources.reserve(walk.units().size());
+    for (const std::unique_ptr<Unit>& u : walk.units()) {
+        sources.push_back(
+            lowering::ModuleSource{u->path, u->parsed.root.get(), &u->analyzed, u->map.get()});
+    }
+    const std::array<lowering::PackageRoot, 1> roots{
+        {{PackageSources::kName, PackageSources::kRoot}}};
+    std::uint64_t t0 = now_of(options.clock);
+    auto lowered = lowering::lower_project(std::span<const lowering::ModuleSource>(sources),
+                                           "genui", std::span<const lowering::PackageRoot>(roots),
+                                           std::span<const lowering::StylesheetFile>());
+    times.lower_ns = now_of(options.clock) - t0;
+    if (!lowered) {
+        std::string detail = "the source does not lower";
+        if (!lowered.error().empty()) {
+            const jsx::Diagnostic& first = lowered.error().front();
+            detail += ": " + std::string(first.code) + ": " + first.message;
+        }
+        return std::unexpected(diag("GENUI_LOWER", "lower", std::move(detail)));
+    }
+    if (auto late = over_time("lower")) {
+        return std::unexpected(*late);
+    }
+    unit->module.name = lowered->name;
+    unit->module.components = std::move(lowered->components);
+    unit->module.bindings = std::move(lowered->bindings);
+    unit->module.stylesheets = std::move(lowered->stylesheets);
+    unit->module.stores = std::move(lowered->stores);
+    unit->module.types = std::move(lowered->types);
+
+    for (const ir::Component& component : unit->module.components) {
+        if (component.source.file != kUserPath) {
+            continue;
+        }
+        if (auto url = external_url_in(component.root)) {
+            return std::unexpected(diag("GENUI_URL_DENIED", "policy",
+                                        "an external URL attribute is not allowed: " + *url));
+        }
+    }
+
+    t0 = now_of(options.clock);
+    if (auto assigned = ids::assign_identity(unit->module, options.salt); !assigned) {
+        return std::unexpected(diag("GENUI_IDENTITY", "identity", assigned.error().message));
+    }
+    times.identity_ns = now_of(options.clock) - t0;
+
+    bool found = false;
+    for (std::size_t index = 0; index < unit->module.components.size(); ++index) {
+        const ir::Component& candidate = unit->module.components[index];
+        if (candidate.source.file != kUserPath) {
+            continue;
+        }
+        if (options.component.empty() || candidate.name == options.component) {
+            unit->component = index;
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
+        return std::unexpected(
+            diag("GENUI_NO_COMPONENT", "lower", "the source declares no such component"));
+    }
+    unit->ir_nodes = count_ir_nodes(unit->module);
+    return std::shared_ptr<const CompiledUnit>(std::move(unit));
+}
+
+} // namespace tessera::genui_spike
