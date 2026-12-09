@@ -15,7 +15,7 @@ namespace {
 // The pure calls that `list_ops.hpp` defines. `slice` is both a list and a string form, so it is
 // listed once.
 constexpr std::string_view kListOps[] = {"trim", "toUpperCase", "toLowerCase", "startsWith",
-                                         "endsWith", "includes", "slice", "toFixed",
+                                         "endsWith", "includes", "slice", "toFixed", "unique",
                                          // Issue #1250: `length` emits
                                          // `tessera::ui::length_of` from the same header.
                                          "length",
@@ -24,13 +24,31 @@ constexpr std::string_view kListOps[] = {"trim", "toUpperCase", "toLowerCase", "
                                          "parseIntOr", "parseFloatOr"};
 
 bool uses_list_ops(const ir::Expr& expr);
+bool uses_list_ops_in(const ir::Expr* expr);
+
+// An action list, including the branches of an `if`, a loop body and service arguments.
+bool uses_list_ops_actions(const std::vector<ir::Action>& actions) {
+    for (const ir::Action& action : actions) {
+        bool found = uses_list_ops_in(action.value.get()) || uses_list_ops_in(action.guard.get()) ||
+                     uses_list_ops_actions(action.then_actions) ||
+                     uses_list_ops_actions(action.else_actions);
+        for (const ir::ExprPtr& arg : action.args) {
+            found = found || uses_list_ops_in(arg.get());
+        }
+        if (found) {
+            return true;
+        }
+    }
+    return false;
+}
 
 bool uses_list_ops_in(const ir::Expr* expr) {
     return expr != nullptr && uses_list_ops(*expr);
 }
 
 bool uses_list_ops(const ir::Expr& expr) {
-    if (expr.kind == ir::ExprKind::ListFilter || expr.kind == ir::ExprKind::ListSlice) {
+    if (expr.kind == ir::ExprKind::ListFilter || expr.kind == ir::ExprKind::ListSlice ||
+        expr.kind == ir::ExprKind::ListConcat) {
         return true;
     }
     if (expr.kind == ir::ExprKind::Call) {
@@ -98,10 +116,8 @@ bool uses_list_ops(const ir::Component& component) {
         }
     }
     for (const ir::Handler& handler : component.handlers) {
-        for (const ir::Action& action : handler.actions) {
-            if (uses_list_ops_in(action.value.get()) || uses_list_ops_in(action.guard.get())) {
-                return true;
-            }
+        if (uses_list_ops_actions(handler.actions)) {
+            return true;
         }
     }
     return uses_list_ops(component.root);

@@ -1,7 +1,7 @@
-corpus: 57 file(s)
-front end accepted: 42 (73.7%), 15 rejected
-front end accepted with a component declaration: 42 (73.7%)
-pipeline accepted: 34 (59.6%)
+corpus: 58 file(s)
+front end accepted: 45 (77.6%), 13 rejected
+front end accepted with a component declaration: 45 (77.6%)
+pipeline accepted: 37 (63.8%)
 warnings: 2
 
 front-end rejections (code, occurrences, files):
@@ -9,10 +9,7 @@ front-end rejections (code, occurrences, files):
   TESSERA_JSX_SUBSET_DOM 2 2
   TESSERA_JSX_TYPE_NUMBER 2 1
   TESSERA_JSX_PARSE_MISSING_SEMICOLON 1 1
-  TESSERA_JSX_SUBSET_CLASS 1 1
   TESSERA_JSX_SUBSET_MUTATION 1 1
-  TESSERA_JSX_SUBSET_SPREAD 1 1
-  TESSERA_JSX_SUBSET_STATEMENT 1 1
   TESSERA_JSX_TYPE_MAP 1 1
   TESSERA_REACT_EFFECT_DEPS 1 1
   TESSERA_REACT_HOOK_ORDER 1 1
@@ -23,8 +20,6 @@ front-end first rejections (code, files):
   TESSERA_JSX_SUBSET_DOM 2
   TESSERA_JSX_PARSE_MISSING_SEMICOLON 1
   TESSERA_JSX_SUBSET_MUTATION 1
-  TESSERA_JSX_SUBSET_SPREAD 1
-  TESSERA_JSX_SUBSET_STATEMENT 1
   TESSERA_JSX_TYPE_MAP 1
   TESSERA_JSX_TYPE_NUMBER 1
   TESSERA_REACT_EFFECT_DEPS 1
@@ -40,8 +35,6 @@ pipeline rejections (first blocking code, files):
   TESSERA_IR_UNRESOLVED 1
   TESSERA_JSX_PARSE_MISSING_SEMICOLON 1
   TESSERA_JSX_SUBSET_MUTATION 1
-  TESSERA_JSX_SUBSET_SPREAD 1
-  TESSERA_JSX_SUBSET_STATEMENT 1
   TESSERA_JSX_TYPE_MAP 1
   TESSERA_JSX_TYPE_NUMBER 1
   TESSERA_REACT_EFFECT_DEPS 1
@@ -63,6 +56,7 @@ files:
   accepted react/components/strict-mode.tsx components=1 pipeline=ok
   accepted react/events/mouse-events.tsx components=1 pipeline=TESSERA_IR_UNKNOWN_PROP
   accepted react/events/prevent-default.tsx components=1 pipeline=TESSERA_IR_UNSUPPORTED
+  accepted react/expressions/array-spread.tsx components=1 pipeline=ok
   accepted react/expressions/conditional-render.tsx components=1 pipeline=ok
   accepted react/expressions/filter-map.tsx components=1 pipeline=ok
   accepted react/expressions/list-length.tsx components=1 pipeline=ok
@@ -79,9 +73,10 @@ files:
   accepted react/forms/controlled-input.tsx components=1 pipeline=TESSERA_IR_UNKNOWN_PROP
   accepted react/forms/label-html-for.tsx components=1 pipeline=ok
   accepted react/handlers/handler-control-flow.tsx components=1 pipeline=ok
-  rejected react/handlers/handler-for-of.tsx components=1: TESSERA_JSX_SUBSET_STATEMENT pipeline=TESSERA_JSX_SUBSET_STATEMENT
+  accepted react/handlers/handler-for-of.tsx components=1 pipeline=ok
   rejected react/handlers/handler-loop.tsx components=1: TESSERA_JSX_SUBSET_MUTATION pipeline=TESSERA_JSX_SUBSET_MUTATION
   rejected react/hooks/hook-order.tsx components=1: TESSERA_REACT_HOOK_ORDER pipeline=TESSERA_REACT_HOOK_ORDER
+  accepted react/hooks/set-state.tsx components=1 pipeline=ok
   accepted react/hooks/use-callback.tsx components=1 pipeline=ok
   accepted react/hooks/use-context.tsx components=2 pipeline=ok
   accepted react/hooks/use-effect-cleanup.tsx components=1 pipeline=ok
@@ -95,14 +90,13 @@ files:
   accepted react/hooks/use-reducer.tsx components=1 pipeline=ok
   accepted react/hooks/use-ref-focus.tsx components=1 pipeline=ok
   accepted react/hooks/use-state-typed.tsx components=1 pipeline=ok
-  rejected react/rejected/array-spread.tsx components=1: TESSERA_JSX_SUBSET_SPREAD pipeline=TESSERA_JSX_SUBSET_SPREAD
   rejected react/rejected/bare-number.tsx components=1: TESSERA_JSX_TYPE_NUMBER TESSERA_JSX_TYPE_NUMBER pipeline=TESSERA_JSX_TYPE_NUMBER
   rejected react/rejected/browser-api.tsx components=1: TESSERA_JSX_SUBSET_DOM pipeline=TESSERA_JSX_SUBSET_DOM
   accepted react/rejected/custom-hook.tsx components=1 pipeline=ok
   rejected react/rejected/dangerous-html.tsx components=1: TESSERA_JSX_SUBSET_DOM pipeline=TESSERA_JSX_SUBSET_DOM
   rejected react/rejected/forward-ref.tsx components=0: TESSERA_JSX_PARSE_MISSING_SEMICOLON TESSERA_JSX_PARSE_UNEXPECTED_TOKEN pipeline=TESSERA_JSX_PARSE_MISSING_SEMICOLON
+  rejected react/rejected/map-state.tsx components=1: TESSERA_JSX_TYPE_MAP pipeline=TESSERA_JSX_TYPE_MAP
   rejected react/rejected/portal.tsx components=1: TESSERA_JSX_PARSE_UNEXPECTED_TOKEN pipeline=TESSERA_JSX_PARSE_UNEXPECTED_TOKEN
   accepted react/rejected/render-prop.tsx components=1 pipeline=TESSERA_IR_UNSUPPORTED
-  rejected react/rejected/set-state.tsx components=1: TESSERA_JSX_TYPE_MAP TESSERA_JSX_SUBSET_CLASS pipeline=TESSERA_JSX_TYPE_MAP
   rejected react/rejected/spread-props.tsx components=1: TESSERA_JSX_PARSE_UNEXPECTED_TOKEN pipeline=TESSERA_JSX_PARSE_UNEXPECTED_TOKEN
   rejected react/rejected/use-sync-external-store.tsx components=1: TESSERA_REACT_UNKNOWN_HOOK pipeline=TESSERA_REACT_UNKNOWN_HOOK

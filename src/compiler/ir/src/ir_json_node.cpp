@@ -137,6 +137,17 @@ JsonValue expr_to_json(const Expr* expr) {
         json.set("bounds", std::move(bounds));
         break;
     }
+    case ExprKind::ListConcat: {
+        // ADR-111 item 3: `[...a, x]`. `parts` are lists in source order; an element is written
+        // as a one-element `array`.
+        json.set("kind", JsonValue::string("listConcat"));
+        JsonValue parts = JsonValue::array();
+        for (std::size_t i = 0; i < expr->operands.size(); ++i) {
+            parts.push(expr_to_json(operand(*expr, i)));
+        }
+        json.set("parts", std::move(parts));
+        break;
+    }
     case ExprKind::Message: {
         // Issue #1046: `id` is the catalog message id, `args` the named placeholder values in
         // written order.
@@ -189,182 +200,6 @@ JsonValue to_json(const SourceSpan& span) {
     json.set("endLine", JsonValue::integer(span.end_line));
     json.set("endColumn", JsonValue::integer(span.end_column));
     return json;
-}
-
-JsonValue actions_to_json(const std::vector<Action>& actions) {
-    JsonValue list = JsonValue::array();
-    for (const auto& action : actions) {
-        JsonValue json = JsonValue::object();
-        const char* kind = "animSet";
-        if (action.kind == ActionKind::Set) {
-            kind = "set";
-        } else if (action.kind == ActionKind::Focus) {
-            kind = "focus";
-        } else if (action.kind == ActionKind::Blur) {
-            kind = "blur";
-        } else if (action.kind == ActionKind::CallProp) {
-            kind = "callProp";
-        } else if (action.kind == ActionKind::If) {
-            kind = "if";
-        } else if (action.kind == ActionKind::Dispatch) {
-            kind = "dispatch";
-        } else if (action.kind == ActionKind::CallService) {
-            kind = "callService";
-        } else if (action.kind == ActionKind::StopPropagation) {
-            kind = "stopPropagation";
-        } else if (action.kind == ActionKind::StartTimer) {
-            kind = "startTimer";
-        } else if (action.kind == ActionKind::ClearTimer) {
-            kind = "clearTimer";
-        } else if (action.kind == ActionKind::Await) {
-            kind = "await";
-        } else if (action.kind == ActionKind::Try) {
-            kind = "try";
-        } else if (action.kind == ActionKind::Mutate) {
-            kind = "mutate";
-        }
-        json.set("kind", JsonValue::string(kind));
-        // ADR-066 item 4: a `dispatch({ type: "x" })` names the reducer state and the `type`
-        // literal; it carries no value, because the action payload is not part of the limited form.
-        if (action.kind == ActionKind::Dispatch) {
-            json.set("target", JsonValue::string(action.target));
-            json.set("action", JsonValue::string(action.action));
-            if (action.guard) {
-                json.set("guard", expr_to_json(action.guard.get()));
-            }
-            list.push(std::move(json));
-            continue;
-        }
-        // ADR-100: a stop-propagation action carries nothing but its optional guard.
-        if (action.kind == ActionKind::StopPropagation) {
-            if (action.guard) {
-                json.set("guard", expr_to_json(action.guard.get()));
-            }
-            list.push(std::move(json));
-            continue;
-        }
-        // ADR-104: a timer start names its call site, the timer kind, the delay and the callback
-        // handler; a clear names only the call site.
-        if (action.kind == ActionKind::StartTimer || action.kind == ActionKind::ClearTimer) {
-            json.set("target", JsonValue::string(action.target));
-            if (action.kind == ActionKind::StartTimer) {
-                json.set("timer", JsonValue::string(action.method));
-                json.set("delayMs", value_to_json(action.value.get()));
-                json.set("callback", JsonValue::string(action.callback));
-            }
-            if (action.guard) {
-                json.set("guard", expr_to_json(action.guard.get()));
-            }
-            list.push(std::move(json));
-            continue;
-        }
-        // ADR-104 decision 2: a try names its three bodies and the catch variable.
-        if (action.kind == ActionKind::Try) {
-            json.set("try", actions_to_json(action.then_actions));
-            if (action.has_catch) {
-                json.set("catch", actions_to_json(action.catch_actions));
-                if (!action.result.empty()) {
-                    json.set("catchVar", JsonValue::string(action.result));
-                }
-            }
-            if (!action.finally_actions.empty()) {
-                json.set("finally", actions_to_json(action.finally_actions));
-            }
-            list.push(std::move(json));
-            continue;
-        }
-        // ADR-104 decision 2: an await names what it waits on and the delay.
-        if (action.kind == ActionKind::Await) {
-            json.set("await", JsonValue::string(action.method));
-            if (action.method == "call") {
-                // The typed service call of issue #1524: the requirement, the manifest method, its
-                // arguments, and the local (with its type) the awaited value is bound to.
-                json.set("target", JsonValue::string(action.target));
-                json.set("callee", JsonValue::string(action.callee));
-                JsonValue args = JsonValue::array();
-                for (const ExprPtr& arg : action.args) {
-                    args.push(value_to_json(arg.get()));
-                }
-                json.set("args", std::move(args));
-                if (!action.result.empty()) {
-                    json.set("result", JsonValue::string(action.result));
-                    json.set("resultType", JsonValue::string(action.result_type));
-                }
-            } else {
-                json.set("delayMs", value_to_json(action.value.get()));
-            }
-            if (action.guard) {
-                json.set("guard", expr_to_json(action.guard.get()));
-            }
-            list.push(std::move(json));
-            continue;
-        }
-        // ADR-050 section 3.1 item 4: a service call names the requirement, the manifest method and
-        // its arguments in call order. `args` is always written, so a no-argument call is explicit.
-        if (action.kind == ActionKind::CallService || action.kind == ActionKind::Mutate) {
-            json.set("target", JsonValue::string(action.target));
-            if (action.kind == ActionKind::CallService) {
-                json.set("method", JsonValue::string(action.method));
-            }
-            JsonValue args = JsonValue::array();
-            for (const ExprPtr& arg : action.args) {
-                args.push(value_to_json(arg.get()));
-            }
-            json.set("args", std::move(args));
-            if (action.guard) {
-                json.set("guard", expr_to_json(action.guard.get()));
-            }
-            list.push(std::move(json));
-            continue;
-        }
-        // ADR-066 item 2: an `If` action has no target and no value; its `guard` is the condition
-        // and its two lists are the branches. `then` is always written, `else` only when present,
-        // so a bare `if` stays as small as it can be.
-        if (action.kind == ActionKind::If) {
-            if (action.guard) {
-                json.set("guard", expr_to_json(action.guard.get()));
-            }
-            json.set("then", actions_to_json(action.then_actions));
-            if (!action.else_actions.empty()) {
-                json.set("else", actions_to_json(action.else_actions));
-            }
-            list.push(std::move(json));
-            continue;
-        }
-        json.set("target", JsonValue::string(action.target));
-        if (action.guard) {
-            json.set("guard", expr_to_json(action.guard.get()));
-        }
-        if (action.value) {
-            json.set("value", expr_to_json(action.value.get()));
-        }
-        if (action.kind == ActionKind::AnimSet && !action.animate) {
-            json.set("animate", JsonValue::boolean(false));
-        }
-        if (action.kind == ActionKind::AnimSet && action.duration_ms.has_value()) {
-            json.set("durationMs", JsonValue::number(*action.duration_ms));
-        }
-        if (action.kind == ActionKind::AnimSet && !action.easing.empty()) {
-            json.set("easing", JsonValue::string(action.easing));
-        }
-        if (action.kind == ActionKind::AnimSet && action.spring.has_value()) {
-            JsonValue spring = JsonValue::object();
-            spring.set("stiffness", JsonValue::number(action.spring->stiffness));
-            spring.set("damping", JsonValue::number(action.spring->damping));
-            spring.set("mass", JsonValue::number(action.spring->mass));
-            json.set("spring", std::move(spring));
-        }
-        if (action.kind == ActionKind::AnimSet && !action.on_complete.empty()) {
-            json.set("onComplete", JsonValue::string(action.on_complete));
-        }
-        // ADR-067 item 4: written only when set, so every action without a transition mark keeps
-        // the bytes it wrote before.
-        if (action.transition) {
-            json.set("transition", JsonValue::boolean(true));
-        }
-        list.push(std::move(json));
-    }
-    return list;
 }
 
 JsonValue params_to_json(const std::vector<Param>& params) {

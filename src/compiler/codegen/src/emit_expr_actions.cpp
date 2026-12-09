@@ -197,6 +197,10 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
             }
         }
     }
+    if (value.text.empty() && action.value->kind == ir::ExprKind::Array) {
+        // ADR-111 item 3: `setItems([])` / `setItems([a, b])` assigns a braced list.
+        value = emit_initializer_expr(*action.value, component, records);
+    }
     if (value.text.empty()) {
         value = emit_expr(*action.value, component, payload_field_locals(params));
     }
@@ -376,35 +380,12 @@ std::optional<std::string> emit_actions(std::span<const ir::Action> actions,
                                         std::string& error) {
     std::string body;
     for (const ir::Action& action : actions) {
-        // ADR-066 item 2: an `If` action is a C++ `if`/`else` whose branches are emitted by this
-        // same function, so nesting needs no special case. Its `guard` is the condition, which is
-        // why it is handled before the guarded-statement path below.
-        if (action.kind == ir::ActionKind::If) {
-            if (!action.guard) {
-                error = "an `if` action has no condition";
+        // ADR-066 item 2 and ADR-111 item 1: `if`/`else` and the `for...of` loop
+        // (emit_control.cpp).
+        if (action.kind == ir::ActionKind::If || action.kind == ir::ActionKind::ForEach) {
+            if (!emit_control_action(action, component, params, records, body, error)) {
                 return std::nullopt;
             }
-            const ExprEmission condition =
-                emit_expr(*action.guard, component, payload_field_locals(params));
-            if (!condition.error.empty()) {
-                error = condition.error;
-                return std::nullopt;
-            }
-            std::optional<std::string> then_body =
-                emit_actions(action.then_actions, component, params, records, error);
-            if (!then_body) {
-                return std::nullopt;
-            }
-            body += "if (" + condition.text + ") {\n" + *then_body + "}";
-            if (!action.else_actions.empty()) {
-                std::optional<std::string> else_body =
-                    emit_actions(action.else_actions, component, params, records, error);
-                if (!else_body) {
-                    return std::nullopt;
-                }
-                body += " else {\n" + *else_body + "}";
-            }
-            body += "\n";
             continue;
         }
         std::string one;

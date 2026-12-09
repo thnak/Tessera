@@ -45,6 +45,10 @@ enum class ExprKind : std::uint8_t {
     // stable message id and `fields` the named arguments of its ICU MessageFormat pattern. The
     // result is a string that depends on the locale epoch.
     Message,
+    // `[...a, x, ...b]` (ADR-111 item 3): every operand is a list, in source order, and the result
+    // is their concatenation. A single element is written as a one-element `array`, so the kind
+    // needs no per-operand flag. The result is a list of the operands' element type.
+    ListConcat,
 };
 
 struct Null {};
@@ -111,6 +115,9 @@ ExprPtr make_list_slice(ExprPtr list, std::vector<ExprPtr> bounds);
 // `{ ...record, field: value }` (ADR-066 item 3): the declared record name, the base record's ref
 // id, and the written members in member order.
 ExprPtr make_record_update(std::string type, std::string base, std::vector<RecordField> fields);
+// `[...a, x]` (ADR-111 item 3): the list operands in source order; an element is a one-element
+// array.
+ExprPtr make_list_concat(std::vector<ExprPtr> parts);
 
 // A catalog message read: the message id and one named argument per placeholder value.
 ExprPtr make_message(std::string id, std::vector<RecordField> arguments);

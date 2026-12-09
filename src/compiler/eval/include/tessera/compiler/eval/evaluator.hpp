@@ -161,6 +161,11 @@ private:
                                                             const Scope& scope, std::size_t depth);
     [[nodiscard]] std::expected<Value, EvalError>
     eval_message(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    // ADR-111: `[...a, x]` and the `forEach` handler loop (evaluator_list.cpp).
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_list_concat(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    [[nodiscard]] std::expected<void, EvalError> run_for_each(const ir::Action& action,
+                                                              Scope& scope);
     void report_modulo_zero(const ir::Expr& expr);
 
     std::vector<Diagnostic> diagnostics_;

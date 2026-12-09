@@ -247,6 +247,8 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         List kept(items->begin() + from, items->begin() + to);
         return Value::of_list(std::move(kept));
     }
+    case ir::ExprKind::ListConcat:
+        return eval_list_concat(expr, scope, depth);
     case ir::ExprKind::Message: // the installed resolver, else the visible id (issues #1046, #1105)
         return eval_message(expr, scope, depth);
     case ir::ExprKind::RecordUpdate: {
@@ -409,9 +411,7 @@ std::expected<Value, EvalError> Evaluator::eval_call(const ir::Expr& expr, const
 
 std::expected<void, EvalError> Evaluator::run(std::span<const ir::Action> actions, Scope& scope) {
     for (const ir::Action& action : actions) {
-        // ADR-066 item 2: an `If` action runs one branch, chosen by its condition. The condition is
-        // evaluated here rather than through the generic guard path below, because a false guard
-        // there means "skip this action" while here it means "run the else branch".
+        // ADR-066 item 2: an `If` picks a branch; a false guard means "else", not "skip".
         if (action.kind == ir::ActionKind::If) {
             if (!action.guard) {
                 return fail("TESSERA_IR_EVAL_MALFORMED", "an `if` action has no condition");
@@ -428,6 +428,13 @@ std::expected<void, EvalError> Evaluator::run(std::span<const ir::Action> action
             auto branch = run(*flag ? action.then_actions : action.else_actions, scope);
             if (!branch) {
                 return branch;
+            }
+            continue;
+        }
+        if (action.kind == ir::ActionKind::ForEach) {
+            auto looped = run_for_each(action, scope);
+            if (!looped) {
+                return looped;
             }
             continue;
         }
@@ -472,7 +479,6 @@ std::expected<void, EvalError> Evaluator::run(std::span<const ir::Action> action
         if (!value) {
             return std::unexpected(std::move(value.error()));
         }
-        // The target keeps its type; an int widens into a float as C++ converts it.
         if (target->second.as_float() != nullptr && value->as_int() != nullptr) {
             *value = Value::of_float(value->number());
         }
@@ -482,9 +488,7 @@ std::expected<void, EvalError> Evaluator::run(std::span<const ir::Action> action
                                                     ", cannot assign a " +
                                                     std::string(type_name(*value)));
         }
-        // ADR-067 item 4: a transition-marked setter starts a transition before it assigns, so
-        // `isPending` is true from the moment the change is applied. An unchanged value starts no
-        // fetch, so it starts no transition (#960). Inert without a session, the default.
+        // ADR-067 item 4: a transition-marked setter starts one before it assigns (#960).
         if (action.transition && pending_ != nullptr && !identical(target->second, *value)) {
             start_transition(action.target, scope);
         }

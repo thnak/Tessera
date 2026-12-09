@@ -205,6 +205,26 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         if (callee.text == "slice") {
             return lower_list_slice(state, expr, receiver);
         }
+        // ADR-111 item 4: `set.has(x)` is the list membership test `includes`.
+        if (callee.text == "has" && expr.operands.size() == 2 && expr.operands[1]) {
+            ir::ExprPtr base = lower_expr(state, receiver);
+            ir::ExprPtr element = base ? lower_expr(state, *expr.operands[1]) : nullptr;
+            if (!element) {
+                return nullptr;
+            }
+            std::vector<ir::ExprPtr> args;
+            args.push_back(std::move(base));
+            args.push_back(std::move(element));
+            return ir::make_call("includes", std::move(args));
+        }
+        if (callee.text == "add" || callee.text == "delete" || callee.text == "clear") {
+            fail(state, kUnsupported,
+                 "`." + callee.text + "` mutates a Set; a Set is a list of unique members here",
+                 callee.span,
+                 "write a new set: `setSel(new Set([...sel, id]))` or "
+                 "`setSel(new Set(sel.filter(v => v !== id)))` (ADR-111 item 4)");
+            return nullptr;
+        }
         if (is_string_method(callee.text)) {
             return lower_string_method(state, expr, receiver);
         }
@@ -222,6 +242,24 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
              "(ir-v1.md section 4.2)",
              callee.span);
         return nullptr;
+    }
+    // ADR-111 item 4: `new Set()` is the empty list; `new Set(list)` keeps the first of each
+    // equal member. A plain array literal is taken as written.
+    if (expr.boolean && callee.text == "Set") {
+        if (expr.operands.size() == 1) {
+            return ir::make_array({});
+        }
+        if (!expr.operands[1]) {
+            fail(state, kMalformed, "a `new Set` argument is missing", expr.span);
+            return nullptr;
+        }
+        ir::ExprPtr members = lower_expr(state, *expr.operands[1]);
+        if (!members || members->kind == ir::ExprKind::Array) {
+            return members;
+        }
+        std::vector<ir::ExprPtr> args;
+        args.push_back(std::move(members));
+        return ir::make_call("unique", std::move(args));
     }
     if (callee.text == "tesseraMessage") {
         return lower_message(state, expr);

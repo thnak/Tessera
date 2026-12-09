@@ -61,6 +61,9 @@ ExprPtr Parser::parse_primary() {
         if (word == "async" && async_ok) {
             return parse_async_arrow();
         }
+        if (word == "new") {
+            return parse_new_expression();
+        }
         return parse_rejected_keyword();
     }
     case TokenKind::Punct:
@@ -113,8 +116,12 @@ ExprPtr Parser::parse_rejected_keyword() {
         suggestion = "use the types of the subset specification, section 5";
     } else if (word == "for" || word == "while" || word == "do") {
         code = "TESSERA_JSX_SUBSET_STATEMENT";
-        suggestion = "render a list with `.map` and derive one with `filter`/`slice`; a loop in a "
-                     "handler stays in a native handler (ADR-111 item 1)";
+        suggestion = "a handler may loop with `for (const x of list) { ... }`; render a list with "
+                     "`.map` and derive one with `filter`/`slice`";
+    } else if (word == "break" || word == "continue") {
+        code = "TESSERA_JSX_SUBSET_STATEMENT";
+        suggestion = "a handler loop body is a list of statements with no jump; guard the "
+                     "statements with `if` instead (ADR-111 item 1)";
     } else if (word != "type" && word != "as" && word != "from") {
         code = "TESSERA_JSX_SUBSET_STATEMENT";
         suggestion = "use `?:`, `&&` and `.map` inside JSX";
@@ -284,7 +291,8 @@ bool Parser::parse_statement_list(std::vector<ExprPtr>& statements) {
         // An `if` is self-terminating: it ends with its branch's `}`, so a `;` after it is optional
         // and a missing one is not an error. Every other statement needs its `;` (spec 3.6).
         const bool self_terminating =
-            statement->kind == ExprKind::If || statement->kind == ExprKind::Try;
+            statement->kind == ExprKind::If || statement->kind == ExprKind::Try ||
+            statement->kind == ExprKind::ForOf;
         statements.push_back(std::move(statement));
         if (at_punct(";")) {
             advance(LexMode::Code);
@@ -311,6 +319,9 @@ ExprPtr Parser::parse_block_statement() {
     }
     if (cur_.is_keyword("try") && await_allowed_) {
         return parse_try_statement();
+    }
+    if (cur_.is_keyword("for")) {
+        return parse_for_of_statement();
     }
     if (cur_.is_keyword("const")) {
         return parse_const_in_block();

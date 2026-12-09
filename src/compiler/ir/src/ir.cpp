@@ -182,6 +182,12 @@ ExprPtr make_record_update(std::string type, std::string base, std::vector<Recor
     return expr;
 }
 
+ExprPtr make_list_concat(std::vector<ExprPtr> parts) {
+    auto expr = make_expr(ExprKind::ListConcat);
+    expr->operands = std::move(parts);
+    return expr;
+}
+
 bool is_list_source(const Expr& expr) {
     switch (expr.kind) {
     case ExprKind::Ref:

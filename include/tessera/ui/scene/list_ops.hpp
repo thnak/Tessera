@@ -58,6 +58,59 @@ template<typename T>
     return std::vector<T>(list.begin() + bounds[0], list.begin() + bounds[1]);
 }
 
+// `[...a, x, ...b]` (ADR-111 item 3). A spread part is a vector; an element part is wrapped by
+// `list_items`, so the two are told apart by type. The result's element type is the first vector
+// part's, and an element converts to it as a C++ assignment would (`int` to `double`, a literal to
+// `std::string`).
+template<typename T> struct ListItems {
+    std::vector<T> values;
+};
+
+template<typename... Args> [[nodiscard]] auto list_items(Args&&... items) {
+    return ListItems<std::common_type_t<std::decay_t<Args>...>>{
+        {std::common_type_t<std::decay_t<Args>...>(std::forward<Args>(items))...}};
+}
+
+namespace list_detail {
+template<typename... Parts> struct FirstElement;
+template<typename T, typename... Rest> struct FirstElement<std::vector<T>, Rest...> {
+    using type = T;
+};
+template<typename T, typename... Rest>
+struct FirstElement<ListItems<T>, Rest...> : FirstElement<Rest...> {};
+
+template<typename T, typename U> void append_part(std::vector<T>& out, const std::vector<U>& list) {
+    for (const U& item : list) {
+        out.push_back(static_cast<T>(item));
+    }
+}
+
+template<typename T, typename U> void append_part(std::vector<T>& out, const ListItems<U>& items) {
+    for (const U& item : items.values) {
+        out.push_back(static_cast<T>(item));
+    }
+}
+} // namespace list_detail
+
+template<typename... Parts> [[nodiscard]] auto concat_list(const Parts&... parts) {
+    using T = typename list_detail::FirstElement<Parts...>::type;
+    std::vector<T> out;
+    (list_detail::append_part(out, parts), ...);
+    return out;
+}
+
+// `new Set(list)` (ADR-111 item 4): the first of each equal element, in order. Equality is `==`,
+// the rule `includes` uses, so the IR evaluator and generated code agree.
+template<typename T> [[nodiscard]] std::vector<T> unique_list(const std::vector<T>& list) {
+    std::vector<T> kept;
+    for (const T& item : list) {
+        if (std::find(kept.begin(), kept.end(), item) == kept.end()) {
+            kept.push_back(item);
+        }
+    }
+    return kept;
+}
+
 // The total string methods of ADR-066 item 3. Each is ASCII-only and locale-independent, so the
 // generated code and the IR evaluator produce the same bytes for the same input.
 [[nodiscard]] inline std::string string_trim(const std::string& text) {

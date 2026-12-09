@@ -283,6 +283,8 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         text += ")";
         return ExprEmission{std::move(text), {}};
     }
+    case ir::ExprKind::ListConcat:
+        return emit_list_concat(expr, component, locals, records);
     case ir::ExprKind::Message:
         return emit_message(expr, component, locals, records);
     case ir::ExprKind::RecordUpdate: {
@@ -338,7 +340,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         // so the two agree byte for byte. Each takes its receiver as the first argument.
         if (expr.id == "trim" || expr.id == "toUpperCase" || expr.id == "toLowerCase" ||
             expr.id == "startsWith" || expr.id == "endsWith" || expr.id == "includes" ||
-            expr.id == "slice" || expr.id == "toFixed") {
+            expr.id == "slice" || expr.id == "toFixed" || expr.id == "unique") {
             std::string args;
             for (std::size_t i = 0; i < expr.operands.size(); ++i) {
                 if (!expr.operands[i]) {
@@ -350,7 +352,10 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                 }
                 args += (i == 0 ? "" : ", ") + arg.text;
             }
-            return ExprEmission{"tessera::ui::string_" + expr.id + "(" + args + ")", {}};
+            return ExprEmission{(expr.id == "unique" ? "tessera::ui::unique_list("
+                                                     : "tessera::ui::string_" + expr.id + "(") +
+                                    args + ")",
+                                {}};
         }
         if (expr.id == "parseIntOr" || expr.id == "parseFloatOr") {
             // Issue #803: the strict whole-string parse. The fallback's C++ type decides which

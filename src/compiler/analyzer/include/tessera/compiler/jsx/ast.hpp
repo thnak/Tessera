@@ -52,6 +52,12 @@ enum class ExprKind : std::uint8_t {
     // variable (empty for `catch {}` and when there is no catch), `boolean` true when a catch
     // clause was written.
     Try,
+    // ADR-111 item 1: `for (const x of <list>) <block>` in a handler body. `text` is the item name,
+    // `operands` = [source, body-block]. Not an expression; only a handler statement lowers it.
+    ForOf,
+    // ADR-111 item 3: `...list` inside an array literal; `operands` = [the spread list]. Only the
+    // array literal parser produces it, and only lowering of the array consumes it.
+    Spread,
 };
 
 struct ParamBinding {

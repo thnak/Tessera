@@ -6,6 +6,7 @@ add_library(tessera_ir STATIC
     src/authored_class.cpp
     src/ir.cpp
     src/ir_json.cpp
+    src/ir_json_actions.cpp
     src/ir_json_node.cpp
     src/json_value.cpp
     # Per-kind facts (god-type audit section 4.3). Header-only for the table; this TU carries the

@@ -168,6 +168,9 @@ private:
     ExprPtr parse_const_in_block();
     // ADR-066 item 4: the reducer form.
     ExprPtr parse_switch_statement();
+    // parser_collections.cpp (ADR-111): `for (const x of list) { ... }` and `new Set(...)`.
+    ExprPtr parse_for_of_statement();
+    ExprPtr parse_new_expression();
     ExprPtr parse_case_body();
     // Whether the helper body about to be parsed declares a `switch` (a reducer).
     bool helper_has_switch();

@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: MIT
+
+// The statement forms of an inline effect body: timer calls, `await`, awaited service calls and
+// `try` (ADR-104, issue #1524). Split from arrows.cpp, which reached the 500-line limit.
+
+#include "arrows_effects.hpp"
+#include "expr_walk.hpp"
+
+#include <algorithm>
+
+namespace tessera::compiler::rules::arrow_detail {
+
+using jsx::Expr;
+using jsx::ExprKind;
+
+static bool is_try_body_statement(const Context& ctx, const Expr& statement, bool allow_await);
+
+// ADR-104: the timer calls an effect body may hold. The callee must be the global (a component
+// symbol of the same name shadows it), so a user's own `setTimeout` handler is never mistaken.
+static bool is_global_call(const Context& ctx, const Expr& expr, std::string_view first,
+                           std::string_view second) {
+    if (expr.kind != ExprKind::Call || expr.operands.empty() || !expr.operands[0] ||
+        expr.operands[0]->kind != ExprKind::Identifier) {
+        return false;
+    }
+    const std::string& name = expr.operands[0]->text;
+    return (name == first || name == second) && ctx.out.find(name) == nullptr;
+}
+
+// The callback of a timer: a parameterless arrow of setter calls only, or a declared inline
+// handler. A native (`bind::`) handler is not accepted: the base has no thunk to the developer.
+static bool is_timer_callback(const Context& ctx, const Expr& callback) {
+    if (callback.kind == ExprKind::Arrow) {
+        return callback.params.empty() && setter_only(ctx, callback);
+    }
+    if (callback.kind != ExprKind::Identifier) {
+        return false;
+    }
+    const Symbol* symbol = ctx.out.find(callback.text);
+    if (symbol == nullptr || symbol->kind != SymbolKind::Handler ||
+        symbol->statement == kNoStatement) {
+        return false;
+    }
+    const jsx::Statement& declaration = ctx.item.body[symbol->statement];
+    const ArrowInfo* info = declaration.init ? ctx.out.find_arrow(declaration.init.get()) : nullptr;
+    return info != nullptr && info->role == ArrowRole::InlineHandler &&
+           declaration.init->params.empty();
+}
+
+// `setTimeout(cb, ms)` / `setInterval(cb, ms)`.
+bool is_timer_start_call(const Context& ctx, const Expr& expr) {
+    return is_global_call(ctx, expr, "setTimeout", "setInterval") && expr.operands.size() == 3 &&
+           expr.operands[1] && expr.operands[2] && is_timer_callback(ctx, *expr.operands[1]);
+}
+
+// `clearTimeout(t)` / `clearInterval(t)` on a handle an earlier statement of the same effect
+// stored. The handle is never a value: it only names the call site.
+bool is_timer_clear_call(const Context& ctx, const Expr& expr,
+                         const std::vector<std::string>& handles) {
+    return is_global_call(ctx, expr, "clearTimeout", "clearInterval") &&
+           expr.operands.size() == 2 && expr.operands[1] &&
+           expr.operands[1]->kind == ExprKind::Identifier &&
+           std::find(handles.begin(), handles.end(), expr.operands[1]->text) != handles.end();
+}
+
+// ADR-104 decision 2: `await sleep(ms)`, the step boundary of an async effect. `sleep` is the
+// global (shadowed by a component symbol of the same name); `await` parses in `useAsyncEffect`.
+bool is_await_sleep(const Context& ctx, const Expr& expr) {
+    if (expr.kind != ExprKind::Unary || expr.text != "await" || expr.operands.size() != 1 ||
+        !expr.operands[0]) {
+        return false;
+    }
+    const Expr& call = *expr.operands[0];
+    return is_global_call(ctx, call, "sleep", "sleep") && call.operands.size() == 2 &&
+           call.operands[1] != nullptr;
+}
+
+// Issue #1524: `await svc.method(args)`; that the method is `async` is service.cpp's rule.
+bool is_awaited_service_call(const Context& ctx, const Expr& expr) {
+    return expr.kind == ExprKind::Unary && expr.text == "await" && expr.operands.size() == 1 &&
+           expr.operands[0] && is_service_call(ctx, *expr.operands[0]);
+}
+
+// A statement of an async effect's try, catch or finally body: a handler statement, an awaited call
+// (also `const r = await ...`), `await sleep(ms)` or a nested `try`; no `await` in catch/finally.
+static bool is_try_body_statement(const Context& ctx, const Expr& statement, bool allow_await);
+
+static bool is_try_block(const Context& ctx, const Expr& block, bool allow_await) {
+    return block.kind == ExprKind::Block &&
+           std::all_of(block.operands.begin(), block.operands.end(), [&](const jsx::ExprPtr& s) {
+               return s && is_try_body_statement(ctx, *s, allow_await);
+           });
+}
+
+bool is_try_statement(const Context& ctx, const Expr& statement) {
+    // The parser always writes three non-null blocks.
+    return statement.kind == ExprKind::Try && statement.operands.size() == 3 &&
+           is_try_block(ctx, *statement.operands[0], true) &&
+           is_try_block(ctx, *statement.operands[1], false) &&
+           is_try_block(ctx, *statement.operands[2], false);
+}
+
+static bool is_try_body_statement(const Context& ctx, const Expr& statement, bool allow_await) {
+    const bool bound = statement.kind == ExprKind::Const && statement.operands.size() == 1 &&
+                       statement.operands[0] &&
+                       is_awaited_service_call(ctx, *statement.operands[0]);
+    if (allow_await &&
+        (bound || is_awaited_service_call(ctx, statement) || is_await_sleep(ctx, statement))) {
+        return true;
+    }
+    return is_try_statement(ctx, statement) || handler_statement(ctx, statement);
+}
+
+} // namespace tessera::compiler::rules::arrow_detail

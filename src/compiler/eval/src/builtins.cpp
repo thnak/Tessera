@@ -265,6 +265,32 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
         }
         return needs(name, "a string or a list");
     }
+    // ADR-111 item 4: `new Set(list)`. Keeps the first of each equal element, in order; numbers
+    // compare by value like `includes`, so the generated `unique_list` agrees.
+    if (name == "unique") {
+        if (args.size() != 1) {
+            return arity(name, 1);
+        }
+        const List* list = args[0].as_list();
+        if (list == nullptr) {
+            return needs(name, "a list");
+        }
+        List kept;
+        for (const Value& element : *list) {
+            bool seen = false;
+            for (const Value& held : kept) {
+                seen = element.is_number() && held.is_number() ? element.number() == held.number()
+                                                               : identical(element, held);
+                if (seen) {
+                    break;
+                }
+            }
+            if (!seen) {
+                kept.push_back(element);
+            }
+        }
+        return Value::of_list(std::move(kept));
+    }
     if (name == "formatNumber") {
         if (args.size() != 2) {
             return arity(name, 2);

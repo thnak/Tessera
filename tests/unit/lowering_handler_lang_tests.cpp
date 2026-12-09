@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: MIT
+
+// ADR-111 items 1, 3 and 4 through the front end and the IR: the `for...of` handler loop, array
+// spread (`listConcat`), and `Set<T>` as a unique list. The evaluator half is ir_eval_handler_lang;
+// the generated C++ half is codegen_handler_lang_runtime.
+
+#include "lowering_hooks_test_util.hpp"
+
+#include <string>
+#include <string_view>
+
+namespace {
+
+using namespace lowering_hooks_test;
+
+std::string component_with(std::string_view body) {
+    std::string source = "function A() {\n"
+                         "  const [items, setItems] = useState<string[]>([\"a\", \"b\"]);\n"
+                         "  const [chosen, setChosen] = useState<Set<string>>(new Set());\n"
+                         "  const [n, setN] = useState<int>(0);\n"
+                         "  const go = () => {\n";
+    source += body;
+    source += "  };\n  return <View onClick={go} />;\n}";
+    return source;
+}
+
+bool has_code(const jsx::ModuleParseResult& result, std::string_view code) {
+    for (const auto& diagnostic : result.diagnostics) {
+        if (diagnostic.code == code) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void test_for_of_lowers_to_for_each() {
+    const auto fixture = parse(component_with("    for (const it of items) {\n"
+                                              "      if (it !== \"b\") {\n"
+                                              "        setN(n + 1);\n"
+                                              "      }\n"
+                                              "    }\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "a for...of lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("forEach it of {\"kind\":\"ref\",\"id\":\"state::items\"} do [if ") !=
+              std::string::npos,
+          "the loop item and source are named: " + text);
+    check(text.find("set state::n") != std::string::npos, "the body keeps its setter");
+}
+
+void test_loop_item_is_scoped_to_the_body() {
+    const auto fixture = parse_raw(component_with("    for (const it of items) { setN(n + 1); }\n"
+                                                  "    setN(it.length);\n"));
+    check(!fixture->analyzed.diagnostics.empty() || !lower(*fixture).has_value(),
+          "the item is not visible after the loop");
+}
+
+void test_loop_forms_that_stay_rejected_name_the_supported_form() {
+    const char* const bodies[] = {"    for (let i = 0; i < 3; i++) { setN(i); }\n",
+                                  "    for (const [a, b] of items) { setN(1); }\n",
+                                  "    for (const k in items) { setN(1); }\n",
+                                  "    for (const it of items) { break; }\n"};
+    for (const char* body : bodies) {
+        const std::string source = component_with(body);
+        const jsx::ModuleParseResult result = jsx::parse_module(source);
+        check(has_code(result, "TESSERA_JSX_SUBSET_STATEMENT") ||
+                  has_code(result, "TESSERA_JSX_SUBSET_MUTATION"),
+              std::string("a diagnostic for: ") + body);
+    }
+}
+
+void test_array_spread_lowers_to_list_concat() {
+    const auto fixture =
+        parse(component_with("    setItems([\"z\", ...items, \"y\", ...items]);\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "array spread lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("\"kind\":\"listConcat\"") != std::string::npos, "a listConcat: " + text);
+}
+
+void test_set_state_is_a_unique_list() {
+    const auto fixture = parse(component_with("    setChosen(new Set([...chosen, \"a\"]));\n"
+                                              "    if (chosen.has(\"a\")) { setN(1); }\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "Set state lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("state state::chosen chosen list<string>") != std::string::npos,
+          "Set<string> is list<string>: " + text);
+    check(text.find("\"callee\":\"unique\"") != std::string::npos, "new Set(list) is unique()");
+    check(text.find("\"callee\":\"includes\"") != std::string::npos, "has() is includes()");
+}
+
+void test_set_mutators_name_the_supported_form() {
+    const auto fixture = parse_raw(component_with("    chosen.add(\"a\");\n"));
+    const auto lowered = lower(*fixture);
+    check(!lowered.has_value() || !fixture->analyzed.diagnostics.empty(),
+          "a mutating add is rejected");
+}
+
+void test_map_stays_rejected_with_a_hint() {
+    const std::string source =
+        "function A() {\n  const [m, setM] = useState<Map<string, int>>(new Map());\n"
+        "  return <View />;\n}";
+    check(has_code(jsx::parse_module(source), "TESSERA_JSX_TYPE_MAP"),
+          "Map keeps TESSERA_JSX_TYPE_MAP");
+}
+
+} // namespace
+
+int main() {
+    test_for_of_lowers_to_for_each();
+    test_loop_item_is_scoped_to_the_body();
+    test_loop_forms_that_stay_rejected_name_the_supported_form();
+    test_array_spread_lowers_to_list_concat();
+    test_set_state_is_a_unique_list();
+    test_set_mutators_name_the_supported_form();
+    test_map_stays_rejected_with_a_hint();
+    return finish("lowering handler lang tests");
+}

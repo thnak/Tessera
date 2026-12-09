@@ -54,11 +54,30 @@ void test_block_memo_chain_in_text() {
     check(text.find("\"trim\"") != std::string::npos, "the first local's call is inlined");
 }
 
+void test_guard_clause_memo_folds_to_a_conditional() {
+    const auto fixture = parse(component("  const [name, setName] = useState(\"a\");\n"
+                                         "  const label = useMemo(() => {\n"
+                                         "    const first = name.trim();\n"
+                                         "    if (first === \"\") { return \"none\"; }\n"
+                                         "    return first + \"!\";\n"
+                                         "  }, [name]);\n",
+                                         "<View><Text>{label}</Text></View>"));
+    const auto result = lower(*fixture);
+    check(result.has_value(), "a guard-clause memo lowers: " + describe_errors(*fixture, result));
+    if (!result || result->component.root.children.size() != 1) {
+        check(false, "one Text child");
+        return;
+    }
+    const std::string text = expr_text(result->component.root.children[0].text.get());
+    check(text.find("\"conditional\"") != std::string::npos, "the guard is a conditional: " + text);
+    check(text.find("none") != std::string::npos, "with the early value");
+}
+
 void test_unsafe_block_memo_is_still_rejected() {
-    const auto fixture =
-        parse_raw(component("  const [n, setN] = useState(1);\n"
-                            "  const v = useMemo(() => { if (n) { return 1; } return 2; }, [n]);\n",
-                            "<View><Text>{v}</Text></View>"));
+    const auto fixture = parse_raw(component(
+        "  const [n, setN] = useState(1);\n"
+        "  const v = useMemo(() => { if (n) { const b = 1; return b; } return 2; }, [n]);\n",
+        "<View><Text>{v}</Text></View>"));
     bool unsupported = false;
     for (const auto& diagnostic : fixture->analyzed.diagnostics) {
         unsupported = unsupported || diagnostic.code == "TESSERA_REACT_UNSUPPORTED_API";
@@ -71,6 +90,7 @@ void test_unsafe_block_memo_is_still_rejected() {
 int main() {
     test_block_memo_feeds_a_loop();
     test_block_memo_chain_in_text();
+    test_guard_clause_memo_folds_to_a_conditional();
     test_unsafe_block_memo_is_still_rejected();
     return finish("lowering block memo tests");
 }

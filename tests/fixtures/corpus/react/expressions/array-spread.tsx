@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-// Corpus fixture: an immutable list update with an array spread (ADR-111 item 3). A list-valued
-// state write has no IR form yet, so the spread is its own code rather than a parse error.
+// Corpus fixture: an immutable list update with an array spread (ADR-111 item 3): the spread is one
+// `listConcat` assigned whole to the list state.
 
 import { useState } from "react";
 

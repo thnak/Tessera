@@ -457,7 +457,7 @@ An object literal is accepted only as: the `style` attribute value (section 10.3
 attribute of `CustomElement` ([`custom-elements-v1.md`](custom-elements-v1.md)), the `initial`
 attribute of library `Form` components, a `useState` initial or prop default of a declared record type
 (ADR-051), and a record-typed prop of a component reference (ADR-103). Keys are identifiers or
-string literals: no computed keys, no shorthand with a function value, no spread of a non-record. An array spread `[...a, x]` is `TESSERA_JSX_SUBSET_SPREAD` (ADR-111 item 3: it waits for a list-valued `set` and a `listConcat` expression).
+string literals: no computed keys, no shorthand with a function value, no spread of a non-record. An array spread `[...a, x, ...b]` is accepted (ADR-111 item 3) and lowers to one `listConcat`; a spread of an array literal or outside an array is `TESSERA_JSX_SUBSET_SPREAD`.
 
 A record's field values are literals (`-5` is one), nested records, arrays of literals or records of
 the member's element type, or a pure expression of the member type; a nested array is
@@ -494,7 +494,7 @@ expressions, separated by `;`:
   `KeyEvent` `key` is compared with a W3C key-value string literal (`"Escape"`, `"ArrowDown"`, `" "`,
   a letter). It lowers to the IR action `guard`, and the generated code tests it with
   `tessera::ui::key_is`. A guard on a non-setter call is rejected.
-- No other statements: no loops (`for...of` over a list source is specified by ADR-111 item 1 and not accepted yet; the help text names it), no declarations beyond `const`, no calls other than setters, `.set`,
+- No other statements: no loops but `for (const x of <list source>) { ... }` (ADR-111 item 1: one `const` item, a list reference or `filter`/`slice` of one, a body of the same statements as an `if` branch, no `break`/`continue`/index), no declarations beyond `const`, no calls other than setters, `.set`,
   `r.focus()`, `r.blur()`, `e.stopPropagation()` and calls of the component's own callback props (section 9.4). The front end
   lowers this form to IR and generates C++ for it; no developer member is required, and the designer
   runs it exactly as the generated code would. `startViewTransition(update, options)` accepts only a

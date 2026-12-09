@@ -103,6 +103,11 @@ lower_await_service_call(HookState& state, const jsx::Expr& call, ComponentNames
 
 // One `if`/`else` statement as an `If` action: the condition is the `guard` and the two branches
 // are the action lists. A nested `if` is an `If` inside one of them.
+// `for (const x of <list>) { ... }` (ADR-111 item 1) as one `ForEach` action.
+[[nodiscard]] std::optional<ir::Action> lower_for_each_action(HookState& state,
+                                                              const jsx::Expr& statement,
+                                                              const jsx::Expr& arrow,
+                                                              ComponentNames& names);
 [[nodiscard]] std::optional<ir::Action> lower_if_action(HookState& state,
                                                         const jsx::Expr& statement,
                                                         const jsx::Expr& arrow,

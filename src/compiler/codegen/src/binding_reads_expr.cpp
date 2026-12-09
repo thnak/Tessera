@@ -374,6 +374,8 @@ void ReadCollector::add(const ir::Expr* expr) {
     case ir::ExprKind::Coalesce:
     // ADR-066 item 3: `list.slice` reads the list and the bounds.
     case ir::ExprKind::ListSlice:
+    // ADR-111 item 3: `[...a, x]` reads every part.
+    case ir::ExprKind::ListConcat:
         for (const ir::ExprPtr& operand : expr->operands) {
             add(operand.get());
         }

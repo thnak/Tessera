@@ -46,12 +46,25 @@ ExprPtr Parser::parse_array() {
     std::vector<ExprPtr> elements;
     while (!fatal_ && !at_punct("]")) {
         if (at_punct("...")) {
-            // ADR-111 item 3: an array spread has no list-valued state write to land in yet, so it
-            // is its own code with the forms that work today rather than a generic parse error.
-            fail("TESSERA_JSX_SUBSET_SPREAD", "an array spread is not supported", cur_.span,
-                 "build the list with `filter` or `slice`, or keep the update in a native "
-                 "handler (ADR-111 item 3)");
-            return nullptr;
+            // ADR-111 item 3: `...list` is kept as a Spread element; lowering turns the array into
+            // one `listConcat` and rejects a spread whose source is not a list expression.
+            const std::uint32_t spread_begin = cur_.span.offset;
+            advance(LexMode::Code);
+            ExprPtr source = parse_expr();
+            if (!source) {
+                return nullptr;
+            }
+            ExprPtr spread = make_expr(ExprKind::Spread, spread_begin);
+            spread->operands.push_back(std::move(source));
+            if (!finish_node(*spread)) {
+                return nullptr;
+            }
+            elements.push_back(std::move(spread));
+            if (!at_punct(",")) {
+                break;
+            }
+            advance(LexMode::Code);
+            continue;
         }
         ExprPtr element = parse_expr();
         if (!element) {

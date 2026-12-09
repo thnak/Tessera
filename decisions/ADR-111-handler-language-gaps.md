@@ -1,6 +1,6 @@
 # ADR-111: Handler and state language gaps for real-app ports
 
-- Status: **Accepted** (items 2 and 5 landed with this ADR; item 1 is partly landed by ADR-066 item 2 and its loop is specified here, not built; items 3 and 4 are specified here, not built)
+- Status: **Accepted** (items 1, 2, 3, 5 and the `Set<T>` half of item 4 are built; `Record`/`Map` state stays specified, not built)
 - Date: 2026-12-08
 - Related: [#1533](https://github.com/thnak/Tessera/issues/1533), [ADR-066](ADR-066-react-core-additions-for-v1.md) (the cheap acceptances, handler control flow, record spread), [ADR-050](ADR-050/README.md) (service calls), [ADR-051](ADR-051-ir-record-types-and-record-values.md) (additive IR precedent), [ADR-100](ADR-100-compiler-gaps-from-wave-c.md) (string methods), [subset spec](../docs/specs/jsx-subset-v1.md) sections 7 to 9, [IR spec](../docs/specs/ir-v1.md) section 2.1, [react-compat](../docs/specs/jsx-intrinsics-v1/react-compat.md) section 4.2, [corpus measurement](../docs/design/react-port-corpus-measurement.md)
 
@@ -16,28 +16,31 @@ per gap. Reading the code first changed the picture: three of the five items wer
 | Item | State before this ADR | State after |
 |---|---|---|
 | 1 `if`/`else`, `const`, early `return;` | landed (ADR-066 item 2) | unchanged |
-| 1 `for...of` in a handler | `TESSERA_JSX_SUBSET_STATEMENT` | same code, help names this ADR; design below |
+| 1 `for...of` in a handler | `TESSERA_JSX_SUBSET_STATEMENT` | accepted (`forEach` action) |
 | 2 block-body `useMemo` | `TESSERA_REACT_UNSUPPORTED_API` | accepted (folded) |
 | 2 block-body `useCallback` | accepted (the arrow is the handler) | unchanged |
 | 3 object spread of a record | landed (ADR-066 item 3, `recordUpdate`) | unchanged |
-| 3 array spread | `TESSERA_JSX_PARSE_UNEXPECTED_TOKEN` | `TESSERA_JSX_SUBSET_SPREAD` with help; design below |
+| 3 array spread | `TESSERA_JSX_PARSE_UNEXPECTED_TOKEN` | accepted (`listConcat`) |
 | 4 `Record<K, V>`, `Map` | `TESSERA_JSX_TYPE_MAP` | same |
-| 4 `Set<T>` | accepted as a type name, rejected at `new Set()` (`TESSERA_JSX_SUBSET_CLASS`) | `TESSERA_JSX_TYPE_MAP` at the type |
+| 4 `Set<T>` | accepted as a type name, rejected at `new Set()` | accepted (unique list, `unique`, `has`) |
 | 5 bare `number` | `TESSERA_JSX_TYPE_NUMBER`, help "write `int` or `float`" | same code, help names the likely type |
 
 ## Decision
 
-1. **Handler control flow.** `if`/`else`, `const` and `return;` stay as ADR-066 item 2 defines them. The remaining
-   form is `for (const x of <list source>) { ... }`, and it is **specified here but not built**. It lowers to one
-   additive IR action `forEach` with `value` the list source (a list reference, or a `filter`/`slice` of one, the same
-   set a `.map` loop accepts), `item` the name, and `then` the body, whose statements are exactly those of an
-   `if` branch (setter, `.set`, `focus`/`blur`, `callProp`, `callService`, nested `if`/`forEach`). The item is an action local
-   like a handler parameter. No `break`, `continue`, `let`, index or `while`: a loop that accumulates needs a
-   reduction expression, which is a separate decision (`let` stays `TESSERA_JSX_SUBSET_MUTATION`). The loop is bounded
-   by the list it walks, so it adds no new unbounded construct. It is not built because generated code needs the
-   list's C++ element type for the item local (the list-item builders derive it in `emit_dynamic_plan.cpp`; an
-   action body has no such plan), and emitting a guessed type would compile for strings and fail for `int` items.
-2. **Block-body `useMemo`.** A block of `const` locals followed by one `return <PureExpr>;` is folded by the parser
+1. **Handler control flow.** `if`/`else`, `const` and `return;` stay as ADR-066 item 2 defines them, and
+   `for (const x of <list source>) { ... }` is **built**. The parser keeps it as a `ForOf` statement; lowering makes
+   one additive IR action `forEach` with `value` the list source (a list reference, or a `filter`/`slice` of one, the
+   `is_list_source` set a `.map` loop accepts), `item` the name, and `then_actions` the body, whose statements are
+   exactly those of an `if` branch (setter, `.set`, `focus`/`blur`, `callProp`, `callService`, nested
+   `if`/`forEach`). The item is an action local for the body only. No `break`, `continue`, `let`, index,
+   destructured item, `for...in`, `while` or three-part head: each keeps `TESSERA_JSX_SUBSET_STATEMENT` (or
+   `..._MUTATION` for `let`) with a help line naming the supported form. A loop that accumulates needs a reduction
+   expression, a separate decision. The evaluator reads the source once before the body runs; generated code is
+   `for ([[maybe_unused]] const auto& x : <source>)` with the item's IR type taken from the source's declared
+   `list<T>` (the same derivation list templates use, `loop_source_type`), so no C++ element type is guessed. The
+   loop is bounded by the list it walks.
+2. **Block-body `useMemo`.** A block of `const` locals followed by one `return <PureExpr>;` is folded (a guard clause `if (c) { return a; }`, with no
+   `else`, before the final return folds to `c ? a : <rest>`; any other control flow is left rejected) by the parser
    into the single expression it computes (`const v = useMemo(() => { const a = x; return f(a); }, [x])` becomes
    `const v = f(x)`), so every later pass sees the form it already handles. Substitution runs last local first, so a
    local may read an earlier one. The fold refuses, leaving the existing `TESSERA_REACT_UNSUPPORTED_API`, when the body has
@@ -46,17 +49,29 @@ per gap. Reading the code first changed the picture: three of the five items wer
    nesting limit (a chain `a = b + b; b = c + c; ...` doubles per link). The dependency list is compared with the
    inferred set exactly as for the expression form (`TESSERA_REACT_MEMO_DEPS`, a warning). A block-body
    `useCallback` needed no change.
-3. **Spread.** Object spread of a record is done. Array spread `[...a, x]` is specified, not built: it needs a
-   list-valued `set` action in generated code (a list state is written whole) plus one additive expression kind
-   `listConcat` whose operands are list sources and single elements in source order (`[...a, x, ...b]`). The
-   alternatives, `listAppend`/`listRemove` actions, were rejected because they mirror the helper a port would write
-   instead of the expression it wrote, and they do not cover `[x, ...a]` or `[...a, ...b]`. Until then the form is
-   `TESSERA_JSX_SUBSET_SPREAD` with a help line, instead of a parse error that named a token.
-4. **`Record`/`Set` state.** Deferred until a keyed-collection IR type exists. `Record` with fixed keys is already a declared
-   record. Dynamic keys need `map<K, V>` (string keys first, insertion-ordered so iteration is deterministic) and `Set<T>` is
-   a `list<T>` with idempotent add; both need a membership test on a list, which has no IR form today (`includes` is
-   string-only, ADR-100). That expression is the first piece to build, because it also unblocks selection state written as
-   `T[]`. `Set<T>` now reports `TESSERA_JSX_TYPE_MAP` at the type, one error where it used to be an error at the `new` call.
+3. **Spread.** Object spread of a record is done (ADR-066). Array spread `[...a, x, ...b]` is **built**: one
+   additive expression kind `listConcat` whose `parts` are lists in source order, an element being a one-element
+   `array` (so a part needs no flag), and `[...a]` alone is just `a`. A spread of an array literal or outside an
+   array is `TESSERA_JSX_SUBSET_SPREAD`. Generated code is `tessera::ui::concat_list(a, list_items(x), b)`
+   (`list_ops.hpp`; the result's element type is the first vector part's, elements convert as C++ assignment does),
+   and a list-valued `set` already assigned whole, with one fix: an array literal assigned by a handler
+   (`setItems([])`) emits a braced list instead of failing. `listAppend`/`listRemove` actions were rejected: they
+   mirror a helper a port would write instead of the expression it wrote, and cover neither `[x, ...a]` nor
+   `[...a, ...b]`. A `listConcat` is not a loop source (`is_list_source` is unchanged), so a derived list for a
+   `.map` or `for...of` is written with `filter`/`slice` of a list reference.
+4. **`Set<T>` and `Record`/`Map` state.** `Set<T>`/`ReadonlySet<T>` is **built** as a unique list: the type is
+   `T[]` from the parser on (every later pass sees `list<T>`), `new Set()` is the empty list, `new Set(list)` is the
+   new call `unique(list)` (first of each equal member, in order; `==`, numbers by value, like `includes`), and
+   `set.has(x)` is the list `includes` built earlier. Mutation is written immutably, as React state is:
+   `setSel(new Set([...sel, id]))`, `setSel(new Set(sel.filter(v => v !== id)))`; `.add`/`.delete`/`.clear` are
+   rejected with that form named. `.size` is **not** mapped: a record field named `size` is common, and the
+   front end has no types to tell them apart, so write `sel.length` on the list. Design question settled for the
+   owner: a set is a list rather than a new IR type, because insertion order then makes iteration deterministic
+   and the list loop, filter and `includes` apply unchanged; the cost is that `has`/`unique` are linear, fine for
+   selection sets, and a large keyed lookup is what `map<K, V>` is for. `Record<K, V>` and `Map` stay
+   `TESSERA_JSX_TYPE_MAP` (also `new Map`): a dynamic-key collection needs `map<K, V>` (string keys first,
+   insertion-ordered) with a keyed read, a keyed write-by-copy expression and a change-bit story, which is its own
+   decision and not built here.
 5. **`number` hints.** The code and the rejection stay: a port needs an explicit choice, because `int` and `float`
    differ in overflow, division and formatting (ir-v1.md section 4.1). The help text now reads the name the type is
    written for (a member of a props type or record, or the variable of a `const` such as `[total, setTotal]`):
@@ -73,7 +88,7 @@ per gap. Reading the code first changed the picture: three of the five items wer
   with five fixtures added by this ADR (one new acceptance, four documented rejections): 43 accepted, 34 by the pipeline.
   The ten probes went from 3 to 4 accepted. These are small numbers; the issue's 10 percent target can only be measured
   on the private app, and items 1 (loop), 3 (array spread) and 4 are what it still needs.
-- No IR change, no schema change, no generated-code change in this ADR: every landed form is a front-end rewrite.
+- The first slice (items 2, 5) was a front-end rewrite. The second adds IR additively: action `forEach`, expression `listConcat` and the pure function `unique`; a module that writes none is byte-identical to before, so `irVersion` stays 1.
 - A folded memo moves the expression into each use, so a local used three times is evaluated three times. That matches the
   expression-body form and the component-level `const`.
 
@@ -87,8 +102,15 @@ per gap. Reading the code first changed the picture: three of the five items wer
 
 ## Follow-up (not built)
 
-1. `forEach` action: IR kind and JSON, validator scoping of the item, evaluator, generated `for`, the element type
-   for the item local, spec rows, parity test. Needs the element-type derivation exposed to action emission.
-2. `includes` over a list: **built** as the existing `includes` call with a list receiver (evaluator, `string_includes` template in `list_ops.hpp`, tests `ir_eval_string`, `lowering_list_ops`, `codegen_derived_source`; no new IR kind, no schema change). Still open: `Set<T>` as a unique list and `map<K, V>`.
-3. `listConcat` plus list-valued `set` in generated code, then array spread.
+1. `map<K, V>` (`Record<string, T>`, `Map`) as a keyed IR collection, then `Set` could share its key index.
+2. A reduction expression for accumulating loops (`let` stays `TESSERA_JSX_SUBSET_MUTATION`), and `listConcat` as a
+   loop source.
+3. `number`: the diagnostic stays an explicit choice (decision 5); a project-level default (`int`/`float`) was
+   considered and left out because it would make one spelling mean two things across modules.
 4. Measure the private app with `tessera_corpus_measure` once its sources can be run through it locally.
+
+## Tests
+
+`lowering_handler_lang` (loop, spread, Set lowering and the rejections), `ir_handler_lang` (validation, JSON, evaluator),
+`jsx_language_gap` (parser forms), `lowering_block_memo` (guard-clause memo) and `codegen_handler_lang_runtime`, which
+compiles a TSX component through the real front end, builds the generated C++ and clicks it.
