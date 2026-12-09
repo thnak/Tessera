@@ -157,6 +157,30 @@ int main() {
         if (!expect(bulk.bulk_reconciles() == 8, "the bulk path ran for every large change")) {
             return 1;
         }
+
+        // Churn: every step drops 25 nodes and adds 25, so the retained nodes of the dropped ones
+        // are recycled for the new ones (RetainedNodePool). The layout must still equal a cold one
+        // and the tree must hold exactly the live nodes, not the ones that left.
+        RetainedTree churn;
+        std::size_t steady_nodes = 0;
+        for (std::uint32_t step = 0; step < 80; ++step) {
+            const std::uint64_t first = 2000 + static_cast<std::uint64_t>(step) * 25;
+            const LayoutInput scene_input = list(range(first, first + 100));
+            const LayoutResult warm = churn.layout(scene_input, viewport, cache);
+            const LayoutResult cold =
+                layout_cold(scene_input, viewport, viewport.width, viewport.height, cache,
+                            /*as_grid_item=*/false);
+            if (!same_boxes(warm, cold, 40000 + step)) {
+                return 1;
+            }
+            if (step == 1) {
+                steady_nodes = churn.node_count();
+            } else if (step > 1 &&
+                       !expect(churn.node_count() == steady_nodes,
+                               "recycled nodes do not leave stale entries in the tree")) {
+                return 1;
+            }
+        }
     }
 
     std::cout << "retained bulk: passed\n";

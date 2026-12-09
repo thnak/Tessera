@@ -19,6 +19,7 @@
 // Anything it cannot prove falls back to a real pass, so a wrong answer is impossible by
 // construction: the gate only ever answers "unchanged" when every input is known to be equal.
 
+#include "flat_id_index.hpp"
 #include "host_impl.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/layout/table_span.hpp"
@@ -32,7 +33,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <unordered_map>
+#include <cstdint>
 #include <vector>
 
 namespace tessera::app {
@@ -70,10 +71,10 @@ void align_children(const ui::Node& node, ui::layout::LayoutInput& input,
             return;
         }
     }
-    std::unordered_map<std::uint64_t, std::size_t> old_index;
-    old_index.reserve(input.children.size());
+    // The retained inputs by node id (a node-based map cost an allocation per retained child).
+    FlatIdIndex old_index(input.children.size());
     for (std::size_t i = 0; i < input.children.size(); ++i) {
-        old_index.emplace(input.children[i].id, i);
+        old_index.insert(input.children[i].id, i);
     }
     std::vector<ui::layout::LayoutInput> next;
     next.reserve(node.live_children().size());
@@ -81,10 +82,10 @@ void align_children(const ui::Node& node, ui::layout::LayoutInput& input,
         if (text_paint != nullptr && text_paint->has_span(child->id())) {
             continue;
         }
-        const auto found = old_index.find(child->id());
-        if (found != old_index.end() && input.children[found->second].id == child->id()) {
-            next.push_back(std::move(input.children[found->second]));
-            input.children[found->second].id = ~std::uint64_t{0}; // taken: a duplicate id misses
+        const std::size_t found = old_index.find(child->id());
+        if (found != FlatIdIndex::kNone && input.children[found].id == child->id()) {
+            next.push_back(std::move(input.children[found]));
+            input.children[found].id = ~std::uint64_t{0}; // taken: a duplicate id misses
         } else {
             next.emplace_back();
         }
@@ -267,8 +268,8 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
         reuse.path.insert(reuse.pending_path.begin(), reuse.pending_path.end());
         for (const ui::Node* restyled : tree->restyled_roots()) {
             reuse.roots.insert(restyled);
-            for (const ui::Node* up = restyled->parent();
-                 up != nullptr && reuse.path.insert(up).second; up = up->parent()) {
+            for (const ui::Node* up = restyled->parent(); up != nullptr && reuse.path.insert(up);
+                 up = up->parent()) {
             }
         }
     }
@@ -277,8 +278,8 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
     if (!reuse.force_all && tree != nullptr) {
         for (const ui::Node* restyled : tree->restyled_nodes()) {
             reuse.path.insert(restyled);
-            for (const ui::Node* up = restyled->parent();
-                 up != nullptr && reuse.path.insert(up).second; up = up->parent()) {
+            for (const ui::Node* up = restyled->parent(); up != nullptr && reuse.path.insert(up);
+                 up = up->parent()) {
             }
         }
     }

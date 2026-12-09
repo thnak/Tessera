@@ -58,6 +58,9 @@ void reset(RetainedTreeState& state) {
     for (YGNodeRef fragment : fragments) {
         YGNodeFreeRecursive(fragment);
     }
+    for (auto& entry : state.nodes) {
+        state.pool.release(entry.second);
+    }
     state.nodes.clear();
     state.root = nullptr;
     state.primed = false;
@@ -149,7 +152,7 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
     if (hint != nullptr && hint->id == input.id) {
         retained = hint;
     } else if (const auto found = state.nodes.find(input.id); found != state.nodes.end()) {
-        retained = found->second.get();
+        retained = found->second;
     }
     if (retained != nullptr) {
         if (retained->aux->walk.visited == state.pass) {
@@ -170,12 +173,11 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
             return retained;
         }
     } else {
-        auto created = std::make_unique<RetainedNode>();
-        created->node = YGNodeNewWithConfig(unrounded_config());
-        created->id = input.id;
-        created->aux->walk.owner = &state;
-        retained = created.get();
-        state.nodes.emplace(input.id, std::move(created));
+        retained = state.pool.acquire();
+        retained->node = YGNodeNewWithConfig(unrounded_config());
+        retained->id = input.id;
+        retained->aux->walk.owner = &state;
+        state.nodes.emplace(input.id, retained);
     }
     retained->aux->walk.visited = state.pass;
 
@@ -337,6 +339,8 @@ void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
     }
 
     RetainedNode* retained_root = sync_node(state, root, ParentFill::None);
+    // Nodes the pass dropped left their slots free; give back the chunks nothing uses any more.
+    state.pool.trim();
     if (state.restart || retained_root == nullptr) {
         reset(state);
         ++state.rebuilds;

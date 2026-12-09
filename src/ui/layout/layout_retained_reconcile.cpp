@@ -25,6 +25,7 @@ void forget_subtree(RetainedTreeState& state, RetainedNode* retained) {
         forget_subtree(state, child);
     }
     state.nodes.erase(retained->id);
+    state.pool.release(retained);
 }
 
 // True when this pass already reached `retained` or something below it: another parent took the

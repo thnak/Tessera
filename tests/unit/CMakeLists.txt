@@ -634,6 +634,7 @@ add_executable(layout_input_reuse_tests
     layout_input_reuse_tests.cpp
     layout_gate_scene.cpp)
 
+target_include_directories(layout_input_reuse_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/app)
 target_link_libraries(layout_input_reuse_tests PRIVATE tessera_app tessera_runtime)
 target_compile_features(layout_input_reuse_tests PRIVATE cxx_std_23)
 

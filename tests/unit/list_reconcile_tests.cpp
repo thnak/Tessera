@@ -45,6 +45,39 @@ int main() {
     seen.add(taken[0]);
     ok = expect(seen.contains("x") && !seen.contains(taken[1]), "x seen, y not") && ok;
 
+    // The flat tables behave the same at scale: a thousand keys, every other one duplicated,
+    // claimed in slot order; and a set that is asked to hold more keys than it was sized for.
+    {
+        std::vector<std::string> many;
+        for (int i = 0; i < 1000; ++i) {
+            many.push_back("key" + std::to_string(i % 500));
+        }
+        ListKeyIndex big(many);
+        bool in_order = true;
+        for (int i = 0; i < 1000; ++i) {
+            in_order =
+                (big.take(many[static_cast<std::size_t>(i)]) == static_cast<std::size_t>(i)) &&
+                in_order;
+        }
+        ok = expect(in_order, "duplicate keys are claimed in slot order") && ok;
+        ok = expect(big.take("key7") == ListKeyIndex::kNone, "every slot was claimed once") && ok;
+
+        ListKeySet grown(1);
+        bool all_seen = true;
+        for (const std::string& key : many) {
+            grown.add(key);
+        }
+        for (const std::string& key : many) {
+            all_seen = grown.contains(key) && all_seen;
+        }
+        ok = expect(all_seen && !grown.contains("absent") && !grown.contains(""),
+                    "a set grows past its expected size") &&
+             ok;
+        ListKeySet empty_key(4);
+        empty_key.add("");
+        ok = expect(empty_key.contains(""), "the empty key is a key") && ok;
+    }
+
     // ParkedRows (issue #1450): a parked row is handed back once, the oldest row goes first past
     // the bound, and a replaced key keeps only the newest row.
     tessera::ui::ParkedRows<int> parked;

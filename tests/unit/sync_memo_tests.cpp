@@ -64,5 +64,34 @@ int main() {
     memo.sweep();
     memo.begin();
     ok = expect(!memo.hit(1, style), "a missed, unreplaced entry was swept") && ok;
+
+    // Many entries: the table grows past its first capacity and a sweep keeps exactly the touched
+    // half, with every survivor still found afterwards.
+    {
+        constexpr tessera::ui::NodeId kCount = 5000;
+        memo.begin();
+        for (tessera::ui::NodeId id = 100; id < 100 + kCount; ++id) {
+            memo.put(id, style);
+        }
+        memo.sweep();
+        memo.begin();
+        bool all_hit = true;
+        for (tessera::ui::NodeId id = 100; id < 100 + kCount; ++id) {
+            all_hit = (id % 2 == 0 ? memo.hit(id, style) : true) && all_hit;
+        }
+        ok = expect(all_hit, "every entry of a grown table hits") && ok;
+        memo.sweep();
+        memo.begin();
+        bool halves = true;
+        for (tessera::ui::NodeId id = 100; id < 100 + kCount; ++id) {
+            halves = (memo.hit(id, style) == (id % 2 == 0)) && halves;
+        }
+        ok = expect(halves, "a sweep keeps the touched half and drops the rest") && ok;
+        // The dropped ids can be put again after the rebuild.
+        memo.sweep();
+        memo.begin();
+        memo.put(101, style);
+        ok = expect(memo.hit(101, style), "a dropped id is accepted again") && ok;
+    }
     return ok ? 0 : 1;
 }

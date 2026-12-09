@@ -186,7 +186,43 @@ struct RetainedNode {
     static constexpr std::uint32_t kNoBox = UINT32_MAX;
     mutable std::uint32_t first_box = kNoBox;
     mutable std::uint32_t box_count = 0;
-    std::unique_ptr<RetainedAux> aux = std::make_unique<RetainedAux>();
+    // Lives in the same pool slot as the node (`RetainedNodePool`), so a node costs no allocation
+    // of its own: the pool hands out slots from chunks and a dropped node's slot is reused with its
+    // vectors' capacity, which a filter that hides and shows rows every frame depends on.
+    RetainedAux* aux = nullptr;
+};
+
+// Pointer-stable storage for retained nodes and their aux blocks (the Yoga node context is the
+// `RetainedNode` address, so a node must never move). A node and its aux block are one allocation
+// (before, two), and a dropped node's slot goes on a free list with the capacity of its vectors, so
+// a filter that hides and shows rows every frame builds its nodes without touching the allocator.
+// The free list is bounded - a floor, or a quarter of the live count when that is more - and
+// `trim` gives the surplus back, so a scene that shrank (rows parked or filtered out) does not keep
+// its peak node count resident.
+class RetainedNodePool {
+public:
+    RetainedNodePool();
+    ~RetainedNodePool();
+    RetainedNodePool(const RetainedNodePool&) = delete;
+    RetainedNodePool& operator=(const RetainedNodePool&) = delete;
+
+    // A default node whose `aux` is set.
+    [[nodiscard]] RetainedNode* acquire();
+    // Resets `node` and keeps its slot for the next `acquire`, or frees it when enough are kept.
+    void release(RetainedNode* node);
+    // Frees free slots beyond what the live nodes justify. Called once per layout pass.
+    void trim();
+
+private:
+    struct Slot;
+    // Free slots kept without question (a filter that hides and shows rows each frame reuses
+    // them); above that, a quarter of the live count.
+    static constexpr std::size_t kRetainFreeSlots = 2048;
+    [[nodiscard]] std::size_t keep() const {
+        return live_ / 4 > kRetainFreeSlots ? live_ / 4 : kRetainFreeSlots;
+    }
+    std::vector<RetainedNode*> free_;
+    std::size_t live_ = 0;
 };
 
 static_assert(sizeof(RetainedNode) <= 64, "the retained node core fits one cache line");
@@ -235,7 +271,8 @@ struct AppliedStyleKeyHash {
 };
 
 struct RetainedTreeState {
-    std::unordered_map<std::uint64_t, std::unique_ptr<RetainedNode>> nodes;
+    RetainedNodePool pool;
+    std::unordered_map<std::uint64_t, RetainedNode*> nodes;
     // Styles applied in the current pass, by the identity of the computed style's shared storage:
     // valid for one pass (the input tree, and so every storage, is alive and unchanged for it) and
     // bounded so a scene of all-distinct styles does not keep a Yoga node per node.

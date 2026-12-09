@@ -221,6 +221,9 @@ private:
     std::uint64_t resolved_ = 0;
     // Scratch for `restyle_marked`; they keep their capacity between rounds.
     std::vector<const Node*> marked_scratch_;
+    // Scratch of `reconcile_parent`: the parent's captured children before and after.
+    std::vector<std::uint32_t> reconcile_before_;
+    std::vector<std::uint32_t> reconcile_after_;
     std::vector<const Node*> marked_roots_;
     ContainerSizeFn container_size_ = nullptr;
     void* container_context_ = nullptr;
