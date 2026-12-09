@@ -46,6 +46,7 @@ int main() {
     const auto full = nodeArenaStats();
     ok = expect(full.liveNodes == base.liveNodes + kCount, "live count follows allocation") && ok;
     ok = expect(full.hugeChunks >= 1, "a large tree gets huge chunks") && ok;
+    ok = expect(full.peakLiveNodes >= full.liveNodes, "the peak covers the live count") && ok;
 
     // A tree still lays out through arena nodes.
     YGNodeRef root = nodes[0];
@@ -135,6 +136,11 @@ int main() {
     }
     const auto end = nodeArenaStats();
     ok = expect(end.liveNodes == base.liveNodes, "every node was returned") && ok;
+    ok = expect(end.peakLiveNodes >= full.liveNodes, "the peak outlives the frees") && ok;
+    facebook::yoga::detail::resetNodeArenaPeak();
+    ok = expect(nodeArenaStats().peakLiveNodes == end.liveNodes,
+                "a reset restarts the peak at the live count") &&
+         ok;
     ok = expect(end.chunks <= base.chunks + 1, "empty chunks go back to the system") && ok;
     if (ok) {
         std::cout << "yoga_node_arena: ok (" << full.chunks << " chunks, " << full.hugeChunks

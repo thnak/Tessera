@@ -14,9 +14,12 @@ struct YogaArenaStats {
     std::size_t chunks = 0;
     std::size_t huge_chunks = 0;
     std::size_t live_nodes = 0;
+    std::size_t peak_live_nodes = 0; // the most live at once since the process started
     std::size_t node_bytes = 0;
 };
 [[nodiscard]] YogaArenaStats yoga_arena_stats();
+// Restarts `peak_live_nodes` at the live count, so a test or a harness reads the peak of one phase.
+void reset_yoga_arena_peak();
 
 // Starts counting Yoga's per-node layout visits into the perf counters (LayoutYogaLaid,
 // ...Measured,

@@ -56,6 +56,7 @@ struct Arena {
   std::set<std::uintptr_t> partial;
   std::size_t created = 0;
   std::size_t live = 0;
+  std::size_t peak = 0; // the most nodes live at once since the process started or the last reset
 };
 
 // Never destroyed: a static destructor elsewhere may still free a node after this one would run.
@@ -126,6 +127,9 @@ void* allocateNode(std::size_t size) {
   }
   ++chunk->live;
   ++a.live;
+  if (a.live > a.peak) {
+    a.peak = a.live;
+  }
   if (chunk->full()) {
     a.partial.erase(reinterpret_cast<std::uintptr_t>(chunk->base));
     chunk->inPartial = false;
@@ -171,12 +175,19 @@ bool nodePrefersLowerSlot(const void* node) {
   return *a.partial.begin() < reinterpret_cast<std::uintptr_t>(chunk->base);
 }
 
+void resetNodeArenaPeak() {
+  Arena& a = arena();
+  const std::lock_guard<std::mutex> lock(a.mutex);
+  a.peak = a.live;
+}
+
 NodeArenaStats nodeArenaStats() {
   Arena& a = arena();
   const std::lock_guard<std::mutex> lock(a.mutex);
   NodeArenaStats stats;
   stats.chunks = a.chunks.size();
   stats.liveNodes = a.live;
+  stats.peakLiveNodes = a.peak;
   for (const auto& entry : a.chunks) {
     stats.hugeChunks += entry.second.huge ? 1 : 0;
   }

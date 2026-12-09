@@ -124,7 +124,9 @@ std::size_t advance_scroll_animations(std::span<Node* const> nodes, double dt,
 // scrollport_insets). Already-visible axes are untouched and an oversized node aligns to the start
 // edge, so the call is idempotent. Returns true when any offset changed. Each ancestor that moved
 // emits one EventType::Scroll through `scroll_to`; a call that finds the node already visible emits
-// nothing. Wired into FocusManager::request_focus (see spec section 2.1).
+// nothing. Wired into FocusManager::request_focus (see spec section 2.1). A node below a parked
+// node (`content-visibility`, ADR-087) reveals that node's placeholder box instead, so the dormancy
+// pass wakes the row once it is inside the scroller's window.
 bool scroll_into_view(Node& node);
 
 } // namespace tessera::ui
