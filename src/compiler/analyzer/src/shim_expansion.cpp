@@ -2,19 +2,16 @@
 
 // The shim pass (docs/specs/router-shim-v1.md section 4): import checks against the coverage
 // tables, and the `useNavigate` rewrite.
-//
 //   const navigate = useNavigate();      ->  const navigate = useService<RouterService>();
 //   navigate("/orders")                  ->  navigate.push("/orders")
 //   navigate(path, { replace: true })    ->  navigate.replace(path)
 //   navigate(-1)                         ->  navigate.back()
 //   <Link to="/orders">x</Link>          ->  <a href="/orders">x</a>     (also NavLink)
 //   const { pathname } = useLocation();  ->  shim_location.cpp
-//
 // The zustand `create` half lives in shim_store.cpp.
 //
-// The rewritten module is ordinary subset code: the service rules check the call (handler or effect
-// only, never while rendering), lowering emits the usual `callService` action and code generation
-// the typed accessor, so the shim adds no IR kind and no run-time cost.
+// The rewritten module is ordinary subset code: the service rules check the call, lowering emits the
+// usual `callService` action and codegen the typed accessor, so the shim adds no IR kind.
 
 #include "shim_blocker.hpp"
 #include "shim_i18n.hpp"
