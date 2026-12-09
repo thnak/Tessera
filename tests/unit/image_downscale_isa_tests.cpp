@@ -158,9 +158,28 @@ bool check_all() {
     }
     // The public entry point runs the best set and matches too.
     const image::DecodedImage src = make_source(64, 48, Fill::mixed_alpha);
+#ifndef TESSERA_EXPECT_NO_SIMD // the option-off copy of the dispatcher carries no `downscale_box`
+                               // wrapper
     ok = (image::downscale_box(src, 23, 17).rgba == reference(src, 23, 17).rgba) && ok;
+#endif
     // Empty targets stay empty on every set.
     ok = image::downscale_box_with(image::best_isa(), src, 0, 4).rgba.empty() && ok;
+#ifdef TESSERA_EXPECT_NO_SIMD
+    // The build that compiles every tier out (the option-off matrix entry): nothing but the
+    // portable loop exists, the dispatcher says so, and the bytes above still matched.
+    for (const image::DownscaleIsa isa :
+         {image::DownscaleIsa::sse2, image::DownscaleIsa::avx2, image::DownscaleIsa::avx512}) {
+        if (image::isa_supported(isa)) {
+            std::cerr << "image_downscale_isa: " << image::isa_name(isa)
+                      << " reported supported in a build without it\n";
+            ok = false;
+        }
+    }
+    if (image::best_isa() != image::DownscaleIsa::portable) {
+        std::cerr << "image_downscale_isa: best_isa is not portable in a build without SIMD\n";
+        ok = false;
+    }
+#endif
     return ok;
 }
 
@@ -205,11 +224,19 @@ void bench_kernels() {
         image::DownscaleIsa isa;
         image::AccumulateRowFn fn;
     };
-    const Entry entries[] = {{image::DownscaleIsa::sse2, image::accumulate_row_sse2},
-                             {image::DownscaleIsa::avx2, image::accumulate_row_avx2},
-                             {image::DownscaleIsa::avx512, image::accumulate_row_avx512}};
+    const Entry entries[] = {
+#if TESSERA_ISA_SSE2
+        {image::DownscaleIsa::sse2, image::accumulate_row_sse2},
+#endif
+#if TESSERA_ISA_AVX2
+        {image::DownscaleIsa::avx2, image::accumulate_row_avx2},
+#endif
+#if TESSERA_ISA_AVX512
+        {image::DownscaleIsa::avx512, image::accumulate_row_avx512},
+#endif
+        {image::DownscaleIsa::portable, nullptr}};
     for (const Entry& e : entries) {
-        if (!image::isa_supported(e.isa)) {
+        if (e.fn == nullptr || !image::isa_supported(e.isa)) {
             continue;
         }
         const auto t0 = std::chrono::steady_clock::now();

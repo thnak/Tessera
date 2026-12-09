@@ -5,6 +5,7 @@
 
 #include "service_runner_impl.hpp"
 #include "tessera/appfw/service_runner.hpp"
+#include "tessera/platform/platform_caps.hpp"
 
 #include <utility>
 
@@ -45,6 +46,10 @@ std::expected<void, ServiceError> detail::RunnerState::add(const ServiceRegistra
     if (registered >= config.max_services) {
         return std::unexpected(
             ServiceError{ServiceErrorCode::CapacityExceeded, registration.id, {}});
+    }
+    if (!platform::satisfies(platform::platform_caps(), registration.capabilities)) {
+        return std::unexpected(
+            ServiceError{ServiceErrorCode::CapabilityUnmet, registration.id, {}});
     }
     if (find_slot(registration.id) != kNoSlot) {
         return std::unexpected(ServiceError{ServiceErrorCode::DuplicateId, registration.id, {}});

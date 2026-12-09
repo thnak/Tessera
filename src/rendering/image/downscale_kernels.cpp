@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "downscale_kernels.hpp"
+#include "tessera/platform/platform_caps.hpp"
 
 #include <algorithm>
 #include <vector>
@@ -45,20 +46,24 @@ std::uint32_t max_width(const std::vector<Span>& spans) {
 }
 
 AccumulateRowFn kernel_for(DownscaleIsa isa) noexcept {
-#if TESSERA_DOWNSCALE_X86
-    switch (isa) {
-    case DownscaleIsa::avx512:
+    // A tier the build option dropped has no kernel; it falls through to the portable loop, which
+    // is also what isa_supported() reports for it.
+#if TESSERA_DOWNSCALE_X86 && TESSERA_ISA_AVX512
+    if (isa == DownscaleIsa::avx512) {
         return accumulate_row_avx512;
-    case DownscaleIsa::avx2:
-        return accumulate_row_avx2;
-    case DownscaleIsa::sse2:
-        return accumulate_row_sse2;
-    case DownscaleIsa::portable:
-        break;
     }
-#else
-    (void)isa;
 #endif
+#if TESSERA_DOWNSCALE_X86 && TESSERA_ISA_AVX2
+    if (isa == DownscaleIsa::avx2) {
+        return accumulate_row_avx2;
+    }
+#endif
+#if TESSERA_DOWNSCALE_X86 && TESSERA_ISA_SSE2
+    if (isa == DownscaleIsa::sse2) {
+        return accumulate_row_sse2;
+    }
+#endif
+    (void)isa;
     return [](const std::uint8_t* row, std::uint32_t* planes, std::size_t stride,
               std::size_t pixels) { accumulate_row_scalar(row, planes, stride, 0, pixels); };
 }
@@ -130,35 +135,27 @@ const char* isa_name(DownscaleIsa isa) noexcept {
 }
 
 bool isa_supported(DownscaleIsa isa) noexcept {
+    namespace platform = tessera::platform;
     switch (isa) {
     case DownscaleIsa::portable:
         return true;
-#if TESSERA_DOWNSCALE_X86
     case DownscaleIsa::sse2:
-        return true; // part of the x86-64 baseline
+        return platform::isa_can_execute(platform::Isa::sse2);
     case DownscaleIsa::avx2:
-        return x86_avx2_available();
+        return platform::isa_can_execute(platform::Isa::avx2);
     case DownscaleIsa::avx512:
-        return x86_avx512_available();
-#else
-    default:
-        return false;
-#endif
+        return platform::isa_can_execute(platform::Isa::avx512);
     }
     return false;
 }
 
 DownscaleIsa best_isa() noexcept {
-    static const DownscaleIsa best = [] {
-        for (const DownscaleIsa isa :
-             {DownscaleIsa::avx512, DownscaleIsa::avx2, DownscaleIsa::sse2}) {
-            if (isa_supported(isa)) {
-                return isa;
-            }
+    for (const DownscaleIsa isa : {DownscaleIsa::avx512, DownscaleIsa::avx2, DownscaleIsa::sse2}) {
+        if (isa_supported(isa)) {
+            return isa;
         }
-        return DownscaleIsa::portable;
-    }();
-    return best;
+    }
+    return DownscaleIsa::portable;
 }
 
 void accumulate_row_scalar(const std::uint8_t* rgba_row, std::uint32_t* planes, std::size_t stride,

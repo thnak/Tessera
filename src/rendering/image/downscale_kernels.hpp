@@ -2,16 +2,15 @@
 
 #pragma once
 
+#include "tessera/platform/isa.hpp"
 #include "tessera/rendering/image/image_loader.hpp"
 
 #include <cstddef>
 #include <cstdint>
 
-#if defined(__x86_64__) || defined(_M_X64)
-#define TESSERA_DOWNSCALE_X86 1
-#else
-#define TESSERA_DOWNSCALE_X86 0
-#endif
+// The x86 kernels exist only on x86-64 and only for the tiers the build options keep
+// (TESSERA_ISA_*, docs/specs/platform-caps-v1.md); the dispatcher falls back to what remains.
+#define TESSERA_DOWNSCALE_X86 TESSERA_ISA_FAMILY_X86
 
 namespace tessera::rendering::image {
 
@@ -21,11 +20,13 @@ enum class DownscaleIsa : std::uint8_t { portable, sse2, avx2, avx512 };
 
 [[nodiscard]] const char* isa_name(DownscaleIsa isa) noexcept;
 
-// True when this CPU and OS can run `isa` (`portable` always; x86 sets are probed with CPUID and
-// XGETBV, so a CPU whose OS has not enabled the wide registers is reported as unsupported).
+// True when this build carries a kernel for `isa` and this CPU and OS can run it (`portable`
+// always). The probe lives in the capability registry (tessera::platform, ADR-119): x86 sets are
+// found with CPUID and XGETBV, so a CPU whose OS has not enabled the wide registers is reported as
+// unsupported, and TESSERA_FORCE_PORTABLE=1 reports every non-portable set as unsupported.
 [[nodiscard]] bool isa_supported(DownscaleIsa isa) noexcept;
 
-// The widest supported set, probed once.
+// The widest supported set. Cheap enough to call per image: the probe runs once in the registry.
 [[nodiscard]] DownscaleIsa best_isa() noexcept;
 
 // `downscale_box` on a chosen instruction set; an unsupported `isa` runs `portable`. Exists so a
@@ -43,13 +44,15 @@ using AccumulateRowFn = void (*)(const std::uint8_t* rgba_row, std::uint32_t* pl
 void accumulate_row_scalar(const std::uint8_t* rgba_row, std::uint32_t* planes, std::size_t stride,
                            std::size_t first, std::size_t pixels) noexcept;
 
-#if TESSERA_DOWNSCALE_X86
-[[nodiscard]] bool x86_avx2_available() noexcept;
-[[nodiscard]] bool x86_avx512_available() noexcept;
+#if TESSERA_DOWNSCALE_X86 && TESSERA_ISA_SSE2
 void accumulate_row_sse2(const std::uint8_t* rgba_row, std::uint32_t* planes, std::size_t stride,
                          std::size_t pixels);
+#endif
+#if TESSERA_DOWNSCALE_X86 && TESSERA_ISA_AVX2
 void accumulate_row_avx2(const std::uint8_t* rgba_row, std::uint32_t* planes, std::size_t stride,
                          std::size_t pixels);
+#endif
+#if TESSERA_DOWNSCALE_X86 && TESSERA_ISA_AVX512
 void accumulate_row_avx512(const std::uint8_t* rgba_row, std::uint32_t* planes, std::size_t stride,
                            std::size_t pixels);
 #endif

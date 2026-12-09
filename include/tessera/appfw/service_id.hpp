@@ -75,6 +75,9 @@ enum class ServiceErrorCode : std::uint8_t {
     DependencyCycle,
     UnknownService,
     InvalidState,
+    // The registration's declared capabilities are not met by this machine (ADR-119). Not a fault
+    // of the service: the composition root skips an optional service and fails a required one.
+    CapabilityUnmet,
 };
 
 struct ServiceError {
@@ -104,6 +107,8 @@ struct ServiceError {
         return "unknown service";
     case ServiceErrorCode::InvalidState:
         return "invalid state";
+    case ServiceErrorCode::CapabilityUnmet:
+        return "required platform capability is not available";
     }
     return "unknown";
 }

@@ -191,7 +191,7 @@ This page is the map and reading order for the framework.
 - [`specs/devtools-protocol-v1.md`](specs/devtools-protocol-v1.md) — local inspector, events,
   screenshots/traces, hot reload
 - [`specs/updates-and-distribution-v1.md`](specs/updates-and-distribution-v1.md) — signed
-  manifest, staging/rollback, signing/notarization, channels
+  manifest, staging/rollback, signing/notarization, channels; [`specs/platform-caps-v1.md`](specs/platform-caps-v1.md) — capability registry, detect-once hardware dispatch, ISA build options, `minimal` preset, build variant manifest and store mapping (ADR-119)
 - [`specs/crash-reporting-v1.md`](specs/crash-reporting-v1.md) — dumps, symbols, version
   matching, opt-in upload, redaction
 - [`specs/security-review-v1.md`](specs/security-review-v1.md) — the #198 review:
