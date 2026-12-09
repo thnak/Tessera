@@ -347,9 +347,15 @@ bool check_golden(const std::string& name, const Image& image) {
     const std::vector<std::uint8_t> expected(
         decoded, decoded + static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
     stbi_image_free(decoded);
+    // ThorVG's curve walker is not bit-stable across CPUs (FMA / vector width): CI differed from
+    // the reference host by 3 pixels on the two type panels, so they are compared within a small
+    // per-channel tolerance; the states panel stays bit-exact.
+    const std::uint32_t tolerance =
+        (name == "map_types_light" || name == "map_types_dark") ? 24 : 0;
     const auto diff = tessera::rendering::golden::compare_rgba(
         {image.width, image.height}, image.pixels,
-        {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
+        {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected,
+        tolerance);
     if (diff.mismatched != 0 || diff.size_mismatch) {
         std::cerr << name << " differs from the baseline in " << diff.mismatched << " pixels\n";
         return false;
