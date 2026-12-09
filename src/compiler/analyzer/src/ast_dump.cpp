@@ -175,6 +175,13 @@ void dump_expr(std::string& out, const Expr& expr) {
     case ExprKind::Try:
         out += std::string("(try") + (expr.boolean ? " catch " + expr.text : "");
         break;
+    // ADR-111: the loop statement and the array spread element.
+    case ExprKind::ForOf:
+        out += "(for-of " + expr.text;
+        break;
+    case ExprKind::Spread:
+        out += "(spread-element";
+        break;
     case ExprKind::Array:
         out += "(array";
         break;

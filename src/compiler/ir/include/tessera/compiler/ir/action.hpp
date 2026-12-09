@@ -73,7 +73,11 @@ enum class ActionKind : std::uint8_t {
     // mutation's `mut::<name>` id and `args` the argument expressions in the service method's
     // parameter order. Refused while a call is in flight; the mutation's pending, failed and error
     // state cells and its `onSuccess`/`onError` handlers follow the call.
-    Mutate
+    Mutate,
+    // ADR-111 item 1: `for (const x of list) { ... }` in a handler. `value` is the list source (a
+    // list ref, or a filter/slice of one), `item` the action-local name and `then_actions` the
+    // body.
+    ForEach
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults
@@ -144,6 +148,8 @@ struct Action {
     std::vector<Action> catch_actions{};
     std::vector<Action> finally_actions{};
     bool has_catch = false;
+    // `ForEach` only: the loop item name. Empty for every other kind.
+    std::string item{};
 };
 
 // Calls `visit(list)` for each nested action list of `action`: the branches of an `If` and the

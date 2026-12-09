@@ -24,7 +24,7 @@ constexpr std::string_view kFunctions[] = {
     "min",          "max",         "clamp",      "abs",    "floor",        "ceil",
     "round",        "toInt",       "toFloat",    "length", "formatNumber", "trim",
     "toUpperCase",  "toLowerCase", "startsWith", "slice",  "toFixed",      "parseIntOr",
-    "parseFloatOr", "endsWith",    "includes"};
+    "parseFloatOr", "endsWith",    "includes",   "unique"};
 constexpr std::string_view kPrimitiveTypes[] = {"bool",  "int",    "float",    "string",
                                                 "color", "length", "node_ref", "children"};
 
@@ -234,6 +234,16 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
         }
         for (const auto& operand : expr->operands) {
             require_expr(context, scope, locals, operand.get(), where, "a slice operand");
+        }
+        break;
+    case ExprKind::ListConcat:
+        // ADR-111 item 3: `[...a, x]`. At least one part; each part is a list expression (an
+        // element is a one-element `array`, so nothing else is a part).
+        if (expr->operands.empty()) {
+            context.report("TESSERA_IR_MALFORMED", "a list concat needs at least one part", where);
+        }
+        for (const auto& part : expr->operands) {
+            require_expr(context, scope, locals, part.get(), where, "a concat part");
         }
         break;
     case ExprKind::Message: {

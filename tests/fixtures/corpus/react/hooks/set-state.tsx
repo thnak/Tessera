@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-// Corpus fixture: `Set<string>` selection state (ADR-111 item 4). A keyed collection type does not
-// exist yet; the help text points at a list.
+// Corpus fixture: `Set<string>` selection state (ADR-111 item 4): a unique list, `new Set()` is the
+// empty list.
 
 import { useState } from "react";
 

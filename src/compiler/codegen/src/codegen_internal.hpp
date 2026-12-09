@@ -122,6 +122,12 @@ struct ExprEmission {
                                         const LocalBindings& locals,
                                         std::span<const ir::RecordType> records = {});
 
+// Emits `[...a, x]` (ADR-111 item 3) over `tessera::ui::concat_list`. Defined in
+// emit_list_concat.cpp.
+[[nodiscard]] ExprEmission emit_list_concat(const ir::Expr& expr, const ir::Component& component,
+                                            const LocalBindings& locals,
+                                            std::span<const ir::RecordType> records);
+
 // Emits an IR template: folded text when no part substitutes, else one immediately invoked lambda
 // that appends each part with the formatting of the text bindings (#1222). Defined in
 // emit_message.cpp.
@@ -153,6 +159,12 @@ struct ExprEmission {
                                                       std::span<const ir::Param> params,
                                                       std::span<const ir::RecordType> records,
                                                       std::string& error);
+
+// `If` and `ForEach` actions as C++ statements appended to `body` (emit_control.cpp).
+[[nodiscard]] bool emit_control_action(const ir::Action& action, const ir::Component& component,
+                                       std::span<const ir::Param> params,
+                                       std::span<const ir::RecordType> records, std::string& body,
+                                       std::string& error);
 
 // One interpolated text node: ordinal matches the generated node_N variables.
 struct DynamicText {

@@ -228,6 +228,7 @@ bool expr_source(const ir::Expr& expr, std::string& out, std::string& error) {
         return false;
     case ir::ExprKind::ListFilter:
     case ir::ExprKind::ListSlice:
+    case ir::ExprKind::ListConcat:
     case ir::ExprKind::RecordUpdate:
         // ADR-066 item 3: the same reasoning. A library component that used one would need this
         // emitter extended first.

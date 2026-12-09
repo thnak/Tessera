@@ -114,6 +114,7 @@ bool supported_field_value(const Expr& value) {
     case ExprKind::Coalesce:
     case ExprKind::ListFilter:
     case ExprKind::ListSlice:
+    case ExprKind::ListConcat:
     case ExprKind::Message:
         return true;
     case ExprKind::RecordUpdate:

@@ -85,6 +85,19 @@ std::uint32_t refresh_height(Expr& expr) {
     return expr.height;
 }
 
+// A guard clause: `if (c) { return a; }` with no `else`, the one control-flow form a memo body may
+// hold (ADR-111 item 2). It folds into a conditional over the rest of the body.
+bool is_guard_return(const Expr* statement) {
+    if (statement == nullptr || statement->kind != ExprKind::If ||
+        statement->operands.size() != 2 || !statement->operands[0] || !statement->operands[1]) {
+        return false;
+    }
+    const Expr& block = *statement->operands[1];
+    return block.kind == ExprKind::Block && block.operands.size() == 1 && block.operands[0] &&
+           block.operands[0]->kind == ExprKind::Return && block.operands[0]->operands.size() == 1 &&
+           block.operands[0]->operands[0] != nullptr;
+}
+
 // `() => { const a = <E1>; const b = <E2>; return <R>; }` as the one expression `<R>` with `b` then
 // `a` inlined. Substituting in reverse order lets a later local read an earlier one. The fold
 // refuses (null) when it could change meaning or size: a statement other than `const` before the
@@ -105,6 +118,13 @@ ExprPtr fold_block_memo(const Expr& arrow, std::size_t max_depth) {
     std::set<std::string> names;
     for (std::size_t i = 0; i < last; ++i) {
         const Expr* local = arrow.operands[i].get();
+        if (is_guard_return(local)) {
+            if (!survey(*local->operands[0], nodes, arrow_params) ||
+                !survey(*local->operands[1]->operands[0]->operands[0], nodes, arrow_params)) {
+                return nullptr;
+            }
+            continue;
+        }
         if (local == nullptr || local->kind != ExprKind::Const || local->operands.size() != 1 ||
             !local->operands[0] || !names.insert(local->text).second ||
             !survey(*local->operands[0], nodes, arrow_params)) {
@@ -122,6 +142,18 @@ ExprPtr fold_block_memo(const Expr& arrow, std::size_t max_depth) {
     ExprPtr value = internal::clone_expr(*ret->operands[0]);
     for (std::size_t i = last; i-- > 0;) {
         const Expr& local = *arrow.operands[i];
+        if (is_guard_return(&local)) {
+            // `if (c) return a;` before the tail is `c ? a : <tail>`.
+            auto choice = std::make_unique<Expr>();
+            choice->kind = ExprKind::Conditional;
+            choice->span = local.span;
+            choice->operands.push_back(internal::clone_expr(*local.operands[0]));
+            choice->operands.push_back(
+                internal::clone_expr(*local.operands[1]->operands[0]->operands[0]));
+            choice->operands.push_back(std::move(value));
+            value = std::move(choice);
+            continue;
+        }
         inline_local(value, local.text, *local.operands[0]);
     }
     if (refresh_height(*value) > max_depth) {

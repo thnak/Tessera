@@ -232,6 +232,7 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
         return infer_type(*expr.operands[1], component, records, locals);
     case ir::ExprKind::ListFilter:
     case ir::ExprKind::ListSlice:
+    case ir::ExprKind::ListConcat:
         // ADR-066 item 3: a list operation yields a list, which is not interpolated in v1.
         return std::nullopt;
     case ir::ExprKind::RecordUpdate:

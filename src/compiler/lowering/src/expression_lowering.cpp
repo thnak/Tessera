@@ -198,10 +198,37 @@ ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
         // use sites enforce their own rules (the hook pass requires literal elements).
         std::vector<ir::ExprPtr> elements;
         elements.reserve(expr.operands.size());
+        // ADR-111 item 3: with a spread the array is one `listConcat`: each spread is a part, and
+        // each run of plain elements is a one-element-or-more `array` part.
+        std::vector<ir::ExprPtr> parts;
+        const auto flush = [&] {
+            if (!elements.empty()) {
+                parts.push_back(ir::make_array(std::move(elements)));
+                elements.clear();
+            }
+        };
+        bool spread = false;
         for (const jsx::ExprPtr& element : expr.operands) {
             if (!element) {
                 fail(state, kMalformed, "an array literal has a missing element", expr.span);
                 return nullptr;
+            }
+            if (element->kind == jsx::ExprKind::Spread) {
+                if (element->operands.size() != 1 || !element->operands[0] ||
+                    element->operands[0]->kind == jsx::ExprKind::Array) {
+                    fail(state, kUnsupported,
+                         "a spread source is a list reference or a `filter`/`slice`/spread of one",
+                         element->span, "write `[...items, value]`");
+                    return nullptr;
+                }
+                ir::ExprPtr source = lower_expr(state, *element->operands[0]);
+                if (!source) {
+                    return nullptr;
+                }
+                flush();
+                parts.push_back(std::move(source));
+                spread = true;
+                continue;
             }
             if (element->kind == jsx::ExprKind::Array) {
                 fail(
@@ -215,6 +242,12 @@ ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
                 return nullptr;
             }
             elements.push_back(std::move(lowered));
+        }
+        if (spread) {
+            flush();
+            // `[...a]` is the list itself.
+            return parts.size() == 1 ? std::move(parts.front())
+                                     : ir::make_list_concat(std::move(parts));
         }
         return ir::make_array(std::move(elements));
     }
@@ -236,6 +269,10 @@ ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
              "(slice 7)",
              expr.span);
         return nullptr;
+    case jsx::ExprKind::Spread:
+        fail(state, kUnsupported, "a spread is only valid inside an array literal", expr.span,
+             "write `[...items, value]`");
+        return nullptr;
     case jsx::ExprKind::Return:
         fail(state, kMalformed, "`return` is only valid inside an arrow body", expr.span);
         return nullptr;
@@ -247,11 +284,12 @@ ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
     case jsx::ExprKind::Const:
     case jsx::ExprKind::Switch:
     case jsx::ExprKind::Try:
-        fail(
-            state, kUnsupported,
-            "`if`, a block, `const` and `switch` are handler statements, not expressions; they are "
-            "only valid inside a handler body (jsx-subset-v1.md section 9.2)",
-            expr.span);
+    case jsx::ExprKind::ForOf:
+        fail(state, kUnsupported,
+             "`if`, a block, `const`, `for...of` and `switch` are handler statements, not "
+             "expressions; they are "
+             "only valid inside a handler body (jsx-subset-v1.md section 9.2)",
+             expr.span);
         return nullptr;
     }
     fail(state, kUnsupported, "the expression kind has no IR form", expr.span);

@@ -171,6 +171,14 @@ inline std::string action_text(const ir::Action& action) {
         }
         return out;
     }
+    if (action.kind == ir::ActionKind::ForEach) {
+        std::string out =
+            "forEach " + action.item + " of " + expr_text(action.value.get()) + " do [";
+        for (const ir::Action& nested : action.then_actions) {
+            out += action_text(nested) + "; ";
+        }
+        return out + "]";
+    }
     std::string out = action.kind == ir::ActionKind::Set ? "set " : "animSet ";
     out += action.target + " = " + expr_text(action.value.get());
     if (action.kind == ir::ActionKind::AnimSet) {

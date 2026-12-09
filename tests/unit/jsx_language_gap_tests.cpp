@@ -76,7 +76,7 @@ void test_block_memo_folds() {
 
 void test_block_memo_refusals() {
     const char* const unsafe[] = {
-        "{ if (query) { return 1; } return 2; }",                       // control flow
+        "{ if (query) { const b = 1; return b; } return 2; }",          // control flow
         "{ const a = query; const a = rows; return a; }",               // a repeated local
         "{ const r = query; return rows.filter((r) => r === \"x\"); }", // a shadowing parameter
         "{ const a = query; }",                                         // no return
@@ -116,28 +116,35 @@ void test_number_hint_by_name() {
              "the diagnostic code is stable");
 }
 
-// The forms ADR-111 keeps rejected say why, with a stable code and the form that works today.
-void test_rejected_forms_name_their_fix() {
-    const auto array_spread = parse_expression("[...xs, \"b\"]");
-    check_eq(codes(array_spread), "TESSERA_JSX_SUBSET_SPREAD;", "an array spread has its own code");
-    check(first_diag(array_spread).suggestion.find("ADR-111 item 3") != std::string::npos,
-          "the array spread help names the decision");
-
-    const auto set_type = parse_module("type P = { picked: Set<string> };");
-    check_eq(codes(set_type), "TESSERA_JSX_TYPE_MAP;",
-             "a Set type shares the keyed-collection code");
-    check(first_diag(set_type).suggestion.find("T[]") != std::string::npos,
-          "the Set help says to use a list");
+// ADR-111 items 1, 3 and 4 are accepted at the parser; the forms around them that stay rejected
+// say why, with a stable code and the form that works.
+void test_collection_forms() {
+    check_eq(codes(parse_expression("[...xs, \"b\"]")), "", "an array spread parses");
+    check_eq(codes(parse_module("type P = { picked: Set<string> };")), "", "Set<T> is a type");
+    check_eq(codes(parse_module("type P = { picked: Set };")), "TESSERA_JSX_TYPE_MAP;",
+             "a Set without its element type is the keyed-collection code");
+    check_eq(codes(parse_module("type P = { m: Map<string, int> };")), "TESSERA_JSX_TYPE_MAP;",
+             "Map stays deferred");
+    const auto new_map = parse_expression("new Map()");
+    check_eq(codes(new_map), "TESSERA_JSX_TYPE_MAP;", "new Map is the map code");
+    const auto new_date = parse_expression("new Date()");
+    check_eq(codes(new_date), "TESSERA_JSX_SUBSET_CLASS;", "another `new` stays a class rejection");
+    check(first_diag(new_date).suggestion.find("new Set") != std::string::npos,
+          "and names new Set");
 
     const auto loop =
         parse_module("function A({ ids }: { ids: string[] }) {\n"
                      "  const run = () => { for (const id of ids) { setLast(id); } };\n"
                      "  return <div onClick={run} />;\n"
                      "}");
-    check_eq(codes(loop), "TESSERA_JSX_SUBSET_STATEMENT;",
-             "a handler loop is a statement rejection");
-    check(first_diag(loop).suggestion.find("ADR-111 item 1") != std::string::npos,
-          "the loop help names the decision");
+    check_eq(codes(loop), "", "a handler for...of parses");
+    const auto jump = parse_module("function A({ ids }: { ids: string[] }) {\n"
+                                   "  const run = () => { for (const id of ids) { break; } };\n"
+                                   "  return <div onClick={run} />;\n"
+                                   "}");
+    check_eq(codes(jump), "TESSERA_JSX_SUBSET_STATEMENT;", "break is a statement rejection");
+    check(first_diag(jump).suggestion.find("ADR-111 item 1") != std::string::npos,
+          "the jump help names the decision");
 }
 
 } // namespace
@@ -146,6 +153,6 @@ int main() {
     test_block_memo_folds();
     test_block_memo_refusals();
     test_number_hint_by_name();
-    test_rejected_forms_name_their_fix();
+    test_collection_forms();
     return finish("jsx block memo tests");
 }

@@ -11,6 +11,7 @@
 #include "validate_internal.hpp"
 #include "validate_record_detail.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <string_view>
@@ -145,6 +146,31 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             validate_actions(context, scope, visible, action.then_actions, where);
             validate_actions(context, scope, visible, action.else_actions, where);
+            continue;
+        }
+        // ADR-111 item 1: `forEach` walks a list source (a list ref, or a filter/slice of one) and
+        // binds `item` for its body only. No target; the item must not shadow a handler local.
+        if (action.kind == ActionKind::ForEach) {
+            if (!action.target.empty() || action.item.empty()) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a `forEach` action names its item and carries no target", where);
+            }
+            if (!action.value || !is_list_source(*action.value)) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a `forEach` source must be a list reference or a `filter`/`slice` "
+                               "of one",
+                               where);
+            } else {
+                require_expr(context, scope, locals, action.value.get(), where, "a loop source");
+            }
+            if (std::find(locals.begin(), locals.end(), action.item) != locals.end()) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "loop item `" + action.item + "` shadows a name already in scope",
+                               where);
+            }
+            LocalNames inner = locals;
+            inner.push_back(action.item);
+            validate_actions(context, scope, inner, action.then_actions, where);
             continue;
         }
         // ADR-066 item 4: a `dispatch({ type: "x" })` names a reducer state and one of the `type`

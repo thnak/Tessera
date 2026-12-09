@@ -29,6 +29,8 @@ add_library(tessera_codegen STATIC
     src/emit_initializer.cpp
     src/emit_expr_operand.cpp
     src/emit_expr_actions.cpp
+    src/emit_control.cpp
+    src/emit_list_concat.cpp
     src/emit_message.cpp
     src/emit_expr_names.cpp
     # ADR-066 item 3: whether a component needs the list/string helpers (issue #653).
@@ -1007,6 +1009,31 @@ if (TESSERA_BUILD_TESTS)
                     tessera_scene tessera_appfw_core)
                 target_compile_features(codegen_timers_tsx_runtime_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_timers_tsx_runtime COMMAND codegen_timers_tsx_runtime_tests)
+
+                # ADR-111: a component with a `for...of` handler loop, array spread and Set state is
+                # compiled through the real front end into `Picker.g.hpp`, then built and clicked.
+                add_executable(codegen_handler_lang_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_handler_lang_emit.cpp)
+                target_link_libraries(codegen_handler_lang_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir)
+                set(_tessera_handler_lang_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_handler_lang)
+                add_custom_command(
+                    OUTPUT ${_tessera_handler_lang_dir}/Picker.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_handler_lang_dir}
+                    COMMAND codegen_handler_lang_emit ${_tessera_handler_lang_dir}
+                    DEPENDS codegen_handler_lang_emit
+                    VERBATIM)
+                add_executable(codegen_handler_lang_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_handler_lang_runtime_tests.cpp
+                    ${_tessera_handler_lang_dir}/Picker.g.hpp)
+                target_include_directories(codegen_handler_lang_runtime_tests PRIVATE
+                    ${_tessera_handler_lang_dir}
+                    ${_tessera_codegen_base_dev_dir}/handler_lang)
+                target_link_libraries(codegen_handler_lang_runtime_tests PRIVATE
+                    tessera_scene tessera_appfw_core)
+                target_compile_features(codegen_handler_lang_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_handler_lang_runtime COMMAND codegen_handler_lang_runtime_tests)
 
                 # ADR-104 decision 2 (issue #1524): a component with a `useAsyncEffect` is compiled through
                 # the real front end into `Sequence.g.hpp`, then mounted against an `AsyncEffectHost` over

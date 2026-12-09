@@ -4758,8 +4758,13 @@ function include/tessera/ui/scene/list_diagnostics.hpp tessera::ui::list_duplica
 variable include/tessera/ui/scene/list_diagnostics.hpp tessera::ui::g_list_key_diagnostic_hook
 
 header include/tessera/ui/scene/list_ops.hpp
+struct include/tessera/ui/scene/list_ops.hpp tessera::ui::ListItems
+struct include/tessera/ui/scene/list_ops.hpp tessera::ui::list_detail::FirstElement
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::concat_list
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::filter_list
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::length_of
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_detail::append_part
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_items
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::parse_number_or
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_bounds
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_list
@@ -4771,6 +4776,7 @@ function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_toFixed
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_toLowerCase
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_toUpperCase
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_trim
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::unique_list
 
 header include/tessera/ui/scene/list_reconcile.hpp
 class include/tessera/ui/scene/list_reconcile.hpp tessera::ui::ListKeyIndex

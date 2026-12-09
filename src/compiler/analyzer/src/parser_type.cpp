@@ -118,14 +118,6 @@ TypePtr Parser::parse_type_primary() {
             report("TESSERA_JSX_TYPE_MAP",
                    "`" + name + "` is deferred until Tessera has a map type", name_span,
                    "use a list of records: `type Entry = { key: string; value: T }` and `Entry[]`");
-        } else if (name == "Set" || name == "ReadonlySet") {
-            // ADR-111 item 4: a set is a list with unique members; the code is the map code because
-            // both wait on the same keyed-collection type.
-            report("TESSERA_JSX_TYPE_MAP",
-                   "`" + name + "` is deferred until Tessera has a keyed collection type",
-                   name_span,
-                   "use a list `T[]`; a membership test on a list has no IR form yet (ADR-111 item "
-                   "4)");
         } else if (name == "never" || name == "object" || name == "Function") {
             report("TESSERA_JSX_SUBSET_TYPES", "type `" + excerpt(name) + "` is not supported",
                    name_span, "use the types of the subset specification, section 5");
@@ -150,6 +142,19 @@ TypePtr Parser::parse_type_primary() {
                 return nullptr;
             }
             type->span = span_from(begin);
+            // ADR-111 item 4: `Set<T>` is a list of unique members, so it is the array type `T[]`
+            // from here on and every later pass sees one list type.
+            if ((name == "Set" || name == "ReadonlySet") && type->children.size() == 1) {
+                TypePtr list = make_type(TypeKind::Array, span_from(begin));
+                list->children.push_back(std::move(type->children.front()));
+                if (!finish_node(*list)) {
+                    return nullptr;
+                }
+                type = std::move(list);
+            }
+        } else if (name == "Set" || name == "ReadonlySet") {
+            report("TESSERA_JSX_TYPE_MAP", "`" + name + "` needs its element type", name_span,
+                   "write `Set<string>`");
         }
     } else if (cur_.is_keyword("null") || cur_.is_keyword("void")) {
         // `void` is not in the section 5 grammar but section 9.3 writes `): void` for handlers.

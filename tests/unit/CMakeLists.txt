@@ -233,6 +233,18 @@ target_link_libraries(ir_validate_resource_tests PRIVATE tessera_ir)
 
 add_test(NAME ir_validate_resource COMMAND ir_validate_resource_tests)
 
+# ADR-111: the forEach action, the listConcat expression and unique, validated and evaluated.
+add_executable(ir_handler_lang_tests
+    ir_handler_lang_tests.cpp
+    ir_samples.cpp
+    ir_samples_resource.cpp
+    ir_samples_rich.cpp
+    ir_samples_valid.cpp)
+
+target_link_libraries(ir_handler_lang_tests PRIVATE tessera_ir tessera_ir_eval)
+
+add_test(NAME ir_handler_lang COMMAND ir_handler_lang_tests)
+
 # ADR-104 (issue #1526): the timer actions of an effect and the rule that an effect owns them.
 add_executable(ir_validate_timer_tests
     ir_validate_timer_tests.cpp
@@ -3170,6 +3182,14 @@ add_executable(lowering_block_memo_tests
 target_link_libraries(lowering_block_memo_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_block_memo COMMAND lowering_block_memo_tests)
+
+# ADR-111 items 1, 3, 4: handler for...of, array spread and Set state.
+add_executable(lowering_handler_lang_tests
+    lowering_handler_lang_tests.cpp)
+
+target_link_libraries(lowering_handler_lang_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_handler_lang COMMAND lowering_handler_lang_tests)
 
 # Slice 8 virtual collections, split from `lowering_control_tests` when that file reached the
 # 500-line limit.

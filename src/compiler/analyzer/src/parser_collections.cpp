@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: MIT
+
+// The two collection forms of ADR-111: the `for...of` statement of a handler body (item 1) and
+// `new Set(...)` (item 4). Split from `parser_primary.cpp`, which sits at the file-size limit.
+
+#include "parser_internal.hpp"
+
+namespace tessera::compiler::jsx {
+
+namespace {
+constexpr std::string_view kLoopShape =
+    "write `for (const item of list) { ... }`: one `const` name, `of` and a list";
+}
+
+// `for (const x of <list>) <block>`. The loop variable is one `const` name: no destructuring, no
+// `let`, no index, no `in`, and no classic three-part head, because the IR loop walks a list and
+// has no counter or accumulator. `break`/`continue` are statements the body list cannot hold.
+ExprPtr Parser::parse_for_of_statement() {
+    const std::uint32_t begin = cur_.span.offset;
+    advance(LexMode::Code); // past `for`
+    if (!expect_punct("(", LexMode::Code)) {
+        return nullptr;
+    }
+    if (!cur_.is_keyword("const")) {
+        fail("TESSERA_JSX_SUBSET_STATEMENT",
+             "a handler loop declares its item with `const`; `let`, `var` and the classic `for "
+             "(;;)` "
+             "head are not supported",
+             cur_.span, std::string(kLoopShape));
+        return nullptr;
+    }
+    advance(LexMode::Code); // past `const`
+    if (cur_.kind != TokenKind::Identifier) {
+        fail("TESSERA_JSX_SUBSET_STATEMENT", "a destructured loop item is not supported", cur_.span,
+             "name the item and read its fields: `for (const row of rows) { ... row.id ... }`");
+        return nullptr;
+    }
+    ExprPtr loop = make_expr(ExprKind::ForOf, begin);
+    loop->text = std::string(cur_.text);
+    advance(LexMode::Code);
+    if (cur_.kind != TokenKind::Identifier || cur_.text != "of") {
+        fail("TESSERA_JSX_SUBSET_STATEMENT",
+             "`for...in` and a loop head without `of` are not supported", cur_.span,
+             std::string(kLoopShape));
+        return nullptr;
+    }
+    advance(LexMode::Code); // past `of`
+    ExprPtr source = parse_expr();
+    if (!source || !expect_punct(")", LexMode::Code)) {
+        return nullptr;
+    }
+    ExprPtr body = parse_branch_block();
+    if (!body) {
+        return nullptr;
+    }
+    loop->operands.push_back(std::move(source));
+    loop->operands.push_back(std::move(body));
+    return finish_node(*loop) ? std::move(loop) : nullptr;
+}
+
+// `new Set()` / `new Set(list)` is the only `new`. It is a call node whose `boolean` is set, so the
+// lowering can tell it from a call of a function named `Set`; the set itself is a list of unique
+// members (`Set<T>` parses to `T[]`).
+ExprPtr Parser::parse_new_expression() {
+    const std::uint32_t begin = cur_.span.offset;
+    const Span new_span = cur_.span;
+    advance(LexMode::Code); // past `new`
+    if (cur_.kind == TokenKind::Identifier && (cur_.text == "Map" || cur_.text == "WeakMap")) {
+        fail("TESSERA_JSX_TYPE_MAP",
+             "`new " + std::string(cur_.text) + "` is deferred until Tessera has a map type",
+             cur_.span,
+             "use a list of records, or a `Set` of keys: `type Entry = { key: string; value: T }`");
+        return nullptr;
+    }
+    if (cur_.kind != TokenKind::Identifier || cur_.text != "Set") {
+        fail("TESSERA_JSX_SUBSET_CLASS", "`new` is not supported", new_span,
+             "use function components; the one `new` form is `new Set(list)`, a unique list");
+        return nullptr;
+    }
+    ExprPtr callee = make_expr(ExprKind::Identifier, cur_.span.offset);
+    callee->text = "Set";
+    callee->span = cur_.span;
+    advance(LexMode::Code);
+    if (!expect_punct("(", LexMode::Code)) {
+        return nullptr;
+    }
+    ExprPtr call = make_expr(ExprKind::Call, begin);
+    call->boolean = true;
+    call->operands.push_back(std::move(callee));
+    if (!at_punct(")")) {
+        ExprPtr argument = parse_expr();
+        if (!argument) {
+            return nullptr;
+        }
+        call->operands.push_back(std::move(argument));
+    }
+    if (!expect_punct(")", LexMode::Code)) {
+        return nullptr;
+    }
+    return finish_node(*call) ? std::move(call) : nullptr;
+}
+
+} // namespace tessera::compiler::jsx

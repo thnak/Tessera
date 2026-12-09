@@ -355,6 +355,14 @@ std::vector<ir::Action> lower_branch(HookState& state, const jsx::Expr& branch,
             }
             continue;
         }
+        if (statement->kind == jsx::ExprKind::ForOf) {
+            std::optional<ir::Action> loop = lower_for_each_action(state, *statement, arrow, names);
+            if (state.error || !loop) {
+                return actions;
+            }
+            actions.push_back(std::move(*loop));
+            continue;
+        }
         if (statement->kind == jsx::ExprKind::Const) {
             if (statement->operands.size() != 1 || !statement->operands[0]) {
                 fail_hook(state, "TESSERA_IR_MALFORMED", "a branch local needs one initializer",

@@ -210,7 +210,7 @@ and no silent skipping.
 |---|---|---|
 | `class`, `this`, `new`, `extends` | `TESSERA_JSX_SUBSET_CLASS` | Use function components |
 | `let`, `var`, reassignment, `++`, `--`, `+=` and other assignment operators | `TESSERA_JSX_SUBSET_MUTATION` | Use `const` and setters |
-| `if`, `for`, `while`, `do`, `switch`, `try`, `throw`, labels in a component body | `TESSERA_JSX_SUBSET_STATEMENT` | Use `?:`, `&&`, `.map` in JSX. In a handler, `if`/`else` is accepted (section 9.2) and `for` names ADR-111 item 1 |
+| `if`, `for`, `while`, `do`, `switch`, `try`, `throw`, labels in a component body | `TESSERA_JSX_SUBSET_STATEMENT` | Use `?:`, `&&`, `.map` in JSX. In a handler, `if`/`else` and `for (const x of list) { ... }` are accepted (section 9.2); `let`/`var`, `for (;;)`, `for...in`, a destructured item, `break` and `continue` stay this code and name the supported form |
 | `async`, `await`, `yield`, generators, promises | `TESSERA_JSX_SUBSET_ASYNC` | Use async data primitives ([`async-data-v1.md`](async-data-v1.md)); the one exception is `useAsyncEffect(async () => { ... })` with `await sleep(ms)` or a service call, and `try`/`catch`/`finally` in it ([section 12.2](#122-async-effects-adr-104)) |
 | `import()`, `require`, default import/export, `import * as` | `TESSERA_JSX_SUBSET_IMPORT` | Use named imports |
 | Custom hooks | supported | Expanded at each call site ([`custom-hooks-v1.md`](custom-hooks-v1.md)) |
@@ -234,7 +234,7 @@ and no silent skipping.
 | Array methods other than `.map`, `.filter` and `.slice` (`reduce`, `forEach`, `sort`, ...) | `TESSERA_JSX_SUBSET_ARRAY_METHOD` | Sort in a setter or in developer C++ |
 | Bare `number` type | `TESSERA_JSX_TYPE_NUMBER` | Write `int` or `float` (section 5); the help text names the likely one from the member or variable name (`count` gives `int`, `price` gives `float`; ADR-111 item 5) |
 | `any` or `unknown` as a type | `TESSERA_JSX_TYPE_ANY` | Write the concrete type, or declare a record (ADR-058 typing rule 3) |
-| `Record<K, V>`, `Map<K, V>`, `ReadonlyMap`, `Set<T>`, `ReadonlySet` | `TESSERA_JSX_TYPE_MAP` | Deferred until a keyed-collection type exists (ADR-111 item 4); use a list of `{ key; value }` records, or `T[]` for a set |
+| `Record<K, V>`, `Map<K, V>`, `ReadonlyMap`, bare `Set` | `TESSERA_JSX_TYPE_MAP` | `Record`/`Map` are deferred until a map type exists (ADR-111 item 4); use a list of `{ key; value }` records. `Set<T>`, `ReadonlySet<T>` and `new Set(list)` are accepted as a unique list `T[]` (not here: a bare `Set` without its type argument is this code) |
 | `useState([])` or `useState({})` with no type argument | `TESSERA_JSX_TYPE_STATE_UNTYPED` | Write `useState<Item[]>([])` or `useState<Item>({})` |
 | Reading an animated value (`v.value`) | `TESSERA_JSX_SUBSET_ANIMATED_READ` | Pass the animated value whole (section 7) |
 | `return` inside an effect body other than the final cleanup | `TESSERA_REACT_EFFECT_RETURN` | Use the cleanup form (section 7) |
