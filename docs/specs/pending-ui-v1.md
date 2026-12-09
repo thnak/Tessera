@@ -315,7 +315,12 @@ const [isPending, startTransition] = useTransition();
   `.then`, an `async` arrow, a computed specifier, a lowercase or differently named binding) is the
   existing `TESSERA_REACT_UNSUPPORTED_API`.
 - A `lazy` component is valid inside `Suspense` and never suspends by itself. The documentation MUST
-  state that no splitting occurs. A web bundle split (ADR-046) may later back it without a source change.
+  state that no splitting occurs: `lazy` is **lazy initialization, never code loading** (ADR-121). A web bundle
+  split (ADR-046) may later back it without a source change.
+- As the `element` of a `Route` or the instance of a conditional branch, a `lazy` component is built on its first
+  show (`mount="lazy"`, ADR-087 slice 6) as a commitment: an instance that cannot be built late (slot children,
+  behavior, form role, context read, size observation) is a named diagnostic with the reason, not a silent eager
+  build. A layout route with an `Outlet` slot stays eager and only its leaf routes are lazy (ADR-121 decision 5).
 - It produces no IR of its own: lowering emits the `Component` node of the resolved import.
 
 ## 8. Accessibility and layout

@@ -1,0 +1,57 @@
+# ADR-121: `lazy` is lazy initialization, never code loading
+
+- Status: **Accepted** (owner, 2026-12-09; issue #1563). Implementation follows in a later PR.
+- Date: 2026-12-09
+- Related: [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md) item 6, [ADR-087](ADR-087-dormant-subtrees-and-windowing.md)
+  slice 6, [ADR-080](ADR-080-conditional-instance-keeps-state.md), [ADR-120](ADR-120-build-time-names-and-style-tables.md),
+  [pending UI spec](../docs/specs/pending-ui-v1.md) section 7, [router shim spec](../docs/specs/router-shim-v1.md),
+  [compiler node state](../docs/design/compiler-node-state.md) section 2.1
+
+## Context
+
+`const Heavy = lazy(() => import("./Heavy"))` is accepted as an identity (ADR-067 item 6): the front end reads it as
+`import { Heavy } from "./Heavy"` and `Heavy` renders at once. A native Tessera app is one binary and fetches no
+code, so nothing is split or loaded late, and nothing will be. What a React author means by `lazy` is "do not pay for
+this screen until it is needed", and the part of that which a single binary can honor is **initialization**: building
+the subtree, its state, effects and per-route data on first show.
+
+Router routes already lower to `tesseraRoutePattern === "/p" && <X />`, and ADR-087 slice 6 builds a conditional
+component instance on its first show by default. The instances that are not eligible (an `{children}` slot such as a
+layout route with `Outlet`, behaviors, a form role, a context read, size observation, a bare element branch) are built
+eagerly and silently. An author who wrote `lazy` believes the route is deferred while startup still pays for it.
+
+## Decision
+
+1. **`lazy` is lazy init.** No lazy binary loading, no code splitting, no plug-in download in Tessera. Every document
+   that describes `lazy` says so. A web bundle split stays out of scope for the native runtime.
+2. **A `lazy` component is a commitment to build late.** When the component is the `element` of a `Route` or the
+   instance of a conditional branch, the compiler applies `mount="lazy"` to it. If that instance is not eligible for lazy
+   building, the compiler reports a named diagnostic stating the reason (slot children, behavior, form role, context
+   read, size observation, bare element branch) instead of building it eagerly without a word. Without `lazy` the
+   ADR-087 rule is unchanged: eligible instances are lazy, the rest are eager, silently.
+3. **An idle hint is available.** A `lazy` route the app expects to open next may be built at idle (the
+   `mount="idle"` semantics of ADR-087 slice 6: one branch per turn, input handled between units), so the first
+   navigation is instant and startup is still unpaid.
+4. **Per-route data follows the route.** Static tables, strings and stylesheet tables (ADR-120) that only a lazy route
+   uses are registered when the route is first built where that is safe; a table shared with an eager screen stays at
+   startup. Requires ADR-120 slice 2; until then this item is a goal, not a behavior.
+5. **A layout route with an `Outlet` slot** is the open case: the layout can stay eager with only its leaf routes lazy
+   (the default of this ADR), or slot children could be built late. The first is chosen now; the second needs its own
+   design because a slot host owns its children's lifetime (ADR-087, slot hosts).
+6. **Measure before and after.** Time to first frame and resident memory of an app with many routes, with and without
+   `lazy`, on the Linux box, recorded in `docs/design/performance-findings.md`.
+
+## Consequences
+
+- No new syntax: `lazy` already parses; only its meaning for `mount` changes. Existing apps that use `lazy` on an
+  ineligible route start to report a diagnostic; the fix is to remove `lazy` or make the instance eligible.
+- A hidden lazy route keeps its state once built (ADR-080); this ADR changes only when it is first built.
+- Startup memory drops for every route that is eligible, and the diagnostic names the routes that are not.
+
+## Alternatives rejected
+
+- **Real lazy loading of code.** A native app is one binary; splitting adds a loader, a failure mode and a security
+  surface for no memory a lazy init does not already save.
+- **Keep `lazy` as a silent identity.** It misleads: the author believes startup is cheaper when it may not be.
+- **Make every route lazy regardless of eligibility.** An ineligible instance owns state or lifetime the compiler cannot
+  defer safely; the diagnostic is the honest answer.

@@ -53,7 +53,8 @@ the keep-alive branch of section 2.
 - **Eligible**: a conditional `Component` node with no slot children, outside a list template and
   outside a slot host, whose callee has no behaviors, form role, size observation or context it reads.
   A callee that uses services is eligible (the late mount hands it the owner's kept context). Anything
-  else stays eager; nothing is rejected.
+  else stays eager; nothing is rejected, except a `lazy` component (ADR-121), whose ineligibility is a named
+  diagnostic with the reason because `lazy` is a commitment to build late.
 - `build_branch_<n>()` first pushes the instance's props (every value evaluated, no dirty gate: the
   owner's cells may have been consumed while the branch was unbuilt), builds the instance, then joins
   the owner's lifecycle the way a late list item does: it mounts when `mounted_` is set and attaches to
