@@ -21,6 +21,7 @@
 #include "tessera/appfw/filesystem_fake.hpp"
 #include "tessera/appfw/net_fake.hpp"
 #include "tessera/appfw/shell_fake.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/item_locator.hpp"
 #include "tessera/testing/test_app.hpp"
@@ -29,7 +30,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -442,9 +442,9 @@ int main() {
     test_a_settled_app_paints_one_frame_and_then_idles();
 
     if (testing::failures() != 0) {
-        std::cerr << "testing_kit: " << testing::failures() << " failure(s)\n";
+        tessera::testing::err() << "testing_kit: " << testing::failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "testing_kit: ok\n";
+    tessera::testing::out() << "testing_kit: ok\n";
     return 0;
 }

@@ -3,10 +3,10 @@
 #include "tessera/harness/command_result.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/harness/json_write.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <optional>
 #include <string>
@@ -32,7 +32,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harness_command_result: " << message << "\n";
+        tessera::testing::err() << "harness_command_result: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -196,7 +196,7 @@ int main() {
     check_round_trips();
     check_rejections();
     if (failures != 0) {
-        std::cerr << "harness_command_result: " << failures << " failure(s)\n";
+        tessera::testing::err() << "harness_command_result: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

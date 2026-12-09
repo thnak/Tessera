@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: MIT
 
+# Every test may include `tessera/testing/err_stream.hpp` (the light replacement for <iostream>,
+# docs/design/testing.md section 12.2) even when it links no library that exports `include/`.
+include_directories(${PROJECT_SOURCE_DIR}/include)
+
 add_executable(jsx_lexer_tests
     jsx_lexer_tests.cpp)
 

@@ -9,10 +9,10 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/clip.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/render_target_extent.hpp"
 
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -25,7 +25,7 @@ using tessera::ui::scale::content_scale_for;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "content_scale: " << message << "\n";
+        tessera::testing::err() << "content_scale: " << message << "\n";
     }
     return condition;
 }
@@ -80,9 +80,9 @@ int main() {
          ok;
 
     if (!ok) {
-        std::cerr << "content_scale: FAILED\n";
+        tessera::testing::err() << "content_scale: FAILED\n";
         return 1;
     }
-    std::cout << "content_scale: ok\n";
+    tessera::testing::out() << "content_scale: ok\n";
     return 0;
 }

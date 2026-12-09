@@ -8,11 +8,11 @@
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -33,7 +33,7 @@ struct Push {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "compute_dispatch: " << message << "\n";
+        tessera::testing::err() << "compute_dispatch: " << message << "\n";
     }
     return condition;
 }
@@ -127,8 +127,8 @@ bool check_vulkan(Device& device) {
     readback->read(result.data(), bytes);
     for (std::uint32_t i = 0; i < kCount; ++i) {
         if (result[i] != i * 5 + 1) {
-            std::cerr << "compute_dispatch: element " << i << " is " << result[i] << ", expected "
-                      << i * 5 + 1 << "\n";
+            tessera::testing::err() << "compute_dispatch: element " << i << " is " << result[i]
+                                    << ", expected " << i * 5 + 1 << "\n";
             return false;
         }
     }
@@ -148,12 +148,12 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(desc);
     } catch (const std::exception& error) {
-        std::cout << "compute_dispatch: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "compute_dispatch: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!device->supports_compute()) {
-        std::cout << "compute_dispatch: skipped (the device reports no compute)\n";
+        tessera::testing::out() << "compute_dispatch: skipped (the device reports no compute)\n";
         return 0;
     }
     try {
@@ -161,9 +161,10 @@ int main() {
             return 2;
         }
     } catch (const std::exception& error) {
-        std::cerr << "compute_dispatch: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "compute_dispatch: unexpected exception: " << error.what()
+                                << "\n";
         return 3;
     }
-    std::cout << "compute_dispatch: ok\n";
+    tessera::testing::out() << "compute_dispatch: ok\n";
     return 0;
 }

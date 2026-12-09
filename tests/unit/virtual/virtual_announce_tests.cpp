@@ -7,6 +7,7 @@
 // nothing, and the path allocates nothing after warm-up.
 
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/virtual/collection_semantics.hpp"
 #include "tessera/ui/virtual/virtual_range.hpp"
@@ -14,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <new>
 #include <optional>
 #include <vector>
@@ -43,7 +43,7 @@ constexpr UiId kTemplateUiId = 0x51A7'0002ULL;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_announce: " << message << "\n";
+        tessera::testing::err() << "virtual_announce: " << message << "\n";
     }
     return condition;
 }

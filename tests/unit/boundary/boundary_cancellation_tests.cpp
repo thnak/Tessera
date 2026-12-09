@@ -5,10 +5,10 @@
 // See docs/specs/error-boundaries-v1.md sections 1, 6, 7 and 11.
 
 #include "boundary_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/boundary/guard.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <stdexcept>
 
 namespace {
@@ -35,7 +35,7 @@ using tessera::ui::boundary::test::RecordingSink;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "boundary_cancellation: " << message << "\n";
+        tessera::testing::err() << "boundary_cancellation: " << message << "\n";
     }
     return condition;
 }
@@ -182,9 +182,9 @@ int main() {
           "reset does not clear the lifetime diagnostics counter");
 
     if (failures != 0) {
-        std::cerr << "boundary_cancellation: " << failures << " failure(s)\n";
+        tessera::testing::err() << "boundary_cancellation: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "boundary_cancellation: ok\n";
+    tessera::testing::out() << "boundary_cancellation: ok\n";
     return 0;
 }

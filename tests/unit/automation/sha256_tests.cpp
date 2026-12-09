@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/sha256.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -16,7 +16,7 @@ using tessera::ui::automation::to_hex;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "automation_sha256: " << message << "\n";
+        tessera::testing::err() << "automation_sha256: " << message << "\n";
     }
     return condition;
 }

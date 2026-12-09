@@ -12,13 +12,13 @@
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -39,7 +39,7 @@ constexpr std::uint32_t kHeight = 24;
 
 [[nodiscard]] bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "buffer_texture_copy: " << message << "\n";
+        tessera::testing::err() << "buffer_texture_copy: " << message << "\n";
     }
     return condition;
 }
@@ -322,8 +322,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "buffer_texture_copy: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "buffer_texture_copy: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     try {
@@ -338,13 +338,14 @@ int main() {
                 return 1;
             }
         } else {
-            std::cout << "buffer_texture_copy: compute case skipped (no compute)\n";
+            tessera::testing::out() << "buffer_texture_copy: compute case skipped (no compute)\n";
         }
 #endif
     } catch (const std::exception& error) {
-        std::cerr << "buffer_texture_copy: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "buffer_texture_copy: unexpected exception: " << error.what()
+                                << "\n";
         return 3;
     }
-    std::cout << "buffer_texture_copy: ok\n";
+    tessera::testing::out() << "buffer_texture_copy: ok\n";
     return 0;
 }

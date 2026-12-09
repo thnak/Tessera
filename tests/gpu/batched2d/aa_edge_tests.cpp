@@ -13,13 +13,13 @@
 #include "tessera/rendering/gpu/clip.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -42,7 +42,7 @@ constexpr Extent2D kExtent{64, 64};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "aa_edge: " << message << "\n";
+        tessera::testing::err() << "aa_edge: " << message << "\n";
     }
     return condition;
 }
@@ -103,7 +103,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "aa_edge: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "aa_edge: skipped (Vulkan device unavailable: " << error.what()
+                                << ")\n";
         return 0;
     }
 
@@ -192,10 +193,10 @@ int main() {
     ok = expect(clipped(aa) == aa_clip, "repeated AA clip render is byte-identical") && ok;
 
     if (!ok) {
-        std::cerr << "aa_edge: failed\n";
+        tessera::testing::err() << "aa_edge: failed\n";
         return 1;
     }
-    std::cout << "aa_edge: ok (edge 1x/2x/0.5x = " << edge_1x << "/" << edge_2x << "/" << edge_half
-              << ", aa corner partial pixels = " << aa_partial << ")\n";
+    tessera::testing::out() << "aa_edge: ok (edge 1x/2x/0.5x = " << edge_1x << "/" << edge_2x << "/"
+                            << edge_half << ", aa corner partial pixels = " << aa_partial << ")\n";
     return 0;
 }

@@ -16,12 +16,12 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -54,7 +54,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "adaptive_quality: " << message << "\n";
+        tessera::testing::err() << "adaptive_quality: " << message << "\n";
     }
     return condition;
 }
@@ -796,9 +796,9 @@ int main() {
     ok = null_probe_means_the_full_ladder() && ok;
     ok = recovery_restores_pause_then_effects_in_reverse() && ok;
     if (!ok) {
-        std::cerr << "adaptive_quality: FAILED\n";
+        tessera::testing::err() << "adaptive_quality: FAILED\n";
         return 1;
     }
-    std::cout << "adaptive_quality: ok\n";
+    tessera::testing::out() << "adaptive_quality: ok\n";
     return 0;
 }

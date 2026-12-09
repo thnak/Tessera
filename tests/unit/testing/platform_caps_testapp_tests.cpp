@@ -9,11 +9,11 @@
 #include "tessera/platform/capability_requirement.hpp"
 #include "tessera/platform/platform_caps.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app_caps.hpp"
 
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -101,7 +101,7 @@ int main() {
                         "ServiceRunner::add refuses an unmet declaration");
     }
     if (testing::g_failures == 0) {
-        std::cout << "platform_caps_testapp: ok\n";
+        tessera::testing::out() << "platform_caps_testapp: ok\n";
     }
     return testing::g_failures == 0 ? 0 : 1;
 }

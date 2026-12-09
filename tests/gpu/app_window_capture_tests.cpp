@@ -6,12 +6,12 @@
 // device (the capture function reports that as nullopt instead of failing).
 
 #include "tessera/app/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <span>
 #include <string>
@@ -29,7 +29,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_capture: " << message << "\n";
+        tessera::testing::err() << "app_window_capture: " << message << "\n";
     }
     return condition;
 }
@@ -88,7 +88,7 @@ int main() {
     Scene scene;
     const auto before = tessera::app::capture_frame(scene.root, sheet(), options());
     if (!before) {
-        std::cout << "app_window_capture: skipped (Vulkan device unavailable)\n";
+        tessera::testing::out() << "app_window_capture: skipped (Vulkan device unavailable)\n";
         return 0;
     }
     if (!expect(before->width == 320 && before->height == 200, "capture extent matches options") ||
@@ -159,6 +159,6 @@ int main() {
         return 5;
     }
 
-    std::cout << "app_window_capture: ok\n";
+    tessera::testing::out() << "app_window_capture: ok\n";
     return 0;
 }

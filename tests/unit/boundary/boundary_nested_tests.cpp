@@ -4,9 +4,9 @@
 // See docs/specs/error-boundaries-v1.md sections 4, 6 and 8.
 
 #include "boundary_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <stdexcept>
 
 namespace {
@@ -30,7 +30,7 @@ using tessera::ui::boundary::test::RecordingSink;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "boundary_nested: " << message << "\n";
+        tessera::testing::err() << "boundary_nested: " << message << "\n";
     }
     return condition;
 }
@@ -214,9 +214,9 @@ int main() {
     check(owner.count("subtree::panel") == 1, "the parent child subtree is not disposed twice");
 
     if (failures != 0) {
-        std::cerr << "boundary_nested: " << failures << " failure(s)\n";
+        tessera::testing::err() << "boundary_nested: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "boundary_nested: ok\n";
+    tessera::testing::out() << "boundary_nested: ok\n";
     return 0;
 }

@@ -19,10 +19,10 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/surface_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -54,7 +54,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "native_surface_renderer: " << message << "\n";
+        tessera::testing::err() << "native_surface_renderer: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -318,9 +318,9 @@ int main() {
     test_format_mismatch_is_refused();
     test_zero_frames_in_flight_is_rejected();
     if (failures != 0) {
-        std::cerr << "native_surface_renderer: " << failures << " failure(s)\n";
+        tessera::testing::err() << "native_surface_renderer: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "native_surface_renderer: ok\n";
+    tessera::testing::out() << "native_surface_renderer: ok\n";
     return 0;
 }

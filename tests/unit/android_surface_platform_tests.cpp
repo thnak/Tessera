@@ -18,9 +18,9 @@
 // live device.
 
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <type_traits>
 
 namespace {
@@ -31,7 +31,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -66,9 +66,9 @@ int main() {
     check(desc.surface == SurfacePlatform::Auto, "DeviceDesc defaults to auto");
 
     if (failures != 0) {
-        std::cerr << "android_surface_platform: " << failures << " failure(s)\n";
+        tessera::testing::err() << "android_surface_platform: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "android_surface_platform: ok\n";
+    tessera::testing::out() << "android_surface_platform: ok\n";
     return 0;
 }

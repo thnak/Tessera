@@ -4,10 +4,10 @@
 // See docs/specs/error-boundaries-v1.md sections 1, 5 and 6.
 
 #include "boundary_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/boundary/guard.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <new>
 #include <stdexcept>
 
@@ -35,7 +35,7 @@ using tessera::ui::boundary::test::ThrowingSink;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "boundary_guard: " << message << "\n";
+        tessera::testing::err() << "boundary_guard: " << message << "\n";
     }
     return condition;
 }
@@ -164,9 +164,9 @@ int main() {
           "a throwing onError is contained and reported as FALLBACK_FAILED at the root");
 
     if (failures != 0) {
-        std::cerr << "boundary_guard: " << failures << " failure(s)\n";
+        tessera::testing::err() << "boundary_guard: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "boundary_guard: ok\n";
+    tessera::testing::out() << "boundary_guard: ok\n";
     return 0;
 }

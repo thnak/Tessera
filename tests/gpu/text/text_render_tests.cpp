@@ -2,6 +2,7 @@
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/glyph_raster.hpp"
 #include "tessera/ui/text/harfbuzz_shaper.hpp"
@@ -9,7 +10,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -24,7 +24,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_render: " << message << "\n";
+        tessera::testing::err() << "text_render: " << message << "\n";
     }
     return condition;
 }
@@ -58,13 +58,14 @@ FrameStats frame(Batched2DRenderer& renderer, tessera::rendering::rhi::Device& d
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "text_render: missing font path\n";
+        tessera::testing::err() << "text_render: missing font path\n";
         return 1;
     }
 
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "text_render: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "text_render: cannot load fixture: " << loaded.error().message
+                                << "\n";
         return 1;
     }
 
@@ -109,6 +110,6 @@ int main(int argc, char** argv) {
         return 5;
     }
 
-    std::cout << "text_render: ok\n";
+    tessera::testing::out() << "text_render: ok\n";
     return 0;
 }

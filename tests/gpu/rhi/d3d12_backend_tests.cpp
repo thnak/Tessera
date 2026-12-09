@@ -11,12 +11,12 @@
 #include "tessera/rendering/gpu/shader_ids.hpp"
 #include "tessera/rendering/gpu/vertex2d.hpp"
 #include "tessera/rendering/rhi/device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -29,7 +29,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& what) {
     if (!condition) {
-        std::cerr << "d3d12_backend: FAIL " << what << "\n";
+        tessera::testing::err() << "d3d12_backend: FAIL " << what << "\n";
         ++failures;
     }
 }
@@ -162,7 +162,7 @@ std::unique_ptr<rhi::Texture> white_texture(rhi::Device& device) {
 
 void multisample_resolve(rhi::Device& device) {
     if (!device.supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 4)) {
-        std::cout << "d3d12_backend: skip multisample (4x unsupported)\n";
+        tessera::testing::out() << "d3d12_backend: skip multisample (4x unsupported)\n";
         return;
     }
     const rhi::Extent2D extent{32, 32};
@@ -289,7 +289,7 @@ int main() {
         desc.backend = rhi::Backend::D3D12;
         device = d3d12::create_d3d12_device(desc);
     } catch (const std::exception& error) {
-        std::cout << "d3d12_backend: skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "d3d12_backend: skipped (" << error.what() << ")\n";
         return 0;
     }
     // TESSERA_D3D12_TEST=<name> runs one check (a driver that hangs on one of them can then be
@@ -321,11 +321,11 @@ int main() {
             resource_churn(*device);
         }
     } catch (const std::exception& error) {
-        std::cerr << "d3d12_backend: FAIL exception: " << error.what() << "\n";
+        tessera::testing::err() << "d3d12_backend: FAIL exception: " << error.what() << "\n";
         ++failures;
     }
     if (failures == 0) {
-        std::cout << "d3d12_backend: pass\n";
+        tessera::testing::out() << "d3d12_backend: pass\n";
     }
     return failures == 0 ? 0 : 1;
 }

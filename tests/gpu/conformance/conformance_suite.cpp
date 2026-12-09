@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "conformance_suite.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <exception>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -50,11 +50,12 @@ Summary run_suite(rendering::rhi::Device& device, const BackendProfile& profile,
         } catch (const std::exception& error) {
             // Driver messages can carry absolute paths; keep them out of the summary and surface
             // them on stderr for a developer instead.
-            std::cerr << "gpu_conformance: check " << check.name << " threw: " << error.what()
-                      << "\n";
+            tessera::testing::err()
+                << "gpu_conformance: check " << check.name << " threw: " << error.what() << "\n";
             result = CheckResult::fail("the check threw an exception");
         } catch (...) {
-            std::cerr << "gpu_conformance: check " << check.name << " threw an unknown exception\n";
+            tessera::testing::err()
+                << "gpu_conformance: check " << check.name << " threw an unknown exception\n";
             result = CheckResult::fail("the check threw an unknown exception");
         }
 

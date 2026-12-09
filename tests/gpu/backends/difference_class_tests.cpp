@@ -6,10 +6,10 @@
 // is only 8 levels and sits inside the pair's per-channel allowance.
 
 #include "tessera/rendering/golden/difference_class.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <vector>
 
@@ -33,7 +33,7 @@ struct Rgba {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "difference_class: " << message << "\n";
+        tessera::testing::err() << "difference_class: " << message << "\n";
     }
     return condition;
 }
@@ -285,6 +285,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "difference_class: ok\n";
+    tessera::testing::out() << "difference_class: ok\n";
     return 0;
 }

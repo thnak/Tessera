@@ -6,10 +6,10 @@
 
 #include "fake_hal.hpp"
 #include "tessera/hal/window_backdrop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/selector_match.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -34,7 +34,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_backdrop: " << message << "\n";
+        tessera::testing::err() << "window_backdrop: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -49,10 +49,10 @@ void expect_resolution(const char* name, WindowBackdrop request, bool transparen
         resolve_window_backdrop(request, transparent, capabilities);
     if (resolution.material != material || resolution.transparent != expected_transparent ||
         resolution.fallback != expected_fallback) {
-        std::cerr << "window_backdrop: " << name
-                  << ": got material=" << tessera::hal::backdrop_material_name(resolution.material)
-                  << " transparent=" << (resolution.transparent ? "true" : "false")
-                  << " fallback=" << (resolution.fallback ? "true" : "false") << "\n";
+        tessera::testing::err() << "window_backdrop: " << name << ": got material="
+                                << tessera::hal::backdrop_material_name(resolution.material)
+                                << " transparent=" << (resolution.transparent ? "true" : "false")
+                                << " fallback=" << (resolution.fallback ? "true" : "false") << "\n";
         ++failures;
     }
 }
@@ -230,9 +230,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "window_backdrop: " << failures << " failure(s)\n";
+        tessera::testing::err() << "window_backdrop: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "window_backdrop: ok\n";
+    tessera::testing::out() << "window_backdrop: ok\n";
     return 0;
 }

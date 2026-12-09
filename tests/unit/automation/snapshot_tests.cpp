@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/snapshot.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -25,7 +25,7 @@ using tessera::ui::automation::UiSnapshot;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "automation_snapshot: " << message << "\n";
+        tessera::testing::err() << "automation_snapshot: " << message << "\n";
     }
     return condition;
 }

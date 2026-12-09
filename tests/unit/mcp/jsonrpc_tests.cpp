@@ -8,8 +8,8 @@
 #include "jsonrpc.hpp"
 #include "mcp_protocol.hpp"
 #include "tessera/harness/json_parse.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -22,7 +22,7 @@ int failures = 0;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "mcp_jsonrpc: " << message << "\n";
+        tessera::testing::err() << "mcp_jsonrpc: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -33,7 +33,7 @@ bool expect(bool condition, std::string_view message) {
 harness::JsonValue decode(std::string_view line) {
     auto parsed = harness::parse_json(line);
     if (!parsed) {
-        std::cerr << "mcp_jsonrpc: response is not strict JSON: " << line << "\n";
+        tessera::testing::err() << "mcp_jsonrpc: response is not strict JSON: " << line << "\n";
         ++failures;
         return {};
     }
@@ -242,7 +242,7 @@ int main() {
     test_encoding();
     test_protocol_versions();
     if (failures == 0) {
-        std::cout << "mcp_jsonrpc: ok\n";
+        tessera::testing::out() << "mcp_jsonrpc: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

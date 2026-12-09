@@ -2,9 +2,9 @@
 
 #include "tessera/harness/command.hpp"
 #include "tessera/harness/protocol.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <optional>
 #include <string>
@@ -32,7 +32,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harness_command: " << message << "\n";
+        tessera::testing::err() << "harness_command: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -279,7 +279,7 @@ int main() {
     check_encoding();
     check_names();
     if (failures != 0) {
-        std::cerr << "harness_command: " << failures << " failure(s)\n";
+        tessera::testing::err() << "harness_command: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

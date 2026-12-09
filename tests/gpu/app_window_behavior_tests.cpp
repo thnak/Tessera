@@ -10,12 +10,12 @@
 #include "Shell.hpp"
 #include "tessera/app/behavior_host.hpp"
 #include "tessera/app/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -29,7 +29,7 @@ namespace ui = tessera::ui;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_behavior: " << message << "\n";
+        tessera::testing::err() << "app_window_behavior: " << message << "\n";
     }
     return condition;
 }
@@ -80,7 +80,8 @@ int main() {
         root, ui::style::compile_stylesheet("View { padding: 4px; } Text { font-size: 14px; }"),
         options, &scheduler);
     if (!host.available()) {
-        std::cout << "app_window_behavior: skipped (no window backend or presentation surface)\n";
+        tessera::testing::out()
+            << "app_window_behavior: skipped (no window backend or presentation surface)\n";
         shell.unmount();
         shell.detach_scheduler(scheduler);
         return 0;
@@ -125,7 +126,7 @@ int main() {
     shell.unmount();
     shell.detach_scheduler(scheduler);
     if (result == 0) {
-        std::cout << "app_window_behavior: ok\n";
+        tessera::testing::out() << "app_window_behavior: ok\n";
     }
     return result;
 }

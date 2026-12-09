@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/virtual/item_geometry.hpp"
 #include "tessera/ui/virtual/item_state_store.hpp"
 
 #include <cstddef>
 #include <cstdlib>
-#include <iostream>
 #include <new>
 
 namespace {
@@ -15,7 +15,7 @@ std::size_t g_allocations = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_allocations: " << message << "\n";
+        tessera::testing::err() << "virtual_allocations: " << message << "\n";
     }
     return condition;
 }

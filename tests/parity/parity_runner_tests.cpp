@@ -9,8 +9,8 @@
 #include "tessera/compiler/ir/expr.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/compiler/ir/node.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -23,7 +23,7 @@ namespace ui = tessera::ui;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "parity_runner: " << message << "\n";
+        tessera::testing::err() << "parity_runner: " << message << "\n";
     }
     return condition;
 }
@@ -114,7 +114,7 @@ struct FakeNative {
 std::vector<parity::Step> script_of(const char* text) {
     auto steps = parity::parse_script(text);
     if (!steps) {
-        std::cerr << "parity_runner: bad test script: " << steps.error() << "\n";
+        tessera::testing::err() << "parity_runner: bad test script: " << steps.error() << "\n";
         return {};
     }
     return std::move(*steps);
@@ -330,6 +330,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "parity_runner: ok\n";
+    tessera::testing::out() << "parity_runner: ok\n";
     return 0;
 }

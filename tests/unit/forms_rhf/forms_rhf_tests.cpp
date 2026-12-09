@@ -11,12 +11,12 @@
 // the forms library evaluates; a case per rule family proves the zod subset survived the lowering.
 
 #include "SignupPage.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -167,9 +167,9 @@ int main() {
     test_each_schema_rule_family_refuses();
     test_the_reset_button_restores_the_defaults();
     if (testing::failures() != 0) {
-        std::cerr << testing::failures() << " failure(s)\n";
+        tessera::testing::err() << testing::failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "forms_rhf: ok\n";
+    tessera::testing::out() << "forms_rhf: ok\n";
     return 0;
 }

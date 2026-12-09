@@ -9,10 +9,10 @@
 #include "tessera/appfw/state_storage.hpp"
 #include "tessera/appfw/storage.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -204,6 +204,6 @@ int main() {
     if (testing::failures() != 0) {
         return 1;
     }
-    std::cout << "state storage tests passed\n";
+    tessera::testing::out() << "state storage tests passed\n";
     return 0;
 }

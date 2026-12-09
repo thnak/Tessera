@@ -6,9 +6,9 @@
 // of silently formatting root data. Also pins the direction used by shaping.
 
 #include "locale_resolver.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -22,7 +22,7 @@ int failures = 0;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "locale_resolver: " << message << "\n";
+        tessera::testing::err() << "locale_resolver: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -32,9 +32,10 @@ bool expect_resolution(const LocaleResolution& resolution, std::string_view reso
                        bool right_to_left, std::string_view message) {
     const bool ok = resolution.resolved == resolved && resolution.right_to_left == right_to_left;
     if (!ok) {
-        std::cerr << "locale_resolver: " << message << ": requested='" << resolution.requested
-                  << "' resolved='" << resolution.resolved << "' rtl=" << resolution.right_to_left
-                  << " (expected '" << resolved << "' rtl=" << right_to_left << ")\n";
+        tessera::testing::err() << "locale_resolver: " << message << ": requested='"
+                                << resolution.requested << "' resolved='" << resolution.resolved
+                                << "' rtl=" << resolution.right_to_left << " (expected '"
+                                << resolved << "' rtl=" << right_to_left << ")\n";
         ++failures;
     }
     return ok;
@@ -114,9 +115,9 @@ int main() {
     check_determinism();
 
     if (failures != 0) {
-        std::cerr << "locale_resolver: " << failures << " check(s) failed\n";
+        tessera::testing::err() << "locale_resolver: " << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "locale_resolver: ok\n";
+    tessera::testing::out() << "locale_resolver: ok\n";
     return 0;
 }

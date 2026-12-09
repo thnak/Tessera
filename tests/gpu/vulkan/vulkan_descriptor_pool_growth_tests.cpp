@@ -6,9 +6,9 @@
 
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -26,14 +26,14 @@ bool hold_and_release(tessera::rendering::rhi::Device& device, const char* round
             desc.extent = {1, 1};
             live.push_back(device.create_texture(desc));
             if (live.back() == nullptr) {
-                std::cerr << "vulkan_descriptor_pool_growth: null texture at " << i << " (" << round
-                          << ")\n";
+                tessera::testing::err() << "vulkan_descriptor_pool_growth: null texture at " << i
+                                        << " (" << round << ")\n";
                 return false;
             }
         }
     } catch (const std::exception& error) {
-        std::cerr << "vulkan_descriptor_pool_growth: " << round << " failed after " << live.size()
-                  << " live textures: " << error.what() << "\n";
+        tessera::testing::err() << "vulkan_descriptor_pool_growth: " << round << " failed after "
+                                << live.size() << " live textures: " << error.what() << "\n";
         return false;
     }
     return true;
@@ -50,8 +50,9 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan_descriptor_pool_growth: skipped (Vulkan device unavailable: "
-                  << error.what() << ")\n";
+        tessera::testing::out()
+            << "vulkan_descriptor_pool_growth: skipped (Vulkan device unavailable: " << error.what()
+            << ")\n";
         return 0;
     }
     if (!hold_and_release(*device, "first round")) {

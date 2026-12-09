@@ -7,10 +7,10 @@
 #include "parity_policy.hpp"
 #include "parity_report.hpp"
 #include "tessera/harness/image_compare.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -34,7 +34,7 @@ constexpr std::uint8_t kForeground = 255;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "parity_policy: " << message << "\n";
+        tessera::testing::err() << "parity_policy: " << message << "\n";
     }
     return condition;
 }
@@ -322,6 +322,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "parity_policy: ok\n";
+    tessera::testing::out() << "parity_policy: ok\n";
     return 0;
 }

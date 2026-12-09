@@ -6,10 +6,10 @@
 // stylesheet, and driven by taps.
 
 #include "Feed.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -86,6 +86,6 @@ int main() {
     if (testing::failures() != 0) {
         return 1;
     }
-    std::cout << "dom tsx scroll tests passed\n";
+    tessera::testing::out() << "dom tsx scroll tests passed\n";
     return 0;
 }

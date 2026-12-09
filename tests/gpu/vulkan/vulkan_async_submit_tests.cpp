@@ -7,11 +7,11 @@
 
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -31,7 +31,7 @@ constexpr int kChurnIterations = 200;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "vulkan_async_submit: " << message << "\n";
+        tessera::testing::err() << "vulkan_async_submit: " << message << "\n";
     }
     return condition;
 }
@@ -141,8 +141,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan_async_submit: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "vulkan_async_submit: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -157,7 +157,8 @@ int main() {
             return 3;
         }
     } catch (const std::exception& error) {
-        std::cerr << "vulkan_async_submit: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "vulkan_async_submit: unexpected exception: " << error.what()
+                                << "\n";
         return 4;
     }
     return 0;

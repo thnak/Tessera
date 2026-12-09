@@ -23,11 +23,11 @@
 #include "scene_state.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/module.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -42,7 +42,7 @@ int failures = 0;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_input: " << message << "\n";
+        tessera::testing::err() << "scene_input: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -485,9 +485,9 @@ int main() {
     test_document_shape();
     test_empty_script();
     if (failures != 0) {
-        std::cerr << "scene_input: " << failures << " failure(s)\n";
+        tessera::testing::err() << "scene_input: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_input: ok\n";
+    tessera::testing::out() << "scene_input: ok\n";
     return 0;
 }

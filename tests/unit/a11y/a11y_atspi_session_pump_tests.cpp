@@ -5,10 +5,10 @@
 // and after Ready) are values. No test needs a real socket or a bus daemon.
 
 #include "a11y_session_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/atspi_session.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <string>
 #include <vector>
@@ -251,6 +251,6 @@ int main() {
     if (!worker_handshake_is_deterministic()) {
         return 6;
     }
-    std::cout << "a11y_atspi_session_pump: ok\n";
+    tessera::testing::out() << "a11y_atspi_session_pump: ok\n";
     return 0;
 }

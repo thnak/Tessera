@@ -9,9 +9,9 @@
 #include "compute_conformance_common.hpp"
 #include "tessera/rendering/metal/metal_device.hpp"
 #include "tessera/rendering/metal/metal_shader_registry.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <exception>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -32,7 +32,7 @@ ComputePipelineDesc conformance_desc() {
 
 int main() {
     if (!metal::has_msl_shaders()) {
-        std::cout
+        tessera::testing::out()
             << "compute_conformance_metal: skipped (no MSL table: TESSERA_SHADER_CROSS=OFF)\n";
         return 0;
     }
@@ -42,8 +42,8 @@ int main() {
     try {
         device = metal::create_metal_device(desc);
     } catch (const std::exception& error) {
-        std::cout << "compute_conformance_metal: skipped (no Metal device: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "compute_conformance_metal: skipped (no Metal device: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!expect(device->supports_compute(), "the Metal device reports compute")) {
@@ -54,9 +54,10 @@ int main() {
             return 2;
         }
     } catch (const std::exception& error) {
-        std::cerr << "compute_conformance_metal: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "compute_conformance_metal: unexpected exception: "
+                                << error.what() << "\n";
         return 3;
     }
-    std::cout << "compute_conformance_metal: ok\n";
+    tessera::testing::out() << "compute_conformance_metal: ok\n";
     return 0;
 }

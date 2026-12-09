@@ -7,11 +7,11 @@
 
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -28,7 +28,7 @@ constexpr int kAtlasWrites = 200;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "vulkan_async_upload: " << message << "\n";
+        tessera::testing::err() << "vulkan_async_upload: " << message << "\n";
     }
     return condition;
 }
@@ -82,8 +82,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan_async_upload: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "vulkan_async_upload: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -98,7 +98,8 @@ int main() {
         // must free everything without leaks (VMA asserts in debug builds).
         device->wait_idle();
     } catch (const std::exception& error) {
-        std::cerr << "vulkan_async_upload: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "vulkan_async_upload: unexpected exception: " << error.what()
+                                << "\n";
         return 3;
     }
     return 0;

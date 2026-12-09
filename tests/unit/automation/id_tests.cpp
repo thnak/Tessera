@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/id.hpp"
 #include "tessera/ui/automation/sha256.hpp"
 
 #include <cstdint>
 #include <expected>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -30,7 +30,7 @@ using tessera::ui::automation::UiId;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "automation_hash_id: " << message << "\n";
+        tessera::testing::err() << "automation_hash_id: " << message << "\n";
     }
     return condition;
 }

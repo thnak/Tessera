@@ -4,10 +4,10 @@
 // redaction, and cleanup. See docs/specs/error-boundaries-v1.md sections 1, 2, 4, 7 and 8.
 
 #include "boundary_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/boundary/guard.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <stdexcept>
 #include <string>
 
@@ -35,7 +35,7 @@ using tessera::ui::boundary::test::RecordingSink;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "boundary_model: " << message << "\n";
+        tessera::testing::err() << "boundary_model: " << message << "\n";
     }
     return condition;
 }
@@ -231,9 +231,9 @@ int main() {
     check(diagnostics.dropped() == 0, "the diagnostics ring kept every report");
 
     if (failures != 0) {
-        std::cerr << "boundary_model: " << failures << " failure(s)\n";
+        tessera::testing::err() << "boundary_model: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "boundary_model: ok\n";
+    tessera::testing::out() << "boundary_model: ok\n";
     return 0;
 }

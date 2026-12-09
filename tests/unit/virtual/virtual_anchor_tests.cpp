@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/virtual/item_geometry.hpp"
 #include "tessera/ui/virtual/scroll_anchor.hpp"
 
 #include <cmath>
-#include <iostream>
 
 namespace {
 
@@ -17,7 +17,7 @@ using tessera::ui::virtualization::VirtualItemId;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_anchor: " << message << "\n";
+        tessera::testing::err() << "virtual_anchor: " << message << "\n";
     }
     return condition;
 }
@@ -29,7 +29,7 @@ bool near(float value, float expected, float tolerance = 1.0e-4f) {
 ItemGeometry make_geometry(std::size_t count) {
     ItemGeometry geometry(ItemGeometry::Config{64, 32.0f, 4.0f});
     if (!geometry.set_count(count)) {
-        std::cerr << "virtual_anchor: setup set_count failed\n";
+        tessera::testing::err() << "virtual_anchor: setup set_count failed\n";
     }
     return geometry;
 }

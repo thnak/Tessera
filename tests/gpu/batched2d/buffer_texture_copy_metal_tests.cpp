@@ -14,13 +14,13 @@
 #include "tessera/rendering/metal/metal_device.hpp"
 #include "tessera/rendering/metal/metal_shader_registry.hpp"
 #include "tessera/rendering/rhi/device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -35,7 +35,7 @@ constexpr std::uint32_t kHeight = 24;
 
 [[nodiscard]] bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "buffer_texture_copy_metal: " << message << "\n";
+        tessera::testing::err() << "buffer_texture_copy_metal: " << message << "\n";
     }
     return condition;
 }
@@ -263,7 +263,7 @@ bool check_sources(rhi::Device& device) {
 int main() {
     namespace metal = tessera::rendering::metal;
     if (!metal::has_msl_shaders()) {
-        std::cout
+        tessera::testing::out()
             << "buffer_texture_copy_metal: skipped (no MSL table: TESSERA_SHADER_CROSS=OFF)\n";
         return 0;
     }
@@ -273,8 +273,8 @@ int main() {
     try {
         device = metal::create_metal_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "buffer_texture_copy_metal: skipped (no Metal device: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "buffer_texture_copy_metal: skipped (no Metal device: "
+                                << error.what() << ")\n";
         return 0;
     }
     try {
@@ -284,9 +284,10 @@ int main() {
             return 1;
         }
     } catch (const std::exception& error) {
-        std::cerr << "buffer_texture_copy_metal: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "buffer_texture_copy_metal: unexpected exception: "
+                                << error.what() << "\n";
         return 3;
     }
-    std::cout << "buffer_texture_copy_metal: ok\n";
+    tessera::testing::out() << "buffer_texture_copy_metal: ok\n";
     return 0;
 }

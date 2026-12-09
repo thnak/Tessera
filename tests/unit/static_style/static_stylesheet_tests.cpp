@@ -9,6 +9,7 @@
 
 #include "corpus_tables.hpp"
 #include "static_stylesheet_corpus.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
@@ -17,7 +18,6 @@
 
 #include <array>
 #include <cstddef>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -286,9 +286,9 @@ int main() {
     test_typed_values_are_what_the_parser_produces();
     test_host_styles_from_tables();
     if (testing::failures() != 0) {
-        std::cerr << "static_stylesheet: " << testing::failures() << " failure(s)\n";
+        tessera::testing::err() << "static_stylesheet: " << testing::failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "static_stylesheet: ok\n";
+    tessera::testing::out() << "static_stylesheet: ok\n";
     return 0;
 }
