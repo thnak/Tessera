@@ -12,16 +12,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useState } from "tessera";
 
-const schema = z
-  .object({
-    name: z.string().min(2, "Name is too short"),
-    email: z.string().email("Enter a valid email"),
-    age: z.number().int().min(18, "Adults only"),
-    role: z.enum(["admin", "member"]),
-    password: z.string().min(8, "Use at least 8 characters"),
-    confirm: z.string(),
-  })
-  .refine((d) => d.password === d.confirm, { message: "Passwords differ", path: ["confirm"] });
+const schema = z.object({
+  name: z.string().min(2, "Name is too short"),
+  email: z.string().email("Enter a valid email"),
+  age: z.number().int().min(18, "Adults only"),
+  role: z.enum (["admin", "member"]),
+  password: z.string().min(8, "Use at least 8 characters"),
+  confirm: z.string(),
+}).refine((d) => d.password === d.confirm, { message: "Passwords differ", path: ["confirm"] });
 
 export function SignupPage() {
   const [saved, setSaved] = useState<string>("");

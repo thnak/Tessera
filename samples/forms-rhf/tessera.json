@@ -6,10 +6,7 @@
     "version": "0.1.0",
     "entry": "ui/SignupPage.tsx",
     "namespace": "formsrhf",
-    "targets": [
-      "windows",
-      "linux"
-    ],
+    "targets": ["windows", "linux"],
     "renderer": "vulkan"
   },
   "window": {
@@ -24,16 +21,10 @@
     }
   ],
   "ui": {
-    "sourceDirs": [
-      "ui"
-    ],
-    "include": [
-      "**/*.tsx"
-    ],
+    "sourceDirs": ["ui"],
+    "include": ["**/*.tsx"],
     "hooks": {
-      "allowed": [
-        "useState"
-      ],
+      "allowed": ["useState"],
       "strict": true
     },
     "bindings": {
