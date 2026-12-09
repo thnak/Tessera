@@ -4886,7 +4886,7 @@ add_test(NAME shim_timer_sugar COMMAND shim_timer_sugar_tests)
 # try/catch/finally, compiled into `Loader.g.hpp`/`Bare.g.hpp` by the emitter of the codegen directory
 # and driven over a TestApp, an AsyncEffectHost and a fake Catalog.
 if (TARGET codegen_async_service_tsx_emit)
-    set(_tessera_async_service_tsx_dir ${CMAKE_BINARY_DIR}/tests/unit/codegen_async_service_tsx)
+    set(_tessera_async_service_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_async_service_tsx)
     add_custom_command(
         OUTPUT ${_tessera_async_service_tsx_dir}/Loader.g.hpp
             ${_tessera_async_service_tsx_dir}/Bare.g.hpp
