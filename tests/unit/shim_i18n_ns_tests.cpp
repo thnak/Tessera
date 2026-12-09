@@ -8,6 +8,7 @@
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -188,10 +189,9 @@ void test_a_default_value_stands_in_for_a_key_the_catalog_lacks() {
 
 void test_unsupported_options_and_bad_option_values() {
     for (const char* call :
-         {"t(\"k\", { context: \"male\" })", "t(\"k\", { returnObjects: 1 })",
-          "t(\"k\", { lng: \"fr\" })", "t(\"k\", { ns: who })", "t(\"k\", { defaultValue: who })",
-          "t(\"k\", \"A\", { defaultValue: \"B\" })", "t(\"k\", { n: 1 }, { m: 2 })",
-          "t(\"k\", \"A\", { n: 1 }, \"B\")"}) {
+         {"t(\"k\", { returnObjects: 1 })", "t(\"k\", { lng: \"fr\" })", "t(\"k\", { ns: who })",
+          "t(\"k\", { defaultValue: who })", "t(\"k\", \"A\", { defaultValue: \"B\" })",
+          "t(\"k\", { n: 1 }, { m: 2 })", "t(\"k\", \"A\", { n: 1 }, \"B\")"}) {
         const File file(greeter(kT, std::string("{") + call + "}"));
         check(file.error().find("TESSERA_SHIM_FORM") == 0, std::string("rejected: ") + call);
     }
@@ -199,7 +199,65 @@ void test_unsupported_options_and_bad_option_values() {
 
 } // namespace
 
+void test_template_keys_const_keys_context_and_ordinal() {
+    std::set<std::string> used;
+    const std::set<std::string> catalog{"status.open", "status.closed", "save", "friend_male",
+                                        "friend",      "rank_ordinal",  "title"};
+    const std::string status =
+        "import { useTranslation } from \"react-i18next\";\n"
+        "type Status = \"open\" | \"closed\";\n"
+        "const SAVE = \"save\";\n"
+        "export function Row({ status }: { status: Status }) {\n"
+        "  const { t } = useTranslation();\n"
+        "  const label = \"title\";\n"
+        "  return <Text>{t(`status.${status}`)}{t(SAVE)}{t(label)}"
+        "{t(\"friend\", { context: \"male\" })}{t(\"rank\", { ordinal: true, count: 2 })}</Text>;\n"
+        "}\n";
+    File file(status, &catalog, &used);
+    check(file.error().empty(),
+          "template, const, context and ordinal keys are accepted: " + file.error());
+    check(used == std::set<std::string>{"status.open", "status.closed", "save", "friend_male",
+                                        "title", "rank_ordinal"},
+          "every expansion is a used catalog id");
+    const std::string json = file.json();
+    check(contains(json, "status.open") && contains(json, "status.closed"),
+          "the template expands to one message per literal");
+    const std::set<std::string> no_context{"friend"};
+    File fallback(greeter(kT, "{t(\"friend\", { context: \"female\" })}"), &no_context);
+    check(fallback.error().empty(), "a missing context falls back to the key: " + fallback.error());
+    const File bad_context(greeter(kT, "{t(\"friend\", { context: who })}"));
+    check(!bad_context.error().empty(), "a computed context has no form");
+    const File bad_ordinal(greeter(kT, "{t(\"rank\", { ordinal: who })}"));
+    check(!bad_ordinal.error().empty(), "a computed ordinal has no form");
+    const File wide("import { useTranslation } from \"react-i18next\";\n"
+                    "export function Row({ kind }: { kind: string }) {\n"
+                    "  const { t } = useTranslation();\n"
+                    "  return <Text>{t(`kind.${kind}`)}</Text>;\n}\n");
+    check(!wide.error().empty(), "a template over a plain string has no form");
+}
+
+void test_defaulted_keys_are_collected_for_extraction() {
+    std::map<std::string, std::string> defaulted;
+    const std::set<std::string> catalog{"known"};
+    const std::string source =
+        greeter(kT, "{t(\"known\")}{t(\"fresh\", \"Hello {{who}}\", { who })}");
+    const std::string text = source;
+    jsx::ModuleParseResult parsed = jsx::parse_module(text);
+    jsx::SourceMap map(text);
+    jsx::DiagnosticSink sink(map, jsx::Limits{});
+    jsx::FrontEndOptions options;
+    options.catalog_keys = &catalog;
+    options.defaulted_catalog_keys = &defaulted;
+    (void)jsx::expand_custom_hooks(*parsed.root, map, options, sink);
+    check(!sink.has_errors(), "the file expands");
+    check(defaulted.size() == 1 && defaulted.count("fresh") == 1 &&
+              defaulted["fresh"] == "Hello {{who}}",
+          "the default of an uncatalogued key is collected as written");
+}
+
 int main() {
+    test_template_keys_const_keys_context_and_ordinal();
+    test_defaulted_keys_are_collected_for_extraction();
     test_a_namespace_prefix_is_a_flat_dotted_id();
     test_use_translation_sets_the_default_namespace();
     test_a_union_typed_key_expands_to_one_message_per_literal();

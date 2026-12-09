@@ -59,12 +59,42 @@ void test_plural_suffix_keys_fuse() {
 void test_icu_quoting_and_notes() {
     std::vector<std::string> notes;
     const std::string out = convert(
-        R"({"a":"It's {braces}","b":"{{- raw}}","c":"{{n, number}}","d":["x"],"e":3})", "", &notes);
+        R"({"a":"It's {braces}","b":"{{- raw}}","c":"{{n, custom}}","d":["x"],"e":3})", "", &notes);
     check(contains(out, "\"a\": \"It''s '{'braces'}'\""),
           "apostrophes and braces are quoted: " + out);
     check(contains(out, "\"b\": \"{raw}\""), "the unescape marker is dropped: " + out);
-    check(contains(out, "\"c\": \"{n}\""), "a format spec keeps the name: " + out);
+    check(contains(out, "\"c\": \"{n}\""), "an unknown format keeps the name: " + out);
     check(notes.size() == 3, "format, array and number are noted: " + std::to_string(notes.size()));
+}
+
+void test_known_formats_become_icu_arguments() {
+    std::vector<std::string> notes;
+    const std::string out = convert(
+        R"({"n":"{{v, number}} items","d":"{{when, datetime}}","t":"{{at, time}}"})", "", &notes);
+    check(contains(out, "\"n\": \"{v, number} items\""), "number is an ICU number: " + out);
+    check(contains(out, "\"d\": \"{when, date}\"") && contains(out, "\"t\": \"{at, time}\""),
+          "datetime is date and time stays time: " + out);
+    check(notes.empty(), "known formats are not noted");
+}
+
+void test_ordinal_plurals_fuse_into_selectordinal() {
+    const std::string out = convert(
+        R"({"rank_ordinal_one":"{{count}}st","rank_ordinal_two":"{{count}}nd","rank_ordinal_other":"{{count}}th","rank_one":"1","rank_other":"{{count}}"})",
+        "", nullptr);
+    check(contains(out,
+                   "\"rank_ordinal\": \"{count, selectordinal, one {#st} two {#nd} other {#th}}\""),
+          "the _ordinal base is a selectordinal message: " + out);
+    check(contains(out, "\"rank\": \"{count, plural, one {1} other {#}}\""),
+          "the cardinal forms of the same word stay a plural: " + out);
+}
+
+void test_the_helpers_match_the_import() {
+    check(jsx::i18next_to_icu("Hi {{name}}, it's {x}") == "Hi {name}, it''s '{'x'}'",
+          "a default value converts like a catalog value");
+    check(jsx::flat_catalog_json({{"b", "2"}, {"a", "1"}}) ==
+              "{\n  \"a\": \"1\",\n  \"b\": \"2\"\n}\n",
+          "the flat catalog text is sorted, one member per line");
+    check(jsx::flat_catalog_json({}) == "{}\n", "an empty catalog");
 }
 
 void test_a_non_object_is_an_error() {
@@ -83,6 +113,9 @@ int main() {
     test_nested_keys_flatten_with_the_namespace();
     test_plural_suffix_keys_fuse();
     test_icu_quoting_and_notes();
+    test_known_formats_become_icu_arguments();
+    test_ordinal_plurals_fuse_into_selectordinal();
+    test_the_helpers_match_the_import();
     test_a_non_object_is_an_error();
     return finish("i18next_import");
 }

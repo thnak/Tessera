@@ -70,6 +70,6 @@ each lives so the TSX surface stays a service call.
 
 ## Follow-up
 
-Typed query (`useSearchParams<{ page: int }>()`), a multi-key set in one call, a replacing set, `has`/`getAll`,
-the restore snapshot carrying the query, web URL sync, `blocker.location`/function conditions, the async
+Done in ADR-116: typed query (`useSearchParams<{ page: int }>()`), a multi-key set in one call (one to four keys), `has`, defaults, keyed blockers, expression and function conditions, and the router service as the unload guard. Still open: a replacing set, `getAll`,
+the restore snapshot carrying the query, web URL sync, `blocker.location` and functions that read the locations, the async
 `GuardPipeline` (auth, redirect, timeout), and a `<NavigationGuard>` library component.

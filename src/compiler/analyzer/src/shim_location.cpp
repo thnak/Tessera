@@ -77,6 +77,52 @@ void rewrite_component(ModuleItem& item, DiagnosticSink& sink, const std::string
                      std::make_move_iterator(reads.end()));
 }
 
+// `useParams<"id" | "slug">()` or `useParams<{ id: string }>()`: the type names the params the
+// route declares (all strings, as in react-router), and every destructured name has to be one.
+bool params_type_ok(const TypeNode& type, const Statement& statement, DiagnosticSink& sink) {
+    std::vector<std::string> declared;
+    bool ok = true;
+    const auto collect = [&](const TypeNode& literal) {
+        if (literal.kind == TypeKind::StringLiteral) {
+            declared.push_back(literal.text);
+        } else {
+            ok = false;
+        }
+    };
+    if (type.kind == TypeKind::Object) {
+        for (const TypeMember& member : type.members) {
+            if (member.type && member.type->kind == TypeKind::Name &&
+                member.type->text == "string") {
+                declared.push_back(member.name);
+            } else {
+                ok = false;
+            }
+        }
+    } else if (type.kind == TypeKind::Union) {
+        for (const TypePtr& child : type.children) {
+            if (child) {
+                collect(*child);
+            }
+        }
+    } else {
+        collect(type);
+    }
+    if (!ok) {
+        sink.error(kForm, "the type argument of `useParams` names string params", statement.span,
+                   "write useParams<\"id\">() or useParams<{ id: string }>(); a route param is a "
+                   "string, convert it where it is used");
+        return false;
+    }
+    for (const PatternBinding& binding : statement.object_pattern) {
+        if (std::ranges::find(declared, binding.key) == declared.end()) {
+            sink.error(kForm, "the param `" + binding.key + "` is not in the type argument",
+                       binding.span, "add it to the type of `useParams`");
+            return false;
+        }
+    }
+    return true;
+}
+
 // `const { id } = useParams();`: one keyed read of the router's `param` observable per name.
 void rewrite_params_component(ModuleItem& item, DiagnosticSink& sink, const std::string& local) {
     std::vector<Statement> kept;
@@ -91,7 +137,11 @@ void rewrite_params_component(ModuleItem& item, DiagnosticSink& sink, const std:
         const Expr& call = *statement.init;
         const bool plain = statement.kind == StatementKind::Const && !statement.array_pattern &&
                            !statement.object_pattern.empty() && call.operands.size() == 1 &&
-                           call.type_args.empty();
+                           call.type_args.size() <= 1;
+        if (plain && !call.type_args.empty() &&
+            !params_type_ok(*call.type_args[0], statement, sink)) {
+            continue;
+        }
         if (!plain) {
             sink.error(kForm, "`useParams` is not written in its accepted form", statement.span,
                        "write `const { id } = useParams();`; the params object itself has no "

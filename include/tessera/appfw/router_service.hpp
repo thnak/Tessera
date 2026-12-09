@@ -16,6 +16,7 @@
 // catch and the shim never invents one.
 #pragma once
 
+#include "tessera/appfw/application.hpp"
 #include "tessera/appfw/navigation_route.hpp"
 #include "tessera/appfw/navigation_stack.hpp"
 #include "tessera/appfw/observable.hpp"
@@ -24,6 +25,7 @@
 #include <expected>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <string_view>
 
@@ -45,12 +47,30 @@ public:
     // applied. `proceed()` applies the held request (`blocker.proceed()`), `reset_block()` drops it
     // (`blocker.reset()`). A held request is recorded as `last_error() == Blocked`.
     virtual void block(bool when) = 0;
+    // The keyed form the shim lowers a blocker to, so two blockers (two forms on one screen, a
+    // layout and a page) do not release each other: `set_block(key, when)` sets or clears the hold
+    // named `key` (the shim uses `Component.binding`; an effect's cleanup cannot see the previous
+    // render's condition, so each blocker owns a flag it sets and clears itself). The controller
+    // blocks while `block(true)` is set or any keyed hold is.
+    virtual void set_block(std::string_view key, bool when) = 0;
     virtual void proceed() = 0;
     virtual void reset_block() = 0;
     // `useSearchParams()` (ADR-105): set one key of the active location's query in place (empty
     // value removes it); a refusal (too many or too long keys) is `last_error()`.
     virtual void set_query(std::string_view key, std::string_view value) = 0;
-    // The most recent refusal, or `None`. Cleared by the next accepted request.
+    // `setSearchParams({ a, b })`: two to four keys in one call (each as `set_query`; the later
+    // pairs are still applied when an earlier one is refused, and `last_error()` is the first
+    // refusal). A fixed arity because a service call has no variadic form.
+    virtual void set_query2(std::string_view key1, std::string_view value1, std::string_view key2,
+                            std::string_view value2) = 0;
+    virtual void set_query3(std::string_view key1, std::string_view value1, std::string_view key2,
+                            std::string_view value2, std::string_view key3,
+                            std::string_view value3) = 0;
+    virtual void set_query4(std::string_view key1, std::string_view value1, std::string_view key2,
+                            std::string_view value2, std::string_view key3, std::string_view value3,
+                            std::string_view key4,
+                            std::string_view value4) = 0; // The most recent refusal, or `None`.
+                                                          // Cleared by the next accepted request.
     [[nodiscard]] virtual NavigationErrorCode last_error() const noexcept = 0;
 
     // `useLocation()`: the three members a ported component destructures, as scalar observables the
@@ -75,10 +95,17 @@ public:
     // `searchParams.get(key)`: the value of a query key on the active location, empty when absent.
     // A keyed observable like `param`, created on first use at mount.
     [[nodiscard]] virtual Observable<std::string>& query(std::string_view key) = 0;
+    // `useSearchParams<{ page: int }>()`: the same key read as an integer (0 when the key is
+    // absent or not a decimal number that fits).
+    [[nodiscard]] virtual Observable<int>& query_int(std::string_view key) = 0;
 };
 
 // The default implementation over a window's controller, which must outlive it.
-class NavRouterService final : public RouterService {
+//
+// It is also the unload guard (ADR-105, the `beforeunload` equivalent): attach it with
+// `Application::attach_observer(RouterService::kServiceId, router)` and a termination request is
+// deferred (ADR-050 section 2) while a blocker is active, so the app asks instead of closing.
+class NavRouterService final : public RouterService, public AppLifecycleObserver {
 public:
     // `scheduler` is the window's, the one `controller` was built with: the location observables
     // attach a ticket to it.
@@ -88,9 +115,23 @@ public:
     void replace(std::string_view path) override;
     void back() override;
     void block(bool when) override;
+    void set_block(std::string_view key, bool when) override;
     void proceed() override;
     void reset_block() override;
     void set_query(std::string_view key, std::string_view value) override;
+    void set_query2(std::string_view key1, std::string_view value1, std::string_view key2,
+                    std::string_view value2) override;
+    void set_query3(std::string_view key1, std::string_view value1, std::string_view key2,
+                    std::string_view value2, std::string_view key3,
+                    std::string_view value3) override;
+    void set_query4(std::string_view key1, std::string_view value1, std::string_view key2,
+                    std::string_view value2, std::string_view key3, std::string_view value3,
+                    std::string_view key4, std::string_view value4) override;
+    // The unload guard: defer a termination request while a blocker is active.
+    void on_app_state(AppState) override {}
+    [[nodiscard]] TerminateVote on_terminate_requested() override {
+        return controller_->blocking() ? TerminateVote::Defer : TerminateVote::Allow;
+    }
     [[nodiscard]] NavigationErrorCode last_error() const noexcept override {
         return last_error_;
     }
@@ -111,13 +152,20 @@ public:
         return block_state_;
     }
     [[nodiscard]] Observable<std::string>& query(std::string_view key) override;
+    [[nodiscard]] Observable<int>& query_int(std::string_view key) override;
 
 private:
+    void apply_blocking() {
+        controller_->set_blocking(manual_block_ || !block_keys_.empty());
+    }
+
     static void on_route(void* context, const RouteSnapshot& snapshot);
     void publish(const NavEntry& entry);
     void note(const std::expected<void, NavigationError>& result) noexcept;
 
     NavController* controller_;
+    bool manual_block_ = false;
+    std::set<std::string, std::less<>> block_keys_;
     NavigationErrorCode last_error_ = NavigationErrorCode::None;
     Observable<std::string> pathname_;
     Observable<std::string> search_;
@@ -128,6 +176,7 @@ private:
     // Node-based and heap-owned so a cached `Observable&` survives later keys.
     std::map<std::string, std::unique_ptr<Observable<std::string>>, std::less<>> params_;
     std::map<std::string, std::unique_ptr<Observable<std::string>>, std::less<>> queries_;
+    std::map<std::string, std::unique_ptr<Observable<int>>, std::less<>> int_queries_;
     Observable<RouteSnapshot>::Subscription route_subscription_;
 };
 

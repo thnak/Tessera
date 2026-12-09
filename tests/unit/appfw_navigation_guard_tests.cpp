@@ -162,6 +162,86 @@ void the_unload_guard_defers_termination_while_blocking() {
     expect(guard.on_terminate_requested() == TerminateVote::Allow, "saving releases it");
 }
 
+void keyed_holds_do_not_release_each_other() {
+    Harness harness;
+    (void)harness.controller.push("/");
+    NavRouterService router(harness.controller, harness.scheduler);
+    router.set_block("Form.first", true);
+    router.set_block("Form.second", true);
+    router.set_block("Form.third", false);
+    expect(harness.controller.blocking(), "two true keys and a false one block");
+    router.set_block("Form.first", false);
+    expect(harness.controller.blocking(), "one key left after clearing the first");
+    router.set_block("Form.first", false);
+    router.set_block("Form.absent", false);
+    expect(harness.controller.blocking(),
+           "clearing a key twice or an absent one takes nothing else");
+    router.set_block("Form.second", true);
+    expect(harness.controller.blocking(), "setting a key twice is one hold");
+    router.set_block("Form.second", false);
+    expect(!harness.controller.blocking(), "the last key cleared unblocks");
+    router.block(true);
+    router.set_block("Form.first", true);
+    router.set_block("Form.first", false);
+    expect(harness.controller.blocking(), "the manual flag is independent of the keys");
+    router.block(false);
+    expect(!harness.controller.blocking(), "and clears on its own");
+    router.push("/orders");
+    router.set_block("Form.first", true);
+    router.push("/settings");
+    router.set_block("Form.first", false);
+    flush(harness);
+    expect(harness.controller.active()->route_id == "orders" && !harness.controller.held(),
+           "clearing the last key drops the held request, as releasing the flag does");
+}
+
+void the_router_service_is_the_unload_guard() {
+    Harness harness;
+    (void)harness.controller.push("/");
+    NavRouterService router(harness.controller, harness.scheduler);
+    expect(router.on_terminate_requested() == TerminateVote::Allow, "no hold, no veto");
+    router.set_block("Form.first", true);
+    expect(router.on_terminate_requested() == TerminateVote::Defer,
+           "a blocker held through the service defers the close");
+    router.set_block("Form.first", false);
+    expect(router.on_terminate_requested() == TerminateVote::Allow, "released");
+}
+
+void set_query_pairs_apply_together_and_report_the_first_refusal() {
+    Harness harness;
+    (void)harness.controller.push("/");
+    NavRouterService router(harness.controller, harness.scheduler);
+    router.push("/orders");
+    router.set_query2("a", "1", "b", "2");
+    router.set_query3("c", "3", "d", "4", "e", "5");
+    router.set_query4("a", "", "f", "6", "g", "7", "h", "8");
+    flush(harness);
+    expect(router.search().get() == "?b=2&c=3&d=4&e=5&f=6&g=7&h=8",
+           "every pair is applied in order and an empty value removes");
+    expect(router.last_error() == NavigationErrorCode::None, "no refusal");
+    router.set_query2("", "x", "i", "9");
+    expect(router.last_error() == NavigationErrorCode::CapacityExceeded,
+           "the first refusal is reported");
+    flush(harness);
+    expect(router.query("i").get() == "9", "the later pair is still applied");
+}
+
+void query_int_reads_a_number_and_zero_otherwise() {
+    Harness harness;
+    (void)harness.controller.push("/");
+    NavRouterService router(harness.controller, harness.scheduler);
+    router.push("/orders?n=42&neg=-7&bad=4x&big=99999999999&empty=");
+    flush(harness);
+    expect(router.query_int("n").get() == 42 && router.query_int("neg").get() == -7,
+           "decimal integers read");
+    expect(router.query_int("bad").get() == 0 && router.query_int("big").get() == 0 &&
+               router.query_int("absent").get() == 0,
+           "garbage, overflow and absent read 0");
+    router.set_query("n", "8");
+    flush(harness);
+    expect(router.query_int("n").get() == 8, "a set republishes the int");
+}
+
 void a_pushed_path_carries_its_query() {
     Harness harness;
     (void)harness.controller.push("/");
@@ -240,6 +320,10 @@ int main() {
     nav_test::the_route_publishes_the_held_state_at_the_frame_boundary();
     nav_test::the_router_service_is_the_tsx_surface();
     nav_test::the_unload_guard_defers_termination_while_blocking();
+    nav_test::keyed_holds_do_not_release_each_other();
+    nav_test::the_router_service_is_the_unload_guard();
+    nav_test::set_query_pairs_apply_together_and_report_the_first_refusal();
+    nav_test::query_int_reads_a_number_and_zero_otherwise();
     nav_test::a_pushed_path_carries_its_query();
     nav_test::set_query_edits_in_place_and_removes_on_empty();
     nav_test::the_query_is_bounded();

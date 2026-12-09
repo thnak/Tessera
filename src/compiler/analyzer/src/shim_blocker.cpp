@@ -4,6 +4,7 @@
 #include "shim_blocker.hpp"
 #include "shim_walk.hpp"
 
+#include <algorithm>
 #include <iterator>
 #include <utility>
 #include <vector>
@@ -22,6 +23,70 @@ bool is_blocker_call(const Expr& expr, const std::string& local) {
 bool is_member_of(const Expr& expr, const std::string& object) {
     return expr.kind == ExprKind::Member && expr.operands.size() == 1 && expr.operands[0] &&
            expr.operands[0]->kind == ExprKind::Identifier && expr.operands[0]->text == object;
+}
+
+// True when `expr` reads one of `names` (the parameters of a function condition).
+struct Mentions {
+    const std::vector<std::string>& names;
+    bool found = false;
+
+    bool operator()(JsxNode&) const {
+        return true;
+    }
+
+    bool operator()(Expr& expr) {
+        if (expr.kind == ExprKind::Identifier &&
+            std::ranges::find(names, expr.text) != names.end()) {
+            found = true;
+        }
+        return !found;
+    }
+};
+
+// The names a condition reads, in first-use order: the dependencies of the guard effect.
+struct NameCollector {
+    std::vector<std::string>& names;
+
+    bool operator()(JsxNode&) const {
+        return true;
+    }
+
+    bool operator()(Expr& expr) {
+        if (expr.kind == ExprKind::Identifier &&
+            std::ranges::find(names, expr.text) == names.end()) {
+            names.push_back(expr.text);
+        }
+        return true;
+    }
+};
+
+// The condition expression of `useBlocker(arg)`: any expression, or a function condition whose
+// parameters (the locations react-router passes) the body does not read. Null with a diagnostic
+// when the argument has no form.
+ExprPtr condition_of(ExprPtr& argument, DiagnosticSink& sink, const Span& span) {
+    if (argument->kind != ExprKind::Arrow) {
+        return std::move(argument);
+    }
+    Expr& arrow = *argument;
+    if (arrow.arrow_block_body || arrow.operands.size() != 1 || !arrow.operands[0] ||
+        arrow.is_async) {
+        sink.error(kForm, "a `useBlocker` function condition is one expression", span,
+                   "write `useBlocker(() => dirty)` or `useBlocker(dirty)`");
+        return nullptr;
+    }
+    std::vector<std::string> names = arrow.params;
+    for (const ParamBinding& binding : arrow.param_pattern) {
+        names.push_back(binding.local);
+    }
+    Mentions mentions{names};
+    walk_expr(*arrow.operands[0], mentions);
+    if (mentions.found) {
+        sink.error(kForm, "a `useBlocker` function condition reads the locations", span,
+                   "the compared locations have no form; hold the navigation on the state alone "
+                   "(`useBlocker(dirty)`)");
+        return nullptr;
+    }
+    return std::move(arrow.operands[0]);
 }
 
 // Rewrites the uses of the `blocker` binding inside one component.
@@ -77,17 +142,28 @@ void rewrite_component(ModuleItem& item, DiagnosticSink& sink, const std::string
         const Span span = statement.span;
         const bool plain = statement.kind == StatementKind::Const && !statement.array_pattern &&
                            statement.object_pattern.empty() && statement.names.size() == 1 &&
-                           call.operands.size() == 2 && call.type_args.empty() &&
-                           call.operands[1] && call.operands[1]->kind == ExprKind::Identifier;
+                           call.operands.size() == 2 && call.type_args.empty() && call.operands[1];
         if (!plain) {
             sink.error(kForm, "`useBlocker` is not written in its accepted form", span,
-                       "write `const blocker = useBlocker(dirty);` with a state variable, prop "
-                       "or const as the condition; compute a compound condition into a const "
-                       "first. A function condition has no form");
+                       "write `const blocker = useBlocker(dirty);` with the condition as the one "
+                       "argument: any expression, or a function that does not read its locations");
             continue;
         }
         const std::string blocker = statement.names.front();
-        const std::string when = call.operands[1]->text;
+        ExprPtr condition = condition_of(statement.init->operands[1], sink, span);
+        if (!condition) {
+            continue;
+        }
+        // The effect depends on every name the condition reads (the cleanup cannot read the
+        // previous render's value, so the effect sets and clears a hold of its own, keyed by this
+        // blocker).
+        std::vector<std::string> deps;
+        {
+            NameCollector collector{deps};
+            walk_expr(*condition, collector);
+        }
+        const std::string key = item.name + "." + blocker;
+        std::vector<Statement> replacement;
         const std::string state_name = "tesseraBlockerState_" + blocker;
         Uses uses{blocker, state_name, sink};
         // The binding itself is erased below, so only the statements after it can read it.
@@ -99,20 +175,19 @@ void rewrite_component(ModuleItem& item, DiagnosticSink& sink, const std::string
         if (item.returned) {
             walk_jsx(*item.returned, uses);
         }
-        std::vector<Statement> replacement;
         replacement.push_back(make_router_service_binding(std::string(kService), span));
         if (uses.state_read) {
             replacement.push_back(
                 make_observable_read(state_name, std::string(kService), "block_state", span));
         }
-        std::vector<ExprPtr> block_args;
-        block_args.push_back(make_identifier(when, span));
-        std::vector<ExprPtr> release_args;
-        release_args.push_back(make_boolean(false, span));
-        replacement.push_back(make_effect(
-            make_method_call(std::string(kService), "block", std::move(block_args), span),
-            make_method_call(std::string(kService), "block", std::move(release_args), span), {when},
-            span));
+        const auto hold = [&](ExprPtr when_expr) {
+            std::vector<ExprPtr> args;
+            args.push_back(make_string(key, span));
+            args.push_back(std::move(when_expr));
+            return make_method_call(std::string(kService), "set_block", std::move(args), span);
+        };
+        replacement.push_back(
+            make_effect(hold(std::move(condition)), hold(make_boolean(false, span)), deps, span));
         item.body.erase(item.body.begin() + static_cast<std::ptrdiff_t>(index));
         item.body.insert(item.body.begin() + static_cast<std::ptrdiff_t>(index),
                          std::make_move_iterator(replacement.begin()),

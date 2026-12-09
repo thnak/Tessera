@@ -47,6 +47,13 @@ struct ShimFile {
         }
         return {};
     }
+    // The message of the first shim diagnostic, for a failure line that says why.
+    [[nodiscard]] std::string first_message() const {
+        for (const jsx::Diagnostic& diagnostic : sink.diagnostics()) {
+            return diagnostic.message + " | " + diagnostic.suggestion;
+        }
+        return {};
+    }
     [[nodiscard]] std::string first_suggestion() const {
         for (const jsx::Diagnostic& diagnostic : sink.diagnostics()) {
             return diagnostic.suggestion;
@@ -75,7 +82,8 @@ struct Lowered {
     explicit Lowered(std::string text)
         : file(std::move(text)) {
         check(file.parsed.ok(), "parses: " + codes(file.parsed));
-        check(file.first_code().empty(), "no error: " + file.first_code());
+        check(file.first_code().empty(),
+              "no error: " + file.first_code() + " " + file.first_message());
         const std::vector<lowering::ModuleSource> sources{file.module_source()};
         result = lowering::lower_project(sources, "nav");
         check(result.has_value(), first_message(result));

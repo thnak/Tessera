@@ -4,6 +4,7 @@
 
 #include "tessera/compiler/jsx/value_namespace.hpp"
 
+#include <map>
 #include <set>
 #include <string>
 
@@ -29,6 +30,11 @@ struct FrontEndOptions {
     // Optional output: every key a `t("key")` literal read, added by the shim pass. A caller that
     // compiles a whole project reports the catalog keys that never show up here (#1105).
     std::set<std::string>* used_catalog_keys = nullptr;
+
+    // Optional output: the catalog ids the catalog lacks but a `t("key", "Default")` call covers
+    // with its default value, id to the default as written. `tessera_codegen --extract-catalog`
+    // appends them to the catalog.
+    std::map<std::string, std::string>* defaulted_catalog_keys = nullptr;
 
     // Value namespaces the file imports from other project files, keyed by the local name (#1034).
     // Owned by the caller; null when there are none. `collect_imported_namespaces` builds it.

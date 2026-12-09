@@ -64,6 +64,29 @@ std::string query_of(const NavEntry* entry, std::string_view key) {
     return value == nullptr ? std::string() : *value;
 }
 
+// A decimal integer that fits an int, else 0: the typed read of a query value.
+int int_of(const std::string& text) noexcept {
+    std::size_t at = 0;
+    const bool negative = !text.empty() && text[0] == '-';
+    if (negative) {
+        at = 1;
+    }
+    if (at >= text.size()) {
+        return 0;
+    }
+    long long value = 0;
+    for (; at < text.size(); ++at) {
+        if (text[at] < '0' || text[at] > '9') {
+            return 0;
+        }
+        value = value * 10 + (text[at] - '0');
+        if (value > 2147483647LL) {
+            return 0;
+        }
+    }
+    return static_cast<int>(negative ? -value : value);
+}
+
 // `?a=b&c=d` in entry order, or empty: react-router's `location.search`.
 std::string search_of(const NavEntry& entry) {
     std::string search;
@@ -119,6 +142,21 @@ void NavRouterService::publish(const NavEntry& entry) {
     for (auto& [key, observable] : queries_) {
         observable->set(query_of(&entry, key));
     }
+    for (auto& [key, observable] : int_queries_) {
+        observable->set(int_of(query_of(&entry, key)));
+    }
+}
+
+Observable<int>& NavRouterService::query_int(std::string_view key) {
+    auto found = int_queries_.find(key);
+    if (found == int_queries_.end()) {
+        found = int_queries_
+                    .emplace(std::string(key),
+                             std::make_unique<Observable<int>>(
+                                 *scheduler_, int_of(query_of(controller_->active(), key))))
+                    .first;
+    }
+    return *found->second;
 }
 
 Observable<std::string>& NavRouterService::query(std::string_view key) {
@@ -138,7 +176,17 @@ void NavRouterService::note(const std::expected<void, NavigationError>& result) 
 }
 
 void NavRouterService::block(bool when) {
-    controller_->set_blocking(when);
+    manual_block_ = when;
+    apply_blocking();
+}
+
+void NavRouterService::set_block(std::string_view key, bool when) {
+    if (when) {
+        block_keys_.emplace(key);
+    } else if (const auto found = block_keys_.find(key); found != block_keys_.end()) {
+        block_keys_.erase(found);
+    }
+    apply_blocking();
 }
 
 void NavRouterService::proceed() {
@@ -151,6 +199,39 @@ void NavRouterService::reset_block() {
 
 void NavRouterService::set_query(std::string_view key, std::string_view value) {
     note(controller_->set_query(key, value));
+}
+
+void NavRouterService::set_query2(std::string_view key1, std::string_view value1,
+                                  std::string_view key2, std::string_view value2) {
+    set_query(key1, value1);
+    const NavigationErrorCode first = last_error_;
+    set_query(key2, value2);
+    if (first != NavigationErrorCode::None) {
+        last_error_ = first;
+    }
+}
+
+void NavRouterService::set_query3(std::string_view key1, std::string_view value1,
+                                  std::string_view key2, std::string_view value2,
+                                  std::string_view key3, std::string_view value3) {
+    set_query2(key1, value1, key2, value2);
+    const NavigationErrorCode first = last_error_;
+    set_query(key3, value3);
+    if (first != NavigationErrorCode::None) {
+        last_error_ = first;
+    }
+}
+
+void NavRouterService::set_query4(std::string_view key1, std::string_view value1,
+                                  std::string_view key2, std::string_view value2,
+                                  std::string_view key3, std::string_view value3,
+                                  std::string_view key4, std::string_view value4) {
+    set_query3(key1, value1, key2, value2, key3, value3);
+    const NavigationErrorCode first = last_error_;
+    set_query(key4, value4);
+    if (first != NavigationErrorCode::None) {
+        last_error_ = first;
+    }
 }
 
 Observable<std::string>& NavRouterService::param(std::string_view key) {

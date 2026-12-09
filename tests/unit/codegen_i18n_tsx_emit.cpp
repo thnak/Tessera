@@ -43,6 +43,19 @@ constexpr const char* kSource =
     "    <Text>{note}</Text>\n"
     "    <View onClick={() => setNote(t(\"greeting\", { name: \"Bob\" }))} />\n"
     "  </View>;\n"
+    "}\n"
+    // ADR-116: a namespace, a `const` key, a context, an ordinal and an `ns:key`.
+    "const SAVE = \"save\";\n"
+    "export function Labelled() {\n"
+    "  const { t } = useTranslation(\"common\");\n"
+    "  const label = \"cancel\";\n"
+    "  return <View>\n"
+    "    <Text>{t(SAVE)}</Text>\n"
+    "    <Text>{t(label)}</Text>\n"
+    "    <Text>{t(\"friend\", { context: \"male\" })}</Text>\n"
+    "    <Text>{t(\"rank\", { ordinal: true, count: 2 })}</Text>\n"
+    "    <Text>{t(\"other:hello\")}</Text>\n"
+    "  </View>;\n"
     "}\n";
 
 } // namespace

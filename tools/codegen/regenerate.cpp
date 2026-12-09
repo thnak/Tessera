@@ -108,6 +108,10 @@ namespace {
 // (success, a diagnostic, a setup failure) without repeating the write at each return.
 Outcome run_impl(const Options& options) {
     Outcome outcome;
+    if (!options.import_i18next_path.empty()) {
+        internal::run_import_i18next(options, outcome);
+        return outcome;
+    }
     if (options.inputs.empty()) {
         report(outcome, true, "tessera_codegen: no input .tsx file");
         outcome.exit_code = 2;
@@ -163,7 +167,16 @@ Outcome run_impl(const Options& options) {
     if (!internal::load_catalog_input(options, *identity, outcome, catalog)) {
         return outcome;
     }
+    // `--extract-catalog` on a project with no catalog file yet starts from an empty one, so the
+    // defaults of its first `t("key", "Default")` calls have a catalog to be missing from.
+    if (options.extract_catalog && !catalog.loaded) {
+        catalog.loaded = true;
+        catalog.file = options.catalog_path.empty()
+                           ? identity->catalog_dir + "/" + identity->default_locale + ".json"
+                           : options.catalog_path;
+    }
     jsx::FrontEndOptions front_end;
+    front_end.defaulted_catalog_keys = options.extract_catalog ? &catalog.defaulted : nullptr;
     front_end.catalog_keys = catalog.loaded ? &catalog.keys : nullptr;
     front_end.used_catalog_keys = catalog.loaded ? &catalog.used : nullptr;
     // Project-relative names are required with a salt (they feed the ids) and with package roots
@@ -274,6 +287,8 @@ Outcome run_impl(const Options& options) {
         report_diagnostic(outcome, warning.file, warning.diagnostic);
     }
     internal::report_unused_catalog_keys(options, catalog, outcome);
+    internal::report_translation_gaps(options, *identity, catalog, outcome);
+    internal::extract_defaulted_keys(options, *identity, catalog, outcome);
     if (outcome.exit_code != 0) {
         return outcome;
     }

@@ -68,6 +68,7 @@ class CommittingRouter final : public tessera::appfw::RouterService {
         return inner_->param(key);
     }
     void block(bool when) override { inner_->block(when); }
+    void set_block(std::string_view key, bool when) override { inner_->set_block(key, when); }
     void proceed() override {
         inner_->proceed();
         (void)controller_->commit();
@@ -76,6 +77,26 @@ class CommittingRouter final : public tessera::appfw::RouterService {
     void set_query(std::string_view key, std::string_view value) override {
         inner_->set_query(key, value);
         (void)controller_->commit();
+    }
+    void set_query2(std::string_view key1, std::string_view value1, std::string_view key2,
+                    std::string_view value2) override {
+        inner_->set_query2(key1, value1, key2, value2);
+        (void)controller_->commit();
+    }
+    void set_query3(std::string_view key1, std::string_view value1, std::string_view key2,
+                    std::string_view value2, std::string_view key3,
+                    std::string_view value3) override {
+        inner_->set_query3(key1, value1, key2, value2, key3, value3);
+        (void)controller_->commit();
+    }
+    void set_query4(std::string_view key1, std::string_view value1, std::string_view key2,
+                    std::string_view value2, std::string_view key3, std::string_view value3,
+                    std::string_view key4, std::string_view value4) override {
+        inner_->set_query4(key1, value1, key2, value2, key3, value3, key4, value4);
+        (void)controller_->commit();
+    }
+    [[nodiscard]] tessera::appfw::Observable<int>& query_int(std::string_view key) override {
+        return inner_->query_int(key);
     }
     [[nodiscard]] tessera::appfw::Observable<std::string>& block_state() noexcept override {
         return inner_->block_state();

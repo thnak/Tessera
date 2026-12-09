@@ -8,13 +8,18 @@
 // and its Outlet shows the matching child, the location and the param follow the controller at the
 // frame boundary, the NavLink is active exactly on its path, and an unmounted tree is silent.
 
+#include "Dual.hpp"
+#include "Filters.hpp"
 #include "Guard.hpp"
+#include "Paged.hpp"
 #include "Redirect.hpp"
 #include "Shell.hpp"
 #include "tessera/appfw/navigation_route.hpp"
 #include "tessera/appfw/navigation_stack.hpp"
 #include "tessera/appfw/router_service.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
@@ -95,6 +100,96 @@ RouteTable make_table() {
     return std::move(*table);
 }
 
+void click(tessera::ui::Node& target) {
+    tessera::ui::Event event;
+    event.type = tessera::ui::EventType::Click;
+    event.x = 1.0f;
+    event.y = 1.0f;
+    event.pointer_kind = tessera::ui::PointerKind::Mouse;
+    event.button = tessera::ui::PointerButton::Left;
+    tessera::ui::dispatch_event_to(target, event);
+}
+
+// ADR-116: two blockers on one screen are two keyed holds, so releasing one keeps the other; a
+// function condition and a typed, defaulted query run from TSX over the real controller.
+void counted_blockers_and_typed_query_checks() {
+    tessera::ui::UpdateScheduler scheduler;
+    RouteTable table = make_table();
+    NavController controller(table, scheduler);
+    NavRouterService router(controller, scheduler);
+    ServiceContext services;
+    check(services.provide<RouterService>(router).has_value(), "the router service is provided");
+    check(services.freeze().has_value(), "the registry freezes");
+    (void)controller.push("/");
+    (void)controller.commit();
+
+    demo::Dual dual;
+    tessera::ui::Node dual_root(910);
+    dual.build(dual_root);
+    dual.attach_scheduler(scheduler);
+    dual.mount(services);
+    dual.update();
+    tessera::ui::Node& dual_view = *dual_root.children().front();
+    check(controller.blocking(), "two dirty conditions block");
+    click(*dual_view.children()[1]);
+    (void)scheduler.flush();
+    dual.update();
+    check(controller.blocking(),
+          "releasing the first blocker keeps the second one's hold (keyed, not one flag)");
+    click(*dual_view.children()[2]);
+    (void)scheduler.flush();
+    dual.update();
+    check(!controller.blocking(), "releasing the last hold unblocks");
+    dual.unmount();
+    check(!controller.blocking(), "unmounting leaves no hold behind");
+    dual.detach_scheduler(scheduler);
+
+    demo::Filters filters;
+    tessera::ui::Node filters_root(911);
+    filters.build(filters_root);
+    filters.attach_scheduler(scheduler);
+    filters.mount(services);
+    filters.update();
+    tessera::ui::Node& filters_view = *filters_root.children().front();
+    check(texts(filters_view) == "page=0|q=|closed|none", "absent keys read as their zero values");
+    click(*filters_view.children()[4]);
+    (void)controller.commit();
+    (void)scheduler.flush();
+    check(texts(filters_view) == "page=5|q=x y|open|has",
+          "one setSearchParams of three typed keys is one call; int, string and bool read back");
+    check(controller.active()->query.size() == 3, "all three keys are on the entry");
+    router.set_query("page", "abc");
+    (void)controller.commit();
+    (void)scheduler.flush();
+    check(texts(filters_view) == "page=0|q=x y|open|has", "a non-number reads as 0");
+    filters.unmount();
+    filters.detach_scheduler(scheduler);
+
+    router.set_query("page", "");
+    router.set_query("q", "");
+    router.set_query("open", "");
+    (void)controller.commit();
+    demo::Paged paged;
+    tessera::ui::Node paged_root(912);
+    paged.build(paged_root);
+    paged.attach_scheduler(scheduler);
+    paged.mount(services);
+    paged.update();
+    const tessera::ui::Node& paged_view = *paged_root.children().front();
+    check(texts(paged_view) == "page=1|name", "an absent key reads its default");
+    router.set_query("page", "4");
+    router.set_query("sort", "date");
+    (void)controller.commit();
+    (void)scheduler.flush();
+    check(texts(paged_view) == "page=4|date", "a present key overrides the default");
+    router.set_query("sort", "");
+    (void)controller.commit();
+    (void)scheduler.flush();
+    check(texts(paged_view) == "page=4|name", "removing the key restores the default");
+    paged.unmount();
+    paged.detach_scheduler(scheduler);
+}
+
 // ADR-105: a `useBlocker` + `useSearchParams` screen and a `<Navigate>`, from TSX, over the real
 // controller. The guard is installed by the effect at mount and released by its cleanup.
 void guard_and_navigate_checks() {
@@ -155,6 +250,7 @@ void guard_and_navigate_checks() {
 
 int main() {
     guard_and_navigate_checks();
+    counted_blockers_and_typed_query_checks();
     tessera::ui::UpdateScheduler scheduler;
     RouteTable table = make_table();
     NavController controller(table, scheduler);

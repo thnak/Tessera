@@ -33,6 +33,22 @@ inline constexpr std::size_t kMaxKeyUnion = 64;
 [[nodiscard]] std::optional<std::vector<std::string>>
 union_keys(const Module& module, const ModuleItem& component, const Expr& key);
 
+// What a non-literal key ranges over: `keys[i]` is the key when `subject` equals `selectors[i]`.
+// For a typed prop `subject` is the key expression itself; for a template key it is the one hole
+// and `keys` are the template with each literal spliced in. A `const` name or local of a string
+// literal is one key with no selector (`typed` false).
+struct KeyChoice {
+    std::vector<std::string> keys;
+    std::vector<std::string> selectors;
+    const Expr* subject = nullptr;
+    bool typed = false;
+};
+
+// Literal-union props (`union_keys`), template literals with one such hole
+// (`t(\`status.${status}\`)`), and `const` names or locals holding a string literal.
+[[nodiscard]] std::optional<KeyChoice> key_choice(const Module& module, const ModuleItem& component,
+                                                  const Expr& key);
+
 // `text` with its `{{name}}` placeholders as the string literal itself (no placeholder) or a
 // template literal over the matching properties of `values` (null: none). Null, with `error` set,
 // when a placeholder names no value.

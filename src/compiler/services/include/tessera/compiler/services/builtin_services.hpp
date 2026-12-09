@@ -25,10 +25,35 @@ namespace tessera::compiler::services {
         router.methods.push_back({"back", {}, "void"});
         // `useBlocker(when)` (ADR-105): the guard on the controller and its two answers.
         router.methods.push_back({"block", {{"when", "bool"}}, "void"});
+        // The keyed hold a blocker lowers to (two blockers do not release each other).
+        router.methods.push_back({"set_block", {{"key", "string"}, {"when", "bool"}}, "void"});
         router.methods.push_back({"proceed", {}, "void"});
         router.methods.push_back({"reset_block", {}, "void"});
         // `useSearchParams()` (ADR-105): one key of the query, in place.
         router.methods.push_back({"set_query", {{"key", "string"}, {"value", "string"}}, "void"});
+        // `setSearchParams({ a, b })`: two to four keys in one call.
+        router.methods.push_back(
+            {"set_query2",
+             {{"key1", "string"}, {"value1", "string"}, {"key2", "string"}, {"value2", "string"}},
+             "void"});
+        router.methods.push_back({"set_query3",
+                                  {{"key1", "string"},
+                                   {"value1", "string"},
+                                   {"key2", "string"},
+                                   {"value2", "string"},
+                                   {"key3", "string"},
+                                   {"value3", "string"}},
+                                  "void"});
+        router.methods.push_back({"set_query4",
+                                  {{"key1", "string"},
+                                   {"value1", "string"},
+                                   {"key2", "string"},
+                                   {"value2", "string"},
+                                   {"key3", "string"},
+                                   {"value3", "string"},
+                                   {"key4", "string"},
+                                   {"value4", "string"}},
+                                  "void"});
         // `useLocation()` of the shim: scalar observables, fed from the controller's route.
         router.observables.push_back({"pathname", "string"});
         router.observables.push_back({"search", "string"});
@@ -41,6 +66,8 @@ namespace tessera::compiler::services {
         router.observables.push_back({"block_state", "string"});
         // `searchParams.get("k")`: one string observable per query key (ADR-105).
         router.observables.push_back({"query", "string", true});
+        // `useSearchParams<{ page: int }>()`: the same key read as an integer.
+        router.observables.push_back({"query_int", "int", true});
         return router;
     }();
     return service;

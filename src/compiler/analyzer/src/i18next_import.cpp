@@ -15,6 +15,7 @@ namespace {
 constexpr std::array<std::string_view, 6> kPluralForms{"zero", "one",  "two",
                                                        "few",  "many", "other"};
 constexpr std::size_t kMaxFlattenDepth = 16;
+constexpr std::string_view kOrdinalMarker = "_ordinal";
 
 struct Converter {
     std::map<std::string, std::string> out;
@@ -32,20 +33,41 @@ struct Converter {
                     if (!name.empty() && name.front() == '-') {
                         name.remove_prefix(1);
                     }
+                    std::string_view format;
                     const std::size_t comma = name.find(',');
                     if (comma != std::string_view::npos) {
-                        notes.push_back(id + ": the format of `{{" + std::string(name) +
-                                        "}}` is dropped");
+                        format = name.substr(comma + 1);
                         name = name.substr(0, comma);
                     }
-                    while (!name.empty() && name.front() == ' ') {
-                        name.remove_prefix(1);
+                    const auto trim = [](std::string_view& text) {
+                        while (!text.empty() && text.front() == ' ') {
+                            text.remove_prefix(1);
+                        }
+                        while (!text.empty() && text.back() == ' ') {
+                            text.remove_suffix(1);
+                        }
+                    };
+                    trim(name);
+                    trim(format);
+                    // `{{n, number}}`, `{{d, datetime}}` and `{{t, time}}` are ICU arguments of
+                    // the same name; any other format (a custom formatter, options) is dropped.
+                    std::string icu_type;
+                    if (format == "number") {
+                        icu_type = "number";
+                    } else if (format == "datetime") {
+                        icu_type = "date";
+                    } else if (format == "time") {
+                        icu_type = "time";
+                    } else if (!format.empty()) {
+                        notes.push_back(id + ": the format `" + std::string(format) + "` of `{{" +
+                                        std::string(name) + "}}` is dropped");
                     }
-                    while (!name.empty() && name.back() == ' ') {
-                        name.remove_suffix(1);
+                    if (!icu_type.empty()) {
+                        result += "{" + std::string(name) + ", " + icu_type + "}";
+                    } else {
+                        result += in_plural && name == "count" ? std::string("#")
+                                                               : "{" + std::string(name) + "}";
                     }
-                    result += in_plural && name == "count" ? std::string("#")
-                                                           : "{" + std::string(name) + "}";
                     i = close + 1;
                     continue;
                 }
@@ -97,7 +119,9 @@ struct Converter {
                 notes.push_back(id + ": plural forms without `_other`, skipped");
                 continue;
             }
-            std::string body = "{count, plural,";
+            const bool ordinal =
+                base.size() > kOrdinalMarker.size() && base.ends_with(kOrdinalMarker);
+            std::string body = ordinal ? "{count, selectordinal," : "{count, plural,";
             for (const std::string_view form : kPluralForms) {
                 const auto found = forms.find(std::string(form));
                 if (found != forms.end()) {
@@ -144,6 +168,26 @@ void append_json_string(std::string& out, std::string_view text) {
 
 } // namespace
 
+std::string i18next_to_icu(std::string_view text) {
+    std::vector<std::string> notes;
+    Converter converter{{}, notes};
+    return converter.pattern(std::string(), text, false);
+}
+
+std::string flat_catalog_json(const std::map<std::string, std::string>& messages) {
+    std::string out = "{";
+    bool first = true;
+    for (const auto& [id, text] : messages) {
+        out += first ? "\n  " : ",\n  ";
+        first = false;
+        append_json_string(out, id);
+        out += ": ";
+        append_json_string(out, text);
+    }
+    out += first ? "}\n" : "\n}\n";
+    return out;
+}
+
 std::optional<I18nextImport> import_i18next(std::string_view json_text, std::string_view ns,
                                             std::string& error) {
     json::Error parse_error;
@@ -161,16 +205,7 @@ std::optional<I18nextImport> import_i18next(std::string_view json_text, std::str
     I18nextImport result;
     Converter converter{{}, result.notes};
     converter.flatten(std::string(ns), *object, 0);
-    result.catalog_json = "{";
-    bool first = true;
-    for (const auto& [id, text] : converter.out) {
-        result.catalog_json += first ? "\n  " : ",\n  ";
-        first = false;
-        append_json_string(result.catalog_json, id);
-        result.catalog_json += ": ";
-        append_json_string(result.catalog_json, text);
-    }
-    result.catalog_json += first ? "}\n" : "\n}\n";
+    result.catalog_json = flat_catalog_json(converter.out);
     return result;
 }
 

@@ -2,9 +2,13 @@
 
 #include "catalog_keys.hpp"
 #include "regenerate_catalog.hpp"
+#include "tessera/compiler/jsx/i18next_import.hpp"
 
 #include <algorithm>
 #include <cctype>
+#include <fstream>
+#include <iterator>
+#include <map>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -70,7 +74,182 @@ bool project_relative(std::string& path) {
     return !absolute && !escapes;
 }
 
+// The flat catalog at `path` as id -> pattern; an absent file is empty. False, with `why`, when the
+// file is not a flat JSON object of strings.
+bool read_flat_catalog(const fs::path& path, std::map<std::string, std::string>& out,
+                       std::string& why) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        return true;
+    }
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const auto parsed = harness::parse_json(text);
+    if (!parsed) {
+        why = "not valid JSON (offset " + std::to_string(parsed.error().offset) + ")";
+        return false;
+    }
+    const harness::JsonValue::Object* members = parsed->as_object();
+    if (members == nullptr) {
+        why = "a catalog is one JSON object of message id -> pattern";
+        return false;
+    }
+    for (const auto& member : *members) {
+        const std::optional<std::string_view> value = member.second.as_string();
+        if (!value) {
+            why = "message `" + member.first + "` is not a string pattern";
+            return false;
+        }
+        out[member.first] = std::string(*value);
+    }
+    return true;
+}
+
+// Writes `merged` to `path` (directories created), or under `--check` reports a file that would
+// change as drift (exit code 1) and writes nothing. `what` names the change for the message.
+void write_catalog(const Options& options, const fs::path& path,
+                   const std::map<std::string, std::string>& merged, std::string_view what,
+                   Outcome& outcome) {
+    const std::string text = jsx::flat_catalog_json(merged);
+    std::ifstream in(path, std::ios::binary);
+    const std::string current((std::istreambuf_iterator<char>(in)),
+                              std::istreambuf_iterator<char>());
+    if (in && current == text) {
+        return;
+    }
+    if (options.check_only) {
+        report(outcome, true,
+               "tessera_codegen: " + path.generic_string() +
+                   " is out of date: " + std::string(what));
+        outcome.exit_code = 1;
+        return;
+    }
+    std::error_code error;
+    fs::create_directories(path.parent_path(), error);
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out.write(text.data(), static_cast<std::streamsize>(text.size()));
+    if (!out) {
+        report(outcome, true, "tessera_codegen: cannot write " + path.generic_string());
+        outcome.exit_code = 2;
+    } else if (options.verbose) {
+        report(outcome, false, "tessera_codegen: wrote " + path.generic_string());
+    }
+}
+
+fs::path under_base(const Options& options, const std::string& path) {
+    return options.base_dir.empty() ? fs::path(path) : fs::path(options.base_dir) / fs::path(path);
+}
+
 } // namespace
+
+void run_import_i18next(const Options& options, Outcome& outcome) {
+    if (options.catalog_out_path.empty()) {
+        report(outcome, true, "tessera_codegen: --import-i18next needs --catalog-out FILE");
+        outcome.exit_code = 2;
+        return;
+    }
+    std::ifstream in(under_base(options, options.import_i18next_path), std::ios::binary);
+    if (!in) {
+        report(outcome, true, "tessera_codegen: cannot read " + options.import_i18next_path);
+        outcome.exit_code = 2;
+        return;
+    }
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::string error;
+    const auto imported = jsx::import_i18next(text, options.import_ns, error);
+    if (!imported) {
+        report(outcome, true, "tessera_codegen: " + options.import_i18next_path + ": " + error);
+        outcome.exit_code = 2;
+        return;
+    }
+    for (const std::string& note : imported->notes) {
+        report(outcome, false, options.import_i18next_path + ": note: " + note);
+    }
+    // The converted file is flat JSON by construction; read it back through the same reader.
+    const auto parsed = harness::parse_json(imported->catalog_json);
+    std::map<std::string, std::string> merged;
+    const fs::path target = under_base(options, options.catalog_out_path);
+    if (std::string why; !read_flat_catalog(target, merged, why)) {
+        report(outcome, true,
+               "tessera_codegen: catalog `" + options.catalog_out_path + "`: " + why);
+        outcome.exit_code = 2;
+        return;
+    }
+    if (parsed && parsed->as_object() != nullptr) {
+        for (const auto& member : *parsed->as_object()) {
+            if (const auto value = member.second.as_string()) {
+                merged[member.first] = std::string(*value);
+            }
+        }
+    }
+    write_catalog(options, target, merged, "run --import-i18next", outcome);
+}
+
+void extract_defaulted_keys(const Options& options, const ProjectIdentity& identity,
+                            const CatalogInput& catalog, Outcome& outcome) {
+    if (!options.extract_catalog || catalog.defaulted.empty() || outcome.exit_code != 0) {
+        return;
+    }
+    fs::path target;
+    if (!options.catalog_path.empty()) {
+        target = under_base(options, options.catalog_path);
+    } else {
+        target =
+            identity.root / fs::path(identity.catalog_dir) / (identity.default_locale + ".json");
+    }
+    std::map<std::string, std::string> merged;
+    if (std::string why; !read_flat_catalog(target, merged, why)) {
+        report(outcome, true, "tessera_codegen: catalog `" + target.generic_string() + "`: " + why);
+        outcome.exit_code = 2;
+        return;
+    }
+    for (const auto& [id, text] : catalog.defaulted) {
+        merged.emplace(id, jsx::i18next_to_icu(text));
+    }
+    write_catalog(options, target, merged, "run --extract-catalog", outcome);
+}
+
+void report_translation_gaps(const Options& options, const ProjectIdentity& identity,
+                             const CatalogInput& catalog, Outcome& outcome) {
+    if (!options.check_translations || !catalog.loaded) {
+        return;
+    }
+    const auto say = [&](const std::string& text) {
+        report(outcome, options.strict_catalog, text);
+    };
+    const std::string severity = options.strict_catalog ? ": error: " : ": warning: ";
+    for (const std::string& tag : identity.locales) {
+        if (fold_locale_tag(tag) == fold_locale_tag(identity.default_locale)) {
+            continue;
+        }
+        const fs::path path = identity.root / fs::path(identity.catalog_dir) / (tag + ".json");
+        const std::string shown =
+            (fs::path(identity.catalog_dir) / (tag + ".json")).generic_string();
+        std::error_code ignored;
+        if (!fs::is_regular_file(path, ignored)) {
+            say(shown + severity + "TESSERA_I18N_MISSING_TRANSLATION: no catalog for the locale `" +
+                tag + "`");
+            continue;
+        }
+        std::map<std::string, std::string> messages;
+        if (std::string why; !read_flat_catalog(path, messages, why)) {
+            report(outcome, true, "tessera_codegen: catalog `" + shown + "`: " + why);
+            outcome.exit_code = 2;
+            return;
+        }
+        for (const std::string& key : catalog.keys) {
+            if (messages.count(key) == 0) {
+                say(shown + severity + "TESSERA_I18N_MISSING_TRANSLATION: `" + key +
+                    "` has no translation");
+            }
+        }
+        for (const auto& entry : messages) {
+            if (catalog.keys.count(entry.first) == 0) {
+                say(shown + severity + "TESSERA_I18N_EXTRA_KEY: `" + entry.first +
+                    "` is not in the default-locale catalog");
+            }
+        }
+    }
+}
 
 bool read_i18n(const tessera::harness::JsonValue& config, ProjectIdentity& identity,
                std::string& why) {

@@ -26,7 +26,8 @@ public:
           sink_(context.sink),
           catalog_(context.catalog),
           used_(context.used),
-          default_ns_(context.default_ns) {}
+          default_ns_(context.default_ns),
+          defaulted_(context.defaulted) {}
 
     // `t("key")`, `t("key", { name, count })`, `t("key", "Default")`, `t("key", "Default",
     // values)`, `t("key", values, "Default")` and the options `ns` and `defaultValue` among the
@@ -46,24 +47,29 @@ public:
         }
         const Expr& key = *call.operands[1];
         std::vector<std::string> keys;
+        std::vector<std::string> selectors;
+        const Expr* subject = nullptr;
         bool typed = false;
         if (key.kind == ExprKind::String) {
             keys.push_back(key.text);
-        } else if (auto literals = union_keys(module_, *item_, key)) {
-            if (literals->size() > kMaxKeyUnion) {
+        } else if (auto choice = key_choice(module_, *item_, key)) {
+            if (choice->keys.size() > kMaxKeyUnion) {
                 sink_.error(kForm,
-                            "the key type has " + std::to_string(literals->size()) +
+                            "the key type has " + std::to_string(choice->keys.size()) +
                                 " alternatives; at most " + std::to_string(kMaxKeyUnion) +
                                 " expand into a message",
                             key.span, "split the union by feature or section");
                 return false;
             }
-            keys = std::move(*literals);
-            typed = true;
+            keys = std::move(choice->keys);
+            selectors = std::move(choice->selectors);
+            subject = choice->subject;
+            typed = choice->typed;
         } else {
             sink_.error(kForm,
-                        "the key of `t` is a string literal or a prop typed as a union of string "
-                        "literals, not an expression",
+                        "the key of `t` is a string literal, a `const` string, a template over a "
+                        "prop typed as a union of string literals, or such a prop, not an "
+                        "expression",
                         key.span,
                         "a key that cannot be read at build time cannot be extracted or checked; "
                         "declare the prop as `\"a\" | \"b\"`");
@@ -80,8 +86,8 @@ public:
         ExprPtr result = std::move(branches.back());
         for (std::size_t i = branches.size() - 1; typed && i-- > 0;) {
             std::vector<ExprPtr> test;
-            test.push_back(internal::clone_expr(key));
-            test.push_back(make_string(keys[i], key.span));
+            test.push_back(internal::clone_expr(*subject));
+            test.push_back(make_string(selectors[i], key.span));
             std::vector<ExprPtr> parts_of;
             parts_of.push_back(make_operator(ExprKind::Binary, "===", std::move(test), key.span));
             parts_of.push_back(std::move(branches[i]));
@@ -95,8 +101,10 @@ public:
     // What a `t` call carries besides its key.
     struct Call {
         Span span;
-        ExprPtr values; // the interpolation object, null when none
-        std::string ns; // the `ns` option
+        ExprPtr values;       // the interpolation object, null when none
+        std::string ns;       // the `ns` option
+        std::string context;  // the `context` option: the id is `key_<context>`
+        bool ordinal = false; // `ordinal: true`: the id is `key_ordinal` (a selectordinal message)
         std::optional<std::string> default_value;
     };
 
@@ -139,6 +147,29 @@ public:
         for (ObjectProperty& property : values.properties) {
             const bool is_ns = property.key == "ns";
             const bool is_default = property.key == "defaultValue";
+            if (property.key == "context" || property.key == "ordinal") {
+                const bool is_context = property.key == "context";
+                const bool good =
+                    property.value && (is_context ? property.value->kind == ExprKind::String &&
+                                                        !property.value->text.empty()
+                                                  : property.value->kind == ExprKind::Boolean);
+                if (!good) {
+                    sink_.error(kForm,
+                                is_context ? "the `context` option of `t` is a string literal"
+                                           : "the `ordinal` option of `t` is a boolean literal",
+                                property.key_span,
+                                is_context ? "write `{ context: \"male\" }`"
+                                           : "write `{ ordinal: true, count }`");
+                    return false;
+                }
+                if (is_context) {
+                    parts.context = property.value->text;
+                } else {
+                    parts.ordinal = property.value->boolean;
+                }
+                moved = true;
+                continue;
+            }
             if (!is_ns && !is_default) {
                 if (is_unsupported_option(property.key)) {
                     sink_.error(
@@ -174,8 +205,8 @@ public:
 
     [[nodiscard]] static bool is_unsupported_option(std::string_view key) {
         for (const std::string_view option :
-             {"context", "returnObjects", "lng", "lngs", "fallbackLng", "replace", "interpolation",
-              "postProcess", "joinArrays", "ordinal", "keySeparator", "nsSeparator"}) {
+             {"returnObjects", "lng", "lngs", "fallbackLng", "replace", "interpolation",
+              "postProcess", "joinArrays", "keySeparator", "nsSeparator"}) {
             if (key == option) {
                 return true;
             }
@@ -193,14 +224,28 @@ public:
             sink_.error(kForm, error, parts.span, "catalog keys are `key` or `ns:key` ids");
             return nullptr;
         }
-        if (catalog_ != nullptr && catalog_->count(*id) == 0) {
+        std::string full = *id;
+        if (!parts.context.empty()) {
+            full += "_" + parts.context;
+            // i18next falls back to the key without its context; so does the build.
+            if (catalog_ != nullptr && catalog_->count(full) == 0 && catalog_->count(*id) != 0) {
+                full = *id;
+            }
+        }
+        if (parts.ordinal) {
+            full += "_ordinal";
+        }
+        if (catalog_ != nullptr && catalog_->count(full) == 0) {
             if (!parts.default_value) {
                 sink_.error(kForm,
-                            "the key `" + *id + "` of `t` is not in the default-locale catalog",
+                            "the key `" + full + "` of `t` is not in the default-locale catalog",
                             parts.span,
                             catalog_->empty() ? "the catalog has no keys"
-                                              : "nearest keys: " + nearest_keys(*catalog_, *id));
+                                              : "nearest keys: " + nearest_keys(*catalog_, full));
                 return nullptr;
+            }
+            if (defaulted_ != nullptr) {
+                defaulted_->emplace(full, *parts.default_value);
             }
             ExprPtr text =
                 default_text(*parts.default_value, parts.values.get(), parts.span, error);
@@ -211,11 +256,11 @@ public:
             return text;
         }
         if (used_ != nullptr) {
-            used_->insert(*id);
+            used_->insert(full);
         }
         auto message = make_call(std::string(kMessageCall), parts.span);
         message->height = height;
-        message->operands.push_back(make_string(*id, parts.span));
+        message->operands.push_back(make_string(full, parts.span));
         // A render read depends on the locale epoch (its identifier is the proof). Inside a
         // handler or an effect there is nothing to re-render: the read is one service-side format
         // of the locale at that moment, with no epoch operand (#1106).
@@ -259,6 +304,7 @@ private:
     const std::set<std::string>* catalog_;
     std::set<std::string>* used_;
     const std::string& default_ns_;
+    std::map<std::string, std::string>* defaulted_;
 };
 
 } // namespace

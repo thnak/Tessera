@@ -11,6 +11,7 @@
 // no longer notified.
 
 #include "Greeter.hpp"
+#include "Labelled.hpp"
 #include "tessera/appfw/i18n_catalog.hpp"
 #include "tessera/appfw/i18n_locale.hpp"
 #include "tessera/appfw/i18n_service.hpp"
@@ -58,6 +59,13 @@ constexpr MessageEntry kMessages[] = {
     {"items", "de", {"{count, plural, one {# Eintrag} other {# Eintraege}}"}},
     {"title", "en", {"Title"}},
     {"title", "de", {"Titel"}},
+    {"common.save", "en", {"Save"}},
+    {"common.cancel", "en", {"Cancel"}},
+    {"common.friend_male", "en", {"He"}},
+    {"common.rank_ordinal",
+     "en",
+     {"{count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}"}},
+    {"other.hello", "en", {"Hi"}},
 };
 
 template<class T, class E> T must(std::expected<T, E> value) {
@@ -149,6 +157,30 @@ int main() {
     check(text_of(view, 4) == "Hallo, Bob!", "the next click reads German: " + text_of(view, 4));
     locale.change_language("en");
     (void)scheduler.flush();
+
+    // ADR-116: the namespace prefixes the id, a `const` string is a key, a context suffixes it and
+    // an ordinal selects the ordinal plural; `ns:key` overrides the component's namespace.
+    {
+        demo::Labelled labelled;
+        tessera::ui::Node labelled_root(901);
+        labelled.build(labelled_root);
+        labelled.attach_scheduler(scheduler);
+        labelled.mount(services);
+        labelled.update();
+        const tessera::ui::Node& labelled_view = *labelled_root.children().front();
+        check(text_of(labelled_view, 0) == "Save",
+              "a module const is the key: " + text_of(labelled_view, 0));
+        check(text_of(labelled_view, 1) == "Cancel",
+              "a local const is the key: " + text_of(labelled_view, 1));
+        check(text_of(labelled_view, 2) == "He",
+              "a context suffixes the id: " + text_of(labelled_view, 2));
+        check(text_of(labelled_view, 3) == "2nd",
+              "an ordinal selects selectordinal: " + text_of(labelled_view, 3));
+        check(text_of(labelled_view, 4) == "Hi",
+              "ns:key overrides the namespace: " + text_of(labelled_view, 4));
+        labelled.unmount();
+        labelled.detach_scheduler(scheduler);
+    }
 
     // A key the catalog lacks shows its visible key, never empty text.
     check(LocaleService::message(&locale, "missing", {}) == "missing",
