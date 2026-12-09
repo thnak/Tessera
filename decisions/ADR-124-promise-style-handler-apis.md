@@ -137,7 +137,7 @@ cancel or hold is Open question 3.
 |---|---|---|
 | Steps in one chain or async handler | 8 (`.then`/`await` segments) | `TESSERA_JSX_ASYNC_DEPTH` at compile time |
 | Children of one `Promise.*` | 8 | `TESSERA_JSX_ASYNC_JOIN` |
-| In flight per slot | 1 (a new run cancels the previous, decision 1.2); `Promise.*` children count as one | n/a |
+| In flight per slot | 1 (a new run cancels the previous for an idempotent method; a second start of a non-idempotent one is ignored, decision 12); `Promise.*` children count as one | n/a |
 | Live handler tasks per component instance | 8 slots | `TESSERA_JSX_ASYNC_DEPTH` (too many async call sites in one component) |
 | Live handler tasks per root `TaskScope` | the scope capacity (ADR-104: a full scope refuses the spawn) | the run is refused, counted, and routed to the error route as `kind: Budget` |
 | Completions delivered per tick | the completion budget of ADR-021 decision 5 | the rest wait for the next tick, FIFO |
@@ -215,19 +215,46 @@ No normative line becomes false by accepting this ADR; they become **incomplete*
 - [ ] `docs/design/async.md` and `docs/specs/async-data-v1.md`: a short section on handler tasks, the slot, the epoch rule, and the parked policy; `resource-lifecycle-v1.md` states the parked-row cancel rule.
 - [ ] `docs/specs/jsx-intrinsics-v1/react-compat.md` and the ADR-058 server-data row: `fetch` chains and `await` rows.
 - [ ] `docs/specs/services-manifest-v1.md`: result type and error kinds an async method may produce.
+- [ ] `docs/specs/services-manifest-v1.md` section 2: the `"idempotent"` flag (default false) and its effect on a chain (decision 12); ADR-050 manifest text points to it.
+- [ ] the subset spec sentence "`<T>` required for a number literal" (`useState`): correct it to the lowering, integer spelling is `int`, decimal spelling is `float` (find it with a search for "number literal" in `docs/specs/jsx-subset-v1*.md`).
 - [ ] genui: ADR-122 section 5 and the sandbox spec reference decision 10.
+
+### 12. Idempotency in the service manifest (owner decision 6)
+
+Cancelling a pending request on replace is safe for a read and unsafe for a write whose effect the server may still apply. The services manifest
+(ADR-050, `services-manifest-v1.md` section 2) gains an additive per-method flag `"idempotent": true`; the **default is non-idempotent**.
+
+- **Idempotent method** (reads, typically): latest wins as in decision 1.2: a second start cancels the first run.
+- **Non-idempotent method:** a second start while one is in flight on the same slot is **ignored** (the second click does nothing, counted as `ignored_while_running`),
+  the call is **not** cancelled by replacement, and its late result is delivered **once**. Unmount, disposal and park still cancel the slot (decision 4); only replacement does not.
+- **Stale-response dropping still applies to the UI write:** the result of a run whose slot generation or resource epoch is stale does not reach the setter, even though the call itself completed.
+- The analyzer knows the flag from the manifest, so a chain's policy is static; a method with the flag missing is treated as non-idempotent. `useMutation` (ADR-115) keeps its own dedupe and is unchanged.
+- Per-handler opt-ins ("ignore while running" for an idempotent method, a bounded queue) are a planned additive extension (decision 2 of the owner decisions), not V1.
+
+### 13. The unconsumed-call rule moves into the analyzer (owner decision 7)
+
+`TESSERA_JSX_ASYNC_UNCONSUMED` (a network or async service call whose result is neither awaited, chained nor passed to `Promise.*`) is implemented in the
+analyzer as an **early slice** of #1571, with the corpus goldens updated there; it does not wait for the codegen slices. Until it lands the genui sandbox
+keeps its own check.
+
+### Numeric literal state (spec correction, no new behavior)
+
+The sentence in the subset spec that `useState<T>` needs `<T>` "for a number literal" does not match the lowering: an integer spelling (`0`) lowers to `int`, a decimal
+one (`0.5`) to `float`. The spec sentence is corrected to the lowering (listed in the checklist below); this ADR changes no lowering.
 
 ## Implementation slices (issue #1571)
 
+0. **Early slice, analyzer only (decision 13).** `TESSERA_JSX_ASYNC_UNCONSUMED`: an unconsumed network or async service call is an error; corpus goldens and `corpus_measure` updated in this slice. The genui sandbox keeps its own check until it lands.
 1. **Analyzer.** Parse and classify the forms; step typing; limits; diagnostics. Tests: `analyzer_async_chain` (one accepted and one rejected fixture per table row), corpus
    fixtures for the rejected forms, `corpus_measure` regenerated with `--write` after checking the accepted-file diff.
+1b. **Manifest `idempotent` flag (decision 12).** `services-manifest-v1` schema, typings and analyzer read; default non-idempotent. Tests: `services_manifest` (flag parsed, default false), analyzer fixture for the policy of each kind.
 2. **IR.** Additive `chain`/`join` actions, handler `async` flag, validator rules (error route present, depth, no await in catch/finally), design-time evaluator semantics (a synchronous
    fake service). Tests: `ir_validate_async` extensions, `ir_handler_async` JSON round-trip.
 3. **Codegen and runtime.** Handler coroutine, per-site slot, generation check, `AsyncError`, epoch drop, completion batching to one update, parked queue bound. Tests,
-   each compiling the generated C++ and running it under `TestApp`: `codegen_async_chain_tsx_runtime` (value through setters, `.catch`, `.finally`, `try/catch` in a handler), replaced run (latest wins), unmount cancels, hidden-kept branch continues, parked row cancels, backgrounded app queues
+   each compiling the generated C++ and running it under `TestApp`: `codegen_async_chain_tsx_runtime` (value through setters, `.catch`, `.finally`, `try/catch` in a handler), replaced run (latest wins for an idempotent method; second start ignored and late result delivered once for a non-idempotent one, stale UI write still dropped), unmount cancels, hidden-kept branch continues, parked row cancels, backgrounded app queues
    and drains in order, budget refusal as `Budget`, one update for two writes, no `shared_ptr` in generated code (grep gate in the test).
-4. **`fetch` and `json<T>()`** on this path with the unconsumed-call check (ADR-075, issue #1525).
-5. **`useAsyncEffect` completion:** `await` of `Task<T>`, `fetch` chains, `onError`, boundary routing (ADR-104 follow-ups).
+4. **`fetch` and `json<T>()`** on this path (ADR-075, issue #1525); the unconsumed-call check is slice 0.
+5. **`useAsyncEffect` completion:** `await` of `Task<T>`, `fetch` chains, `onError`, reporting a failure inside an error route (ADR-104 follow-ups; an error boundary is not an error route).
 6. **`Promise.all/race/allSettled`** over literal arrays.
 7. **genui:** the same checks in the sandbox compile step and the shared call counter (after PR #1570).
 8. **Docs migration** from the checklist above, with the gallery or sample using a chain over the fake `HttpService`.
@@ -238,7 +265,7 @@ No normative line becomes false by accepting this ADR; they become **incomplete*
 - The compiler becomes stricter than JavaScript: a chain with no error route fails to compile, a bare `fetch(url);` is an error. Ported code needs a `.catch`, which is also what the React lint rules ask for.
 - Each async call site costs one slot (a token source and a generation) in the component and one coroutine frame per run; there is nothing per frame while idle. Generated code size grows by one coroutine per site; measure it with the memory and wasm budgets.
 - Handlers that start work after the handler returns are visible in tests only through the manual executor; tests of such handlers must pump the loop, which is the existing convention.
-- Latest-wins is the only concurrency policy: a button that must queue requests needs a `bind::` method (or `useMutation`, ADR-115, which has its own dedupe).
+- Latest-wins is the V1 default for idempotent methods and a second start of a non-idempotent one is ignored; a button that must queue requests needs a `bind::` method (or `useMutation`, ADR-115, which has its own dedupe) until the planned opt-ins exist.
 
 ## Alternatives rejected
 
@@ -250,11 +277,12 @@ No normative line becomes false by accepting this ADR; they become **incomplete*
 - **Run continuations inline when the value is ready.** Re-entrancy: a handler could observe its own continuation's writes mid-body.
 - **`keepAlive` chains across a park in V1.** The cost model of parked rows (ADR-087) is that they do no work; a chain that wakes a parked row defeats it.
 
-## Open questions for the owner
+## Owner decisions (Decided 2026-12-09)
 
-1. **Error route.** May a surrounding error boundary (ADR-025) count as the error route, so `svc.m().then(setX)` compiles inside a boundary and a failure shows the boundary fallback? Chosen here: **no**, each chain needs a local route, because the boundary is for render errors and would hide a failure the author should write a message for. Flip if the owner prefers boundary routing for ports.
-2. **Concurrency policy.** Latest-wins only (chosen). Should `.then` on a click be allowed to opt into "ignore while running" (`disabled`-like) or a bounded queue?
-3. **Parked rows.** Cancel at park (chosen) versus hold the chain and queue its completion (the bounded 32 queue applies to backgrounded surfaces, not to rows).
-4. **Loops with `await`.** `for (const x of list) await svc.m(x)` is rejected in V1 (unbounded steps). Allow it with a compile-time cap on list length or a `maxItems` bound?
-5. **Numbers.** Chain 8, children 8, 8 slots per component, 32 queued completions: confirm or adjust.
-6. **Latest-wins surprise.** A second click cancels a pending request whose side effect on the server may still happen; is that acceptable for mutations (ADR-115 covers dedupe) or should non-idempotent service methods be exempt from cancel and rejected in chains?
+1. **Error route.** An error boundary (ADR-025) is **not** an error route. Each chain needs its own: `.catch`, `try/catch` or `onError` (decision 5.2).
+2. **Concurrency.** Latest-wins is the V1 default (decision 1.2, refined by decision 12 for non-idempotent methods). Per-handler opt-ins ("ignore while running", a bounded queue) are a **planned additive extension**, not V1.
+3. **Parked rows** cancel their pending chain (decision 4).
+4. **Loops with `await`** (`for (const x of list) await ...`, `for await`) stay rejected in V1; revisit with a compile-time cap on list length later.
+5. **Bounds accepted** as written in decision 6: 8 chain steps, 8 `Promise.*` children, 8 slots per component, 32 queued completions.
+6. **Non-idempotent methods are exempt from cancel-on-replace** (decision 12).
+7. **`TESSERA_JSX_ASYNC_UNCONSUMED` moves into the analyzer** as an early slice of #1571 (decision 13).
