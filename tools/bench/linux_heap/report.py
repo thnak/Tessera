@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Fold and symbolise a heap.c dump (see heap.c).
 
-usage: report.py RUN.heap [TOP]
+usage: report.py RUN.heap [TOP] [--live]   (--live: rank by live bytes, for a SIGUSR1 snapshot)
 
 Prints the peak live heap, the per-stack peaks grouped by the first tessera:: or yoga frame (peaks are
 per stack and need not coincide in time, so the sum can exceed the real peak), and the top stacks.
 Needs addr2line; the executable named in the dump must still exist at the same path.
 """
 import sys, subprocess, collections, re
-path = sys.argv[1]; topn = int(sys.argv[2]) if len(sys.argv) > 2 else 25
+live_mode = '--live' in sys.argv
+args = [a for a in sys.argv if a != '--live']
+path = args[1]; topn = int(args[2]) if len(args) > 2 else 25
+METRIC = 0 if live_mode else 4   # per-stack live bytes now, or the per-stack peak
 base = 0; exe = ''; stacks = []; peak = live = 0
 for line in open(path):
     t = line.split()
@@ -51,12 +54,12 @@ def first_tessera(fr):
 agg = collections.defaultdict(lambda: [0, 0, 0, 0])
 for v, fr in stacks:
     key = first_tessera(fr)
-    a = agg[key]; a[0] += v[4]; a[1] += v[2]; a[2] += v[3]; a[3] += v[0]
+    a = agg[key]; a[0] += v[METRIC]; a[1] += v[2]; a[2] += v[3]; a[3] += v[0]
 print('PEAK live total %.1f MB, live at exit %.1f MB' % (peak/1e6, live/1e6))
 print('--- by first tessera::/yoga frame: peak_MB(sum of per-stack peaks) total_alloc_MB allocs live_at_exit_MB')
 for k, a in sorted(agg.items(), key=lambda kv: -kv[1][0])[:topn]:
     print('%8.2f %9.2f %9d %8.2f  %s' % (a[0]/1e6, a[1]/1e6, a[2], a[3]/1e6, k))
 print('--- top stacks by peak')
-for v, fr in sorted(stacks, key=lambda s: -s[0][4])[:12]:
+for v, fr in sorted(stacks, key=lambda s: -s[0][METRIC])[:12]:
     ns = [n for n in names(fr)][:7]
-    print('%8.2f MB  %7d allocs (avg %d B): %s' % (v[4]/1e6, v[3], v[2]//max(v[3],1), ' < '.join(ns)))
+    print('%8.2f MB  %7d allocs (avg %d B): %s' % (v[METRIC]/1e6, v[3], v[2]//max(v[3],1), ' < '.join(ns)))

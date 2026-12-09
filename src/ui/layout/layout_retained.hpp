@@ -320,6 +320,10 @@ struct RetainedTreeState {
     std::uint64_t collected_generation = 0;
     std::uint64_t collected_token = 0;
     std::uint64_t next_token = 1;
+    // The first pass at which a compaction of the Yoga nodes may run again, and how many nodes the
+    // compactions moved (see `compact_yoga_nodes`).
+    std::uint64_t next_compaction = 0;
+    std::size_t compacted_nodes = 0;
 };
 
 class RetainedTree {
@@ -348,6 +352,8 @@ public:
     [[nodiscard]] std::size_t skipped_subtrees() const;
     // How many container child lists were replaced in one step rather than child by child.
     [[nodiscard]] std::size_t bulk_reconciles() const;
+    // Yoga nodes re-created in a lower arena chunk by the compaction after a pass.
+    [[nodiscard]] std::size_t compacted_nodes() const;
 
 private:
     std::unique_ptr<RetainedTreeState> state_;
@@ -385,6 +391,12 @@ YGSize retained_measure_text(YGNodeConstRef node, float width, YGMeasureMode wid
                              float height, YGMeasureMode height_mode);
 YGSize retained_measure_grid(YGNodeConstRef node, float width, YGMeasureMode width_mode,
                              float height, YGMeasureMode height_mode);
+
+// layout_retained_compact.cpp: when the Yoga node arena is mostly holes (a first layout built every
+// row, then the rows were parked and their nodes freed), re-creates the nodes that sit above a
+// lower chunk with room, so the higher chunks empty out and go back to the system. Cheap when it
+// does not apply (one arena sample per pass).
+void compact_yoga_nodes(RetainedTreeState& state, RetainedNode& root);
 
 // layout_retained_reconcile.cpp: frees a subtree's Yoga nodes and retained nodes, and makes one
 // container's Yoga child list match this pass's `desired` list.

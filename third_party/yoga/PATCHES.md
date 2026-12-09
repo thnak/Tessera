@@ -5,8 +5,8 @@ landed. Identity, license and the rules for adding a row: [UPSTREAM.md](UPSTREAM
 [ADR-096](../../decisions/ADR-096-yoga-maintained-fork.md). In the source every change is marked by a comment that
 starts with `Tessera patch` or `Local patch`.
 
-Eleven patches touch 13 upstream files and add 2 new ones (state on 2026-12-07 against upstream, about +563 and
--46 lines). The numbers 1 to 10 are the ones the Yoga row of `docs/specs/dependencies.md` used before this file
+Thirteen patches touch 14 upstream files and add 2 new ones (state on 2026-12-09 against upstream, about +610 and
+-55 lines). The numbers 1 to 10 are the ones the Yoga row of `docs/specs/dependencies.md` used before this file
 existed; patch 11 was missing from that row.
 
 | # | Patch | Files | Commit | Why, and what it was measured to save |
@@ -22,15 +22,18 @@ existed; patch 11 was missing from that row.
 | 9 | `Style::resolvedMinDimension` and `resolvedMaxDimension` return early for an undefined limit | `style/Style.h` | `c817c659d` | Adding padding and border to an undefined limit is still undefined, so the edge walk was wasted for the many nodes that set no min or max |
 | 10 | `YGNodeSpliceChildren`: replace a child list in one step | `YGNode.{h,cpp}`, `node/Node.h` | `92477a683` | One insert or remove is O(children), so n of them are O(n^2); a 30,000-row list without windowing went from 1089 to 925 ms for a filter and from 1469 to 646 ms for a sort of UI-thread time. Tested in `tests/unit/layout_splice_tests.cpp` |
 | 11 | `BacktrackStack` in `LayoutableChildren` | `node/LayoutableChildren.h` | `ced3b651c` | The iterator's `std::forward_list` allocated one node per `display: contents` level on every copy: about 1.7 million mallocs in a 40-frame scroll of a 3000-row list. The first four levels now live inline |
+| 12 | `NodeArena` hands out the lowest-addressed chunk with a free slot; `nodePrefersLowerSlot` | `node/NodeArena.{h,cpp}` | this PR | Allocation took the chunk freed last, so live nodes spread over every chunk and none emptied. With the lowest chunk first, the retained layout tree can re-create a node that sits above a lower hole (`layout_retained_compact.cpp`) and the higher chunks empty out and are returned: guibench at 3 000 rows kept 10 huge chunks (21 MB) for 6 658 live nodes, now 2. Tested in `yoga_node_arena_tests.cpp` and `layout_retained_compact_tests.cpp` |
+| 13 | The owner's display:contents count follows an in-place display change; the layout iterator and `cleanupContentsNodesRecursively` skip reading each child's display when it is zero | `node/Node.h`, `node/LayoutableChildren.h`, `algorithm/CalculateLayout.cpp`, `YGNodeStyle.cpp` | this PR | The count was adjusted only on insert and remove, so a style rebuilt on an attached child left it stale (and `getLayoutChildCount` wrong). Exact, it lets a parent with none skip one cache line per child on every iteration: a 3 000-row list read 3 000 children's styles several times a pass. Tested in `yoga_contents_count_tests.cpp` |
 
 `layout_absolute_cache_tests.cpp` covers patch 3. The retained-layout tests (`layout_retained_tests.cpp`,
 `layout_retained_bulk_tests.cpp`, `layout_incremental_tests.cpp`) run through the patched engine.
 
 ## Files changed against upstream
 
-Modified (13): `YGNode.cpp`, `YGNode.h`, `algorithm/AbsoluteLayout.cpp`, `algorithm/CalculateLayout.cpp`,
-`algorithm/SizingMode.h`, `node/LayoutResults.cpp`, `node/LayoutResults.h`, `node/LayoutableChildren.h`,
-`node/Node.cpp`, `node/Node.h`, `style/Style.h`, `style/StyleLength.h`, `style/StyleValuePool.h`.
+Modified (14): `YGNode.cpp`, `YGNode.h`, `YGNodeStyle.cpp`, `algorithm/AbsoluteLayout.cpp`,
+`algorithm/CalculateLayout.cpp`, `algorithm/SizingMode.h`, `node/LayoutResults.cpp`, `node/LayoutResults.h`,
+`node/LayoutableChildren.h`, `node/Node.cpp`, `node/Node.h`, `style/Style.h`, `style/StyleLength.h`,
+`style/StyleValuePool.h`.
 Added (2): `node/NodeArena.cpp`, `node/NodeArena.h`.
 
 To check this list, clone upstream at the base commit and run `diff -rq <upstream>/yoga third_party/yoga/yoga`.

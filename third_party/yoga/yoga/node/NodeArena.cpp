@@ -9,7 +9,7 @@
 #include <map>
 #include <mutex>
 #include <new>
-#include <vector>
+#include <set>
 
 #if defined(__linux__)
 #include <sys/mman.h>
@@ -51,7 +51,9 @@ constexpr std::size_t slotBytes() {
 struct Arena {
   std::mutex mutex;
   std::map<std::uintptr_t, Chunk> chunks; // by base address; node-stable
-  std::vector<Chunk*> partial;            // chunks with a free slot, most recently opened last
+  // Bases of the chunks with a free slot, in address order: allocation always takes the lowest, so
+  // live nodes pack into as few chunks as the churn allows and the others empty out and go back.
+  std::set<std::uintptr_t> partial;
   std::size_t created = 0;
   std::size_t live = 0;
 };
@@ -80,17 +82,12 @@ Chunk* openChunk(Arena& a) {
   chunk.huge = huge;
   Chunk& stored = a.chunks.emplace(reinterpret_cast<std::uintptr_t>(base), chunk).first->second;
   stored.inPartial = true;
-  a.partial.push_back(&stored);
+  a.partial.insert(reinterpret_cast<std::uintptr_t>(base));
   return &stored;
 }
 
 void releaseChunk(Arena& a, Chunk& chunk) {
-  for (auto it = a.partial.begin(); it != a.partial.end(); ++it) {
-    if (*it == &chunk) {
-      a.partial.erase(it);
-      break;
-    }
-  }
+  a.partial.erase(reinterpret_cast<std::uintptr_t>(chunk.base));
   char* base = chunk.base;
   const bool huge = chunk.huge;
   a.chunks.erase(reinterpret_cast<std::uintptr_t>(base));
@@ -118,7 +115,7 @@ void* allocateNode(std::size_t size) {
   }
   Arena& a = arena();
   const std::lock_guard<std::mutex> lock(a.mutex);
-  Chunk* chunk = a.partial.empty() ? openChunk(a) : a.partial.back();
+  Chunk* chunk = a.partial.empty() ? openChunk(a) : &a.chunks.find(*a.partial.begin())->second;
   void* slot;
   if (chunk->freeList != nullptr) {
     slot = chunk->freeList;
@@ -130,7 +127,7 @@ void* allocateNode(std::size_t size) {
   ++chunk->live;
   ++a.live;
   if (chunk->full()) {
-    a.partial.pop_back();
+    a.partial.erase(reinterpret_cast<std::uintptr_t>(chunk->base));
     chunk->inPartial = false;
   }
   return slot;
@@ -157,11 +154,21 @@ void deallocateNode(void* node, std::size_t size) noexcept {
   --a.live;
   if (!chunk->inPartial) {
     chunk->inPartial = true;
-    a.partial.push_back(chunk);
+    a.partial.insert(reinterpret_cast<std::uintptr_t>(chunk->base));
   }
   if (chunk->live == 0 && a.chunks.size() > 1) {
     releaseChunk(a, *chunk);
   }
+}
+
+bool nodePrefersLowerSlot(const void* node) {
+  Arena& a = arena();
+  const std::lock_guard<std::mutex> lock(a.mutex);
+  const Chunk* chunk = chunkOf(a, const_cast<void*>(node));
+  if (chunk == nullptr || a.partial.empty()) {
+    return false;
+  }
+  return *a.partial.begin() < reinterpret_cast<std::uintptr_t>(chunk->base);
 }
 
 NodeArenaStats nodeArenaStats() {

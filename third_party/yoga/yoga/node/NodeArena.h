@@ -21,6 +21,12 @@ namespace facebook::yoga::detail {
 void* allocateNode(std::size_t size);
 void deallocateNode(void* node, std::size_t size) noexcept;
 
+// True when a new node would be placed in a lower-addressed chunk than `node`'s: allocation takes
+// the lowest chunk with a free slot, so cloning a node that answers true moves it down, and moving
+// every such node empties the higher chunks (Tessera patch twelve; the retained layout tree uses it
+// to compact after rows were parked).
+bool nodePrefersLowerSlot(const void* node);
+
 // For tests: how many chunks are held and how many nodes are live in them.
 struct NodeArenaStats {
   std::size_t chunks = 0;

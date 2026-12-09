@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <iostream>
+#include <map>
 #include <set>
 #include <vector>
 
@@ -70,8 +71,67 @@ int main() {
     }
     ok = expect(nodeArenaStats().chunks == holes.chunks, "freed slots are reused") && ok;
 
-    for (YGNodeRef node : nodes) {
+    // Allocation prefers the lowest-addressed chunk with a hole, so live nodes pack into few chunks
+    // and the rest empty out and are returned. Free from a low chunk first and a high one last: a
+    // policy that takes the most recently freed chunk would then refill the high one.
+    std::map<std::uintptr_t, std::vector<std::size_t>> by_chunk;
+    for (std::size_t i = 0; i < nodes.size(); ++i) {
+        by_chunk[reinterpret_cast<std::uintptr_t>(nodes[i]) >> 21].push_back(i);
+    }
+    std::vector<std::uintptr_t> big;
+    for (const auto& [key, members] : by_chunk) {
+        if (members.size() >= 1000) {
+            big.push_back(key);
+        }
+    }
+    ok = expect(big.size() >= 2, "the churn scene spans two huge chunks") && ok;
+    if (big.size() >= 2) {
+        const std::uintptr_t low = big.front();
+        const std::uintptr_t high = big.back();
+        for (const std::uintptr_t key : {low, high}) {
+            for (std::size_t n = 0; n < 10; ++n) {
+                const std::size_t index = by_chunk[key][n];
+                YGNodeFree(nodes[index]);
+                nodes[index] = nullptr;
+            }
+        }
+        YGNodeRef refill = YGNodeNew();
+        ok = expect((reinterpret_cast<std::uintptr_t>(refill) >> 21) != high,
+                    "a new node does not take the highest chunk while a lower one has a hole") &&
+             ok;
+        nodes[by_chunk[low][0]] = refill;
+    }
+
+    // Scattered frees must not keep every chunk: free all but one node in each chunk but the first,
+    // then refill the same count; the refill fills the holes of the lowest chunks first, so the
+    // chunk count after the churn is what the live nodes need, not what the peak needed.
+    std::size_t kept = 0;
+    for (std::size_t i = 0; i < nodes.size(); ++i) {
+        if (nodes[i] == nullptr) {
+            continue;
+        }
+        if (i % 7 != 0) {
+            YGNodeFree(nodes[i]);
+            nodes[i] = nullptr;
+        } else {
+            ++kept;
+        }
+    }
+    const std::size_t chunks_after_free = nodeArenaStats().chunks;
+    std::vector<YGNodeRef> refill_nodes;
+    for (std::size_t i = 0; i < kCount / 7; ++i) {
+        refill_nodes.push_back(YGNodeNew());
+    }
+    ok = expect(nodeArenaStats().chunks <= chunks_after_free, "a refill opens no chunk") && ok;
+    for (YGNodeRef node : refill_nodes) {
         YGNodeFree(node);
+    }
+    (void)kept;
+
+    for (YGNodeRef node : nodes) {
+        if (node != nullptr) {
+            YGNodeFree(node);
+        }
     }
     const auto end = nodeArenaStats();
     ok = expect(end.liveNodes == base.liveNodes, "every node was returned") && ok;

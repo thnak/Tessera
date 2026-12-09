@@ -172,3 +172,23 @@ if (Python3_EXECUTABLE AND NOT APPLE)
     # configurations, so this runs only where the numbers were measured.
     set_tests_properties(alloc_budget PROPERTIES LABELS uninstrumented_baseline)
 endif()
+
+# The per-node byte ledger (docs/design/node-footprint.md): sizeof of every record a scene node owns,
+# one `name=value` line each. It includes the layout engine's private retained-tree header, so it
+# builds only where `tessera_layout` is a target. A CTest entry keeps it building; the numbers are
+# read by hand or by a script, and the hot types' budgets live in memory_sizes_probe.
+add_executable(node_ledger_probe
+    node_ledger_probe.cpp)
+
+target_include_directories(node_ledger_probe PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/ui/layout
+    ${PROJECT_SOURCE_DIR}/third_party/yoga)
+
+target_link_libraries(node_ledger_probe PRIVATE
+    tessera_layout
+    tessera_scene
+    tessera_style)
+
+target_compile_features(node_ledger_probe PRIVATE cxx_std_23)
+
+add_test(NAME node_ledger COMMAND node_ledger_probe)

@@ -255,7 +255,25 @@ class YG_EXPORT Node : public ::YGNode {
   }
 
   void setStyle(const Style& style) {
+    noteDisplayChange(style_.display(), style.display());
     style_ = style;
+  }
+
+  // Tessera patch (thirteenth): the owner's display:contents count must follow a child whose
+  // display changes in place (it was only maintained when a child was inserted or removed), so the
+  // count can stand in for reading every child's display. Called after the new display is known.
+  void noteDisplayChange(Display before, Display after) {
+    if (owner_ != nullptr && (before == Display::Contents) != (after == Display::Contents)) {
+      if (after == Display::Contents) {
+        owner_->contentsChildrenCount_++;
+      } else {
+        owner_->contentsChildrenCount_--;
+      }
+    }
+  }
+
+  uint32_t getContentsChildrenCount() const {
+    return contentsChildrenCount_;
   }
 
   void setLayout(const LayoutResults& layout) {
