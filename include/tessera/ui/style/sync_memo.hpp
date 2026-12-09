@@ -5,10 +5,10 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/cascade.hpp"
 
+#include <cstddef>
 #include <cstdint>
-#include <iterator>
 #include <memory>
-#include <unordered_map>
+#include <vector>
 
 namespace tessera::ui::style {
 
@@ -28,36 +28,52 @@ public:
     // True when `id` was last applied with exactly this style and box; marks it seen.
     [[nodiscard]] bool hit(NodeId id, const ComputedStyle& style, float width = 0.0f,
                            float height = 0.0f) {
-        const auto found = entries_.find(id);
-        if (found == entries_.end() || !style.has_identity(found->second.style) ||
-            found->second.width != width || found->second.height != height) {
+        Cell* const found = find(id);
+        if (found == nullptr || !style.has_identity(found->entry.style) ||
+            found->entry.width != width || found->entry.height != height) {
             return false;
         }
-        touch(found->second);
+        touch(found->entry);
         return true;
     }
 
     void put(NodeId id, const ComputedStyle& style, float width = 0.0f, float height = 0.0f) {
-        const auto [entry, fresh] = entries_.try_emplace(id);
-        if (fresh || entry->second.generation != generation_) {
+        Cell* cell = find(id);
+        if (cell == nullptr) {
+            cell = insert(id);
+            ++touched_;
+        } else if (cell->entry.generation != generation_) {
             ++touched_;
         }
-        entry->second = Entry{style.identity(), width, height, generation_};
+        cell->entry = Entry{style.identity(), width, height, generation_};
     }
 
     void sweep() {
-        // Every entry carries this walk's generation: nothing is stale, so the scan (a pointer
-        // chase over every node of the scene) has nothing to erase.
-        if (touched_ == entries_.size()) {
+        // Every entry carries this walk's generation: nothing is stale, so the scan (a pass over
+        // every cell of the table) has nothing to drop.
+        if (touched_ == size_) {
             return;
         }
-        for (auto it = entries_.begin(); it != entries_.end();) {
-            it = it->second.generation == generation_ ? std::next(it) : entries_.erase(it);
+        // Drop the stale entries in place. The scan starts just after an empty cell, so every probe
+        // run is met from its first member and the backward shift of an erase only ever moves
+        // members that are still to be looked at. (A rebuild into a second table kept a whole extra
+        // copy of the table alive, which on a 16 000-node scene was megabytes.)
+        const std::size_t mask = cells_.size() - 1;
+        std::size_t start = 0;
+        while (cells_[start].entry.generation != 0) {
+            ++start;
+        }
+        for (std::size_t step = 1; step <= cells_.size(); ++step) {
+            const std::size_t at = (start + step) & mask;
+            while (cells_[at].entry.generation != 0 && cells_[at].entry.generation != generation_) {
+                erase_at(at);
+            }
         }
     }
 
     void clear() {
-        entries_.clear();
+        cells_.clear();
+        size_ = 0;
         touched_ = 0;
     }
 
@@ -66,7 +82,12 @@ private:
         std::shared_ptr<const void> style;
         float width = 0.0f;
         float height = 0.0f;
+        // Zero marks an empty cell: `begin` runs before any `put`, so a live entry is never zero.
         std::uint64_t generation = 0;
+    };
+    struct Cell {
+        NodeId id = 0;
+        Entry entry;
     };
     void touch(Entry& entry) {
         if (entry.generation != generation_) {
@@ -74,9 +95,76 @@ private:
             ++touched_;
         }
     }
+    [[nodiscard]] static std::size_t home(NodeId id, std::size_t mask) {
+        const std::uint64_t mixed = id * 0x9E3779B97F4A7C15ULL;
+        return static_cast<std::size_t>(mixed >> 32) & mask;
+    }
+    // Removes the member at `hole` and shifts later members of its probe run back over it, so a
+    // lookup never needs a tombstone.
+    void erase_at(std::size_t hole) {
+        const std::size_t mask = cells_.size() - 1;
+        --size_;
+        for (std::size_t next = (hole + 1) & mask; cells_[next].entry.generation != 0;
+             next = (next + 1) & mask) {
+            const std::size_t ideal = home(cells_[next].id, mask);
+            const bool movable =
+                hole <= next ? (ideal <= hole || ideal > next) : (ideal <= hole && ideal > next);
+            if (movable) {
+                cells_[hole] = std::move(cells_[next]);
+                hole = next;
+            }
+        }
+        cells_[hole] = Cell{};
+    }
+    [[nodiscard]] Cell* find(NodeId id) {
+        if (cells_.empty()) {
+            return nullptr;
+        }
+        const std::size_t mask = cells_.size() - 1;
+        for (std::size_t at = home(id, mask); cells_[at].entry.generation != 0;
+             at = (at + 1) & mask) {
+            if (cells_[at].id == id) {
+                return &cells_[at];
+            }
+        }
+        return nullptr;
+    }
+    // Claims an empty cell for `id` (known to be absent) and returns it; the entry is the caller's
+    // to fill with a non-zero generation.
+    Cell* insert(NodeId id) {
+        // At most three quarters full: a table of 16 000 nodes is 32 768 cells, not 65 536.
+        if ((size_ + 1) * 4 > cells_.size() * 3) {
+            grow();
+        }
+        const std::size_t mask = cells_.size() - 1;
+        std::size_t at = home(id, mask);
+        while (cells_[at].entry.generation != 0) {
+            at = (at + 1) & mask;
+        }
+        cells_[at].id = id;
+        // Held until the caller stores the real entry, so a probe never sees the cell as empty.
+        cells_[at].entry.generation = generation_;
+        ++size_;
+        return &cells_[at];
+    }
+    void grow() {
+        std::vector<Cell> old(cells_.empty() ? 16 : cells_.size() * 2);
+        old.swap(cells_);
+        const std::size_t mask = cells_.size() - 1;
+        for (Cell& cell : old) {
+            if (cell.entry.generation != 0) {
+                std::size_t at = home(cell.id, mask);
+                while (cells_[at].entry.generation != 0) {
+                    at = (at + 1) & mask;
+                }
+                cells_[at] = std::move(cell);
+            }
+        }
+    }
 
-    std::unordered_map<NodeId, Entry> entries_;
-    std::uint64_t generation_ = 0;
+    std::vector<Cell> cells_;
+    std::size_t size_ = 0;
+    std::uint64_t generation_ = 1; // never zero: zero marks an empty cell
     // Entries stamped with `generation_` since `begin`.
     std::size_t touched_ = 0;
 };

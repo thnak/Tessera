@@ -6,6 +6,21 @@
 namespace tessera::ui::style {
 
 std::size_t SlotTable::add(const Node& node, std::size_t parent) {
+    if (!free_.empty()) {
+        const std::size_t reused = free_.back();
+        free_.pop_back();
+        --dead_;
+        nodes_[reused] = &node;
+        parent_[reused] = parent;
+        serial_[reused] = node.serial();
+        live_[reused] = 1;
+        children_[reused].clear(); // keeps its capacity
+        mark_[reused] = 0;
+        if (index_built_) {
+            index_.set(&node, reused);
+        }
+        return reused;
+    }
     nodes_.push_back(&node);
     parent_.push_back(parent);
     serial_.push_back(node.serial());
@@ -25,6 +40,7 @@ bool SlotTable::retire(std::size_t slot) {
     }
     live_[slot] = 0;
     ++dead_;
+    free_.push_back(static_cast<std::uint32_t>(slot));
     if (index_built_) {
         index_.erase_if(nodes_[slot], slot);
     }

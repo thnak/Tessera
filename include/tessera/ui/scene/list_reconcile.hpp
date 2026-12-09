@@ -16,6 +16,95 @@
 
 namespace tessera::ui {
 
+namespace detail {
+
+// An open-addressing table from a string view to a slot number: linear probing, power-of-two
+// capacity kept at most half full, one allocation. The keyed-list reconcile builds two of these per
+// pass (the reuse index and the seen-key set), and a node-based `std::unordered_map` there cost an
+// allocation per row per pass (a filter over 1 000 rows paid 2 000 of them each time). Keys are
+// views, so they must outlive the table. Entries are never erased: `take` empties a slot's value
+// instead, which is all the reconcile needs.
+class KeyTable {
+public:
+    static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+
+    explicit KeyTable(std::size_t expected) {
+        std::size_t capacity = 8;
+        while (capacity < expected * 2) {
+            capacity *= 2;
+        }
+        cells_.resize(capacity);
+    }
+
+    // The value stored for `key`, or null when the key is absent.
+    [[nodiscard]] const std::size_t* find(std::string_view key) const {
+        const std::uint64_t hash = hash_of(key);
+        const std::size_t mask = cells_.size() - 1;
+        for (std::size_t at = hash & mask; cells_[at].hash != 0; at = (at + 1) & mask) {
+            if (cells_[at].hash == hash && cells_[at].key == key) {
+                return &cells_[at].value;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] std::size_t* find(std::string_view key) {
+        return const_cast<std::size_t*>(std::as_const(*this).find(key));
+    }
+    // Inserts `key` with `value` when absent; returns the stored value and whether it was new.
+    std::pair<std::size_t*, bool> try_emplace(std::string_view key, std::size_t value) {
+        if ((count_ + 1) * 2 > cells_.size()) {
+            grow();
+        }
+        const std::uint64_t hash = hash_of(key);
+        const std::size_t mask = cells_.size() - 1;
+        std::size_t at = hash & mask;
+        for (; cells_[at].hash != 0; at = (at + 1) & mask) {
+            if (cells_[at].hash == hash && cells_[at].key == key) {
+                return {&cells_[at].value, false};
+            }
+        }
+        cells_[at] = Cell{hash, key, value};
+        ++count_;
+        return {&cells_[at].value, true};
+    }
+
+private:
+    struct Cell {
+        std::uint64_t hash = 0; // zero marks an empty cell
+        std::string_view key;
+        std::size_t value = kNone;
+    };
+
+    [[nodiscard]] static std::uint64_t hash_of(std::string_view key) {
+        // Spread the bits: the probe start is the low bits, and a small std::hash may keep them
+        // weak. Zero is reserved for "empty".
+        std::uint64_t h = static_cast<std::uint64_t>(std::hash<std::string_view>{}(key));
+        h ^= h >> 32;
+        h *= 0x9E3779B97F4A7C15ULL;
+        h ^= h >> 29;
+        return h == 0 ? 1 : h;
+    }
+    void grow() {
+        std::vector<Cell> old = std::move(cells_);
+        cells_.assign(old.size() * 2, Cell{});
+        const std::size_t mask = cells_.size() - 1;
+        for (const Cell& cell : old) {
+            if (cell.hash != 0) {
+                std::size_t at = cell.hash & mask;
+                while (cells_[at].hash != 0) {
+                    at = (at + 1) & mask;
+                }
+                cells_[at] = cell;
+            }
+        }
+    }
+
+    std::vector<Cell> cells_;
+    std::size_t count_ = 0;
+};
+
+} // namespace detail
+
 // The reuse pool of a keyed list reconcile (generated `apply_list_*`): the previous table's keys,
 // looked up by hash. Each key's slots are chained in ascending order, so `take` hands out the
 // lowest slot not yet claimed with an equal key, exactly what a scan of the table in slot order
@@ -25,34 +114,30 @@ public:
     static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
 
     explicit ListKeyIndex(const std::vector<std::string>& keys)
-        : next_(keys.size(), kNone) {
-        heads_.reserve(keys.size());
+        : heads_(keys.size()),
+          next_(keys.size(), kNone) {
         for (std::size_t slot = keys.size(); slot-- > 0;) {
-            const auto [entry, fresh] = heads_.try_emplace(std::string_view(keys[slot]), slot);
+            const auto [head, fresh] = heads_.try_emplace(std::string_view(keys[slot]), slot);
             if (!fresh) {
-                next_[slot] = entry->second;
-                entry->second = slot;
+                next_[slot] = *head;
+                *head = slot;
             }
         }
     }
 
     // The lowest unclaimed slot whose key equals `key`, now claimed, or kNone.
     [[nodiscard]] std::size_t take(std::string_view key) {
-        const auto found = heads_.find(key);
-        if (found == heads_.end()) {
+        std::size_t* const head = heads_.find(key);
+        if (head == nullptr || *head == kNone) {
             return kNone;
         }
-        const std::size_t slot = found->second;
-        if (next_[slot] == kNone) {
-            heads_.erase(found);
-        } else {
-            found->second = next_[slot];
-        }
+        const std::size_t slot = *head;
+        *head = next_[slot];
         return slot;
     }
 
 private:
-    std::unordered_map<std::string_view, std::size_t> heads_;
+    detail::KeyTable heads_;
     std::vector<std::size_t> next_;
 };
 
@@ -60,18 +145,17 @@ private:
 // added view must stay valid (the generated table is sized up front, so its strings do not move).
 class ListKeySet {
 public:
-    explicit ListKeySet(std::size_t expected) {
-        keys_.reserve(expected);
-    }
+    explicit ListKeySet(std::size_t expected)
+        : keys_(expected) {}
     [[nodiscard]] bool contains(std::string_view key) const {
-        return keys_.contains(key);
+        return keys_.find(key) != nullptr;
     }
     void add(std::string_view key) {
-        keys_.insert(key);
+        keys_.try_emplace(key, 0);
     }
 
 private:
-    std::unordered_set<std::string_view> keys_;
+    detail::KeyTable keys_;
 };
 
 // Rows a keyed list removed (a filter, a search) and may get back (issue #1450). A removed row's

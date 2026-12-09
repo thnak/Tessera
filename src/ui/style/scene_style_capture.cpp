@@ -70,14 +70,17 @@ void SceneStyleTree::build(const Node& node, StyleNode* parent) {
 }
 
 std::size_t SceneStyleTree::add_slot(const Node& node, StyleNode* parent, std::size_t parent_slot) {
-    entries_.emplace_back();
-    Entry& stored = entries_.back();
-    const std::size_t slot = entries_.size() - 1;
-    slots_.add(node, parent_slot);
-    // The memo is a dense array parallel to `entries_` (issue #735, slice G), and `resolve` hands
-    // out references into it, so it must never move an element: a `StableVector` appends without
-    // doing so, which is also what lets `reconcile` add slots to a tree that has already resolved.
-    memo_.add_slot();
+    const std::size_t slot = slots_.add(node, parent_slot);
+    if (slot == entries_.size()) {
+        entries_.emplace_back();
+        // The memo is a dense array parallel to `entries_` (issue #735, slice G), and `resolve`
+        // hands out references into it, so it must never move an element: a `StableVector` appends
+        // without doing so, which is also what lets `reconcile` add slots to a tree that has
+        // already resolved. A reused slot already has its entry and memo cell (both emptied by
+        // `retire_subtree`).
+        memo_.add_slot();
+    }
+    Entry& stored = entries_[slot];
     fill_view(stored, node, parent);
     return slot;
 }
@@ -95,8 +98,12 @@ void SceneStyleTree::build_node(const Node& node, StyleNode* parent, std::size_t
     if (parent_slot != kNoSlot) {
         slots_.children(parent_slot).push_back(static_cast<std::uint32_t>(slot));
     }
-    view->children().reserve(node.live_children().size());
-    slots_.children(slot).reserve(node.live_children().size());
+    // Only a node with children reserves: `children()` creates the view's link block on first use,
+    // which a leaf (most nodes) never needs.
+    if (const std::size_t count = node.live_children().size(); count != 0) {
+        view->children().reserve(count);
+        slots_.children(slot).reserve(count);
+    }
     for (const auto& child : node.live_children()) {
         build_node(*child, view, slot, depth + 1);
     }
@@ -106,8 +113,10 @@ std::size_t SceneStyleTree::append_subtree(const Node& node, StyleNode* parent,
                                            std::size_t parent_slot, std::size_t depth) {
     const std::size_t slot = add_slot(node, parent, parent_slot);
     StyleNode* view = &entries_[slot].view;
-    view->children().reserve(node.live_children().size());
-    slots_.children(slot).reserve(node.live_children().size());
+    if (const std::size_t count = node.live_children().size(); count != 0) {
+        view->children().reserve(count);
+        slots_.children(slot).reserve(count);
+    }
     for (const auto& child : node.live_children()) {
         if (depth >= kMaxStyleTreeDepth) {
             break; // refuse subtrees past the walk budget
@@ -178,9 +187,14 @@ bool SceneStyleTree::reconcile_parent(const Node& node) {
     }
     StyleNode* parent_view = &entries_[parent].view;
     // Take the old list: retiring and appending below both touch the slot tables.
-    const std::vector<std::uint32_t> before = slots_.children(parent);
+    // Both lists are members that keep their capacity, so a parent reconciled every frame (a list
+    // that filters) allocates nothing for them; `reconcile_parent` is not re-entered while they
+    // are live (appending a subtree never reconciles).
+    std::vector<std::uint32_t>& before = reconcile_before_;
+    before.assign(slots_.children(parent).begin(), slots_.children(parent).end());
     const std::uint32_t generation = slots_.next_generation();
-    std::vector<std::uint32_t> after;
+    std::vector<std::uint32_t>& after = reconcile_after_;
+    after.clear();
     after.reserve(node.live_children().size());
     for (const auto& child : node.live_children()) {
         std::size_t slot = slots_.find(child.get());
@@ -214,7 +228,7 @@ bool SceneStyleTree::reconcile_parent(const Node& node) {
     for (const std::uint32_t slot : after) {
         parent_view->children().push_back(&entries_[slot].view);
     }
-    slots_.children(parent) = std::move(after);
+    slots_.children(parent).swap(after); // `after` keeps the old buffer for the next pass
     return true;
 }
 

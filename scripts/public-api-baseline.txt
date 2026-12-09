@@ -4898,6 +4898,7 @@ header include/tessera/ui/scene/list_reconcile.hpp
 class include/tessera/ui/scene/list_reconcile.hpp tessera::ui::ListKeyIndex
 class include/tessera/ui/scene/list_reconcile.hpp tessera::ui::ListKeySet
 class include/tessera/ui/scene/list_reconcile.hpp tessera::ui::ParkedRows
+class include/tessera/ui/scene/list_reconcile.hpp tessera::ui::detail::KeyTable
 constant include/tessera/ui/scene/list_reconcile.hpp tessera::ui::kParkedRowsFloor
 constant include/tessera/ui/scene/list_reconcile.hpp tessera::ui::kParkedRowsMaxAge
 

@@ -143,6 +143,25 @@ int main() {
         root.clear_subtree_dirty(Dirty::All);
     }
 
+    // Churn: a list that hides and shows rows every frame retires and appends subtrees without end.
+    // Retired slots are reused, so the tables stay bounded and the tree never asks for a rebuild
+    // (before, every retired slot stayed dead until `needs_rebuild` forced a full capture).
+    {
+        for (int round = 0; round < 3000; ++round) {
+            auto gone = root.remove_child(*other);
+            gone.reset();
+            other = &root.add_child(make(1000 + round, "r w"));
+            other->add_child(make(5000 + round, "r"));
+            other->add_child(make(9000 + round, "r"));
+            check(tree.reconcile(root), "reconcile accepts churn");
+            check(!tree.needs_rebuild(), "churn does not grow the dead slots");
+            root.clear_subtree_dirty(Dirty::All);
+            if (round % 500 == 0 || round == 2999) {
+                check_same_as_fresh(sheet, tree, root, "after churn");
+            }
+        }
+    }
+
     // A node the tree never captured cannot be reconciled: the caller rebuilds.
     {
         Node stranger(900);

@@ -14,8 +14,8 @@ namespace tessera::ui::style {
 // The structure of a captured scene subtree, one slot per node: which node, its parent slot, its
 // captured children, whether it is still live, and the node-to-slot lookup. Split out of
 // `SceneStyleTree`, which keeps the selector views and the computed styles that are indexed by the
-// same slot numbers. Slots are appended, never renumbered; a retired slot stays in the tables as a
-// dead entry so every slot number handed out earlier stays valid.
+// same slot numbers. Slots are never renumbered: a retired slot stays in the tables as a dead
+// entry, free for the next `add`, so every live slot's number stays valid.
 class SlotTable {
 public:
     static constexpr std::size_t kNone = SlotIndex::kNone;
@@ -30,9 +30,13 @@ public:
         return dead_;
     }
 
-    // Appends a live slot for `node` under `parent` (kNone for the root) and returns its number.
+    // Adds a live slot for `node` under `parent` (kNone for the root) and returns its number: a
+    // retired slot when one is free (a list that hides and shows rows every frame then reuses its
+    // slots instead of growing the tables until a rebuild), a new one at the end otherwise. A slot
+    // number is only reused after `retire`, which dropped everything that was stored under it.
     std::size_t add(const Node& node, std::size_t parent);
-    // Marks `slot` dead and forgets its node. Returns false when it was already dead.
+    // Marks `slot` dead (free for reuse) and forgets its node. Returns false when it was already
+    // dead.
     bool retire(std::size_t slot);
 
     [[nodiscard]] const Node* node(std::size_t slot) const {
@@ -86,6 +90,8 @@ private:
     std::vector<std::uint8_t> live_;
     std::vector<std::vector<std::uint32_t>> children_;
     std::vector<std::uint32_t> mark_;
+    // Retired slots waiting to be reused; `dead_` counts exactly these.
+    std::vector<std::uint32_t> free_;
     std::uint32_t generation_ = 0;
     std::size_t dead_ = 0;
     std::size_t cursor_ = 0;

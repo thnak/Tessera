@@ -273,6 +273,8 @@ CompiledStyleSheet::matched_rules(const StyleNode& node, const ContainerSizeSour
     // The selector matches go into a reused buffer, so a whole-tree style pass does not allocate
     // one vector per node (security review finding P3).
     index_.match(node, match_scratch_, pseudo_element);
+    // One allocation sized for every candidate, not a doubling sequence of them (1, 2, 4, ...).
+    matched.reserve(match_scratch_.size());
     for (const SelectorMatch& match : match_scratch_) {
         if (match.value >= rules_.size()) {
             continue;

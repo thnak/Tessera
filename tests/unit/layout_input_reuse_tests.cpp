@@ -10,10 +10,13 @@
 // The check is the same as layout_gate's: the warm host's boxes against a host that lays out the
 // final tree cold. A reused subtree that kept the old text shows up as a label with the old width.
 
+#include "flat_id_index.hpp"
 #include "layout_gate_scene.hpp"
+#include "layout_input_reuse.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
+#include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
@@ -22,6 +25,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -144,7 +148,43 @@ bool run(bool restyle, const char* name) {
 
 } // namespace
 
+// NodePtrSet answers like the unordered_set it replaced, across growth, duplicates and a clear.
+bool node_set_works() {
+    std::vector<std::unique_ptr<tessera::ui::Node>> nodes;
+    for (std::uint64_t id = 1; id <= 700; ++id) {
+        nodes.push_back(std::make_unique<tessera::ui::Node>(id));
+    }
+    tessera::app::NodePtrSet set;
+    bool ok = set.empty() && !set.contains(nodes[0].get());
+    for (std::size_t i = 0; i < nodes.size(); i += 2) {
+        ok = set.insert(nodes[i].get()) && ok;
+    }
+    for (std::size_t i = 0; i < nodes.size(); ++i) {
+        ok = (set.contains(nodes[i].get()) == (i % 2 == 0)) && ok;
+        ok = (set.insert(nodes[i].get()) == (i % 2 != 0)) && ok; // false for a member
+    }
+    set.clear();
+    ok = set.empty() && !set.contains(nodes[0].get()) && ok;
+    ok = set.insert(nodes[3].get()) && set.contains(nodes[3].get()) && ok;
+    // FlatIdIndex: the first position of an id wins, absent ids answer kNone.
+    tessera::app::FlatIdIndex index(100);
+    for (std::size_t i = 0; i < 100; ++i) {
+        index.insert(1000 + i % 50, i);
+    }
+    for (std::size_t id = 1000; id < 1050; ++id) {
+        ok = (index.find(id) == id - 1000) && ok;
+    }
+    ok = index.find(7) == tessera::app::FlatIdIndex::kNone && ok;
+    if (!ok) {
+        std::cerr << "layout_input_reuse: NodePtrSet or FlatIdIndex misbehaves\n";
+    }
+    return ok;
+}
+
 int main() {
+    if (!node_set_works()) {
+        return 1;
+    }
     const bool plain = run(false, "no restyle");
     const bool gated = run(true, "gate-accepted restyle");
     if (!plain || !gated) {

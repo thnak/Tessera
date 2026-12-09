@@ -28,9 +28,9 @@
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/dormancy.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <unordered_set>
 #include <vector>
 
 namespace tessera::ui {
@@ -45,6 +45,80 @@ namespace tessera::app {
 // The dirt that can change a layout input: its style, its layout flags, or the text and wrap its
 // paint payload carries.
 inline constexpr ui::Dirty kInputDirt = ui::Dirty::Style | ui::Dirty::Layout | ui::Dirty::Paint;
+
+// A set of node addresses that are only compared: open addressing over one array that keeps its
+// capacity across `clear`, so the per-pass roots and path sets cost no allocation after the first
+// busy frame (a node-based `std::unordered_set` freed and allocated one node per member per pass).
+class NodePtrSet {
+public:
+    // True when `node` was not a member yet.
+    bool insert(const ui::Node* node) {
+        if ((size_ + 1) * 2 > cells_.size()) {
+            grow();
+        }
+        const std::size_t mask = cells_.size() - 1;
+        std::size_t at = home(node, mask);
+        while (cells_[at] != nullptr) {
+            if (cells_[at] == node) {
+                return false;
+            }
+            at = (at + 1) & mask;
+        }
+        cells_[at] = node;
+        ++size_;
+        return true;
+    }
+    template<class It> void insert(It first, It last) {
+        for (; first != last; ++first) {
+            insert(*first);
+        }
+    }
+    [[nodiscard]] bool contains(const ui::Node* node) const {
+        if (size_ == 0) {
+            return false;
+        }
+        const std::size_t mask = cells_.size() - 1;
+        for (std::size_t at = home(node, mask); cells_[at] != nullptr; at = (at + 1) & mask) {
+            if (cells_[at] == node) {
+                return true;
+            }
+        }
+        return false;
+    }
+    [[nodiscard]] bool empty() const noexcept {
+        return size_ == 0;
+    }
+    void clear() {
+        if (size_ != 0) {
+            std::fill(cells_.begin(), cells_.end(), nullptr);
+            size_ = 0;
+        }
+    }
+
+private:
+    [[nodiscard]] static std::size_t home(const ui::Node* node, std::size_t mask) {
+        const std::uint64_t mixed =
+            (reinterpret_cast<std::uintptr_t>(node) >> 4) * 0x9E3779B97F4A7C15ULL;
+        return static_cast<std::size_t>(mixed >> 32) & mask;
+    }
+    void grow() {
+        std::vector<const ui::Node*> old(cells_.empty() ? 16 : cells_.size() * 2, nullptr);
+        old.swap(cells_);
+        const std::size_t mask = cells_.size() - 1;
+        for (const ui::Node* member : old) {
+            if (member != nullptr) {
+                std::size_t at = home(member, mask);
+                while (cells_[at] != nullptr) {
+                    at = (at + 1) & mask;
+                }
+                cells_[at] = member;
+            }
+        }
+    }
+
+    std::vector<const ui::Node*> cells_;
+    std::size_t size_ = 0;
+};
 
 struct LayoutInputReuse {
     // Shapes the style of a parked node (ADR-087); null when nothing is parked.
@@ -75,8 +149,8 @@ struct LayoutInputReuse {
     // `path` is closed upward (a member's parent is a member), so a pass only asks about the
     // children of a node that is itself on the path.
     bool force_all = true;
-    std::unordered_set<const ui::Node*> roots;
-    std::unordered_set<const ui::Node*> path;
+    NodePtrSet roots;
+    NodePtrSet path;
 };
 
 // Records, below `node`, the nodes that carry input dirt of their own into `reuse.pending_*`, for a

@@ -21,6 +21,7 @@ add_library(tessera_layout STATIC
     layout_font_size.cpp
     layout_measure.cpp
     layout_retained.cpp
+    layout_retained_pool.cpp
     layout_retained_reconcile.cpp
     layout_retained_measure.cpp
     layout_retained_collect.cpp
