@@ -65,6 +65,16 @@ public:
     [[nodiscard]] std::string ping_reply() const override {
         return write_json(JsonValue::object({{"op", JsonValue::string("pong")}}));
     }
+    [[nodiscard]] std::string publish(std::string_view topic,
+                                      std::string_view payload) const override {
+        auto data = harness::parse_json(payload);
+        if (!data.has_value()) {
+            return {};
+        }
+        return write_json(JsonValue::object({{"op", JsonValue::string("publish")},
+                                             {"topic", JsonValue::string(std::string(topic))},
+                                             {"data", std::move(*data)}}));
+    }
 
     [[nodiscard]] std::vector<LiveEvent> decode(std::string_view frame) override {
         std::vector<LiveEvent> out;
@@ -115,6 +125,20 @@ public:
     }
     [[nodiscard]] std::string ping_reply() const override {
         return write_json(JsonValue::object({{"type", JsonValue::integer(6)}})) + kRecordSeparator;
+    }
+    [[nodiscard]] std::string publish(std::string_view topic,
+                                      std::string_view payload) const override {
+        auto data = harness::parse_json(payload);
+        if (!data.has_value()) {
+            return {};
+        }
+        JsonValue arguments = JsonValue::array();
+        arguments.push_back(JsonValue::string(std::string(topic)));
+        arguments.push_back(std::move(*data));
+        return write_json(JsonValue::object({{"type", JsonValue::integer(1)},
+                                             {"target", JsonValue::string(config_.publish_target)},
+                                             {"arguments", std::move(arguments)}})) +
+               kRecordSeparator;
     }
 
     [[nodiscard]] std::vector<LiveEvent> decode(std::string_view frame) override {

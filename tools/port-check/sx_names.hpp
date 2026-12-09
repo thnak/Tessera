@@ -26,8 +26,14 @@ namespace tessera::port_check {
 [[nodiscard]] bool is_unitless_property(std::string_view css_property);
 [[nodiscard]] bool is_color_property(std::string_view css_property);
 
-// `primary.main` -> `--color-primary-main`; nullopt when the string is not a MUI palette path.
+// `primary.main` -> `--accent`, `text.secondary` -> `--on-surface-muted` (the tokens the bundled
+// themes define, ADR-064); any other palette path is the mechanical `--color-<group>-<shade>`
+// (`grey.100` -> `--color-grey-100`) for the project theme to define. nullopt when the string is
+// not a MUI palette path.
 [[nodiscard]] std::optional<std::string> palette_token(std::string_view path);
+
+// True for a token the bundled themes define, so a port needs to add nothing for it.
+[[nodiscard]] bool is_builtin_token(std::string_view token);
 
 // The min-width of a MUI breakpoint key (xs 0, sm 600, md 900, lg 1200, xl 1536); nullopt
 // otherwise.

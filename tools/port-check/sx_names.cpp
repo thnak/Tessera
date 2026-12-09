@@ -38,6 +38,27 @@ constexpr std::array kAliases{
     Alias{"bgcolor", "background-color", {}},
 };
 
+constexpr std::array<std::pair<std::string_view, std::string_view>, 18> kBuiltinTokens{{
+    {"primary.main", "--accent"},
+    {"primary.dark", "--accent-pressed"},
+    {"primary.light", "--accent-hover"},
+    {"primary.contrastText", "--on-accent"},
+    {"error.main", "--danger"},
+    {"error.dark", "--danger-pressed"},
+    {"error.contrastText", "--on-danger"},
+    {"warning.main", "--warning"},
+    {"warning.contrastText", "--on-warning"},
+    {"success.main", "--success"},
+    {"success.contrastText", "--on-success"},
+    {"text.primary", "--on-surface"},
+    {"text.secondary", "--on-surface-muted"},
+    {"background.default", "--surface"},
+    {"background.paper", "--surface-raised"},
+    {"action.hover", "--surface-hover"},
+    {"action.selected", "--accent-subtle"},
+    {"divider", "--border"},
+}};
+
 bool starts_with(std::string_view text, std::string_view prefix) {
     return text.substr(0, prefix.size()) == prefix;
 }
@@ -97,6 +118,14 @@ bool is_color_property(std::string_view p) {
 }
 
 std::optional<std::string> palette_token(std::string_view path) {
+    // The paths the bundled themes already define map to their own token (ADR-064 naming); every
+    // other path keeps the mechanical `--color-<group>-<shade>` spelling, which the project theme
+    // defines (`is_builtin_token` tells the two apart).
+    for (const auto& [from, to] : kBuiltinTokens) {
+        if (from == path) {
+            return std::string(to);
+        }
+    }
     // `group.shade` or `group.shade.variant` over MUI's palette groups, or the bare `divider`.
     constexpr std::array kGroups{"primary", "secondary",  "error",  "warning", "info",  "success",
                                  "text",    "background", "action", "grey",    "common"};
@@ -127,6 +156,18 @@ std::optional<std::string> palette_token(std::string_view path) {
     return out.size() > std::string_view("--color").size() + 1 && std::ranges::count(path, '.') >= 1
                ? std::optional<std::string>(out)
                : std::nullopt;
+}
+
+bool is_builtin_token(std::string_view token) {
+    if (token == "--radius-md") {
+        return true;
+    }
+    for (const auto& [from, to] : kBuiltinTokens) {
+        if (to == token) {
+            return true;
+        }
+    }
+    return false;
 }
 
 std::optional<int> breakpoint_min_width(std::string_view key) {

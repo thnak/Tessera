@@ -70,7 +70,54 @@ no `Domain` and path `/`; `Max-Age <= 0` deletes; same name+domain+path replaces
 is evicted past `max_cookies`. Ignored by design: `Expires` (a cookie without `Max-Age` lives for the
 process), `SameSite` (every request is first-party), public suffixes. Cookie values are never logged.
 
-## 7. Tests
+## 7. Publishing and the failure cell
+
+`LiveService::publish(topic, payload)` sends `payload` (JSON text) on `topic`: envelope
+`{"op":"publish","topic":t,"data":D}`, SignalR an invocation of `publish_target` (default `Publish`) with
+`[t, D]`. Errors are values: `invalid_topic`, `invalid_payload` (not JSON), `not_connected`. There is no outbox;
+a refusal counts in `stats().publish_refused` (`published` counts sends). `failures()` is an `Observable<uint32>`: the
+consecutive failed attempts since the last usable connection.
+
+## 8. TSX: `LiveHub` (ADR-114)
+
+`tessera::appfw::LiveHub` (`live_hub.hpp`, service id `tessera.live`) is a built-in service interface:
+`useService<LiveHub>()` needs no manifest entry. `LiveServiceHub` implements it over a `LiveService` (which must
+outlive it); `FakeLiveHub` (`live_hub_fake.hpp`) is the component-test double.
+
+| Member | TSX type | Meaning |
+|---|---|---|
+| `connect()`, `disconnect()` | call | `LiveService::start/stop` |
+| `publish(topic, payload)` | call | payload is JSON text, e.g. a template literal; a refusal is `error` |
+| `invalidate_on(topic, type, scope)` | call | every message, resync and poll invalidates the `QueryClient` queries of that type and scope; empty type or scope is `missing_scope` |
+| `status` | string observable | `idle`, `connecting`, `connected`, `reconnecting`, `polling`, `closed` |
+| `connected` | bool observable | `status == "connected"` |
+| `failures` | int observable | consecutive failed attempts, 0 while connected |
+| `error` | string observable | code of the last refused request, empty after an accepted one |
+| `topic("key")` | keyed string observable | latest payload of the topic (JSON text), empty before the first message |
+| `count("key")` | keyed int observable | messages seen on the topic |
+
+```tsx
+const live = useService<LiveHub>();
+const status = useObservable(live.status);
+const latest = useObservable(live.topic("orders"));
+<Button onClick={() => live.publish("orders", `{"id":${id}}`)} />
+```
+
+A key is a string literal; its observable subscribes the topic on first use and keeps it until the hub is
+destroyed. **Typed messages:** `LiveTypedTopic<T>` (`live_typed.hpp`) exposes a topic as
+`Observable<std::optional<T>>` through the app's decoder (and encoder for `publish`); the app's service lists it in
+`ui/services.json` as `"optional<Order>"` and TSX reads fields (`order?.name`). A payload the decoder rejects keeps the
+previous value and counts in `decode_failures()`.
+
+## 9. Tests
+
+`codegen_live_tsx_runtime` compiles two TSX components through the real front end and runs them under `TestApp` over a
+real `LiveService` on the app's clock and timer queue and a `FakeLiveTransport`: the status, connected and failure cells
+through a drop, backoff reconnect and clear, topic payload and count, a typed topic read by field and published through
+its encoder, a refused publish in the `error` cell, and unmount releasing every subscription. `appfw_live` covers the
+codec publish frames, `publish`, the hub cells, `FakeLiveHub` and `LiveTypedTopic`.
+
+## 10. Engine tests
 
 `appfw_live` (`tests/unit/appfw_live_*.cpp`): codecs, handshake gating, subscription reference
 counting, backoff growth, cap and reset, jitter, polling entry and exit, polling interval, message and

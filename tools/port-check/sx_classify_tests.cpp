@@ -6,6 +6,7 @@
 // silently.
 
 #include "sx_classify.hpp"
+#include "sx_names.hpp"
 
 #include <iostream>
 #include <string>
@@ -14,6 +15,7 @@
 namespace {
 
 using tessera::port_check::classify_sx;
+using tessera::port_check::render_sx_text;
 using tessera::port_check::SxResult;
 
 int failures = 0;
@@ -35,12 +37,12 @@ void test_static_and_palette() {
     check(r.error.empty(), "static: parses");
     check(has(r.stylesheet, ".sx {"), "static: the class rule");
     check(has(r.stylesheet, "padding: 16px;"), "static: spacing is multiplied by 8px");
-    check(has(r.stylesheet, "background-color: var(--color-primary-main);"),
+    check(has(r.stylesheet, "background-color: var(--accent);"),
           "static: a palette string reads a theme token");
     check(has(r.stylesheet, "width: 50%;"), "static: a fraction width is a percentage");
     check(has(r.stylesheet, "opacity: 0.8;"), "static: opacity stays unitless");
     check(has(r.stylesheet, "display: flex;"), "static: a string stays as written");
-    check(r.theme_tokens.size() == 1 && r.theme_tokens[0] == "--color-primary-main",
+    check(r.theme_tokens.size() == 1 && r.theme_tokens[0] == "--accent",
           "static: the token is listed");
     check(r.static_count == 4 && r.theme_count == 1 && r.dynamic_count == 0, "static: counts");
     check(r.style_attribute.empty(), "static: no style attribute");
@@ -66,7 +68,7 @@ void test_nested_and_responsive() {
         "{ '&:hover': { bgcolor: 'primary.dark' }, px: { xs: 1, md: 3 }, '& .label': { m: 0 } }");
     check(r.error.empty(), "nested: parses");
     check(has(r.stylesheet, ".sx:hover {"), "nested: &:hover keeps the class");
-    check(has(r.stylesheet, "background-color: var(--color-primary-dark);"), "nested: token");
+    check(has(r.stylesheet, "background-color: var(--accent-pressed);"), "nested: token");
     check(has(r.stylesheet, ".sx .label {"), "nested: a descendant selector");
     check(has(r.stylesheet, "padding-left: 8px;"), "responsive: xs is the base rule");
     check(has(r.stylesheet, "@media (min-width: 900px) {"), "responsive: md is a media rule");
@@ -80,16 +82,32 @@ void test_theme_callback() {
                     "borderRadius: theme.shape.borderRadius, "
                     "bgcolor: alpha(theme.palette.primary.main, 0.1) })");
     check(r.error.empty(), "theme: parses");
-    check(has(r.stylesheet, "color: var(--color-text-secondary);"), "theme: palette member");
+    check(has(r.stylesheet, "color: var(--on-surface-muted);"), "theme: palette member");
     check(has(r.stylesheet, "padding: 24px;"), "theme: spacing call");
-    check(has(r.stylesheet, "border-radius: var(--shape-border-radius);"), "theme: shape");
-    check(has(r.stylesheet,
-              "background-color: color-mix(in srgb, var(--color-primary-main) 10%, transparent);"),
-          "theme: alpha becomes color-mix");
-    check(r.theme_tokens.size() == 3 && r.theme_tokens[0] == "--color-primary-main" &&
-              r.theme_tokens[1] == "--color-text-secondary" &&
-              r.theme_tokens[2] == "--shape-border-radius",
+    check(has(r.stylesheet, "border-radius: var(--radius-md);"), "theme: shape");
+    check(
+        has(r.stylesheet, "background-color: color-mix(in srgb, var(--accent) 10%, transparent);"),
+        "theme: alpha becomes color-mix");
+    check(r.theme_tokens.size() == 3 && r.theme_tokens[0] == "--accent" &&
+              r.theme_tokens[1] == "--on-surface-muted" && r.theme_tokens[2] == "--radius-md",
           "theme: tokens sorted and unique");
+}
+
+// ADR-113 owner decision resolved: a palette path the bundled themes define maps to their own token
+// (ADR-064 naming); one they do not define keeps the mechanical name for the project theme.
+void test_builtin_and_project_tokens() {
+    using tessera::port_check::is_builtin_token;
+    using tessera::port_check::palette_token;
+    check(palette_token("error.main") == "--danger" &&
+              palette_token("background.paper") == "--surface-raised" &&
+              palette_token("divider") == "--border",
+          "tokens: built-in mapping");
+    check(palette_token("grey.100") == "--color-grey-100" && !is_builtin_token("--color-grey-100"),
+          "tokens: an undefined group keeps the mechanical name");
+    check(is_builtin_token("--accent") && is_builtin_token("--radius-md"), "tokens: built-in set");
+    const SxResult r = classify_sx("{ bgcolor: 'grey.100' }");
+    check(render_sx_text(r).find("(define in the project theme)") != std::string::npos,
+          "tokens: the report says which to define");
 }
 
 void test_manual_and_errors() {
@@ -119,6 +137,7 @@ int main() {
     test_dynamic_values();
     test_nested_and_responsive();
     test_theme_callback();
+    test_builtin_and_project_tokens();
     test_manual_and_errors();
     test_names_and_media_keys();
     if (failures != 0) {

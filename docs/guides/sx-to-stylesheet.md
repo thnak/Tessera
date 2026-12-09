@@ -44,10 +44,10 @@ parse.
 | `p: 2`, `mt: 1`, `gap: 2` | the 8px spacing unit applied: `padding: 16px` |
 | `width: 0.5` | a fraction at most 1 on a size property is a percentage: `50%` |
 | `px`, `py`, `mx`, `my`, `bgcolor` | the two longhands, or `background-color` |
-| `bgcolor: 'primary.main'`, `color: theme.palette.text.secondary` | `var(--color-primary-main)`, `var(--color-text-secondary)` |
+| `bgcolor: 'primary.main'`, `color: theme.palette.text.secondary` | `var(--accent)`, `var(--on-surface-muted)` (section 3) |
 | `theme.spacing(3)` | `24px` |
-| `alpha(theme.palette.primary.main, 0.1)` | `color-mix(in srgb, var(--color-primary-main) 10%, transparent)` |
-| `theme.shape.borderRadius` | `var(--shape-border-radius)` |
+| `alpha(theme.palette.primary.main, 0.1)` | `color-mix(in srgb, var(--accent) 10%, transparent)` |
+| `theme.shape.borderRadius` | `var(--radius-md)` |
 | `width: w`, `color: on ? a : b` | `width: var(--sx-width)` and `style={{ "--sx-width": w }}` |
 | `{ xs: 1, md: 3 }` | the `xs` value in the base rule, the others in `@media (min-width: 900px)` |
 | `'&:hover': {...}`, `'& .child': {...}` | `.card:hover`, `.card .child` rules |
@@ -56,23 +56,38 @@ parse.
 
 ## 3. MUI palette to theme token
 
-The name is mechanical: drop `theme.palette.`, join the path with `-` in kebab case and prefix
-`--color-`. Define every name the classifier lists in the project theme
-([theme source](../specs/theme-source-v1.md)); an undefined token resolves as `unset` and reports
-`TESSERA_CSS_UNRESOLVED_VAR`.
+The bundled themes ([ADR-064](../../decisions/ADR-064-astryx-style-component-system.md)) already define
+the tokens most palette paths mean, so the classifier maps those to them. A path with no bundled
+token keeps the mechanical name (`--color-<group>-<shade>` in kebab case) and the report marks it
+`(define in the project theme)`; an undefined token resolves as `unset` and reports
+`TESSERA_CSS_UNRESOLVED_VAR` ([theme source](../specs/theme-source-v1.md)).
 
-| MUI | Token |
+| MUI | Token (bundled) |
 |---|---|
-| `primary.main`, `.light`, `.dark`, `.contrastText` | `--color-primary-main`, `-light`, `-dark`, `-contrast-text` |
-| `secondary.*`, `error.*`, `warning.*`, `info.*`, `success.*` | the same four shades per group |
-| `text.primary`, `.secondary`, `.disabled` | `--color-text-primary`, `-secondary`, `-disabled` |
-| `background.default`, `.paper` | `--color-background-default`, `-paper` |
-| `action.hover`, `.selected`, `.disabled` | `--color-action-hover`, `-selected`, `-disabled` |
-| `grey.100` ... `grey.900` | `--color-grey-100` ... `--color-grey-900` |
-| `divider` | `--color-divider` |
-| `theme.shape.borderRadius` | `--shape-border-radius` |
+| `primary.main`, `.dark`, `.light`, `.contrastText` | `--accent`, `--accent-pressed`, `--accent-hover`, `--on-accent` |
+| `error.main`, `.dark`, `.contrastText` | `--danger`, `--danger-pressed`, `--on-danger` |
+| `warning.main`, `.contrastText`; `success.main`, `.contrastText` | `--warning`, `--on-warning`; `--success`, `--on-success` |
+| `text.primary`, `text.secondary` | `--on-surface`, `--on-surface-muted` |
+| `background.default`, `.paper` | `--surface`, `--surface-raised` |
+| `action.hover`, `action.selected` | `--surface-hover`, `--accent-subtle` |
+| `divider` | `--border` |
+| `theme.shape.borderRadius` | `--radius-md` |
+| `secondary.*`, `info.*`, `grey.100` ... `grey.900`, `text.disabled`, `action.disabled`, the other shades | `--color-<group>-<shade>`, defined by the project theme |
 
-## 4. Limits
+## 4. A whole project
+
+```text
+tessera sx-classify --project src [--out .sx-port]
+```
+
+Walks every `.tsx` under the directory (skipping `node_modules`), classifies each `sx={...}` attribute and
+writes, under `--out` (default `<dir>/.sx-port`), `<file>.tsx.ported.tsx` with each attribute replaced by
+`className="<file>-sx-<n>"` plus the `style` attribute for its dynamic values, and one `sx-port.css`. The
+sources are never modified. The summary lists the tokens to define, the entries that need manual work
+and the elements that already had a `className` or `style` (merge those by hand). Exit code 1 means
+there is manual work.
+
+## 5. Limits
 
 - The classifier reads text, not JavaScript: a callback it cannot map, a spread or a computed key is
   reported, never guessed.

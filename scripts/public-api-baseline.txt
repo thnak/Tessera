@@ -258,6 +258,13 @@ function include/tessera/appfw/live_codec.hpp tessera::appfw::make_signalr_json_
 header include/tessera/appfw/live_fake.hpp
 class include/tessera/appfw/live_fake.hpp tessera::appfw::FakeLiveTransport
 
+header include/tessera/appfw/live_hub.hpp
+class include/tessera/appfw/live_hub.hpp tessera::appfw::LiveHub
+class include/tessera/appfw/live_hub.hpp tessera::appfw::LiveServiceHub
+
+header include/tessera/appfw/live_hub_fake.hpp
+class include/tessera/appfw/live_hub_fake.hpp tessera::appfw::FakeLiveHub
+
 header include/tessera/appfw/live_service.hpp
 class include/tessera/appfw/live_service.hpp tessera::appfw::LiveService
 struct include/tessera/appfw/live_service.hpp tessera::appfw::LiveConfig
@@ -270,6 +277,9 @@ header include/tessera/appfw/live_transport.hpp
 class include/tessera/appfw/live_transport.hpp tessera::appfw::LiveTransport
 class include/tessera/appfw/live_transport.hpp tessera::appfw::LiveTransportSink
 struct include/tessera/appfw/live_transport.hpp tessera::appfw::LiveEndpoint
+
+header include/tessera/appfw/live_typed.hpp
+class include/tessera/appfw/live_typed.hpp tessera::appfw::LiveTypedTopic
 
 header include/tessera/appfw/message_format.hpp
 class include/tessera/appfw/message_format.hpp tessera::appfw::ParsedMessage

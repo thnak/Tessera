@@ -166,7 +166,9 @@ void Parser::check_attribute_rules(const JsxAttribute& attribute) {
     const auto dynamic = [&](const std::string& why) {
         report("TESSERA_JSX_SUBSET_STYLE_DYNAMIC", "`style` " + why, attribute.span,
                "write an inline object literal with identifier keys, for example "
-               "`style={{ width: 10 }}`");
+               "`style={{ width: 10 }}`; to share one state or prop value with a stylesheet "
+               "write it as a custom property, `style={{ \"--w\": width }}`, and read it with "
+               "`width: var(--w)` (ADR-113)");
     };
     if (attribute.kind != JsxAttrKind::Expression || attribute.expr->kind != ExprKind::Object) {
         dynamic("must be an inline object literal");

@@ -34,7 +34,13 @@ LiveService::LiveService(LiveTransport& transport, std::unique_ptr<LiveCodec> co
       timers_(&timers),
       scheduler_(&scheduler),
       config_(std::move(config)),
-      status_(scheduler, LiveStatus::Idle) {}
+      status_(scheduler, LiveStatus::Idle),
+      failure_cell_(scheduler, 0) {}
+
+void LiveService::set_failures(std::uint32_t count) {
+    failures_ = count;
+    failure_cell_.set(count);
+}
 
 LiveService::~LiveService() {
     cancel_timer(reconnect_timer_);
@@ -57,7 +63,7 @@ void LiveService::start() {
         return;
     }
     running_ = true;
-    failures_ = 0;
+    set_failures(0);
     has_been_usable_ = false;
     status_.set(LiveStatus::Connecting);
     attempt_connect();
@@ -125,6 +131,30 @@ std::expected<void, runtime::DataError> LiveService::invalidate_on(const std::st
     return {};
 }
 
+std::expected<void, runtime::DataError> LiveService::publish(const std::string& topic,
+                                                             std::string_view payload) {
+    if (topic.empty()) {
+        return std::unexpected(runtime::DataError{"invalid_topic", "topic name is empty"});
+    }
+    if (!usable_) {
+        ++stats_.publish_refused;
+        return std::unexpected(
+            runtime::DataError{"not_connected", "the live connection is not usable"});
+    }
+    const std::string frame = codec_->publish(topic, payload);
+    if (frame.empty()) {
+        ++stats_.publish_refused;
+        return std::unexpected(runtime::DataError{"invalid_payload", "the payload is not JSON"});
+    }
+    if (!transport_->send(frame)) {
+        ++stats_.publish_refused;
+        return std::unexpected(
+            runtime::DataError{"not_connected", "the transport refused the frame"});
+    }
+    ++stats_.published;
+    return {};
+}
+
 LiveService::Topic& LiveService::topic_entry(const std::string& name) {
     auto found = topics_.find(name);
     if (found == topics_.end()) {
@@ -187,7 +217,7 @@ void LiveService::on_open() {
 void LiveService::connection_usable() {
     usable_ = true;
     ++stats_.opens;
-    failures_ = 0;
+    set_failures(0);
     cancel_timer(poll_timer_);
     cancel_timer(reconnect_timer_);
     status_.set(LiveStatus::Connected);
@@ -270,10 +300,7 @@ void LiveService::connection_ended(bool was_usable) {
         return;
     }
     cancel_timer(watchdog_timer_);
-    if (was_usable) {
-        failures_ = 0; // a connection that worked restarts the backoff schedule
-    }
-    ++failures_;
+    set_failures(was_usable ? 1 : failures_ + 1); // a connection that worked restarts the schedule
     ++stats_.failures;
     if (config_.polling_after_failures > 0 && failures_ >= config_.polling_after_failures) {
         enter_polling();

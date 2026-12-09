@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The live feed sample (ADR-114, ADR-113). Theme tokens only. The two custom properties are written by
+   the page: --fill (a bare number, read as px) sizes the meter, --tone colours the status line. */
+
+.lf-page {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+}
+
+.lf-title {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+}
+
+.lf-status {
+  color: var(--tone, var(--on-surface-muted));
+}
+
+.lf-meter {
+  width: 200px;
+  height: 8px;
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+}
+
+.lf-fill {
+  width: var(--fill, 0);
+  height: 8px;
+  background-color: var(--accent);
+  border-radius: var(--radius-sm);
+}
+
+.lf-latest {
+  font-family: var(--font-mono);
+}
+
+.lf-error {
+  color: var(--danger);
+}
+
+.lf-actions {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-2);
+}

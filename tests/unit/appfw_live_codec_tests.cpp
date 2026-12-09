@@ -81,9 +81,30 @@ void signalr_handshake_error_and_reset() {
            "the subscribe target is configurable");
 }
 
+void publish_frames_carry_canonical_json() {
+    auto envelope = appfw::make_envelope_codec();
+    expect(envelope->publish("orders", R"( { "id" : 1 } )") ==
+               R"({"op":"publish","topic":"orders","data":{"id":1}})",
+           "an envelope publish embeds the payload as JSON, not as a string");
+    expect(envelope->publish("t", "not json").empty(), "a payload that is not JSON is refused");
+    expect(envelope->publish("t", "").empty(), "an empty payload is refused");
+
+    auto signalr = appfw::make_signalr_json_codec();
+    expect(signalr->publish("orders", "[1,2]") ==
+               rs(R"({"type":1,"target":"Publish","arguments":["orders",[1,2]]})"),
+           "a SignalR publish is an invocation of the publish target");
+    appfw::SignalRConfig config;
+    config.publish_target = "Send";
+    expect(appfw::make_signalr_json_codec(config)->publish("x", "1") ==
+               rs(R"({"type":1,"target":"Send","arguments":["x",1]})"),
+           "the publish target is configurable");
+    expect(signalr->publish("t", "{").empty(), "a truncated payload is refused");
+}
+
 } // namespace
 
 int run_codec_tests() {
+    publish_frames_carry_canonical_json();
     envelope_encodes_and_decodes();
     signalr_handshake_and_invocations();
     signalr_handshake_error_and_reset();

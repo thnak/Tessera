@@ -37,6 +37,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace tessera::appfw {
@@ -86,7 +87,9 @@ struct LiveStats {
     std::uint64_t resyncs = 0;       // reconnects that re-invalidated every matcher
     std::uint64_t polls = 0;
     std::uint64_t watchdog_drops = 0;
-    std::uint64_t timer_refusals = 0; // the timer queue was full: a reconnect did not arm
+    std::uint64_t timer_refusals = 0;  // the timer queue was full: a reconnect did not arm
+    std::uint64_t published = 0;       // client-to-server frames sent
+    std::uint64_t publish_refused = 0; // publish() with no usable connection or a bad payload
 };
 
 class LiveService final : public LiveTransportSink {
@@ -122,6 +125,19 @@ public:
     // long as it has a matcher. An invalid matcher (no type or scope) is an error value.
     [[nodiscard]] std::expected<void, runtime::DataError> invalidate_on(const std::string& topic,
                                                                         QueryMatcher matcher);
+
+    // Client to server: `payload` (JSON text) on `topic`. Errors are values: `invalid_topic`
+    // (empty), `invalid_payload` (not JSON) and `not_connected` (the handshake is not complete).
+    // There is no outbox: a message published while down is refused, counted in `publish_refused`,
+    // and the caller decides whether to retry (a UI shows `status()` and disables the control).
+    [[nodiscard]] std::expected<void, runtime::DataError> publish(const std::string& topic,
+                                                                  std::string_view payload);
+
+    // Consecutive failed attempts since the last usable connection (the reconnect state as a
+    // cell: 0 while connected, 1.. while reconnecting or polling). Coalesced like every Observable.
+    [[nodiscard]] Observable<std::uint32_t>& failures() noexcept {
+        return failure_cell_;
+    }
 
     [[nodiscard]] const LiveStats& stats() const noexcept {
         return stats_;
@@ -164,6 +180,7 @@ private:
     void cancel_timer(std::optional<runtime::TimerId>& slot);
     void drop_connection();
     void handle(const LiveEvent& event);
+    void set_failures(std::uint32_t count);
 
     LiveTransport* transport_;
     std::unique_ptr<LiveCodec> codec_;
@@ -174,6 +191,7 @@ private:
     QueryClient* queries_ = nullptr;
 
     Observable<LiveStatus> status_;
+    Observable<std::uint32_t> failure_cell_;
     std::map<std::string, std::unique_ptr<Topic>> topics_;
     LiveStats stats_;
 

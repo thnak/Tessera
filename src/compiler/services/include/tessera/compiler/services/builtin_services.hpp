@@ -67,11 +67,43 @@ namespace tessera::compiler::services {
     return service;
 }
 
+// `tessera::appfw::LiveHub` (include/tessera/appfw/live_hub.hpp, ADR-114, docs/specs/live-v1.md
+// section 8): the live connection as a TSX service. Members keep their C++ names, which is what a
+// component writes: `live.publish(...)`, `useObservable(live.status)`,
+// `useObservable(live.topic("orders"))`.
+[[nodiscard]] inline const ManifestService& builtin_live_service() {
+    static const ManifestService service = [] {
+        ManifestService live;
+        live.id = "tessera.live";
+        live.name = "LiveHub";
+        live.cpp_type = "tessera::appfw::LiveHub";
+        live.header = "tessera/appfw/live_hub.hpp";
+        live.methods.push_back({"connect", {}, "void"});
+        live.methods.push_back({"disconnect", {}, "void"});
+        live.methods.push_back({"publish", {{"topic", "string"}, {"payload", "string"}}, "void"});
+        live.methods.push_back({"invalidate_on",
+                                {{"topic", "string"}, {"type", "string"}, {"scope", "string"}},
+                                "void"});
+        live.observables.push_back({"status", "string"});
+        live.observables.push_back({"connected", "bool"});
+        live.observables.push_back({"failures", "int"});
+        live.observables.push_back({"error", "string"});
+        live.observables.push_back({"topic", "string", true});
+        live.observables.push_back({"count", "int", true});
+        return live;
+    }();
+    return service;
+}
+
 // The built-in service named `name`, or null.
 [[nodiscard]] inline const ManifestService* find_builtin_service(std::string_view name) noexcept {
     const ManifestService& router = builtin_router_service();
     if (name == router.name) {
         return &router;
+    }
+    const ManifestService& live = builtin_live_service();
+    if (name == live.name) {
+        return &live;
     }
     const ManifestService& locale = builtin_locale_service();
     return name == locale.name ? &locale : nullptr;

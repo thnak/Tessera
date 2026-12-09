@@ -80,7 +80,7 @@ ignores a key it does not know only inside `cpp`; elsewhere an unknown key is
 
 ## 3. What the compiler does with it
 
-0. **Built-in interfaces.** `RouterService` ([`router-shim-v1.md`](router-shim-v1.md)) and `LocaleService`
+0. **Built-in interfaces.** `RouterService` ([`router-shim-v1.md`](router-shim-v1.md)), `LiveHub` ([`live-v1.md`](live-v1.md) section 8) and `LocaleService`
    ([`store-i18n-shims-v1.md`](store-i18n-shims-v1.md) section 4) resolve without a manifest
    entry (`builtin_services.hpp`); a manifest entry of the same name wins.
 1. **`useService<Name>()`** (rules of hooks, top level of the component body) resolves `Name` against

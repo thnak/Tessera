@@ -215,7 +215,7 @@ private:
             return number_text(*count * 8) + "px";
         }
         if (expr == theme_ + ".shape.borderRadius") {
-            return token("--shape-border-radius");
+            return token("--radius-md");
         }
         return std::nullopt;
     }
@@ -412,9 +412,11 @@ std::string render_sx_text(const SxResult& result) {
         out << "\n// element\n" << result.style_attribute << "\n";
     }
     if (!result.theme_tokens.empty()) {
-        out << "\n// theme tokens the stylesheet reads (define them in the project theme)\n";
+        out << "\n// theme tokens the stylesheet reads (the bundled themes define the built-in "
+               "ones)\n";
         for (const std::string& token : result.theme_tokens) {
-            out << "//   " << token << "\n";
+            out << "//   " << token
+                << (is_builtin_token(token) ? "" : "  (define in the project theme)") << "\n";
         }
     }
     out << "\n// " << result.static_count << " static, " << result.theme_count << " theme, "

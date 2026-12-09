@@ -8,13 +8,19 @@
 
 #include "port_check.hpp"
 #include "sx_classify.hpp"
+#include "sx_names.hpp"
+#include "sx_project.hpp"
 
+#include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <set>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 
@@ -44,21 +50,115 @@ bool read_file(const std::string& path, std::string& out, std::string& error) {
 
 constexpr std::string_view kSxUsage =
     "usage: tessera sx-classify <file|-> [--class <name>]\n"
+    "       tessera sx-classify --project <dir> [--out <dir>]\n"
     "\n"
     "  Reads the object literal of a MUI-style sx prop (or `(theme) => ({ ... })`) from <file>\n"
     "  (`-` is stdin) and prints a stylesheet class, the style attribute carrying its dynamic\n"
     "  values as CSS custom properties, and the theme tokens it reads (ADR-113).\n"
     "  Exits 0 when everything was classified, 1 when some entries need manual work, and 2 when\n"
-    "  the input cannot be read or parsed.\n";
+    "  the input cannot be read or parsed.\n"
+    "\n"
+    "  --project walks every .tsx under <dir>, classifies each sx={...} attribute, and writes next "
+    "to\n"
+    "  nothing it owns: <out>/<file>.ported.tsx (sx replaced by className and the style attribute) "
+    "and\n"
+    "  <out>/sx-port.css (default <out> is <dir>/.sx-port). The sources are never modified. Lists "
+    "the\n"
+    "  theme tokens to define, the entries needing manual work and the elements whose className "
+    "or\n"
+    "  style must be merged by hand.\n";
+
+int run_sx_project(const std::filesystem::path& root, const std::filesystem::path& out) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (!fs::is_directory(root, ec)) {
+        std::cerr << "sx-classify: " << root.string() << " is not a directory\n";
+        return 2;
+    }
+    std::vector<fs::path> files;
+    for (fs::recursive_directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec)) {
+        const fs::path& path = it->path();
+        if (it->is_directory(ec) &&
+            (path.filename() == "node_modules" || path == out || path.filename() == ".sx-port")) {
+            it.disable_recursion_pending();
+        } else if (it->is_regular_file(ec) && path.extension() == ".tsx" &&
+                   path.stem().extension() != ".ported") {
+            files.push_back(path);
+        }
+    }
+    std::ranges::sort(files);
+    std::string css;
+    std::set<std::string> tokens;
+    std::vector<std::string> manual;
+    std::size_t sites = 0;
+    std::size_t files_with_sx = 0;
+    for (const fs::path& path : files) {
+        std::string text;
+        std::string error;
+        if (!read_file(path.string(), text, error)) {
+            std::cerr << "sx-classify: " << error << "\n";
+            return 2;
+        }
+        const std::string rel = fs::relative(path, root, ec).generic_string();
+        const tessera::port_check::SxPortedFile ported =
+            tessera::port_check::port_sx_file(text, path.stem().string());
+        if (ported.sites == 0) {
+            continue;
+        }
+        ++files_with_sx;
+        sites += ported.sites;
+        css += "/* " + rel + " */\n" + ported.stylesheet + "\n";
+        tokens.insert(ported.tokens.begin(), ported.tokens.end());
+        for (const std::string& item : ported.manual) {
+            manual.push_back(rel + ": " + item);
+        }
+        for (const int line : ported.merge) {
+            manual.push_back(rel + ":" + std::to_string(line) +
+                             " the element already has className or style: merge by hand");
+        }
+        const fs::path target = out / (rel + ".ported.tsx");
+        fs::create_directories(target.parent_path(), ec);
+        std::ofstream(target, std::ios::binary) << ported.text;
+    }
+    if (files_with_sx != 0) {
+        fs::create_directories(out, ec);
+        std::ofstream(out / "sx-port.css", std::ios::binary) << css;
+    }
+    std::cout << "sx-classify: " << sites << " sx attribute(s) in " << files_with_sx << " of "
+              << files.size() << " .tsx file(s)\n";
+    bool header = false;
+    for (const std::string& token : tokens) {
+        if (tessera::port_check::is_builtin_token(token)) {
+            continue; // the bundled themes define it
+        }
+        std::cout << (header ? "" : "theme tokens to define in the project theme:\n") << "  "
+                  << token << "\n";
+        header = true;
+    }
+    for (const std::string& item : manual) {
+        std::cout << "manual: " << item << "\n";
+    }
+    return manual.empty() ? 0 : 1;
+}
 
 int run_sx_classify(int argc, char** argv) {
     std::string path;
+    std::string project;
+    std::string out_dir;
     tessera::port_check::SxOptions options;
     for (int index = 2; index < argc; ++index) {
         const std::string_view argument = argv[index];
         if (argument == "--help" || argument == "-h") {
             std::cout << kSxUsage;
             return 0;
+        }
+        if (argument == "--project" && index + 1 < argc) {
+            project = argv[++index];
+            continue;
+        }
+        if (argument == "--out" && index + 1 < argc) {
+            out_dir = argv[++index];
+            continue;
         }
         if (argument == "--class" && index + 1 < argc) {
             options.class_name = argv[++index];
@@ -68,6 +168,10 @@ int run_sx_classify(int argc, char** argv) {
             std::cerr << "sx-classify: unexpected argument " << argument << "\n" << kSxUsage;
             return 2;
         }
+    }
+    if (!project.empty()) {
+        return run_sx_project(project, out_dir.empty() ? std::filesystem::path(project) / ".sx-port"
+                                                       : std::filesystem::path(out_dir));
     }
     if (path.empty()) {
         std::cerr << kSxUsage;

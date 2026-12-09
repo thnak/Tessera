@@ -88,15 +88,16 @@ Reading the code first, most of the mechanism already exists:
 
 ## Follow-up
 
-- A project-wide mode that walks `.tsx` files, finds `sx={...}` attributes and rewrites them, on
-  top of the classifier (today it reads one object literal).
-- A `TESSERA_JSX_SUBSET_STYLE_DYNAMIC` help line that names this pattern, with the fix-it for a
-  dynamic value on a known property.
+- ~~A project-wide mode~~ done: `tessera sx-classify --project <dir>` ([guide](../docs/guides/sx-to-stylesheet.md) section 4).
+- ~~A `TESSERA_JSX_SUBSET_STYLE_DYNAMIC` help line that names this pattern~~ done (the fix-it of the diagnostic).
 - A frame-level test that drives a state change through a real `FramePipeline` and asserts the
   layout/paint split for a custom property that feeds `width` versus `color`.
 
-## Owner decision: palette token names
+## Owner decision: palette token names (resolved)
 
-Project themes define the `sx` palette tokens as `--color-primary-main`, `--shape-border-radius` and so on, as the classifier
-and the guide emit them. Check the names against the ADR-064 theme token naming when a theme is first written, and
-rename in the classifier and guide together if they differ.
+The first classifier emitted `--color-primary-main` and `--shape-border-radius`. Checked against the bundled themes
+(ADR-064 naming: `--accent`, `--on-surface-muted`, `--danger`, `--surface-raised`, `--border`, `--radius-md`), they
+differ, so the classifier now maps the palette paths the themes define to those tokens
+([guide](../docs/guides/sx-to-stylesheet.md) section 3). A path with no bundled token (`secondary.*`, `info.*`, `grey.*`)
+keeps the mechanical `--color-<group>-<shade>` name and is reported as "define in the project theme". Choice made by the
+implementer for the owner to confirm: no new bundled tokens were added for those groups.
