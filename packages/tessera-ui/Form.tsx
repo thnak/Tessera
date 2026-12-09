@@ -12,7 +12,7 @@
 // FormController binding in the component that owns the instance does (docs/design/compiler.md
 // section 11).
 
-import { Children } from "tessera";
+import { Children, TextChangeEvent } from "tessera";
 
 // The documented form prop records (forms section 5.2). `initial` is the field seed list as
 // `name=value` pairs in declaration order; IR v1 has no record type, so the documented object
@@ -23,14 +23,39 @@ import { Children } from "tessera";
 // `validate` and `onSubmit` are payload-free callback props: the IR records the type `callback`
 // (codegen emits `std::function<void()>`). The generated binding invokes `validate` after the
 // controller validates and `onSubmit` only after a successful submit.
+//
+// The state props (forms section 10.4, ADR-107 follow-up) carry the react-hook-form `formState` flags
+// and `reset()` through the lowering of `useForm`: `resetKey` resets the controller whenever it
+// changes, and the five callbacks (payload `TextChangeEvent`, `value` "1"/"0" or a decimal) run
+// when `isDirty`, `isSubmitting`, `isSubmitted`, `isValid` or `submitCount` changes.
+// `validateOnSubmit` makes submit validate untouched fields too (react-hook-form semantics).
 export type FormProps = {
   initial?: string[];
   validate: () => void;
   onSubmit: () => void;
+  resetKey?: int;
+  validateOnSubmit?: boolean;
+  onDirty: TextChangeEvent;
+  onSubmitting: TextChangeEvent;
+  onSubmitted: TextChangeEvent;
+  onValid: TextChangeEvent;
+  onSubmitCount: TextChangeEvent;
   children: Children;
 };
 
 // The tree is the hand-written one: the `form` container and its Slot.
-export function Form({ initial = [], validate, onSubmit, children }: FormProps) {
+export function Form({
+  initial = [],
+  validate,
+  onSubmit,
+  resetKey = 0,
+  validateOnSubmit = false,
+  onDirty,
+  onSubmitting,
+  onSubmitted,
+  onValid,
+  onSubmitCount,
+  children,
+}: FormProps) {
   return <View className="form">{children}</View>;
 }

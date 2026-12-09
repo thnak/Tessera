@@ -25,10 +25,23 @@ namespace tessera::compiler::codegen::internal {
 // One controller rule distilled from a Field's `required`/`validators` prop data. The forms library
 // evaluates it (docs/specs/forms-and-validation-v1.md section 8.1).
 struct FormRule {
-    enum class Kind : std::uint8_t { Required, MinLength, MaxLength, Pattern };
+    enum class Kind : std::uint8_t {
+        Required,
+        MinLength,
+        MaxLength,
+        Pattern,
+        NumMin, // NumericRange with only a lower bound (`number`)
+        NumMax, // NumericRange with only an upper bound (`number`)
+        OneOf,  // `options`
+        EqualTo // `pattern` holds the other field's name
+    };
     Kind kind = Kind::Required;
-    std::int64_t number = 0; // MinLength/MaxLength bound
-    std::string pattern;     // Pattern glob
+    std::int64_t number = 0;            // MinLength/MaxLength/NumMin/NumMax bound
+    std::string pattern;                // Pattern glob, or the EqualTo target name
+    std::vector<std::string> options{}; // OneOf members
+    std::string code{};                 // optional issue code override (`code:` modifier)
+    std::string message{};              // optional issue message override (`message:` modifier)
+    bool skip_empty = false;            // the `optional` field modifier
 };
 
 struct FormFieldBinding {
@@ -38,6 +51,8 @@ struct FormFieldBinding {
     std::string symbol;          // sanitized name used in generated member names
     unsigned widget_ordinal = 0; // first slot child, or 0 when the Field wraps nothing
     bool text_widget = false;    // the slot root is a TextInput/TextArea (edit wiring is generated)
+    bool on_validate =
+        false; // the Field binds `onValidate`: also told when the controller sets the value
     std::vector<FormRule> rules; // required/validators as data, deduped, declaration order
 };
 
@@ -52,7 +67,27 @@ struct FormBinding {
     std::string symbol;   // sanitized component id, e.g. `form_2_`
     std::vector<FormFieldBinding> fields;
     std::vector<FormButtonBinding> buttons;
+    // Which of the state props the Form instance sets (ADR-107 follow-up): the notification
+    // callbacks, in the order of `kFormStateProps`, and the `resetKey` prop.
+    std::vector<std::string> state_events;
+    bool reset_key = false;
+    bool state_notify = false;       // any of the above: the binding keeps the notification state
+    bool validate_on_submit = false; // `validateOnSubmit`: submit validates untouched fields too
 };
+
+// True when the binding needs the `live_` flag: notifications must not run while the first build
+// seeds the controller (a setter during build would be a state change during render).
+[[nodiscard]] inline bool form_needs_live(const FormBinding& form) {
+    if (form.state_notify) {
+        return true;
+    }
+    for (const FormFieldBinding& field : form.fields) {
+        if (field.on_validate) {
+            return true;
+        }
+    }
+    return false;
+}
 
 struct FormPlan {
     std::vector<FormBinding> forms;
@@ -72,6 +107,11 @@ struct FormPlan {
 // the forms model's cap, or a `form::submit`/`form::reset` Button outside a Form.
 [[nodiscard]] bool collect_form_plan(const ir::IrModule& module, const ir::Component& component,
                                      FormPlan& plan, std::string& error);
+
+// Parses the `required` flag and the `validators` strings of one form-bound Field into
+// `field.rules` (form_binding_rules.cpp); `error` is the TESSERA_CODEGEN_UNSUPPORTED text.
+[[nodiscard]] bool parse_field_rules(const ir::Node& node, FormFieldBinding& field,
+                                     std::string& error);
 
 // True when the component record is the library component declared by the compiler (`Field` or
 // `Form`); a project component of the same name wins and is not recognized here.

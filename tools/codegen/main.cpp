@@ -7,8 +7,11 @@
 // the default and `--write` regenerate, merging each file with its existing developer regions.
 
 #include "regenerate.hpp"
+#include "tessera/compiler/jsx/forms_codemod.hpp"
 
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -22,6 +25,7 @@ constexpr std::string_view kUsage =
     "       tessera_codegen --emit-library-cpp FILE [options] FILE.tsx...\n"
     "       tessera_codegen --diagnostics-json FILE [options] FILE.tsx...\n"
     "       tessera_codegen --style-coverage FILE [options] FILE.tsx...\n"
+    "       tessera_codegen --codemod-forms [--write] FILE.tsx...\n"
     "\n"
     "  --out DIR         output directory for the generated .hpp/.cpp files\n"
     "  --check           fail (exit 1) when DIR is out of date; writes nothing\n"
@@ -45,6 +49,10 @@ constexpr std::string_view kUsage =
     "                    write the machine-readable diagnostics document and no C++ (no --out\n"
     "                    needed); an empty `diagnostics` array means the input is valid\n"
     "                    (docs/specs/compiler-diagnostics-v1.md)\n"
+    "  --codemod-forms   rewrite react-hook-form + zod code (useForm, register, Controller,\n"
+    "                    handleSubmit, formState, reset) into the explicit Form/Field TSX the\n"
+    "                    forms shim lowers to; prints the result, or with --write replaces the\n"
+    "                    file (docs/specs/forms-and-validation-v1.md section 10.4)\n"
     "  --catalog FILE    the default locale's JSON catalog: a t(\"key\") literal must be one of "
     "its\n"
     "                    message ids (docs/specs/store-i18n-shims-v1.md section 4.2). Without the\n"
@@ -83,6 +91,41 @@ constexpr std::string_view kUsage =
     "  --dump-ir-after=PASS\n"
     "                    print the canonical IR JSON as it is after that optimize pass\n";
 
+// `--codemod-forms`: no project, no output directory; one file in, one file (or stdout) out.
+int run_forms_codemod(const std::vector<std::string>& inputs, bool in_place) {
+    int exit_code = 0;
+    for (const std::string& path : inputs) {
+        std::ifstream in(path, std::ios::binary);
+        if (!in) {
+            std::cerr << "tessera_codegen: cannot read " << path << "\n";
+            return 2;
+        }
+        const std::string source((std::istreambuf_iterator<char>(in)),
+                                 std::istreambuf_iterator<char>());
+        const tessera::compiler::jsx::FormsCodemodResult result =
+            tessera::compiler::jsx::codemod_forms(source);
+        for (const auto& diagnostic : result.diagnostics) {
+            std::cerr << path << ":" << diagnostic.span.start.line << ":"
+                      << diagnostic.span.start.column << ": "
+                      << (diagnostic.severity == tessera::compiler::jsx::Severity::Error
+                              ? "error"
+                              : "warning")
+                      << "[" << diagnostic.code << "]: " << diagnostic.message << "\n";
+        }
+        if (!result.ok()) {
+            exit_code = 1;
+            continue;
+        }
+        if (!in_place) {
+            std::cout << result.text;
+        } else if (result.changed) {
+            std::ofstream out(path, std::ios::binary | std::ios::trunc);
+            out << result.text;
+        }
+    }
+    return exit_code;
+}
+
 int usage_error(std::string_view message) {
     std::cerr << "tessera_codegen: " << message << "\n\n" << kUsage;
     return 2;
@@ -94,6 +137,8 @@ int main(int argc, char** argv) {
     tessera::compiler::codegen::cli::Options options;
     bool help = false;
     bool have_out = false;
+    bool codemod_forms = false;
+    bool write_flag = false;
 
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg(argv[i]);
@@ -101,8 +146,11 @@ int main(int argc, char** argv) {
             help = true;
         } else if (arg == "--check") {
             options.check_only = true;
+        } else if (arg == "--codemod-forms") {
+            codemod_forms = true;
         } else if (arg == "--write") {
             options.check_only = false;
+            write_flag = true;
         } else if (arg == "--verbose") {
             options.verbose = true;
         } else if (arg == "--line-directives") {
@@ -178,6 +226,12 @@ int main(int argc, char** argv) {
     if (help) {
         std::cout << kUsage;
         return 0;
+    }
+    if (codemod_forms) {
+        if (options.inputs.empty()) {
+            return usage_error("no input .tsx file");
+        }
+        return run_forms_codemod(options.inputs, write_flag);
     }
     const bool importing = !options.import_i18next_path.empty();
     const bool emits =

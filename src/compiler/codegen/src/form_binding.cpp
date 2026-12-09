@@ -9,7 +9,7 @@
 #include "emit_props.hpp"
 #include "form_binding.hpp"
 
-#include <charconv>
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -37,10 +37,6 @@ bool is_package_file(std::string_view file, std::string_view tail) {
            file[file.size() - tail.size() - 1] == '/';
 }
 
-// The forms model caps rules per field (FormConfig::max_rules_per_field); the binding must not emit
-// a configuration the model would silently truncate.
-constexpr std::size_t kMaxGeneratedRules = 8;
-
 bool fail(std::string& error, std::string message) {
     error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
     return false;
@@ -59,115 +55,6 @@ std::optional<std::string_view> string_literal(const ir::Expr* expr) {
         return std::string_view(*text);
     }
     return std::nullopt;
-}
-
-std::optional<std::int64_t> non_negative_int(std::string_view text) {
-    std::int64_t value = 0;
-    const char* begin = text.data();
-    const auto parsed = std::from_chars(begin, begin + text.size(), value);
-    if (parsed.ec != std::errc{} || parsed.ptr != begin + text.size() || value < 0) {
-        return std::nullopt;
-    }
-    return value;
-}
-
-bool add_rule(FormFieldBinding& field, FormRule rule) {
-    if (rule.kind == FormRule::Kind::Required) {
-        for (const FormRule& existing : field.rules) {
-            if (existing.kind == FormRule::Kind::Required) {
-                return true;
-            }
-        }
-    }
-    field.rules.push_back(std::move(rule));
-    return field.rules.size() <= kMaxGeneratedRules;
-}
-
-// One `validators` entry as data: `required`, `minLength:N`, `maxLength:N` or `pattern:GLOB`. The
-// library evaluates the rule; codegen only encodes it.
-bool parse_validator(std::string_view text, FormRule& rule, std::string& why) {
-    if (text == "required") {
-        rule.kind = FormRule::Kind::Required;
-        return true;
-    }
-    // -1: prefix does not apply; 0: malformed bound; 1: applied. A malformed bound keeps its own
-    // diagnostic instead of falling through to the generic "unknown rule" message.
-    const auto with_number = [&](std::string_view prefix, FormRule::Kind kind) {
-        if (text.rfind(prefix, 0) != 0) {
-            return -1;
-        }
-        const std::optional<std::int64_t> bound = non_negative_int(text.substr(prefix.size()));
-        if (!bound) {
-            why = "`" + std::string(text) + "` needs a non-negative integer bound";
-            return 0;
-        }
-        rule.kind = kind;
-        rule.number = *bound;
-        return 1;
-    };
-    const int minimum = with_number("minLength:", FormRule::Kind::MinLength);
-    if (minimum >= 0) {
-        return minimum == 1;
-    }
-    const int maximum = with_number("maxLength:", FormRule::Kind::MaxLength);
-    if (maximum >= 0) {
-        return maximum == 1;
-    }
-    if (text.rfind("pattern:", 0) == 0) {
-        if (text.size() == 8) {
-            why = "`pattern:` needs a glob after the colon";
-            return false;
-        }
-        rule.kind = FormRule::Kind::Pattern;
-        rule.pattern = std::string(text.substr(8));
-        return true;
-    }
-    why = "`" + std::string(text) +
-          "` is not a supported rule (required, minLength:N, maxLength:N, pattern:GLOB)";
-    return false;
-}
-
-bool parse_field_rules(const ir::Node& node, FormFieldBinding& field, std::string& error) {
-    if (const ir::Expr* required = find_prop(node, "required")) {
-        if (required->kind != ir::ExprKind::Literal) {
-            return fail(error, "`required` of the form-bound Field `" + field.name +
-                                   "` must be a literal bool (a dynamic rule is deferred)");
-        }
-        const auto* flag = std::get_if<bool>(&required->literal);
-        if (flag == nullptr) {
-            return fail(error, "`required` of the form-bound Field `" + field.name +
-                                   "` must be a literal bool");
-        }
-        if (*flag && !add_rule(field, FormRule{FormRule::Kind::Required, 0, {}})) {
-            return fail(error, "the form-bound Field `" + field.name + "` has more than " +
-                                   std::to_string(kMaxGeneratedRules) + " rules");
-        }
-    }
-    const ir::Expr* validators = find_prop(node, "validators");
-    if (validators == nullptr) {
-        return true;
-    }
-    if (validators->kind != ir::ExprKind::Array) {
-        return fail(error, "`validators` of the form-bound Field `" + field.name +
-                               "` must be a literal string array (a dynamic rule is deferred)");
-    }
-    for (const ir::ExprPtr& item : validators->operands) {
-        const std::optional<std::string_view> text = string_literal(item.get());
-        if (!text) {
-            return fail(error, "`validators` of the form-bound Field `" + field.name +
-                                   "` must contain string literals only");
-        }
-        FormRule rule;
-        std::string why;
-        if (!parse_validator(*text, rule, why)) {
-            return fail(error, "the form-bound Field `" + field.name + "`: " + why);
-        }
-        if (!add_rule(field, std::move(rule))) {
-            return fail(error, "the form-bound Field `" + field.name + "` has more than " +
-                                   std::to_string(kMaxGeneratedRules) + " rules");
-        }
-    }
-    return true;
 }
 
 bool is_text_widget(const ir::Node& node) {
@@ -195,6 +82,7 @@ bool parse_field(const ir::Node& node, unsigned ordinal, FormFieldBinding& field
     }
     field.name = std::string(*name);
     field.symbol = form_symbol(field.name);
+    field.on_validate = node.events.find("onValidate") != node.events.end();
     field.widget_ordinal = node.children.empty() ? 0 : ordinal + 1;
     field.text_widget = !node.children.empty() && is_text_widget(node.children.front());
     if (!node.children.empty()) {
@@ -296,6 +184,24 @@ bool FormWalk::walk(const ir::Node& node) {
             form.symbol = form_member(self);
             if (!parse_form(node, error)) {
                 return false;
+            }
+            for (const char* event :
+                 {"onDirty", "onSubmitting", "onSubmitted", "onValid", "onSubmitCount"}) {
+                if (node.events.find(event) != node.events.end()) {
+                    form.state_events.emplace_back(event);
+                }
+            }
+            form.reset_key = node.props.find("resetKey") != node.props.end();
+            form.state_notify = !form.state_events.empty() || form.reset_key;
+            if (const ir::Expr* validate = find_prop(node, "validateOnSubmit")) {
+                const auto* flag = validate->kind == ir::ExprKind::Literal
+                                       ? std::get_if<bool>(&validate->literal)
+                                       : nullptr;
+                if (flag == nullptr) {
+                    return fail(error, "`validateOnSubmit` of the Form instance `" + node.id +
+                                           "` must be a literal bool");
+                }
+                form.validate_on_submit = *flag;
             }
             plan.forms.push_back(std::move(form));
             enclosing = &plan.forms.back();
@@ -406,7 +312,28 @@ const FormFieldBinding* FormPlan::field(unsigned ordinal) const {
 bool collect_form_plan(const ir::IrModule& module, const ir::Component& component, FormPlan& plan,
                        std::string& error) {
     FormWalk walk{module, plan, error};
-    return walk.walk(component.root);
+    if (!walk.walk(component.root)) {
+        return false;
+    }
+    for (const FormBinding& form : plan.forms) {
+        for (const FormFieldBinding& field : form.fields) {
+            for (const FormRule& rule : field.rules) {
+                if (rule.kind != FormRule::Kind::EqualTo) {
+                    continue;
+                }
+                const bool known =
+                    std::ranges::any_of(form.fields, [&](const FormFieldBinding& other) {
+                        return other.name == rule.pattern;
+                    });
+                if (!known) {
+                    return fail(error, "the form-bound Field `" + field.name +
+                                           "` is `equalTo:" + rule.pattern +
+                                           "`, but no Field of that name is in the Form");
+                }
+            }
+        }
+    }
+    return true;
 }
 
 } // namespace tessera::compiler::codegen::internal

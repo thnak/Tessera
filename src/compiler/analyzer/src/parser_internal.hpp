@@ -285,8 +285,12 @@ private:
     bool async_arrow_allowed_ = false;
     bool next_arrow_async_ = false;
     bool await_allowed_ = false;
-    bool in_component_ = false;      // inside a component body: enables the props-spread rule
-    std::string props_name_;         // name of the props parameter, empty when destructured
+    bool in_component_ = false; // inside a component body: enables the props-spread rule
+    std::string props_name_;    // name of the props parameter, empty when destructured
+    // A `useForm(...)` statement was parsed: the forms shim (ADR-107) consumes `{...register("x")}`
+    // and `{...field}` spreads, so the spread rule lets them through; shim_forms.cpp refuses any it
+    // left behind.
+    bool forms_hook_seen_ = false;
     std::set<std::string> bind_ids_; // every bind id (and reserved cleanup id) seen in the file
     // ADR-050 section 3.1 (issue #177): the bindings of `const nav = useService<T>();` seen so far
     // in the current component. A method call on one is a service call the rules pass checks

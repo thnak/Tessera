@@ -1,7 +1,7 @@
 # ADR-107: react-hook-form and zod bridge for forms
 
 - Status: Accepted
-- Date: 2026-12-08
+- Date: 2026-12-08 (amended 2026-12-09: the lowering and the codemod, section "Amendment")
 - Related: [forms-and-validation-v1.md](../docs/specs/forms-and-validation-v1.md) section 10,
   [ADR-029](ADR-029-interaction-completeness.md), [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md),
   [ADR-075](ADR-075-fetch-shim-and-query-layer.md), issue #1532
@@ -47,12 +47,51 @@ packages through the class-D wildcard with no useful replacement.
 
 ## Alternatives
 
-- A new `RuleKind::OneOf/Email/Regex`: rejected for this slice to keep the generated-code rule
-  encoding (`SyncRule` records in codegen) unchanged; revisit when the lowering needs them as data.
+- A new `RuleKind::OneOf/Email/Regex`: rejected for the model slice to keep the generated-code rule
+  encoding unchanged; superseded by the amendment, where the lowering needs `OneOf` as data (`Email` and
+  `Regex` stay `Pattern` globs).
 - A JS-side shim (zod subset in an embedded interpreter): rejected, no JS in production (ADR-058).
 - Class B in port-check now: rejected, no shim exists yet.
 
+## Amendment (2026-12-09): the lowering and the codemod
+
+Issue #1532 follow-up. The model slice above is unchanged; this adds the front-end half it named.
+
+7. **A shim pass, not a new IR.** `useForm`, `register`, `Controller`, `handleSubmit`, `formState`, `reset`
+   and `zodResolver(schema)` are rewritten by the shim family (`shim_forms*.cpp`, spec section 10.4) into the
+   library `Form`/`Field` of spec section 5, states and handler edits. The generated form binding of section
+   5.2 does the rest, so the IR, validators and evaluator gain nothing and no JavaScript runs. Imports of
+   `react-hook-form`, `@hookform/resolvers/zod` and `zod` join the shim coverage table; a name outside it is
+   `TESSERA_SHIM_UNSUPPORTED`, a covered name in an unsupported form `TESSERA_FORMS_UNSUPPORTED`.
+8. **The zod schema is read as data into `validators`.** The shim reads the `z.object` expression from the AST
+   (the same subset and the same honest losses as decision 2; a dropped constraint is a
+   `TESSERA_FORMS_SCHEMA` warning) and emits one string per rule in the Field's `validators`. This replaces the
+   alternative this ADR rejected, so `SyncRule` gained what the strings need: `RuleKind::OneOf` with
+   `options`, `code`/`message` overrides (a schema message needs no closure) and `skip_empty` (an optional
+   field). The grammar is `numMin:N`, `numMax:N`, `oneOf:A|B`, `equalTo:FIELD` plus the modifiers
+   `message:`, `code:` and `optional`. `import_zod_schema` and the runtime `FieldArray` are untouched.
+9. **Form state flows through props, reset through a counter.** The Form binding reports `isDirty`,
+   `isSubmitting`, `isSubmitted`, `isValid` and `submitCount` through payload callbacks (a `TextChangeEvent`
+   whose `value` is "1"/"0" or a decimal; nothing runs during the first build) that set component states
+   named as the author destructured them. A handler's `reset()` is `setKey(key + 1)` on the Form's
+   `resetKey` prop, so no IR action was added. `validateOnSubmit` sets `require_touched_for_submit = false`,
+   which decision 5 left to the port. The submit handler's `data.x` reads a string state mirror kept by the
+   Field's `onValidate` (which now also runs when the controller changes a value, for example on a reset).
+10. **Errors are the Field's.** The Field renders the error, so a `{errors.x && ...}` block is removed and any
+    other read of `errors` is refused. This is the option closest to the Field of section 5.1; a mirror of every
+    error message would double the text.
+11. **The codemod is the shim's own edit log.** `tessera_codegen --codemod-forms` records a text edit for each
+    AST change the shim makes and applies them to the source, so the compile-time lowering and the migration
+    cannot disagree, and the rest of the file is kept byte for byte. A source that overlaps itself or uses an
+    unsupported form is refused with the shim's diagnostics and rewritten not at all.
+12. **port-check.** `react-hook-form`, `zod` and `@hookform/resolvers` are now class B; the unsupported members
+    (`useFieldArray`, `watch`, ...) are named by the coverage table.
+
+Open questions decided here for the owner to confirm: the `TextChangeEvent` carrier for flag callbacks (a
+dedicated payload record would remove the string encoding), the removal of error blocks instead of mirroring
+them, `mode` ignored with a warning, and `reset()` without arguments only.
+
 ## Follow-up
 
-Lowering of `useForm/register/Controller/useFieldArray` and a codemod; `FieldArray` list-editor
-binding in the generated `Form`; `watch`, `trigger`, `mode`; typed values; float ranges.
+`useFieldArray` list-editor lowering and `FieldArray` integration in the generated `Form`; `watch`, `trigger`,
+`setValue`; `reset(values)`; typed values; float ranges; non-text controls.

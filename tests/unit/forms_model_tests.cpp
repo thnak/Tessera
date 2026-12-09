@@ -423,7 +423,41 @@ bool negative_length_bounds_rejected() {
                   "negative MinLength bound is rejected");
 }
 
+// ADR-107 follow-up: the rule data a generated binding encodes (OneOf, code/message overrides,
+// skip_empty) behaves like the matrix rules it extends.
+bool rule_data_overrides() {
+    Form form;
+    const auto field = form.add_field("role", FormValue::from_string(""));
+    if (!expect(field.has_value(), "the field is added")) {
+        return false;
+    }
+    SyncRule one_of;
+    one_of.kind = RuleKind::OneOf;
+    one_of.options = {"admin", "user"};
+    one_of.code = "enum";
+    one_of.message = "Pick a role";
+    one_of.skip_empty = true;
+    bool ok = expect(form.add_rule(*field, one_of), "OneOf with options is accepted");
+    SyncRule empty_set;
+    empty_set.kind = RuleKind::OneOf;
+    ok = expect(!form.add_rule(*field, empty_set), "OneOf without options is rejected") && ok;
+    ok = expect(form.validate_field(*field), "an empty optional value passes skip_empty") && ok;
+    form.set_value(*field, FormValue::from_string("guest"));
+    ok = expect(!form.validate_field(*field), "a value outside the set fails") && ok;
+    const tessera::ui::forms::FieldState* state = form.field(*field);
+    ok = expect(state != nullptr && !state->issues.empty() && state->issues[0].code == "enum" &&
+                    state->issues[0].message == "Pick a role",
+                "the rule carries its own code and message") &&
+         ok;
+    form.set_value(*field, FormValue::from_string("user"));
+    ok = expect(form.validate_field(*field), "a member of the set passes") && ok;
+    return ok;
+}
+
 int main() {
+    if (!rule_data_overrides()) {
+        return 8;
+    }
     if (!rule_matrix()) {
         return 1;
     }

@@ -9,6 +9,7 @@
 #include "forms_codegen_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 
+#include <cstdint>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -195,6 +196,74 @@ void test_rules_must_be_static_data() {
     }
 }
 
+// ADR-107 follow-up: the extended rule vocabulary and the Form state props.
+std::string header_of(const ir::IrModule& module) {
+    const auto result = codegen::generate(module);
+    if (!result) {
+        return {};
+    }
+    std::string all;
+    for (const codegen::GeneratedFile& file : *result) {
+        all += file.text;
+    }
+    return all;
+}
+
+void test_the_extended_rules_are_encoded_as_data() {
+    ir::IrModule module = make_forms_module();
+    field_node(module, 0).props["validators"] =
+        forms_codegen_fixture::string_array({"numMin:18", "message:Adults only", "numMax:120",
+                                             "oneOf:a|b", "code:enum", "equalTo:age", "optional"});
+    const std::string source = header_of(module);
+    check(!source.empty(), "the extended rules generate");
+    check(source.find("RuleKind::NumericRange") != std::string::npos &&
+              source.find("rule.minimum = 18LL;") != std::string::npos &&
+              source.find("rule.maximum = INT64_MAX;") != std::string::npos,
+          "numMin is a one-sided NumericRange");
+    check(source.find("rule.maximum = 120LL;") != std::string::npos &&
+              source.find("rule.minimum = INT64_MIN;") != std::string::npos,
+          "numMax is the other side");
+    check(source.find("rule.message = \"Adults only\";") != std::string::npos,
+          "message: modifies the rule before it");
+    check(source.find("rule.options.push_back(\"a\");") != std::string::npos &&
+              source.find("rule.code = \"enum\";") != std::string::npos,
+          "oneOf carries its members and code: its code");
+    check(source.find("RuleKind::EqualTo") != std::string::npos &&
+              source.find("rule.equal_to = ") != std::string::npos,
+          "equalTo resolves the other field's id");
+    check(source.find("rule.skip_empty = true;") != std::string::npos,
+          "optional makes the rules skip an empty value");
+    check(source.find("#include <cstdint>") != std::string::npos,
+          "the one-sided bounds include <cstdint>");
+}
+
+void test_the_new_rules_are_validated() {
+    {
+        ir::IrModule module = make_forms_module();
+        field_node(module, 0).props["validators"] =
+            forms_codegen_fixture::string_array({"equalTo:nobody"});
+        check_rejected(module, "no Field of that name", "equalTo needs a field of the Form");
+    }
+    {
+        ir::IrModule module = make_forms_module();
+        field_node(module, 0).props.erase("required");
+        field_node(module, 0).props["validators"] =
+            forms_codegen_fixture::string_array({"message:orphan"});
+        check_rejected(module, "no rule before it", "a modifier without a rule is rejected");
+    }
+    {
+        ir::IrModule module = make_forms_module();
+        field_node(module, 0).props["validators"] =
+            forms_codegen_fixture::string_array({"numMin:x"});
+        check_rejected(module, "needs an integer bound", "a malformed numeric bound is rejected");
+    }
+    {
+        ir::IrModule module = make_forms_module();
+        field_node(module, 0).props["validators"] = forms_codegen_fixture::string_array({"oneOf:"});
+        check_rejected(module, "1 to 32 values", "an empty set is rejected");
+    }
+}
+
 void test_form_and_callback_shape() {
     {
         ir::IrModule module = make_forms_module();
@@ -264,6 +333,8 @@ int main() {
     test_field_identity_is_checked();
     test_seeds_are_validated();
     test_rules_must_be_static_data();
+    test_the_extended_rules_are_encoded_as_data();
+    test_the_new_rules_are_validated();
     test_form_and_callback_shape();
     test_form_buttons_need_a_form();
     if (failures != 0) {

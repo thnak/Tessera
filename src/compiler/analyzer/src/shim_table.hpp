@@ -34,6 +34,11 @@ inline constexpr std::string_view kUseTranslation = "useTranslation";
 inline constexpr std::string_view kTranslate = "t";
 inline constexpr std::string_view kChangeLanguage = "changeLanguage";
 
+// The forms shim names (docs/specs/forms-and-validation-v1.md section 10.4).
+inline constexpr std::string_view kHookFormPackage = "react-hook-form";
+inline constexpr std::string_view kHookResolversPackage = "@hookform/resolvers/zod";
+inline constexpr std::string_view kZodPackage = "zod";
+
 [[nodiscard]] const Row* find_row(std::string_view package, std::string_view name) noexcept;
 [[nodiscard]] bool is_known_package(std::string_view package) noexcept;
 // The hint for a name the package's table does not list.

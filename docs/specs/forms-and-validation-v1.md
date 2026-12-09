@@ -150,6 +150,9 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
 | `initial` | `list<string>` | `[]` | Field seeds as `name=value` pairs, in declaration order |
 | `validate` | `callback` | none | Payload-free callback prop; runs after the controller validates |
 | `onSubmit` | `callback` | none | Payload-free callback prop; runs only after a successful submit |
+| `resetKey` | `int` | `0` | The controller resets each time the value changes (section 10.4) |
+| `validateOnSubmit` | `bool` | `false` | Literal; submit validates untouched fields too (`require_touched_for_submit = false`) |
+| `onDirty`, `onSubmitting`, `onSubmitted`, `onValid`, `onSubmitCount` | `TextChangeEvent` (callback) | none | Run when the flag changes: `value` is `"1"`/`"0"` (the count is a decimal); never during the first build |
 | `children` | `children` | none | The static Children slot carrying the caller's Fields |
 
 - **Controller ownership.** The generated `Form` struct is presentational (a container `View` plus
@@ -170,8 +173,8 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
   lowered yet; `list<string>` is the canonical IR encoding of those pairs.
 - **Rules are data, never generated evaluation.** A form-bound Field's `required` must be a literal
   bool and `validators` a literal string array. Codegen encodes `required`, `minLength:N`,
-  `maxLength:N` and `pattern:GLOB` as `tessera::ui::forms::SyncRule` records and calls
-  `add_rule()`; the forms library evaluates them. An unknown rule, a malformed bound, a dynamic
+  `maxLength:N`, `pattern:GLOB`, `numMin:N`/`numMax:N` (integer bounds), `oneOf:A|B|C` (at most 32), `equalTo:FIELD` (a field of the same Form) as `tessera::ui::forms::SyncRule` records and calls
+  `add_rule()`; the modifiers `message:TEXT` and `code:TEXT` override the issue of the rule before them and `optional` makes an empty value skip every rule but `required`. The forms library evaluates them. An unknown rule, a malformed bound, a dynamic
   `required`/`validators`, or more than the model's eight rules per field is a codegen error. The
   no-rule audit in `forms_codegen_tests` asserts that no generated translation unit contains rule
   evaluation and that a rule string appears only as prop data (plus its value hash).
@@ -395,7 +398,7 @@ accessibility wiring are not part of this slice.
 
 Decision: [ADR-107](../../decisions/ADR-107-forms-bridge-react-hook-form-zod.md). The bridge is a
 *model mapping* over the core of section 8.1, in the `tessera_forms` library; it adds no runtime
-JavaScript. The front-end lowering of `useForm`/`register`/`Controller` is not part of this slice.
+JavaScript. Section 10.4 is the front-end lowering of `useForm`/`register`/`Controller` onto it.
 
 | react-hook-form / zod | Tessera | Notes |
 |---|---|---|
@@ -438,7 +441,7 @@ regardless of touch, so a ported form sets `FormConfig::require_touched_for_subm
 - Deterministic and bounded: no recursion beyond depth 8, every scan loop consumes input.
 - Tests: `forms_schema_import` (mapping, optional, messages, equality, arrays, diagnostics, rule
   cap, syntax errors), `forms_field_array`, `forms_session`; `port_check` classifies
-  `react-hook-form`, `zod` and `@hookform/resolvers` (class D until the lowering exists).
+  `react-hook-form`, `zod` and `@hookform/resolvers` (class B since the lowering of section 10.4).
 
 ### 10.2 FieldArray
 
@@ -450,12 +453,61 @@ reported as `ArrayIssue::TooFew`; the UI gates it. `dirty()` compares row keys a
 baseline set at construction or `reset_to(rows)`; `reset_to` is atomic (a bad row leaves the old
 rows) and assigns fresh keys, `reset()` restores the baseline rows.
 
-### 10.3 Not in this slice
+### 10.3 Not done
 
-`useForm`/`register`/`Controller`/`useFieldArray` lowering in the JSX front end and a TSX codemod,
-`watch`/`useWatch`, `mode` and `reValidateMode`, `trigger`, `setFocus`, async zod refinements,
-a `z.infer`-style typed value, `FieldArray` integration with the generated `Form` binding, and a
-float `NumericRange`.
+`useFieldArray` (a list editor in the generated Form; the model of section 10.2 exists), `watch`/`useWatch`,
+`trigger`, `setFocus`, `setValue`/`getValues`, `mode`/`reValidateMode` (accepted and ignored with a warning: the
+generated form validates on blur and submit), `reset(values)`, async handlers and async zod refinements,
+`FormProvider`/`useFormContext`, non-text controls (a checkbox, radio or select is refused), a typed value
+(`z.infer`), and a float `NumericRange`.
+
+### 10.4 The front-end lowering (shim) and the codemod
+
+The forms shim (`src/compiler/analyzer/src/shim_forms*.cpp`) is a pass of the shim family
+([`router-shim-v1.md`](router-shim-v1.md)): `react-hook-form`, `@hookform/resolvers/zod` and `zod` imports are
+checked against a coverage table and the covered forms are rewritten into the subset code of section 5, so no IR
+kind is added and no JavaScript runs. A name outside the table is `TESSERA_SHIM_UNSUPPORTED`; a covered name used
+in a form outside it is `TESSERA_FORMS_UNSUPPORTED` with the accepted form in the suggestion.
+
+| react-hook-form / zod | Lowered to | Notes |
+|---|---|---|
+| `const { register, handleSubmit, reset, control, formState: { errors, isDirty, ... } } = useForm({ resolver, defaultValues })` | states and a `Form` | destructured only; `formState` members: `errors`, `isDirty`, `isSubmitting`, `isSubmitted`, `isValid`, `submitCount` |
+| `<form onSubmit={handleSubmit(fn)}>` | `<Form initial onSubmit={fn} validateOnSubmit ...>` | `initial` lists the registered fields in JSX order, seeded from `defaultValues` (else the schema `.default`, else empty); other `<form>` attributes move to a `View` inside |
+| `<input {...register("a", opts)} />`, `<textarea>` | `<Field name="a" validators={[...]}>` around the input | `opts`: `required`, `minLength`, `maxLength`, `min`, `max` (number or `{ value, message }`), `valueAsNumber`; others warn and are dropped |
+| `<Controller name control render={({ field }) => <input {...field} />} />` | the same Field | `field.*` attributes are removed; `rules` is the `opts` object; only a text widget |
+| `{errors.a && <p>{errors.a.message}</p>}` | removed | the Field renders its own error; `errors` anywhere else is refused |
+| `isDirty`, `isSubmitting`, `isSubmitted`, `isValid`, `submitCount` | states of the same names | set by the Form's `on...` callback props (section 5.2); never during the first build |
+| `reset()` in a handler or a handler prop | `setTsrFormResetKey(tsrFormResetKey + 1)` | the Form resets on a changed `resetKey`, which restores the defaults and clears touched, dirty, issues, `isSubmitted` and `submitCount` |
+| `data.a` (also `data.a.b`, or a destructured parameter) in the `handleSubmit` handler | a string state `tsrValue_a`, read through `parseIntOr(..., 0)` for a number field | the mirror is set by the Field's `onValidate` on every edit and on a reset; `data` as a whole is refused |
+| `z.object({...})` of `zodResolver(schema)` | each field's `validators` | the const must be in the same file and is removed |
+
+The zod subset is that of section 10.1, spelled as the `validators` entries of section 5.2: `min(1)` is `required`,
+`min(n)`/`max(n)`/`length(n)` are `minLength`/`maxLength`, `email`/`url`/`uuid` are `pattern:` globs with their
+messages, `startsWith`/`endsWith`/`includes` globs, `z.number().int()` bounds (`min`, `max`, `gt`, `gte`, `lt`,
+`lte`, `positive`, `negative`, `nonnegative`, `nonpositive`) are `numMin`/`numMax`, `z.enum`/`z.literal` is `oneOf`,
+`.optional()`/`.nullable()`/`.nullish()`/`.default(x)` add `optional`, a nested `z.object` flattens to dotted names, and
+`.refine((d) => d.a === d.b, { path: ["b"], message })` is `equalTo:a` on `b`. A second argument (string or
+`{ message }`) is the `message:` of the rule. What the matrix cannot say (`regex`, unions, transforms, other
+refinements, a float `z.number()`) is a `TESSERA_FORMS_SCHEMA` warning naming the field and the method: the
+constraint is dropped and checked on the server only, never kept as a no-op.
+
+Behavior differences to know when porting: the Field renders the error text itself; `isSubmitting` is true only
+while an async validator is pending (the submit handler is synchronous); validation timing is blur plus submit
+whatever `mode` says; a submit validates every field (`validateOnSubmit`), as react-hook-form does.
+
+**Codemod.** `tessera_codegen --codemod-forms FILE.tsx` prints the explicit form of a file (or rewrites it with
+`--write`): the same `Form`/`Field` JSX, state declarations and `resetKey` calls the shim produces at compile time,
+and the `react-hook-form`/`zod` imports replaced by `import { Field } from "tessera-ui/Field"` and `import { Form } from "tessera-ui/Form"`. Every change the
+shim makes to its AST also records a text edit, so the two cannot disagree and everything else in the file
+(comments, formatting, handlers) is kept byte for byte. It stops with the shim's diagnostics (exit 1) and rewrites
+nothing when the file uses an unsupported form.
+
+Tests: `shim_forms` (the lowered IR and every refusal), `forms_model` (the rule data), `forms_codegen` /
+`forms_form_codegen` (the extended rule encoding and the state props), `forms_codemod` (the edits), `port_check`
+(class B), and `forms_rhf`: `samples/forms-rhf` is a real react-hook-form + zod file compiled with
+`tessera_codegen_cli` and driven under `tessera_testing`'s TestApp (field edits as the widget's `TextChange` event, taps, a refused submit per
+rule family, a valid submit, `reset`, the `formState` flags). The test dispatches `TextChange` itself because the form
+binding owns the widget's value, so the widget has no text runtime for TestApp's `type_text` (EditText) path to drive.
 
 ## 9. Deferred/open questions
 

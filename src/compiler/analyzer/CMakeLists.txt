@@ -39,6 +39,12 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_blocker.cpp
     src/shim_query.cpp
     src/shim_timers.cpp
+    src/shim_forms.cpp
+    src/shim_forms_jsx.cpp
+    src/shim_forms_data.cpp
+    src/shim_forms_text.cpp
+    src/forms_codemod.cpp
+    src/shim_forms_zod.cpp
     src/shim_location.cpp
     src/shim_navigate.cpp
     src/shim_search_params.cpp

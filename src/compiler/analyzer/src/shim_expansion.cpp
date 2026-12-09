@@ -8,12 +8,10 @@
 //   navigate(-1)                         ->  navigate.back()
 //   <Link to="/orders">x</Link>          ->  <a href="/orders">x</a>     (also NavLink)
 //   const { pathname } = useLocation();  ->  shim_location.cpp
-// The zustand `create` half lives in shim_store.cpp.
-//
-// The rewritten module is ordinary subset code: the service rules check the call, lowering emits
-// the usual `callService` action and codegen the typed accessor, so the shim adds no IR kind.
+// Zustand: shim_store.cpp; forms: shim_forms.cpp. The output is subset code, adding no IR kind.
 
 #include "shim_blocker.hpp"
+#include "shim_forms.hpp"
 #include "shim_i18n.hpp"
 #include "shim_location.hpp"
 #include "shim_navigate.hpp"
@@ -70,6 +68,7 @@ private:
         shim::rewrite_blocker(module_, sink_, blocker_local_);
         shim::rewrite_timer_hooks(module_, sink_);
         shim::rewrite_query_hooks(module_, sink_);
+        shim::rewrite_forms(module_, sink_, forms_);
         shim::rewrite_search_params(module_, sink_, search_params_local_);
         shim::rewrite_navigate_elements(module_, sink_, navigate_element_local_);
         std::set<std::string> outlet_types;
@@ -170,6 +169,7 @@ private:
             } else if (package == "zustand" && row->name == shim::kCreate) {
                 create_local_ = std::string(name.local());
             }
+            shim::note_forms_import(forms_, package, row->name, name.local());
             if (package == shim::kReactI18nextPackage && row->name == shim::kUseTranslation) {
                 i18n_.use_translation = std::string(name.local());
             } else if (package == shim::kI18nextPackage && row->name == shim::kTranslate) {
@@ -450,6 +450,7 @@ private:
     Module& module_;
     DiagnosticSink& sink_;
     std::string navigate_local_;
+    shim::FormsLocals forms_;
     std::string location_local_;
     std::string params_local_;
     std::string blocker_local_;

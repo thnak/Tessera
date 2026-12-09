@@ -121,6 +121,9 @@ bool Form::add_rule(FieldId id, SyncRule rule) {
     if (rule.kind == RuleKind::Custom && !rule.custom) {
         return false;
     }
+    if (rule.kind == RuleKind::OneOf && (rule.options.empty() || rule.options.size() > 32)) {
+        return false;
+    }
     if (rule.kind == RuleKind::MinLength && rule.minimum < 0) {
         return false;
     }

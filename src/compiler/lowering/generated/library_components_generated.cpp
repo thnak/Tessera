@@ -207,11 +207,11 @@ ir::Node component_1_node_2() {
     node.id = "node::2";
     node.ui_id = "1127654960336062052";
     node.source.file = "packages/tessera-ui/Form.tsx";
-    node.source.offset = 1900;
+    node.source.offset = 2723;
     node.source.length = 10;
-    node.source.line = 35;
+    node.source.line = 60;
     node.source.column = 33;
-    node.source.end_line = 35;
+    node.source.end_line = 60;
     node.source.end_column = 43;
     return node;
 }
@@ -222,11 +222,11 @@ ir::Node component_1_node_1() {
     node.id = "node::1";
     node.ui_id = "14678135247258877049";
     node.source.file = "packages/tessera-ui/Form.tsx";
-    node.source.offset = 1877;
+    node.source.offset = 2700;
     node.source.length = 40;
-    node.source.line = 35;
+    node.source.line = 60;
     node.source.column = 10;
-    node.source.end_line = 35;
+    node.source.end_line = 60;
     node.source.end_column = 50;
     node.props.emplace("className", ir::make_literal(std::string("form")));
     node.children.push_back(component_1_node_2());
@@ -239,11 +239,11 @@ ir::Component make_component_1() {
     component.component_id = "6375188264202811166";
     component.name = "Form";
     component.source.file = "packages/tessera-ui/Form.tsx";
-    component.source.offset = 1786;
-    component.source.length = 134;
-    component.source.line = 34;
+    component.source.offset = 2486;
+    component.source.length = 257;
+    component.source.line = 47;
     component.source.column = 1;
-    component.source.end_line = 36;
+    component.source.end_line = 61;
     component.source.end_column = 2;
     {
         ir::Prop prop;
@@ -263,6 +263,52 @@ ir::Component make_component_1() {
         ir::Prop prop;
         prop.name = "onSubmit";
         prop.type = "callback";
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "resetKey";
+        prop.type = "int";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::int64_t{0});
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "validateOnSubmit";
+        prop.type = "bool";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(false);
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "onDirty";
+        prop.type = "TextChangeEvent";
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "onSubmitting";
+        prop.type = "TextChangeEvent";
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "onSubmitted";
+        prop.type = "TextChangeEvent";
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "onValid";
+        prop.type = "TextChangeEvent";
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "onSubmitCount";
+        prop.type = "TextChangeEvent";
         component.props.push_back(std::move(prop));
     }
     {

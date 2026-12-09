@@ -54,15 +54,22 @@ constexpr ClassRow kRows[] = {
      PortClass::Shim,
      {},
      "store-i18n-shims-v1.md section 3: the zustand-shaped store shim"},
-    // Forms (ADR-107): the model exists (zod import, FieldArray, FormSession) but no JS-level shim
-    // does, so these stay class D until the front end lowers useForm/register/Controller.
-    {"react-hook-form", PortClass::NotPorted,
-     "Form/Field plus FormSession and FieldArray (useForm, register/Controller, useFieldArray)",
-     "ADR-107 section 3: the model is mapped, the front-end lowering is a follow-up"},
-    {"zod", PortClass::NotPorted, "import_zod_schema: the z.object subset becomes the rule matrix",
-     "ADR-107 section 2: primitive rules map; refine and unions are dropped with a diagnostic"},
-    {"@hookform/resolvers", PortClass::NotPorted, "import_zod_schema (zodResolver) on the schema",
-     "ADR-107 section 2: the resolver is the schema import"},
+    // Forms (ADR-107): the forms shim lowers useForm, register, Controller, handleSubmit,
+    // formState, reset and a zod schema onto Form/Field (forms-and-validation-v1.md section 10.4).
+    // The subset is the table there: useFieldArray, watch and the other hook members are rejected
+    // by name.
+    {"react-hook-form",
+     PortClass::Shim,
+     {},
+     "ADR-107, forms-and-validation-v1.md section 10.4: the forms shim lowers the useForm subset"},
+    {"zod",
+     PortClass::Shim,
+     {},
+     "ADR-107, forms-and-validation-v1.md section 10.4: the z.object subset becomes validators"},
+    {"@hookform/resolvers",
+     PortClass::Shim,
+     {},
+     "ADR-107, forms-and-validation-v1.md section 10.4: zodResolver(schema) is read as data"},
     {"@tanstack/react-query", PortClass::NotPorted,
      "the server-state shim (ADR-058 section 5 item 5)",
      "ADR-058 section 5 item 5: server state is a later step"},

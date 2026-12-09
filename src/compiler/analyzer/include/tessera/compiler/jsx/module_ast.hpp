@@ -45,6 +45,10 @@ struct PatternBinding {
     std::string key;
     std::string local;
     Span span;
+    // `formState: { errors, isDirty }` of the react-hook-form shim (ADR-107 follow-up): one level
+    // of nesting, accepted only at a `useForm` call site, where the forms shim consumes it. Empty
+    // for every other binding.
+    std::vector<PatternBinding> nested;
 };
 
 // One element of a `useMemo`/`useCallback` dependency list the parser desugared away (issue #829):

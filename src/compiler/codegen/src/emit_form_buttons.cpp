@@ -40,6 +40,7 @@ void emit_form_reset_source(CppWriter& writer, const ir::Component& component,
     writer.line("this->" + form.symbol + "errors_visible_ = false;");
     writer.line("this->" + form.symbol + "last_submit_ = {};");
     writer.line("this->" + form.symbol + "report_.clear();");
+    emit_form_state_reset(writer, form);
     writer.line("apply_form_fields_" + ordinal + "();");
     for (const FormFieldBinding& field : form.fields) {
         writer.line("this->" + instance_member(field.ordinal) + ".apply_state();");

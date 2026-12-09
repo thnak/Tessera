@@ -320,6 +320,46 @@ bool Parser::parse_const_statement(Statement& statement) {
             if (at_punct(":")) {
                 renamed = true;
                 advance(LexMode::Code);
+                if (at_punct("{")) {
+                    // One nested level, `formState: { errors, isDirty: dirty }`; the forms shim
+                    // (shim_forms.cpp) is its only consumer and refuses it at any other call.
+                    advance(LexMode::Code);
+                    while (!fatal_ && !at_punct("}")) {
+                        if (cur_.kind != TokenKind::Identifier) {
+                            fail_unexpected("a field name in the nested pattern");
+                            return false;
+                        }
+                        PatternBinding inner;
+                        inner.key = std::string(cur_.text);
+                        inner.local = inner.key;
+                        inner.span = cur_.span;
+                        advance(LexMode::Code);
+                        if (at_punct(":")) {
+                            advance(LexMode::Code);
+                            if (cur_.kind != TokenKind::Identifier) {
+                                fail_unexpected("a local name after `:`");
+                                return false;
+                            }
+                            inner.local = std::string(cur_.text);
+                            advance(LexMode::Code);
+                        }
+                        statement.names.push_back(inner.local);
+                        binding.nested.push_back(std::move(inner));
+                        if (!at_punct(",")) {
+                            break;
+                        }
+                        advance(LexMode::Code);
+                    }
+                    if (!expect_punct("}", LexMode::Code)) {
+                        return false;
+                    }
+                    statement.object_pattern.push_back(std::move(binding));
+                    if (!at_punct(",")) {
+                        break;
+                    }
+                    advance(LexMode::Code);
+                    continue;
+                }
                 if (cur_.kind != TokenKind::Identifier) {
                     fail_unexpected("a local name after `:`");
                     return false;
@@ -365,6 +405,11 @@ bool Parser::parse_const_statement(Statement& statement) {
     if (!statement.init) {
         return false;
     }
+    if (statement.init->kind == ExprKind::Call && !statement.init->operands.empty() &&
+        statement.init->operands[0]->kind == ExprKind::Identifier &&
+        statement.init->operands[0]->text == "useForm") {
+        forms_hook_seen_ = true;
+    }
     // ADR-066 item 1: the safe forms of `useMemo` and `useCallback` (react-compat.md section 4.2)
     // are desugared here, where the wrapped expression is still a parse tree:
     //
@@ -383,10 +428,15 @@ bool Parser::parse_const_statement(Statement& statement) {
     // pass consumes it (docs/specs/custom-hooks-v1.md section 3). Anywhere else it is the form the
     // subset refuses, so the check waits until the initializer is known.
     if (renamed) {
-        const bool hook_call = custom_hooks_ && statement.init->kind == ExprKind::Call &&
-                               !statement.init->operands.empty() &&
-                               statement.init->operands[0]->kind == ExprKind::Identifier &&
-                               is_hook_declaration_name(statement.init->operands[0]->text);
+        const bool call_of_hook = statement.init->kind == ExprKind::Call &&
+                                  !statement.init->operands.empty() &&
+                                  statement.init->operands[0]->kind == ExprKind::Identifier;
+        // `useForm` (docs/specs/forms-and-validation-v1.md section 10.4) renames and nests too: the
+        // forms shim consumes the pattern before the rules see it.
+        const bool hook_call =
+            call_of_hook &&
+            ((custom_hooks_ && is_hook_declaration_name(statement.init->operands[0]->text)) ||
+             statement.init->operands[0]->text == "useForm");
         if (!hook_call) {
             fail("TESSERA_JSX_SUBSET_STATEMENT", "a renamed destructured binding is not supported",
                  statement.span, "write `const <field> = <init>.<field>;` for each field");

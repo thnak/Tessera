@@ -175,7 +175,7 @@ This page is the map and reading order for the framework.
   tooltip/toast layers, focus/dismiss/anchoring; TSX lowering and anchor decision:
   [`design/overlay-lowering.md`](design/overlay-lowering.md)
 - [`specs/forms-and-validation-v1.md`](specs/forms-and-validation-v1.md) — field state, sync/async
-  validation, submit/focus/reset, zod/react-hook-form bridge (ADR-107)
+  validation, submit/focus/reset, zod/react-hook-form bridge, shim and codemod (ADR-107)
 - [`specs/navigation-v1.md`](specs/navigation-v1.md) — route table, back stack, guards, modal
   routes, deep-link/startup integration
 - [`specs/state-restoration-v1.md`](specs/state-restoration-v1.md) — versioned route/window/scroll/focus/draft restoration

@@ -39,6 +39,20 @@ namespace demo {
       std::function<void()> prop_validate_ = {};
       // prop `onSubmit`.
       std::function<void()> prop_onSubmit_ = {};
+      // prop `resetKey`.
+      int prop_resetKey_ = {0};
+      // prop `validateOnSubmit`.
+      bool prop_validateOnSubmit_ = {false};
+      // prop `onDirty`.
+      std::function<void(const tessera::ui::TextChangeEvent&)> prop_onDirty_ = {};
+      // prop `onSubmitting`.
+      std::function<void(const tessera::ui::TextChangeEvent&)> prop_onSubmitting_ = {};
+      // prop `onSubmitted`.
+      std::function<void(const tessera::ui::TextChangeEvent&)> prop_onSubmitted_ = {};
+      // prop `onValid`.
+      std::function<void(const tessera::ui::TextChangeEvent&)> prop_onValid_ = {};
+      // prop `onSubmitCount`.
+      std::function<void(const tessera::ui::TextChangeEvent&)> prop_onSubmitCount_ = {};
       void build(tessera::ui::Node& parent);
       // Callee side of the static children slot: `slot` is the caller's content and
       // is attached where this component places its Slot (ir-v1.md section 3.4).
@@ -59,10 +73,17 @@ namespace demo {
       // dirty. The bit constants are public so an owner can mark a child's prop.
       static constexpr std::size_t kBit_prop_children_ = 0;
       static constexpr std::size_t kBit_prop_initial_ = 1;
-      static constexpr std::size_t kBit_prop_onSubmit_ = 2;
-      static constexpr std::size_t kBit_prop_validate_ = 3;
+      static constexpr std::size_t kBit_prop_onDirty_ = 2;
+      static constexpr std::size_t kBit_prop_onSubmit_ = 3;
+      static constexpr std::size_t kBit_prop_onSubmitCount_ = 4;
+      static constexpr std::size_t kBit_prop_onSubmitted_ = 5;
+      static constexpr std::size_t kBit_prop_onSubmitting_ = 6;
+      static constexpr std::size_t kBit_prop_onValid_ = 7;
+      static constexpr std::size_t kBit_prop_resetKey_ = 8;
+      static constexpr std::size_t kBit_prop_validate_ = 9;
+      static constexpr std::size_t kBit_prop_validateOnSubmit_ = 10;
     private:
-      tessera::ui::DirtyMask<5> dirty_ = tessera::ui::DirtyMask<5>::all();
+      tessera::ui::DirtyMask<12> dirty_ = tessera::ui::DirtyMask<12>::all();
     public:
       // Marks one cell dirty without scheduling (the caller schedules).
       void note_dirty(std::size_t bit);
@@ -83,12 +104,14 @@ namespace demo {
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
       [[nodiscard]] const std::vector<std::string>& initial() const { return prop_initial_; }
+      [[nodiscard]] const int& resetKey() const { return prop_resetKey_; }
+      [[nodiscard]] const bool& validateOnSubmit() const { return prop_validateOnSubmit_; }
     };
     template <class Self>
     concept FormContract = true;
     namespace Form_detail {
       // meta binding of node::1 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<5> kDirty_meta_1_className = tessera::ui::DirtyMask<5>::of({4});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_meta_1_className = tessera::ui::DirtyMask<12>::of({11});
     }
     template <class Self>
     inline void FormBase<Self>::build(tessera::ui::Node& parent) {
