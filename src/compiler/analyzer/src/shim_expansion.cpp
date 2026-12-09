@@ -10,8 +10,8 @@
 //   const { pathname } = useLocation();  ->  shim_location.cpp
 // The zustand `create` half lives in shim_store.cpp.
 //
-// The rewritten module is ordinary subset code: the service rules check the call, lowering emits the
-// usual `callService` action and codegen the typed accessor, so the shim adds no IR kind.
+// The rewritten module is ordinary subset code: the service rules check the call, lowering emits
+// the usual `callService` action and codegen the typed accessor, so the shim adds no IR kind.
 
 #include "shim_blocker.hpp"
 #include "shim_i18n.hpp"
