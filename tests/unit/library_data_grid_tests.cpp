@@ -50,9 +50,9 @@ bool has_prop(const ir::Component& component, const std::string& name, const std
 
 int main() {
     Project project;
-    for (const char* file :
-         {"PaginationPage.tsx", "Pagination.tsx", "DataGridCell.tsx", "DataGridRow.tsx",
-          "DataGridHeadCell.tsx", "DataGridHeader.tsx", "DataGrid.tsx", "DataGridNavRow.tsx", "DataGridNavCell.tsx"}) {
+    for (const char* file : {"PaginationPage.tsx", "Pagination.tsx", "DataGridCell.tsx",
+                             "DataGridRow.tsx", "DataGridHeadCell.tsx", "DataGridHeader.tsx",
+                             "DataGrid.tsx", "DataGridNavRow.tsx", "DataGridNavCell.tsx"}) {
         add_library(project, file);
     }
     auto result = project.lower("data_grid");
