@@ -284,7 +284,55 @@ void test_trap_count_tracks_flag_and_destruction() {
     check(tessera::ui::scene_focus_trap_count() == base, "destroying a trapped node uncounts it");
 }
 
+// ADR-109: a "grid" group roves in two dimensions over cells grouped by their "row" ancestor: the
+// column is kept between rows, nothing wraps, Ctrl+Home/End are the grid corners, and a focused
+// textbox keeps its arrow keys.
+void test_grid_roving() {
+    Node root(1);
+    root.set_bounds({0, 0, 200, 200});
+    Node& grid = add(root, 2, false);
+    grid.set_focus_group(Node::FocusGroup::Grid);
+    Node* cells[3][3] = {};
+    for (int r = 0; r < 3; ++r) {
+        Node& row = add(grid, static_cast<tessera::ui::NodeId>(10 + r), false);
+        row.set_role("row");
+        for (int c = 0; c < 3; ++c) {
+            cells[r][c] = &add(row, static_cast<tessera::ui::NodeId>(100 + r * 10 + c));
+        }
+    }
+    InputRouter router;
+    FocusManager& focus = router.focus_manager();
+    focus.set_root(root);
+    press(router, root, key::kTab);
+    check(focus.focused() == cells[0][0], "Tab enters the grid at the first cell");
+    press(router, root, key::kArrowRight);
+    check(focus.focused() == cells[0][1], "Right moves within the row");
+    press(router, root, key::kArrowDown);
+    check(focus.focused() == cells[1][1], "Down keeps the column");
+    press(router, root, key::kArrowDown);
+    press(router, root, key::kArrowDown);
+    check(focus.focused() == cells[2][1], "Down stops at the last row (no wrap)");
+    press(router, root, key::kEnd);
+    check(focus.focused() == cells[2][2], "End is the row end");
+    press(router, root, key::kArrowRight);
+    check(focus.focused() == cells[2][2], "Right stops at the row end (no wrap to the next row)");
+    press(router, root, key::kHome);
+    check(focus.focused() == cells[2][0], "Home is the row start");
+    press(router, root, key::kArrowLeft);
+    check(focus.focused() == cells[2][0], "Left stops at the row start");
+    press(router, root, key::kPageUp);
+    check(focus.focused() == cells[0][0], "Page Up clamps at the first row");
+    check(focus.move_in_focus_group(root, key::kEnd, true) && focus.focused() == cells[2][2],
+          "Ctrl+End is the last cell");
+    check(focus.move_in_focus_group(root, key::kHome, true) && focus.focused() == cells[0][0],
+          "Ctrl+Home is the first cell");
+    cells[0][0]->set_role("textbox");
+    press(router, root, key::kArrowRight);
+    check(focus.focused() == cells[0][0], "a focused textbox keeps its arrow keys");
+}
+
 int main() {
+    test_grid_roving();
     test_trap_count_tracks_flag_and_destruction();
     test_radio_roving();
     test_typeahead();

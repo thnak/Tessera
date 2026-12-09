@@ -165,6 +165,7 @@ void emit_focusability(NodeEmitContext& context) {
         if (const auto* axis = std::get_if<std::string>(&group->literal)) {
             const std::string name = *axis == "horizontal" ? "Horizontal"
                                      : *axis == "vertical" ? "Vertical"
+                                     : *axis == "grid"     ? "Grid"
                                                            : "Both";
             context.writer.line(context.variable +
                                 "->set_focus_group(tessera::ui::Node::FocusGroup::" + name + ");");

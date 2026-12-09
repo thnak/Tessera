@@ -296,10 +296,11 @@ bool apply_literal_attribute(NodeState& state, const ElementInfo& element, std::
         }
         if (info.prop->name == "focusGroup") {
             const auto* axis = std::get_if<std::string>(&value->literal);
-            if (axis == nullptr ||
-                (*axis != "horizontal" && *axis != "vertical" && *axis != "both")) {
+            if (axis == nullptr || (*axis != "horizontal" && *axis != "vertical" &&
+                                    *axis != "both" && *axis != "grid")) {
                 fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                          "`focusGroup` is \"horizontal\", \"vertical\" or \"both\"", span);
+                          "`focusGroup` is \"horizontal\", \"vertical\", \"both\" or \"grid\"",
+                          span);
                 return false;
             }
         }

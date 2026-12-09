@@ -55,8 +55,10 @@ enum class OverscrollEffect : std::uint8_t {
 };
 
 // JSX `focusTrap` and `focusGroup` (issue #236): a `focus_group` node is a roving-focus group whose
-// focusable descendants form one Tab stop.
-enum class FocusGroup : std::uint8_t { None, Horizontal, Vertical, Both };
+// focusable descendants form one Tab stop. `Grid` (ADR-109) is the two-dimensional roving of the
+// WAI-ARIA grid pattern: the items are grouped into rows (by the nearest ancestor with role
+// "row"), Left and Right move within a row, Up and Down keep the column, and nothing wraps.
+enum class FocusGroup : std::uint8_t { None, Horizontal, Vertical, Both, Grid };
 
 // How far a node paints beyond its border box (CSS box-shadow reach), in box-local px. Damage uses
 // it so a node's old and new pixels, including its shadow, are redrawn. Negative and non-finite

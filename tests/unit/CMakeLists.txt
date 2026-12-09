@@ -5116,8 +5116,9 @@ target_compile_definitions(map_golden_tests PRIVATE
 target_link_libraries(map_golden_tests PRIVATE tessera_map tessera_golden tessera_stb)
 add_test(NAME map_golden COMMAND map_golden_tests)
 # Data grid models (ADR-109, docs/specs/components/DataGrid.md): paging, sort state, selection by id,
-# column sizing and keyboard row movement. Pure C++, no scene.
-foreach (grid_area IN ITEMS data_grid_page_model data_grid_sort_state data_grid_selection_model data_grid_column_sizing data_grid_row_cursor)
+# column sizing, column order and pinning, cell editing, keyboard row and cell movement, and a
+# one-million-row check. Pure C++, no scene.
+foreach (grid_area IN ITEMS data_grid_page_model data_grid_sort_state data_grid_selection_model data_grid_column_sizing data_grid_row_cursor data_grid_cell_cursor data_grid_column_layout data_grid_cell_edit data_grid_large)
     add_executable(${grid_area}_tests ${grid_area}_tests.cpp)
     target_link_libraries(${grid_area}_tests PRIVATE tessera_data_grid)
     add_test(NAME ${grid_area} COMMAND ${grid_area}_tests)

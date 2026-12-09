@@ -7,6 +7,7 @@
 // the loading and empty overlays. Focus and keys only (no pointer), so no layout is needed. No GPU.
 
 #include "DataGridPage.hpp"
+#include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -72,10 +73,12 @@ std::string text_of(const ui::Node& node) {
     return {};
 }
 
-ui::InputEvent keyboard(ui::InputEventType type, ui::KeyCode code) {
+ui::InputEvent keyboard(ui::InputEventType type, ui::KeyCode code,
+                        ui::Modifier modifiers = ui::Modifier::None) {
     ui::InputEvent event;
     event.type = type;
     event.key = code;
+    event.modifiers = modifiers;
     return event;
 }
 
@@ -107,6 +110,19 @@ struct Fixture {
         return nullptr;
     }
 
+    // The text input (the engine gives a TextInput its textbox role through its kind) with a name.
+    ui::Node* find_input(std::string_view label, ui::Node* within) {
+        std::vector<ui::Node*> all;
+        walk(*within, all);
+        for (ui::Node* node : all) {
+            if (node->element_kind() == ui::ElementKind::TextInput &&
+                aria(*node, "aria-label") == label) {
+                return node;
+            }
+        }
+        return nullptr;
+    }
+
     std::vector<ui::Node*> by_role(std::string_view role, ui::Node* within) {
         std::vector<ui::Node*> all;
         std::vector<ui::Node*> out;
@@ -121,9 +137,19 @@ struct Fixture {
 
     void press(ui::Node& target, ui::KeyCode code) {
         check(router.focus_manager().request_focus(&target), "the node takes focus");
-        router.dispatch(root, keyboard(ui::InputEventType::KeyDown, code));
-        router.dispatch(root, keyboard(ui::InputEventType::KeyUp, code));
+        send(code);
+    }
+
+    // A key to whatever has focus now.
+    void send(ui::KeyCode code, ui::Modifier modifiers = ui::Modifier::None) {
+        router.dispatch(root, keyboard(ui::InputEventType::KeyDown, code, modifiers));
+        router.dispatch(root, keyboard(ui::InputEventType::KeyUp, code, modifiers));
         scheduler.flush();
+    }
+
+    std::string focused_label() {
+        ui::Node* node = router.focus_manager().focused();
+        return node == nullptr ? std::string("<none>") : aria(*node, "aria-label");
     }
 
     ui::Node root{1000};
@@ -147,19 +173,19 @@ std::vector<ui::Node*> body_rows(Fixture& f, ui::Node* table) {
 
 int main() {
     Fixture f;
-    ui::Node* grid = f.find("table", "Accounts");
-    ui::Node* longer = f.find("table", "Long list");
-    ui::Node* none = f.find("table", "No results");
-    ui::Node* busy = f.find("table", "Fetching");
+    ui::Node* grid = f.find("grid", "Accounts");
+    ui::Node* longer = f.find("grid", "Long list");
+    ui::Node* none = f.find("grid", "No results");
+    ui::Node* busy = f.find("grid", "Fetching");
     check(grid != nullptr && longer != nullptr && none != nullptr && busy != nullptr,
-          "four tables named by their labels");
+          "four grids named by their labels");
     if (grid == nullptr || longer == nullptr || none == nullptr || busy == nullptr) {
         return 1;
     }
 
     // Roles, counts and state.
     check(aria(*grid, "aria-rowcount") == "13" && aria(*grid, "aria-colcount") == "4",
-          "the table reports 12 rows plus the header and 4 columns");
+          "the grid reports 12 rows plus the header and 4 columns");
     check(aria(*grid, "aria-multiselectable") == "true" &&
               aria(*longer, "aria-multiselectable") == "false",
           "multiple vs single selection is reported");
@@ -174,7 +200,8 @@ int main() {
         check(aria(*rows[0], "aria-selected") == "false" && rows[0]->focusable(),
               "a row is focusable and not selected");
     }
-    check(f.by_role("cell", rows.empty() ? grid : rows[0]).size() >= 3, "a row holds its cells");
+    check(f.by_role("gridcell", rows.empty() ? grid : rows[0]).size() >= 3,
+          "a row holds its cells");
 
     // Footer: summary and pagination.
     ui::Node* summary = nullptr;
@@ -256,6 +283,101 @@ int main() {
     const std::size_t long_rows = body_rows(f, longer).size();
     check(long_rows < 24,
           "the VirtualList realizes fewer than all 24 rows: " + std::to_string(long_rows));
+
+    // Cell navigation, pinned column, move handle, inline editing and the fixed header of the
+    // editable grid (ADR-109).
+    ui::Node* edit_grid = f.find("grid", "Editable");
+    check(edit_grid != nullptr, "an editable grid");
+    if (edit_grid != nullptr) {
+        check(aria(*edit_grid, "aria-rowcount") == "7" && aria(*edit_grid, "aria-colcount") == "3",
+              "six rows plus the header, three columns");
+        check(has_class(*edit_grid->parent()->parent(), "tdg-scroll"),
+              "the scroll frame class is set");
+        ui::Node* body = nullptr;
+        for (ui::Node* node : f.by_role("rowgroup", edit_grid)) {
+            body = node;
+        }
+        check(body != nullptr && body->focus_group() == ui::FocusGroup::Grid,
+              "the body is a two-dimensional focus group");
+        const auto heads = f.by_role("columnheader", edit_grid);
+        check(heads.size() == 3 && aria(*heads[0], "aria-colindex") == "1", "three head cells");
+        bool header_in_body = false;
+        for (ui::Node* head : heads) {
+            for (ui::Node* up = head->parent(); up != nullptr; up = up->parent()) {
+                header_in_body = header_in_body || up == body;
+            }
+        }
+        check(!header_in_body, "the header is outside the scrolling body (it stays put)");
+        check(has_class(*heads[0], "tdg-pin-start"), "the first column is pinned to the start");
+        const auto cells = body != nullptr ? f.by_role("gridcell", body) : std::vector<ui::Node*>{};
+        check(cells.size() == 18, "six rows of three cells: " + std::to_string(cells.size()));
+        bool all_focusable = !cells.empty();
+        for (ui::Node* cell : cells) {
+            all_focusable = all_focusable && cell->focusable();
+        }
+        check(all_focusable, "every cell is a focus stop");
+        check(f.by_role("row", body).size() == 6 && !f.by_role("row", body)[0]->focusable(),
+              "the rows themselves take no focus");
+
+        ui::Node* first = f.find("gridcell", "Ada, editable", edit_grid);
+        check(first != nullptr, "the Ada name cell");
+        if (first != nullptr) {
+            check(f.router.focus_manager().request_focus(first), "focus the first cell");
+            f.send(key::kArrowRight);
+            check(f.focused_label() == "Team of Ada",
+                  "Right moves within the row: " + f.focused_label());
+            f.send(key::kArrowDown);
+            check(f.focused_label() == "Team of Grace",
+                  "Down keeps the column: " + f.focused_label());
+            f.send(key::kEnd);
+            check(f.focused_label() == "Score of Grace",
+                  "End is the row end: " + f.focused_label());
+            f.send(key::kArrowRight);
+            check(f.focused_label() == "Score of Grace", "Right stops at the row end (no wrap)");
+            f.send(key::kHome);
+            check(f.focused_label() == "Grace, editable",
+                  "Home is the row start: " + f.focused_label());
+            f.send(key::kArrowUp);
+            f.send(key::kArrowUp);
+            check(f.focused_label() == "Ada, editable",
+                  "Up stops at the first row: " + f.focused_label());
+            f.send(key::kEnd, ui::Modifier::Control);
+            check(f.focused_label() == "Score of Barbara",
+                  "Ctrl+End is the last cell: " + f.focused_label());
+            f.send(key::kHome, ui::Modifier::Control);
+            check(f.focused_label() == "Ada, editable",
+                  "Ctrl+Home is the first cell: " + f.focused_label());
+
+            // Inline editing: Enter opens a named text box, Escape closes it with no change.
+            f.send(key::kEnter);
+            ui::Node* editor = f.find_input("Name", edit_grid);
+            check(editor != nullptr, "Enter opens the cell editor");
+            check(f.find("gridcell", "Ada, editable", edit_grid) == nullptr,
+                  "the cell is not a stop while its editor is open");
+            if (editor != nullptr) {
+                check(f.router.focus_manager().request_focus(editor), "the editor takes focus");
+                f.send(key::kArrowRight);
+                check(f.router.focus_manager().focused() == editor,
+                      "an arrow key stays in the text box (no cell movement)");
+                f.send(key::kEscape);
+                check(f.find_input("Name", edit_grid) == nullptr, "Escape closes the editor");
+                check(f.find("gridcell", "Ada, editable", edit_grid) != nullptr,
+                      "and the cell is back with its text");
+            }
+        }
+
+        // The move handle swaps the Team and Score columns.
+        ui::Node* mover = f.find("button", "Move column Team", edit_grid);
+        check(mover != nullptr, "a move handle on Team");
+        if (mover != nullptr) {
+            f.press(*mover, key::kArrowRight);
+            const auto moved = f.by_role("columnheader", edit_grid);
+            check(moved.size() == 3 && aria(*moved[1], "aria-label") == "Score" &&
+                      aria(*moved[2], "aria-label") == "Team" &&
+                      aria(*moved[2], "aria-colindex") == "3",
+                  "Team moved after Score and the column index follows");
+        }
+    }
 
     // Overlays are siblings of the table inside the frame, so search the table's parent.
     ui::Node* none_frame = none->parent();

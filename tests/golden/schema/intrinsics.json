@@ -2533,8 +2533,8 @@
         {
           "lowersTo": "props.focusGroup",
           "name": "focusGroup",
-          "note": "roving focus: the focusable descendants are one Tab stop and the arrows of the axis, Home and End move among them",
-          "type": "\"horizontal\" | \"vertical\" | \"both\"",
+          "note": "roving focus: the focusable descendants are one Tab stop and the arrows of the axis, Home and End move among them; \"grid\" roves in two dimensions over the cells of rows (role \"row\")",
+          "type": "\"horizontal\" | \"vertical\" | \"both\" | \"grid\"",
           "value": "literal"
         },
         {
@@ -2686,8 +2686,8 @@
         {
           "lowersTo": "props.focusGroup",
           "name": "focusGroup",
-          "note": "roving focus: the focusable descendants are one Tab stop and the arrows of the axis, Home and End move among them",
-          "type": "\"horizontal\" | \"vertical\" | \"both\"",
+          "note": "roving focus: the focusable descendants are one Tab stop and the arrows of the axis, Home and End move among them; \"grid\" roves in two dimensions over the cells of rows (role \"row\")",
+          "type": "\"horizontal\" | \"vertical\" | \"both\" | \"grid\"",
           "value": "literal"
         },
         {
@@ -4337,7 +4337,9 @@
     "status",
     "tablist",
     "listbox",
-    "option"
+    "option",
+    "grid",
+    "gridcell"
   ],
   "schemaVersion": 1,
   "style": [

@@ -83,6 +83,9 @@ public:
     // `key` is an arrow of the group's axis (or Home/End), wrapping at both ends. Returns true
     // when focus moved.
     bool move_in_focus_group(Node& root, KeyCode key);
+    // The same with the Ctrl state of the key event, which a `Grid` group reads (Ctrl+Home and
+    // Ctrl+End are the first and last cell of the whole grid).
+    bool move_in_focus_group(Node& root, KeyCode key, bool ctrl);
 
     // Typeahead (issue #236): when the focused node sits in a focus group with `typeahead`, the
     // typed character extends a prefix and focus moves to the next item (from the focused one, or
