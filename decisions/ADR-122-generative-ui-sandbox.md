@@ -35,10 +35,28 @@ that it already knows from React.
    On any failure the previous tree stays and the host is told.
 4. **Interaction returns through a named callback.** A generated handler can call `onAction(name, payload)`, a
    prop the host provides; it never reaches an arbitrary function. The host decides what the model sees back.
-5. **Services come later, through the IR.** The IR already has the `callService` action and the services
-   manifest (ADR-050). A later slice lets the sandbox be a **capability broker**: a generated `useService` resolves
-   only services the host granted to this sandbox, each call is checked against an allow list, rate limited and
-   logged, and the result is a value, never a handle. Until then a generated UI has no service access.
+5. **Services are how a generated UI gets data and creates data (a core feature, not an afterthought).** The developer
+   implements a service in C++ against a typed interface declared in the services manifest (`services.json`, ADR-050:
+   a reverse-DNS interface id, typed methods, observables, resources, queries and mutations) and registers it with the
+   `GenUiHost`. The sandbox is a **capability broker**: a sandbox receives a *grant* (which interfaces, which methods,
+   rate limits, and which methods need the user's confirmation), and the generated TSX reaches only granted services
+   through the ordinary hooks (`useService<T>()`, `useResource`, `useQuery`, `useObservable`, `useMutation`).
+   The front end type-checks the generated source against the granted manifest, so a call with a wrong method or type
+   is a diagnostic before anything runs.
+   - *Data in (binding).* Results enter the scope as plain values (numbers, strings, booleans, lists, records) at a
+     frame boundary, the way a `useResource` subscription publishes today ("never fetches in render"); the pure
+     evaluator reads them like state, so a binding such as `{orders.map(...)}` re-evaluates when the value changes.
+     The last value of every observable and query is part of the **state cache** (decision 9), so a woken sandbox shows
+     its data at once and refreshes it (stale while revalidate) instead of refetching everything.
+   - *Data out (interaction creates data).* A handler calls a granted method (`callService`) or a mutation
+     (`useMutation`, ADR-115: pending, error, `onSuccess`, `invalidates`). The broker checks the arguments against
+     the manifest types, applies the rate limit, runs the call on the async runtime, and cancels it when the sandbox
+     goes dormant or is disposed. A method marked as needing confirmation asks the host first (human in the loop).
+   - *Identity.* Every call carries the sandbox's instance id, so the developer's service can scope data per
+     conversation or user.
+   - *State today.* The evaluator already models the outgoing side (a `callService` sink the host installs) and the
+     resource status (`PendingSession`, bound to doubles); a general channel that pushes service values into the scope
+     is **not verified** to exist and is the first thing the spike checks.
 6. **Streaming is by keyed reconcile.** The model streams source; the sandbox re-evaluates the complete source it
    has so far (or the last complete top-level unit) and reconciles by key so only the changed part of the tree is
    rebuilt (the keyed list machinery exists). A partial tail that does not parse leaves the last good tree.
