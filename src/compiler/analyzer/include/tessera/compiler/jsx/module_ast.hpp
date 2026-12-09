@@ -84,6 +84,11 @@ struct Statement {
     // statement (spec 9.3). Empty when the statement has no annotation.
     std::string bind_id;
     Span bind_span;
+    // ADR-110 (issue #1527): set by the `useStorage` / `useStorageJson` rewrite on the `useState`
+    // it produced. `persist_key` is the literal storage key (empty: not persisted); `persist_json`
+    // picks the JSON text form over the raw string.
+    std::string persist_key;
+    bool persist_json = false;
     // ADR-066 item 1 and issue #829: the dependency list a `useMemo`/`useCallback` was written
     // with, recorded before the desugar drops it so the rules pass can compare it with the inferred
     // set. `memo_hook` is `useMemo`/`useCallback` when the statement is a desugared memo/callback,

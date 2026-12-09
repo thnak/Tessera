@@ -320,14 +320,16 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             continue;
         }
-        if (action.kind == ActionKind::Focus || action.kind == ActionKind::Blur) {
+        if (action.kind == ActionKind::Focus || action.kind == ActionKind::Blur ||
+            action.kind == ActionKind::ScrollIntoView) {
             if (!starts_with(action.target, "ref::") || scope.ids.count(action.target) == 0) {
                 context.report("TESSERA_IR_UNRESOLVED",
                                "action target `" + action.target + "` is not a ref", where);
             }
             if (action.value) {
                 context.report("TESSERA_IR_MALFORMED",
-                               "a `focus` or `blur` action carries no value", where);
+                               "a `focus`, `blur` or `scrollIntoView` action carries no value",
+                               where);
             }
             continue;
         }

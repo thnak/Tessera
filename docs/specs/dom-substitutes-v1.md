@@ -17,7 +17,7 @@ A port still writes browser calls inside effects, and this spec says what replac
 | `useClipboard`, `useHotkeys`, `r.focus()`, `r.blur()`, `useMediaQuery`, `useBreakpoint`, refs | already exist; they are the substitutes of their DOM counterparts |
 | `useElementSize(ref)`, `useDocumentTitle(title)` | implemented end to end (#1527): `element_size` and `document_title` behaviors, host wiring (section 9), test `testing_host_wiring`; the hints no longer say "planned" |
 | `useWindowEvent(name, handler)` | implemented for `"resize"`, `"focus"`, `"blur"` (section 9); `"online"`/`"offline"` wait for a connectivity service |
-| `useIntersection`, `useStorage`, `r.scrollIntoView()` | planned, design in section 6; the hint says "planned" |
+| `useStorage`, `useStorageJson`, `useIntersection`, `r.scrollIntoView()`, `useClipboardRead` | implemented ([ADR-118](../../decisions/ADR-118-persisted-state-use-storage.md)), section 11; tests `dom_tsx_storage`, `dom_tsx_scroll`, `intersection`, `clipboard_read`, `rules_dom_substitutes` |
 
 ## 2. Rules
 
@@ -38,13 +38,14 @@ A port still writes browser calls inside effects, and this spec says what replac
 | `window.addEventListener("online")`, `("offline")` | `useWindowEvent(name, handler)` | planned (no connectivity source) |
 | `document.addEventListener("keydown", fn)` for a chord | `useShortcut(keys, handler)` | implemented |
 | `new ResizeObserver`, `el.getBoundingClientRect()`, `offsetWidth`/`clientWidth` | `useElementSize(ref)` | implemented |
-| `new IntersectionObserver` | `useIntersection(ref)` | planned |
+| `new IntersectionObserver` | `useIntersection(ref, { threshold })` | implemented |
 | `el.focus()`, `el.blur()` | `r.focus()`, `r.blur()` on a `useRef` | implemented |
-| `el.scrollIntoView()` | `r.scrollIntoView()` | planned |
+| `el.scrollIntoView()` | `r.scrollIntoView()` | implemented |
 | `document.querySelector`, `getElementById`, `closest` | a `useRef` attached with `ref={r}` | implemented |
-| `localStorage`, `sessionStorage` | `useStorage(key)` | planned |
+| `localStorage`, `sessionStorage` | `useStorage(key, default)`, `useStorageJson(key, default)` | implemented |
 | `document.title = t` | `useDocumentTitle(t)` | implemented |
 | `navigator.clipboard.writeText` | `useClipboard({ text })` | implemented |
+| `navigator.clipboard.readText` | `useClipboardRead({ active })` | implemented |
 | `window.innerWidth`, `matchMedia` | `useBreakpoint()`, `useMediaQuery(query)` | implemented |
 | `el.innerHTML`, `outerHTML`, `insertAdjacentHTML` | JSX children | n/a |
 | `el.classList` | `className` bound to state | n/a |
@@ -99,9 +100,8 @@ Each is one landing: manifest entry, lowering, runtime provider, codegen, test, 
   the same frame is the previous frame's value and an observer never triggers a second layout.
 - **`r.scrollIntoView()`**: one new IR action next to `focus`/`blur` (`ActionKind::ScrollIntoView`, no value), run
   by the scroll system; the existing harness `scroll_into_view` is the runtime half.
-- **`useStorage(key)`**: `[value, setValue]` of a string over the `Storage` service
-  ([`persist.hpp`](../../include/tessera/appfw/persist.hpp) envelope, atomic save on the I/O worker). The initial value
-  is the default until the async load completes; a save posts and never blocks.
+- **`useStorage(key, default)`** (landed, section 11): `[value, setValue]` over the `Storage` service, atomic save on
+  the I/O worker. The initial value is the default until the async load completes; a save posts and never blocks.
 - **`useDocumentTitle(title)`**: a behavior that calls `WindowHost::set_title` when the value changes and restores
   the previous title at unmount; a no-op, not an error, on a host with no title.
 
@@ -184,14 +184,50 @@ title once on a state change and restores it, and runs a `useWindowEvent` handle
 
 ## 10. Decisions (#1527)
 
-1. **`useStorage` is string-only in V1.** `localStorage` is string-only, so a port behaves the same. A typed value
+1. **`useStorage` is string-only; the typed form is `useStorageJson` (ADR-118, section 11).** `localStorage` is string-only, so a port behaves the same. A typed value
    needs a serialization format (JSON, per-type encoding, versioning), which is hard to reverse once apps persist
    data, so it gets its own ADR. Strings do not block it: a later `useStorage(key, codec)` form sits on top without
-   breaking string callers. A non-string type argument is rejected with a diagnostic that names the planned codec
-   form. The read is synchronous from an in-memory cache (the default until the async load completes); the write posts
+   breaking string callers. A typed value is the separate hook `useStorageJson`, so string callers never change. The read is synchronous from an in-memory cache (the default until the async load completes); the write posts
    to the I/O worker and never blocks.
 2. **Host wiring lands before, and in the same change as, clearing the `planned` flags.** Until the host supplies the
    layout read model and a `WindowTitleSink`, `useElementSize` reads 0 x 0 and `useDocumentTitle` does nothing; the
    `planned` hint is the honest signal while that is true. The wiring (the `Services` fields, `WindowHost::set_title`,
    `tick` after layout) and the flag removal ship together with an end-to-end test of a generated app that changes
    the title and reads a size. Done in section 9.1 (`testing_host_wiring`).
+
+## 11. Persisted state, intersection, scroll and clipboard read (ADR-118)
+
+**`useStorage(key, default)` / `useStorageJson(key, default)`.** `const [v, setV] = useStorage("profile.name", "anon");` is a
+state cell that persists. The key is a literal of 1 to 96 printable characters (else `TESSERA_REACT_HOOK_ARG`). The raw hook
+stores the string as is (`localStorage` parity). The JSON hook stores a `string` (`"quoted"`), `int`/`float` (`42`, `0.5`) or `bool`
+(`true`); its type is the written type argument or the default literal's, and a record or list is a lowering error until the
+codec slice. Everything else about the cell is `useState` (placement, setter forms, dirty bits).
+
+| Moment | Behavior |
+|---|---|
+| mount | binds to `StateStorage`; a cached value is adopted at once, otherwise one async load per distinct key; the default shows until it arrives |
+| load result | applied (cell marked, update scheduled) unless the component or another one already wrote the key; a missing entry is the first launch, a corrupt or unparsable one keeps the default and is counted |
+| `setV(x)` | cell updated as for `useState`; the text is cached, the other components on the key are told, one atomic save is posted (serialized per key, coalesced to the newest value); an unchanged value does nothing |
+| unmount | the subscription is released |
+
+The component requires the implicit service `svc::state_storage` (`tessera::appfw::StateStorage`, registry id
+`tessera.state_storage`, header `tessera/appfw/state_storage.hpp`), which the composition root provides over a `Storage`
+(`TestApp`: `provide<StateStorage>(...)` over `files()` and `executor()`). Entry names are `state.<key with bytes outside
+[A-Za-z0-9_-] as %XX>`. IR: `state[].persist = { "key", "format": "raw"|"json" }` ([`ir-v1.md`](ir-v1.md)); a design-time evaluator
+ignores it.
+
+**`useIntersection(ref, { threshold })`** returns `{ visible, ratio }`: the target's `world_bounds()` clipped by every scrolling
+ancestor's, area over area, `visible` when the ratio is above zero and at least `threshold` (default 0). It reads committed
+geometry each frame (like `useElementSize`, never a layout request) and needs no layout read model, so it works under the
+generated base. A state-driven `threshold` is re-evaluated each flush (`update_behavior_options`, section 9.1).
+
+**`r.scrollIntoView()`** (a handler or effect statement on a `useRef` name): `ActionKind::ScrollIntoView`, generated as
+`tessera::ui::scroll_into_view(*node)`; a no-op while the ref is empty. On any other receiver `scrollIntoView` stays
+`TESSERA_JSX_SUBSET_DOM`.
+
+**`useClipboardRead({ active })`** returns `{ text, read, failed }`: one `hal::Clipboard::read_text` on the rising edge of `active`
+(UTF-8, bounded, failures as values). With no seam or an unsupported backend `failed` is true and `text` is empty. Until the host
+wiring of section 9 passes the clipboard in `Services`, the read reports `failed`. `TestApp` supplies a `MemoryClipboard` (`app.clipboard()`), and a host that exposes `clipboard()` is wired by `HostBehaviorBinding`, so a paste button (`active` from a state cell, re-evaluated each flush) works under TestApp; test `dom_tsx_scroll`.
+
+**Platforms.** The seam under `StateStorage` is `hal::FileSystem` (POSIX, Win32; Wasm through the browser's persistent file
+system), the clipboard seam is `hal::Clipboard`; both have in-memory fakes (`FakeFileSystem`, `MemoryClipboard`).

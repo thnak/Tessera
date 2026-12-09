@@ -21,6 +21,8 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "focus";
         } else if (action.kind == ActionKind::Blur) {
             kind = "blur";
+        } else if (action.kind == ActionKind::ScrollIntoView) {
+            kind = "scrollIntoView";
         } else if (action.kind == ActionKind::CallProp) {
             kind = "callProp";
         } else if (action.kind == ActionKind::If) {

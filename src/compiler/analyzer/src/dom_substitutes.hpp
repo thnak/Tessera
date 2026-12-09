@@ -39,4 +39,9 @@ void reject_dom_access(Module& module, DiagnosticSink& sink);
 
 void rewrite_shortcuts(Module& module, DiagnosticSink& sink);
 
+// `const [v, setV] = useStorage("key", "default")` and `useStorageJson("key", default)` become the
+// `useState` they persist, with the key recorded on the statement (`Statement::persist_key`) for
+// the lowering (ADR-110, docs/specs/dom-substitutes-v1.md section 10).
+void rewrite_storage(Module& module, DiagnosticSink& sink);
+
 } // namespace tessera::compiler::jsx::dom

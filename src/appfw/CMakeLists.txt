@@ -54,6 +54,7 @@ add_library(tessera_appfw_storage STATIC
     storage_migration.cpp
     storage_settings.cpp
     storage_stream.cpp
+    state_storage.cpp
     # The in-tree `hal::FileSystem` double (issue #454). It lives in the module for the same reason
     # `net_fake.cpp` lives in `tessera_appfw_net`: it fakes the module's *seam*, so an app's own test
     # and the storage contract suite use one definition of "what the file system did" instead of one

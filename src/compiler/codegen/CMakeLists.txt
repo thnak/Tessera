@@ -46,6 +46,7 @@ add_library(tessera_codegen STATIC
     src/emit_layout_observe.cpp
     src/emit_schedule.cpp
     src/emit_observables.cpp
+    src/emit_storage.cpp
     src/emit_overlay.cpp
     src/emit_services.cpp
     src/emit_timers.cpp

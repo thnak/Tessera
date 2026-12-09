@@ -3,6 +3,7 @@
 #include "binding_reads.hpp"
 #include "emit_dirty.hpp"
 #include "emit_observables.hpp"
+#include "emit_storage.hpp"
 #include "value_ops.hpp"
 
 #include <algorithm>
@@ -171,6 +172,7 @@ void emit_observable_mount(CppWriter& writer, const ir::Component& component,
 }
 
 void emit_observable_unmount(CppWriter& writer, const ir::Component& component) {
+    emit_storage_unmount(writer, component); // ADR-110: a persisted state unbinds with the rest
     for (std::size_t i = component.observables.size(); i-- > 0;) {
         writer.line(observable_stem(component.observables[i]) + "sub_.unsubscribe();");
     }

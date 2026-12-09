@@ -179,6 +179,27 @@ void lower_state(HookState& state, std::size_t index, LoweredHooks& out,
     }
     out.state.push_back(ir::State{prefixed("state::", statement.names[0]), statement.names[0], type,
                                   std::move(initial)});
+    if (!statement.persist_key.empty()) {
+        // ADR-110: a persisted cell. The component reaches the store through an implicit
+        // `StateStorage` requirement, so startup validation names a missing provider.
+        out.state.back().persist_key = statement.persist_key;
+        out.state.back().persist_json = statement.persist_json;
+        bool declared = false;
+        for (const ir::Service& service : out.services) {
+            declared = declared || service.id == "svc::state_storage";
+        }
+        if (!declared) {
+            ir::Service service;
+            service.id = "svc::state_storage";
+            service.name = "state_storage";
+            service.type = "tessera::appfw::StateStorage";
+            service.header = "tessera/appfw/state_storage.hpp";
+            service.registry_id = "tessera.state_storage";
+            service.source =
+                to_source_span(state.context.source_map, statement.span, state.context.file);
+            out.services.push_back(std::move(service));
+        }
+    }
     out.setter_index.push_back({statement.names[1], prefixed("state::", statement.names[0])});
 }
 

@@ -11,6 +11,10 @@
 
 namespace tessera::compiler::rules {
 
+// The method names a handler may call on a `useRef` name: `focus`/`blur` (issue #226) and
+// `scrollIntoView` (ADR-110, issue #1527); defined in arrows_dom.cpp.
+[[nodiscard]] bool is_ref_host_method(std::string_view name) noexcept;
+
 // Recursion depth is bounded by the parser's Limits::max_nesting_depth.
 
 template<typename F> void for_each_jsx_expr(const jsx::JsxNode& node, F& visit) {

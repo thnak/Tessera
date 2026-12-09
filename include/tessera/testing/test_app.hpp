@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // `tessera_testing`: app-level test support (issue #454, ADR-050). It is the app-level counterpart
-// of the seams that already existed one layer down: `ManualClock`,
-// `ManualExecutor`/`ManualIoExecutor`, `FakeNet`, `FakeShell`, `SyntheticEventInjector`, the
-// headless `AppHost` and the automation snapshot. What was missing was a way to stand all of them
-// up together and drive an app the way the engine's own tests are driven.
-//
+// of the seams that already existed one layer down: `ManualClock`, `ManualExecutor`,
+// `ManualIoExecutor`, `FakeNet`, `FakeShell`, `SyntheticEventInjector`, the headless `AppHost` and
+// the automation snapshot, stood up together so an app is driven the way the engine's tests are.
 // **Where it lives and what it links.** The headers are under `include/tessera/testing/` and the
 // implementation is the `tessera_testing` target, which no shipping target links: an app's test
 // binary links it, the app does not. `docs/guides/testing-your-app.md` is the worked example.
@@ -33,6 +31,7 @@
 #include "tessera/appfw/filesystem_fake.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/service_runner.hpp"
+#include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/synthetic_events.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -280,13 +279,13 @@ public:
     [[nodiscard]] app::AppHost& host() noexcept {
         return host_;
     }
-    // Delivers a window notice as a window host does; true when a `useWindowEvent` handler ran.
+    // Delivers a window notice as a window host does; true when a handler ran.
     bool notify_window(app::WindowNotice notice);
-    // The title `useDocumentTitle` writes through (with the layout read model, a window's
-    // services).
+    // The title `useDocumentTitle` writes through, as a window's services do.
     [[nodiscard]] FakeWindowTitle& window_title() noexcept {
         return window_title_;
     }
+    [[nodiscard]] hal::MemoryClipboard& clipboard() noexcept; // behind the behavior services
     [[nodiscard]] ui::InputPump& pump() noexcept {
         return pump_;
     }
@@ -476,6 +475,7 @@ private:
     ui::InputPump pump_;
     std::vector<BehaviorHook> behavior_hooks_; // the components `mount` attached behaviors for
     FakeWindowTitle window_title_;
+    hal::MemoryClipboard clipboard_;
     ui::behavior::Services host_services_;
     appfw::ServiceContext services_;
     appfw::ServiceRunner runner_;

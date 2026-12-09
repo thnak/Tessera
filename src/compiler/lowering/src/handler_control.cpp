@@ -87,7 +87,8 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
         action.kind = ir::ActionKind::StopPropagation;
         return action;
     }
-    if (callee.kind == jsx::ExprKind::Member && (callee.text == "focus" || callee.text == "blur") &&
+    if (callee.kind == jsx::ExprKind::Member &&
+        (callee.text == "focus" || callee.text == "blur" || callee.text == "scrollIntoView") &&
         callee.operands.size() == 1 && callee.operands[0] &&
         callee.operands[0]->kind == jsx::ExprKind::Identifier) {
         return lower_ref_focus(state, statement, callee);

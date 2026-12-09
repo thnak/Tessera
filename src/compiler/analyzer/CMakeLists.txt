@@ -54,6 +54,7 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_routes.cpp
     src/shim_unify.cpp
     src/dom_substitutes.cpp
+    src/dom_storage.cpp
     src/async_effects.cpp
     src/shim_table.cpp
     src/svg_geometry.cpp

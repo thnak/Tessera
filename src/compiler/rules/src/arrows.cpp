@@ -90,7 +90,7 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         return ctx.out.find(callee.operands[0]->text) == nullptr;
     }
     // `r.focus()` / `r.blur()` on a `useRef` name (issue #226).
-    if (callee.kind == ExprKind::Member && (callee.text == "focus" || callee.text == "blur") &&
+    if (callee.kind == ExprKind::Member && is_ref_host_method(callee.text) &&
         !callee.operands.empty() && callee.operands[0]->kind == ExprKind::Identifier) {
         const Symbol* symbol = ctx.out.find(callee.operands[0]->text);
         return symbol != nullptr && symbol->kind == SymbolKind::Ref;

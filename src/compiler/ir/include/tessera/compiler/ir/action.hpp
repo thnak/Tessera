@@ -77,7 +77,11 @@ enum class ActionKind : std::uint8_t {
     // ADR-111 item 1: `for (const x of list) { ... }` in a handler. `value` is the list source (a
     // list ref, or a filter/slice of one), `item` the action-local name and `then_actions` the
     // body.
-    ForEach
+    ForEach,
+    // `r.scrollIntoView()` on a `useRef` (ADR-110, issue #1527): `target` is the `ref::` id, no
+    // value. Scrolls the ancestors of the ref's node until it is visible (`ui::scroll_into_view`);
+    // a no-op while the ref holds no node.
+    ScrollIntoView
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults
