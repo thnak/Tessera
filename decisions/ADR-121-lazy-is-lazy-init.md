@@ -50,7 +50,23 @@ eagerly and silently. An author who wrote `lazy` believes the route is deferred 
    as components, `mount="idle"` (owner, 2026-12-09): the load starts when the scene is quiet, so the first scroll to
    the image finds it ready. The same contract is the goal for other deferrable resources (fonts, Lottie and
    map tiles, `resourcePolicy: "lazy"` in project config), each decided in its own slice.
-8. **Measure before and after.** Time to first frame and resident memory of an app with many routes, with and without
+8. **Behavior under fast scroll, long holds and release (images; the same shape applies to other lazy resources).**
+   - *Fast scroll.* A woken image does not start loading while the scroll velocity is above a threshold; it starts after
+     a short dwell inside the margin. An image that leaves the margin before its load starts is cancelled; a load already
+     running finishes and fills the cache (cancellation is observed before a job starts, as in `IoExecutor`). The queue
+     is ordered by distance to the viewport, nearest first, bounded by the I/O in-flight limit, and decode and GPU upload
+     have a per-frame budget so a batch of new images cannot cause a hitch.
+   - *Long hold.* The texture and decode caches must not thrash when one screen shows more images than the entry bound:
+     the entries drawn in the current frame are pinned and the budget accounts for the visible working set. A failed
+     image keeps a failed state with a backoff and is not retried on every wake. `loading="lazy"` requires a known size
+     (`width`/`height` or `contain-intrinsic-size`) so a late load does not shift the layout (ADR-087 risks).
+   - *Release.* A node that leaves the margin releases its GPU texture after a grace period and keeps the decoded RGBA in
+     the LRU for a quick return; on platform memory pressure or when the app goes to the background every texture outside
+     the viewport is dropped, then decodes if needed. Images are shared by content hash, so release means becoming
+     evictable, not a per-node reference count. Decode runs at the target raster size, not the source size. The grace
+     period, the velocity threshold and the dwell are measured, not guessed, before they are fixed.
+   - `mount="idle"` loads go to a queue below viewport loads, stop while the scene is busy and share the in-flight limit.
+9. **Measure before and after.** Time to first frame and resident memory of an app with many routes, with and without
    `lazy`, on the Linux box, recorded in `docs/design/performance-findings.md`.
 
 ## Consequences
