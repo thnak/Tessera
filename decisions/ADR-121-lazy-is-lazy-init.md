@@ -2,7 +2,7 @@
 
 - Status: **Accepted** (owner, 2026-12-09; issue #1563). Implementation follows in a later PR.
 - Date: 2026-12-09
-- Related: [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md) item 6, [ADR-087](ADR-087-dormant-subtrees-and-windowing.md)
+- Related: [ADR-118](ADR-118-persisted-state-use-storage.md) (`useIntersection`), [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md) item 6, [ADR-087](ADR-087-dormant-subtrees-and-windowing.md)
   slice 6, [ADR-080](ADR-080-conditional-instance-keeps-state.md), [ADR-120](ADR-120-build-time-names-and-style-tables.md),
   [pending UI spec](../docs/specs/pending-ui-v1.md) section 7, [router shim spec](../docs/specs/router-shim-v1.md),
   [compiler node state](../docs/design/compiler-node-state.md) section 2.1
@@ -38,7 +38,19 @@ eagerly and silently. An author who wrote `lazy` believes the route is deferred 
 5. **A layout route with an `Outlet` slot** is the open case: the layout can stay eager with only its leaf routes lazy
    (the default of this ADR), or slot children could be built late. The first is chosen now; the second needs its own
    design because a slot host owns its children's lifetime (ADR-087, slot hosts).
-6. **Measure before and after.** Time to first frame and resident memory of an app with many routes, with and without
+6. **Every `lazy` thing follows the same contract:** initialization is deferred until the thing is needed, never code
+   or bytes it does not use, and an optional pre-init at idle removes the first-use cost. The trigger differs by kind:
+   a component or route is needed at its **first show**; an image is needed when its node **first meets the viewport**.
+7. **`<img loading="lazy">`.** Today `loading`, `decoding` and `crossOrigin` are accepted and ignored
+   ([html-aliases](../docs/specs/jsx-intrinsics-v1/html-aliases.md) section 3.4). With this ADR `loading="lazy"` on an
+   `img` or `Image` defers the fetch, decode and GPU upload until the node first intersects the viewport (with a margin
+   so it is ready as it scrolls in), as a browser does; the node reserves its layout from `width`/`height` meanwhile so
+   nothing shifts. `loading="eager"` (the default, as in a browser) starts at mount. The detection reuses the viewport
+   and parking state of ADR-087 and the `useIntersection` machinery of ADR-118, not a new observer. A Tessera addition
+   `loading="idle"` (proposed spelling, owner to confirm) starts the load when the scene is quiet, the image
+   counterpart of `mount="idle"`. The same contract is the goal for other deferrable resources (fonts, Lottie and
+   map tiles, `resourcePolicy: "lazy"` in project config), each decided in its own slice.
+8. **Measure before and after.** Time to first frame and resident memory of an app with many routes, with and without
    `lazy`, on the Linux box, recorded in `docs/design/performance-findings.md`.
 
 ## Consequences
