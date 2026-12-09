@@ -290,9 +290,9 @@ bool Parser::parse_statement_list(std::vector<ExprPtr>& statements) {
         }
         // An `if` is self-terminating: it ends with its branch's `}`, so a `;` after it is optional
         // and a missing one is not an error. Every other statement needs its `;` (spec 3.6).
-        const bool self_terminating =
-            statement->kind == ExprKind::If || statement->kind == ExprKind::Try ||
-            statement->kind == ExprKind::ForOf;
+        const bool self_terminating = statement->kind == ExprKind::If ||
+                                      statement->kind == ExprKind::Try ||
+                                      statement->kind == ExprKind::ForOf;
         statements.push_back(std::move(statement));
         if (at_punct(";")) {
             advance(LexMode::Code);
