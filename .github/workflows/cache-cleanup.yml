@@ -2,48 +2,197 @@
 
 name: Cache cleanup
 
-# Compiler caches are reused across a few days so a multi-day branch still hits (the restore key no
-# longer carries the date; see .github/actions/ccache/action.yml). Bound them so they fit the
-# repository's 10 GB cache pool: keep the last ~3 days by age, and cap the number of compiler-cache
-# entries outright (oldest first) so many branch/day keys cannot crowd out one another.
+# The ccache action keys every save by commit (`ccache-<name>-<date>-<sha>`), so a landing writes a
+# fresh entry per platform. Without pruning the pool fills and GitHub's own eviction throws away the
+# entries a run is about to restore from; with pruning that is too eager (an earlier 2 hour TTL and a
+# 12 entry cap, fewer than the number of cache streams) whole streams vanished and the big builds ran
+# cold. This is now the only cleanup job (it replaces the 6 hourly one that deleted every cache older
+# than 72 hours, emsdk and naga included).
+#
+# Policy, all of it ccache-* keys only (emsdk, naga, playwright and npm carry a version and live on):
+#   * the newest `keep-per-stream` entries of every stream are always kept, whatever their age, so a
+#     quiet stretch leaves a warm cache and no stream is ever deleted whole;
+#   * any other entry older than `max-age-hours` (default 24) goes;
+#   * a size cap runs after the age pass: if the pool is still over `max-total-gb` (default 8 of the
+#     10 GB the repository gets), the oldest entries that are not kept go first until it fits.
+#
+# Both passes are printed before they act, and the summary uses the shared CI template
+# (scripts/ci/ci_summary.py), as the per-job ccache summaries do.
+
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    # Every six hours at :23, off the top of the hour where GitHub's own scheduled jobs bunch up.
+    - cron: "23 */6 * * *"
   workflow_dispatch:
+    inputs:
+      max-age-hours:
+        description: Delete ccache entries older than this many hours (never the kept ones).
+        type: number
+        default: 24
+      keep-per-stream:
+        description: Newest entries kept per cache stream, whatever their age.
+        type: number
+        default: 2
+      max-total-gb:
+        description: Cap the ccache pool at this many GB (oldest first). 0 disables the cap.
+        type: number
+        default: 8
+      dry-run:
+        description: List what would be deleted without deleting anything.
+        type: boolean
+        default: false
 
 permissions:
   actions: write
   contents: read
 
+# Never overlap two prunes: both would read the same cache list and delete the same ids.
+concurrency:
+  group: cache-cleanup
+  cancel-in-progress: false
+
 jobs:
-  cleanup:
+  prune:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
     env:
-      # Compiler caches older than this are deleted. 72h covers a branch worked over a weekend
-      # while staying inside the cache pool.
-      CCACHE_MAX_AGE_HOURS: "72"
-      # Hard cap on the number of ccache-* entries kept, newest kept. The size default is 1 GB each
-      # and up to ~8 platform/workflow keys can exist; a handful of days is the 10 GB budget.
-      CCACHE_MAX_ENTRIES: "12"
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # Raw inputs only. The defaults are applied in bash with ${VAR:-default}, because the GitHub
+      # expression `inputs.x || 2` treats 0 as falsy and would silently turn "0 = disabled" into
+      # the default. A scheduled run has no inputs at all, so both paths must work.
+      INPUT_MAX_AGE_HOURS: ${{ inputs.max-age-hours }}
+      INPUT_MAX_TOTAL_GB: ${{ inputs.max-total-gb }}
+      INPUT_KEEP_PER_STREAM: ${{ inputs.keep-per-stream }}
+      INPUT_DRY_RUN: ${{ inputs.dry-run }}
+
     steps:
-      - name: Delete stale and excess compiler caches
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Prune ccache entries
+        shell: bash
         run: |
-          cutoff="$(date -u -d "$CCACHE_MAX_AGE_HOURS hours ago" +%Y-%m-%dT%H:%M:%SZ)"
-          gh cache list --limit 1000 --json id,createdAt,key \
-            --jq ".[] | select(.createdAt < \"$cutoff\") | \"\(.id) \(.key)\"" |
-          while read -r id key; do
-            echo "deleting by age: $key"
-            gh cache delete "$id"
-          done
-          # Now cap the count: list compiler caches newest first and delete everything past the cap.
-          gh cache list --limit 1000 --json id,createdAt,key \
-            --jq '[.[] | select(.key | startswith("ccache-"))] | sort_by(.createdAt) | reverse | .['"$CCACHE_MAX_ENTRIES"':] | .[] | "\(.id) \(.key)"' |
-          while read -r id key; do
-            [ -z "$id" ] && continue
-            echo "deleting over cap: $key"
-            gh cache delete "$id"
-          done
+          set -euo pipefail
+
+          # Defaults here, not in the workflow env: `inputs.x || default` would turn a deliberate
+          # 0 (cap disabled) into the default.
+          MAX_AGE_HOURS="${INPUT_MAX_AGE_HOURS:-24}"
+          MAX_TOTAL_GB="${INPUT_MAX_TOTAL_GB:-8}"
+          KEEP_PER_STREAM="${INPUT_KEEP_PER_STREAM:-2}"
+          DRY_RUN="${INPUT_DRY_RUN:-false}"
+          # A workflow_dispatch boolean input arrives as the string "false"; `-n` alone would treat
+          # it as true.
+          case "$DRY_RUN" in
+            true|True|TRUE|1) DRY_RUN=true ;;
+            *) DRY_RUN=false ;;
+          esac
+
+          usage_bytes() {
+            gh api "repos/$GH_REPO/actions/cache/usage" --jq '.active_caches_size_in_bytes'
+          }
+          usage_count() {
+            gh api "repos/$GH_REPO/actions/cache/usage" --jq '.active_caches_count'
+          }
+
+          before_bytes="$(usage_bytes)"
+          before_count="$(usage_count)"
+          echo "pool before: $(( before_bytes / 1048576 )) MB in ${before_count} caches"
+
+          # One row per ccache entry: id, created_at, size, key. Newest first, so the per-stream
+          # guard can keep the first row it sees for each stream.
+          snapshot="/tmp/ccache.tsv"
+          gh api --paginate "repos/$GH_REPO/actions/caches?per_page=100" \
+            --jq '.actions_caches[]
+                  | select(.key | startswith("ccache-"))
+                  | [.id, .created_at, .size_in_bytes, .key] | @tsv' \
+            | sort -t$'\t' -k2,2r > "$snapshot"
+          echo "ccache entries: $(wc -l < "$snapshot")"
+
+          # Stream = the key with its trailing -<date>-<sha> removed, i.e. one cache family per
+          # platform/toolchain. Keep the newest KEEP_PER_STREAM of each so a pause never costs a cold
+          # build and no stream is ever deleted whole.
+          # The regex is POSIX awk (no interval expressions: mawk on ubuntu-latest rejects
+          # `{4}` without --re-interval, and gawk prints a warning).
+          keep_file="/tmp/keep.txt"
+          : > "$keep_file"
+          awk -F'\t' -v keep="$KEEP_PER_STREAM" '{ s = $4; sub(/-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9a-f]+$/, "", s); if (++seen[s] <= keep) print $1 }' \
+            "$snapshot" > "$keep_file"
+
+          cutoff="$(date -u -d "-${MAX_AGE_HOURS} hours" +%Y-%m-%dT%H:%M:%SZ)"
+          echo "cutoff: ${cutoff}"
+
+          # Pass 1: age. ISO-8601 UTC strings compare correctly as text.
+          awk -F'\t' -v cutoff="$cutoff" '$2 < cutoff { print $1 "\t" $2 "\t" $3 "\t" $4 }' \
+            "$snapshot" > /tmp/candidates.tsv
+          echo "older than ${MAX_AGE_HOURS}h: $(wc -l < /tmp/candidates.tsv)"
+
+          # Pass 2: size cap over what the age pass would leave behind.
+          if [ "$MAX_TOTAL_GB" -gt 0 ] 2>/dev/null; then
+            cap_bytes=$(( MAX_TOTAL_GB * 1024 * 1024 * 1024 ))
+            remaining="$(awk -F'\t' -v cutoff="$cutoff" '$2 >= cutoff { s += $3 } END { print s + 0 }' "$snapshot")"
+            if [ "$remaining" -gt "$cap_bytes" ]; then
+              need=$(( remaining - cap_bytes ))
+              echo "age pass leaves $(( remaining / 1048576 )) MB, cap is ${MAX_TOTAL_GB} GB: need $(( need / 1048576 )) MB more"
+              # Oldest first, appending until the shortfall is covered.
+              awk -F'\t' -v cutoff="$cutoff" '$2 < cutoff { next } { print }' "$snapshot" \
+                | sort -t$'\t' -k2,2 \
+                | awk -F'\t' -v need="$need" 'BEGIN { got = 0 } got < need { print; got += $3 }' \
+                >> /tmp/candidates.tsv
+            fi
+          fi
+
+          # Drop the per-stream keepers from the candidate list.
+          if [ -s "$keep_file" ]; then
+            awk -F'\t' 'NR == FNR { keep[$1] = 1; next } !($1 in keep)' "$keep_file" /tmp/candidates.tsv \
+              > /tmp/delete.tsv
+          else
+            cp /tmp/candidates.tsv /tmp/delete.tsv
+          fi
+
+          delete_count="$(wc -l < /tmp/delete.tsv)"
+          delete_bytes="$(awk -F'\t' '{ s += $3 } END { print s + 0 }' /tmp/delete.tsv)"
+          echo "to delete: ${delete_count} entries, $(( delete_bytes / 1048576 )) MB"
+
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "dry run: nothing deleted"
+            awk -F'\t' '{ printf "  %s  %5d MB  %s\n", $2, $3 / 1048576, $4 }' /tmp/delete.tsv
+            exit 0
+          fi
+
+          deleted=0
+          failed=0
+          while IFS=$'\t' read -r id created size key; do
+            [ -n "$id" ] || continue
+            if gh cache delete "$id" >/dev/null 2>&1; then
+              deleted=$(( deleted + 1 ))
+            else
+              # A 404 is normal: another run (or GitHub's own eviction) already removed it. Any
+              # other failure is reported but does not abort the sweep.
+              failed=$(( failed + 1 ))
+              echo "warn: could not delete $id ($key)"
+            fi
+          done < /tmp/delete.tsv
+
+          after_bytes="$(usage_bytes)"
+          after_count="$(usage_count)"
+          # A concurrent job can add a cache between the two samples, which would make the delta a
+          # large negative number. Report a floor of 0 rather than a nonsense "reclaimed -400 MB".
+          reclaimed=$(( before_bytes > after_bytes ? before_bytes - after_bytes : 0 ))
+          echo "deleted ${deleted} (${failed} already gone or refused)"
+          echo "pool after: $(( after_bytes / 1048576 )) MB in ${after_count} caches"
+
+          entries_gone=$(( before_count > after_count ? before_count - after_count : 0 ))
+          jq -n \
+            --arg before_size "$(( before_bytes / 1048576 )) MB" --arg after_size "$(( after_bytes / 1048576 )) MB" \
+            --arg reclaimed "$(( reclaimed / 1048576 )) MB" \
+            --arg policy "ccache entries older than ${MAX_AGE_HOURS}h, then a ${MAX_TOTAL_GB} GB cap (oldest first), always keeping the newest ${KEEP_PER_STREAM} of every stream" \
+            --arg outcome "deleted ${deleted}, skipped ${failed}" \
+            --argjson before "$before_count" --argjson after "$after_count" --argjson gone "$entries_gone" \
+            '{title: "ccache prune", status: "info",
+              tables: [{headers: ["", "before", "after", "reclaimed"],
+                        rows: [["entries", $before, $after, $gone], ["size", $before_size, $after_size, $reclaimed]]}],
+              notes: [("Policy: " + $policy), $outcome]}' > /tmp/summary.json
+          python -B scripts/ci/ci_summary.py --json /tmp/summary.json

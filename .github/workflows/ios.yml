@@ -61,8 +61,11 @@ jobs:
       - name: Build simulator tests
         run: cmake --build build/ios-tests --parallel 4
 
-      - name: ccache statistics
-        run: ccache --show-stats
+      - name: ccache summary and save
+        if: always()
+        uses: ./.github/actions/ccache-finish
+        with:
+          name: ios
 
       - name: Run unit and null-GPU tests in simulator
         run: |
