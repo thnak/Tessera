@@ -133,7 +133,11 @@ YGOverflow YGNodeStyleGetOverflow(const YGNodeConstRef node) {
 }
 
 void YGNodeStyleSetDisplay(const YGNodeRef node, const YGDisplay display) {
+  // Tessera patch (thirteenth): keep the owner's display:contents count exact; see Node.h.
+  const auto n = resolveRef(node);
+  const auto before = n->style().display();
   updateStyle<&Style::display, &Style::setDisplay>(node, scopedEnum(display));
+  n->noteDisplayChange(before, n->style().display());
 }
 
 YGDisplay YGNodeStyleGetDisplay(const YGNodeConstRef node) {

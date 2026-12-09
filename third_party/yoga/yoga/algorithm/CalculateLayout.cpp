@@ -476,6 +476,11 @@ static void zeroOutLayoutRecursively(yoga::Node* const node) {
 }
 
 static void cleanupContentsNodesRecursively(yoga::Node* const node) {
+  // Tessera patch (thirteenth): nothing to clean under a parent with no display:contents child,
+  // and reading every child's display touched one cache line per child of a long list.
+  if (node->getContentsChildrenCount() == 0) {
+    return;
+  }
   for (auto child : node->getChildren()) {
     if (child->style().display() == Display::Contents) {
       child->getLayout() = {};

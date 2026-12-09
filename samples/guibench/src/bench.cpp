@@ -10,8 +10,10 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <csignal>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <functional>
 #include <iostream>
@@ -160,10 +162,21 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         // The live heap, which unlike the resident set does not hide in the allocator's free
         // memory.
         const auto heap = tessera::runtime::heap_sample();
+        const auto arena = tessera::ui::layout::yoga_arena_stats();
         std::cout << "bench-memory rows=" << service.rows() << " nodes=" << nodes
                   << " resident_mib=" << static_cast<double>(kib) / 1024.0 << " heap_in_use_mib="
                   << (heap ? static_cast<double>(heap->in_use) / (1024.0 * 1024.0) : 0.0)
-                  << " bytes_per_node=" << (nodes > 0 ? kib * 1024 / nodes : 0) << std::endl;
+                  << " bytes_per_node=" << (nodes > 0 ? kib * 1024 / nodes : 0)
+                  << " yoga_live=" << arena.live_nodes << " yoga_chunks=" << arena.chunks
+                  << " yoga_huge=" << arena.huge_chunks << std::endl;
+#if defined(__linux__)
+        // tools/bench/linux_heap: with the profiler preloaded, GUIBENCH_SNAPSHOT=1 writes the live
+        // blocks here, at rest, so the per-owner ledger matches this line
+        // (docs/design/node-footprint.md).
+        if (std::getenv("GUIBENCH_SNAPSHOT") != nullptr) {
+            std::raise(SIGUSR1);
+        }
+#endif
     }
     {
         std::map<std::string, std::size_t> kinds;
@@ -245,6 +258,18 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
                           << '=' << totals[static_cast<std::size_t>(c)];
             }
             std::cout << "\n";
+            // The memory the scenario left behind: the layout tree's arena after parked rows were
+            // compacted, and the resident set and heap next to the at-rest line above.
+            const auto arena_after = tessera::ui::layout::yoga_arena_stats();
+            const auto heap_after = tessera::runtime::heap_sample();
+            std::cout << "bench-arena " << scenario.name << " yoga_live=" << arena_after.live_nodes
+                      << " yoga_chunks=" << arena_after.chunks
+                      << " yoga_huge=" << arena_after.huge_chunks
+                      << " resident_mib=" << static_cast<double>(resident_kib()) / 1024.0
+                      << " heap_in_use_mib="
+                      << (heap_after ? static_cast<double>(heap_after->in_use) / (1024.0 * 1024.0)
+                                     : 0.0)
+                      << std::endl;
         }
         std::sort(ms.begin(), ms.end());
         std::sort(cpu.begin(), cpu.end());

@@ -10,11 +10,13 @@
 //   cc -O1 -g -fno-omit-frame-pointer -shared -fPIC -o libheap.so heap.c -ldl -lpthread
 //   HEAP_OUT=run.heap LD_PRELOAD=./libheap.so ./app ...
 //   python3 report.py run.heap 30
+//   HEAP_SNAP=live.heap ... ; kill -USR1 <pid>; python3 report.py live.heap 30 --live   (live now)
 
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <execinfo.h>
 #include <pthread.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -92,8 +94,8 @@ void* realloc(void* q, size_t n) { init(); if ((char*)q >= boot && (char*)q < bo
 int posix_memalign(void** o, size_t al, size_t n) { init(); int r = real_pm(o, al, n); if (!r) record(*o, n); return r; }
 void* aligned_alloc(size_t al, size_t n) { init(); void* p = real_ma(al, n); record(p, n); return p; }
 
-static void dump(void) {
-  const char* path = getenv("HEAP_OUT"); if (!path) return;
+static void dump_to(const char* path) {
+  if (!path) return;
   FILE* f = fopen(path, "w"); if (!f) return;
   FILE* m = fopen("/proc/self/exe", "r"); (void)m;
   char line[512]; FILE* maps = fopen("/proc/self/maps", "r"); char exe[512]; ssize_t l = readlink("/proc/self/exe", exe, 511); exe[l > 0 ? l : 0] = 0;
@@ -107,4 +109,10 @@ static void dump(void) {
   }
   fclose(f);
 }
+static void dump(void) { dump_to(getenv("HEAP_OUT")); }
+// SIGUSR1 writes the live blocks right now to $HEAP_SNAP, so a steady-state scene can be measured
+// without its teardown (the exit dump has nothing live left). Not async-signal-safe; a diagnostic
+// tool, run it while the program is idle or between iterations. Read it with report.py --live.
+static void on_usr1(int sig) { (void)sig; int was = busy; busy = 1; dump_to(getenv("HEAP_SNAP")); busy = was; }
+__attribute__((constructor)) static void arm(void) { signal(SIGUSR1, on_usr1); }
 __attribute__((destructor)) static void fin(void) { busy = 1; dump(); }
