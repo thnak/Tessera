@@ -44,7 +44,26 @@ that it already knows from React.
    rebuilt (the keyed list machinery exists). A partial tail that does not parse leaves the last good tree.
 7. **Packages resolve at run time.** The sandbox needs the `tessera-ui` TSX (or its IR) as a package root of the
    embedded front end. Whether to embed sources or pre-lowered IR is decided by the size measurement of the spike.
-8. **Spike before commitment.** Run `scene_preview` on TSX text inside a native app on a handful of `tessera-ui`
+8. **A sandbox has a lifetime, owned by the host, not by the widget.** In a chat the same message is rendered again many
+   times with the same TSX (scrolling back, a window resize, reopening the conversation), so the sandbox cannot live
+   and die with one `GenUi` node. A `GenUiHost` (one per app or window) owns the sandboxes, keyed by an instance id
+   (the message or surface id). A sandbox moves through: *created* (source received), *compiled* (IR ready), *live*
+   (scene built and evaluating), *dormant* (outside the viewport margin: the scene is parked or released, effects and
+   timers are paused, in-flight service calls are cancelled, the state is kept), *evicted* (state and IR dropped, the
+   source kept) and *disposed* (message deleted or conversation closed: effects cleaned up, granted services revoked,
+   everything freed). The number of live sandboxes and the bytes of dormant ones are bounded, least recently used
+   first, and an evicted sandbox rebuilds from its source on demand.
+9. **Cache state and IR, do not recompile when a component scrolls back into view.** There are two caches. The
+   **compile cache** maps a content hash (source text, the subset version, the `tessera-ui` version and the catalog
+   or profile hash) to the lowered, immutable IR, shared by every instance of that source and bounded by bytes. The
+   **state cache** keeps, per instance, the evaluator scope (the values of its `useState` cells and the keyed list
+   state). When a dormant sandbox wakes (it comes back into the viewport margin, the ADR-087 `Dormancy` decision,
+   which is also the lazy-init trigger of ADR-121) the tree is rebuilt from the cached IR and the cached state, with no
+   parse, analysis or lowering; while it is still only parked the existing nodes are reused. Because the evaluator is
+   pure, the restored state reproduces the same tree. A changed source has a new hash, so its old state is dropped
+   rather than applied to different code. Nothing is cached while the source is still streaming, only the completed
+   unit. Persisting the state snapshot across app restarts (a reopened conversation) is a later slice, size-capped.
+10. **Spike before commitment.** Run `scene_preview` on TSX text inside a native app on a handful of `tessera-ui`
    components; record binary size, time to first scene and the components that do not evaluate yet. The evaluator
    gaps that block real UIs are listed in the issue: payload callbacks (inputs), dynamic inline style values,
    `CustomElement`, virtual collections and nested list templates.
@@ -57,6 +76,8 @@ that it already knows from React.
 - The evaluator becomes a production path, not only a preview path; parity with generated C++ is already its
   contract (the differential property of the IR spec), and the gaps above become user-visible limits.
 - The sandbox object is also the place where later quotas, auditing and per-model policy live.
+- The host-level registry makes memory predictable: IR is shared by content hash, state is small per instance, and the
+  scene exists only while a sandbox is live or parked.
 
 ## Alternatives rejected
 
