@@ -12,6 +12,7 @@
 // dispatch cannot disagree about which names exist.
 #pragma once
 
+#include "ChartMapsPage.hpp"
 #include "ChartOptionsPage.hpp"
 #include "ChartsPage.hpp"
 #include "ControlsPage.hpp"
@@ -219,6 +220,8 @@ template<typename Visitor> [[nodiscard]] bool visit_page(std::string_view name, 
         visit(std::type_identity<DataGridPage>{});
     } else if (name == "chart-options") {
         visit(std::type_identity<ChartOptionsPage>{});
+    } else if (name == "chart-maps") {
+        visit(std::type_identity<ChartMapsPage>{});
     } else {
         return false;
     }

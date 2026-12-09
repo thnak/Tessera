@@ -83,20 +83,21 @@ namespace demo {
       static constexpr std::size_t kBit_prop_options_colors_ = 4;
       static constexpr std::size_t kBit_prop_options_dataLabels_ = 5;
       static constexpr std::size_t kBit_prop_options_fill_ = 6;
-      static constexpr std::size_t kBit_prop_options_grid_ = 7;
-      static constexpr std::size_t kBit_prop_options_legend_ = 8;
-      static constexpr std::size_t kBit_prop_options_markers_ = 9;
-      static constexpr std::size_t kBit_prop_options_stroke_ = 10;
-      static constexpr std::size_t kBit_prop_options_subtitle_ = 11;
-      static constexpr std::size_t kBit_prop_options_theme_ = 12;
-      static constexpr std::size_t kBit_prop_options_title_ = 13;
-      static constexpr std::size_t kBit_prop_options_tooltip_ = 14;
-      static constexpr std::size_t kBit_prop_options_xaxis_ = 15;
-      static constexpr std::size_t kBit_prop_options_yaxis_ = 16;
-      static constexpr std::size_t kBit_prop_series_ = 17;
-      static constexpr std::size_t kBit_prop_type_ = 18;
+      static constexpr std::size_t kBit_prop_options_geo_ = 7;
+      static constexpr std::size_t kBit_prop_options_grid_ = 8;
+      static constexpr std::size_t kBit_prop_options_legend_ = 9;
+      static constexpr std::size_t kBit_prop_options_markers_ = 10;
+      static constexpr std::size_t kBit_prop_options_stroke_ = 11;
+      static constexpr std::size_t kBit_prop_options_subtitle_ = 12;
+      static constexpr std::size_t kBit_prop_options_theme_ = 13;
+      static constexpr std::size_t kBit_prop_options_title_ = 14;
+      static constexpr std::size_t kBit_prop_options_tooltip_ = 15;
+      static constexpr std::size_t kBit_prop_options_xaxis_ = 16;
+      static constexpr std::size_t kBit_prop_options_yaxis_ = 17;
+      static constexpr std::size_t kBit_prop_series_ = 18;
+      static constexpr std::size_t kBit_prop_type_ = 19;
     private:
-      tessera::ui::DirtyMask<20> dirty_ = tessera::ui::DirtyMask<20>::all();
+      tessera::ui::DirtyMask<21> dirty_ = tessera::ui::DirtyMask<21>::all();
     public:
       // Marks one cell dirty without scheduling (the caller schedules).
       void note_dirty(std::size_t bit);
@@ -149,19 +150,19 @@ namespace demo {
         return std::string(value);
       }
       // meta binding of node::1 `aria-label` reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<20> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<20>::of({1, 19});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<21> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<21>::of({1, 20});
       // meta binding of node::1 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<20> kDirty_meta_1_className = tessera::ui::DirtyMask<20>::of({19});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<21> kDirty_meta_1_className = tessera::ui::DirtyMask<21>::of({20});
       // meta binding of node::1 `role` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<20> kDirty_meta_1_role = tessera::ui::DirtyMask<20>::of({19});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<21> kDirty_meta_1_role = tessera::ui::DirtyMask<21>::of({20});
       // meta binding of node::2 `aria-label` reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<20> kDirty_meta_2_aria_label = tessera::ui::DirtyMask<20>::of({1, 19});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<21> kDirty_meta_2_aria_label = tessera::ui::DirtyMask<21>::of({1, 20});
       // meta binding of node::2 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<20> kDirty_meta_2_className = tessera::ui::DirtyMask<20>::of({19});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<21> kDirty_meta_2_className = tessera::ui::DirtyMask<21>::of({20});
       // meta binding of node::2 `id` reads: prop::id.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<20> kDirty_meta_2_id = tessera::ui::DirtyMask<20>::of({0, 19});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<21> kDirty_meta_2_id = tessera::ui::DirtyMask<21>::of({0, 20});
       // meta binding of node::2 `role` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<20> kDirty_meta_2_role = tessera::ui::DirtyMask<20>::of({19});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<21> kDirty_meta_2_role = tessera::ui::DirtyMask<21>::of({20});
     }
     template <class Self>
     inline void ChartBase<Self>::build(tessera::ui::Node& parent) {

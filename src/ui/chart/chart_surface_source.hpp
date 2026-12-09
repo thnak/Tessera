@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "tessera/ui/chart/chart_map_raster.hpp"
 #include "tessera/ui/chart/chart_overlay_model.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
 #include "tessera/ui/chart/chart_surface.hpp"
@@ -58,6 +59,10 @@ public:
     }
     // The polar raster of a make_polar surface; null for every other kind.
     [[nodiscard]] virtual PolarChartRaster* polar_raster() noexcept {
+        return nullptr;
+    }
+    // The map raster of a make_map surface; null for every other kind.
+    [[nodiscard]] virtual MapChartRaster* map_raster() noexcept {
         return nullptr;
     }
     // The interaction overlay of an options chart (chart_overlay.hpp); true when it changed.

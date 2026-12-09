@@ -377,6 +377,9 @@ chart.type=candlestick,chart,StockChartRaster (layout_candles),partial,unsupport
 chart.type=column,chart,ChartType::Bar with options.bar.horizontal=false,partial,partial,tests/unit/chart_options_tests.cpp,"the name ""column"" is not accepted (TESSERA_CHART_RECORD_VALUE); use type bar, which is vertical by default"
 chart.type=donut,chart,ChartType::Pie / Donut; ChartSurface::make_pie (PieChartConfig),supported,partial,tests/unit/chart_pie_tests.cpp; tests/unit/chart_pie_anim_tests.cpp,TSX: the type name converts to a ChartSpec but make_options refuses it (TESSERA_CHART_TYPE_UNSUPPORTED); the developer class creates the pie raster
 chart.type=funnel,chart,ChartType::Funnel / Pyramid via ChartSurface::make_polar,supported,partial,tests/unit/chart_polar_tests.cpp,not an Apex chart.type (funnel is plotOptions.bar.isFunnel); TSX as for the other polar types
+chart.type=choropleth,chart,"MapChartRaster, MapKind::Choropleth",supported,supported,tests/unit/chart_map_raster_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,"a map type of our own (ADR-117), via ChartSurface::make_map and map_spec_from_records"
+chart.type=bubbleMap,chart,"MapChartRaster, MapKind::Bubble",supported,supported,tests/unit/chart_map_scene_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,named bubbleMap because chart.type=bubble is the cartesian bubble chart
+chart.type=arcs,chart,"MapChartRaster, MapKind::Arcs",supported,supported,tests/unit/chart_map_raster_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,"""routes"" is an alias"
 chart.type=heatmap,chart,"layout_heatmap, MatrixChartRaster",partial,unsupported,tests/unit/chart_heatmap_tests.cpp; tests/unit/chart_matrix_raster_tests.cpp,"own raster, not a ChartType; no ChartSpec factory yet"
 chart.type=histogram,chart,n/a,unsupported,unsupported,,no layout unit yet
 chart.type=icicle,chart,n/a,unsupported,unsupported,,no layout unit yet
@@ -473,6 +476,35 @@ forecastDataPoints.count,forecastDataPoints,n/a,unsupported,unsupported,,a dash 
 forecastDataPoints.dashArray,forecastDataPoints,n/a,unsupported,unsupported,,a dash style per segment range is planned (parity tracker)
 forecastDataPoints.fillOpacity,forecastDataPoints,n/a,unsupported,unsupported,,a dash style per segment range is planned (parity tracker)
 forecastDataPoints.strokeWidth,forecastDataPoints,n/a,unsupported,unsupported,,a dash style per segment range is planned (parity tracker)
+geo.geometry,geo,MapSpec::geometry / MapGeometryRegistry,supported,supported,tests/unit/chart_map_scene_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,geometry id in the built-in pack; no runtime download
+geo.label,geo,MapSpec::root_label,supported,supported,samples/gallery/chart_maps_runtime_tests.cpp,breadcrumb text of the root
+geo.projection,geo,MapProjectionSpec::kind,supported,supported,tests/unit/chart_map_projection_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,"mercator, equirectangular, equalArea, albers, orthographic"
+geo.centerLon,geo,MapProjectionSpec::center_lon,supported,supported,tests/unit/chart_map_projection_tests.cpp,
+geo.centerLat,geo,MapProjectionSpec::center_lat,supported,supported,tests/unit/chart_map_projection_tests.cpp,
+geo.layout,geo,MapOptions::layout,supported,supported,tests/unit/chart_map_raster_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,"boundary, hex or pixel; a change morphs"
+geo.tileLayout,geo,MapOptions::tile_layout / MapTileLayoutRegistry,supported,supported,tests/unit/chart_map_scene_tests.cpp,
+geo.fuzzyJoin,geo,MapOptions::fuzzy_join,supported,supported,tests/unit/chart_map_geo_tests.cpp,every fuzzy match is a diagnostic
+geo.drilldown,geo,MapOptions::drilldown / MapChartRaster::drill_into,supported,supported,tests/unit/chart_map_raster_tests.cpp,click or Enter scoped to the region; breadcrumb
+geo.zoom,geo,MapChartRaster::zoom_by / pan_by,partial,supported,tests/unit/chart_map_raster_tests.cpp,zoom and pan are raster calls; the surface host does not yet route wheel and drag to them
+geo.maxZoom,geo,MapOptions::max_zoom,supported,supported,tests/unit/chart_map_raster_tests.cpp,
+geo.low,geo,HeatmapScale::low,supported,supported,tests/unit/chart_map_scene_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,
+geo.high,geo,HeatmapScale::high,supported,supported,tests/unit/chart_map_scene_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,
+geo.min,geo,HeatmapScale::min,supported,supported,tests/unit/chart_heatmap_tests.cpp,
+geo.max,geo,HeatmapScale::max,supported,supported,tests/unit/chart_heatmap_tests.cpp,
+geo.reverse,geo,HeatmapScale::reverse,supported,supported,tests/unit/chart_heatmap_tests.cpp,
+geo.noDataColor,geo,HeatmapScale::no_data,supported,supported,tests/unit/chart_heatmap_tests.cpp,
+geo.ranges,geo,HeatmapScale::ranges,supported,supported,tests/unit/chart_map_scene_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,range legend chips
+geo.maxRadius,geo,BubbleOptions::max_radius,supported,supported,tests/unit/chart_map_scene_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,
+geo.minRadius,geo,BubbleOptions::min_radius,supported,supported,tests/unit/chart_map_choropleth_tests.cpp,
+geo.straight,geo,MapOptions::straight_arcs,supported,supported,tests/unit/chart_map_arc_tests.cpp,
+geo.beads,geo,MapOptions::beads,supported,supported,tests/unit/chart_map_raster_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,beads travel only with animations enabled and no reduced motion
+geo.flowBeads,geo,MapOptions::flow_beads,supported,supported,tests/unit/chart_map_raster_tests.cpp,
+geo.flowPeriod,geo,MapOptions::flow_period_ms,supported,supported,tests/unit/chart_map_raster_tests.cpp,
+geo.flowLabel,geo,MapOptions::flow_label,supported,supported,tests/unit/chart_map_scene_tests.cpp,
+geo.loading,geo,MapOptions::loading,supported,supported,tests/unit/chart_map_raster_tests.cpp,skeleton pulse
+geo.loadingText,geo,MapOptions::loading_text,supported,supported,tests/gpu/chart_map_golden_tests.cpp,
+geo.noDataText,geo,MapOptions::no_data_text,supported,supported,tests/gpu/chart_map_golden_tests.cpp,
+geo.noData,geo,MapOptions::no_data_enabled,supported,supported,tests/unit/chart_map_scene_tests.cpp,
 grid.borderColor,grid,n/a,unsupported,unsupported,,"border colour, line position, per-axis line switches, column stripes and padding are not implemented"
 grid.column.colors,grid,n/a,unsupported,unsupported,,"border colour, line position, per-axis line switches, column stripes and padding are not implemented"
 grid.column.opacity,grid,n/a,unsupported,unsupported,,"border colour, line position, per-axis line switches, column stripes and padding are not implemented"

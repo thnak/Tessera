@@ -13,6 +13,7 @@
 
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/rhi/device.hpp"
+#include "tessera/ui/chart/chart_map_raster.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
 #include "tessera/ui/chart/chart_series.hpp"
 #include "tessera/ui/chart/line_chart.hpp"
@@ -105,6 +106,17 @@ public:
                                                                   const PolarChartConfig& config,
                                                                   std::string label = {});
     [[nodiscard]] PolarChartRaster* polar() noexcept;
+
+    // A choropleth, bubble or arc map (chart_map_raster.hpp, docs/design/chart-map-family.md):
+    // reveal, update and drilldown animation, hover, tooltip, legend, zoom and pan, states and
+    // accessibility text. The raster is reachable through map() for set_spec(), the camera, the
+    // keyboard and drilldown. Throws what MapChartRaster refuses and std::runtime_error when the
+    // device refuses the texture.
+    [[nodiscard]] static std::unique_ptr<ChartSurface> make_map(rendering::rhi::Device& device,
+                                                                path::PathRasterizer& rasterizer,
+                                                                const MapConfig& config,
+                                                                std::string label = {});
+    [[nodiscard]] MapChartRaster* map() noexcept;
 
     // Replaces an options surface's spec and redraws on the next update(). False, with the old spec
     // kept, for a spec with an Error diagnostic and for a surface that is not an options chart;

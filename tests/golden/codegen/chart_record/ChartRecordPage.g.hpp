@@ -192,6 +192,7 @@ namespace demo {
           this->child_2_.note_dirty(Chart::kBit_prop_options_colors_);
           this->child_2_.note_dirty(Chart::kBit_prop_options_dataLabels_);
           this->child_2_.note_dirty(Chart::kBit_prop_options_fill_);
+          this->child_2_.note_dirty(Chart::kBit_prop_options_geo_);
           this->child_2_.note_dirty(Chart::kBit_prop_options_grid_);
           this->child_2_.note_dirty(Chart::kBit_prop_options_legend_);
           this->child_2_.note_dirty(Chart::kBit_prop_options_markers_);

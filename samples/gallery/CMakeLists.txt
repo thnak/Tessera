@@ -144,6 +144,8 @@ set(_gallery_outputs
     ${_gallery_gen}/ChartsPage.g.hpp ${_gallery_gen}/ChartsPage.hpp ${_gallery_gen}/ChartsPage.cpp
     ${_gallery_gen}/ChartOptionsPage.g.hpp ${_gallery_gen}/ChartOptionsPage.hpp
     ${_gallery_gen}/ChartOptionsPage.cpp
+    ${_gallery_gen}/ChartMapsPage.g.hpp ${_gallery_gen}/ChartMapsPage.hpp
+    ${_gallery_gen}/ChartMapsPage.cpp
     ${_gallery_gen}/Chart.g.hpp ${_gallery_gen}/Chart.hpp ${_gallery_gen}/Chart.cpp
     ${_gallery_gen}/AreaChart.g.hpp ${_gallery_gen}/AreaChart.hpp ${_gallery_gen}/AreaChart.cpp
     ${_gallery_gen}/DonutChart.g.hpp ${_gallery_gen}/DonutChart.hpp ${_gallery_gen}/DonutChart.cpp
@@ -200,6 +202,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_charts} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_gen}/src/ChartsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${_gallery_gen}/src/ChartOptionsPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_gen}/src/ChartMapsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_foundations} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_gen}/src/FoundationsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src/primitives
@@ -237,6 +240,9 @@ add_custom_command(
             ${_gallery_gen}/src/Chart.tsx ${_gallery_gen}/src/ChartOptionsPage.tsx
     DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveDPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveEPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
     DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridDemoRow.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridEditRow.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+            ${_gallery_gen}/src/ChartMapsPage.tsx
+    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveDPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveEPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridDemoRow.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/HotkeysPage.tsx
@@ -538,6 +544,16 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(gallery_chart_options_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_chart_options_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_chart_options_runtime COMMAND gallery_chart_options_runtime_tests)
+
+    # Map Chart records on the gallery page (docs/design/chart-map-family.md section 10): the generated
+    # ChartMapsPage, map_spec_from_records, real map surfaces on a null device and the host's
+    # animating() wake rule. The TestApp form is codegen_chart_map_runtime.
+    add_executable(gallery_chart_maps_runtime_tests chart_maps_runtime_tests.cpp ${_gallery_outputs})
+    target_link_libraries(gallery_chart_maps_runtime_tests PRIVATE tessera_scene tessera_behavior
+        tessera_text_edit tessera_animation tessera_chart_host tessera_rhi_null tessera_accessibility)
+    target_include_directories(gallery_chart_maps_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_chart_maps_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_chart_maps_runtime COMMAND gallery_chart_maps_runtime_tests)
 
     # Headless accessibility contract of the chart parts (issue #1076): group and img names, hidden
     # axis and grid, bar shares, through the generated charts page, no GPU.

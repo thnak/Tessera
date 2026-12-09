@@ -90,17 +90,20 @@ group; when its text and the CSV disagree about a count, the CSV wins.
 
 ## 4. Current totals
 
-Generated from the CSV on 2026-12-08 (`--markdown`). The CSV has 1386 rows: the reference options
-(including the newer plugin-style groups of the current reference) plus the chart type values.
+Generated from the CSV on 2026-12-09 (`--markdown`). The CSV has 1418 rows: the reference options
+(including the newer plugin-style groups of the current reference), the chart type values, and the
+`geo` group, the map family's own record (not a reference group; it is counted so the TSX side of
+[`chart-map-family.md`](chart-map-family.md) is tracked here).
 
 | Group | Keys | C++ sup | C++ part | C++ unsup | C++ na | TSX sup | TSX part | TSX unsup |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `annotations` | 152 | 38 | 7 | 98 | 9 | 0 | 0 | 143 |
-| `chart` | 259 | 45 | 18 | 185 | 11 | 11 | 15 | 222 |
+| `chart` | 262 | 48 | 18 | 185 | 11 | 14 | 15 | 222 |
 | `colors` | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | `dataLabels` | 37 | 3 | 0 | 34 | 0 | 1 | 0 | 36 |
 | `fill` | 21 | 6 | 4 | 11 | 0 | 2 | 0 | 19 |
 | `forecastDataPoints` | 4 | 0 | 0 | 4 | 0 | 0 | 0 | 4 |
+| `geo` | 29 | 28 | 1 | 0 | 0 | 29 | 0 | 0 |
 | `grid` | 18 | 2 | 1 | 15 | 0 | 2 | 1 | 15 |
 | `labels` | 1 | 0 | 1 | 0 | 0 | 0 | 1 | 0 |
 | `legend` | 34 | 6 | 0 | 27 | 1 | 2 | 0 | 31 |
@@ -135,11 +138,11 @@ Generated from the CSV on 2026-12-08 (`--markdown`). The CSV has 1386 rows: the 
 | `tooltip` | 33 | 4 | 1 | 27 | 1 | 3 | 0 | 29 |
 | `xaxis` | 91 | 12 | 4 | 72 | 3 | 5 | 1 | 82 |
 | `yaxis` | 57 | 14 | 4 | 37 | 2 | 5 | 1 | 49 |
-| **Total** | 1386 | 183 | 82 | 1090 | 31 | 46 | 22 | 1287 |
+| **Total** | 1418 | 214 | 83 | 1090 | 31 | 78 | 22 | 1287 |
 
-C++: 13.5% supported, 19.6% supported or partial, of 1355 applicable keys.
+C++: 15.4% supported, 21.4% supported or partial, of 1387 applicable keys.
 
-TSX: 3.4% supported, 5.0% supported or partial, of 1355 applicable keys.
+TSX: 5.6% supported, 7.2% supported or partial, of 1387 applicable keys.
 
 How to read the totals: the reference options object is much larger than the part of it that is
 visual and portable. The largest unsupported blocks are per-sub-option styling of radialBar and treemap, annotation extras

@@ -51,6 +51,56 @@ namespace demo {
       bool operator==(const ChartFillRec&) const = default;
     };
     
+    // Record `ChartGeoPointRec` (type::ChartGeoPointRec).
+    struct ChartGeoPointRec {
+      double lon = {};
+      double lat = {};
+      bool operator==(const ChartGeoPointRec&) const = default;
+    };
+    
+    // Record `ChartMapRangeRec` (type::ChartMapRangeRec).
+    struct ChartMapRangeRec {
+      double from = {};
+      double to = {};
+      std::string color = {};
+      std::optional<std::string> name = {};
+      bool operator==(const ChartMapRangeRec&) const = default;
+    };
+    
+    // Record `ChartGeoRec` (type::ChartGeoRec).
+    struct ChartGeoRec {
+      std::optional<std::string> geometry = {};
+      std::optional<std::string> label = {};
+      std::optional<std::string> projection = {};
+      std::optional<double> centerLon = {};
+      std::optional<double> centerLat = {};
+      std::optional<std::string> layout = {};
+      std::optional<std::string> tileLayout = {};
+      std::optional<bool> fuzzyJoin = {};
+      std::optional<bool> drilldown = {};
+      std::optional<bool> zoom = {};
+      std::optional<double> maxZoom = {};
+      std::optional<std::string> low = {};
+      std::optional<std::string> high = {};
+      std::optional<double> min = {};
+      std::optional<double> max = {};
+      std::optional<bool> reverse = {};
+      std::optional<std::string> noDataColor = {};
+      std::optional<std::vector<ChartMapRangeRec>> ranges = {};
+      std::optional<double> maxRadius = {};
+      std::optional<double> minRadius = {};
+      std::optional<bool> straight = {};
+      std::optional<int> beads = {};
+      std::optional<bool> flowBeads = {};
+      std::optional<double> flowPeriod = {};
+      std::optional<std::string> flowLabel = {};
+      std::optional<bool> loading = {};
+      std::optional<std::string> loadingText = {};
+      std::optional<std::string> noDataText = {};
+      std::optional<bool> noData = {};
+      bool operator==(const ChartGeoRec&) const = default;
+    };
+    
     // Record `ChartGridRec` (type::ChartGridRec).
     struct ChartGridRec {
       std::optional<bool> show = {};
@@ -64,6 +114,24 @@ namespace demo {
       std::optional<bool> show = {};
       std::optional<std::string> position = {};
       bool operator==(const ChartLegendRec&) const = default;
+    };
+    
+    // Record `ChartMapDatumRec` (type::ChartMapDatumRec).
+    struct ChartMapDatumRec {
+      std::string key = {};
+      double value = {};
+      bool operator==(const ChartMapDatumRec&) const = default;
+    };
+    
+    // Record `ChartMapFlowRec` (type::ChartMapFlowRec).
+    struct ChartMapFlowRec {
+      std::string from = {};
+      std::string to = {};
+      std::optional<double> value = {};
+      std::optional<std::string> name = {};
+      std::optional<bool> straight = {};
+      std::optional<std::vector<ChartGeoPointRec>> via = {};
+      bool operator==(const ChartMapFlowRec&) const = default;
     };
     
     // Record `ChartMarkersRec` (type::ChartMarkersRec).
@@ -125,6 +193,7 @@ namespace demo {
       std::optional<ChartTitleRec> title = {};
       std::optional<ChartTitleRec> subtitle = {};
       std::optional<std::vector<std::string>> colors = {};
+      std::optional<ChartGeoRec> geo = {};
       bool operator==(const ChartOptionsRec&) const = default;
     };
     
@@ -141,6 +210,8 @@ namespace demo {
       std::string name = {};
       std::optional<std::vector<double>> data = {};
       std::optional<std::vector<ChartPointRec>> points = {};
+      std::optional<std::vector<ChartMapDatumRec>> regions = {};
+      std::optional<std::vector<ChartMapFlowRec>> flows = {};
       bool operator==(const ChartSeriesRec&) const = default;
     };
     
@@ -148,8 +219,13 @@ namespace demo {
     inline std::uint64_t hash_value(const ChartAxisRec& value);
     inline std::uint64_t hash_value(const ChartBarRec& value);
     inline std::uint64_t hash_value(const ChartFillRec& value);
+    inline std::uint64_t hash_value(const ChartGeoPointRec& value);
+    inline std::uint64_t hash_value(const ChartGeoRec& value);
     inline std::uint64_t hash_value(const ChartGridRec& value);
     inline std::uint64_t hash_value(const ChartLegendRec& value);
+    inline std::uint64_t hash_value(const ChartMapDatumRec& value);
+    inline std::uint64_t hash_value(const ChartMapFlowRec& value);
+    inline std::uint64_t hash_value(const ChartMapRangeRec& value);
     inline std::uint64_t hash_value(const ChartMarkersRec& value);
     inline std::uint64_t hash_value(const ChartOptionsRec& value);
     inline std::uint64_t hash_value(const ChartPointRec& value);
@@ -263,6 +339,139 @@ namespace demo {
       return hash;
     }
     
+    // Field-wise FNV-1a of `ChartGeoPointRec` (no allocation).
+    inline std::uint64_t hash_value(const ChartGeoPointRec& value) {
+      std::uint64_t hash = tessera::ui::kEffectHashSeed;
+      hash = tessera::ui::effect_hash(hash, value.lon);
+      hash = tessera::ui::effect_hash(hash, value.lat);
+      return hash;
+    }
+    
+    // Field-wise FNV-1a of `ChartGeoRec` (no allocation).
+    inline std::uint64_t hash_value(const ChartGeoRec& value) {
+      std::uint64_t hash = tessera::ui::kEffectHashSeed;
+      hash = tessera::ui::effect_hash(hash, value.geometry.has_value());
+      if (value.geometry.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.geometry));
+      }
+      hash = tessera::ui::effect_hash(hash, value.label.has_value());
+      if (value.label.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.label));
+      }
+      hash = tessera::ui::effect_hash(hash, value.projection.has_value());
+      if (value.projection.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.projection));
+      }
+      hash = tessera::ui::effect_hash(hash, value.centerLon.has_value());
+      if (value.centerLon.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.centerLon);
+      }
+      hash = tessera::ui::effect_hash(hash, value.centerLat.has_value());
+      if (value.centerLat.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.centerLat);
+      }
+      hash = tessera::ui::effect_hash(hash, value.layout.has_value());
+      if (value.layout.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.layout));
+      }
+      hash = tessera::ui::effect_hash(hash, value.tileLayout.has_value());
+      if (value.tileLayout.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.tileLayout));
+      }
+      hash = tessera::ui::effect_hash(hash, value.fuzzyJoin.has_value());
+      if (value.fuzzyJoin.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.fuzzyJoin);
+      }
+      hash = tessera::ui::effect_hash(hash, value.drilldown.has_value());
+      if (value.drilldown.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.drilldown);
+      }
+      hash = tessera::ui::effect_hash(hash, value.zoom.has_value());
+      if (value.zoom.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.zoom);
+      }
+      hash = tessera::ui::effect_hash(hash, value.maxZoom.has_value());
+      if (value.maxZoom.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.maxZoom);
+      }
+      hash = tessera::ui::effect_hash(hash, value.low.has_value());
+      if (value.low.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.low));
+      }
+      hash = tessera::ui::effect_hash(hash, value.high.has_value());
+      if (value.high.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.high));
+      }
+      hash = tessera::ui::effect_hash(hash, value.min.has_value());
+      if (value.min.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.min);
+      }
+      hash = tessera::ui::effect_hash(hash, value.max.has_value());
+      if (value.max.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.max);
+      }
+      hash = tessera::ui::effect_hash(hash, value.reverse.has_value());
+      if (value.reverse.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.reverse);
+      }
+      hash = tessera::ui::effect_hash(hash, value.noDataColor.has_value());
+      if (value.noDataColor.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.noDataColor));
+      }
+      hash = tessera::ui::effect_hash(hash, value.ranges.has_value());
+      if (value.ranges.has_value()) {
+        hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>((*value.ranges).size()));
+        for (const auto& tessera_record_item_0 : (*value.ranges)) {
+          hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>(hash_value(tessera_record_item_0)));
+        }
+      }
+      hash = tessera::ui::effect_hash(hash, value.maxRadius.has_value());
+      if (value.maxRadius.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.maxRadius);
+      }
+      hash = tessera::ui::effect_hash(hash, value.minRadius.has_value());
+      if (value.minRadius.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.minRadius);
+      }
+      hash = tessera::ui::effect_hash(hash, value.straight.has_value());
+      if (value.straight.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.straight);
+      }
+      hash = tessera::ui::effect_hash(hash, value.beads.has_value());
+      if (value.beads.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.beads);
+      }
+      hash = tessera::ui::effect_hash(hash, value.flowBeads.has_value());
+      if (value.flowBeads.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.flowBeads);
+      }
+      hash = tessera::ui::effect_hash(hash, value.flowPeriod.has_value());
+      if (value.flowPeriod.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.flowPeriod);
+      }
+      hash = tessera::ui::effect_hash(hash, value.flowLabel.has_value());
+      if (value.flowLabel.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.flowLabel));
+      }
+      hash = tessera::ui::effect_hash(hash, value.loading.has_value());
+      if (value.loading.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.loading);
+      }
+      hash = tessera::ui::effect_hash(hash, value.loadingText.has_value());
+      if (value.loadingText.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.loadingText));
+      }
+      hash = tessera::ui::effect_hash(hash, value.noDataText.has_value());
+      if (value.noDataText.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.noDataText));
+      }
+      hash = tessera::ui::effect_hash(hash, value.noData.has_value());
+      if (value.noData.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.noData);
+      }
+      return hash;
+    }
+    
     // Field-wise FNV-1a of `ChartGridRec` (no allocation).
     inline std::uint64_t hash_value(const ChartGridRec& value) {
       std::uint64_t hash = tessera::ui::kEffectHashSeed;
@@ -294,6 +503,54 @@ namespace demo {
       hash = tessera::ui::effect_hash(hash, value.position.has_value());
       if (value.position.has_value()) {
         hash = tessera::ui::effect_hash(hash, std::string_view(*value.position));
+      }
+      return hash;
+    }
+    
+    // Field-wise FNV-1a of `ChartMapDatumRec` (no allocation).
+    inline std::uint64_t hash_value(const ChartMapDatumRec& value) {
+      std::uint64_t hash = tessera::ui::kEffectHashSeed;
+      hash = tessera::ui::effect_hash(hash, std::string_view(value.key));
+      hash = tessera::ui::effect_hash(hash, value.value);
+      return hash;
+    }
+    
+    // Field-wise FNV-1a of `ChartMapFlowRec` (no allocation).
+    inline std::uint64_t hash_value(const ChartMapFlowRec& value) {
+      std::uint64_t hash = tessera::ui::kEffectHashSeed;
+      hash = tessera::ui::effect_hash(hash, std::string_view(value.from));
+      hash = tessera::ui::effect_hash(hash, std::string_view(value.to));
+      hash = tessera::ui::effect_hash(hash, value.value.has_value());
+      if (value.value.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.value);
+      }
+      hash = tessera::ui::effect_hash(hash, value.name.has_value());
+      if (value.name.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.name));
+      }
+      hash = tessera::ui::effect_hash(hash, value.straight.has_value());
+      if (value.straight.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.straight);
+      }
+      hash = tessera::ui::effect_hash(hash, value.via.has_value());
+      if (value.via.has_value()) {
+        hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>((*value.via).size()));
+        for (const auto& tessera_record_item_0 : (*value.via)) {
+          hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>(hash_value(tessera_record_item_0)));
+        }
+      }
+      return hash;
+    }
+    
+    // Field-wise FNV-1a of `ChartMapRangeRec` (no allocation).
+    inline std::uint64_t hash_value(const ChartMapRangeRec& value) {
+      std::uint64_t hash = tessera::ui::kEffectHashSeed;
+      hash = tessera::ui::effect_hash(hash, value.from);
+      hash = tessera::ui::effect_hash(hash, value.to);
+      hash = tessera::ui::effect_hash(hash, std::string_view(value.color));
+      hash = tessera::ui::effect_hash(hash, value.name.has_value());
+      if (value.name.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.name));
       }
       return hash;
     }
@@ -378,6 +635,10 @@ namespace demo {
           hash = tessera::ui::effect_hash(hash, std::string_view(tessera_record_item_0));
         }
       }
+      hash = tessera::ui::effect_hash(hash, value.geo.has_value());
+      if (value.geo.has_value()) {
+        hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>(hash_value(*value.geo)));
+      }
       return hash;
     }
     
@@ -408,6 +669,20 @@ namespace demo {
       if (value.points.has_value()) {
         hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>((*value.points).size()));
         for (const auto& tessera_record_item_0 : (*value.points)) {
+          hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>(hash_value(tessera_record_item_0)));
+        }
+      }
+      hash = tessera::ui::effect_hash(hash, value.regions.has_value());
+      if (value.regions.has_value()) {
+        hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>((*value.regions).size()));
+        for (const auto& tessera_record_item_0 : (*value.regions)) {
+          hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>(hash_value(tessera_record_item_0)));
+        }
+      }
+      hash = tessera::ui::effect_hash(hash, value.flows.has_value());
+      if (value.flows.has_value()) {
+        hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>((*value.flows).size()));
+        for (const auto& tessera_record_item_0 : (*value.flows)) {
           hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>(hash_value(tessera_record_item_0)));
         }
       }

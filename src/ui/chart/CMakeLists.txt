@@ -28,6 +28,17 @@ add_library(tessera_chart STATIC
     chart_keynav.cpp
     chart_layout_probe.cpp
     chart_map_arc.cpp
+    chart_map_build.cpp
+    chart_map_draw.cpp
+    chart_map_draw_chrome.cpp
+    chart_map_pack.cpp
+    chart_map_raster.cpp
+    chart_map_raster_input.cpp
+    chart_map_scene.cpp
+    chart_map_scene_chrome.cpp
+    chart_map_scene_flow.cpp
+    chart_map_surface.cpp
+    chart_map_text.cpp
     chart_map_choropleth.cpp
     chart_map_drill.cpp
     chart_map_geo.cpp
@@ -423,6 +434,20 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME chart_matrix_golden COMMAND chart_matrix_golden_tests)
     set_tests_properties(chart_matrix_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-matrix-golden: skipped")
+    # Map chart family pixels (choropleth, bubble, hex and pixel tile maps, arcs, drilldown, states):
+    # analytic colours, determinism and ThorVG goldens with the real font in
+    # tests/golden/baseline/chart_map/. Regenerate: `chart_map_golden_tests --update-goldens` on the
+    # reference host.
+    add_executable(chart_map_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_map_golden_tests.cpp)
+    target_compile_definitions(chart_map_golden_tests PRIVATE
+        TESSERA_MAP_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_map"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_map_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_map_golden COMMAND chart_map_golden_tests)
+    set_tests_properties(chart_map_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-map-golden: skipped")
     # StockChart pixels (candles, OHLC, volume, indicator panes, log and business-time axes):
     # analytic checks, determinism, the streamed-equals-final check and ThorVG goldens.
     # Regenerate: `stock_chart_golden_tests --update-goldens` on the reference host.

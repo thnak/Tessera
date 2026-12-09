@@ -5189,6 +5189,14 @@ foreach (chart_matrix_area IN ITEMS chart_heatmap chart_treemap chart_boxplot ch
     target_link_libraries(${chart_matrix_area}_tests PRIVATE tessera_chart tessera_chart_tween_loop)
     add_test(NAME ${chart_matrix_area} COMMAND ${chart_matrix_area}_tests)
 endforeach ()
+# Map chart family scene and raster (docs/design/chart-map-family.md section 9): the sample pack,
+# choropleth, bubble, tile and arc scenes, and the raster's reveal, morph, drilldown, camera, beads
+# and states over a recording rasterizer.
+foreach (chart_map_area IN ITEMS chart_map_scene chart_map_raster)
+    add_executable(${chart_map_area}_tests ${chart_map_area}_tests.cpp)
+    target_link_libraries(${chart_map_area}_tests PRIVATE tessera_chart tessera_chart_tween_loop)
+    add_test(NAME ${chart_map_area} COMMAND ${chart_map_area}_tests)
+endforeach ()
 # Hover and selection states, annotations, spring easing and the animated line, the update API with
 # the empty states and responsive rules, and export (parity doc sections 3, 5 and 6). Each test
 # executable has one area; the golden is tests/gpu/chart_states_golden_tests.cpp.
