@@ -4051,6 +4051,12 @@ add_subdirectory(a11y)
 add_subdirectory(harness)
 add_subdirectory(manifest)
 add_subdirectory(scale)
+# The live-connection TSX test (ADR-114) runs under TestApp; its target is declared with the other
+# generated-component tests in src/compiler/codegen, which must not link the kit itself.
+if (TARGET codegen_live_tsx_runtime_tests AND TARGET tessera_testing)
+    target_link_libraries(codegen_live_tsx_runtime_tests PRIVATE tessera_testing)
+endif ()
+
 # App-level test support (issue #454): the `tessera_testing` kit's own contract and its acceptance
 # tests. Own directory for the same reason as the others: one `add_subdirectory` here keeps this file
 # the single index while the slice owns its own registrations.

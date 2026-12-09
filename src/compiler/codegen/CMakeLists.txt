@@ -1089,7 +1089,9 @@ if (TESSERA_BUILD_TESTS)
                     ${_tessera_live_tsx_dir}
                     ${_tessera_codegen_base_dev_dir}/live_tsx)
                 target_link_libraries(codegen_live_tsx_runtime_tests PRIVATE
-                    tessera_scene tessera_appfw_core tessera_appfw_live tessera_testing tessera_virtual)
+                    tessera_scene tessera_appfw_core tessera_appfw_live tessera_virtual)
+                # It also links the test-only kit (`tessera_testing`); that link lives in
+                # tests/unit/CMakeLists.txt, because this file is a shipping CMakeLists (testing_isolated).
                 target_compile_features(codegen_live_tsx_runtime_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_live_tsx_runtime
                     COMMAND codegen_live_tsx_runtime_tests)

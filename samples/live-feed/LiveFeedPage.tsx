@@ -22,14 +22,26 @@ export function LiveFeedPage() {
     <View className="lf-page" style={{ "--tone": online ? "var(--success)" : "var(--warning)" }}>
       <Text className="lf-title">Orders feed</Text>
       <Text className="lf-status">{`${status} (${tries} failed attempts)`}</Text>
-      <View className="lf-meter">
-        <View className="lf-fill" style={{ "--fill": seen * 20 }} />
-      </View>
+      <View className="lf-meter"><View className="lf-fill" style={{ "--fill": seen * 20 }} /></View>
       <Text className="lf-latest">{latest}</Text>
       <Text className="lf-error">{problem}</Text>
       <View className="lf-actions">
-        <View onClick={() => { live.connect(); setNext(next + 1); }}><Text>Connect</Text></View>
-        <View onClick={() => { live.publish("orders", `{"id":${next}}`); setNext(next + 1); }}><Text>Publish</Text></View>
+        <View
+          onClick={() => {
+            live.connect();
+            setNext(next + 1);
+          }}
+        >
+          <Text>Connect</Text>
+        </View>
+        <View
+          onClick={() => {
+            live.publish("orders", `{"id":${next}}`);
+            setNext(next + 1);
+          }}
+        >
+          <Text>Publish</Text>
+        </View>
       </View>
     </View>
   );
