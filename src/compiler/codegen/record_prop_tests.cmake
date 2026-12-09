@@ -61,3 +61,33 @@ target_include_directories(codegen_record_prop_runtime_tests PRIVATE
 target_link_libraries(codegen_record_prop_runtime_tests PRIVATE tessera_scene tessera_appfw_core)
 target_compile_features(codegen_record_prop_runtime_tests PRIVATE cxx_std_23)
 add_test(NAME codegen_record_prop_runtime COMMAND codegen_record_prop_runtime_tests)
+
+# The map family's TSX records (ADR-117): the real Chart.tsx and the gallery's ChartMapsPage.tsx compiled
+# at build time, built under TestApp, mapped with map_spec_from_records, hosted by real map surfaces on
+# a null device and driven by the deterministic clock.
+add_executable(codegen_chart_map_emit
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_chart_map_emit.cpp)
+target_compile_definitions(codegen_chart_map_emit PRIVATE
+    TESSERA_CHART_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Chart.tsx"
+    TESSERA_MAP_PAGE_TSX="${PROJECT_SOURCE_DIR}/samples/gallery/ChartMapsPage.tsx")
+target_link_libraries(codegen_chart_map_emit PRIVATE
+    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+set(_tessera_chart_map_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_chart_map)
+add_custom_command(
+    OUTPUT ${_tessera_chart_map_dir}/ChartMapsPage.g.hpp
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_chart_map_dir}
+    COMMAND codegen_chart_map_emit ${_tessera_chart_map_dir}
+    DEPENDS codegen_chart_map_emit ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Chart.tsx
+            ${PROJECT_SOURCE_DIR}/samples/gallery/ChartMapsPage.tsx
+    VERBATIM)
+add_executable(codegen_chart_map_runtime_tests
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_chart_map_runtime_tests.cpp
+    ${_tessera_chart_map_dir}/ChartMapsPage.g.hpp)
+target_include_directories(codegen_chart_map_runtime_tests PRIVATE
+    ${_tessera_chart_map_dir}
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_chart_map)
+target_link_libraries(codegen_chart_map_runtime_tests PRIVATE
+    tessera_scene tessera_appfw_core tessera_chart tessera_chart_host tessera_rhi_null
+    tessera_testing)
+target_compile_features(codegen_chart_map_runtime_tests PRIVATE cxx_std_23)
+add_test(NAME codegen_chart_map_runtime COMMAND codegen_chart_map_runtime_tests)

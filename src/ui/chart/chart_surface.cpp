@@ -441,6 +441,19 @@ ChartSurfaceAccessibility ChartSurface::accessibility() const {
     if (const OptionsChartRaster* options = source_->options_raster()) {
         a.data_table = chart_data_table_text(chart_data_table(options->spec()));
     }
+    if (const auto* map = const_cast<ChartSurface*>(this)->map()) {
+        a.live = map->live_text();
+        const MapDataTable table = map->data_table();
+        for (const std::string& h : table.header) {
+            a.data_table += (a.data_table.empty() ? "" : "\t") + h;
+        }
+        for (const auto& row : table.rows) {
+            a.data_table += '\n';
+            for (std::size_t i = 0; i < row.size(); ++i) {
+                a.data_table += (i == 0 ? "" : "\t") + row[i];
+            }
+        }
+    }
     if (!a.value.empty()) {
         return a;
     }

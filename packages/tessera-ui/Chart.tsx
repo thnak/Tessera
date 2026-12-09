@@ -27,7 +27,25 @@
 // `position`, `shape`, `mode`, `align`) are checked by the converter, which reports a bad name as a
 // `TESSERA_CHART_RECORD_VALUE` diagnostic. Colours are "#RGB", "#RRGGBB" or "#RRGGBBAA".
 export type ChartPointRec = { x: float; y: float; z?: float };
-export type ChartSeriesRec = { name: string; data?: float[]; points?: ChartPointRec[] };
+// Map charts (docs/design/chart-map-family.md section 10): a series of a map holds `regions` (a value
+// per region or place key) or `flows` (arcs and routes between place or region keys).
+export type ChartMapDatumRec = { key: string; value: float };
+export type ChartGeoPointRec = { lon: float; lat: float };
+export type ChartMapFlowRec = {
+  from: string;
+  to: string;
+  value?: float;
+  name?: string;
+  straight?: boolean;
+  via?: ChartGeoPointRec[];
+};
+export type ChartSeriesRec = {
+  name: string;
+  data?: float[];
+  points?: ChartPointRec[];
+  regions?: ChartMapDatumRec[];
+  flows?: ChartMapFlowRec[];
+};
 export type ChartAxisRec = {
   show?: boolean;
   min?: float;
@@ -60,6 +78,39 @@ export type ChartAnimationsRec = {
   dynamic?: boolean;
 };
 export type ChartTitleRec = { text: string; align?: string }; // left | center | right
+export type ChartMapRangeRec = { from: float; to: float; color: string; name?: string };
+// `geo`: the options of the map types (type "choropleth", "bubbleMap", "arcs" or "routes").
+export type ChartGeoRec = {
+  geometry?: string; // geometry id in the pack
+  label?: string; // breadcrumb text of the root
+  projection?: string; // mercator | equirectangular | equalArea | albers | orthographic
+  centerLon?: float;
+  centerLat?: float;
+  layout?: string; // boundary | hex | pixel
+  tileLayout?: string;
+  fuzzyJoin?: boolean;
+  drilldown?: boolean;
+  zoom?: boolean;
+  maxZoom?: float;
+  low?: string; // sequential scale colours
+  high?: string;
+  min?: float;
+  max?: float;
+  reverse?: boolean;
+  noDataColor?: string;
+  ranges?: ChartMapRangeRec[];
+  maxRadius?: float; // bubbles
+  minRadius?: float;
+  straight?: boolean; // arcs
+  beads?: int;
+  flowBeads?: boolean;
+  flowPeriod?: float;
+  flowLabel?: string;
+  loading?: boolean;
+  loadingText?: string;
+  noDataText?: string;
+  noData?: boolean; // draw the no-data state when nothing joins (default true)
+};
 export type ChartOptionsRec = {
   xaxis?: ChartAxisRec;
   yaxis?: ChartAxisRec;
@@ -76,12 +127,13 @@ export type ChartOptionsRec = {
   title?: ChartTitleRec;
   subtitle?: ChartTitleRec;
   colors?: string[];
+  geo?: ChartGeoRec;
 };
 
 export type ChartProps = {
   label: string;
   id: string;
-  type?: string; // bar | line | area | scatter | bubble | pie | donut
+  type?: string; // bar | line | area | scatter | bubble | pie | donut | choropleth | bubbleMap | arcs | routes
   options?: ChartOptionsRec;
   series?: ChartSeriesRec[];
 };

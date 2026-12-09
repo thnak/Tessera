@@ -315,7 +315,7 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
            "               [--page "
            "buttons|safe-area|form|dash|swatch|icons|lists|controls|tables|tags|settings|display|"
            "wavea|wavec|waved|wavee|datagrid|"
-           "charts|foundations|widgets|inputs|hotkeys|chart-options] "
+           "charts|foundations|widgets|inputs|hotkeys|chart-options|chart-maps] "
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"
            "               [--click CLASS[:N]] [--advance-ms N]\n"
