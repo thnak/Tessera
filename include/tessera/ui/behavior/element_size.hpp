@@ -38,7 +38,7 @@ private:
     void measure();
 
     Node* target_ = nullptr;
-    layout::LayoutReadModel* model_ = nullptr;
+    const layout::LayoutReadModel* model_ = nullptr;
     std::array<OutputValue, kOutputCount> outputs_{};
 };
 

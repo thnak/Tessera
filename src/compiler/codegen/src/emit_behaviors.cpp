@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "emit_behavior_callbacks.hpp"
+#include "emit_behavior_options.hpp"
+#include "emit_behavior_outputs.hpp"
 #include "emit_behaviors.hpp"
 #include "emit_events.hpp"
 #include "emit_suspense.hpp"
@@ -16,13 +18,6 @@ namespace {
 
 std::string deferred_member(const ir::Behavior& behavior) {
     return member_name(behavior.id) + "deferred_";
-}
-
-// The C++ member name of a behavior: its IR id without the `beh::` prefix, so `beh::press` becomes
-// `press_`. The trailing underscore is what makes it a private field under the ADR-040
-// partitioning.
-std::string behavior_member(const ir::Behavior& behavior) {
-    return member_name(behavior.id);
 }
 
 // The C++ type a deferred value stores, or empty when the IR type has none (a record or a list).
@@ -107,6 +102,10 @@ bool has_behavior_seam(const ir::Component& component,
     }
     return std::any_of(instances.begin(), instances.end(),
                        [](const ComponentInstance& instance) { return instance.behaviors; });
+}
+
+std::string behavior_member(const ir::Behavior& behavior) {
+    return member_name(behavior.id);
 }
 
 bool uses_behaviors(const ir::Component& component) {
@@ -222,7 +221,8 @@ bool emit_behavior_accessors(CppWriter& writer, const ir::Component& component,
         for (std::size_t index = 0; index < behavior.outputs.size(); ++index) {
             const ir::BehaviorOutput& output = behavior.outputs[index];
             const bool is_bool = output.type == "bool";
-            const bool is_number = output.type == "number";
+            const bool is_number =
+                output.type == "number" || output.type == "float" || output.type == "int";
             const std::string type = is_bool ? "bool" : is_number ? "double" : "std::string_view";
             const std::string zero = is_bool ? "false" : is_number ? "0.0" : "{}";
             const std::string kind = is_bool ? "Bool" : is_number ? "Number" : "String";
@@ -280,7 +280,8 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     // the behavior detached rather than attached to nothing.
     writer.open("void " + component.name + "::attach_behaviors(tessera::ui::InputRouter& router)");
     if (own) {
-        writer.line("const tessera::ui::behavior::Services services{&router};");
+        writer.line("const tessera::ui::behavior::Services services = "
+                    "tessera::ui::behavior::make_services(router);");
     }
     for (const ir::Behavior& behavior : component.behaviors) {
         if (model_backed_behavior(behavior)) {
@@ -305,23 +306,10 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
             writer.line(nodes + ";");
         }
         // The evaluated value options, in manifest order, into the member `refresh` reuses. A
-        // callback arg carries its handler id; a value arg is evaluated here, because a behavior's
-        // options are not re-evaluated per pointer move.
-        writer.line("args_" + member + ".clear();");
-        for (const ir::BehaviorArg& arg : behavior.args) {
-            if (!arg.handler.empty()) {
-                writer.line("args_" + member +
-                            ".push_back(tessera::ui::behavior::make_handler_arg(" +
-                            std::to_string(callback_id(callbacks, arg)) + "));");
-                continue;
-            }
-            const ExprEmission value = emit_expr(arg.expr, component);
-            if (!value.error.empty()) {
-                error = "behavior `" + behavior.id + "` option `" + arg.name + "`: " + value.error;
-                return false;
-            }
-            writer.line("args_" + member + ".push_back(tessera::ui::behavior::make_arg(" +
-                        value.text + "));");
+        // callback arg carries its handler id; a value arg is evaluated here and again by
+        // `update_behavior_options` when the state it reads changes.
+        if (!emit_behavior_arg_evaluation(writer, component, behavior, callbacks, error)) {
+            return false;
         }
         if (targetless) {
             writer.line("this->" + member + ".attach_untargeted(\"" + behavior.behavior +
@@ -341,10 +329,9 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     }
     writer.close("");
     writer.line("");
-    // Scene-driven refresh (behavior-hooks-v1.md section 8): recompute outputs, skip the hash.
-    writer.open("void " + component.name + "::refresh_behaviors()");
-    // A refresh that moved an output marks the component dirty and schedules an update (a no-op
-    // while detached): without it a class bound to `press.pressed` would not repaint on dispatch.
+    // A refresh or a tick that moved an output marks the component dirty and schedules an update
+    // (a no-op while detached): without it a class bound to `press.pressed` would not repaint on
+    // dispatch, and a size read after layout (`useElementSize`) would never reach the screen.
     std::vector<std::string> output_reads;
     for (const ir::Behavior& behavior : component.behaviors) {
         if (model_backed_behavior(behavior)) {
@@ -354,15 +341,9 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
             output_reads.push_back("this->" + behavior_member(behavior) + output.name + "()");
         }
     }
-    const auto emit_output_hash = [&](const std::string& name) {
-        writer.line("std::uint64_t " + name + " = tessera::ui::kEffectHashSeed;");
-        for (const std::string& read : output_reads) {
-            writer.line(name + " = tessera::ui::effect_hash(" + name + ", " + read + ");");
-        }
-    };
-    if (!output_reads.empty()) {
-        emit_output_hash("outputs_before");
-    }
+    // Scene-driven refresh (behavior-hooks-v1.md section 8): recompute outputs, skip the hash.
+    writer.open("void " + component.name + "::refresh_behaviors()");
+    emit_output_hash(writer, output_reads, "outputs_before");
     for (const ir::Behavior& behavior : component.behaviors) {
         if (model_backed_behavior(behavior)) {
             continue;
@@ -375,13 +356,7 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
         --writer.indent;
         writer.line("}");
     }
-    if (!output_reads.empty()) {
-        emit_output_hash("outputs_after");
-        writer.line("if (outputs_after != outputs_before) {");
-        writer.line("    this->mark_all_dirty();");
-        writer.line("    this->schedule_update();");
-        writer.line("}");
-    }
+    emit_output_change_check(writer, output_reads);
     for (const ComponentInstance* instance : forwarded) {
         writer.line(instance_member(instance->ordinal) + ".refresh_behaviors();");
     }
@@ -480,12 +455,14 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     writer.line("");
     // The deadline seam (behavior-hooks-v1.md section 8, `tick`; #1376).
     writer.open("void " + component.name + "::tick_behaviors(double now_s)");
+    emit_output_hash(writer, output_reads, "outputs_before");
     for (const ir::Behavior& behavior : component.behaviors) {
         if (model_backed_behavior(behavior)) {
             continue;
         }
         writer.line("this->" + behavior_member(behavior) + ".tick(now_s);");
     }
+    emit_output_change_check(writer, output_reads);
     for (const ComponentInstance* instance : forwarded) {
         writer.line(instance_member(instance->ordinal) + ".tick_behaviors(now_s);");
     }
@@ -494,7 +471,7 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     }
     writer.close("");
     writer.line("");
-    return true;
+    return emit_update_behavior_options(writer, component, error);
 }
 
 } // namespace tessera::compiler::codegen::internal

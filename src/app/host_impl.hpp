@@ -283,6 +283,8 @@ struct AppHost::Impl {
     ui::layout::LayoutInput layout_input;
     LayoutInputReuse input_reuse;
     ui::layout::LayoutApplyResult last_applied;
+    // `AppHost::set_post_layout_hook`: run once per frame that did geometry work, after layout.
+    std::pair<AppHost::PostLayoutHook, void*> post_layout_hook{};
     // The layout run count and device scale the read model was last published for.
     std::size_t published_layout_runs = static_cast<std::size_t>(-1);
     float published_dpi_scale = 0.0f;

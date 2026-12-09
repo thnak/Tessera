@@ -163,8 +163,8 @@ void test_generated_surface() {
     check(contains(header, "beh_press_.attach(\"press_feedback\""),
           "the attach call names the engine registry entry");
     check(contains(header, "targets_beh_press_"), "the attach call passes the target nodes");
-    check(contains(header, "tessera::ui::behavior::Services services{&router};"),
-          "the router is the one service a behavior reads");
+    check(contains(header, "tessera::ui::behavior::make_services(router);"),
+          "the services are the router's plus the host's (layout, window title)");
     // The refresh pass is hash-free, which is the spec's second trigger.
     check(contains(header, "beh_press_.refresh("), "refresh recomputes without the options hash");
     // The detach pass.
@@ -175,6 +175,8 @@ void test_generated_surface() {
           "the owner drives deadlines through tick_behaviors");
     check(contains(header, "beh_press_.tick(now_s);"),
           "tick_behaviors forwards the frame clock to every behavior");
+    check(contains(header, "outputs_after != outputs_before"),
+          "a tick that moved an output re-renders (a size read after layout)");
     // One read accessor per output, which is what a lowered `press.pressed` reads.
     check(contains(header, "beh_press_pressed() const"), "an output has a read accessor");
     check(contains(header, "beh_press_hovered() const"), "every output has a read accessor");

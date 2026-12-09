@@ -14,6 +14,7 @@
 // comparison converts through the window's DPI and client origin.
 
 #include "window_caption_win.hpp"
+#include "window_display_win.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -214,6 +215,14 @@ void win32_perform_caption_button(HWND window, CaptionRegionKind kind) noexcept 
     case CaptionRegionKind::SystemMenu:
         return;
     }
+}
+
+void win32_set_title(HWND window, DWORD owner_thread, std::string_view title) {
+    if (window == nullptr || GetCurrentThreadId() != owner_thread) {
+        return;
+    }
+    const std::wstring wide = win32_widen(title);
+    SetWindowTextW(window, wide.c_str());
 }
 
 } // namespace tessera::hal::detail

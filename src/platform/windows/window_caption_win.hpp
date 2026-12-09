@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 #include <windows.h>
 
 namespace tessera::hal::detail {
@@ -50,6 +51,10 @@ struct Win32CaptionState {
 // null window (state only), which is what the tests and a not-yet-created window see.
 void win32_set_caption_regions(HWND window, Win32CaptionState& state,
                                std::span<const CaptionRegion> regions) noexcept;
+
+// Replaces the window title (`useDocumentTitle`). Only the owner thread may change a window's
+// text here, so another thread's call is dropped; a null window is ignored.
+void win32_set_title(HWND window, DWORD owner_thread, std::string_view title);
 
 // Answers WM_NCCALCSIZE for a custom-caption window: the engine draws the bar, so the whole window
 // is client area. Returns false when the message must go to DefWindowProcW (system frame, wparam

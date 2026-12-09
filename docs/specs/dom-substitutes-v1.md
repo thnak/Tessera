@@ -15,8 +15,9 @@ A port still writes browser calls inside effects, and this spec says what replac
 | `TESSERA_JSX_SUBSET_DOM` for browser globals and DOM members, with the substitute in the hint (section 4) | implemented, `src/compiler/analyzer/src/dom_substitutes.cpp` |
 | `useShortcut(keys, handler)` (section 5) | implemented, a rewrite to `useHotkeys` |
 | `useClipboard`, `useHotkeys`, `r.focus()`, `r.blur()`, `useMediaQuery`, `useBreakpoint`, refs | already exist; they are the substitutes of their DOM counterparts |
-| `useElementSize(ref)`, `useDocumentTitle(title)` | engine half landed (#1527): manifest entry, `element_size` and `document_title` behaviors, tests `element_size`, `document_title`, `hook_manifest`, `rules_dom_substitutes`. Not yet end-to-end: the generated base passes only the router in `Services`, so the layout read model and a `WindowTitleSink` are not wired from the host yet (section 9); the diagnostic hint still says "planned" until they are |
-| `useWindowEvent`, `useIntersection`, `useStorage`, `r.scrollIntoView()` | planned, design in section 6; the hint says "planned" |
+| `useElementSize(ref)`, `useDocumentTitle(title)` | implemented end to end (#1527): `element_size` and `document_title` behaviors, host wiring (section 9), test `testing_host_wiring`; the hints no longer say "planned" |
+| `useWindowEvent(name, handler)` | implemented for `"resize"`, `"focus"`, `"blur"` (section 9); `"online"`/`"offline"` wait for a connectivity service |
+| `useIntersection`, `useStorage`, `r.scrollIntoView()` | planned, design in section 6; the hint says "planned" |
 
 ## 2. Rules
 
@@ -33,15 +34,16 @@ A port still writes browser calls inside effects, and this spec says what replac
 
 | Browser form | Substitute | State |
 |---|---|---|
-| `window.addEventListener` for `resize`, `focus`, `blur`, `online` | `useWindowEvent(name, handler)` | planned |
+| `window.addEventListener` for `resize`, `focus`, `blur` | `useWindowEvent(name, handler)` | implemented |
+| `window.addEventListener("online")`, `("offline")` | `useWindowEvent(name, handler)` | planned (no connectivity source) |
 | `document.addEventListener("keydown", fn)` for a chord | `useShortcut(keys, handler)` | implemented |
-| `new ResizeObserver`, `el.getBoundingClientRect()`, `offsetWidth`/`clientWidth` | `useElementSize(ref)` | planned |
+| `new ResizeObserver`, `el.getBoundingClientRect()`, `offsetWidth`/`clientWidth` | `useElementSize(ref)` | implemented |
 | `new IntersectionObserver` | `useIntersection(ref)` | planned |
 | `el.focus()`, `el.blur()` | `r.focus()`, `r.blur()` on a `useRef` | implemented |
 | `el.scrollIntoView()` | `r.scrollIntoView()` | planned |
 | `document.querySelector`, `getElementById`, `closest` | a `useRef` attached with `ref={r}` | implemented |
 | `localStorage`, `sessionStorage` | `useStorage(key)` | planned |
-| `document.title = t` | `useDocumentTitle(t)` | planned |
+| `document.title = t` | `useDocumentTitle(t)` | implemented |
 | `navigator.clipboard.writeText` | `useClipboard({ text })` | implemented |
 | `window.innerWidth`, `matchMedia` | `useBreakpoint()`, `useMediaQuery(query)` | implemented |
 | `el.innerHTML`, `outerHTML`, `insertAdjacentHTML` | JSX children | n/a |
@@ -83,10 +85,10 @@ the focused-subtree scope, the IME rule and the callback payload are those of
 `(chord, event)` parameters. Any argument count other than two is `TESSERA_REACT_HOOK_ARG`. The lowered IR is
 identical to the `useHotkeys` spelling (test `rules_dom_substitutes`).
 
-## 6. Planned substitutes: design
+## 6. Substitute design
 
 Each is one landing: manifest entry, lowering, runtime provider, codegen, test, and the `planned` flag cleared in
-`dom_substitutes.cpp`.
+`dom_substitutes.cpp`. `useWindowEvent`, `useElementSize` and `useDocumentTitle` have landed (section 9.1).
 
 - **`useWindowEvent(name, handler)`**, `name` one of `"resize" | "focus" | "blur" | "online" | "offline"`: a behavior
   over the app lifecycle events (`include/tessera/appfw/lifecycle.hpp`) and
@@ -111,7 +113,7 @@ Each is one landing: manifest entry, lowering, runtime provider, codegen, test, 
 | `useShortcut` | Same IR as `useHotkeys`; wrong argument count | same file |
 | Corpus | The browser-API fixtures are rejected | `tests/golden/corpus/react-front-end.txt` |
 
-## 9. Slice 2 (#1527) and what remains
+## 9. Slice 2 (#1527)
 
 Landed: `behavior::WindowTitleSink` (the title seam, no window handle), `Services::window_title`,
 `DocumentTitle` (sets on attach, writes only on change, restores the title it found at detach or
@@ -120,19 +122,57 @@ re-read in `tick`, 0 x 0 while unmeasured). Both are registered in the behavior 
 `hooks-manifest.json`; `useDocumentTitle(title)` is rewritten to the options form `useDocumentTitle({ title })`
 by `rewrite_shortcuts` (same IR, test `rules_dom_substitutes`).
 
-Remaining, in order (see section 10 for the two decisions that shape it):
+## 9.1 Slice 3: host wiring and `useWindowEvent` (#1527)
 
-1. Host wiring: `emit_behaviors.cpp` builds `Services{&router}` only. The host binding
-   (`include/tessera/app/behavior_binding.hpp`) must supply `layout` (the `LayoutReadModel`) and a
-   `WindowTitleSink` over `WindowHost` (no `set_title` exists on the HAL window yet), and call `tick` after
-   layout. Then clear the `planned` flag of the `document.title` and size rows in `dom_substitutes.cpp`, in the
-   same landing as the wiring (section 10, decision 2).
-2. `useIntersection(ref)`: needs the scroll viewport clip chain in the read model to compute `ratio`.
-3. `useWindowEvent(name, handler)`: a behavior over `appfw/lifecycle.hpp` events needs a handler-dispatch path
-   that is not accelerator-keyed (`handler_for_binding` is).
-4. `useStorage(key)`: a `[value, setValue]` pair is a state hook, not a behavior; it needs the async `Storage`
-   service (ADR-104 async effects) and a new lowering kind. Its own slice, after wiring and `useWindowEvent`.
-5. `r.scrollIntoView()`: `ActionKind::ScrollIntoView` through lowering, validation, codegen and the scroll system.
+**Services reach the generated base through the router.** `InputRouter::set_host_services(const
+behavior::Services*)` holds what the host owns (layout read model, window title sink, clipboard); the
+generated `attach_behaviors(router)` builds its `Services` with `behavior::make_services(router)`
+(`behavior/host_services.hpp`), which copies the host's and sets `router`. The router is the one object a
+window's whole component tree already shares, so nested components and per-item instances created later
+see the same services with no signature change. A host that sets none leaves the fields null, which each
+behavior treats as unavailable. `Services::layout` is a `const LayoutReadModel*`: a behavior only reads.
+
+**Host side.**
+
+- `AppHost::layout_read_model()` is the committed layout (published after each layout pass, before the
+  settle loop), and `AppHost::set_post_layout_hook` runs once per frame that did style or layout work, after
+  the layout and any overlay placement is final. A state change the hook causes lands in the next frame, never
+  in a second layout of the same one.
+- `hal::Window::set_title(std::string_view)` (default no-op; Win32 `SetWindowTextW`, X11 `XStoreName` plus
+  `_NET_WM_NAME`, Wayland `xdg_toplevel_set_title`), `WindowHost::set_title`/`title`, and
+  `WindowHost::layout_read_model`/`set_post_layout_hook`.
+- `HostBehaviorBinding` detects each capability of its host (the Wasm `WebAppDriver` has none and still
+  binds), builds the `Services`, installs them on the router before the attach, wraps the host title in a
+  `WindowTitleSink`, and ticks the component's behaviors after layout. `TestApp` supplies the same services
+  (a `FakeWindowTitle`, the host's read model, the same post-layout tick), so a test sees what a window would.
+- `tick_behaviors` now compares the behaviors' outputs before and after, like `refresh_behaviors`, and
+  re-renders when one moved: without it a size read after layout never reached the screen.
+
+**`useWindowEvent(name, handler)`.** `name` is `"resize" | "focus" | "blur"`; the positional form is
+rewritten to `useWindowEvent({ name, onEvent })` (same IR, test `rules_dom_substitutes`). The behavior registers
+nothing: the host calls the component's `dispatch_behavior_accelerator` with a reserved binding id
+(`window_event_binding(kind)`, base `0xFFFF0000`, a range the router never allocates), and the behavior answers
+`handler_for_binding` for the one event it listens to, so the existing handler path needs no new generated
+member. `WindowHost` posts a notice for a client-size or scale change (`apply_metrics`), `Focus` and `Blur`,
+coalesces it to one per kind per driver iteration, and delivers it right after the queued input
+(`set_window_notice_hook`, `app/window_notice.hpp`); a burst of resizes is one `resize`. `"online"` and
+`"offline"` have no source until a connectivity service exists, so the manifest does not accept them yet.
+
+Verification: `testing_host_wiring` (a generated component reads the real 120 x 40 border box, changes the
+title once on a state change and restores it, and runs a `useWindowEvent` handler), `host_behavior_binding`,
+`window_event`, `document_title`, `element_size`, `behavior_registry`, `hook_manifest`,
+`rules_dom_substitutes`. Not covered by a unit test: the platform `set_title` implementations and the
+`WindowHost` notice coalescing need a window backend.
+
+## 9.2 What remains
+
+1. `useIntersection(ref)`: needs the scroll viewport clip chain in the read model to compute `ratio`.
+2. `useStorage(key)`: a `[value, setValue]` pair is a state hook, not a behavior; it needs the async `Storage`
+   service (ADR-104 async effects) and a new lowering kind.
+3. `r.scrollIntoView()`: `ActionKind::ScrollIntoView` through lowering, validation, codegen and the scroll system.
+4. `useWindowEvent` `"online"`/`"offline"`: a connectivity service as the source.
+5. `useWindowEvent` in the sample hosts that call `attach_behaviors_of` by hand (`samples/guibench`, `notes`):
+   they supply no services; move them to `bind_behaviors` when they need a substitute.
 
 ## 8. Open items
 
@@ -154,4 +194,4 @@ Remaining, in order (see section 10 for the two decisions that shape it):
    layout read model and a `WindowTitleSink`, `useElementSize` reads 0 x 0 and `useDocumentTitle` does nothing; the
    `planned` hint is the honest signal while that is true. The wiring (the `Services` fields, `WindowHost::set_title`,
    `tick` after layout) and the flag removal ship together with an end-to-end test of a generated app that changes
-   the title and reads a size.
+   the title and reads a size. Done in section 9.1 (`testing_host_wiring`).

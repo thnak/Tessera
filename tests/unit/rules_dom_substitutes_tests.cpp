@@ -40,12 +40,12 @@ void expect_rejected(const std::string& body, const std::string& what, const std
 }
 
 void test_rejections_name_the_replacement() {
-    expect_rejected("  const t = document.title;\n", "document.title", "useDocumentTitle", true);
+    expect_rejected("  const t = document.title;\n", "document.title", "useDocumentTitle", false);
     expect_rejected("  const f = () => { document.querySelector(\"a\"); };\n", "querySelector",
                     "useRef", false);
     expect_rejected("  // Note: bind::resize\n  useEffect(() => { "
                     "window.addEventListener(\"resize\", f); }, []);\n",
-                    "window.addEventListener", "useWindowEvent", true);
+                    "window.addEventListener", "useWindowEvent", false);
     expect_rejected("  const v = localStorage.getItem(\"k\");\n", "localStorage", "useStorage",
                     true);
     expect_rejected("  const w = window.innerWidth;\n", "window.innerWidth", "useBreakpoint",
@@ -54,7 +54,7 @@ void test_rejections_name_the_replacement() {
                     "useClipboard", false);
     expect_rejected("  const h = el.innerHTML;\n", "innerHTML", "JSX children", false);
     expect_rejected("  const r = el.getBoundingClientRect();\n", "getBoundingClientRect",
-                    "useElementSize", true);
+                    "useElementSize", false);
 }
 
 void test_declared_names_are_not_globals() {
@@ -116,6 +116,28 @@ void test_document_title_lowers_like_the_options_form() {
           "no argument is TESSERA_REACT_HOOK_ARG: " + first_diagnostic(none));
 }
 
+void test_window_event_lowers_like_the_options_form() {
+    const std::string head = "import { useState, useWindowEvent } from \"tessera\";\n"
+                             "export function W() {\n  const [n, setN] = useState<int>(0);\n";
+    const std::string tail = "  return <Text>{n}</Text>;\n}\n";
+    const Pipeline longform(
+        head + "  useWindowEvent({ name: \"resize\", onEvent: () => setN(n + 1) });\n" + tail,
+        true);
+    const Pipeline positional(head + "  useWindowEvent(\"resize\", () => setN(n + 1));\n" + tail,
+                              true);
+    check(longform.ok(), "the options form is accepted: " + first_diagnostic(longform));
+    check(positional.ok(), "the positional form is accepted: " + first_diagnostic(positional));
+    const auto expected = longform.lower();
+    const auto actual = positional.lower();
+    check(expected.has_value() && actual.has_value(), "both lower");
+    if (expected && actual) {
+        check_eq(component_ir(*actual), component_ir(*expected), "same IR as the options form");
+    }
+    const Pipeline one(head + "  useWindowEvent(\"resize\");\n" + tail, true);
+    check(first_diagnostic(one).find("TESSERA_REACT_HOOK_ARG") == 0,
+          "one argument is TESSERA_REACT_HOOK_ARG: " + first_diagnostic(one));
+}
+
 void test_shortcut_argument_count() {
     const Pipeline pipeline(component("  useShortcut(\"ctrl+s\");\n"), true);
     check(dom_report(pipeline).find("SUBSET_DOM") == std::string::npos, "no DOM report");
@@ -132,5 +154,6 @@ int main() {
     test_shortcut_lowers_like_hotkeys();
     test_shortcut_argument_count();
     test_document_title_lowers_like_the_options_form();
+    test_window_event_lowers_like_the_options_form();
     return failures == 0 ? 0 : 1;
 }

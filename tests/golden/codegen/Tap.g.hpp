@@ -240,7 +240,7 @@ namespace nested {
     template <class Self>
     inline void TapBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace Tap_detail;
-      const tessera::ui::behavior::Services services{&router};
+      const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       const std::array<tessera::ui::Node*, 1> targets_beh_press_{ref_target_};
       args_beh_press_.clear();
       this->beh_press_.attach("press_feedback", tessera::ui::behavior::Targets{targets_beh_press_}, services, tessera::ui::behavior::ArgsView{args_beh_press_});
@@ -272,7 +272,19 @@ namespace nested {
     template <class Self>
     inline void TapBase<Self>::tick_behaviors(double now_s) {
       using namespace Tap_detail;
+      std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_hovered());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_focused());
       this->beh_press_.tick(now_s);
+      std::uint64_t outputs_after = tessera::ui::kEffectHashSeed;
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_pressed());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_hovered());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_focused());
+      if (outputs_after != outputs_before) {
+          this->mark_all_dirty();
+          this->schedule_update();
+      }
     }
   }
 }

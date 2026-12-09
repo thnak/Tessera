@@ -48,7 +48,7 @@ bool test_committed_manifest_parses() {
     if (!expect(manifest.has_value(), "the committed manifest parses: " + error.detail)) {
         return false;
     }
-    bool ok = expect(manifest->hooks.size() == 19, "the manifest declares nineteen hooks");
+    bool ok = expect(manifest->hooks.size() == 20, "the manifest declares twenty hooks");
     ok = expect(manifest->find("useTheme") != nullptr, "useTheme is declared") && ok;
     ok = expect(manifest->find("useThemeState") != nullptr, "useThemeState is declared") && ok;
     ok = expect(manifest->find("useBreakpoint") != nullptr, "useBreakpoint is declared") && ok;
@@ -206,6 +206,15 @@ bool test_behavior_lowering() {
                 "useClipboard names the clipboard_copy behavior") &&
          ok;
     ok = expect(clip != nullptr && clip->outputs.size() == 2, "useClipboard returns two outputs") &&
+         ok;
+    // `useWindowEvent` (issue #1527): a window-scoped behavior with a closed event name and a
+    // handler.
+    const auto* window_event = manifest->find("useWindowEvent");
+    ok = expect(window_event != nullptr && window_event->lowering == HookLoweringKind::Behavior &&
+                    window_event->provider == "window_event" && window_event->outputs.empty() &&
+                    window_event->params.size() == 1 &&
+                    window_event->params.front().kind == "options",
+                "useWindowEvent is a behavior hook with one options object and no outputs") &&
          ok;
     // `useElementSize` / `useDocumentTitle` (issue #1527, ADR-110).
     const auto* size = manifest->find("useElementSize");

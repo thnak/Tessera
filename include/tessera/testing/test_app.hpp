@@ -29,6 +29,7 @@
 #pragma once
 
 #include "tessera/app/host.hpp"
+#include "tessera/app/window_notice.hpp"
 #include "tessera/appfw/filesystem_fake.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/service_runner.hpp"
@@ -38,8 +39,11 @@
 #include "tessera/runtime/manual_io_executor.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/behavior_hook.hpp"
 #include "tessera/testing/expect.hpp"
+#include "tessera/testing/fake_window_title.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
+#include "tessera/ui/behavior/behavior.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/scene/behavior_forward.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -239,9 +243,8 @@ public:
     template<typename Component>
     void mount(Component& component, const appfw::ServiceContext& context) {
         component.build(root());
-        // The scheduler goes in before the mount, the order a window app uses: mount(context)
-        // re-renders each child once its services resolve, and a child's update schedules the
-        // update of its own children only when a scheduler is attached (issue #1249).
+        // The scheduler goes in before the mount, the order a window app uses: a child's update
+        // schedules its own children's update only when a scheduler is attached (issue #1249).
         component.attach_scheduler(scheduler());
         component.mount(context);
         finish_mount(component, false);
@@ -276,6 +279,13 @@ public:
     }
     [[nodiscard]] app::AppHost& host() noexcept {
         return host_;
+    }
+    // Delivers a window notice as a window host does; true when a `useWindowEvent` handler ran.
+    bool notify_window(app::WindowNotice notice);
+    // The title `useDocumentTitle` writes through (with the layout read model, a window's
+    // services).
+    [[nodiscard]] FakeWindowTitle& window_title() noexcept {
+        return window_title_;
     }
     [[nodiscard]] ui::InputPump& pump() noexcept {
         return pump_;
@@ -432,18 +442,13 @@ public:
     }
 
 private:
+    void install_host_services();
     template<typename Component> void finish_mount(Component& component, bool attach = true) {
         if (attach) {
             component.attach_scheduler(scheduler());
         }
         ui::attach_behaviors_of(component, pump_.router());
-        behavior_hooks_.push_back(BehaviorHook{
-            &component,
-            [](void* target) { ui::refresh_behaviors_of(*static_cast<Component*>(target)); },
-            [](void* target, std::uint32_t fired) {
-                return ui::dispatch_behavior_accelerator_of(*static_cast<Component*>(target),
-                                                            fired);
-            }});
+        behavior_hooks_.push_back(make_behavior_hook(component));
     }
 
     // The full single-iteration body. `pump_ticks` and `advance` both call it, so the two cannot
@@ -469,13 +474,9 @@ private:
     runtime::RuntimeLoop loop_;
     app::AppHost host_;
     ui::InputPump pump_;
-    // The components `mount` attached behaviors for (type-erased: `mount` is a template).
-    struct BehaviorHook {
-        void* component;
-        void (*refresh)(void*);
-        bool (*dispatch)(void*, std::uint32_t);
-    };
-    std::vector<BehaviorHook> behavior_hooks_;
+    std::vector<BehaviorHook> behavior_hooks_; // the components `mount` attached behaviors for
+    FakeWindowTitle window_title_;
+    ui::behavior::Services host_services_;
     appfw::ServiceContext services_;
     appfw::ServiceRunner runner_;
     appfw::FakeFileSystem files_;

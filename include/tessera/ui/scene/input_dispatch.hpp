@@ -19,6 +19,10 @@
 
 namespace tessera::ui {
 
+namespace behavior {
+struct Services;
+}
+
 struct InputDispatchResult {
     bool dispatched = false;
     EventType type = EventType::PointerMove;
@@ -193,6 +197,19 @@ public:
 
     // Application-level keyboard accelerators. The registry is owned by the router and survives
     // `reset()` (bindings are app state, not scene interaction state).
+    // The host-owned behavior services (layout read model, window title sink, clipboard) the
+    // generated behavior wiring merges into the `Services` it hands each behavior
+    // (`behavior::make_services`, ADR-110). The router is the one object every component of a
+    // window already shares, so a nested or later-created component sees the same host services
+    // without a signature change. Borrowed; the host clears it before the services die. Like the
+    // accelerators it is app state and survives `reset()`.
+    void set_host_services(const behavior::Services* services) {
+        host_services_ = services;
+    }
+    [[nodiscard]] const behavior::Services* host_services() const {
+        return host_services_;
+    }
+
     [[nodiscard]] KeyBindingRegistry& accelerators() {
         return accelerators_;
     }
@@ -247,6 +264,7 @@ private:
     FocusManager focus_manager_;
     KeyBindingRegistry accelerators_;
     bool wheel_smoothing_ = false;
+    const behavior::Services* host_services_ = nullptr;
     // The thumb drag in flight (one at a time, whichever pointer started it) and the container
     // whose thumb the hovering pointer is holding.
     struct ScrollbarDrag {

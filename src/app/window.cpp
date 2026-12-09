@@ -402,6 +402,7 @@ void WindowHost::Impl::apply_metrics(const hal::WindowMetrics& metrics) {
         return;
     }
     apply_metrics_lifecycle(metrics);
+    notices.note_metrics(metrics);
     // A hidden window can report a zero client area (a minimized Win32 window does), so a target
     // resize or a 0x0 relayout is skipped whenever the metrics say invisible - even when the pause
     // policy keeps rendering (pauseWhenOccluded=false). The scene tree stays intact

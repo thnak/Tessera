@@ -190,6 +190,22 @@
       "lowering": { "kind": "behavior", "behavior": "document_title" }
     },
     {
+      "name": "useWindowEvent",
+      "params": [
+        {
+          "name": "options",
+          "kind": "options",
+          "ts": "WindowEventOptions",
+          "ir": "record",
+          "fields": [
+            { "name": "name", "ts": "\"resize\" | \"focus\" | \"blur\"", "ir": "string" },
+            { "name": "onEvent", "kind": "handler", "ts": "() => void", "payload": [] }
+          ]
+        }
+      ],
+      "lowering": { "kind": "behavior", "behavior": "window_event" }
+    },
+    {
       "name": "useInteractiveRole",
       "params": [
         { "name": "target", "kind": "ref", "element": "any" },

@@ -8,6 +8,7 @@
 #include "tessera/app/window_capture.hpp"
 #include "tessera/app/window_device.hpp"
 #include "tessera/app/window_frame_stats.hpp"
+#include "tessera/app/window_notice.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/diagnostics/memory.hpp"
 #include "tessera/diagnostics/metrics.hpp"
@@ -25,6 +26,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace tessera::rendering::rhi {
@@ -294,6 +296,25 @@ public:
     // no input was dispatched. Null clears it; do so before `user` dies.
     using FrameTickHook = void (*)(void* user, double now_s);
     void set_frame_tick_hook(FrameTickHook hook, void* user = nullptr);
+
+    // The window title (`useDocumentTitle`, dom-substitutes-v1.md section 9). `title()` is what the
+    // host last set, starting at `WindowOptions::title`; `set_title` forwards to the platform
+    // window on the UI thread (a platform with no title keeps the value and shows nothing) and
+    // never blocks.
+    [[nodiscard]] std::string title() const;
+    void set_title(std::string_view title);
+
+    // The committed layout, for behaviors that measure (`useElementSize`); see
+    // `AppHost::layout_read_model`. Lives as long as the window.
+    [[nodiscard]] const ui::layout::LayoutReadModel& layout_read_model() const;
+    // The post-layout hook: forwarded to `AppHost::set_post_layout_hook`. Use `bind_behaviors`.
+    using PostLayoutHook = void (*)(void* user);
+    void set_post_layout_hook(PostLayoutHook hook, void* user = nullptr);
+
+    // The window-notice hook (`useWindowEvent`): called once per kind per driver iteration, after
+    // the queued input has been dispatched, for a resize, focus or blur since the last call. Null
+    // clears it; do so before `user` dies. Use `bind_behaviors`.
+    void set_window_notice_hook(WindowNoticeHook hook, void* user = nullptr);
 
     // Applies a metrics snapshot as if the platform had reported a resize/DPI change: the swapchain
     // is resized, the AppHost re-lays out at the new logical size and the next frame is requested.

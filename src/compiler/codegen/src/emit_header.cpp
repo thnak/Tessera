@@ -5,6 +5,7 @@
 #include "codegen_internal.hpp"
 #include "emit_async_effects.hpp"
 #include "emit_base.hpp"
+#include "emit_behavior_options.hpp"
 #include "emit_behaviors.hpp"
 #include "emit_controlled.hpp"
 #include "emit_dirty.hpp"
@@ -419,8 +420,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     writer.line("void unmount();");
     if (has_behavior_seam(component, instances)) {
         // The behavior seam (ADR-064 item 7, behavior-hooks-v1.md section 9): attach after build(),
-        // refresh after a dispatch, tick each frame (deadlines, #1376), detach at teardown. Without
-        // these the slots would never be attached (the defect #641 fixes).
+        // refresh after a dispatch, tick each frame (#1376), detach at teardown (else inert, #641).
         writer.line("// ADR-064 item 7: attach after build(), when every ref holds its node.");
         writer.line("void attach_behaviors(tessera::ui::InputRouter& router);");
         writer.line("// Recompute outputs from the interaction state, after a dispatch; no hash.");
@@ -428,6 +428,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line(
             "// Drive every deadline once per frame (a Toast timer; #1376). Free with none.");
         writer.line("void tick_behaviors(double now_s);");
+        emit_behavior_option_declaration(writer, component);
         writer.line("// Detach in reverse declaration order. Idempotent.");
         writer.line("void detach_behaviors();");
         if (has_behavior_dispatch(component, instances)) {

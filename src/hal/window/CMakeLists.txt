@@ -162,6 +162,7 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
             # Full-screen (issue #232, window-chrome-v1.md section 13): EWMH _NET_WM_STATE, outside
             # window.cpp's size budget.
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_fullscreen_x11.cpp
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/window_title_x11.cpp
             # Pointer shapes (issue #191): the font-cursor cache and XDefineCursor, same reason.
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_cursor_x11.cpp
             # Display capabilities (ADR-023, docs/specs/os-events-v1.md section 5): `_NET_WORKAREA`,

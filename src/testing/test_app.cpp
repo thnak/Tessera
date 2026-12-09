@@ -123,11 +123,11 @@ TestApp::TestApp(Config config)
             return static_cast<app::AppHost*>(user)->handle_overlay_input(event);
         },
         &host_);
-    // Issue #838: the update scheduler is kit-owned and installed here, not in each fixture. The
-    // two-step wiring a fixture had to repeat (`host().set_update_scheduler(&scheduler_)` plus
-    // `component.attach_scheduler(...)`) is the mistake this target exists to prevent: forgetting
-    // the first half leaves a setter marking a ticket nothing ever flushes, with no hint why.
+    // Issue #838: the update scheduler is kit-owned and installed here, not in each fixture: the
+    // two-step wiring a fixture had to repeat (`set_update_scheduler` plus `attach_scheduler`) left
+    // a setter marking a ticket nothing ever flushed, with no hint why.
     host_.set_update_scheduler(&scheduler_);
+    install_host_services();
     pump_.set_post_dispatch(
         [](void* user, ui::InputRouter&, std::span<const ui::BindingId> fired) {
             for (const BehaviorHook& hook : static_cast<TestApp*>(user)->behavior_hooks_) {

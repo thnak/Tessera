@@ -42,6 +42,7 @@ bool test_registry_is_the_closed_set() {
     ok = expect(is_registered("deferred_value"), "deferred_value is registered") && ok;
     ok = expect(is_registered("document_title"), "document_title is registered") && ok;
     ok = expect(is_registered("element_size"), "element_size is registered") && ok;
+    ok = expect(is_registered("window_event"), "window_event is registered") && ok;
     ok = expect(!is_registered("typeahead"),
                 "a behavior with no implementation is not registered") &&
          ok;

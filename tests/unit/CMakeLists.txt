@@ -4471,6 +4471,13 @@ target_compile_definitions(behavior_forward_tests PRIVATE
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME behavior_forward COMMAND behavior_forward_tests)
 
+# #1527: the host binding supplies the window's layout read model and title sink to the behaviors.
+add_executable(host_behavior_binding_tests
+    host_behavior_binding_tests.cpp)
+target_link_libraries(host_behavior_binding_tests PRIVATE tessera_scene tessera_layout)
+target_compile_features(host_behavior_binding_tests PRIVATE cxx_std_23)
+add_test(NAME host_behavior_binding COMMAND host_behavior_binding_tests)
+
 # Issue #239: the library Button lowers, validates under a salt and generates C++.
 add_executable(library_button_lowering_tests
     library_button_lowering_tests.cpp)

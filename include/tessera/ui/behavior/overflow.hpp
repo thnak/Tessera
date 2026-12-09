@@ -55,7 +55,7 @@ public:
 
 private:
     Node* target_ = nullptr;
-    layout::LayoutReadModel* model_ = nullptr;
+    const layout::LayoutReadModel* model_ = nullptr;
     // The width the trailing slot needs, in logical pixels.
     double reserved_ = 0.0;
     // The gap between items, in logical pixels.

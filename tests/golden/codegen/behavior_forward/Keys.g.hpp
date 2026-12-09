@@ -244,7 +244,7 @@ namespace behavior_forward {
     template <class Self>
     inline void KeysBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace Keys_detail;
-      const tessera::ui::behavior::Services services{&router};
+      const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       args_beh_keys_.clear();
       args_beh_keys_.push_back(tessera::ui::behavior::make_arg("ctrl+s"));
       args_beh_keys_.push_back(tessera::ui::behavior::make_arg(false));
@@ -295,7 +295,15 @@ namespace behavior_forward {
     template <class Self>
     inline void KeysBase<Self>::tick_behaviors(double now_s) {
       using namespace Keys_detail;
+      std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_keys_registered());
       this->beh_keys_.tick(now_s);
+      std::uint64_t outputs_after = tessera::ui::kEffectHashSeed;
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_keys_registered());
+      if (outputs_after != outputs_before) {
+          this->mark_all_dirty();
+          this->schedule_update();
+      }
     }
     template <class Self>
     inline void KeysBase<Self>::handler_1(const tessera::ui::Event& event) {

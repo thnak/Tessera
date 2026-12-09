@@ -91,6 +91,8 @@ namespace icon_demo {
       void refresh_behaviors();
       // Drive every deadline once per frame (a Toast timer; #1376). Free with none.
       void tick_behaviors(double now_s);
+      // Re-evaluate the value options at each flush; the engine updates on a change.
+      void update_behavior_options();
       // Detach in reverse declaration order. Idempotent.
       void detach_behaviors();
       // Recompute interpolated values; marks Paint|Render only when a value changed.
@@ -326,6 +328,7 @@ namespace icon_demo {
     template <class Self>
     inline void ButtonBase<Self>::flush_update() {
       using namespace Button_detail;
+      update_behavior_options();
       update_effects();
       apply_state();
     }
@@ -367,7 +370,7 @@ namespace icon_demo {
     template <class Self>
     inline void ButtonBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace Button_detail;
-      const tessera::ui::behavior::Services services{&router};
+      const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       const std::array<tessera::ui::Node*, 1> targets_beh_press_{ref_surface_};
       args_beh_press_.clear();
       args_beh_press_.push_back(tessera::ui::behavior::make_arg(prop_disabled_));
@@ -400,7 +403,26 @@ namespace icon_demo {
     template <class Self>
     inline void ButtonBase<Self>::tick_behaviors(double now_s) {
       using namespace Button_detail;
+      std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_hovered());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_focused());
       this->beh_press_.tick(now_s);
+      std::uint64_t outputs_after = tessera::ui::kEffectHashSeed;
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_pressed());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_hovered());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_focused());
+      if (outputs_after != outputs_before) {
+          this->mark_all_dirty();
+          this->schedule_update();
+      }
+    }
+    template <class Self>
+    inline void ButtonBase<Self>::update_behavior_options() {
+      using namespace Button_detail;
+      args_beh_press_.clear();
+      args_beh_press_.push_back(tessera::ui::behavior::make_arg(prop_disabled_));
+      this->beh_press_.update(tessera::ui::behavior::ArgsView{args_beh_press_});
     }
     template <class Self>
     inline void ButtonBase<Self>::handler_1(const tessera::ui::Event& event) {
@@ -411,6 +433,7 @@ namespace icon_demo {
       prop_onPress_();
       }
       }
+      update_behavior_options();
       apply_state();
     }
   }

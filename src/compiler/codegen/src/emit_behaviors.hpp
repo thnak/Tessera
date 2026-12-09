@@ -24,6 +24,10 @@
 
 namespace tessera::compiler::codegen::internal {
 
+// The C++ member name of a behavior: its IR id without the `beh::` prefix, so `beh::press` becomes
+// `press_`; the trailing underscore makes it a private field under the ADR-040 partitioning.
+[[nodiscard]] std::string behavior_member(const ir::Behavior& behavior);
+
 // True when the component declares at least one behavior.
 [[nodiscard]] bool uses_behaviors(const ir::Component& component);
 
