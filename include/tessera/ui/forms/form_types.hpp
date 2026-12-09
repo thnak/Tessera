@@ -88,6 +88,7 @@ enum class RuleKind : std::uint8_t {
     NumericRange, // integer range over a numeric string or the enum value
     EqualTo,      // value equals another field's current value
     Custom,       // caller callback returning nullopt or a stable code/message
+    OneOf,        // string value is one of `SyncRule::options` (a zod enum, ADR-107 follow-up)
 };
 
 struct RuleIssueTemplate {
@@ -106,6 +107,12 @@ struct SyncRule {
     std::string pattern;                // Pattern glob (bounded by FormConfig::max_pattern_bytes)
     FieldId equal_to = kInvalidFieldId; // EqualTo target
     CustomSyncRule custom;              // Custom rule
+    // The data a generated binding needs (ADR-107 follow-up): schema messages and codes without a
+    // closure, optional fields, and the OneOf set. All default to the earlier behavior.
+    std::vector<std::string> options; // OneOf members
+    std::string code;                 // non-empty: replaces the issue code of this rule
+    std::string message;              // non-empty: replaces the issue message of this rule
+    bool skip_empty = false;          // an empty string passes (an optional field); not Required
 };
 
 struct FormConfig {

@@ -194,6 +194,9 @@ std::string ir_type_of(const jsx::TypeNode& type) {
         if (type.text == "boolean") {
             return "bool";
         }
+        if (type.text == "int") {
+            return "int"; // the `resetKey` prop of forms section 5.2
+        }
         if (type.text == "TextChangeEvent") {
             return "TextChangeEvent"; // the payload record of a callback prop (forms 5.1)
         }
@@ -356,8 +359,12 @@ void check_defaults(const ir::Component& component, std::string_view name) {
     } else if (name == "Form") {
         check_default_literal(component, "initial", "[0 items]", name,
                               "defaults to the empty seed list");
+        check_default_literal(component, "resetKey", "0", name, "defaults to zero");
+        check_default_literal(component, "validateOnSubmit", "false", name, "defaults to false");
     }
-    for (const std::string_view prop : {"onValidate", "validate", "onSubmit", "children"}) {
+    for (const std::string_view prop :
+         {"onValidate", "validate", "onSubmit", "onDirty", "onSubmitting", "onSubmitted", "onValid",
+          "onSubmitCount", "children"}) {
         const auto found =
             std::find_if(component.props.begin(), component.props.end(),
                          [prop](const ir::Prop& candidate) { return candidate.name == prop; });

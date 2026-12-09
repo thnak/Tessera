@@ -14,6 +14,9 @@ constexpr std::string_view kRouterCore = "react-router";
 constexpr std::string_view kZustand = "zustand";
 constexpr std::string_view kReactI18next = "react-i18next";
 constexpr std::string_view kI18next = "i18next";
+constexpr std::string_view kHookForm = "react-hook-form";
+constexpr std::string_view kHookResolvers = "@hookform/resolvers/zod";
+constexpr std::string_view kZod = "zod";
 
 constexpr std::string_view kRootHint =
     "there is no router component: the app root provides the NavController (navigation-v1.md); "
@@ -88,6 +91,24 @@ constexpr Row kRows[] = {
      "configure the catalog on the LocaleService in C++ (i18n-v1.md)"},
     {kI18next, "use", Unsupported, "plugins are not run: no JS runtime (ADR-024)"},
     {kI18next, "createInstance", Unsupported, "there is one LocaleService per app scope"},
+
+    {kHookForm, "useForm", Supported,
+     "const { register, handleSubmit, reset, formState: { errors, isDirty } } = useForm({ "
+     "resolver: "
+     "zodResolver(schema), defaultValues: { name: \"\" } })"},
+    {kHookForm, "Controller", Supported,
+     "<Controller name=\"x\" control={control} render={({ field }) => <input {...field} />} />"},
+    {kHookForm, "useFieldArray", Unsupported,
+     "the list editor lowering is not in this slice; model the rows with a list state"},
+    {kHookForm, "useWatch", Unsupported, "mirror the value in a state set by the input's onChange"},
+    {kHookForm, "useFormContext", Unsupported, "pass the values and callbacks as props"},
+    {kHookForm, "FormProvider", Unsupported, "pass the values and callbacks as props"},
+    {kHookForm, "useController", Unsupported, "use <Controller> or register"},
+    {kHookResolvers, "zodResolver", Supported,
+     "resolver: zodResolver(schema) of a z.object in the file"},
+    {kZod, "z", Supported,
+     "z.object({ name: z.string().min(2), age: z.number().int().min(18), role: z.enum([\"a\", "
+     "\"b\"]) })"},
 };
 
 constexpr std::string_view fold(std::string_view package) noexcept {
@@ -107,7 +128,8 @@ const Row* find_row(std::string_view package, std::string_view name) noexcept {
 
 bool is_known_package(std::string_view package) noexcept {
     const std::string_view folded = fold(package);
-    return folded == kRouter || folded == kZustand || folded == kReactI18next || folded == kI18next;
+    return folded == kRouter || folded == kZustand || folded == kReactI18next ||
+           folded == kI18next || folded == kHookForm || folded == kHookResolvers || folded == kZod;
 }
 
 std::string_view unlisted_hint(std::string_view package) noexcept {
@@ -117,6 +139,9 @@ std::string_view unlisted_hint(std::string_view package) noexcept {
     }
     if (folded == kZustand) {
         return "see docs/specs/store-i18n-shims-v1.md section 3 for the covered names";
+    }
+    if (folded == kHookForm || folded == kHookResolvers || folded == kZod) {
+        return "see docs/specs/forms-and-validation-v1.md section 10.4 for the covered names";
     }
     return "see docs/specs/store-i18n-shims-v1.md section 5 for the covered names";
 }

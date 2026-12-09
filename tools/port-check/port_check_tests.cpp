@@ -174,17 +174,19 @@ void test_the_class_table_has_no_silent_class_d() {
     }
 }
 
-void test_form_libraries_name_the_forms_model() {
+void test_form_libraries_are_the_forms_shim() {
     PortReport report;
     (void)report_for(R"({ "dependencies": { "react-hook-form": "^7.0.0", "zod": "^3.0.0" } })",
                      report);
     const auto* rhf = find(report, "react-hook-form");
-    check(rhf != nullptr && rhf->port_class == PortClass::NotPorted,
-          "react-hook-form is class D until the front end lowers it");
-    check(rhf != nullptr && rhf->replacement.find("FieldArray") != std::string::npos,
-          "and it names the forms model rather than the wildcard advice");
+    check(rhf != nullptr && rhf->port_class == PortClass::Shim,
+          "react-hook-form is class B: the forms shim lowers the useForm subset");
+    check(rhf != nullptr && rhf->source.find("section 10.4") != std::string::npos,
+          "and it cites the shim's coverage table");
     const auto* zod = find(report, "zod");
-    check(zod != nullptr && zod->source.find("ADR-107") != std::string::npos, "zod cites ADR-107");
+    check(zod != nullptr && zod->port_class == PortClass::Shim &&
+              zod->source.find("ADR-107") != std::string::npos,
+          "zod is class B and cites ADR-107");
 }
 
 } // namespace
@@ -198,7 +200,7 @@ int main() {
     test_the_script_field_is_ignored();
     test_the_text_and_json_renderings_carry_the_same_verdict();
     test_the_class_table_has_no_silent_class_d();
-    test_form_libraries_name_the_forms_model();
+    test_form_libraries_are_the_forms_shim();
     if (failures != 0) {
         std::cerr << "port_check: " << failures << " failure(s)\n";
         return 1;

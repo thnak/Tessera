@@ -1,0 +1,61 @@
+{
+  "$schema": "https://tessera.dev/schema/project-v1.json",
+  "schemaVersion": 2,
+  "app": {
+    "name": "forms-rhf",
+    "version": "0.1.0",
+    "entry": "ui/SignupPage.tsx",
+    "namespace": "formsrhf",
+    "targets": [
+      "windows",
+      "linux"
+    ],
+    "renderer": "vulkan"
+  },
+  "window": {
+    "title": "Sign up",
+    "width": 480,
+    "height": 640
+  },
+  "packages": [
+    {
+      "name": "tessera-ui",
+      "root": "packages/tessera-ui"
+    }
+  ],
+  "ui": {
+    "sourceDirs": [
+      "ui"
+    ],
+    "include": [
+      "**/*.tsx"
+    ],
+    "hooks": {
+      "allowed": [
+        "useState"
+      ],
+      "strict": true
+    },
+    "bindings": {
+      "annotation": "// Note: bind::",
+      "manifest": "generated/bindings.json"
+    }
+  },
+  "codegen": {
+    "outDir": "generated",
+    "namespace": "formsrhf::gen",
+    "deterministic": true
+  },
+  "build": {
+    "preset": "dev",
+    "staticRuntime": true
+  },
+  "runtime": {
+    "fixedTimestepHz": 60,
+    "renderOnDemand": true
+  },
+  "diagnostics": {
+    "level": "info",
+    "telemetry": false
+  }
+}

@@ -4089,6 +4089,7 @@ endif ()
 # tests. Own directory for the same reason as the others: one `add_subdirectory` here keeps this file
 # the single index while the slice owns its own registrations.
 add_subdirectory(testing)
+add_subdirectory(forms_rhf)
 
 # ICU-backed text tests exist only when the reduced-data option is on (CI keeps it off).
 if (TESSERA_ICU_REDUCED_DATA)
@@ -4956,6 +4957,22 @@ add_executable(shim_query_tests
 target_link_libraries(shim_query_tests PRIVATE tessera_lowering tessera_ir_eval)
 
 add_test(NAME shim_query COMMAND shim_query_tests)
+
+# The react-hook-form / zod shim (ADR-107 follow-up, forms-and-validation-v1.md section 10.4).
+add_executable(shim_forms_tests
+    shim_forms_tests.cpp)
+
+target_link_libraries(shim_forms_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME shim_forms COMMAND shim_forms_tests)
+
+# The react-hook-form codemod: the shim's edit log applied to the source (same decisions, same IR).
+add_executable(forms_codemod_tests
+    forms_codemod_tests.cpp)
+
+target_link_libraries(forms_codemod_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME forms_codemod COMMAND forms_codemod_tests)
 
 # The zustand `create` shim, front-end half (issue #1045, docs/design/store-i18n-shims.md).
 add_executable(shim_store_tests

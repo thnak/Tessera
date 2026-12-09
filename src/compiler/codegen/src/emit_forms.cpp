@@ -39,6 +39,19 @@ std::string comment_text(std::string_view text) {
     return out;
 }
 
+bool uses_numeric_bounds(const FormPlan& plan) {
+    for (const FormBinding& form : plan.forms) {
+        for (const FormFieldBinding& field : form.fields) {
+            for (const FormRule& rule : field.rules) {
+                if (rule.kind == FormRule::Kind::NumMin || rule.kind == FormRule::Kind::NumMax) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
 const FormFieldBinding* first_text_field(const FormBinding& form) {
     for (const FormFieldBinding& field : form.fields) {
         if (field.text_widget) {
@@ -68,36 +81,6 @@ void emit_seed_field(CppWriter& writer, const FormBinding& form, const FormField
     writer.line("}");
 }
 
-void emit_rule(CppWriter& writer, const FormBinding& form, const FormFieldBinding& field) {
-    const std::string id = form_field_member(form.ordinal, field.symbol, "id");
-    for (const FormRule& rule : field.rules) {
-        writer.line("if (" + id + " != tessera::ui::forms::kInvalidFieldId) {");
-        ++writer.indent;
-        writer.line("tessera::ui::forms::SyncRule rule;");
-        switch (rule.kind) {
-        case FormRule::Kind::Required:
-            writer.line("rule.kind = tessera::ui::forms::RuleKind::Required;");
-            break;
-        case FormRule::Kind::MinLength:
-            writer.line("rule.kind = tessera::ui::forms::RuleKind::MinLength;");
-            writer.line("rule.minimum = " + std::to_string(rule.number) + ";");
-            break;
-        case FormRule::Kind::MaxLength:
-            writer.line("rule.kind = tessera::ui::forms::RuleKind::MaxLength;");
-            writer.line("rule.maximum = " + std::to_string(rule.number) + ";");
-            break;
-        case FormRule::Kind::Pattern:
-            writer.line("rule.kind = tessera::ui::forms::RuleKind::Pattern;");
-            writer.line("rule.pattern = " +
-                        literal_text(ir::LiteralValue{std::string(rule.pattern)}) + ";");
-            break;
-        }
-        writer.line("this->" + form.symbol + "controller_->add_rule(" + id + ", rule);");
-        --writer.indent;
-        writer.line("}");
-    }
-}
-
 void emit_field_refresh(CppWriter& writer, const FormBinding& form, const FormFieldBinding& field) {
     const std::string member = "this->" + form_field_member(form.ordinal, field.symbol, "id");
     writer.line("if (const tessera::ui::forms::FieldState* state =");
@@ -110,6 +93,7 @@ void emit_field_refresh(CppWriter& writer, const FormBinding& form, const FormFi
     writer.line(instance + "prop_value_ = state->value.text;");
     writer.line(instance + "mark_all_dirty();");
     writer.line(instance + "schedule_update();");
+    emit_form_field_notify(writer, form, field);
     --writer.indent;
     writer.line("}");
     writer.line("// Surface issues only after interaction or an explicit validate/submit.");
@@ -173,6 +157,9 @@ void emit_form_includes(CppWriter& writer, const FormPlan& plan) {
     }
     writer.line("#include \"tessera/ui/forms/form_model.hpp\"");
     writer.line("#include \"tessera/ui/scene/focus.hpp\"");
+    if (uses_numeric_bounds(plan)) {
+        writer.line("#include <cstdint>"); // INT64_MIN/INT64_MAX of a one-sided bound
+    }
 }
 
 void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
@@ -191,6 +178,7 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
             "// Errors are surfaced after the first interaction or an explicit validate/submit;");
         writer.line("// a pristine form does not show its Required rule (forms v1 section 2).");
         writer.line("bool " + form.symbol + "errors_visible_ = false;");
+        emit_form_state_members(writer, form);
         for (const FormFieldBinding& field : form.fields) {
             writer.line("// Field `" + comment_text(field.name) + "` (pre-order index " +
                         std::to_string(field.ordinal) + ").");
@@ -216,6 +204,7 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
         writer.line("void " + form_method(form.ordinal, "apply_form_fields") + "();");
         writer.line("bool " + form_method(form.ordinal, "validate_form") + "();");
         writer.line("void " + form_method(form.ordinal, "reset_form") + "();");
+        emit_form_state_method_decl(writer, form);
         writer.line("tessera::ui::forms::SubmitResult " + form_method(form.ordinal, "submit_form") +
                     "();");
         for (const FormFieldBinding& field : form.fields) {
@@ -231,6 +220,9 @@ void emit_form_build_calls(CppWriter& writer, const FormPlan& plan) {
     for (const FormBinding& form : plan.forms) {
         writer.line(form_method(form.ordinal, "seed_form") + "();");
         writer.line(form_method(form.ordinal, "apply_form_fields") + "();");
+        if (form_needs_live(form)) {
+            writer.line("this->" + form.symbol + "live_ = true;");
+        }
     }
 }
 
@@ -318,6 +310,10 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         --writer.indent;
         writer.line("}");
         writer.line("this->" + form.symbol + "seeded_ = true;");
+        if (form.validate_on_submit) {
+            writer.line("// react-hook-form validates every field on submit, touched or not.");
+            writer.line("this->" + form.symbol + "config_.require_touched_for_submit = false;");
+        }
         writer.line("this->" + form.symbol + "controller_.emplace(this->" + form.symbol +
                     "config_);");
         writer.line(
@@ -356,18 +352,20 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         writer.line(
             "// Rules are data: the forms library evaluates them (no rule code is generated).");
         for (const FormFieldBinding& field : form.fields) {
-            emit_rule(writer, form, field);
+            emit_form_rules(writer, form, field);
         }
         writer.close("");
         writer.line("");
 
         writer.open("void " + component.name +
                     "::" + form_method(form.ordinal, "apply_form_fields") + "()");
+        emit_form_state_prologue(writer, form);
         for (const FormFieldBinding& field : form.fields) {
             writer.line("// Field `" + comment_text(field.name) +
                         "` resolves value/error/errors from the controller.");
             emit_field_refresh(writer, form, field);
         }
+        emit_form_state_epilogue(writer, form);
         writer.close("");
         writer.line("");
 
@@ -395,6 +393,7 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         writer.line("const tessera::ui::forms::SubmitResult result = form_" +
                     std::to_string(form.ordinal) + "().submit();");
         writer.line("this->" + form.symbol + "last_submit_ = result;");
+        emit_form_state_submit(writer, form);
         writer.line("this->" + form.symbol + "report_.clear();");
         writer.line("if (result.status == tessera::ui::forms::SubmitStatus::Ok) {");
         ++writer.indent;
@@ -433,6 +432,7 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         writer.close("");
         writer.line("");
         emit_form_reset_source(writer, component, form);
+        emit_form_state_source(writer, component, form);
     }
     if (!plan.empty()) {
         writer.open("void " + component.name +

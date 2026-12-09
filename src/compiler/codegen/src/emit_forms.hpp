@@ -41,6 +41,25 @@ void append_form_button_adapters(const FormPlan& plan, std::vector<EventAdapter>
 void emit_form_reset_source(CppWriter& writer, const ir::Component& component,
                             const FormBinding& form);
 
+// One `SyncRule` record per rule of a Field (emit_form_rules.cpp).
+void emit_form_rules(CppWriter& writer, const FormBinding& form, const FormFieldBinding& field);
+
+// State notifications (emit_form_state.cpp): the members and method of one Form's
+// `onDirty`/`onSubmitting`/`onSubmitted`/`onValid`/`onSubmitCount` callbacks and of its `resetKey`
+// prop, the reset-key check and field-value notification that open/close
+// `apply_form_fields_N()`, and the submit bookkeeping. All of it is empty for a Form that binds
+// none of those props, so a plain Form generates exactly what it did before.
+void emit_form_state_members(CppWriter& writer, const FormBinding& form);
+void emit_form_state_method_decl(CppWriter& writer, const FormBinding& form);
+void emit_form_state_prologue(CppWriter& writer, const FormBinding& form);
+void emit_form_state_epilogue(CppWriter& writer, const FormBinding& form);
+void emit_form_state_submit(CppWriter& writer, const FormBinding& form);
+void emit_form_state_reset(CppWriter& writer, const FormBinding& form);
+void emit_form_state_source(CppWriter& writer, const ir::Component& component,
+                            const FormBinding& form);
+void emit_form_field_notify(CppWriter& writer, const FormBinding& form,
+                            const FormFieldBinding& field);
+
 // The binding method bodies: seeding, field refresh, validate, submit, focus setter and the edit
 // handlers.
 [[nodiscard]] bool emit_form_source(CppWriter& writer, const ir::Component& component,

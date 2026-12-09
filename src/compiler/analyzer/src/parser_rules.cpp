@@ -153,7 +153,9 @@ void Parser::check_attribute_rules(const JsxAttribute& attribute) {
         }
         const Expr& source = *attribute.expr;
         const bool props = source.kind == ExprKind::Identifier && source.text == props_name_;
-        if (!props && source.kind != ExprKind::Object) {
+        const bool forms_spread = forms_hook_seen_ && (source.kind == ExprKind::Call ||
+                                                       source.kind == ExprKind::Identifier);
+        if (!props && source.kind != ExprKind::Object && !forms_spread) {
             report("TESSERA_JSX_SUBSET_SPREAD",
                    "spread is only allowed for the props parameter or an object literal",
                    attribute.span, "spread `props` or write the attributes out");

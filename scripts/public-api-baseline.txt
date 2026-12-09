@@ -6492,8 +6492,15 @@ prop packages/tessera-ui/FieldSet.tsx FieldSet.label
 component packages/tessera-ui/Form.tsx Form
 prop packages/tessera-ui/Form.tsx Form.children
 prop packages/tessera-ui/Form.tsx Form.initial
+prop packages/tessera-ui/Form.tsx Form.onDirty
 prop packages/tessera-ui/Form.tsx Form.onSubmit
+prop packages/tessera-ui/Form.tsx Form.onSubmitCount
+prop packages/tessera-ui/Form.tsx Form.onSubmitted
+prop packages/tessera-ui/Form.tsx Form.onSubmitting
+prop packages/tessera-ui/Form.tsx Form.onValid
+prop packages/tessera-ui/Form.tsx Form.resetKey
 prop packages/tessera-ui/Form.tsx Form.validate
+prop packages/tessera-ui/Form.tsx Form.validateOnSubmit
 
 component packages/tessera-ui/Gauge.tsx Gauge
 prop packages/tessera-ui/Gauge.tsx Gauge.high

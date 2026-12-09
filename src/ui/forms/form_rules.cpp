@@ -116,8 +116,10 @@ std::optional<std::int64_t> parse_integer(std::string_view text) {
     return negative ? -value : value;
 }
 
-std::optional<RuleIssueTemplate> evaluate_sync_rule(const SyncRule& rule, const FormValue& value,
-                                                    const FormValue* equal_to_value) {
+namespace {
+
+std::optional<RuleIssueTemplate> evaluate_core(const SyncRule& rule, const FormValue& value,
+                                               const FormValue* equal_to_value) {
     switch (rule.kind) {
     case RuleKind::Required:
         if (value.kind == FormValueKind::String) {
@@ -183,6 +185,14 @@ std::optional<RuleIssueTemplate> evaluate_sync_rule(const SyncRule& rule, const 
             return std::nullopt;
         }
         return issue("equal_to", "Values do not match");
+    case RuleKind::OneOf:
+        if (value.kind != FormValueKind::String) {
+            return issue("one_of_expects_string", "Choice rules apply to text fields");
+        }
+        if (std::find(rule.options.begin(), rule.options.end(), value.text) != rule.options.end()) {
+            return std::nullopt;
+        }
+        return issue("one_of", "Not one of the allowed values");
     case RuleKind::Custom:
         if (!rule.custom) {
             return issue("custom_missing", "Custom rule is not configured");
@@ -195,6 +205,25 @@ std::optional<RuleIssueTemplate> evaluate_sync_rule(const SyncRule& rule, const 
         }
     }
     return issue("unknown_rule", "Unknown validation rule");
+}
+
+} // namespace
+
+std::optional<RuleIssueTemplate> evaluate_sync_rule(const SyncRule& rule, const FormValue& value,
+                                                    const FormValue* equal_to_value) {
+    if (rule.skip_empty && rule.kind != RuleKind::Required && value.empty_string()) {
+        return std::nullopt;
+    }
+    std::optional<RuleIssueTemplate> result = evaluate_core(rule, value, equal_to_value);
+    if (result.has_value()) {
+        if (!rule.code.empty()) {
+            result->code = rule.code;
+        }
+        if (!rule.message.empty()) {
+            result->message = rule.message;
+        }
+    }
+    return result;
 }
 
 } // namespace tessera::ui::forms::detail
