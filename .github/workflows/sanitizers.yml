@@ -104,8 +104,11 @@ jobs:
       - name: Build
         run: cmake --build --preset asan
 
-      - name: ccache statistics
-        run: ccache --show-stats
+      - name: ccache summary and save
+        if: always()
+        uses: ./.github/actions/ccache-finish
+        with:
+          name: sanitizers-asan
 
       # Unit, integration, parity, benchmark and lavapipe GPU suites: the whole ctest set, because
       # the point of the lane is to find what the default lanes cannot see. Xvfb is what the
@@ -199,8 +202,11 @@ jobs:
       - name: Build
         run: cmake --build --preset tsan
 
-      - name: ccache statistics
-        run: ccache --show-stats
+      - name: ccache summary and save
+        if: always()
+        uses: ./.github/actions/ccache-finish
+        with:
+          name: sanitizers-tsan
 
       - name: Tests (unit + integration + lavapipe) under TSan
         id: tests

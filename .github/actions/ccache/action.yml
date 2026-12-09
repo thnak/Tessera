@@ -3,10 +3,11 @@
 name: ccache (rolling cache)
 description: >
   Installs ccache and restores/saves its directory. The key carries the UTC date, so a cache is
-  written once per day and reused by every later run that day (any branch). cache-cleanup.yml
-  keeps roughly the last three days so a multi-day branch still hits on day 2 and 3 instead of
-  starting cold at every UTC midnight; it also caps the number of compiler-cache entries so the
-  three days fit the repository's 10 GB cache pool.
+  written once per day and reused by every later run that day (any branch). This action saves only
+  when the whole job passes (the post step of actions/cache); a job that wants its objects kept after
+  a red test adds .github/actions/ccache-finish with `if: always()`. cache-cleanup.yml keeps the
+  newest entries of every stream and prunes the rest by age and by a size cap, so the pool fits the
+  repository's 10 GB cache limit without deleting a whole stream.
 
 inputs:
   name:

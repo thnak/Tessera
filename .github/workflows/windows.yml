@@ -74,17 +74,11 @@ jobs:
             cmake --build --preset ci
           }
 
-      - name: ccache statistics
-        run: ccache --show-stats
-
-      # A red test must not leave the next run cold: the cache action's own save only runs when the
-      # whole job passes, and two red main runs in a row (window_wait) made the next PR's build take
-      # 2205 s instead of about 300 s (no cache for the day, 26% hits).
-      - name: Save ccache (before the tests)
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - name: ccache summary and save
+        if: always()
+        uses: ./.github/actions/ccache-finish
         with:
-          path: ${{ runner.temp }}/ccache
-          key: ccache-windows-${{ env.CCACHE_KEY_DATE }}-${{ github.sha }}
+          name: windows
 
       - name: Package build (CPack ZIP)
         env:
@@ -236,8 +230,11 @@ jobs:
       - name: Release static-runtime proof (ADR-012)
         run: python -B scripts/check_static_runtime.py --config Release --target static_runtime_probe
 
-      - name: ccache statistics
-        run: ccache --show-stats
+      - name: ccache summary and save
+        if: always()
+        uses: ./.github/actions/ccache-finish
+        with:
+          name: windows-proof
 
   release-gates:
     runs-on: windows-latest

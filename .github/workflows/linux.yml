@@ -72,8 +72,11 @@ jobs:
       - name: Build
         run: cmake --build --preset ci
 
-      - name: ccache statistics
-        run: ccache --show-stats
+      - name: ccache summary and save
+        if: always()
+        uses: ./.github/actions/ccache-finish
+        with:
+          name: linux
 
       - name: Check static C++ runtime (ADR-012)
         run: |
@@ -295,8 +298,11 @@ jobs:
       - name: Shader tests (spirv-val, naga, authored WGSL, parity)
         run: ctest --preset ci -R "shader_cross|shader_parity" --output-on-failure
 
-      - name: ccache statistics
-        run: ccache --show-stats
+      - name: ccache summary and save
+        if: always()
+        uses: ./.github/actions/ccache-finish
+        with:
+          name: shader-cross
 
   # docs/design/icu-data.md section 8.6: the ICU engine stays opt-in (TESSERA_ICU_REDUCED_DATA), so
   # exactly one job carries its cost — the pinned host tools, the full data blob, the ON configure
@@ -354,8 +360,11 @@ jobs:
       - name: Build
         run: cmake --build --preset ci
 
-      - name: ccache statistics
-        run: ccache --show-stats
+      - name: ccache summary and save
+        if: always()
+        uses: ./.github/actions/ccache-finish
+        with:
+          name: icu-text
 
       - name: Filtered text suite on the ICU engine
         run: ctest --preset ci -R "text_|paint_text|paint_text_wrap|layout_|icu" --output-on-failure

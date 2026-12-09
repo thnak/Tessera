@@ -69,8 +69,11 @@ jobs:
               echo "missing installed file: $name"; exit 1; }
           done
 
-      - name: ccache statistics
-        run: ccache --show-stats
+      - name: ccache summary and save
+        if: always()
+        uses: ./.github/actions/ccache-finish
+        with:
+          name: macos
 
       - name: Static-link allowlist (ADR-012, macOS)
         run: >
@@ -194,8 +197,11 @@ jobs:
           name: metal-parity
           path: build/metal/parity
 
-      - name: ccache statistics
-        run: ccache --show-stats
+      - name: ccache summary and save
+        if: always()
+        uses: ./.github/actions/ccache-finish
+        with:
+          name: macos-metal
 
   release-gates:
     runs-on: macos-latest

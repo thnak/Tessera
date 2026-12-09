@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+
+name: ccache finish (save and summary)
+description: >
+  Saves the ccache directory right after the build and writes the per-job ccache summary through the
+  shared template (scripts/ci/ci_summary.py). Run it with `if: always()` after the build step: the
+  restore step of .github/actions/ccache saves only when the whole job passes, so a red test run left
+  the next run cold (a cold Windows build took 2205 s instead of about 300 s). Saving here means the
+  objects of a build that compiled are kept whatever the tests do.
+
+inputs:
+  name:
+    description: The same job-specific cache name given to .github/actions/ccache
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: ccache summary
+      shell: bash
+      run: python -B scripts/ci/ci_summary.py ccache --name "${{ inputs.name }}" || true
+
+    # The key is the one the restore step would save under; when it already exists (the job passed
+    # and the post step ran first, or a re-run) the save logs a warning and does nothing.
+    - name: Save ccache
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ${{ runner.temp }}/ccache
+        key: ccache-${{ inputs.name }}-${{ env.CCACHE_KEY_DATE }}-${{ github.sha }}

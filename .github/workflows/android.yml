@@ -91,8 +91,11 @@ jobs:
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
-      - name: ccache statistics
-        run: ccache --show-stats
+      - name: ccache summary and save
+        if: always()
+        uses: ./.github/actions/ccache-finish
+        with:
+          name: android
 
       - name: Run unit and null-GPU tests on emulator
         id: emulator_tests
