@@ -51,6 +51,7 @@ set(_tessera_lowering_core_sources
     src/reference_lowering.cpp
     src/reducer_lowering.cpp
     src/resource_lowering.cpp
+    src/mutation_lowering.cpp
     src/schema_bridge.cpp
     src/source_span.cpp
     src/store_lowering.cpp

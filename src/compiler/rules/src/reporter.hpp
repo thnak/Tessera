@@ -122,6 +122,21 @@ void check_deferred_value(Context& ctx, std::size_t index, const jsx::Statement&
 // Whether `call` is `useResource(...)`; the service pass skips its first argument, which names a
 // service method as a value.
 [[nodiscard]] bool is_resource_call(const jsx::Expr& call);
+// mutation.cpp: ADR-115 (issue #1525). `check_mutation` is the form of one `useMutation` statement
+// and declares its symbol (hook pass); `check_mutation_services` resolves each against the
+// `useService` bindings, the manifest, the callbacks and the invalidated resources, run after
+// `check_resource_services`. `is_mutation_call` is `useMutation(...)`, whose service method and
+// options the service pass does not scan as values; `mutate_receiver` is the recorded mutation
+// of a `save.mutate(...)` call, or null.
+void check_mutation(Context& ctx, std::size_t index, const jsx::Statement& statement,
+                    const jsx::Expr& call);
+void check_mutation_services(Context& ctx);
+[[nodiscard]] bool is_mutation_call(const jsx::Expr& call);
+[[nodiscard]] const MutationInfo* mutate_receiver(const ComponentAnalysis& analysis,
+                                                  const jsx::Expr& call);
+// arrows.cpp: whether `arrow` is a parameterless body of handler statements (setter, dispatch and
+// service calls), the callbacks of `useMutation`.
+[[nodiscard]] bool is_inline_handler_arrow(const Context& ctx, const jsx::Expr& arrow);
 // observable.cpp: ADR-050 open question 6. `check_observable` is the form of one `useObservable`
 // statement and declares its symbol (hook pass); `check_observable_services` resolves each against
 // the `useService` bindings and the manifest, run after `check_services`.

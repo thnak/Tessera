@@ -186,6 +186,31 @@ struct Resource {
     SourceSpan source;
 };
 
+// One `const <name> = useMutation(service.method, { onSuccess, onError, invalidates })` (ADR-115,
+// issue #1525). The mutation is a keyed-invalidating write through a declared service method:
+// `mut::<name>` is the id a `mutate` action names. Its pending/failed/error values are ordinary
+// state cells the lowering adds (`pending_state`, `failed_state`, `error_state`), so reads of
+// `save.isPending`, `save.isError` and `save.error` are plain `state::` references and every
+// binding, dirty bit and effect dependency works unchanged. Additive: a component without
+// mutations writes the bytes it wrote before.
+struct Mutation {
+    std::string id;      // `mut::<name>`
+    std::string service; // the `svc::` id of a declared service of this component
+    std::string method;  // the service method that writes
+    // The manifest parameter names, in call order: a `mutate` call's arguments are keyed by them.
+    std::vector<std::string> params;
+    std::string pending_state; // `state::mut_<name>_pending` (bool)
+    std::string failed_state;  // `state::mut_<name>_failed` (bool)
+    std::string error_state;   // `state::mut_<name>_error` (string, the failure code)
+    // `handler::N` ids of the parameterless inline handlers run after the call settles; empty when
+    // absent.
+    std::string on_success;
+    std::string on_error;
+    // `res::` ids of the resources invalidated, in declaration order, after `on_success` ran.
+    std::vector<std::string> invalidates;
+    SourceSpan source;
+};
+
 // Inline setter handler (section 2.1).
 struct Handler {
     std::string id;
@@ -226,6 +251,9 @@ struct Component {
     // ADR-050 open question 6: the `useObservable` reads, in declaration order. Empty for every
     // component that calls none, which keeps the IR JSON and the generated base byte-identical.
     std::vector<Observable> observables;
+    // ADR-115 (issue #1525): the `useMutation` writes, in declaration order. Empty for every
+    // component that calls none, which keeps the IR JSON and the generated base byte-identical.
+    std::vector<Mutation> mutations;
     Node root;
 };
 

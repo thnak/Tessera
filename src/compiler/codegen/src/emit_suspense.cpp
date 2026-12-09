@@ -16,6 +16,7 @@
 // which is what keeps every committed `.g.hpp` golden byte-identical.
 
 #include "emit_events.hpp"
+#include "emit_mutations.hpp"
 #include "emit_node_groups.hpp"
 #include "emit_resources.hpp"
 #include "emit_suspense.hpp"
@@ -93,7 +94,7 @@ bool uses_pending(const ir::Component& component, const DynamicPlan& plan) {
 }
 
 std::vector<std::string> pending_headers(const ir::Component& component, const DynamicPlan& plan) {
-    std::vector<std::string> headers;
+    std::vector<std::string> headers = mutation_headers(component); // ADR-115 (emit_mutations.cpp)
     for (const ir::Behavior& behavior : component.behaviors) {
         if (behavior.behavior == "deferred_value") {
             headers.emplace_back("tessera/ui/pending/deferred.hpp");
@@ -123,6 +124,7 @@ std::vector<std::string> pending_headers(const ir::Component& component, const D
 
 void emit_pending_fields(CppWriter& writer, const ir::Component& component,
                          const DynamicPlan& plan) {
+    emit_mutation_fields(writer, component);
     if (!uses_pending(component, plan)) {
         return;
     }
@@ -161,6 +163,7 @@ void emit_pending_fields(CppWriter& writer, const ir::Component& component,
 
 void emit_pending_declarations(CppWriter& writer, const ir::Component& component,
                                const DynamicPlan& plan, std::span<const ir::RecordType> records) {
+    emit_mutation_declarations(writer, component);
     if (!uses_pending(component, plan)) {
         return;
     }

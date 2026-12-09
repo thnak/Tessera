@@ -556,6 +556,9 @@ struct include/tessera/appfw/query_mutation.hpp tessera::appfw::MutationState
 struct include/tessera/appfw/query_mutation.hpp tessera::appfw::detail::MutationCore
 enum include/tessera/appfw/query_mutation.hpp tessera::appfw::MutationStatus
 
+header include/tessera/appfw/query_mutation_port.hpp
+class include/tessera/appfw/query_mutation_port.hpp tessera::appfw::MutationPort
+
 header include/tessera/appfw/query_types.hpp
 struct include/tessera/appfw/query_types.hpp tessera::appfw::QueryId
 struct include/tessera/appfw/query_types.hpp tessera::appfw::QueryMatcher
@@ -4550,6 +4553,13 @@ class include/tessera/ui/pending/deferred.hpp tessera::ui::pending::DeferredScal
 
 header include/tessera/ui/pending/fake_resource.hpp
 class include/tessera/ui/pending/fake_resource.hpp tessera::ui::pending::FakeResource
+
+header include/tessera/ui/pending/mutation_cell.hpp
+class include/tessera/ui/pending/mutation_cell.hpp tessera::ui::pending::MutationCell
+alias include/tessera/ui/pending/mutation_cell.hpp tessera::ui::pending::MutationDone
+concept include/tessera/ui/pending/mutation_cell.hpp tessera::ui::pending::InvalidatingProvider
+concept include/tessera/ui/pending/mutation_cell.hpp tessera::ui::pending::MutationProvider
+function include/tessera/ui/pending/mutation_cell.hpp tessera::ui::pending::provided_invalidate
 
 header include/tessera/ui/pending/resource_provider.hpp
 class include/tessera/ui/pending/resource_provider.hpp tessera::ui::pending::ResourceKey

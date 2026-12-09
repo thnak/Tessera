@@ -23,6 +23,7 @@
 #include "emit_image_load.hpp"
 #include "emit_item_captures.hpp"
 #include "emit_layout_observe.hpp"
+#include "emit_mutations.hpp"
 #include "emit_node.hpp"
 #include "emit_props.hpp"
 #include "emit_schedule.hpp"
@@ -301,6 +302,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     }
     // ADR-067 spike #661: the boundary swap and the fake-resource seams.
     if (!emit_pending_sources(writer, component, plan, error)) {
+        return false;
+    }
+    if (!emit_mutation_sources(writer, component, error)) {
         return false;
     }
     if (!emit_lifecycle(component, module, bindings, instances, plan, controlled_inputs,

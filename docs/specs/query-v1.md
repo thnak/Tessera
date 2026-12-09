@@ -46,6 +46,16 @@ matches every parameter set).
   `on_error` and invalidates nothing.
 - `reset()` and destruction cancel the request and bump an epoch; a late result is ignored, and no
   callback runs after the owner is gone.
+- TSX (ADR-115, issue #1525): `useMutation(api.method, { onSuccess, onError, invalidates })` lowers onto
+  this layer through the provider seam. `tessera::appfw::MutationPort` (`query_mutation_port.hpp`) is the
+  service-side half: `add(method, request_builder, spec)` registers one `Mutation` per method (the builder
+  decodes the canonical argument key; a failed decode completes as `invalid_arguments`, an unknown method
+  as `unknown_mutation`, a call while pending as `busy`), `mutate(method, args, done)` completes once
+  with `true` or a failure code (`http_<status>`, a `NetErrorKind` name), and
+  `set_invalidation(read_method, QueryMatcher)` backs `invalidate(read_method)`, which a component
+  calls for each `invalidates` entry after `onSuccess`. The component side is
+  `ui::pending::MutationCell` (`tessera/ui/pending/mutation_cell.hpp`): double submit is refused, a
+  completion after `reset()` or after the owner is gone is dropped.
 - Not in this slice: optimistic patches and rollback, an offline queue, a conflict policy beyond
   server-wins ([`async-data-v1.md`](async-data-v1.md) sections 4 and 5).
 

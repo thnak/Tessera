@@ -70,6 +70,11 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
     if (is_service_call(ctx, expr)) {
         return true;
     }
+    // ADR-115: `save.mutate(a, b)` on a `useMutation` binding is a side effect an inline handler
+    // can run, like a service call.
+    if (mutate_receiver(ctx.out, expr) != nullptr) {
+        return true;
+    }
     if (callee.kind == ExprKind::Member && callee.text == "set" && !callee.operands.empty() &&
         callee.operands[0]->kind == ExprKind::Identifier) {
         const Symbol* symbol = ctx.out.find(callee.operands[0]->text);
@@ -472,6 +477,10 @@ private:
 };
 
 } // namespace
+
+bool is_inline_handler_arrow(const Context& ctx, const Expr& arrow) {
+    return arrow.params.empty() && is_setter_only(ctx, arrow);
+}
 
 void classify_arrows(Context& ctx) {
     const auto& body = ctx.item.body;

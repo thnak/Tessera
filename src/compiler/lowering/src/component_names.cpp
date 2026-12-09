@@ -78,6 +78,15 @@ ComponentNames::ComponentNames(const rules::ComponentAnalysis& analysis) {
             // `feed.status`, `feed.data` and `feed.error` resolve through `resource_names_`
             // below; the bare `feed` is a record, not a value.
             break;
+        case rules::SymbolKind::Mutation:
+            // ADR-115: `save.isPending`, `save.isError` and `save.error` read the state cells the
+            // mutation lowering adds, so they are ordinary dotted-name entries; the bare `save` is
+            // not a value, and `save.mutate` is a call (`lower_mutate_call`).
+            entries_.push_back(
+                {symbol.name + ".isPending", "state::mut_" + symbol.name + "_pending"});
+            entries_.push_back({symbol.name + ".isError", "state::mut_" + symbol.name + "_failed"});
+            entries_.push_back({symbol.name + ".error", "state::mut_" + symbol.name + "_error"});
+            break;
         case rules::SymbolKind::TransitionStart:
         case rules::SymbolKind::StateSetter:
         case rules::SymbolKind::Dispatch:

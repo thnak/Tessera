@@ -196,6 +196,10 @@ void ComponentChecker::check_declarations() {
             scope.declared_types.emplace(resource.id + ".data", resource.type);
         }
     }
+    // ADR-115: a mutation is a `mut::<name>` id; its own checks run in `validate_mutations`.
+    for (const auto& mutation : component.mutations) {
+        declare(mutation.id, "mut::", mutation.source);
+    }
     // ADR-050 open question 6: an observable read is an `obs::<name>` id typed like its value, so a
     // dotted read into a record is member-checked like any record cell. It must name a service the
     // component declares and carry a type and a member, which codegen cannot guess.
@@ -409,6 +413,7 @@ void validate_component(ValidationContext& context, const Component& component) 
     validate_node_tree(context, checker.scope, component.root, provider_types);
     checker.check_effects_and_refs();
     validate_resources(context, checker.scope, component);
+    validate_mutations(context, component);
 }
 
 } // namespace tessera::compiler::ir

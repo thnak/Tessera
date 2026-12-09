@@ -68,7 +68,12 @@ enum class ActionKind : std::uint8_t {
     // that only calls setters), `finally_actions` the finally body, `result` the catch variable
     // (empty for `catch {}`), and `has_catch` whether a catch clause exists. A cancelled run runs
     // none of them: cancellation is not an error and a cancelled task never calls a setter.
-    Try
+    Try,
+    // ADR-115 (issue #1525): `save.mutate(a, b)` on a `useMutation` binding. `target` is the
+    // mutation's `mut::<name>` id and `args` the argument expressions in the service method's
+    // parameter order. Refused while a call is in flight; the mutation's pending, failed and error
+    // state cells and its `onSuccess`/`onError` handlers follow the call.
+    Mutate
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults

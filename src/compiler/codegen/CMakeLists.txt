@@ -44,6 +44,7 @@ add_library(tessera_codegen STATIC
     src/emit_overlay.cpp
     src/emit_services.cpp
     src/emit_timers.cpp
+    src/emit_mutations.cpp
     src/emit_async_effects.cpp
     src/emit_payload_locals.cpp
     src/emit_store.cpp
@@ -1305,6 +1306,32 @@ if (TESSERA_BUILD_TESTS)
                     tessera_scene tessera_appfw_core tessera_virtual)
                 target_compile_features(codegen_resource_data_tsx_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_resource_data_tsx COMMAND codegen_resource_data_tsx_tests)
+
+                # #1525 (ADR-115): `useMutation` compiled through the real front end into
+                # `EditForm.g.hpp` and driven over a fake `MutationProvider` service.
+                add_executable(codegen_mutation_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_mutation_tsx_emit.cpp)
+                target_link_libraries(codegen_mutation_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                set(_tessera_mutation_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_mutation_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_mutation_tsx_dir}/EditForm.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_mutation_tsx_dir}
+                    COMMAND codegen_mutation_tsx_emit ${_tessera_mutation_tsx_dir}
+                    DEPENDS codegen_mutation_tsx_emit
+                    VERBATIM)
+                add_executable(codegen_mutation_tsx_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_mutation_tsx_tests.cpp
+                    ${_tessera_mutation_tsx_dir}/EditForm.g.hpp)
+                target_include_directories(codegen_mutation_tsx_tests PRIVATE
+                    ${_tessera_mutation_tsx_dir}
+                    ${_tessera_codegen_base_dev_dir}/mutation_tsx
+                    ${_tessera_codegen_base_dev_dir}/services)
+                target_link_libraries(codegen_mutation_tsx_tests PRIVATE
+                    tessera_scene tessera_appfw_core)
+                target_compile_features(codegen_mutation_tsx_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_mutation_tsx COMMAND codegen_mutation_tsx_tests)
 
                 # #1055: a `useState` whose initializer reads a prop starts at the caller's value
                 # in the generated C++, through a generated parent.

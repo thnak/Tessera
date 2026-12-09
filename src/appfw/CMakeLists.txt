@@ -190,6 +190,7 @@ add_library(tessera_appfw_net STATIC
     # interceptor wrapper (Accept-Language, Bearer, single-flight 401 refresh).
     query_client.cpp
     query_mutation.cpp
+    query_mutation_port.cpp
     http_interceptors.cpp
     # The opt-in cookie jar and its HttpService wrapper (ADR-112); nothing uses it unless wrapped.
     cookie_jar.cpp
@@ -670,7 +671,8 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_main.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_query_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_mutation_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_interceptor_tests.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_interceptor_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_port_tests.cpp)
     target_include_directories(appfw_data_layer_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_data_layer_tests PRIVATE tessera_appfw_net tessera_runtime)

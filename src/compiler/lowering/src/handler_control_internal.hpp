@@ -47,6 +47,12 @@ namespace tessera::compiler::lowering::internal {
                                                            const jsx::Expr& callee,
                                                            ComponentNames& names);
 
+// ADR-115: `save.mutate(a, b)` on a `useMutation` binding, as a `mutate` action. Null without an
+// error when the receiver is not a mutation, so the caller tries the other forms.
+[[nodiscard]] std::optional<ir::Action> lower_mutate_call(HookState& state, const jsx::Expr& call,
+                                                          const jsx::Expr& callee,
+                                                          ComponentNames& names);
+
 // ADR-104: timers in an effect body. `is_timer_start_name` is true for the global `setTimeout` /
 // `setInterval` (a component symbol of the same name shadows it); `lower_timer_start` lowers one
 // such call to a `startTimer`; `lower_timer_call` also handles `clearTimeout` / `clearInterval`

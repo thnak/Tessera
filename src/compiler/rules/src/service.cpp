@@ -105,6 +105,25 @@ public:
             scan_children(expr, true);
             return;
         }
+        if (is_mutation_call(expr)) {
+            // The first argument names a service method as a value (`useMutation(api.save, ...)`);
+            // mutation.cpp checks it. Only the callbacks are scanned here, inside a function.
+            if (expr.operands.size() == 3 && expr.operands[2]) {
+                for (const jsx::ObjectProperty& property : expr.operands[2]->properties) {
+                    if (property.value && property.value->kind == ExprKind::Arrow) {
+                        scan(*property.value, false);
+                    }
+                }
+            }
+            return;
+        }
+        if (const MutationInfo* mutation = mutate_receiver(ctx_.out, expr)) {
+            check_mutate(expr, *mutation, in_function);
+            for (std::size_t i = 1; i < expr.operands.size(); ++i) {
+                scan(*expr.operands[i], in_function);
+            }
+            return;
+        }
         if (is_resource_call(expr)) {
             // The first argument names a service method as a value (`useResource(api.load, ...)`);
             // resource.cpp checks it. Only the key and the options are scanned here.
@@ -199,6 +218,32 @@ private:
                                "`, which this literal is not",
                            argument.span);
             }
+        }
+    }
+
+    // `save.mutate(a, b)`: a side effect, so only in a function, with the method's arguments.
+    void check_mutate(const Expr& call, const MutationInfo& mutation, bool in_function) {
+        const std::string text = mutation.name + ".mutate";
+        if (!in_function) {
+            ctx_.error(kRender,
+                       "`" + text +
+                           "(...)` is called while rendering; a mutation is a side effect and may "
+                           "only run in a handler or an effect",
+                       call.span, "move the call into an event handler or `useEffect`");
+            return;
+        }
+        const std::size_t given = call.operands.size() - 1;
+        if (given != mutation.params.size()) {
+            std::string declared;
+            for (const auto& [name, type] : mutation.params) {
+                declared += (declared.empty() ? "" : ", ") + name + ": " + type;
+            }
+            ctx_.error(kMethod,
+                       "`" + text + "` takes " + std::to_string(mutation.params.size()) +
+                           " argument(s), not " + std::to_string(given),
+                       call.span,
+                       "`" + mutation.method + "` declares (" +
+                           (declared.empty() ? std::string("no parameters") : declared) + ")");
         }
     }
 

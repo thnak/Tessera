@@ -120,6 +120,9 @@ void validate_component(ValidationContext& context, const Component& component);
 // reference a key or a read names is declared.
 void validate_resources(ValidationContext& context, const ComponentScope& scope,
                         const Component& component);
+// ADR-115 (issue #1525): the `mutations` entries (service, state cells, handlers, invalidated
+// resources).
+void validate_mutations(ValidationContext& context, const Component& component);
 
 // Module-level record type table checks: ids, names, sorted order, spans, members and cycles
 // (sections 2.2 and 11). Must run before any component, so a value and a member type resolve.

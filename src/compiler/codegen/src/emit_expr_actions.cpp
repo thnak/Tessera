@@ -14,6 +14,7 @@
 #include "emit_behaviors.hpp"
 #include "emit_dirty.hpp"
 #include "emit_events.hpp"
+#include "emit_mutations.hpp"
 #include "emit_resources.hpp"
 #include "emit_timers.hpp"
 #include "emit_types_header.hpp"
@@ -146,9 +147,8 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         return true;
     }
     // ADR-050 section 3.1 item 4 (issue #177): `nav.push(route)` calls the requirement's typed
-    // accessor, so it is the cached pointer attach_services() resolved at mount: no lookup, no
-    // registry. Each argument is an ordinary expression, so it reads props, state and the handler's
-    // payload exactly as a setter's value does.
+    // accessor, the pointer attach_services() cached at mount (no lookup, no registry). Each
+    // argument is an ordinary expression, so it reads props, state and the payload like a setter.
     if (action.kind == ir::ActionKind::CallService) {
         const ir::Service* service = nullptr;
         for (const ir::Service& candidate : component.services) {
@@ -172,6 +172,9 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         }
         body += call + ");\n";
         return true;
+    }
+    if (action.kind == ir::ActionKind::Mutate) { // ADR-115
+        return emit_mutate_action(action, component, params, body, error);
     }
     // ADR-104: a timer of an effect (emit_timers.cpp).
     if (action.kind == ir::ActionKind::StartTimer || action.kind == ir::ActionKind::ClearTimer) {
@@ -204,9 +207,8 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
     const std::string_view target = action.target;
     // #1236: `setTheme(value)` on a writable environment hook sets nothing here. An environment
     // value is host-owned, so the handler asks the host through the attached `EnvironmentSet`,
-    // which validates the value and pushes it back through the generated setter. No host attached
-    // (a bare harness) makes it a no-op, like an unset service, never a dropped write to the
-    // component's own copy.
+    // which validates it and pushes it back through the generated setter. No host (a bare
+    // harness) makes it a no-op, like an unset service, never a write to the component's own copy.
     if (action.kind == ir::ActionKind::Set && target.rfind(kEnvPrefix, 0) == 0) {
         const ir::Environment* env = nullptr;
         for (const ir::Environment& candidate : component.environment) {

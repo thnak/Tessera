@@ -45,6 +45,10 @@ enum class SymbolKind : std::uint8_t {
     // ADR-050 open question 6: `route` of `const route = useObservable(nav.route)`, a read-only
     // value. `route` (a scalar) and `route.field` (a record) resolve to `obs::route[.field]`.
     Observable,
+    // ADR-115 (issue #1525): `save` of `const save = useMutation(api.method, ...)`. Not a value on
+    // its own: `save.isPending`, `save.isError` and `save.error` read state cells the lowering
+    // adds, and `save.mutate(...)` is a call a handler may make.
+    Mutation,
 };
 
 inline constexpr std::size_t kNoStatement = static_cast<std::size_t>(-1);
