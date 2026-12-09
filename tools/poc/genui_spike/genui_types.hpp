@@ -30,6 +30,9 @@ struct SandboxLimits {
     // The handler budget (Evaluator::Budget): bytes of one stored value and steps of one handler.
     std::size_t max_value_bytes = 64 * 1024;
     std::size_t max_handler_steps = 10000;
+    // Starts of async effects per instance; a loop that keeps changing its own dependency stops
+    // here.
+    std::size_t max_effect_runs = 64;
     // Wall time of one compile or one build, checked between stages by the injected clock (the
     // evaluator cannot be interrupted inside a stage, so this bounds the stages, not one stage).
     // Zero disables it, which is what every deterministic test uses.

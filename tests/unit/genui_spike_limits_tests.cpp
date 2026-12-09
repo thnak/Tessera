@@ -131,9 +131,11 @@ void test_policy_denials() {
                 "GENUI_IMPORT_DENIED", no_package);
     // Ambient authority the language does not have: each is a diagnostic, never a call.
     expect_diagnostic("fetch", wrap("<Text>{fetch(\"x\")}</Text>"));
-    // An unused local is not evaluated at all: the call is dropped, never made.
-    check(outcome("export function A() { const r = fetch(\"x\"); return <View/>; }") == "ok",
-          "an unused fetch call is dropped without a diagnostic");
+    // An unused local used to be dropped by the lowering without a word; a network request has to
+    // be explicit, so the sandbox reports it (genui_network.hpp, genui_spike_effects_tests).
+    expect_code("unused fetch local",
+                "export function A() { const r = fetch(\"x\"); return <View/>; }",
+                "GENUI_NETWORK_UNCONSUMED");
     expect_diagnostic("window", "export function A() { window.alert(\"x\"); return <View/>; }");
     expect_diagnostic("eval", wrap("<Text>{eval(\"1\")}</Text>"));
     expect_diagnostic("require", wrap("<Text>{require(\"fs\")}</Text>"));

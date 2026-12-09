@@ -148,7 +148,9 @@ void Instance::on_prop_payload(void* context, const std::string&, const eval::Va
     static_cast<Instance*>(context)->payload_ = payload;
 }
 
-Instance::~Instance() = default;
+Instance::~Instance() {
+    cancel_effects();
+}
 
 State Instance::capture() const {
     return State{scope_, instances_};
@@ -217,6 +219,19 @@ std::optional<Diagnostic> Instance::build() {
     nodes_ = built.nodes;
     dirty_ = false;
     ++rebuilds_;
+    start_effects();
+    return std::nullopt;
+}
+
+std::optional<Diagnostic> Instance::settle(std::size_t max_rounds) {
+    for (std::size_t round = 0; round < max_rounds; ++round) {
+        if (auto failed = flush()) {
+            return failed;
+        }
+        if (!dirty_) {
+            break;
+        }
+    }
     return std::nullopt;
 }
 
@@ -400,7 +415,7 @@ ClickResult Instance::click(std::string_view label, std::size_t nth) {
     if (options_.channel != nullptr) {
         options_.channel->sync(*this);
     }
-    if (auto failed = flush()) {
+    if (auto failed = settle()) {
         result.error = std::move(failed);
     }
     return result;

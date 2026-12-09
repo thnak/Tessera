@@ -64,6 +64,11 @@ public:
 
     void on_call(Instance& instance, const std::string& target, const std::string& method,
                  const std::vector<eval::Value>& args) override;
+    // The awaited form (ServiceChannel::request): the same checks, budget and log; the host
+    // service's result, or the refusal or error text, comes back to the effect that awaited it.
+    [[nodiscard]] std::expected<eval::Value, std::string>
+    request(Instance& instance, const std::string& target, const std::string& method,
+            const std::vector<eval::Value>& args) override;
     // Publishes every observable of the instance's component whose service version moved since the
     // last sync (all of them on the first), and resets the per-frame call budget.
     void sync(Instance& instance) override;
@@ -76,6 +81,9 @@ public:
     }
 
 private:
+    std::expected<eval::Value, std::string> invoke(Instance& instance, const std::string& target,
+                                                   const std::string& method,
+                                                   const std::vector<eval::Value>& args);
     [[nodiscard]] HostService* service_for(const compiler::ir::Component& component,
                                            const std::string& svc_id,
                                            std::string& registry_id) const;

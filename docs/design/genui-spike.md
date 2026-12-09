@@ -16,9 +16,9 @@ specs; the only change outside the prototype is two small, additive behavior cha
 | # | Question | Answer | Verdict |
 |---|---|---|---|
 | 1 | Pipeline in process | Text to scene tree works natively and is byte-identical to the `scene_preview` document. Median **0.8 ms** (20-line card), **2.9 ms** (105-line form), **4.9 ms** (285-line dashboard), of which parse, analyze and lower are 65 to 75 percent | go |
-| 2 | Size | The front end is **+5.7 MB** stripped, the evaluator and scene build only **+1.0 MB** more (**+6.8 MB** total, 2.4 MB baseline). The Wasm preview module is **4.19 MB** raw, **1.51 MB gzip** (the existing preview module already carries the front end, so there is no delta to pay in the browser) | go with changes (slim the front end before it ships in every app) |
+| 2 | Size | The front end is **+5.7 MB** stripped, the evaluator and scene build only **+1.0 MB** more (**+6.8 MB** total, 2.4 MB baseline). The Wasm preview module is **4.19 MB** raw, **1.51 MB gzip** (the existing preview module already carries the front end, so there is no delta to pay in the browser) | go with changes (slim the front end; owner decision 2026-12-09: **+6.8 MB is accepted for an opt-in genui**) |
 | 3 | tessera-ui coverage | **154 of 155** components evaluate to a scene (127 before a one-line scene-build fix). The package resolves through a `PackageRoot` over embedded sources; the whole package pre-lowered would hold **44.6 MB**, so embed sources and lower per source | go |
-| 4 | Service channel | An incoming path **already exists** (the scene build keeps any `obs::` value the scope holds) but nothing publishes into it. The spike adds the smallest channel: plain values at a frame boundary, a call sink, a broker with a grant. A call's result comes back as the service's next observable value, not as a value in the handler | go with changes |
+| 4 | Service channel | The incoming path **already existed** as a convention (the scene build keeps any `obs::` value the scope holds); the spike adds the frame-boundary publisher and a broker with a grant, a per-frame budget and a call log. A handler cannot await, so a call's **result reaches TSX through `const r = await svc.m(args)` in a `useAsyncEffect`** (already in the spec, section 12.2): the sandbox now runs those lowered `Await` actions, with `try`/`catch`, `await sleep` as a step boundary and dependency cancellation | go |
 | 5 | Caches | Waking from the caches skips parse, analyze and lower: **2.6x to 2.9x** faster than a full recompile, and the same tree. The remaining cost is scene build and layout (**0.23 to 1.5 ms**). Per instance: **0.8 to 13 KB** of state, **9 to 135 KB** of scene, **111 to 580 KB** of IR shared across instances | go |
 | 6 | Limits and untrusted input | Source, token, nesting and component limits already exist in the parser. Two unbounded cases were found and fixed (a handler that doubles a value, a nested handler loop). 900 mutated sources, a policy corpus and recursion all answer with a diagnostic. A wall-clock limit inside a stage is **not possible** without evaluator cooperation | go with changes |
 | 7 | Evaluator gaps | Of the five items in the issue: payload callbacks for inputs work in the preview session and for scalars in the spike, **dynamic inline style is silently ignored**, `CustomElement` and virtual collections are rejected or unsupported, nested list templates are unsupported. Three more gaps matter more to a model: object literals, array indexing and `join`/`Math.max` | go with changes |
@@ -37,6 +37,8 @@ A prototype under `tools/poc/genui_spike/`, about 2,500 lines of C++ (sources, h
 | `genui_compile.*` | `compile(source, package, options)`: size check, parse, policy (imports, components, URLs), expansion, analyze, lower with a `PackageRoot`, identity. One `Diagnostic` on any failure. Result `CompiledUnit` is immutable IR, shared |
 | `genui_instance.*` | `Instance`: a scope, a scene tree built from the shared IR (`build_scene`, style, layout), a scripted click, a state capture and restore, `publish` for the service channel. A failed rebuild keeps the previous tree |
 | `genui_service.*` | `ServiceBroker`: the `callService` sink, grant and per-frame call budget, a call log, and the frame-boundary publisher of observables |
+| `genui_effects.cpp` | the async effect runner: starts a `useAsyncEffect` whose dependencies changed, awaits a service call through the channel, binds the result to a local, `try`/`catch`/`finally`, `await sleep` as a step boundary resumed by `advance`, cancellation on a changed dependency |
+| `genui_network.*` | the explicit-network policy: a `fetch` nothing consumes is `GENUI_NETWORK_UNCONSUMED` |
 | `genui_cache.*` | `CompileCache` (content hash to shared IR, bounded by bytes, LRU), `StateCache` (per instance, keyed by source hash), and `Host::wake`/`sleep` |
 | `genui_fixtures.*`, `genui_gaps.hpp` | the three measured sources, the generated usage of every tessera-ui component, the gap table |
 | `bench_main.cpp` | the measurements of this note (never run by ctest) |
@@ -113,7 +115,7 @@ Wasm: `tessera_scene_preview.wasm` (Emscripten 7.0.0, Release, the module the st
 **Verdict: go with changes.** +6.8 MB stripped (+3 MB gzip) is acceptable for a desktop app that offers
 generative UI and is not acceptable for every app by default. The change that matters: make the
 sandbox a separately linked, opt-in module (a static library an app links only when it uses `GenUi`,
-which the CMake model already allows) and cut the IR validator, JSON writer and optimizer out of the
+which the CMake model already allows; the owner accepted the +6.8 MB for an app that opts in, 2026-12-09) and cut the IR validator, JSON writer and optimizer out of the
 in-process path (about 1 MB). A tessera-ui source copy of 405 KB (99 KB gzip) is the only embedded
 asset; the 81 stylesheets are 152 KB and a host with the library already ships them.
 
@@ -187,16 +189,69 @@ observable value** (the new row and the new count); a method outside the grant i
 run time; a service nobody registered is refused; the last published value rides in the cached state, so
 a woken instance shows its data before any service answers (stale while revalidate).
 
-**What is not possible today:** the handler cannot receive the call's return value. `callService` has
-no result target, and `const r = await svc.m()` (an `Await` action) is a no-op in the evaluator (it
-needs a loop and a task). A generated UI that needs a result reads it from an observable the service
-updates, or from `useQuery`-style data the service publishes. `useResource`'s `data` is a scalar, so a
-list result must be an observable, not a resource. `useMutation` (`Mutate`) is a no-op in the evaluator
-for the same reason; the broker is where a mutation would run.
+### 6.1 The result path (provisional until the promise-handler ADR)
 
-**Verdict: go with changes.** The channel is small and fits the ADR (plain values at a frame boundary).
-It should become an evaluator-side contract rather than a convention: a typed `publish`, and a
-`ServiceCallSink` that can return a `Value` so a handler can bind a result.
+The owner wants a call's result to reach TSX, to leave room for the language to grow, under the rules
+that exist: handlers have no `await`, and `async`/`await` are accepted only inside `useAsyncEffect`
+(jsx-subset-v1-jsx.md section 12.2, ADR-104); ADR-075 decided the `.then`/`.catch` chain is the V1
+`fetch` surface. The smallest path that fits is the one the spec already has:
+
+```tsx
+useAsyncEffect(async () => {
+  try {
+    const t = await ledger.totalFor(customer);   // a manifest method declared "async": true
+    setTotal(t);
+  } catch (e) {
+    setStatus(e);                                // e is the error text, a string
+  }
+}, [customer]);
+```
+
+**Provisional.** The owner wants `.then`/`.catch`/`try` and similar handler forms only through an ADR that
+states what Tessera manages; that ADR is being written. Nothing here invents that surface: the path below
+uses only forms the spec has today (`useAsyncEffect` with `await`, ADR-104) and sits behind one seam
+(`ServiceChannel::request` plus `genui_effects.cpp`), so it can be rewired when the ADR lands. The
+`.then` chain on a service call (the ADR-075 `fetch` surface) is not implemented: no analyzer or
+lowering form exists for it.
+
+Lifetime rules the prototype applies, from ADR-021 and ADR-104: the continuation is owned by the
+component (its task scope), so a changed dependency and unmount (`Instance::cancel_effects`, also the
+destructor) cancel it and a cancelled run never reaches its next setter; a continuation runs at a frame
+boundary (after a build, or on `advance`), never inside a handler; every awaited call spends the same
+per-frame budget as a handler's call and is logged.
+
+A handler starts the work by changing state (`setCustomer("Ada")`); the effect depends on that state, so
+it re-runs, awaits the call, and sets state from the result. No language change: the front end already
+lowers this to `Await` actions (`method` `call`, `callee`, `args`, `result`, `result_type`) and a `Try`;
+only the evaluator treats them as no-ops. The sandbox runs them (`genui_effects.cpp`):
+
+| Piece | Behavior |
+|---|---|
+| start | after a build, every async effect whose dependency values differ from its last run (all on the first build) starts; a changed dependency cancels the run in flight, so a cancelled run never reaches its next setter |
+| `await svc.m(args)` | the arguments are evaluated, then `ServiceChannel::request` answers: the broker applies the grant, the per-frame call budget and the call log, exactly as for a handler's call, and returns the host service's `Value` or the refusal or error text |
+| the result | bound to the effect's local (`t`), readable by the later actions, removed when the run ends |
+| `try`/`catch`/`finally` | a refusal, a budget refusal and a service error are caught with `e` as the text; an error nothing catches ends the run and is kept in `Instance::effect_failures`, never thrown into the frame |
+| `await sleep(ms)` | a step boundary at the top level: the run is suspended and `Instance::advance(ms)` resumes it on the sandbox clock (a fake clock in tests; no wall clock) |
+| limits | the evaluator step and value budget apply to every action, `max_effect_runs` bounds restarts, `settle()` bounds rebuild rounds |
+
+The broker call is synchronous in the prototype (the host service answers inline), so an awaited call
+does not suspend. A real host answers on the completion queue, which is the same step boundary as
+`sleep`. `genui_spike_effects_tests` pins the mount run, a dependency change, a service error caught
+into state, a method that is not granted (refused at run time and logged), the per-frame budget across
+two awaited calls, an uncaught failure reported to the host, and `sleep` with cancellation.
+
+Alternatives considered:
+
+| Alternative | Why not |
+|---|---|
+| `ServiceCallSink` returns a `Value`, so `const r = svc.m()` in a handler binds it | needs a synchronous call in a handler, which the language does not have and the manifest forbids for async methods; it would make the evaluator block on a network service |
+| `svc.m(args).then((r) => setX(r))` in a handler | the same shape as the ADR-075 `fetch` chain and the likely future surface, but it needs an analyzer and lowering form (a callback with a result parameter) that does not exist for services; it is the natural second step once ADR-075 lands |
+| a mutation (`useMutation`) | has its own state cells and callbacks (ADR-115); the evaluator no-ops `Mutate` and the broker is where it would run, a separate slice |
+| a result only through the service's observable (the first spike) | works and stays the right shape for lists and live data; `useResource` `data` is scalar only |
+
+**Verdict: go.** The result path is the existing spec form and needs no language change. What is left:
+the evaluator's `Await`/`Try` handling should move from the sandbox into the preview session so the
+Studio shows the same behavior, and a real broker answers on the completion queue rather than inline.
 
 ## 7. Caches (question 5)
 
@@ -253,7 +308,7 @@ Cases that were **not safe** and what happened to them:
 |---|---|
 | a handler that repeats `setS(s + s)` doubles a string per statement, so a few dozen statements ask for terabytes in one click | **fixed**: `Evaluator::Budget` (off by default, so no caller changes) caps a stored value; the handler's scope is a copy, so a failed handler leaves the state as it was |
 | a nested handler loop of two 200-element lists is 40,000 steps, and nesting deeper multiplies | **fixed**: the same budget counts loop iterations and stores |
-| an unused `const r = fetch("x")` is accepted | **listed**: the lowering drops an unreferenced local, so the call is never made; a use (`{fetch("x")}`) is a diagnostic. A stricter sandbox could reject it |
+| an unused `const r = fetch("x")` is accepted | **fixed in the sandbox** (owner decision 2026-12-09): the lowering drops an unreferenced local, so the call was never made and nothing said so. A network request has to be explicit, so a `fetch(...)` is accepted only as the receiver of `.then`/`.catch`/`.finally`, or awaited in a `useAsyncEffect`, or bound to a local that one of those reads; anything else is `GENUI_NETWORK_UNCONSUMED`. It reuses the existing front-end code `TESSERA_JSX_SUBSET_CALL` (an arbitrary call; ADR-075 names no code for this) in its text, so the catalog is unchanged. The scan is on the parsed module (`genui_network.cpp`) and runs before the analyzer; `genui_spike_effects_tests` covers the unused local, a bare call and an unused local in an effect, a JSX child, a consumed chain, a consumed local, and an await in an async effect |
 | time inside one stage (an adversarial source that is slow to analyze) | **not possible** to interrupt without evaluator and parser cooperation; the stages are bounded by their size limits, and the stage time limit is checked between stages |
 | external image URL | **fixed** in the prototype: an attribute scan of the lowered IR (the front end accepts it) |
 | an unknown import, `require`, `eval`, `window`, `Date`, `Math.random`, `dangerouslySetInnerHTML` | already diagnostics of the subset; a default import (`import fs from "fs"`) is a parse error and a named import of `fs` or `node:` is `GENUI_IMPORT_DENIED` |
@@ -273,7 +328,8 @@ this PR as an opt-in), a stage deadline that the front end honors, and a fuzz ta
 | File | Change | Effect on existing callers |
 |---|---|---|
 | `src/compiler/eval/*` | `Evaluator::Budget`, `set_budget`, `reset_steps`, `store()` and `charge_step()` (`evaluator_budget.cpp`); `run_for_each` charges a step per iteration | none: the budget is zero (off) by default; the assignment path is the same code moved into `store()` |
-| `tools/codegen/scene_build.cpp` | a state initializer is evaluated in the component's scope (props included) instead of an empty one | a build that failed with `TESSERA_IR_EVAL_UNKNOWN_REF` for `prop::x` now succeeds; a root component has no props, so nothing else changes |
+| `tools/codegen/scene_build.cpp` | a state initializer is evaluated in the component's scope (props included) instead of an empty one. This brings the evaluator in line with the spec: [`component-model-v1.md`](../specs/component-model-v1.md) section 4 already says a state initializer that reads a prop starts at the caller's value (#1055), as generated C++ does; no spec change | a build that failed with `TESSERA_IR_EVAL_UNKNOWN_REF` for `prop::x` now succeeds; a root component has no props, so nothing else changes |
+| `src/compiler/lowering/src/hook_lowering.cpp` | `useState(p)` without `<T>` takes the declared type of prop `p`. [`jsx-subset-v1.md`](../specs/jsx-subset-v1.md) section 7 already lets `<T>` be omitted when the initial value is a prop with a declared type, but the lowering only inferred from literals and rejected it (`useState` needs a type argument). Found by the test that was asked for | a source that was rejected now lowers; no accepted source changes |
 
 ## 10. Evaluator gaps (question 7)
 
@@ -302,7 +358,8 @@ collections. `CustomElement` is a host capability, not an evaluator gap.
   `ProjectWalk` (shared by the diagnostics module) so that nothing in the preview changes.
 - **Dispatch by label, not by hit test.** The `Instance` runs the parity runner's scripted click; a real
   `GenUi` node is a node in the app's live tree and uses the app's input router.
-- **A state initializer sees its props** (section 9); this is a preview behavior change, flagged.
+- **A state initializer sees its props** (section 9): no spec change, the evaluator now matches the component model. The test that pins "a prop-typed initializer without `<T>` types correctly" found the lowering did not implement the spec rule, so that is fixed too. The same test found the opposite difference: the spec says `<T>` is required for a number literal, but the lowering infers `int` or `float` from the spelling and always has (`initial_literal_type`), and the corpus relies on it. The test pins the code as it is; the spec sentence is the one to correct, an owner call.
+- **Network is explicit** (section 8): an unconsumed `fetch` is a sandbox diagnostic. The front end itself still drops an unreferenced local with a call; putting the same rule in the analyzer would be a front-end change with golden updates, left as a follow-up.
 - **Cache key.** FNV-1a 64 plus the length is enough to measure; use a cryptographic hash before any text
   from a model is a key.
 - **No ADR is added**; ADR-122 on its branch owns the decisions. Findings that change it: package
@@ -314,7 +371,7 @@ collections. `CustomElement` is a host capability, not an evaluator gap.
 ```sh
 cmake -S . -B build-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-rel --target genui_spike_bench genui_spike_tests genui_spike_service_tests \
-  genui_spike_limits_tests genui_spike_gaps_tests genui_spike_coverage_tests
+  genui_spike_limits_tests genui_spike_gaps_tests genui_spike_coverage_tests genui_spike_effects_tests
 ctest --test-dir build-rel -R genui_spike
 taskset -c 3 build-rel/tools/poc/genui_spike/genui_spike_bench bench 200   # per-stage medians
 taskset -c 3 build-rel/tools/poc/genui_spike/genui_spike_bench cache 200   # wake versus recompile

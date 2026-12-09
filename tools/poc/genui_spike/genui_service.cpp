@@ -25,6 +25,18 @@ HostService* ServiceBroker::service_for(const compiler::ir::Component& component
 
 void ServiceBroker::on_call(Instance& instance, const std::string& target,
                             const std::string& method, const std::vector<eval::Value>& args) {
+    (void)invoke(instance, target, method, args);
+}
+
+std::expected<eval::Value, std::string>
+ServiceBroker::request(Instance& instance, const std::string& target, const std::string& method,
+                       const std::vector<eval::Value>& args) {
+    return invoke(instance, target, method, args);
+}
+
+std::expected<eval::Value, std::string>
+ServiceBroker::invoke(Instance& instance, const std::string& target, const std::string& method,
+                      const std::vector<eval::Value>& args) {
     CallRecord record;
     record.instance = instance_;
     record.method = method;
@@ -41,12 +53,16 @@ void ServiceBroker::on_call(Instance& instance, const std::string& target,
         record.allowed = true;
         auto result = service->call(method, args);
         if (result) {
-            record.result = std::move(*result);
+            record.result = *result;
         } else {
-            record.error = std::move(result.error());
+            record.error = result.error();
         }
+        log_.push_back(std::move(record));
+        return result;
     }
+    std::string refusal = record.refusal;
     log_.push_back(std::move(record));
+    return std::unexpected(std::move(refusal));
 }
 
 void ServiceBroker::sync(Instance& instance) {

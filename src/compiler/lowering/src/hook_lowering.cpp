@@ -130,8 +130,19 @@ void lower_state(HookState& state, std::size_t index, LoweredHooks& out,
         }
         type = *written;
     } else {
-        const std::optional<std::string> inferred =
-            internal::initial_literal_type(*call.operands[1]);
+        std::optional<std::string> inferred = internal::initial_literal_type(*call.operands[1]);
+        // jsx-subset-v1.md section 7: `<T>` may also be omitted when the initial value is a prop
+        // with a declared type; the state takes that type (component-model-v1.md section 4).
+        if (!inferred && call.operands[1]->kind == jsx::ExprKind::Identifier &&
+            state.context.declared_props != nullptr) {
+            for (const ir::Prop& prop : *state.context.declared_props) {
+                if (prop.name == call.operands[1]->text && !prop.type.empty() &&
+                    prop.type != "children" && !prop.type.starts_with("callback")) {
+                    inferred = prop.type;
+                    break;
+                }
+            }
+        }
         if (!inferred) {
             const bool array_initial = call.operands[1]->kind == jsx::ExprKind::Array;
             internal::fail_hook(

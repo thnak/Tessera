@@ -8,6 +8,8 @@
 
 add_library(tessera_genui_spike STATIC
     genui_cache.cpp
+    genui_effects.cpp
+    genui_network.cpp
     genui_compile.cpp
     genui_fixtures.cpp
     genui_instance.cpp
@@ -44,7 +46,7 @@ add_executable(genui_size_full size/size_full.cpp)
 target_link_libraries(genui_size_full PRIVATE tessera_genui_spike tessera_layout tessera_style tessera_scene
     tessera_automation_scene)
 
-foreach (_name IN ITEMS genui_spike genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service)
+foreach (_name IN ITEMS genui_spike genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service genui_spike_effects)
     add_executable(${_name}_tests ${PROJECT_SOURCE_DIR}/tests/unit/${_name}_tests.cpp)
     target_link_libraries(${_name}_tests PRIVATE tessera_genui_spike)
     add_test(NAME ${_name} COMMAND ${_name}_tests)

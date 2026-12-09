@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "genui_compile.hpp"
+#include "genui_network.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
@@ -154,6 +155,14 @@ private:
         if (unit->parsed.root == nullptr || unit->parsed.has_errors()) {
             fail(diag("GENUI_PARSE", "parse", path + ": " + first_error(unit->parsed.diagnostics)));
             return nullptr;
+        }
+        if (!is_package) {
+            // Before the analyzer speaks: a network call nothing consumes is dropped silently by
+            // the lowering, so the policy reports it first (genui_network.hpp).
+            if (auto unconsumed = unconsumed_network_call(*unit->parsed.root)) {
+                fail(diag("GENUI_NETWORK_UNCONSUMED", "policy", std::move(*unconsumed)));
+                return nullptr;
+            }
         }
         t0 = now_of(options_.clock);
         unit->map = std::make_unique<jsx::SourceMap>(text);

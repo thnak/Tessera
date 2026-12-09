@@ -14,6 +14,7 @@
 
 #include <cstddef>
 #include <deque>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <span>
@@ -62,6 +63,12 @@ public:
     virtual void on_call(Instance& instance, const std::string& target, const std::string& method,
                          const std::vector<eval::Value>& args) = 0;
     virtual void sync(Instance& instance) = 0;
+    // An awaited call (`const r = await api.load(id)` in a `useAsyncEffect`, jsx-subset-v1-jsx.md
+    // section 12.2): the result the effect binds to its local, or the refusal or error text that
+    // the effect's `catch` receives. Same grant, call budget and log as `on_call`.
+    [[nodiscard]] virtual std::expected<eval::Value, std::string>
+    request(Instance& instance, const std::string& target, const std::string& method,
+            const std::vector<eval::Value>& args) = 0;
 };
 
 // The state of one instance: the root scope and the scopes of the component instances (tessera-ui
@@ -103,6 +110,29 @@ public:
     [[nodiscard]] std::optional<Diagnostic> build();
     // Rebuilds only when a published value or a handler changed the scope.
     [[nodiscard]] std::optional<Diagnostic> flush();
+    // Flushes until nothing is dirty (an async effect that set state dirties the tree again), at
+    // most `max_rounds` rebuilds: a loop that always changes its own dependency stops there.
+    [[nodiscard]] std::optional<Diagnostic> settle(std::size_t max_rounds = 8);
+
+    // Async effects (ADR-104, jsx-subset-v1-jsx.md section 12.2). A build starts every
+    // `useAsyncEffect` whose dependencies differ from its last run (all of them on the first
+    // build); the run goes until its first `await sleep` (a step boundary), awaiting a service call
+    // inline through the channel. `advance` moves the sandbox clock and resumes the runs whose
+    // delay elapsed. A failure nothing catches ends the run and is kept in `effect_failures`, never
+    // thrown into the host.
+    void advance(std::uint64_t ms);
+    // Unmount: every run in flight is cancelled and never reaches its next setter (the component's
+    // task scope owns the continuations, ADR-021, ADR-104). The destructor does the same.
+    void cancel_effects();
+    [[nodiscard]] std::size_t effect_runs() const noexcept {
+        return effect_runs_;
+    }
+    [[nodiscard]] std::size_t pending_tasks() const noexcept {
+        return tasks_.size();
+    }
+    [[nodiscard]] const std::vector<std::string>& effect_failures() const noexcept {
+        return effect_failures_;
+    }
 
     // The service channel (ADR-122 decision 5): a plain value stored under its reference id
     // (`obs::orders`) at a frame boundary. True when it differs from what the scope holds.
@@ -147,6 +177,21 @@ public:
 
 private:
     struct CallContext;
+    // One run of an async effect, suspended at an `await sleep`: the top-level action to resume at,
+    // the sandbox time it wakes, and the awaited locals it put in the scope (removed when it ends).
+    struct EffectTask {
+        std::size_t effect = 0;
+        std::size_t next = 0;
+        std::uint64_t wake_at = 0;
+        std::vector<std::string> locals;
+    };
+    enum class Flow { Done, Suspended, Failed };
+    void start_effects();
+    void drive(std::size_t task_index);
+    [[nodiscard]] Flow run_block(const std::vector<compiler::ir::Action>& actions, std::size_t from,
+                                 EffectTask& task, std::string& error, bool top);
+    [[nodiscard]] Flow run_try(const compiler::ir::Action& action, EffectTask& task,
+                               std::string& error);
     [[nodiscard]] bool run_actions(std::size_t frame,
                                    const std::vector<compiler::ir::Action>& actions,
                                    eval::Scope* scope = nullptr);
@@ -175,6 +220,11 @@ private:
     std::optional<eval::Value> payload_;
     std::vector<std::string> ran_;
     std::vector<std::string> unrun_;
+    std::vector<std::optional<std::vector<eval::Value>>> effect_deps_;
+    std::vector<EffectTask> tasks_;
+    std::vector<std::string> effect_failures_;
+    std::uint64_t now_ms_ = 0;
+    std::size_t effect_runs_ = 0;
 };
 
 } // namespace tessera::genui_spike
