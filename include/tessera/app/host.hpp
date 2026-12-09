@@ -26,6 +26,7 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/style/static_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
@@ -300,6 +301,13 @@ public:
     // skipped count. Library CSS reaches the cascade already layered in `@layer tessera-ui` (build
     // the constructor sheet from `style::StylesheetSource` with `library = true`).
     void register_embedded_stylesheets(std::span<const ui::style::EmbeddedStylesheet> sheets);
+
+    // The production form of the same registration (ADR-120): the sheets are constexpr tables in
+    // the binary (`<module>_style_tables.hpp`), so nothing is parsed, hashed or validated; each
+    // table is materialized into the prepared model the cascade resolves, which copies no selector
+    // name (a symbol is a number). Replaces any earlier registration, like the blob form, and marks
+    // the same dirty domains.
+    void register_static_stylesheets(std::span<const ui::style::StaticStylesheet> sheets);
 
     // Sheets skipped by the most recent register_embedded_stylesheets() call.
     [[nodiscard]] std::size_t rejected_stylesheet_count() const;

@@ -3,6 +3,7 @@
 // Entry point and deterministic writer of the first C++ codegen slice.
 
 #include "codegen_internal.hpp"
+#include "emit_static_names.hpp"
 #include "emit_store.hpp"
 #include "emit_types_header.hpp"
 #include "emit_vector.hpp"
@@ -135,6 +136,9 @@ CodegenResult generate(const ir::IrModule& module, std::span<const StylesheetEmb
                                           components[i]->name + "`"));
         }
     }
+    if (std::string collision = internal::static_name_collision(module); !collision.empty()) {
+        return std::unexpected(single(std::move(collision)));
+    }
     std::vector<GeneratedFile> files;
     std::string cycle_error;
     if (internal::reject_component_cycle(module, cycle_error)) {
@@ -181,12 +185,28 @@ CodegenResult generate(const ir::IrModule& module, std::span<const StylesheetEmb
         if (embed == nullptr) {
             continue;
         }
-        resolved.push_back(internal::ResolvedStylesheet{
-            sheet.id, sheet.path, std::span<const std::uint8_t>(embed->bytes)});
+        resolved.push_back(internal::ResolvedStylesheet{sheet.id, sheet.path,
+                                                        std::span<const std::uint8_t>(embed->bytes),
+                                                        std::string_view(embed->table_source)});
     }
-    if (!resolved.empty()) {
+    std::vector<internal::ResolvedStylesheet> blob_sheets;
+    std::vector<internal::ResolvedStylesheet> table_sheets;
+    for (const internal::ResolvedStylesheet& sheet : resolved) {
+        if (!sheet.bytes.empty()) {
+            blob_sheets.push_back(sheet);
+        }
+        if (!sheet.table_source.empty()) {
+            table_sheets.push_back(sheet);
+        }
+    }
+    if (!blob_sheets.empty()) {
         files.push_back(GeneratedFile{module.name + "_stylesheets.hpp",
-                                      internal::emit_stylesheet_header(module.name, resolved)});
+                                      internal::emit_stylesheet_header(module.name, blob_sheets)});
+    }
+    if (!table_sheets.empty()) {
+        files.push_back(
+            GeneratedFile{module.name + "_style_tables.hpp",
+                          internal::emit_style_tables_header(module.name, table_sheets)});
     }
     if (theme.has_value()) {
         files.push_back(GeneratedFile{module.name + "_theme.hpp",

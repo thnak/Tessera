@@ -56,6 +56,14 @@ public:
         element_id_ = next;
         return Dirty::Style;
     }
+    // A symbol the generator wrote as a constant (static_names.hpp).
+    Dirty set_element_id(style::Symbol id) {
+        if (id == element_id_) {
+            return Dirty::Clean;
+        }
+        element_id_ = id;
+        return Dirty::Style;
+    }
     Dirty clear_element_id() {
         if (element_id_ == style::Symbol::None) {
             return Dirty::Clean;
@@ -79,6 +87,14 @@ public:
             return Dirty::Clean;
         }
         class_list_ = next;
+        return Dirty::Style;
+    }
+    // A handle the generator wrote as a constant (static_names.hpp): no text, no table, no hash.
+    Dirty set_class_name(style::ClassList list) {
+        if (list == class_list_) {
+            return Dirty::Clean;
+        }
+        class_list_ = list;
         return Dirty::Style;
     }
     Dirty clear_class_name() {

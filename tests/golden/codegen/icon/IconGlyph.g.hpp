@@ -17,9 +17,28 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of IconGlyph (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <charconv>
 #include <type_traits>
+namespace icon_demo::gen::static_names_IconGlyph {
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"ticon-glyph">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens1 = {tessera::ui::style::kSymbol<"ticon-path">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 2> kSymbols = {{
+    {"ticon-glyph", tessera::ui::style::kSymbol<"ticon-glyph">},
+    {"ticon-path", tessera::ui::style::kSymbol<"ticon-path">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 2> kClassLists = {{
+    {"ticon-glyph", tessera::ui::style::kClassList<"ticon-glyph">, kTokens0},
+    {"ticon-path", tessera::ui::style::kClassList<"ticon-path">, kTokens1},
+  }};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace icon_demo::gen::static_names_IconGlyph
 
 namespace icon_demo {
   namespace gen {
@@ -263,13 +282,13 @@ namespace icon_demo {
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16912345945207778985ull + node_id_base_));
       node_1->set_element_kind("View");
       meta_1_aria_aria_hidden_node_ = node_1.get();
-      node_1->set_class_name("ticon-glyph");
+      node_1->set_class_name(tessera::ui::style::kClassList<"ticon-glyph">);
       node_1->set_automation_id(16912345945207778985ull);
       this->children_parent_1_ = node_1.get();
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(287860623327048437ull + node_id_base_));
       node_2->set_element_kind("Path");
-      node_2->set_class_name("ticon-path");
+      node_2->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
       node_2->set_automation_id(287860623327048437ull);
       tessera::ui::PaintData paint_node_2;
       paint_node_2.kind = tessera::ui::PaintKind::Vector;
@@ -280,7 +299,7 @@ namespace icon_demo {
       // node::3
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(6299661606168202800ull + node_id_base_));
       node_3->set_element_kind("Path");
-      node_3->set_class_name("ticon-path");
+      node_3->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
       node_3->set_automation_id(6299661606168202800ull);
       tessera::ui::PaintData paint_node_3;
       paint_node_3.kind = tessera::ui::PaintKind::Vector;
@@ -291,7 +310,7 @@ namespace icon_demo {
       // node::4
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(4340353396989181490ull + node_id_base_));
       node_4->set_element_kind("Path");
-      node_4->set_class_name("ticon-path");
+      node_4->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
       node_4->set_automation_id(4340353396989181490ull);
       tessera::ui::PaintData paint_node_4;
       paint_node_4.kind = tessera::ui::PaintKind::Vector;
@@ -302,7 +321,7 @@ namespace icon_demo {
       // node::5
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11947162040741191197ull + node_id_base_));
       node_5->set_element_kind("Path");
-      node_5->set_class_name("ticon-path");
+      node_5->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
       node_5->set_automation_id(11947162040741191197ull);
       tessera::ui::PaintData paint_node_5;
       paint_node_5.kind = tessera::ui::PaintKind::Vector;
@@ -313,7 +332,7 @@ namespace icon_demo {
       // node::6
       auto node_6 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2851854934422388597ull + node_id_base_));
       node_6->set_element_kind("Path");
-      node_6->set_class_name("ticon-path");
+      node_6->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
       node_6->set_automation_id(2851854934422388597ull);
       tessera::ui::PaintData paint_node_6;
       paint_node_6.kind = tessera::ui::PaintKind::Vector;
@@ -324,7 +343,7 @@ namespace icon_demo {
       // node::7
       auto node_7 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16721193897728421420ull + node_id_base_));
       node_7->set_element_kind("Path");
-      node_7->set_class_name("ticon-path");
+      node_7->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
       node_7->set_automation_id(16721193897728421420ull);
       tessera::ui::PaintData paint_node_7;
       paint_node_7.kind = tessera::ui::PaintKind::Vector;
@@ -335,7 +354,7 @@ namespace icon_demo {
       // node::8
       auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(6589341616743794399ull + node_id_base_));
       node_8->set_element_kind("Path");
-      node_8->set_class_name("ticon-path");
+      node_8->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
       node_8->set_automation_id(6589341616743794399ull);
       tessera::ui::PaintData paint_node_8;
       paint_node_8.kind = tessera::ui::PaintKind::Vector;
@@ -346,7 +365,7 @@ namespace icon_demo {
       // node::9
       auto node_9 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(5522887031857481662ull + node_id_base_));
       node_9->set_element_kind("Path");
-      node_9->set_class_name("ticon-path");
+      node_9->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
       node_9->set_automation_id(5522887031857481662ull);
       tessera::ui::PaintData paint_node_9;
       paint_node_9.kind = tessera::ui::PaintKind::Vector;
@@ -357,7 +376,7 @@ namespace icon_demo {
       // node::10
       auto node_10 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14338809915511903822ull + node_id_base_));
       node_10->set_element_kind("Path");
-      node_10->set_class_name("ticon-path");
+      node_10->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
       node_10->set_automation_id(14338809915511903822ull);
       tessera::ui::PaintData paint_node_10;
       paint_node_10.kind = tessera::ui::PaintKind::Vector;
@@ -368,7 +387,7 @@ namespace icon_demo {
       // node::11
       auto node_11 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(3301105740381922028ull + node_id_base_));
       node_11->set_element_kind("Path");
-      node_11->set_class_name("ticon-path");
+      node_11->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
       node_11->set_automation_id(3301105740381922028ull);
       tessera::ui::PaintData paint_node_11;
       paint_node_11.kind = tessera::ui::PaintKind::Vector;
@@ -379,7 +398,7 @@ namespace icon_demo {
       // node::12
       auto node_12 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(9244173713681347149ull + node_id_base_));
       node_12->set_element_kind("Path");
-      node_12->set_class_name("ticon-path");
+      node_12->set_class_name(tessera::ui::style::kClassList<"ticon-path">);
       node_12->set_automation_id(9244173713681347149ull);
       tessera::ui::PaintData paint_node_12;
       paint_node_12.kind = tessera::ui::PaintKind::Vector;

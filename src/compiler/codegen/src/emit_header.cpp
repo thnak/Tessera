@@ -22,6 +22,7 @@
 #include "emit_schedule.hpp"
 #include "emit_services.hpp"
 #include "emit_snapshot.hpp"
+#include "emit_static_names.hpp"
 #include "emit_suspense.hpp"
 #include "emit_types_header.hpp"
 #include "form_binding.hpp"
@@ -42,10 +43,8 @@ bool fail(std::string& error, std::string message) {
     return false;
 }
 
-// An IR array initial only has a C++ form as a braced list for a list-typed `std::vector<T>` field;
-// guarding here keeps a malformed IR from emitting initializer text that cannot compile.
 bool is_list_cpp_type(std::string_view cpp) {
-    return cpp.rfind("std::vector<", 0) == 0;
+    return cpp.rfind("std::vector<", 0) == 0; // an IR array initial is a braced list only for these
 }
 
 } // namespace
@@ -212,6 +211,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     }
     writer.line("#include <vector>");
     writer.line("");
+    emit_static_names_block(writer, ns, component); // ADR-120: literal names as constants
     writer.open("namespace " + ns);
     writer.open("namespace gen");
     writer.line("// " + component.id + " (" + component.name + ").");

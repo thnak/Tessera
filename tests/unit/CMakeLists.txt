@@ -347,6 +347,12 @@ add_executable(rules_dom_substitutes_tests
 target_link_libraries(rules_dom_substitutes_tests PRIVATE tessera_lowering)
 add_test(NAME rules_dom_substitutes COMMAND rules_dom_substitutes_tests)
 
+# ADR-120 decision 5: literal querySelector / getElementById / closest resolved against the component.
+add_executable(rules_dom_queries_tests
+    rules_dom_queries_tests.cpp)
+target_link_libraries(rules_dom_queries_tests PRIVATE tessera_lowering)
+add_test(NAME rules_dom_queries COMMAND rules_dom_queries_tests)
+
 # ADR-104 decision 2 (issue #1524): `useAsyncEffect` through parse, rules and lowering.
 add_executable(lowering_async_effect_tests
     lowering_async_effect_tests.cpp)
@@ -4091,6 +4097,8 @@ endif ()
 add_subdirectory(testing)
 add_subdirectory(forms_rhf)
 add_subdirectory(dom_tsx)
+# Build-time names and style tables from TSX (ADR-120): generated component under TestApp.
+add_subdirectory(static_style)
 
 # ICU-backed text tests exist only when the reduced-data option is on (CI keeps it off).
 if (TESSERA_ICU_REDUCED_DATA)
@@ -4215,6 +4223,14 @@ add_executable(animation_event_tests
 target_link_libraries(animation_event_tests PRIVATE tessera_animation)
 
 add_test(NAME animation_event COMMAND animation_event_tests)
+
+# ADR-120 slice 3: symbol overloads of the by-name controls, symbols and ids in events, and the queue
+# policy (a terminal event is never dropped). Replaces operator new to prove the controls allocate
+# nothing.
+add_executable(animation_symbol_tests
+    animation_symbol_tests.cpp)
+target_link_libraries(animation_symbol_tests PRIVATE tessera_animation)
+add_test(NAME animation_symbol COMMAND animation_symbol_tests)
 
 add_executable(animation_lifecycle_tests
     animation_lifecycle_tests.cpp)
@@ -4824,6 +4840,25 @@ add_executable(symbol_match_tests
     symbol_match_tests.cpp)
 target_link_libraries(symbol_match_tests PRIVATE tessera_style)
 add_test(NAME symbol_match COMMAND symbol_match_tests)
+
+# Build-time names (ADR-120 slice 1): the constexpr symbol and class-list tables a generated module
+# installs, the agreement of a constant with the string path, and the zero-allocation proof.
+add_executable(static_names_tests
+    static_names_tests.cpp)
+target_link_libraries(static_names_tests PRIVATE tessera_scene)
+add_test(NAME static_names COMMAND static_names_tests)
+
+add_executable(static_names_hash_pin_tests
+    static_names_hash_pin_tests.cpp)
+target_link_libraries(static_names_hash_pin_tests PRIVATE tessera_scene tessera_codegen)
+target_include_directories(static_names_hash_pin_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/compiler/codegen/src)
+add_test(NAME static_names_hash_pin COMMAND static_names_hash_pin_tests)
+
+add_executable(static_names_allocation
+    static_names_allocation.cpp)
+target_link_libraries(static_names_allocation PRIVATE tessera_scene)
+add_test(NAME static_names_allocation COMMAND static_names_allocation)
 
 # Selection over static text (issue #279, follow-up of #217): each `user-select` value, the
 # ancestor-inherited case, the shapes a drag produces, and the rule that a copy never includes

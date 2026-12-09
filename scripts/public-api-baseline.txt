@@ -5559,6 +5559,52 @@ class include/tessera/ui/style/slot_table.hpp tessera::ui::style::SlotTable
 header include/tessera/ui/style/stable_vector.hpp
 class include/tessera/ui/style/stable_vector.hpp tessera::ui::style::StableVector
 
+header include/tessera/ui/style/static_names.hpp
+struct include/tessera/ui/style/static_names.hpp tessera::ui::style::StaticClassListEntry
+struct include/tessera/ui/style/static_names.hpp tessera::ui::style::StaticSymbolEntry
+struct include/tessera/ui/style/static_names.hpp tessera::ui::style::detail::FixedText
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::detail::class_blank
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::detail::fnv1a31
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::find_static_class_list
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::find_static_symbol
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::install_static_class_lists
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::install_static_names_or_terminate
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::install_static_symbols
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::is_static
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::static_class_list
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::static_class_list_count
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::static_class_list_entry
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::static_symbol
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::static_symbol_count
+function include/tessera/ui/style/static_names.hpp tessera::ui::style::static_symbol_name
+constant include/tessera/ui/style/static_names.hpp tessera::ui::style::detail::kClassSeed
+constant include/tessera/ui/style/static_names.hpp tessera::ui::style::detail::kSymbolSeed
+constant include/tessera/ui/style/static_names.hpp tessera::ui::style::kClassList
+constant include/tessera/ui/style/static_names.hpp tessera::ui::style::kStaticBit
+constant include/tessera/ui/style/static_names.hpp tessera::ui::style::kSymbol
+
+header include/tessera/ui/style/static_stylesheet.hpp
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::FlatStyleSheet
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticAttribute
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticComplex
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticCompound
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticContainerCondition
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticContainerQuery
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticDeclaration
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticDiagnostic
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticItem
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticKeyframeStep
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticMediaCondition
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticMediaQuery
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticPseudo
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticRange
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticScope
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticStyleSheetView
+struct include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::StaticStylesheet
+function include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::flatten_stylesheet
+function include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::materialize_static_stylesheet
+function include/tessera/ui/style/static_stylesheet.hpp tessera::ui::style::write_static_stylesheet_source
+
 header include/tessera/ui/style/style_defaults.hpp
 class include/tessera/ui/style/style_defaults.hpp tessera::ui::style::StyleDefaults
 struct include/tessera/ui/style/style_defaults.hpp tessera::ui::style::StyleDefault

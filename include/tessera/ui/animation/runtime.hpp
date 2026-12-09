@@ -4,6 +4,8 @@
 
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/dirty.hpp"
+#include "tessera/ui/style/property_id.hpp"
+#include "tessera/ui/style/symbol.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -25,21 +27,33 @@ enum class AnimationKind : std::uint8_t { Animation, Transition };
 // only produced by a transition (the web has no animationrun).
 enum class AnimationPhase : std::uint8_t { Run, Start, Iteration, End, Cancel };
 
-// At most this many events wait for the next dispatch; the newest beyond it are dropped and counted
-// (`AnimationRuntime::dropped_events`), never lost silently. The queue is reserved once.
+// The queue is reserved for this many events once. Past it only an `Iteration` event is dropped
+// (and counted in `AnimationRuntime::dropped_events`, never lost silently): a `Run`, `Start`, `End`
+// or `Cancel` is always queued, because an app that waits for `End` to release a resource or
+// advance a state machine would otherwise hang on a busy frame. They are bounded by the number of
+// animations alive, so the queue can only grow past the reservation by that many events, once, and
+// every dispatch hands the storage back (`grown_events` counts the growths).
 inline constexpr std::size_t kMaxPendingAnimationEvents = 256;
 
-// animationend / transitionend analogue. `name` is the @keyframes name for an animation and the
-// transitioned property for a transition; `elapsed` is the active time in seconds (delay excluded).
-// `at` is the runtime time the event happened, which orders the events of one tick.
+// animationend / transitionend analogue. `name_symbol` is the @keyframes name for an animation and
+// the transitioned property for a transition; `elapsed` is the active time in seconds (delay
+// excluded). `at` is the runtime time the event happened, which orders the events of one tick.
+//
+// An event is plain data (ADR-120 slice 3): ids and symbols, no string. `name` and `property` are
+// views of the process symbol table, valid for the process lifetime, for a listener that wants the
+// text; `property_id` is the registered property of a transition (`PropertyId::Count` for a custom
+// property or an animation).
 struct AnimationEvent {
     AnimationId id = 0;
     std::uint64_t target = 0;
     AnimationKind kind = AnimationKind::Animation;
     AnimationPhase phase = AnimationPhase::End;
     double at = 0.0;
-    std::string name;
-    std::string property;
+    style::Symbol name_symbol = style::Symbol::None;
+    style::Symbol property_symbol = style::Symbol::None;
+    style::PropertyId property_id = style::PropertyId::Count;
+    std::string_view name;
+    std::string_view property;
     double elapsed = 0.0;
 };
 
@@ -69,6 +83,9 @@ struct AnimationEntry {
     double elapsed = 0.0;
     AnimationCallback on_complete;
     std::string property;
+    // The two names as symbols, interned once by `start()`.
+    style::Symbol name_symbol = style::Symbol::None;
+    style::Symbol property_symbol = style::Symbol::None;
     bool paused = false;
     AnimationKind kind = AnimationKind::Animation;
     std::vector<style::Declaration> base = {};
@@ -120,14 +137,23 @@ public:
     bool pause(AnimationId id);
     bool resume(AnimationId id);
     std::size_t pause_target(std::uint64_t target);
+    // By-name controls (ADR-120 slice 3). The `Symbol` forms are the implementation: a name is
+    // compared as an integer, and a generated or cached symbol costs nothing to pass. The
+    // `string_view` forms stay for dynamic text; they `find` the name (a name no animation was
+    // started with matches nothing) and delegate.
+    std::size_t pause_target_name(std::uint64_t target, style::Symbol name);
     std::size_t pause_target_name(std::uint64_t target, std::string_view name);
     std::size_t resume_target(std::uint64_t target);
+    std::size_t resume_target_name(std::uint64_t target, style::Symbol name);
     std::size_t resume_target_name(std::uint64_t target, std::string_view name);
     std::size_t stop_target(std::uint64_t target);
+    std::size_t stop_target_name(std::uint64_t target, style::Symbol name);
     std::size_t stop_target_name(std::uint64_t target, std::string_view name);
+    bool restart_target_name(std::uint64_t target, style::Symbol name);
     bool restart_target_name(std::uint64_t target, std::string_view name);
     bool restart(AnimationId id);
     bool stop(AnimationId id);
+    std::size_t stop_target_property(std::uint64_t target, style::Symbol property);
     std::size_t stop_target_property(std::uint64_t target, std::string_view property);
     void clear();
 
@@ -145,10 +171,17 @@ public:
     [[nodiscard]] std::uint64_t dropped_events() const {
         return dropped_events_;
     }
+    // Times a terminal event (run, start, end, cancel) was queued past the reservation, which
+    // grew the queue instead of dropping it.
+    [[nodiscard]] std::uint64_t grown_events() const {
+        return grown_events_;
+    }
     [[nodiscard]] std::size_t pending_events() const {
         return pending_events_.size();
     }
 
+    [[nodiscard]] AnimationNameState target_name_state(std::uint64_t target,
+                                                       style::Symbol name) const;
     [[nodiscard]] AnimationNameState target_name_state(std::uint64_t target,
                                                        std::string_view name) const;
 
@@ -199,6 +232,7 @@ private:
     double now_ = 0.0;
     bool in_dispatch_ = false;
     std::uint64_t dropped_events_ = 0;
+    std::uint64_t grown_events_ = 0;
     bool reduced_motion_ = false;
     bool suspend_non_essential_ = false;
     void push_event(const AnimationEntry& entry, AnimationPhase phase, double elapsed, double at);

@@ -48,6 +48,9 @@ add_library(tessera_style STATIC
     color_oklch.cpp
     component_parts.cpp
     compiled_stylesheet.cpp
+    static_stylesheet_flatten.cpp
+    static_stylesheet_materialize.cpp
+    static_stylesheet_emit.cpp
     container_query.cpp
     contrast.cpp
     cursor_value.cpp

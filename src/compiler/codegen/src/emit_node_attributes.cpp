@@ -9,6 +9,7 @@
 #include "emit_image.hpp"
 #include "emit_node_groups.hpp"
 #include "emit_node_support.hpp"
+#include "emit_static_names.hpp"
 #include "emit_vector.hpp"
 #include "emit_virtual.hpp"
 #include "interpolation.hpp"
@@ -228,7 +229,11 @@ void emit_item_metadata_pointers(NodeEmitContext& context) {
 bool emit_element_metadata(NodeEmitContext& context) {
     if (const ir::Expr* id_prop = context.prop("id")) {
         const std::optional<std::string_view> text = literal_string(id_prop);
-        if (text) {
+        if (text && static_id_text(*text)) {
+            // ADR-120: a literal id is a build-time symbol, installed with the component's names.
+            context.writer.line(context.variable + "->set_element_id(" + static_symbol_expr(*text) +
+                                ");");
+        } else if (text) {
             context.writer.line(context.variable + "->set_element_id(" +
                                 literal_text(ir::LiteralValue{std::string(*text)}) + ");");
         } else if (!context.is_dynamic_metadata(MetadataField::ElementId, "id") &&
@@ -238,7 +243,10 @@ bool emit_element_metadata(NodeEmitContext& context) {
     }
     if (const ir::Expr* class_prop = context.prop("className")) {
         const std::optional<std::string_view> text = literal_string(class_prop);
-        if (text) {
+        if (text && static_class_text(*text)) {
+            context.writer.line(context.variable + "->set_class_name(" + static_class_expr(*text) +
+                                ");");
+        } else if (text) {
             context.writer.line(context.variable + "->set_class_name(" +
                                 literal_text(ir::LiteralValue{std::string(*text)}) + ");");
         } else if (!context.is_dynamic_metadata(MetadataField::ClassName, "className") &&

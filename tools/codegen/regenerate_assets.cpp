@@ -15,6 +15,7 @@
 #include "tessera/ui/style/component_parts.hpp"
 #include "tessera/ui/style/font_pack.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
+#include "tessera/ui/style/static_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 #include "tessera/ui/style/tokenizer.hpp"
@@ -196,7 +197,11 @@ build_stylesheet_embeds(std::span<const StylesheetSource> sheets, Outcome& outco
                                        "TESSERA_CSS_UNDECLARED_PART: " + diagnostic.message),
                    std::move(record));
         }
-        embeds.push_back(StylesheetEmbed{sheet.path, style::serialize_stylesheet(prepared)});
+        // ADR-120: the production form. The blob stays for design time and hot reload; the CLI
+        // decides which of the two the generated code embeds.
+        embeds.push_back(StylesheetEmbed{
+            sheet.path, style::serialize_stylesheet(prepared),
+            style::write_static_stylesheet_source(style::flatten_stylesheet(prepared), "Sheet")});
     }
     return embeds;
 }

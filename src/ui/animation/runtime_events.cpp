@@ -33,8 +33,12 @@ AnimationRuntime::AnimationRuntime() {
 void AnimationRuntime::push_event(const AnimationEntry& entry, AnimationPhase phase, double elapsed,
                                   double at) {
     if (pending_events_.size() >= kMaxPendingAnimationEvents) {
-        ++dropped_events_;
-        return;
+        if (phase == AnimationPhase::Iteration) {
+            ++dropped_events_;
+            return;
+        }
+        // A run, start, end or cancel is never dropped (ADR-120 slice 3); the queue grows instead.
+        ++grown_events_;
     }
     AnimationEvent event;
     event.id = entry.id;
@@ -42,8 +46,12 @@ void AnimationRuntime::push_event(const AnimationEntry& entry, AnimationPhase ph
     event.kind = entry.kind;
     event.phase = phase;
     event.at = at;
-    event.name = entry.kind == AnimationKind::Transition ? entry.property : entry.keyframes.name;
-    event.property = entry.property;
+    event.name_symbol =
+        entry.kind == AnimationKind::Transition ? entry.property_symbol : entry.name_symbol;
+    event.property_symbol = entry.property_symbol;
+    event.property_id = style::property_id(entry.property);
+    event.name = style::symbols().name(event.name_symbol);
+    event.property = style::symbols().name(event.property_symbol);
     event.elapsed = elapsed;
     pending_events_.push_back(std::move(event));
 }

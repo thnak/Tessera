@@ -27,9 +27,17 @@ struct GlobalRow {
 // its fallback. The spec table (dom-substitutes-v1.md section 3) is the normative copy.
 constexpr std::array kGlobals = std::to_array<GlobalRow>({
     {"document", "title", {"useDocumentTitle(title)", false}},
-    {"document", "querySelector", {"a `useRef` attached with `ref={r}`", false}},
+    {"document",
+     "querySelector",
+     {"a literal selector (`const x = document.querySelector(\".x\")`) resolved at compile time, "
+      "or a `useRef` attached with `ref={r}`",
+      false}},
     {"document", "querySelectorAll", {"a `useRef` attached with `ref={r}`", false}},
-    {"document", "getElementById", {"a `useRef` attached with `ref={r}`", false}},
+    {"document",
+     "getElementById",
+     {"a literal selector (`const x = document.querySelector(\".x\")`) resolved at compile time, "
+      "or a `useRef` attached with `ref={r}`",
+      false}},
     {"document",
      "addEventListener",
      {"useWindowEvent(name, handler) or useShortcut(keys, handler)", false}},
@@ -70,12 +78,20 @@ struct MemberRow {
 };
 
 constexpr std::array kMembers = std::to_array<MemberRow>({
-    {"querySelector", {"a `useRef` attached with `ref={r}`", false}},
+    {"querySelector",
+     {"a literal selector (`const x = document.querySelector(\".x\")`) resolved at compile time, "
+      "or a `useRef` attached with `ref={r}`",
+      false}},
     {"querySelectorAll", {"a `useRef` attached with `ref={r}`", false}},
-    {"getElementById", {"a `useRef` attached with `ref={r}`", false}},
+    {"getElementById",
+     {"a literal selector (`const x = document.querySelector(\".x\")`) resolved at compile time, "
+      "or a `useRef` attached with `ref={r}`",
+      false}},
     {"getElementsByClassName", {"a `useRef` attached with `ref={r}`", false}},
     {"getElementsByTagName", {"a `useRef` attached with `ref={r}`", false}},
-    {"closest", {"a `useRef` attached with `ref={r}`", false}},
+    {"closest",
+     {"`const x = r.closest(\".x\")` on a `useRef` resolved at compile time, or another `useRef`",
+      false}},
     {"addEventListener", {"an `on...` prop, or useWindowEvent(name, handler)", false}},
     {"removeEventListener",
      {"useWindowEvent(name, handler): the listener is removed with the component", false}},

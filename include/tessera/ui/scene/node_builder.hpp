@@ -38,6 +38,10 @@ public:
         node_->set_class_name(names);
         return std::move(*this);
     }
+    El&& class_name(style::ClassList list) && {
+        node_->set_class_name(list);
+        return std::move(*this);
+    }
     El&& part(std::string_view name) && {
         node_->set_part(name);
         return std::move(*this);

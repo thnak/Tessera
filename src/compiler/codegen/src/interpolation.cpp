@@ -10,6 +10,7 @@
 #include "emit_dynamic_plan_util.hpp"
 #include "emit_forms.hpp"
 #include "emit_overlay.hpp"
+#include "emit_static_names.hpp"
 #include "interpolation.hpp"
 #include "painted_text.hpp"
 #include "value_ops.hpp"
@@ -415,6 +416,21 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
         ++writer.indent;
         writer.line(base + "_hash_ = " + hash + ";");
         writer.line(base + "_set_ = true;");
+        // ADR-120: a class whose every value is known is a choice among build-time handles, with no
+        // string built and nothing interned when it flips.
+        if (entry.field == MetadataField::ClassName) {
+            std::string choice_error;
+            if (const auto choice = closed_class_choice(*entry.value, component, choice_error)) {
+                writer.line(base + "_node_->set_class_name(" + *choice + ");");
+                --writer.indent;
+                writer.close("");
+                close_dirty_gate(writer, gated);
+                continue;
+            }
+            if (!choice_error.empty()) {
+                return fail(error, choice_error);
+            }
+        }
         writer.line("std::string next_" + base + ";");
         if (!emit_value_ops(writer, *entry.value, component, records, {}, "", "next_" + base,
                             error)) {

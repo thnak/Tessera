@@ -58,7 +58,7 @@ struct Recorder {
         for (const AnimationEvent& e : events) {
             static const char* const kNames[] = {"run", "start", "iter", "end", "cancel"};
             out += std::string(out.empty() ? "" : " ") + kNames[static_cast<int>(e.phase)] + ":" +
-                   e.name + "@" + std::to_string(e.elapsed).substr(0, 4);
+                   std::string(e.name) + "@" + std::to_string(e.elapsed).substr(0, 4);
         }
         events.clear();
         return out;
@@ -205,16 +205,28 @@ void test_paused_entries_report_nothing() {
     expect(seen.drain() == "start:p@0.00", "and starts when resumed");
 }
 
-void test_queue_is_bounded_and_counts_drops() {
+void test_queue_never_drops_a_lifecycle_event() {
     AnimationRuntime runtime;
     Recorder seen(runtime);
     for (std::uint64_t target = 1; target <= 300; ++target) {
         (void)start(runtime, target, "n", 1.0);
     }
     (void)runtime.tick(0.5);
-    expect(runtime.pending_events() == kMaxPendingAnimationEvents, "the queue stops at 256");
-    expect(runtime.dropped_events() == 44, "the rest are counted, not lost silently");
-    expect(runtime.dispatch_events() == kMaxPendingAnimationEvents, "256 are delivered");
+    expect(runtime.pending_events() == 300, "every start is queued past the 256 reserve");
+    expect(runtime.dropped_events() == 0, "no lifecycle event is dropped");
+    expect(runtime.grown_events() == 44, "the growth is counted");
+    expect(runtime.dispatch_events() == 300, "and all of them are delivered");
+}
+
+void test_only_iteration_events_are_dropped() {
+    AnimationRuntime runtime;
+    Recorder seen(runtime);
+    for (std::uint64_t target = 1; target <= 300; ++target) {
+        (void)start(runtime, target, "n", 1.0, 3.0);
+    }
+    (void)runtime.tick(1.5);
+    expect(runtime.pending_events() >= 300, "all 300 starts are queued");
+    expect(runtime.dropped_events() > 0, "iterations that do not fit are dropped and counted");
 }
 
 void test_reduced_motion_still_starts_and_ends() {
@@ -256,7 +268,8 @@ int main() {
     test_transition_run_start_end();
     test_cancel_cases();
     test_paused_entries_report_nothing();
-    test_queue_is_bounded_and_counts_drops();
+    test_queue_never_drops_a_lifecycle_event();
+    test_only_iteration_events_are_dropped();
     test_reduced_motion_still_starts_and_ends();
     test_listener_may_start_and_stop_without_reentering();
     if (failures == 0) {

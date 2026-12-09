@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/style/class_list.hpp"
+#include "tessera/ui/style/static_names.hpp"
 
 #include <cctype>
 
@@ -25,6 +26,11 @@ bool blank(std::string_view text) {
 ClassList ClassListTable::intern(std::string_view text) {
     if (blank(text)) {
         return ClassList::None;
+    }
+    if (consult_static_) {
+        if (const ClassList known = find_static_class_list(text); known != ClassList::None) {
+            return known;
+        }
     }
     {
         const std::shared_lock lock(mutex_);
@@ -56,7 +62,18 @@ ClassList ClassListTable::intern(std::string_view text) {
     return list;
 }
 
+ClassList ClassListTable::find_dynamic(std::string_view text) const {
+    const std::shared_lock lock(mutex_);
+    const auto found = index_.find(text);
+    return found == index_.end() ? ClassList::None : found->second;
+}
+
 std::span<const Symbol> ClassListTable::symbols_of(ClassList list) const noexcept {
+    if (is_static(list)) {
+        const StaticClassListEntry* entry =
+            consult_static_ ? static_class_list_entry(list) : nullptr;
+        return entry == nullptr ? std::span<const Symbol>{} : entry->tokens;
+    }
     const std::shared_lock lock(mutex_);
     const auto index = static_cast<std::size_t>(list);
     if (index == 0 || index > entries_.size()) {
@@ -66,6 +83,11 @@ std::span<const Symbol> ClassListTable::symbols_of(ClassList list) const noexcep
 }
 
 std::string_view ClassListTable::text(ClassList list) const noexcept {
+    if (is_static(list)) {
+        const StaticClassListEntry* entry =
+            consult_static_ ? static_class_list_entry(list) : nullptr;
+        return entry == nullptr ? std::string_view{} : entry->text;
+    }
     const std::shared_lock lock(mutex_);
     const auto index = static_cast<std::size_t>(list);
     if (index == 0 || index > entries_.size()) {
@@ -80,7 +102,7 @@ std::size_t ClassListTable::size() const noexcept {
 }
 
 ClassListTable& class_lists() {
-    static ClassListTable* const table = new ClassListTable;
+    static ClassListTable* const table = new ClassListTable(true);
     return *table;
 }
 

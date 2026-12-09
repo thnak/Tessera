@@ -181,6 +181,7 @@ struct AppHost::Impl {
     // Resolves one BackRequested (host_back.cpp); always consumes it.
     bool handle_back_request();
     void register_embedded_stylesheets(std::span<const ui::style::EmbeddedStylesheet> sheets);
+    void register_static_stylesheets(std::span<const ui::style::StaticStylesheet> sheets);
     void register_embedded_theme(std::span<const std::uint8_t> bytes);
     bool reload_theme_asset(std::string_view json);
 

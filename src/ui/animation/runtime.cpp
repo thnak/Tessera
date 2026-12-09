@@ -78,6 +78,9 @@ AnimationId AnimationRuntime::start(AnimationInput input) {
     entry.base = std::move(input.base);
     entry.non_essential = is_non_essential_animation(entry.keyframes);
     entry.start_time = now_;
+    // The boundary: a name becomes a symbol once, here, and every later match is an integer.
+    entry.name_symbol = style::symbols().intern(entry.keyframes.name);
+    entry.property_symbol = style::symbols().intern(entry.property);
     if (entry.kind == AnimationKind::Transition) {
         // The web's transitionrun: the transition exists, whatever its delay.
         const double total =
@@ -242,13 +245,13 @@ std::size_t AnimationRuntime::pause_target(std::uint64_t target) {
     return count;
 }
 
-std::size_t AnimationRuntime::pause_target_name(std::uint64_t target, std::string_view name) {
-    if (name.empty()) {
+std::size_t AnimationRuntime::pause_target_name(std::uint64_t target, style::Symbol name) {
+    if (name == style::Symbol::None) {
         return 0;
     }
     std::size_t count = 0;
     for (AnimationEntry& entry : entries_) {
-        if (entry.target == target && entry.keyframes.name == name) {
+        if (entry.target == target && entry.name_symbol == name) {
             entry.paused = true;
             ++count;
         }
@@ -267,13 +270,13 @@ std::size_t AnimationRuntime::resume_target(std::uint64_t target) {
     return count;
 }
 
-std::size_t AnimationRuntime::resume_target_name(std::uint64_t target, std::string_view name) {
-    if (name.empty()) {
+std::size_t AnimationRuntime::resume_target_name(std::uint64_t target, style::Symbol name) {
+    if (name == style::Symbol::None) {
         return 0;
     }
     std::size_t count = 0;
     for (AnimationEntry& entry : entries_) {
-        if (entry.target == target && entry.keyframes.name == name) {
+        if (entry.target == target && entry.name_symbol == name) {
             entry.paused = false;
             ++count;
         }
@@ -301,38 +304,38 @@ std::size_t AnimationRuntime::stop_target(std::uint64_t target) {
     return count + fill_count;
 }
 
-std::size_t AnimationRuntime::stop_target_name(std::uint64_t target, std::string_view name) {
-    if (name.empty()) {
+std::size_t AnimationRuntime::stop_target_name(std::uint64_t target, style::Symbol name) {
+    if (name == style::Symbol::None) {
         return 0;
     }
     for (const AnimationEntry& entry : entries_) {
-        if (entry.target == target && entry.keyframes.name == name) {
+        if (entry.target == target && entry.name_symbol == name) {
             report_cancel(entry);
         }
     }
     const auto removed =
         std::remove_if(entries_.begin(), entries_.end(), [&](const AnimationEntry& entry) {
-            return entry.target == target && entry.keyframes.name == name;
+            return entry.target == target && entry.name_symbol == name;
         });
     const std::size_t count = static_cast<std::size_t>(entries_.end() - removed);
     entries_.erase(removed, entries_.end());
 
     const auto removed_fills =
         std::remove_if(fills_.begin(), fills_.end(), [&](const AnimationEntry& entry) {
-            return entry.target == target && entry.keyframes.name == name;
+            return entry.target == target && entry.name_symbol == name;
         });
     const std::size_t fill_count = static_cast<std::size_t>(fills_.end() - removed_fills);
     fills_.erase(removed_fills, fills_.end());
     return count + fill_count;
 }
 
-bool AnimationRuntime::restart_target_name(std::uint64_t target, std::string_view name) {
-    if (name.empty()) {
+bool AnimationRuntime::restart_target_name(std::uint64_t target, style::Symbol name) {
+    if (name == style::Symbol::None) {
         return false;
     }
     bool found = false;
     for (AnimationEntry& entry : entries_) {
-        if (entry.target == target && entry.keyframes.name == name) {
+        if (entry.target == target && entry.name_symbol == name) {
             report_cancel(entry);
             entry.elapsed = 0.0;
             entry.paused = false;
@@ -343,7 +346,7 @@ bool AnimationRuntime::restart_target_name(std::uint64_t target, std::string_vie
 
     std::vector<AnimationEntry> revived;
     const auto removed = std::remove_if(fills_.begin(), fills_.end(), [&](AnimationEntry& entry) {
-        if (entry.target != target || entry.keyframes.name != name) {
+        if (entry.target != target || entry.name_symbol != name) {
             return false;
         }
         entry.elapsed = 0.0;
@@ -403,26 +406,25 @@ bool AnimationRuntime::stop(AnimationId id) {
     return true;
 }
 
-std::size_t AnimationRuntime::stop_target_property(std::uint64_t target,
-                                                   std::string_view property) {
-    if (property.empty()) {
+std::size_t AnimationRuntime::stop_target_property(std::uint64_t target, style::Symbol property) {
+    if (property == style::Symbol::None) {
         return 0;
     }
     for (const AnimationEntry& entry : entries_) {
-        if (entry.target == target && entry.property == property) {
+        if (entry.target == target && entry.property_symbol == property) {
             report_cancel(entry);
         }
     }
     const auto removed =
         std::remove_if(entries_.begin(), entries_.end(), [&](const AnimationEntry& entry) {
-            return entry.target == target && entry.property == property;
+            return entry.target == target && entry.property_symbol == property;
         });
     const std::size_t count = static_cast<std::size_t>(entries_.end() - removed);
     entries_.erase(removed, entries_.end());
 
     const auto removed_fills =
         std::remove_if(fills_.begin(), fills_.end(), [&](const AnimationEntry& entry) {
-            return entry.target == target && entry.property == property;
+            return entry.target == target && entry.property_symbol == property;
         });
     const std::size_t fill_count = static_cast<std::size_t>(fills_.end() - removed_fills);
     fills_.erase(removed_fills, fills_.end());
@@ -435,18 +437,18 @@ void AnimationRuntime::clear() {
 }
 
 AnimationNameState AnimationRuntime::target_name_state(std::uint64_t target,
-                                                       std::string_view name) const {
+                                                       style::Symbol name) const {
     AnimationNameState state;
-    if (name.empty()) {
+    if (name == style::Symbol::None) {
         return state;
     }
     for (const AnimationEntry& entry : entries_) {
-        if (entry.target == target && entry.keyframes.name == name) {
+        if (entry.target == target && entry.name_symbol == name) {
             ++state.active;
         }
     }
     for (const AnimationEntry& entry : fills_) {
-        if (entry.target == target && entry.keyframes.name == name) {
+        if (entry.target == target && entry.name_symbol == name) {
             ++state.settled;
         }
     }

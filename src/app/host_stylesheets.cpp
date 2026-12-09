@@ -65,4 +65,15 @@ void AppHost::Impl::register_embedded_stylesheets(
                            ui::Dirty::Render);
 }
 
+void AppHost::Impl::register_static_stylesheets(
+    std::span<const ui::style::StaticStylesheet> sheets) {
+    embedded_sheets.clear();
+    rejected_stylesheet_count = 0;
+    for (const ui::style::StaticStylesheet& sheet : sheets) {
+        embedded_sheets.push_back(ui::style::materialize_static_stylesheet(sheet.view));
+    }
+    apply_style_generation(ui::Dirty::Style | ui::Dirty::Layout | ui::Dirty::Paint |
+                           ui::Dirty::Render);
+}
+
 } // namespace tessera::app

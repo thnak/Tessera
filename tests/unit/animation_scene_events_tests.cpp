@@ -87,11 +87,13 @@ struct Fixture {
         parent.add_child(std::make_unique<Node>(3)).set_bounds({10, 10, 20, 20});
     }
 
-    void start(std::uint64_t target, const std::string& name, double duration) {
+    void start(std::uint64_t target, const std::string& name, double duration,
+               double iterations = 1.0) {
         AnimationInput input;
         input.target = target;
         input.keyframes = block(name);
         input.timing.duration = duration;
+        input.timing.iterations = iterations;
         (void)animations.start(std::move(input));
     }
 
@@ -183,9 +185,11 @@ void test_handler_can_start_without_reentering_and_drops_are_counted() {
 
     const auto before = tessera::ui::perf::snapshot();
     for (std::uint64_t i = 0; i < 300; ++i) {
-        fx.start(3, "n" + std::to_string(i), 1.0);
+        fx.start(3, "n" + std::to_string(i), 0.1, 3.0);
     }
-    (void)fx.pipeline.tick(fx.root, kDt);
+    // Only iteration events are droppable (ADR-120): the starts grow the queue, the iterations
+    // that would not fit are counted.
+    (void)fx.pipeline.tick(fx.root, 0.15);
     const auto moved = tessera::ui::perf::delta(before, tessera::ui::perf::snapshot());
     expect(moved[static_cast<std::size_t>(tessera::ui::perf::Counter::AnimationEventsDropped)] > 0,
            "overflow reaches the diagnostics counter");

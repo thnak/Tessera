@@ -27,8 +27,14 @@ enum class ClassList : std::uint32_t { None = 0 };
 // allocation. Thread-safe on the same terms as `SymbolTable`. Distinct values accumulate for the
 // process lifetime, so a class string built from unbounded data grows it; class strings are
 // expected to be a few hundred combinations at most.
+//
+// The process-wide table also answers the class lists of installed static tables
+// (static_names.hpp), as `SymbolTable` does for names.
 class ClassListTable {
 public:
+    ClassListTable() = default;
+    explicit ClassListTable(bool consult_static) noexcept
+        : consult_static_(consult_static) {}
     // The handle for `text` (whitespace-separated class names), interning it when new. Empty or
     // all-whitespace text is `ClassList::None`.
     [[nodiscard]] ClassList intern(std::string_view text);
@@ -36,9 +42,12 @@ public:
     [[nodiscard]] std::span<const Symbol> symbols_of(ClassList list) const noexcept;
     // The text `list` was interned from; empty for `None`.
     [[nodiscard]] std::string_view text(ClassList list) const noexcept;
+    // The handle `intern` would answer from the dynamic entries only (empty for a static text).
+    [[nodiscard]] ClassList find_dynamic(std::string_view text) const;
     [[nodiscard]] std::size_t size() const noexcept;
 
 private:
+    bool consult_static_ = false;
     struct Entry {
         std::string text;
         std::vector<Symbol> tokens;
