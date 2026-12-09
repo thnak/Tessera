@@ -21,6 +21,9 @@ struct ManifestMethod {
     std::string name;
     std::vector<ManifestParam> params;
     std::string returns; // an IR type spelling or `void`
+    // Issue #1524: the C++ method returns `runtime::Task<T>` and takes the run's `TaskContext`
+    // first; TSX may only call it with `await`, inside `useAsyncEffect`.
+    bool async = false;
 };
 
 // A service-owned `Observable<T>` TSX may read in render through `useObservable(svc.name)`

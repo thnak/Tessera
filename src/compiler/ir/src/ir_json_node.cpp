@@ -218,6 +218,8 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "clearTimer";
         } else if (action.kind == ActionKind::Await) {
             kind = "await";
+        } else if (action.kind == ActionKind::Try) {
+            kind = "try";
         }
         json.set("kind", JsonValue::string(kind));
         // ADR-066 item 4: a `dispatch({ type: "x" })` names the reducer state and the `type`
@@ -254,10 +256,41 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             list.push(std::move(json));
             continue;
         }
+        // ADR-104 decision 2: a try names its three bodies and the catch variable.
+        if (action.kind == ActionKind::Try) {
+            json.set("try", actions_to_json(action.then_actions));
+            if (action.has_catch) {
+                json.set("catch", actions_to_json(action.catch_actions));
+                if (!action.result.empty()) {
+                    json.set("catchVar", JsonValue::string(action.result));
+                }
+            }
+            if (!action.finally_actions.empty()) {
+                json.set("finally", actions_to_json(action.finally_actions));
+            }
+            list.push(std::move(json));
+            continue;
+        }
         // ADR-104 decision 2: an await names what it waits on and the delay.
         if (action.kind == ActionKind::Await) {
             json.set("await", JsonValue::string(action.method));
-            json.set("delayMs", value_to_json(action.value.get()));
+            if (action.method == "call") {
+                // The typed service call of issue #1524: the requirement, the manifest method, its
+                // arguments, and the local (with its type) the awaited value is bound to.
+                json.set("target", JsonValue::string(action.target));
+                json.set("callee", JsonValue::string(action.callee));
+                JsonValue args = JsonValue::array();
+                for (const ExprPtr& arg : action.args) {
+                    args.push(value_to_json(arg.get()));
+                }
+                json.set("args", std::move(args));
+                if (!action.result.empty()) {
+                    json.set("result", JsonValue::string(action.result));
+                    json.set("resultType", JsonValue::string(action.result_type));
+                }
+            } else {
+                json.set("delayMs", value_to_json(action.value.get()));
+            }
             if (action.guard) {
                 json.set("guard", expr_to_json(action.guard.get()));
             }

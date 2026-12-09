@@ -31,6 +31,10 @@
 #include "tessera/runtime/task_context.hpp"
 #include "tessera/runtime/task_time.hpp"
 
+#include <cstddef>
+#include <string>
+#include <string_view>
+
 namespace tessera::appfw {
 
 // The cancellation unit of one effect's current run. Held by the component; cancelled by
@@ -65,6 +69,24 @@ public:
     // no-op. The task observes it at its next resume, never mid-step.
     void cancel(AsyncEffectSlot& slot) noexcept;
 
+    // A run that ended in an error nothing caught (a failed awaited service call outside a `catch`,
+    // or a `try` with only a `finally`): the generated coroutine reports it here instead of letting
+    // an exception leave the task (issue #1524). It is counted, kept as the last failure (bounded)
+    // and handed to the sink the owner installed, which is where an error boundary or the
+    // diagnostics log attaches. Never throws; a cancelled run is not a failure and never reports.
+    using FailureSink = void (*)(void* context, std::string_view effect, std::string_view message);
+    void set_failure_sink(FailureSink sink, void* context) noexcept {
+        sink_ = sink;
+        sink_context_ = context;
+    }
+    void report_failure(std::string_view effect, std::string_view message) noexcept;
+    [[nodiscard]] std::size_t failures() const noexcept {
+        return failures_;
+    }
+    [[nodiscard]] std::string_view last_failure() const noexcept {
+        return last_failure_;
+    }
+
     // Runs started and runs the scope refused, for diagnostics and tests.
     [[nodiscard]] std::size_t started() const noexcept {
         return started_;
@@ -80,6 +102,10 @@ private:
     runtime::CompletionQueue* completions_;
     std::size_t started_ = 0;
     std::size_t refused_ = 0;
+    std::size_t failures_ = 0;
+    FailureSink sink_ = nullptr;
+    void* sink_context_ = nullptr;
+    std::string last_failure_;
 };
 
 } // namespace tessera::appfw

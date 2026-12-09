@@ -73,7 +73,8 @@ and building them first makes the lowering target concrete and testable with `Ma
    the validator member-checks `res::x.data.field`, `ResourceState` carries a typed in-place value
    (`StoreResource::value<T>`, `FakeResource::resolve_value`), and codegen emits a `res_<name>_data()`
    accessor that list templates, field reads and effect deps use (`codegen_resource_data_tsx`,
-   `lowering_resource`). **Still open:** `useQuery`/`useMutation` analyzer rules and IR (mutation
+   `lowering_resource`). **Done (slice 2, `useQuery` read side):** a shim rewrite onto `useResource` with the scope-checked `queryKey` form, the `isPending`/`isFetching`/`isError` reads and a diagnostic for every option not built (query-v1.md section 4.1; `shim_query`).
+   **Still open:** the `useMutation` analyzer rules and IR (mutation
    handler with pending/error/onSuccess and keyed invalidation), the `fetch` chain rules with the
    base-URL check, and `json<T>()` decoder generation.
 2. OpenAPI to services-manifest generator (issue slice 3).

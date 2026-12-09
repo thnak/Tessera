@@ -116,7 +116,7 @@ std::expected<ManifestMethod, ManifestError> read_method(const JsonValue& node,
         return std::unexpected(
             error("TESSERA_SVC_MANIFEST_SYNTAX", base, "a method must be an object"));
     }
-    if (auto keys = check_keys(node, base, {"name", "params", "returns"}); !keys) {
+    if (auto keys = check_keys(node, base, {"name", "params", "returns", "async"}); !keys) {
         return std::unexpected(keys.error());
     }
     ManifestMethod method;
@@ -137,6 +137,14 @@ std::expected<ManifestMethod, ManifestError> read_method(const JsonValue& node,
     if (!is_manifest_type(method.returns, true)) {
         return std::unexpected(error("TESSERA_SVC_MANIFEST_TYPE", at(base, "returns"),
                                      "`" + method.returns + "` is not an IR type or void"));
+    }
+    if (const JsonValue* async = node.find("async"); async != nullptr) {
+        const std::optional<bool> value = async->as_bool();
+        if (!value) {
+            return std::unexpected(error("TESSERA_SVC_MANIFEST_SYNTAX", at(base, "async"),
+                                         "`async` must be a boolean"));
+        }
+        method.async = *value;
     }
     const JsonValue* params = node.find("params");
     if (params == nullptr || !params->is_array()) {

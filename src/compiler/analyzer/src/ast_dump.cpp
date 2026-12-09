@@ -172,6 +172,9 @@ void dump_expr(std::string& out, const Expr& expr) {
     case ExprKind::Switch:
         out += "(switch";
         break;
+    case ExprKind::Try:
+        out += std::string("(try") + (expr.boolean ? " catch " + expr.text : "");
+        break;
     case ExprKind::Array:
         out += "(array";
         break;

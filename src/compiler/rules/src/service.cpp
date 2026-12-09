@@ -31,6 +31,7 @@ constexpr std::string_view kUnknown = "TESSERA_REACT_SERVICE_UNKNOWN";
 constexpr std::string_view kMethod = "TESSERA_REACT_SERVICE_METHOD";
 constexpr std::string_view kRender = "TESSERA_REACT_SERVICE_CALL_IN_RENDER";
 constexpr std::string_view kValue = "TESSERA_REACT_SERVICE_VALUE";
+constexpr std::string_view kAsync = "TESSERA_REACT_SERVICE_ASYNC";
 
 // The names a manifest declares, for the "did you mean" note.
 std::string declared_names(const services::ServicesManifest& manifest) {
@@ -112,6 +113,11 @@ public:
             }
             return;
         }
+        if (expr.kind == ExprKind::Unary && expr.text == "await" && expr.operands.size() == 1 &&
+            expr.operands[0]) {
+            // Issue #1524: the call under an `await` is the one place an async method is legal.
+            awaited_ = expr.operands[0].get();
+        }
         if (const ServiceUseInfo* use = service_receiver(ctx_.out, expr); use != nullptr) {
             check_call(expr, *use, in_function);
             // The receiver is not a value use; only the arguments are scanned further.
@@ -161,6 +167,19 @@ private:
                        callee.span, "the manifest lists: " + method_names(*use.decl));
             return;
         }
+        const bool awaited = &call == awaited_;
+        if (method->async != awaited) {
+            ctx_.error(
+                kAsync,
+                method->async
+                    ? "`" + text + "` is an async method: await it in a `useAsyncEffect` body"
+                    : "`" + text +
+                          "` is not declared `async` in the manifest, so it cannot be awaited",
+                call.span,
+                method->async ? "write `await " + text + "(...)` inside `useAsyncEffect`"
+                              : "remove the `await`, or mark the method `\"async\": true`");
+            return;
+        }
         const std::size_t given = call.operands.size() - 1;
         if (given != method->params.size()) {
             ctx_.error(kMethod,
@@ -192,6 +211,7 @@ private:
     }
 
     Context& ctx_;
+    const Expr* awaited_ = nullptr;
 };
 
 // Records one accepted `useService` binding.

@@ -16,8 +16,39 @@ namespace {
 
 bool has_await(const std::vector<Action>& actions) {
     for (const Action& action : actions) {
-        if (action.kind == ActionKind::Await || has_await(action.then_actions) ||
-            has_await(action.else_actions)) {
+        bool nested = false;
+        for_each_child_list(
+            action, [&](const std::vector<Action>& list) { nested = nested || has_await(list); });
+        if (action.kind == ActionKind::Await || nested) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool has_try(const std::vector<Action>& actions) {
+    for (const Action& action : actions) {
+        bool nested = false;
+        for_each_child_list(
+            action, [&](const std::vector<Action>& list) { nested = nested || has_try(list); });
+        if (action.kind == ActionKind::Try || nested) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A step boundary may be at the top level or in the try body of a `Try` (C++ forbids `co_await`
+// in a handler, so a catch or finally body is straight-line setter code, and an `if` branch is
+// not split at awaits). Returns true when some `await` sits elsewhere.
+bool misplaced_await(const std::vector<Action>& actions) {
+    for (const Action& action : actions) {
+        if (action.kind == ActionKind::Try) {
+            if (misplaced_await(action.then_actions) || has_await(action.catch_actions) ||
+                has_await(action.finally_actions)) {
+                return true;
+            }
+        } else if (has_await(action.then_actions) || has_await(action.else_actions)) {
             return true;
         }
     }
@@ -56,24 +87,22 @@ void validate_async_use(ValidationContext& context, const Component& component) 
         if (handler == nullptr) {
             continue;
         }
-        for (const Action& action : handler->actions) {
-            if (action.kind != ActionKind::If) {
-                continue;
-            }
-            if (has_await(action.then_actions) || has_await(action.else_actions)) {
-                context.report("TESSERA_IR_UNSUPPORTED",
-                               "an `await` of async effect `" + effect.id +
-                                   "` is inside an `if`; a step boundary is top level only",
-                               effect.source);
-            }
+        if (misplaced_await(handler->actions)) {
+            context.report("TESSERA_IR_UNSUPPORTED",
+                           "an `await` of async effect `" + effect.id +
+                               "` is inside an `if`, a catch or a finally; a step boundary is top "
+                               "level or in a try body",
+                           effect.source);
         }
     }
     for (const Handler& handler : component.handlers) {
-        if (async_handlers.count(handler.id) == 0 && has_await(handler.actions)) {
-            context.report("TESSERA_IR_UNSUPPORTED",
-                           "handler `" + handler.id +
-                               "` awaits, which only the body of an async effect may do",
-                           component.source);
+        if (async_handlers.count(handler.id) == 0 &&
+            (has_await(handler.actions) || has_try(handler.actions))) {
+            context.report(
+                "TESSERA_IR_UNSUPPORTED",
+                "handler `" + handler.id +
+                    "` awaits or uses try, which only the body of an async effect may do",
+                component.source);
         }
     }
 }

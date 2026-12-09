@@ -66,6 +66,23 @@ constexpr std::string_view kGolden =
     "export declare function useService<T extends Navigator>(): Navigator;\n"
     "export declare function useService<T extends Clock>(): Clock;\n";
 
+// Issue #1524: an `async` method is typed as a Promise, so an editor accepts `await` on it.
+void async_output() {
+    const auto parsed = svc::parse_services_manifest(
+        R"({"version":1,"services":[{"id":"demo.c","name":"Catalog",
+            "cpp":{"type":"demo::Catalog","header":"demo/c.hpp"},
+            "methods":[{"name":"load","params":[{"name":"id","type":"int"}],"returns":"string","async":true},
+                       {"name":"ping","params":[],"returns":"void","async":true}]}]})");
+    check(parsed.has_value(), "the async manifest parses");
+    if (!parsed) {
+        return;
+    }
+    const std::string text = svc::write_services_typings(*parsed);
+    check(text.find("load(id: number): Promise<string>;") != std::string::npos,
+          "an async method returns a Promise");
+    check(text.find("ping(): Promise<void>;") != std::string::npos, "so does an async void");
+}
+
 void golden_output() {
     const auto parsed = svc::parse_services_manifest(kManifest);
     check(parsed.has_value(), "the manifest parses");
@@ -123,6 +140,7 @@ void observables_output() {
 int main() {
     type_mapping();
     golden_output();
+    async_output();
     observables_output();
     return failures == 0 ? 0 : 1;
 }

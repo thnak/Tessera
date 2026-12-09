@@ -139,7 +139,8 @@ private:
         return kind == ir::ActionKind::Focus || kind == ir::ActionKind::Blur ||
                kind == ir::ActionKind::CallProp || kind == ir::ActionKind::CallService ||
                kind == ir::ActionKind::StopPropagation || kind == ir::ActionKind::StartTimer ||
-               kind == ir::ActionKind::ClearTimer || kind == ir::ActionKind::Await;
+               kind == ir::ActionKind::ClearTimer || kind == ir::ActionKind::Await ||
+               kind == ir::ActionKind::Try;
     }
     [[nodiscard]] std::expected<void, EvalError> run_host_action(const ir::Action& action,
                                                                  const Scope& scope);

@@ -162,6 +162,8 @@ private:
     bool parse_statement_list(std::vector<ExprPtr>& statements);
     ExprPtr parse_block_statement();
     ExprPtr parse_if_statement();
+    // Issue #1524: `try { } catch (e) { } finally { }`, accepted only in an async effect body.
+    ExprPtr parse_try_statement();
     ExprPtr parse_branch_block();
     ExprPtr parse_const_in_block();
     // ADR-066 item 4: the reducer form.

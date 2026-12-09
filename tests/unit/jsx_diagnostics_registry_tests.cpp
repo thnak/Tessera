@@ -126,6 +126,7 @@ std::vector<Diagnostic> run_case(const jsx_registry::Case& test, const std::stri
         nav.header = "demo/services.hpp";
         nav.methods.push_back({"push", {{"route", "string"}}, "void"});
         nav.methods.push_back({"back", {}, "void"});
+        nav.methods.push_back({"load", {}, "void", true});
         tessera::compiler::services::ServicesManifest manifest;
         manifest.services.push_back(std::move(nav));
         const SourceMap map(test.source);

@@ -13,7 +13,8 @@ namespace {
 bool has_focus_action(const std::vector<ir::Action>& actions) {
     for (const ir::Action& action : actions) {
         if (action.kind == ir::ActionKind::Focus || action.kind == ir::ActionKind::Blur ||
-            has_focus_action(action.then_actions) || has_focus_action(action.else_actions)) {
+            has_focus_action(action.then_actions) || has_focus_action(action.else_actions) ||
+            has_focus_action(action.catch_actions) || has_focus_action(action.finally_actions)) {
             return true;
         }
     }
@@ -24,7 +25,8 @@ bool has_focus_action(const std::vector<ir::Action>& actions) {
 bool has_stop_action(const std::vector<ir::Action>& actions) {
     for (const ir::Action& action : actions) {
         if (action.kind == ir::ActionKind::StopPropagation ||
-            has_stop_action(action.then_actions) || has_stop_action(action.else_actions)) {
+            has_stop_action(action.then_actions) || has_stop_action(action.else_actions) ||
+            has_stop_action(action.catch_actions) || has_stop_action(action.finally_actions)) {
             return true;
         }
     }

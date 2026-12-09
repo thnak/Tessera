@@ -327,6 +327,30 @@ std::vector<ir::Action> lower_branch(HookState& state, const jsx::Expr& branch,
             actions.push_back(std::move(*nested));
             continue;
         }
+        // Issue #1524: the forms of an async effect's try body.
+        if (statement->kind == jsx::ExprKind::Try) {
+            std::optional<ir::Action> nested = lower_try_action(state, *statement, arrow, names);
+            if (state.error || !nested) {
+                return actions;
+            }
+            actions.push_back(std::move(*nested));
+            continue;
+        }
+        if (statement->kind == jsx::ExprKind::Unary && statement->text == "await") {
+            std::optional<ir::Action> step = lower_await_statement(state, *statement, names);
+            if (!step) {
+                return actions;
+            }
+            actions.push_back(std::move(*step));
+            continue;
+        }
+        if (statement->kind == jsx::ExprKind::Const && statement->operands.size() == 1 &&
+            statement->operands[0] && lower_await_const(state, *statement, names, actions)) {
+            if (state.error) {
+                return actions;
+            }
+            continue;
+        }
         if (statement->kind == jsx::ExprKind::Const) {
             if (statement->operands.size() != 1 || !statement->operands[0]) {
                 fail_hook(state, "TESSERA_IR_MALFORMED", "a branch local needs one initializer",

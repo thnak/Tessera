@@ -38,6 +38,20 @@ bool AsyncEffectHost::spawn(runtime::Task<void> task) {
     return true;
 }
 
+void AsyncEffectHost::report_failure(std::string_view effect, std::string_view message) noexcept {
+    ++failures_;
+    // Bounded: a failing effect that re-runs every frame cannot grow this.
+    constexpr std::size_t kMaxFailureText = 256;
+    try {
+        last_failure_.assign(message.substr(0, kMaxFailureText));
+    } catch (...) {
+        last_failure_.clear();
+    }
+    if (sink_ != nullptr) {
+        sink_(sink_context_, effect, message);
+    }
+}
+
 void AsyncEffectHost::cancel(AsyncEffectSlot& slot) noexcept {
     if (!slot.started) {
         return;

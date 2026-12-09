@@ -126,9 +126,11 @@ bool has_dispatch_case(const ComponentScope& scope, const std::string& state_id,
 void validate_actions(ValidationContext& context, const ComponentScope& scope,
                       const LocalNames& locals, const std::vector<Action>& actions,
                       const SourceSpan& where) {
+    // Locals bound by an awaited call (`const r = await ...`) are visible to the actions after it.
+    LocalNames visible = locals;
     for (const auto& action : actions) {
         if (action.guard) {
-            require_expr(context, scope, locals, action.guard.get(), where, "an action guard");
+            require_expr(context, scope, visible, action.guard.get(), where, "an action guard");
         }
         // ADR-066 item 2: an `If` action carries no target and no value; its `guard` is the
         // condition and its two lists are the branches, validated by the same rules (so a nested
@@ -141,8 +143,8 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
                 context.report("TESSERA_IR_MALFORMED",
                                "an `if` action carries no target and no value", where);
             }
-            validate_actions(context, scope, locals, action.then_actions, where);
-            validate_actions(context, scope, locals, action.else_actions, where);
+            validate_actions(context, scope, visible, action.then_actions, where);
+            validate_actions(context, scope, visible, action.else_actions, where);
             continue;
         }
         // ADR-066 item 4: a `dispatch({ type: "x" })` names a reducer state and one of the `type`
@@ -185,17 +187,69 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             continue;
         }
-        // ADR-104 decision 2: `await sleep(ms)`. Where it may appear (the top level of an async
-        // effect's handler) is checked per component by `validate_async_use`.
+        // ADR-104 decision 2: `await sleep(ms)` and (issue #1524) `await svc.method(args)`. Where
+        // it may appear (the top level of an async effect's handler or the try body of a `Try`)
+        // is checked per component by `validate_async_use`.
         if (action.kind == ActionKind::Await) {
-            if (action.method != "sleep") {
-                context.report("TESSERA_IR_MALFORMED", "an `await` action waits on `sleep`", where);
+            if (action.method == "call") {
+                if (!starts_with(action.target, "svc::") || scope.ids.count(action.target) == 0) {
+                    context.report(
+                        "TESSERA_IR_UNRESOLVED",
+                        "await target `" + action.target + "` is not a service requirement", where);
+                }
+                if (action.callee.empty() || action.value || !action.callback.empty()) {
+                    context.report("TESSERA_IR_MALFORMED",
+                                   "an awaited service call names its method and carries only "
+                                   "arguments",
+                                   where);
+                }
+                for (const ExprPtr& arg : action.args) {
+                    require_expr(context, scope, visible, arg.get(), where,
+                                 "an awaited call argument");
+                }
+                if (!action.result.empty()) {
+                    if (action.result_type.empty()) {
+                        context.report("TESSERA_IR_MALFORMED",
+                                       "an awaited result `" + action.result + "` has no type",
+                                       where);
+                    }
+                    visible.push_back(action.result);
+                }
+                continue;
             }
-            if (!action.target.empty() || !action.callback.empty() || action.guard) {
+            if (action.method != "sleep") {
+                context.report("TESSERA_IR_MALFORMED",
+                               "an `await` action waits on `sleep` or a `call`", where);
+            }
+            if (!action.target.empty() || !action.callback.empty() || action.guard ||
+                !action.result.empty()) {
                 context.report("TESSERA_IR_MALFORMED", "an `await` action carries only its delay",
                                where);
             }
-            require_expr(context, scope, locals, action.value.get(), where, "an await delay");
+            require_expr(context, scope, visible, action.value.get(), where, "an await delay");
+            continue;
+        }
+        // Issue #1524: `try`/`catch`/`finally`. The catch variable is a string local of the catch
+        // body only; a result bound in the try body is not visible outside it.
+        if (action.kind == ActionKind::Try) {
+            if (!action.target.empty() || action.value || action.guard) {
+                context.report("TESSERA_IR_MALFORMED", "a `try` action carries only its bodies",
+                               where);
+            }
+            if (!action.has_catch && (!action.result.empty() || !action.catch_actions.empty())) {
+                context.report("TESSERA_IR_MALFORMED", "a `try` without a catch has no catch body",
+                               where);
+            }
+            if (!action.has_catch && action.finally_actions.empty()) {
+                context.report("TESSERA_IR_MALFORMED", "a `try` needs a catch or a finally", where);
+            }
+            validate_actions(context, scope, visible, action.then_actions, where);
+            LocalNames in_catch = visible;
+            if (!action.result.empty()) {
+                in_catch.push_back(action.result);
+            }
+            validate_actions(context, scope, in_catch, action.catch_actions, where);
+            validate_actions(context, scope, visible, action.finally_actions, where);
             continue;
         }
         // ADR-104: timers. The ids are call sites (`timer::<n>`), not declared cells, so there is
@@ -218,7 +272,7 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
                 context.report("TESSERA_IR_MALFORMED",
                                "a `startTimer` action is a `timeout` or an `interval`", where);
             }
-            require_expr(context, scope, locals, action.value.get(), where, "a timer delay");
+            require_expr(context, scope, visible, action.value.get(), where, "a timer delay");
             const Handler* callback = nullptr;
             if (scope.component != nullptr) {
                 for (const auto& handler : scope.component->handlers) {
@@ -268,7 +322,7 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
                 context.report("TESSERA_IR_MALFORMED", "a service call carries no value", where);
             }
             for (const ExprPtr& arg : action.args) {
-                require_expr(context, scope, locals, arg.get(), where, "a service call argument");
+                require_expr(context, scope, visible, arg.get(), where, "a service call argument");
             }
             continue;
         }
@@ -280,7 +334,7 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
                                "action target `" + action.target + "` is not a callback prop",
                                where);
             } else if (action.value) {
-                require_expr(context, scope, locals, action.value.get(), where,
+                require_expr(context, scope, visible, action.value.get(), where,
                              "a callback argument");
             }
             continue;
@@ -295,7 +349,8 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
                                    "` is not a writable environment value",
                                where);
             }
-            require_expr(context, scope, locals, action.value.get(), where, "an environment value");
+            require_expr(context, scope, visible, action.value.get(), where,
+                         "an environment value");
             continue;
         }
         const char* prefix = action.kind == ActionKind::Set ? "state::" : "anim::";
@@ -315,7 +370,7 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             action.kind == ActionKind::Set && declared != scope.declared_types.end() &&
             record_detail::find_declared_type(
                 context, record_detail::innermost_type(declared->second)) != nullptr;
-        require_expr(context, scope, locals, action.value.get(), where, "an action value",
+        require_expr(context, scope, visible, action.value.get(), where, "an action value",
                      record_target);
         validate_animation_options(context, action, where);
         validate_on_complete(context, scope, action, where);

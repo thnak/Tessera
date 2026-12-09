@@ -45,6 +45,7 @@ add_library(tessera_codegen STATIC
     src/emit_services.cpp
     src/emit_timers.cpp
     src/emit_async_effects.cpp
+    src/emit_payload_locals.cpp
     src/emit_store.cpp
     src/emit_behavior_callbacks.cpp
     src/emit_behaviors.cpp
@@ -1029,6 +1030,35 @@ if (TESSERA_BUILD_TESTS)
                     tessera_scene tessera_appfw_core)
                 target_compile_features(codegen_async_tsx_runtime_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_async_tsx_runtime COMMAND codegen_async_tsx_runtime_tests)
+
+                # Issue #1524: an async effect that awaits a typed service call (an `async` manifest method)
+                # inside try/catch/finally, compiled into `Loader.g.hpp`/`Bare.g.hpp` and driven over a
+                # TestApp, an AsyncEffectHost and a fake Catalog.
+                add_executable(codegen_async_service_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_async_service_tsx_emit.cpp)
+                target_link_libraries(codegen_async_service_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                set(_tessera_async_service_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_async_service_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_async_service_tsx_dir}/Loader.g.hpp
+                        ${_tessera_async_service_tsx_dir}/Bare.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_async_service_tsx_dir}
+                    COMMAND codegen_async_service_tsx_emit ${_tessera_async_service_tsx_dir}
+                    DEPENDS codegen_async_service_tsx_emit
+                    VERBATIM)
+                add_executable(codegen_async_service_tsx_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_async_service_tsx_runtime_tests.cpp
+                    ${_tessera_async_service_tsx_dir}/Loader.g.hpp
+                    ${_tessera_async_service_tsx_dir}/Bare.g.hpp)
+                target_include_directories(codegen_async_service_tsx_runtime_tests PRIVATE
+                    ${_tessera_async_service_tsx_dir}
+                    ${_tessera_codegen_base_dev_dir}/async_service_tsx)
+                target_link_libraries(codegen_async_service_tsx_runtime_tests PRIVATE
+                    tessera_testing tessera_scene tessera_appfw_core)
+                target_compile_features(codegen_async_service_tsx_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_async_service_tsx_runtime
+                    COMMAND codegen_async_service_tsx_runtime_tests)
 
                 # ADR-050 open question 6, `useObservable` from TSX: a component that reads two service
                 # observables in render is compiled through the real front end into `Header.g.hpp`,

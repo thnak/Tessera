@@ -1,7 +1,7 @@
 # ADR-104: Timers and async work inside `useEffect`
 
 - Status: **Accepted** for timers (implemented); async effects **implemented in a constrained form**
-  (`await sleep(ms)` only, see "Implemented slice" and Follow-up)
+  (`await sleep(ms)`, awaiting an `async` manifest service method and `try/catch/finally`; see "Implemented slice" 1 and 2)
 - Date: 2026-12-08
 - Related: [ADR-050](ADR-050/README.md) (`TaskScope`, the timer wake source), [ADR-090](ADR-090-no-imperative-animation-apis.md)
   (no imperative animation), [ADR-069](ADR-069-awaitable-declares-no-resume.md), [ADR-021](ADR-021-async-runtime.md)
@@ -97,6 +97,24 @@ What landed of decision 2, and where it deliberately narrows the text above:
   guarantee without a scope per instance.
 - **Tests.** `appfw_async_effect_host`, `lowering_async_effect`, `ir_validate_async`, `codegen_async_tsx_runtime`.
 
+### Implemented slice 2 (issue #1524, service awaits and errors)
+
+- **Awaiting a typed service call.** `"async": true` on a manifest method; `await svc.m(args)` and `const r = await svc.m(args)`
+  lower to an `await` action with `method` `call` (`target`, `callee`, `args`, `result`, `result_type`). The generated
+  coroutine does `co_await Svc().m(tessera_context, args...)`: **the async method takes the run's `TaskContext` first** (an
+  owner decision to confirm), so the request is created in the effect's cancellation unit and ends with the run; a
+  replaced or unmounted run's request is cancelled, not just ignored.
+- **Errors.** `try/catch/finally` is the `try` action (`then_actions`, `catch_actions`, `finally_actions`, `result` the
+  catch variable, `has_catch`). The catch variable is the error text (`e`, `e.message`). Choices: `await` only in the
+  try body (C++ forbids `co_await` in a handler); a catch or finally body is setter statements; a cancelled run runs no
+  clause (a cancelled task never calls a setter, so `finally` is not a cleanup); a `try` with no catch reports the error
+  after its `finally` and ends the run.
+- **Error surface.** An uncaught error is `AsyncEffectHost::report_failure(effect, text)`: counted, last text kept (256
+  bytes), handed to an installable sink; the TaskScope's `failed()` stays 0. **Open:** wiring the sink to an error
+  boundary and ADR-025 diagnostics.
+- **Tests.** `ir_validate_async`, `services_manifest`, `services_typings`, `codegen_async_service_tsx_runtime` (generated C++
+  over a TestApp: value through setters, replaced run, catch/finally, uncaught failure, unmount).
+
 ## Consequences
 
 - Timers cost one `TimerSlot` (16 bytes) per call site and one queue entry while armed; nothing is allocated per
@@ -115,10 +133,9 @@ What landed of decision 2, and where it deliberately narrows the text above:
 
 ## Follow-up
 
-Open and exact: (1) the rest of async effects, Decision 2 (awaiting a typed service call: services manifest
-`async` methods, a result local bound by `const r = await ...`, `catch` / `onError` routed to the boundary; the
+Open and exact: (1) the rest of async effects, Decision 2 (`onError`; routing a host failure to the boundary; the
 `void run(); async function run()` spelling; `await` of another `Task<T>`; providing `AsyncEffectHost` from
-`Application`/`Window` next to `TimerHost`); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) providing
+`Application`/`Window` next to `TimerHost`; the service awaits and `try/catch` landed, see slice 2); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) providing
 `TimerHost` from `Application`/`Window`; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the
 app-level `Suspended` pause exists today); (5) a compile-time warning for a literal interval below the clamp.
 

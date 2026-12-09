@@ -358,6 +358,14 @@ inline const std::vector<Case> kCases = {
     // has no body to read; the span is the call.
     // ADR-050 section 3.1 (issue #177): `useService<T>()` is checked against the project manifest,
     // which the kServices entry supplies (one `Navigator` service).
+    // Issue #1524: an `async` manifest method (`load`) may only be awaited in a `useAsyncEffect`.
+    fixture("TESSERA_REACT_SERVICE_ASYNC", "react-service-async", Entry::kServices,
+            "function A() {\n"
+            "  const nav = useService<Navigator>();\n"
+            ""
+            "  return <View onClick={() => nav.load()}/>;\n"
+            "}\n",
+            84, 10, 3),
     fixture("TESSERA_REACT_SERVICE_CALL_IN_RENDER", "react-service-call-in-render",
             Entry::kServices,
             "function A() {\n"

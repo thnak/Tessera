@@ -97,9 +97,10 @@ bool expr_substitutes(const ir::Expr* expr) {
 
 bool actions_substitute(const std::vector<ir::Action>& actions) {
     for (const ir::Action& action : actions) {
-        bool found = expr_substitutes(action.value.get()) || expr_substitutes(action.guard.get()) ||
-                     actions_substitute(action.then_actions) ||
-                     actions_substitute(action.else_actions);
+        bool found =
+            expr_substitutes(action.value.get()) || expr_substitutes(action.guard.get()) ||
+            actions_substitute(action.then_actions) || actions_substitute(action.else_actions) ||
+            actions_substitute(action.catch_actions) || actions_substitute(action.finally_actions);
         for (const ir::ExprPtr& arg : action.args) {
             found = found || expr_substitutes(arg.get());
         }

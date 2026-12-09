@@ -58,6 +58,7 @@ file. The file is a build input: the compiler reads it, never the C++ header.
 | `methods[].name` | string | The C++ member function name; unique per service (no overloads in V1) |
 | `methods[].params[]` | array | `{name, type}`, in call order. `type` is an IR type |
 | `methods[].returns` | string | An IR type or `void`. A non-`void` result may be bound with `const` in a handler |
+| `methods[].async` | bool | Optional, default `false`. The C++ method returns `runtime::Task<T>` and takes the run's `TaskContext` first; TSX may only `await` it in a `useAsyncEffect` body (`TESSERA_REACT_SERVICE_ASYNC` otherwise) and `services.d.ts` types it `Promise<T>` (issue #1524) |
 
 `services[].observables[]` (optional, default none) lists the service-owned `Observable<T>` TSX may read in
 render through `useObservable(svc.member)` (ADR-050 open question 6,

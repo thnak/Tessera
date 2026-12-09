@@ -4882,6 +4882,14 @@ target_link_libraries(shim_timer_sugar_tests PRIVATE tessera_lowering tessera_ir
 
 add_test(NAME shim_timer_sugar COMMAND shim_timer_sugar_tests)
 
+# `useQuery` over a typed service method, rewritten onto `useResource` (ADR-075/108, issue #1525).
+add_executable(shim_query_tests
+    shim_query_tests.cpp)
+
+target_link_libraries(shim_query_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME shim_query COMMAND shim_query_tests)
+
 # The zustand `create` shim, front-end half (issue #1045, docs/design/store-i18n-shims.md).
 add_executable(shim_store_tests
     shim_store_tests.cpp)

@@ -120,6 +120,134 @@ void test_placement() {
         kMalformed);
 }
 
+// Issue #1524: an awaited service call and a try.
+ir::Action await_call(const std::string& result = {}) {
+    ir::Action action;
+    action.kind = ir::ActionKind::Await;
+    action.method = "call";
+    action.target = "svc::api";
+    action.callee = "load";
+    action.args.push_back(ir::make_literal(std::int64_t{1}));
+    if (!result.empty()) {
+        action.result = result;
+        action.result_type = "string";
+    }
+    return action;
+}
+
+void add_service(ir::IrModule& module) {
+    list(module).services.push_back(
+        {"svc::api", "api", "demo::Api", "demo/api.hpp", list(module).source});
+}
+
+void test_service_await_and_try() {
+    expect(
+        "an awaited service call binding a result that a later action reads",
+        [](auto& m) {
+            add_service(m);
+            add_async_effect(m, [](ir::Handler& body) {
+                body.actions.clear();
+                body.actions.push_back(await_call("name"));
+            });
+        },
+        "");
+    expect(
+        "an awaited call that names an unknown requirement",
+        [](auto& m) {
+            add_async_effect(m, [](ir::Handler& body) {
+                body.actions.clear();
+                body.actions.push_back(await_call());
+            });
+        },
+        kUnresolved);
+    expect(
+        "a bound result with no type",
+        [](auto& m) {
+            add_service(m);
+            add_async_effect(m, [](ir::Handler& body) {
+                body.actions.clear();
+                ir::Action call = await_call("name");
+                call.result_type.clear();
+                body.actions.push_back(std::move(call));
+            });
+        },
+        kMalformed);
+    expect(
+        "a try with an await in its try body and a catch variable",
+        [](auto& m) {
+            add_service(m);
+            add_async_effect(m, [](ir::Handler& body) {
+                body.actions.clear();
+                ir::Action attempt;
+                attempt.kind = ir::ActionKind::Try;
+                attempt.has_catch = true;
+                attempt.result = "e";
+                attempt.then_actions.push_back(await_call());
+                body.actions.push_back(std::move(attempt));
+            });
+        },
+        "");
+    expect(
+        "an await inside a catch body",
+        [](auto& m) {
+            add_service(m);
+            add_async_effect(m, [](ir::Handler& body) {
+                body.actions.clear();
+                ir::Action attempt;
+                attempt.kind = ir::ActionKind::Try;
+                attempt.has_catch = true;
+                attempt.then_actions.push_back(await_call());
+                attempt.catch_actions.push_back(await_sleep());
+                body.actions.push_back(std::move(attempt));
+            });
+        },
+        kUnsupported);
+    expect(
+        "a try with neither catch nor finally",
+        [](auto& m) {
+            add_service(m);
+            add_async_effect(m, [](ir::Handler& body) {
+                body.actions.clear();
+                ir::Action attempt;
+                attempt.kind = ir::ActionKind::Try;
+                attempt.then_actions.push_back(await_call());
+                body.actions.push_back(std::move(attempt));
+            });
+        },
+        kMalformed);
+    expect(
+        "a try in a handler that is not an async effect",
+        [](auto& m) {
+            ir::Handler stray = handler(m, "handler::92");
+            ir::Action attempt;
+            attempt.kind = ir::ActionKind::Try;
+            ir::Action stop;
+            stop.kind = ir::ActionKind::StopPropagation;
+            attempt.finally_actions.push_back(std::move(stop));
+            stray.actions.push_back(std::move(attempt));
+            list(m).handlers.push_back(std::move(stray));
+        },
+        kUnsupported);
+    expect(
+        "a catch variable is not visible after the try",
+        [](auto& m) {
+            add_service(m);
+            add_async_effect(m, [](ir::Handler& body) {
+                body.actions.clear();
+                ir::Action attempt;
+                attempt.kind = ir::ActionKind::Try;
+                attempt.has_catch = true;
+                attempt.result = "e";
+                attempt.then_actions.push_back(await_call());
+                body.actions.push_back(std::move(attempt));
+                ir::Action read = await_sleep();
+                read.value = ir::make_ref("e");
+                body.actions.push_back(std::move(read));
+            });
+        },
+        kUnresolved);
+}
+
 void test_json() {
     ir::IrModule module = make_valid_module();
     add_async_effect(module);
@@ -139,6 +267,7 @@ int main() {
     test_valid();
     test_await_shape();
     test_placement();
+    test_service_await_and_try();
     test_json();
     return finish("ir validate async tests");
 }

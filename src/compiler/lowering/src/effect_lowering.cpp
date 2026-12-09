@@ -80,6 +80,43 @@ void require_async_effect_host(HookState& state, LoweredHooks& out, const jsx::E
 
 } // namespace
 
+namespace {
+
+// A local of an async effect is a C++ local of the generated coroutine under the same name, so a
+// name that is a C++ keyword (or one the generated code uses) cannot be one.
+bool usable_local_name(const std::string& name) {
+    static const char* const kReserved[] = {"alignas",   "alignof",     "asm",
+                                            "auto",      "bool",        "char",
+                                            "class",     "co_await",    "co_return",
+                                            "co_yield",  "concept",     "constexpr",
+                                            "decltype",  "delete",      "double",
+                                            "explicit",  "extern",      "float",
+                                            "friend",    "goto",        "inline",
+                                            "int",       "long",        "mutable",
+                                            "namespace", "noexcept",    "nullptr",
+                                            "operator",  "private",     "protected",
+                                            "public",    "register",    "requires",
+                                            "short",     "signed",      "sizeof",
+                                            "static",    "struct",      "template",
+                                            "this",      "typedef",     "typeid",
+                                            "typename",  "union",       "unsigned",
+                                            "using",     "virtual",     "void",
+                                            "volatile",  "apply_state", "schedule_update",
+                                            "update",    "mount",       "unmount",
+                                            "build"};
+    if (name.rfind("tessera_", 0) == 0) {
+        return false;
+    }
+    for (const char* word : kReserved) {
+        if (name == word) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
 std::optional<ir::Action> lower_await_statement(HookState& state, const jsx::Expr& statement,
                                                 ComponentNames& names) {
     if (!state.in_async_effect) {
@@ -89,11 +126,18 @@ std::optional<ir::Action> lower_await_statement(HookState& state, const jsx::Exp
         return std::nullopt;
     }
     const jsx::Expr* call = statement.operands.size() == 1 ? statement.operands[0].get() : nullptr;
+    if (call != nullptr && call->kind == jsx::ExprKind::Call && !call->operands.empty() &&
+        call->operands[0] && call->operands[0]->kind == jsx::ExprKind::Member &&
+        call->operands[0]->operands.size() == 1 && call->operands[0]->operands[0] &&
+        call->operands[0]->operands[0]->kind == jsx::ExprKind::Identifier) {
+        return lower_await_service_call(state, *call, names);
+    }
     if (call == nullptr || call->kind != jsx::ExprKind::Call || call->operands.size() != 2 ||
         !call->operands[0] || call->operands[0]->kind != jsx::ExprKind::Identifier ||
         call->operands[0]->text != "sleep" || !call->operands[1] ||
         state.context.analysis.find("sleep") != nullptr) {
-        fail_hook(state, "TESSERA_IR_UNSUPPORTED", "only `await sleep(ms)` can be awaited",
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "only `await sleep(ms)` and `await service.method(...)` can be awaited",
                   statement.span, kAwaitRule);
         return std::nullopt;
     }
@@ -105,6 +149,113 @@ std::optional<ir::Action> lower_await_statement(HookState& state, const jsx::Exp
     action.kind = ir::ActionKind::Await;
     action.method = "sleep";
     action.value = std::move(delay);
+    return action;
+}
+
+// `await svc.method(args)` (issue #1524): the manifest method must be declared `async`, which the
+// analysis checked; the manifest's return type types a bound result.
+std::optional<ir::Action> lower_await_service_call(HookState& state, const jsx::Expr& call,
+                                                   ComponentNames& names) {
+    const jsx::Expr& callee = *call.operands[0];
+    const rules::Symbol* receiver = state.context.analysis.find(callee.operands[0]->text);
+    if (receiver == nullptr || receiver->kind != rules::SymbolKind::Service) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "only `await sleep(ms)` and `await service.method(...)` can be awaited",
+                  call.span, kAwaitRule);
+        return std::nullopt;
+    }
+    ir::Action action;
+    action.kind = ir::ActionKind::Await;
+    action.method = "call";
+    action.target = "svc::" + receiver->name;
+    action.callee = callee.text;
+    for (const rules::ServiceUseInfo& use : state.context.analysis.service_uses) {
+        if (use.name == receiver->name && use.decl != nullptr) {
+            if (const auto* method = use.decl->find_method(callee.text)) {
+                action.result_type = method->returns;
+            }
+        }
+    }
+    for (std::size_t index = 1; index < call.operands.size(); ++index) {
+        ir::ExprPtr argument = call.operands[index]
+                                   ? lower_component_expression(state, *call.operands[index], names)
+                                   : nullptr;
+        if (!argument) {
+            return std::nullopt;
+        }
+        action.args.push_back(std::move(argument));
+    }
+    return action;
+}
+
+bool lower_await_const(HookState& state, const jsx::Expr& statement, ComponentNames& names,
+                       std::vector<ir::Action>& actions) {
+    const jsx::Expr& init = *statement.operands[0];
+    if (init.kind != jsx::ExprKind::Unary || init.text != "await") {
+        return false;
+    }
+    if (!usable_local_name(statement.text)) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "`" + statement.text +
+                      "` cannot name an awaited result: it is a C++ keyword or a "
+                      "name the generated code uses",
+                  statement.span, "rename the local");
+        return true;
+    }
+    std::optional<ir::Action> step = lower_await_statement(state, init, names);
+    if (!step) {
+        return true;
+    }
+    if (step->method != "call" || step->result_type.empty() || step->result_type == "void") {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "only an awaited service method that returns a value can be bound with `const`",
+                  statement.span, kAwaitRule);
+        return true;
+    }
+    step->result = statement.text;
+    names.add_local(statement.text);
+    actions.push_back(std::move(*step));
+    return true;
+}
+
+std::optional<ir::Action> lower_try_action(HookState& state, const jsx::Expr& statement,
+                                           const jsx::Expr& arrow, ComponentNames& names) {
+    if (!state.in_async_effect || statement.operands.size() != 3) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "`try` is only available in a `useAsyncEffect` body", statement.span, kAwaitRule);
+        return std::nullopt;
+    }
+    ir::Action action;
+    action.kind = ir::ActionKind::Try;
+    action.has_catch = statement.boolean;
+    const std::size_t mark = names.local_count();
+    action.then_actions = lower_branch(state, *statement.operands[0], arrow, names);
+    names.truncate_locals(mark);
+    if (state.error) {
+        return std::nullopt;
+    }
+    if (statement.boolean) {
+        if (!statement.text.empty()) {
+            if (!usable_local_name(statement.text)) {
+                fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                          "`" + statement.text + "` cannot name the caught error", statement.span,
+                          "rename the local");
+                return std::nullopt;
+            }
+            action.result = statement.text;
+            names.add_local(statement.text);
+        }
+        action.catch_actions = lower_branch(state, *statement.operands[1], arrow, names);
+        names.truncate_locals(mark);
+        if (state.error) {
+            return std::nullopt;
+        }
+    }
+    action.finally_actions = lower_branch(state, *statement.operands[2], arrow, names);
+    names.truncate_locals(mark);
+    if (state.error) {
+        return std::nullopt;
+    }
     return action;
 }
 
