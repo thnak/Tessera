@@ -51,6 +51,14 @@ ui::layout::LayoutObserverSet& AppHost::layout_observers() {
     return impl_->settle.observers();
 }
 
+const ui::layout::LayoutReadModel& AppHost::layout_read_model() const {
+    return impl_->settle.read_model();
+}
+
+void AppHost::set_post_layout_hook(PostLayoutHook hook, void* user) {
+    impl_->post_layout_hook = {hook, user};
+}
+
 const ui::layout::SettleTotals& AppHost::layout_settle_totals() const {
     return impl_->settle.totals();
 }

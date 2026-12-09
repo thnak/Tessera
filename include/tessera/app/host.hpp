@@ -15,6 +15,7 @@
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_observer.hpp"
 #include "tessera/ui/layout/layout_observer_settle.hpp"
+#include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/overlay/overlay.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -348,6 +349,20 @@ public:
     // damage and paint. Empty by default, and a host whose sheet has no `@container` and whose
     // scene attaches nothing pays one boolean test per frame.
     [[nodiscard]] ui::layout::LayoutObserverSet& layout_observers();
+
+    // The committed layout every consumer reads without forcing layout (ADR-041,
+    // `useElementSize`, `useOverflow`): published after each layout pass, before the settle loop,
+    // so a read in a frame is that frame's own finished layout and an observer never causes a
+    // second layout. Empty until the first layout.
+    [[nodiscard]] const ui::layout::LayoutReadModel& layout_read_model() const;
+
+    // The post-layout hook (docs/specs/dom-substitutes-v1.md section 9): runs once per
+    // `begin_frame()` that did style or layout work, after the layout (and any overlay placement)
+    // is final and published, on the UI thread, so it must not block. It is where a behavior that
+    // reads the layout (`tick_behaviors`) re-reads it; a state change it causes lands in the next
+    // frame, never in a second layout of this one. Null clears it; do so before `user` dies.
+    using PostLayoutHook = void (*)(void* user);
+    void set_post_layout_hook(PostLayoutHook hook, void* user = nullptr);
 
     // The window's environment-value set (docs/specs/jsx-subset-v1.md section 7.1, issue #692).
     // Generated components register their `set_environment_<name>()` here at mount; the host pushes

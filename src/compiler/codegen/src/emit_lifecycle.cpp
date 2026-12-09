@@ -5,6 +5,7 @@
 
 #include "codegen_internal.hpp"
 #include "emit_async_effects.hpp"
+#include "emit_behavior_options.hpp"
 #include "emit_controlled.hpp"
 #include "emit_dynamic.hpp"
 #include "emit_events.hpp"
@@ -292,12 +293,11 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         }
     };
     // A hand call of update() evaluates every binding (ADR-056 decision 7); the scheduler runs
-    // flush_update(), which evaluates only the dirty ones.
-    // Image load outcome (#1358, ADR-098): a tracker that fired during paint only recorded the
-    // report and called schedule_update(); the handler runs here, at the top of the flush, so it is
-    // never mid-paint. The line is emitted only for a component that binds one, so every other
-    // base keeps its bytes.
+    // flush_update(), which evaluates only the dirty ones. Its top: behavior options re-evaluate
+    // (#1527) and an image load outcome (#1358, ADR-098) runs its handler, never mid-paint; each
+    // line is emitted only for a component that needs it, so every other base keeps its bytes.
     const auto dispatch_image_loads = [&]() {
+        emit_behavior_option_update_call(writer, component);
         if (has_image_loads) {
             writer.line("dispatch_image_loads();");
         }

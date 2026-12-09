@@ -197,9 +197,15 @@ void lower_behavior_hook(HookState& state, std::size_t index, LoweredHooks& out,
         behavior.targets.push_back(prefixed("ref::", target));
     }
     for (std::size_t output_index = 0; output_index < info->outputs.size(); ++output_index) {
-        const std::string type = output_index < info->output_types.size()
-                                     ? info->output_types[output_index]
-                                     : std::string("bool");
+        std::string type = output_index < info->output_types.size()
+                               ? info->output_types[output_index]
+                               : std::string("bool");
+        // The manifest spells a numeric output `number` (the TypeScript type); the IR has no such
+        // type, only `int` and `float`, and a `number` output failed IR validation at its first
+        // real use (`useElementSize`, #1527).
+        if (type == "number") {
+            type = "float";
+        }
         behavior.outputs.push_back(ir::BehaviorOutput{info->outputs[output_index], type});
     }
     // The options, in manifest order, with every defaulted option written out as a literal. The

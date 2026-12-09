@@ -78,7 +78,7 @@ struct Services {
     hal::Clipboard* clipboard = nullptr;
     // The last layout pass's boxes (`layout::LayoutReadModel`). Null in a build that has no layout,
     // which a measuring behavior must treat as "nothing is measured yet".
-    layout::LayoutReadModel* layout = nullptr;
+    const layout::LayoutReadModel* layout = nullptr;
     // The window's announcement queue (`accessibility::AnnouncementQueue`). Null in a build with no
     // accessibility bridge, which a behavior must treat as "nothing can be announced".
     accessibility::AnnouncementQueue* announcements = nullptr;

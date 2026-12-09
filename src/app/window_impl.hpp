@@ -35,6 +35,7 @@
 #include "tessera/ui/text/text_input_runtime.hpp"
 #include "window_config.hpp"
 #include "window_internal.hpp"
+#include "window_notices.hpp"
 #include "window_overlay.hpp"
 #include "window_text_input_rect.hpp"
 #include "window_text_input_surrounding.hpp"
@@ -169,6 +170,7 @@ struct WindowHost::Impl {
     std::pair<WindowHost::FrameHook, void*> frame_hook{}; // set_frame_hook (#1225)
     void call_frame_hook(); // window.cpp: after input dispatch in every driver path
     std::pair<WindowHost::FrameTickHook, void*> frame_tick_hook{}; // #1376
+    detail::WindowNotices notices;                                 // `useWindowEvent` (#1527)
 
     // Recomputes `paused_` from the lifecycle flags and the latest metrics; a pause -> resume edge
     // latches a full repaint so nothing on screen can be stale.
@@ -475,9 +477,7 @@ struct WindowHost::Impl {
     // null (a hand-written main with no app framework, ADR-050 section 1 rule 5), and never
     // constructed here: this driver does not know the type.
     LifecycleSink* lifecycle_sink = nullptr;
-    // Forwards one event, in poll order, when a sink is installed. A sink must not throw into the
-    // event fold (the driver has no exception boundary at this seam), so this is the only call
-    // site.
+    // Forwards one event, in poll order, to the sink (which must not throw into the event fold).
     void forward_lifecycle(const hal::WindowEvent& event) const;
     // The snapshot's half of the pause machine (`apply_metrics` calls it): folds occlusion and
     // minimization into `metrics_paused_`, updates the union, forwards the transitions the layer

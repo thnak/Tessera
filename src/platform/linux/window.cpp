@@ -29,6 +29,7 @@
 // is already at the file-size limit. Included after the Xlib-pulling headers for the same reason
 // the input headers are.
 #include "window_fullscreen_x11.hpp"
+#include "window_title_x11.hpp"
 // Pointer shapes (issue #191): XCreateFontCursor caching and XDefineCursor, for the same reason.
 #include "window_cursor_x11.hpp"
 
@@ -103,6 +104,9 @@ public:
     void request_redraw() override;
     void close() override;
     void set_fullscreen(bool fullscreen) override;
+    void set_title(std::string_view title) override {
+        detail::x11_set_title(display_, window_, owner_thread_, title);
+    }
     [[nodiscard]] bool supports_fullscreen() const noexcept override {
         return fullscreen_supported_;
     }
@@ -153,16 +157,14 @@ private:
     // only through WindowMetrics; `backdrop_setup_` owns the ARGB colormap of a translucent window.
     detail::X11BackdropSetup backdrop_setup_;
     BackdropResolution backdrop_{};
-    // Full-screen bookkeeping (issue #232): EWMH atoms, the client rectangle to restore and the
-    // resolved mode. `fullscreen_supported_` is false on a display with no EWMH window manager,
-    // which turns the request into one TESSERA_WINDOW_UNSUPPORTED diagnostic instead of a dead
-    // button.
+    // Full-screen bookkeeping (issue #232): EWMH atoms, the restore rectangle and the resolved
+    // mode. `fullscreen_supported_` is false with no EWMH window manager (one diagnostic, no dead
+    // button).
     detail::X11FullscreenState fullscreen_{};
     bool fullscreen_supported_ = false;
-    // The framework's custom-caption regions (window-chrome-v1.md section 8.1). X11 client-side
-    // decoration is deferred (section 13), so this list is stored and reported for the engine and
-    // the deterministic metrics, but no X protocol hit test consumes it: the platform's chrome
-    // stays.
+    // The custom-caption regions (window-chrome-v1.md section 8.1): stored and reported for the
+    // engine and the metrics; X11 client-side decoration is deferred (section 13), so the
+    // platform's chrome stays.
     std::array<CaptionRegion, kMaxCaptionRegions> caption_regions_{};
     std::uint8_t caption_region_count_ = 0;
     // The pointer shape the app requested (issue #191) and the per-window font-cursor cache. The
@@ -325,13 +327,11 @@ WindowMetrics X11Window::metrics() const {
     metrics.caption_region_count = caption_region_count_;
     metrics.caption_regions = caption_regions_;
     metrics.cursor = cursor_;
-    // Display capabilities (docs/specs/os-events-v1.md section 5): the RandR monitor the window is
-    // on, its refresh, `_NET_WORKAREA` and the orientation, each with its assumption flag set when
-    // the server could not answer. A server without RandR reports ids/refresh as "not known" rather
-    // than a fabricated display.
+    // Display capabilities (docs/specs/os-events-v1.md section 5): the RandR monitor, refresh,
+    // `_NET_WORKAREA` and orientation, each flagged as assumed when the server could not answer
+    // (no RandR reports "not known", never a fabricated display).
     detail::fill_x11_display_capabilities(display_, window_, root_, screen_, metrics);
-    // X11 has no portable occlusion/minimize signal without a window manager (WM_STATE and
-    // _NET_WM_STATE are WM-specific); this backend reports both as false.
+    // X11 has no portable occlusion/minimize signal without a window manager; both report false.
     return metrics;
 }
 

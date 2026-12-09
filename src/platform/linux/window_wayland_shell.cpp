@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <string>
 #include <string_view>
 #include <wayland-client.h>
 
@@ -144,6 +145,17 @@ void WaylandShell::on_global(wl_registry* registry, std::uint32_t name, const ch
 
 void WaylandShell::on_global_remove(std::uint32_t name) {
     outputs_.remove(name);
+}
+
+void WaylandShell::set_title(std::string_view title) {
+    if (toplevel_ == nullptr) {
+        return;
+    }
+    const std::string text(title);
+    xdg_toplevel_set_title(toplevel_, text.c_str());
+    if (display_ != nullptr) {
+        (void)wl_display_flush(display_);
+    }
 }
 
 bool WaylandShell::create_roles(const char* title) {

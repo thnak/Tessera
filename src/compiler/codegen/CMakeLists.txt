@@ -47,6 +47,8 @@ add_library(tessera_codegen STATIC
     src/emit_async_effects.cpp
     src/emit_store.cpp
     src/emit_behavior_callbacks.cpp
+    src/emit_behavior_options.cpp
+    src/emit_behavior_outputs.cpp
     src/emit_behaviors.cpp
     src/emit_snapshot.cpp
     src/emit_resources.cpp

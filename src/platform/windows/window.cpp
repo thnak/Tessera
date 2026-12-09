@@ -46,9 +46,6 @@ namespace {
 using detail::EventQueue;
 
 constexpr wchar_t kWindowClassName[] = L"Tessera.Hal.Window";
-std::wstring widen(std::string_view text) {
-    return detail::win32_widen(text);
-}
 
 class Win32Window final : public Window {
 public:
@@ -91,6 +88,9 @@ public:
     void request_redraw() override;
     void close() override;
     void set_fullscreen(bool fullscreen) override;
+    void set_title(std::string_view title) override {
+        detail::win32_set_title(hwnd_, owner_thread_, title);
+    }
     [[nodiscard]] bool supports_fullscreen() const noexcept override {
         return true;
     }
@@ -205,7 +205,7 @@ bool Win32Window::create(const WindowDesc& desc) {
     // WindowDesc stays logical pixels on whichever monitor the window lands on.
     const RECT rect = detail::win32_outer_rect_for_logical(desc.width, desc.height, dpi, style);
 
-    const std::wstring title = widen(desc.title);
+    const std::wstring title = detail::win32_widen(desc.title);
     hwnd_ = CreateWindowExW(ex_style, kWindowClassName, title.empty() ? L"Tessera" : title.c_str(),
                             style, CW_USEDEFAULT, CW_USEDEFAULT,
                             static_cast<int>(rect.right - rect.left),

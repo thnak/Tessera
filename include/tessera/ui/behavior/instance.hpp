@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/behavior/behavior.hpp"
+#include "tessera/ui/behavior/host_services.hpp"
 #include "tessera/ui/behavior/registry.hpp"
 
 #include <cstddef>

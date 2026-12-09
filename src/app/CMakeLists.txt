@@ -158,6 +158,8 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         window_caret.cpp
         window_lifecycle.cpp
         window_lifecycle_seam.cpp
+        window_host_services.cpp
+        window_notices.cpp
         # The offscreen layer pool's counters, once-per-run warning and idle release.
         window_offscreen.cpp
         # The diagnostics overlay panel (issue #1024), drawn after the scene when `diagnosticsOverlay`

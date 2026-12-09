@@ -27,6 +27,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 struct wl_display;
 struct wl_registry;
@@ -75,6 +76,8 @@ public:
     // makes the compositor send the initial configure sequence. Returns false when a global is
     // missing or a protocol object could not be created.
     bool create_roles(const char* title);
+    // Replaces the toplevel title and flushes it; a shell with no toplevel yet ignores it.
+    void set_title(std::string_view title);
 
     // The newest configure sequence acked since the last call, or nullptr when nothing new arrived.
     // The app layer compares it against its current state to normalize Resize/Focus/Blur/Occluded.

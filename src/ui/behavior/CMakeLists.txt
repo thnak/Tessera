@@ -15,7 +15,8 @@ add_library(tessera_behavior STATIC
     registry.cpp
     roving_focus.cpp
     scroll_lock.cpp
-    transition.cpp)
+    transition.cpp
+    window_event.cpp)
 
 target_include_directories(tessera_behavior PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -68,6 +69,11 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/document_title_tests.cpp)
     target_link_libraries(document_title_tests PRIVATE tessera_behavior)
     add_test(NAME document_title COMMAND document_title_tests)
+
+    add_executable(window_event_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/window_event_tests.cpp)
+    target_link_libraries(window_event_tests PRIVATE tessera_behavior)
+    add_test(NAME window_event COMMAND window_event_tests)
 
     add_executable(element_size_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/element_size_tests.cpp)

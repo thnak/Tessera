@@ -7,10 +7,10 @@
 // wl_display*/wl_surface* pair Vulkan presents through, and close.
 //
 // Deliberately NOT in this slice (each is its own follow-up item):
-//  - input: pointer, keyboard, touch and the cursor shape live in window_wayland_seat.cpp. IME is
-//    window_wayland_text_input.cpp; no pointer constraints yet.
+//  - input lives in window_wayland_seat.cpp, IME in window_wayland_text_input.cpp (no pointer
+//    constraints yet).
 //  - fractional scale (dpi_scale stays 1.0), xdg-decoration and xdg_popup: a plain xdg_toplevel.
-//  - full-screen requests: supports_fullscreen() stays false; a compositor-initiated fullscreen is
+//  - full-screen requests (supports_fullscreen() is false); a compositor-initiated fullscreen is
 //    still reported through WindowMetrics::fullscreen.
 //
 // window_wayland_shell.cpp owns the xdg-shell role stack, window_wayland_dispatch.cpp the bounded
@@ -45,8 +45,8 @@ using detail::WaylandConnection;
 using detail::WaylandShell;
 
 // The whole bring-up (registry globals + the initial configure sequence) is bounded: a compositor
-// that never answers fails the window instead of parking the UI thread (ADR-021). Weston answers in
-// a few milliseconds; two seconds is generous for a loaded machine and still a bounded wait.
+// that never answers fails the window instead of parking the UI thread (ADR-021); two seconds is
+// generous for a loaded machine.
 constexpr double kBringUpTimeoutSeconds = 2.0;
 
 // One diagnostic for every unsupported Wayland bring-up (the caller may still fall back to X11).
@@ -96,6 +96,9 @@ public:
     void request_redraw() override;
     void close() override;
     void set_caption_regions(std::span<const CaptionRegion> regions) override;
+    void set_title(std::string_view title) override {
+        shell_.set_title(title);
+    }
     void set_cursor(CursorShape shape) override {
         shell_.seat().set_cursor(shape);
     }
@@ -141,9 +144,9 @@ private:
     std::array<CaptionRegion, kMaxCaptionRegions> caption_regions_{};
     std::uint8_t caption_region_count_ = 0;
     BackdropResolution backdrop_{};
-    // The OS appearance source (issue #187): one D-Bus connection and one worker thread, owned by
-    // the window so its lifetime is the connection's. Declared before the state flags so it is
-    // destroyed after them, which keeps a slow bus shutdown from delaying event teardown.
+    // The OS appearance source (issue #187): one D-Bus connection and one worker thread. Declared
+    // before the state flags so it is destroyed after them (a slow bus shutdown must not delay
+    // event teardown).
     std::unique_ptr<detail::AppearancePortal> appearance_;
     bool configured_ = false;
     bool initializing_ = true;
@@ -192,9 +195,8 @@ bool WaylandWindow::create(const WindowDesc& desc) {
         return false;
     }
 
-    // Bring-up is one bounded loop: wait for the wl_compositor/xdg_wm_base globals, then create the
-    // role stack and wait for the initial configure sequence that follows the role commit. A
-    // compositor without xdg-shell never becomes ready and is reported once.
+    // Bring-up is one bounded loop: wait for the wl_compositor/xdg_wm_base globals, create the role
+    // stack, wait for the initial configure. A compositor without xdg-shell is reported once.
     const double deadline = steady_now_seconds() + kBringUpTimeoutSeconds;
     while (!shell_.globals_ready()) {
         if (!wait_once(deadline) || steady_now_seconds() >= deadline) {
@@ -290,9 +292,8 @@ WindowMetrics WaylandWindow::metrics() const {
         metrics.focused = false;
         return metrics;
     }
-    // Wayland logical pixels at integer scale 1.0: no scale source is read from the wl_output yet,
-    // so physical == logical. Documented limitation of this slice (integer scale is a follow-up).
-    // The output is bound for its subpixel layout only (issue #504).
+    // Integer scale 1.0: no scale source is read from the wl_output yet (a follow-up), so physical
+    // == logical; the output is bound for its subpixel layout only (issue #504).
     metrics.logical_width = resolved_width();
     metrics.logical_height = resolved_height();
     metrics.physical_width = metrics.logical_width;
@@ -389,10 +390,9 @@ std::size_t WaylandWindow::poll_events(std::span<WindowEvent> events) {
     if (shell_.consume_output_change()) {
         enqueue(WindowEventType::DisplayChanged);
     }
-    // The appearance watcher reports its change on its own thread; this is where it becomes a
-    // normalized window event, at the poll boundary, exactly like a Win32 settings broadcast and
-    // like the X11 backend. The compare-and-clear means one event per observed change, and the
-    // event carries no value: the owner re-reads `appearance()` at that tick's boundary.
+    // The appearance watcher reports on its own thread; here it becomes a normalized event at the
+    // poll boundary, like the Win32 and X11 backends (one per observed change; the owner re-reads
+    // `appearance()`).
     if (appearance_ != nullptr && appearance_->take_change()) {
         enqueue(WindowEventType::ThemeChanged);
     }

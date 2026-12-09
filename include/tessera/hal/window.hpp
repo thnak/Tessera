@@ -395,14 +395,12 @@ public:
     virtual void show() = 0;
     virtual void hide() = 0;
 
-    // Enters or leaves full-screen. The platform owns the mechanism and the bounds to restore, so
-    // the app never captures a rectangle itself. OS shortcuts (F11, the window menu, a compositor
-    // gesture) reach the platform and come back as a change of `WindowMetrics::fullscreen`; Escape
-    // is left to the app (media-components-v1.md section 8). Creating thread only.
-    //
-    // It never blocks, throws, or fails: a refusing platform leaves the window as it was,
-    // `metrics().fullscreen` keeps telling the truth, and the caller reports one
-    // TESSERA_WINDOW_UNSUPPORTED diagnostic. The default is a no-op.
+    // Enters or leaves full-screen. The platform owns the mechanism and the bounds to restore. OS
+    // shortcuts (F11, the window menu, a compositor gesture) reach the platform and come back as a
+    // change of `WindowMetrics::fullscreen`; Escape is left to the app (media-components-v1.md
+    // section 8). Creating thread only. It never blocks, throws or fails: a refusing platform
+    // leaves the window as it was, `metrics().fullscreen` keeps telling the truth, and the caller
+    // reports one TESSERA_WINDOW_UNSUPPORTED diagnostic. The default is a no-op.
     virtual void set_fullscreen(bool fullscreen) {
         (void)fullscreen;
     }
@@ -421,6 +419,11 @@ public:
     // one report the same list. Framework-only (WindowChrome); the default stores nothing.
     virtual void set_caption_regions(std::span<const CaptionRegion> regions) {
         (void)regions;
+    }
+
+    // The window title (`useDocumentTitle`), UTF-8, on the owner thread; the default is a no-op.
+    virtual void set_title(std::string_view title) {
+        (void)title;
     }
 
     // Requests the native pointer shape (window-chrome-v1.md section 8.5, issue #191). The app
@@ -487,11 +490,10 @@ public:
 // invalid descriptors (zero size) also return nullptr. The returned window must be destroyed on
 // the thread that created it.
 //
-// Linux backend selection (issue #155): when the build has the Wayland backend and the process runs
-// under a Wayland session (`WAYLAND_DISPLAY` is set), the Wayland backend is created first; a
-// failed Wayland connection falls back to X11 when `DISPLAY` is set, so an X11 session and a CI
-// Xvfb run behave exactly as before. `TESSERA_WINDOW_BACKEND=x11|wayland` pins the backend for a
-// diagnostic or a test (no fallback). Nothing changes on Windows or macOS.
+// Linux backend selection (issue #155): under a Wayland session (`WAYLAND_DISPLAY` set) the Wayland
+// backend is created first; a failed connection falls back to X11 when `DISPLAY` is set, so an X11
+// session and a CI Xvfb run behave as before. `TESSERA_WINDOW_BACKEND=x11|wayland` pins the backend
+// (no fallback). Nothing changes on Windows or macOS.
 std::unique_ptr<Window> create_window(const WindowDesc& desc);
 
 } // namespace tessera::hal

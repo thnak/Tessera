@@ -18,29 +18,89 @@
 
 #pragma once
 
+#include "tessera/app/window_notice.hpp"
+#include "tessera/ui/behavior/behavior.hpp"
+#include "tessera/ui/behavior/window_event.hpp"
+#include "tessera/ui/behavior/window_title.hpp"
 #include "tessera/ui/input/key_bindings.hpp"
 #include "tessera/ui/scene/behavior_forward.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <cstdint>
+#include <memory>
 #include <span>
+#include <string>
+#include <string_view>
 
 namespace tessera::app {
 
+// The title seam over a host that has `title()` and `set_title(std::string_view)` (`WindowHost`).
+template<class Host> class HostTitleSink final : public ui::behavior::WindowTitleSink {
+public:
+    explicit HostTitleSink(Host& host)
+        : host_(&host) {}
+
+    [[nodiscard]] std::string title() const override {
+        return host_->title();
+    }
+    void set_title(std::string_view title) override {
+        host_->set_title(title);
+    }
+
+private:
+    Host* host_;
+};
+
+// Host services a behavior reads are optional capabilities of the host, detected here so the Wasm
+// `WebAppDriver` (no layout publication hook, no window title) keeps using this binding: a host
+// without one leaves that `Services` field null and the behavior treats it as unavailable.
 template<class Component, class Host> class HostBehaviorBinding {
 public:
     HostBehaviorBinding(Host& host, Component& component)
         : host_(&host),
           component_(&component) {
+        if constexpr (requires { host.layout_read_model(); }) {
+            services_.layout = &host.layout_read_model();
+        }
+        if constexpr (requires(std::string_view text) {
+                          host.set_title(text);
+                          host.title();
+                      }) {
+            title_sink_ = std::make_unique<HostTitleSink<Host>>(host);
+            services_.window_title = title_sink_.get();
+        }
+        // Services go to the router before the attach: the generated attach reads them from it.
+        host.input_router().set_host_services(&services_);
         ui::attach_behaviors_of(component, host.input_router());
         host.set_input_hook(&HostBehaviorBinding::on_input, this);
         host.set_frame_tick_hook(&HostBehaviorBinding::on_frame_tick, this);
+        // `useWindowEvent`: a resize, focus or blur reaches the component as a dispatch with the
+        // reserved binding id of that event (`window_event_binding`), once per driver iteration.
+        if constexpr (requires {
+                          host.set_window_notice_hook(&HostBehaviorBinding::on_notice, this);
+                      }) {
+            host.set_window_notice_hook(&HostBehaviorBinding::on_notice, this);
+        }
+        // A behavior that reads the layout re-reads it right after the layout is final, so a size
+        // reaches the next frame even when nothing else would have woken the app.
+        if constexpr (requires {
+                          host.set_post_layout_hook(&HostBehaviorBinding::on_post_layout, this);
+                      }) {
+            host.set_post_layout_hook(&HostBehaviorBinding::on_post_layout, this);
+        }
     }
 
     ~HostBehaviorBinding() {
         host_->set_input_hook(nullptr, nullptr);
         host_->set_frame_tick_hook(nullptr, nullptr);
+        if constexpr (requires { host_->set_window_notice_hook(nullptr, nullptr); }) {
+            host_->set_window_notice_hook(nullptr, nullptr);
+        }
+        if constexpr (requires { host_->set_post_layout_hook(nullptr, nullptr); }) {
+            host_->set_post_layout_hook(nullptr, nullptr);
+        }
         ui::detach_behaviors_of(*component_);
+        host_->input_router().set_host_services(nullptr);
     }
 
     HostBehaviorBinding(const HostBehaviorBinding&) = delete;
@@ -64,11 +124,30 @@ private:
     // output expires (a Toast timer, the clipboard "Copied" reset) advances here. No-op for a
     // component whose behaviors have no deadline.
     static void on_frame_tick(void* user, double now_s) {
-        ui::tick_behaviors_of(*static_cast<HostBehaviorBinding*>(user)->component_, now_s);
+        auto& self = *static_cast<HostBehaviorBinding*>(user);
+        self.last_now_s_ = now_s;
+        ui::tick_behaviors_of(*self.component_, now_s);
+    }
+
+    static void on_notice(void* user, WindowNotice notice) {
+        auto& self = *static_cast<HostBehaviorBinding*>(user);
+        // The handler may change state an option reads, so refresh once after it, as on input.
+        if (ui::dispatch_behavior_accelerator_of(*self.component_, window_notice_binding(notice))) {
+            ui::refresh_behaviors_of(*self.component_);
+        }
+    }
+
+    // After the frame's layout (`AppHost::set_post_layout_hook`): the clock is the frame's.
+    static void on_post_layout(void* user) {
+        auto& self = *static_cast<HostBehaviorBinding*>(user);
+        ui::tick_behaviors_of(*self.component_, self.last_now_s_);
     }
 
     Host* host_;
     Component* component_;
+    ui::behavior::Services services_;
+    std::unique_ptr<ui::behavior::WindowTitleSink> title_sink_;
+    double last_now_s_ = 0.0;
 };
 
 } // namespace tessera::app

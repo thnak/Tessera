@@ -125,6 +125,8 @@ bool WindowHost::Impl::handle_window_event(const hal::WindowEvent& event) {
         if (accessibility != nullptr) {
             accessibility->mark_dirty();
         }
+        notices.post(event.type == hal::WindowEventType::Focus ? WindowNotice::Focus
+                                                               : WindowNotice::Blur);
         forward_lifecycle(event);
         break;
     case hal::WindowEventType::SystemSettingsChanged:
@@ -261,6 +263,7 @@ void WindowHost::Impl::pump_input() {
     // driver paths call this immediately after their event drain, so the boundary is the same.
     (void)sync_display_topology();
     stats.input_events += static_cast<std::uint32_t>(pump.pump(root, *loop).consumed);
+    notices.flush();   // `useWindowEvent` handlers run after the input, before the frame hook
     call_frame_hook(); // #1225: before the dirty check, so its commit is part of this frame
     if (subtree_dirty(root)) {
         loop->mark_render_dirty();

@@ -24,6 +24,7 @@ namespace tessera::app {
 // a window the platform created visible and focused is already `Active`.
 void WindowHost::Impl::seed_lifecycle_baseline(const hal::WindowMetrics& metrics) {
     lifecycle_baseline = lifecycle_baseline_for(metrics);
+    notices.seed(metrics);
 }
 
 // Forwards one lifecycle transition to the installed sink. Called from `handle_window_event` for

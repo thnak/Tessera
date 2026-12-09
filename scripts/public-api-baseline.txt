@@ -16,6 +16,7 @@
 
 header include/tessera/app/behavior_binding.hpp
 class include/tessera/app/behavior_binding.hpp tessera::app::HostBehaviorBinding
+class include/tessera/app/behavior_binding.hpp tessera::app::HostTitleSink
 
 header include/tessera/app/behavior_host.hpp
 class include/tessera/app/behavior_host.hpp tessera::app::BehaviorBinding
@@ -114,6 +115,11 @@ constant include/tessera/app/window_device.hpp tessera::app::kMaxWindowsPerDevic
 header include/tessera/app/window_frame_stats.hpp
 struct include/tessera/app/window_frame_stats.hpp tessera::app::WindowFrameStats
 enum include/tessera/app/window_frame_stats.hpp tessera::app::WindowDeviceState
+
+header include/tessera/app/window_notice.hpp
+enum include/tessera/app/window_notice.hpp tessera::app::WindowNotice
+alias include/tessera/app/window_notice.hpp tessera::app::WindowNoticeHook
+function include/tessera/app/window_notice.hpp tessera::app::window_notice_binding
 
 header include/tessera/appfw/application.hpp
 class include/tessera/appfw/application.hpp tessera::appfw::AppLifecycleObserver
@@ -2232,6 +2238,10 @@ class include/tessera/runtime/worker_executor.hpp tessera::runtime::WorkerExecut
 header include/tessera/runtime/worker_io_executor.hpp
 class include/tessera/runtime/worker_io_executor.hpp tessera::runtime::WorkerIoExecutor
 
+header include/tessera/testing/behavior_hook.hpp
+struct include/tessera/testing/behavior_hook.hpp tessera::testing::BehaviorHook
+function include/tessera/testing/behavior_hook.hpp tessera::testing::make_behavior_hook
+
 header include/tessera/testing/expect.hpp
 function include/tessera/testing/expect.hpp tessera::testing::expect
 function include/tessera/testing/expect.hpp tessera::testing::expect_eq
@@ -2241,6 +2251,9 @@ function include/tessera/testing/expect.hpp tessera::testing::print_value
 function include/tessera/testing/expect.hpp tessera::testing::report_failure
 variable include/tessera/testing/expect.hpp tessera::testing::g_failures
 variable include/tessera/testing/expect.hpp tessera::testing::g_messages
+
+header include/tessera/testing/fake_window_title.hpp
+class include/tessera/testing/fake_window_title.hpp tessera::testing::FakeWindowTitle
 
 header include/tessera/testing/item_locator.hpp
 function include/tessera/testing/item_locator.hpp tessera::testing::count_in_item
@@ -2843,6 +2856,9 @@ class include/tessera/ui/behavior/element_size.hpp tessera::ui::layout::LayoutRe
 header include/tessera/ui/behavior/focus_trap.hpp
 class include/tessera/ui/behavior/focus_trap.hpp tessera::ui::behavior::FocusTrap
 
+header include/tessera/ui/behavior/host_services.hpp
+function include/tessera/ui/behavior/host_services.hpp tessera::ui::behavior::make_services
+
 header include/tessera/ui/behavior/hotkeys.hpp
 class include/tessera/ui/behavior/hotkeys.hpp tessera::ui::behavior::Hotkeys
 
@@ -2874,6 +2890,12 @@ class include/tessera/ui/behavior/scroll_lock.hpp tessera::ui::behavior::ScrollL
 
 header include/tessera/ui/behavior/transition.hpp
 class include/tessera/ui/behavior/transition.hpp tessera::ui::behavior::Transition
+
+header include/tessera/ui/behavior/window_event.hpp
+class include/tessera/ui/behavior/window_event.hpp tessera::ui::behavior::WindowEvent
+enum include/tessera/ui/behavior/window_event.hpp tessera::ui::behavior::WindowEventKind
+function include/tessera/ui/behavior/window_event.hpp tessera::ui::behavior::window_event_binding
+constant include/tessera/ui/behavior/window_event.hpp tessera::ui::behavior::kWindowEventBindingBase
 
 header include/tessera/ui/behavior/window_title.hpp
 class include/tessera/ui/behavior/window_title.hpp tessera::ui::behavior::WindowTitleSink
@@ -4713,6 +4735,7 @@ class include/tessera/ui/scene/focus.hpp tessera::ui::FocusManager
 header include/tessera/ui/scene/input_dispatch.hpp
 class include/tessera/ui/scene/input_dispatch.hpp tessera::ui::InputRouter
 struct include/tessera/ui/scene/input_dispatch.hpp tessera::ui::InputDispatchResult
+struct include/tessera/ui/scene/input_dispatch.hpp tessera::ui::behavior::Services
 function include/tessera/ui/scene/input_dispatch.hpp tessera::ui::dispatch_input
 
 header include/tessera/ui/scene/key_scroll.hpp

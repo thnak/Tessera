@@ -60,4 +60,7 @@ expression failed later with `TESSERA_IR_UNRESOLVED`, and the corpus fixture mea
 
 ## Follow-up
 
-The six planned substitutes, one commit each; the spec lists them in order with the seam each uses.
+The six planned substitutes, one commit each; the spec lists them in order with the seam each uses. Landed so
+far: `useShortcut`, `useDocumentTitle`, `useElementSize` and `useWindowEvent` (spec sections 9 and 9.1: the host
+services reach the generated base through the router, `tick_behaviors` re-renders on a moved output, and a
+window notice reaches a component as a dispatch with a reserved binding id).

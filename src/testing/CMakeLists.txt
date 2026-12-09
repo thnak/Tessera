@@ -25,6 +25,7 @@
 # Wasm lane.
 add_library(tessera_testing STATIC
     test_app.cpp
+    test_app_host.cpp
     test_app_item_locator.cpp
     test_app_sheet.cpp)
 
