@@ -9,6 +9,7 @@
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/module_ast.hpp"
 
+#include <map>
 #include <set>
 #include <string>
 
@@ -24,6 +25,7 @@ struct TContext {
     const std::set<std::string>* catalog; // the default locale's key set; null: unchecked
     std::set<std::string>* used;          // receives every catalog id a call reads; may be null
     const std::string& default_ns;        // the `useTranslation(ns)` namespace; empty: none
+    std::map<std::string, std::string>* defaulted = nullptr; // id -> default of an uncatalogued key
 };
 
 // Rewrites `call` (a `t(...)` call) in place into the `tesseraMessage` call, or a conditional chain

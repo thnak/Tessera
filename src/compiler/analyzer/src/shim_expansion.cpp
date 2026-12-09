@@ -50,11 +50,12 @@ constexpr std::string_view kRouterService = "RouterService";
 class ShimPass {
 public:
     ShimPass(Module& module, DiagnosticSink& sink, const std::set<std::string>* catalog,
-             std::set<std::string>* used)
+             std::set<std::string>* used, std::map<std::string, std::string>* defaulted)
         : module_(module),
           sink_(sink),
           catalog_(catalog),
-          used_(used) {}
+          used_(used),
+          defaulted_(defaulted) {}
 
     void run() {
         run_passes();
@@ -65,7 +66,7 @@ private:
     void run_passes() {
         shim::rewrite_svg(module_, sink_);
         check_imports();
-        shim::rewrite_i18n(module_, sink_, i18n_, catalog_, used_);
+        shim::rewrite_i18n(module_, sink_, i18n_, catalog_, used_, defaulted_);
         shim::rewrite_location(module_, sink_, location_local_);
         shim::rewrite_params(module_, sink_, params_local_);
         shim::rewrite_blocker(module_, sink_, blocker_local_);
@@ -463,6 +464,7 @@ private:
     bool uses_nav_path_ = false; // the component being rewritten holds a NavLink
     const std::set<std::string>* catalog_;
     std::set<std::string>* used_;
+    std::map<std::string, std::string>* defaulted_;
     shim::I18nLocals i18n_;
     std::set<std::string> navigate_names_;
     std::map<std::string, std::string> link_locals_; // local name -> Link or NavLink
@@ -491,8 +493,8 @@ bool is_shim_package(std::string_view specifier) noexcept {
 }
 
 void expand_shims(Module& module, DiagnosticSink& sink, const std::set<std::string>* catalog,
-                  std::set<std::string>* used) {
-    ShimPass(module, sink, catalog, used).run();
+                  std::set<std::string>* used, std::map<std::string, std::string>* defaulted) {
+    ShimPass(module, sink, catalog, used, defaulted).run();
 }
 
 } // namespace tessera::compiler::jsx

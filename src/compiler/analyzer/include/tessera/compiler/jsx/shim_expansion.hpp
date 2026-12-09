@@ -5,6 +5,7 @@
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/module_ast.hpp"
 
+#include <map>
 #include <set>
 #include <string>
 
@@ -25,10 +26,13 @@ namespace tessera::compiler::jsx {
 //
 // `catalog` is the default locale's catalog key set (null: not checked): a `t("key")` literal
 // outside it is `TESSERA_SHIM_FORM` naming the nearest keys (store-i18n-shims-v1.md section 4.2).
-// `used` (null: not collected) receives every key a `t("key")` literal reads.
+// `used` (null: not collected) receives every key a `t("key")` literal reads. `defaulted` (null:
+// not collected) receives each catalog id the catalog lacks that a call covers with a default
+// value, with that default as written (`{{name}}` placeholders intact): what an extraction adds.
 void expand_shims(Module& module, DiagnosticSink& sink,
                   const std::set<std::string>* catalog = nullptr,
-                  std::set<std::string>* used = nullptr);
+                  std::set<std::string>* used = nullptr,
+                  std::map<std::string, std::string>* defaulted = nullptr);
 
 // Binds the stores `declaring` (already expanded, so its `stores` is filled) exports to the names
 // `importer` imports from `import_source` (issue #1113). Call it for each project import before

@@ -148,7 +148,8 @@ ExpansionMetrics expand_custom_hooks(Module& module, const SourceMap& map,
     dom::rewrite_shortcuts(module, sink);
     // ADR-104 decision 2: `useAsyncEffect` becomes the `useEffect` of an async arrow.
     async_effect::rewrite_async_effects(module, sink);
-    expand_shims(module, sink, options.catalog_keys, options.used_catalog_keys);
+    expand_shims(module, sink, options.catalog_keys, options.used_catalog_keys,
+                 options.defaulted_catalog_keys);
     if (!options.custom_hooks) {
         return metrics;
     }

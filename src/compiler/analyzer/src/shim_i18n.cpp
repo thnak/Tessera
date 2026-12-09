@@ -50,12 +50,14 @@ Statement const_statement(std::string name, ExprPtr init, const Span& span) {
 class I18nPass {
 public:
     I18nPass(Module& module, DiagnosticSink& sink, const I18nLocals& locals,
-             const std::set<std::string>* catalog, std::set<std::string>* used)
+             const std::set<std::string>* catalog, std::set<std::string>* used,
+             std::map<std::string, std::string>* defaulted)
         : module_(module),
           sink_(sink),
           locals_(locals),
           catalog_(catalog),
-          used_(used) {}
+          used_(used),
+          defaulted_(defaulted) {}
 
     void run() {
         for (ModuleItem& item : module_.items) {
@@ -355,7 +357,7 @@ private:
     }
 
     void rewrite_message_call(Expr& call, bool in_arrow) {
-        const TContext context{module_, *item_, sink_, catalog_, used_, default_ns_};
+        const TContext context{module_, *item_, sink_, catalog_, used_, default_ns_, defaulted_};
         if (lower_t_call(context, call, in_arrow)) {
             (in_arrow ? uses_action_message_ : uses_message_) = true;
         }
@@ -388,6 +390,7 @@ private:
     const I18nLocals& locals_;
     const std::set<std::string>* catalog_;
     std::set<std::string>* used_;
+    std::map<std::string, std::string>* defaulted_;
     std::set<std::string> t_names_;
     std::set<std::string> i18n_names_;
     bool uses_message_ = false;
@@ -402,9 +405,10 @@ private:
 } // namespace
 
 void rewrite_i18n(Module& module, DiagnosticSink& sink, const I18nLocals& locals,
-                  const std::set<std::string>* catalog, std::set<std::string>* used) {
+                  const std::set<std::string>* catalog, std::set<std::string>* used,
+                  std::map<std::string, std::string>* defaulted) {
     if (locals.any()) {
-        I18nPass(module, sink, locals, catalog, used).run();
+        I18nPass(module, sink, locals, catalog, used, defaulted).run();
     }
 }
 

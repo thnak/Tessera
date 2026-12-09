@@ -61,6 +61,21 @@ struct Options {
     // CI"). A run that compiles only part of a project would report keys used elsewhere, so the
     // warning is the default.
     bool strict_catalog = false;
+    // --import-i18next FILE (with --ns NAME and --catalog-out FILE): convert one i18next resource
+    // file into the flat catalog, merged into the catalog file (ADR-106). Generates no C++; no
+    // inputs and no --out are needed. `--check` reports drift and writes nothing.
+    std::string import_i18next_path;
+    std::string import_ns;
+    std::string catalog_out_path;
+    // --extract-catalog: after a clean run, append every `t("key", "Default")` whose key the
+    // catalog lacks to the default-locale catalog (the `--catalog` file, else the one
+    // `tessera.json` names; created when absent), the default converted to its ICU pattern.
+    // `--check` reports it as drift and writes nothing.
+    bool extract_catalog = false;
+    // --check-translations: compare every other `i18n.locales` catalog (`<catalogDir>/<tag>.json`)
+    // with the default one: a missing file or key is `TESSERA_I18N_MISSING_TRANSLATION`, a key the
+    // default lacks `TESSERA_I18N_EXTRA_KEY`; warnings, errors with `--strict-catalog`.
+    bool check_translations = false;
     // `base_dir`: the directory `inputs` are relative to when it is not empty. The inputs then stay
     // the project-relative names the diagnostics print (`ui/App.tsx`), and no process-wide current
     // directory is involved. The `tessera-mcp` server uses it to compile a folder that is not the

@@ -44,5 +44,6 @@ default values and i18next's flattened JSON files. The runtime has one flat mess
   `message` expression.
 - A default value hides a missing catalog key at build time; the unused/missing-key gates still see the
   keys that are read from the catalog.
-- Not covered (follow-ups): `Trans`, `I18nextProvider`, `context`, `returnObjects`, per-namespace
-  fallback, `const` locals and `as const` objects as typed keys, the CLI wiring of the import.
+- Not covered (follow-ups): `Trans`, `I18nextProvider`, `returnObjects`, per-namespace fallback.
+  Done in ADR-116: `context` and `ordinal`, template and `const` keys, ICU number/date/time formats on import, and the CLI wiring
+  (`--import-i18next`, `--extract-catalog`, `--check-translations`).

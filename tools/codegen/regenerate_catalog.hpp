@@ -7,6 +7,7 @@
 #include "tessera/harness/json_value.hpp"
 
 #include <filesystem>
+#include <map>
 #include <set>
 #include <string>
 
@@ -29,6 +30,9 @@ struct CatalogInput {
     std::set<std::string> keys;
     // Filled by the shim pass while the sources are parsed: every key a `t("key")` literal read.
     std::set<std::string> used;
+    // Filled with `Options::extract_catalog`: ids the catalog lacks that a `t(key, "Default")`
+    // call covers, id to the default as written.
+    std::map<std::string, std::string> defaulted;
 };
 
 // `--catalog FILE` (relative to `options.base_dir` when set), else
@@ -37,6 +41,19 @@ struct CatalogInput {
 // since a project may not have a catalog yet.
 [[nodiscard]] bool load_catalog_input(const Options& options, const ProjectIdentity& identity,
                                       Outcome& outcome, CatalogInput& catalog);
+
+// `--import-i18next`: convert the file and merge it into `--catalog-out`; the exit code of the
+// whole run (0, 1 drift under `--check`, 2 setup) is `outcome.exit_code`.
+void run_import_i18next(const Options& options, Outcome& outcome);
+
+// `--extract-catalog`: merge `catalog.defaulted` (ICU-converted) into the default-locale catalog
+// file. A no-op when nothing was defaulted.
+void extract_defaulted_keys(const Options& options, const ProjectIdentity& identity,
+                            const CatalogInput& catalog, Outcome& outcome);
+
+// `--check-translations`: the other locales' catalogs against the default one.
+void report_translation_gaps(const Options& options, const ProjectIdentity& identity,
+                             const CatalogInput& catalog, Outcome& outcome);
 
 // One `TESSERA_I18N_UNUSED_KEY` finding per catalog key the sources never read, in key order: a
 // warning, or an error with `Options::strict_catalog`.

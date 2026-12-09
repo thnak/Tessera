@@ -1106,6 +1106,9 @@ if (TESSERA_BUILD_TESTS)
                         ${_tessera_router_shim_dir}/Plain.g.hpp
                         ${_tessera_router_shim_dir}/Guard.g.hpp
                         ${_tessera_router_shim_dir}/Redirect.g.hpp
+                        ${_tessera_router_shim_dir}/Dual.g.hpp
+                        ${_tessera_router_shim_dir}/Filters.g.hpp
+                        ${_tessera_router_shim_dir}/Paged.g.hpp
                         ${_tessera_router_shim_dir}/TesseraNavigateReplace.g.hpp
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_router_shim_dir}
                     COMMAND codegen_router_shim_emit ${_tessera_router_shim_dir}
@@ -1119,6 +1122,9 @@ if (TESSERA_BUILD_TESTS)
                     ${_tessera_router_shim_dir}/Plain.g.hpp
                     ${_tessera_router_shim_dir}/Guard.g.hpp
                     ${_tessera_router_shim_dir}/Redirect.g.hpp
+                    ${_tessera_router_shim_dir}/Dual.g.hpp
+                    ${_tessera_router_shim_dir}/Filters.g.hpp
+                    ${_tessera_router_shim_dir}/Paged.g.hpp
                     ${_tessera_router_shim_dir}/TesseraNavigateReplace.g.hpp)
                 target_include_directories(codegen_router_shim_runtime_tests PRIVATE
                     ${_tessera_router_shim_dir}
@@ -1140,13 +1146,15 @@ if (TESSERA_BUILD_TESTS)
                 set(_tessera_i18n_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_i18n_tsx)
                 add_custom_command(
                     OUTPUT ${_tessera_i18n_tsx_dir}/Greeter.g.hpp
+                        ${_tessera_i18n_tsx_dir}/Labelled.g.hpp
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_i18n_tsx_dir}
                     COMMAND codegen_i18n_tsx_emit ${_tessera_i18n_tsx_dir}
                     DEPENDS codegen_i18n_tsx_emit
                     VERBATIM)
                 add_executable(codegen_i18n_tsx_runtime_tests
                     ${PROJECT_SOURCE_DIR}/tests/unit/codegen_i18n_tsx_runtime_tests.cpp
-                    ${_tessera_i18n_tsx_dir}/Greeter.g.hpp)
+                    ${_tessera_i18n_tsx_dir}/Greeter.g.hpp
+                    ${_tessera_i18n_tsx_dir}/Labelled.g.hpp)
                 target_include_directories(codegen_i18n_tsx_runtime_tests PRIVATE
                     ${_tessera_i18n_tsx_dir}
                     ${_tessera_codegen_base_dev_dir}/i18n_tsx)

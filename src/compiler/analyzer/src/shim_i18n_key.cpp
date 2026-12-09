@@ -141,6 +141,55 @@ std::optional<std::vector<std::string>> union_keys(const Module& module,
     return std::nullopt;
 }
 
+std::optional<KeyChoice> key_choice(const Module& module, const ModuleItem& component,
+                                    const Expr& key) {
+    if (auto literals = union_keys(module, component, key)) {
+        KeyChoice choice;
+        choice.selectors = *literals;
+        choice.keys = std::move(*literals);
+        choice.subject = &key;
+        choice.typed = true;
+        return choice;
+    }
+    if (key.kind == ExprKind::Template && key.operands.size() == 1 && key.operands[0] &&
+        key.template_strings.size() == 2) {
+        auto literals = union_keys(module, component, *key.operands[0]);
+        if (!literals) {
+            return std::nullopt;
+        }
+        KeyChoice choice;
+        for (const std::string& literal : *literals) {
+            choice.keys.push_back(key.template_strings[0] + literal + key.template_strings[1]);
+        }
+        choice.selectors = std::move(*literals);
+        choice.subject = key.operands[0].get();
+        choice.typed = true;
+        return choice;
+    }
+    if (key.kind == ExprKind::Identifier) {
+        const Expr* init = nullptr;
+        for (const Statement& statement : component.body) {
+            if (statement.kind == StatementKind::Const && statement.names.size() == 1 &&
+                statement.names[0] == key.text && !statement.array_pattern) {
+                init = statement.init.get();
+            }
+        }
+        if (init == nullptr) {
+            for (const ModuleItem& item : module.items) {
+                if (item.kind == ItemKind::Const && item.name == key.text) {
+                    init = item.init.get();
+                }
+            }
+        }
+        if (init != nullptr && init->kind == ExprKind::String) {
+            KeyChoice choice;
+            choice.keys.push_back(init->text);
+            return choice;
+        }
+    }
+    return std::nullopt;
+}
+
 ExprPtr default_text(std::string_view text, const Expr* values, const Span& span,
                      std::string& error) {
     std::vector<std::string> pieces(1);

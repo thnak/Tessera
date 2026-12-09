@@ -20,6 +20,7 @@
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/module_ast.hpp"
 
+#include <map>
 #include <set>
 #include <string>
 
@@ -40,6 +41,7 @@ struct I18nLocals {
 // diagnostic naming the nearest keys.
 void rewrite_i18n(Module& module, DiagnosticSink& sink, const I18nLocals& locals,
                   const std::set<std::string>* catalog = nullptr,
-                  std::set<std::string>* used = nullptr);
+                  std::set<std::string>* used = nullptr,
+                  std::map<std::string, std::string>* defaulted = nullptr);
 
 } // namespace tessera::compiler::jsx::shim

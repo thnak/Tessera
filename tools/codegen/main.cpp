@@ -51,6 +51,15 @@ constexpr std::string_view kUsage =
     "                    flag the file is <i18n.catalogDir>/<i18n.defaultLocale>.json of\n"
     "                    tessera.json (defaults locales and en-US) when it exists\n"
     "  --strict-catalog  a catalog key that no t(\"key\") reads is an error, not a warning\n"
+    "  --extract-catalog append each t(\"key\", \"Default\") whose key the catalog lacks to the\n"
+    "                    default-locale catalog (the default converted to its ICU pattern)\n"
+    "  --check-translations\n"
+    "                    compare every other i18n.locales catalog with the default one: a missing\n"
+    "                    or extra key is a warning (an error with --strict-catalog)\n"
+    "  --import-i18next FILE --ns NAME --catalog-out FILE\n"
+    "                    convert one i18next resource file to the flat catalog (ids prefixed\n"
+    "                    `NAME.`) and merge it into FILE; with --check writes nothing and fails\n"
+    "                    when FILE would change. Needs no input .tsx file and no --out\n"
     "  --line-directives emit `#line <TSX line> \"<TSX file>\"` into the generated base, so a C++\n"
     "                    compiler error or debugger frame points at the TSX statement the code\n"
     "                    came from (issue #78). Off by default; a dev-build switch, not release\n"
@@ -100,6 +109,10 @@ int main(int argc, char** argv) {
             options.line_directives = true;
         } else if (arg == "--strict-catalog") {
             options.strict_catalog = true;
+        } else if (arg == "--extract-catalog") {
+            options.extract_catalog = true;
+        } else if (arg == "--check-translations") {
+            options.check_translations = true;
         } else if (arg == "--remarks") {
             options.remarks = true;
         } else if (arg.starts_with("--remarks=")) {
@@ -117,7 +130,8 @@ int main(int argc, char** argv) {
         } else if (arg == "--out" || arg == "--namespace" || arg == "--salt" || arg == "--root" ||
                    arg == "--emit-ir" || arg == "--ir-out" || arg == "--emit-library-cpp" ||
                    arg == "--diagnostics-json" || arg == "--style-coverage" || arg == "--catalog" ||
-                   arg == "--dev-dir" || arg == "--coverage-css" || arg == "--list-outputs") {
+                   arg == "--dev-dir" || arg == "--coverage-css" || arg == "--list-outputs" ||
+                   arg == "--import-i18next" || arg == "--ns" || arg == "--catalog-out") {
             if (i + 1 >= argc) {
                 return usage_error("`" + std::string(arg) + "` needs a value");
             }
@@ -139,6 +153,12 @@ int main(int argc, char** argv) {
                 options.list_outputs_path = value;
             } else if (arg == "--catalog") {
                 options.catalog_path = value;
+            } else if (arg == "--import-i18next") {
+                options.import_i18next_path = value;
+            } else if (arg == "--ns") {
+                options.import_ns = value;
+            } else if (arg == "--catalog-out") {
+                options.catalog_out_path = value;
             } else if (arg == "--diagnostics-json") {
                 options.diagnostics_json_path = value;
             } else if (arg == "--style-coverage") {
@@ -159,13 +179,14 @@ int main(int argc, char** argv) {
         std::cout << kUsage;
         return 0;
     }
-    const bool emits = !options.emit_ir_path.empty() || !options.emit_library_cpp_path.empty() ||
-                       !options.diagnostics_json_path.empty() ||
-                       !options.style_coverage_path.empty();
+    const bool importing = !options.import_i18next_path.empty();
+    const bool emits =
+        importing || !options.emit_ir_path.empty() || !options.emit_library_cpp_path.empty() ||
+        !options.diagnostics_json_path.empty() || !options.style_coverage_path.empty();
     if (!have_out && !emits) {
         return usage_error("--out is required");
     }
-    if (options.inputs.empty()) {
+    if (options.inputs.empty() && !importing) {
         return usage_error("no input .tsx file");
     }
 

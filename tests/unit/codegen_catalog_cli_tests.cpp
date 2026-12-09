@@ -174,6 +174,81 @@ int main(int argc, char** argv) {
           "a path in defaultLocale is rejected");
     check(run(R"(,"i18n":[])") == 1, "a non-object i18n is rejected");
 
+    // ADR-116: the i18next import command.
+    write_file(
+        work / "i18next" / "common.json",
+        R"({"save":"Save","files_one":"{{count}} file","files_other":"{{count}} files","fmt":"{{n, number}}"})");
+    const fs::path imported = work / "imported.json";
+    const auto import_cli = [&](std::string_view flags) {
+        return run_cli(cli,
+                       "--import-i18next " +
+                           shell_quote((work / "i18next" / "common.json").generic_string()) +
+                           " --ns common --catalog-out " + shell_quote(imported.generic_string()) +
+                           " " + std::string(flags),
+                       log_dir);
+    };
+    check(import_cli("") == 0, "an i18next file imports without inputs or --out");
+    const std::string imported_text = read_file(imported);
+    check(
+        imported_text.find("\"common.files\": \"{count, plural, one {# file} other {# files}}\"") !=
+                std::string::npos &&
+            imported_text.find("\"common.fmt\": \"{n, number}\"") != std::string::npos,
+        "the catalog holds the flattened, namespaced, ICU messages");
+    check(import_cli("--check") == 0, "an up-to-date catalog is not drift");
+    write_file(imported, R"({"keep":"k"})");
+    check(import_cli("--check") == 1 && read_file(imported) == R"({"keep":"k"})",
+          "--check reports drift and writes nothing");
+    check(import_cli("") == 0, "the import merges");
+    check(read_file(imported).find("\"keep\": \"k\"") != std::string::npos &&
+              read_file(imported).find("common.save") != std::string::npos,
+          "existing messages are kept next to the imported ones");
+    write_file(work / "i18next" / "bad.json", "[1]");
+    check(run_cli(cli,
+                  "--import-i18next " +
+                      shell_quote((work / "i18next" / "bad.json").generic_string()) +
+                      " --catalog-out " + shell_quote(imported.generic_string()),
+                  log_dir) == 2,
+          "a file that is not an object is a setup error");
+
+    // ADR-116: --extract-catalog appends the defaults of the keys the catalog lacks.
+    write_file(project / "locales" / "en-US.json", R"({"greeting":"Hello"})");
+    write_file(project / "ui" / "App.tsx",
+               "import { useTranslation } from \"react-i18next\";\n"
+               "export function App() {\n  const { t } = useTranslation();\n"
+               "  return <View><Text>{t(\"greeting\", \"Hello\")}</Text>"
+               "<Text>{t(\"fresh\", \"New {{name}}\", { name: \"x\" })}</Text></View>;\n}\n");
+    check(run("") == 0 &&
+              read_file(project / "locales" / "en-US.json").find("fresh") == std::string::npos,
+          "a default builds without touching the catalog");
+    check(run("", "--extract-catalog") == 0, "--extract-catalog runs");
+    const std::string extracted = read_file(project / "locales" / "en-US.json");
+    check(extracted.find("\"fresh\": \"New {name}\"") != std::string::npos &&
+              extracted.find("\"greeting\": \"Hello\"") != std::string::npos,
+          "the default is appended as its ICU pattern and the existing message stays: " +
+              extracted);
+    check(run("", "--extract-catalog") == 0 &&
+              read_file(project / "locales" / "en-US.json") == extracted,
+          "a second extraction changes nothing");
+    fs::remove(project / "locales" / "en-US.json");
+    check(run("", "--extract-catalog") == 0 &&
+              read_file(project / "locales" / "en-US.json").find("\"fresh\"") != std::string::npos,
+          "a project with no catalog yet gets one");
+
+    // ADR-116: --check-translations compares the other locales with the default one.
+    write_file(project / "locales" / "en-US.json", R"({"greeting":"Hello","fresh":"New {name}"})");
+    write_file(project / "locales" / "de.json", R"({"greeting":"Hallo","extra":"x"})");
+    const std::string locales = R"(,"i18n":{"locales":["en-US","de","fr"]})";
+    check(run(locales) == 0 && !log_has("TESSERA_I18N_MISSING_TRANSLATION"),
+          "without the flag the other locales are not read");
+    check(run(locales, "--check-translations") == 0 &&
+              log_has("TESSERA_I18N_MISSING_TRANSLATION: `fresh` has no translation") &&
+              log_has("TESSERA_I18N_EXTRA_KEY: `extra`") &&
+              log_has("no catalog for the locale `fr`"),
+          "a missing key, an extra key and a missing file are reported as warnings");
+    check(run(locales, "--check-translations --strict-catalog") == 1 &&
+              log_has("error: TESSERA_I18N_MISSING_TRANSLATION"),
+          "--strict-catalog makes them errors");
+
     // A malformed catalog file is a setup error, not a silent skip.
     write_file(project / "locales" / "en-US.json", "{not json");
     check(run("") == 2 && log_has("catalog"), "an unreadable catalog is an error");
