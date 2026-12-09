@@ -79,3 +79,40 @@ What was missing is the bookkeeping that a fork needs:
 - **Rename the `facebook::yoga` namespace and the `YG*` C API.** Rejected for now: it would make every merge
   from upstream harder for no benefit, and the adapter already hides Yoga types from the UI
   ([dependencies.md](../docs/specs/dependencies.md), section on `ui::LayoutEngine`).
+
+## Patch 14: a dirty parent keeps its pass when its dirty children are size-stable
+
+The flex pass of a container visits every child, and a container is dirty whenever one child below it is. A
+table body of 3 000 cached rows therefore re-ran its measure and layout passes over all of them when three rows woke
+or parked ([node-footprint](../docs/design/node-footprint.md), section 6; `perf-scale-with-rows.md`, section 5).
+The patch skips the pass when its result cannot change. Rules, all checked in `algorithm/CleanChildren.cpp`:
+
+1. **Why a node is dirty is recorded**: `styleChanged` (its own style, config or a forced mark) and
+   `childListChanged`. A node dirty only because a descendant is has both clear. A laid-out node clears both.
+2. **A child is size-stable** when it has no measure function, its own style is unchanged, it is a non-absolute
+   `display: flex` item with no absolute descendant, and every call since its style last changed asked for an
+   exact size in both axes (`sawInexactCall` is false). A StretchFit node's measured size is its available size
+   bounded by its style, whatever its children, so its content cannot change what the owner computes from it.
+   The record is kept across cache resets and starts over only with a new style, because a skipped pass leaves
+   calls unseen by the cache that is about to be dropped.
+3. **The parent keeps its pass** when it is a no-wrap column (no baseline alignment) with no percentage length
+   (the owner's size is not part of the cache key), unchanged style and child list, and
+   is called again with the arguments of its last pass of the same kind (so the cached result applies and the
+   constraints it gives each child are the same). Every dirty child must be size-stable; more than 1 024, or one that
+   is not, runs the full pass. Nothing is touched before that is decided. A dirty display:contents child (a component
+   wrapper) is looked through: its own style and child list must be unchanged, its dirty children are the parent's
+   layout children, and a layout pass resets it as the full pass would (empty layout, new-layout mark, clean).
+4. **A layout pass lays out the dirty children again** under their last constraints, with the owner sizes of
+   step 2 of `calculateLayoutImpl`, and visits no other child. A measure pass that keeps its result does not mark
+   the parent visited in this generation, so the layout call of the same frame still lays out the dirty rows. For
+   the same reason a measure pass that runs in full no longer clears the dirty flag of the display:contents nodes
+   under the parent (only the layout pass does): cleared early, they would hide a dirty child from the next scan
+   and stop the propagation of a later change.
+
+Cost: one scan of the child list reading each child's dirty bit per kept pass, instead of the seven cache lines a
+child per pass of the full algorithm; clean rows no longer raise `hasNewLayout`, so the box walk skips them too.
+Not covered, by choice: a row whose size comes from its content (auto height), wrap, a row-direction parent, a
+parent with percentages. They run the full pass as before. Design questions answered here for the owner: the
+record is per node and never relaxed (an auto-height row that later gets a fixed height stays unstable until its
+node is re-created); the dirty children are listed on a per-thread stack that grows once, not allocated per pass,
+and the limit is 1 024 entries.

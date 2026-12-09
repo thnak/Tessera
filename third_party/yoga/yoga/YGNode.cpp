@@ -152,7 +152,9 @@ void YGNodeInsertChild(
 
   owner->insertChild(child, index);
   child->setOwner(owner);
-  owner->markDirtyAndPropagate();
+  // Tessera patch (fourteenth): every child-list edit below records "the list changed" on the owner
+  // (and not "its style changed"), which the clean-children keep reads (CleanChildren.h).
+  owner->markChildListChangedAndPropagate();
 }
 
 void YGNodeSwapChild(
@@ -186,7 +188,7 @@ void YGNodeRemoveChild(
       excludedChild->setLayout({}); // layout is no longer valid
       excludedChild->setOwner(nullptr);
     }
-    owner->markDirtyAndPropagate();
+    owner->markChildListChangedAndPropagate();
   }
 }
 
@@ -208,13 +210,13 @@ void YGNodeRemoveAllChildren(const YGNodeRef ownerRef) {
       oldChild->setOwner(nullptr);
     }
     owner->clearChildren();
-    owner->markDirtyAndPropagate();
+    owner->markChildListChangedAndPropagate();
     return;
   }
   // Otherwise, we are not the owner of the child set. We don't have to do
   // anything to clear it.
   owner->setChildren({});
-  owner->markDirtyAndPropagate();
+  owner->markChildListChangedAndPropagate();
 }
 
 void YGNodeSetChildren(
@@ -236,7 +238,7 @@ void YGNodeSetChildren(
         child->setOwner(nullptr);
       }
       owner->setChildren({});
-      owner->markDirtyAndPropagate();
+      owner->markChildListChangedAndPropagate();
     }
   } else {
     if (owner->getChildCount() > 0) {
@@ -254,7 +256,7 @@ void YGNodeSetChildren(
     for (yoga::Node* child : childrenVector) {
       child->setOwner(owner);
     }
-    owner->markDirtyAndPropagate();
+    owner->markChildListChangedAndPropagate();
   }
 }
 
@@ -299,7 +301,7 @@ void YGNodeSpliceChildren(
       count,
       contentsDropped,
       contentsAdded);
-  owner->markDirtyAndPropagate();
+  owner->markChildListChangedAndPropagate();
 }
 
 YGNodeRef YGNodeGetChild(const YGNodeRef nodeRef, const size_t index) {

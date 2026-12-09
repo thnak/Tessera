@@ -152,10 +152,7 @@ Ranked by bytes per node times nodes touched per frame, with the reason each was
    node (384 B) for all 48 391 nodes, then parking frees about 86 percent. Compaction recovers the arena, not the peak.
    A row known to be outside the first viewport (an intrinsic size is declared) should never be realized. This is the
    windowing work of ADR-087, not a footprint change.
-2. **The Yoga flex loop over 3 000 cached children** (scroll settle, +7.5 ms in [perf-scale-with-rows.md](perf-scale-with-rows.md)
-   section 5). Each visit reads a Yoga node that spans seven cache lines (the style starts at byte 40, layout results at
-   184, links at 352, the slot is 8-byte aligned so it straddles lines). A fixed-height row that cannot change must
-   not make its parent re-run the flex loop. An algorithm change in the fork; also the largest remaining LLC source.
+2. **The Yoga flex loop over 3 000 cached children**: done, third_party/yoga patch 14 ([ADR-096](../../decisions/ADR-096-yoga-maintained-fork.md), "Patch 14"; results in section 7). A dirty container whose dirty children are size-stable keeps its last pass and lays out only those children. What it does not cover (auto-height rows, wrap, a row-direction parent, percentages) still runs the full loop.
 3. **Yoga node size** (416): the style value pool (40) and the measurement cache (60 inline) are the candidates;
    each byte is multiplied by the peak count. A small patch, about 16 bytes, not worth the risk next to item 2.
 4. **`NodeParts` and `Node` allocations** (156 plus 64 B/node, 1.44 allocations per node, 16 bytes of malloc header
@@ -166,3 +163,69 @@ Ranked by bytes per node times nodes touched per frame, with the reason each was
 6. **`RetainedAux`** (320): the text, style and lists groups are used by text nodes and containers only; at rest only
    the visible rows are retained, so it matters at the peak and in a page switch, not in the steady state.
 7. **Read model** (80 B/node) and **`SlotIndex`** (16-byte cells that could be 8).
+
+## 7. Item 2 done: a dirty parent keeps its pass (patch 14)
+
+Same machine, build and method as section 5 (GCC 15 Release `-g -fno-omit-frame-pointer`, `taskset -c 2`, shared box). Baseline is
+`origin/perf-node-footprint` (#1573); "after" adds patch 14. The table-body container of the Messages page holds 3 000
+`display: contents` component wrappers around 52 px rows, and the scroll wakes and parks a few dozen rows a frame (73 nodes dirtied), which
+dirtied the body every frame; the pass now touches the dirty rows and nothing else (per frame, cached layouts of the
+body's children fall from 3 080 to 5 and cached measures from 3 194 to 118; `layout_yoga_laid` is unchanged, the
+dirty rows are still laid out). Rules and limits: ADR-096, "Patch 14"; tests: `yoga_clean_children_tests` (visit counts, the
+cases that must not skip, 60 randomized edit sequences against a layout built from scratch, with and without
+`display: contents` wrappers).
+
+### 7.1 Time (`main_cpu_median_ms`, `bench-isolated.sh --bench 20`, median of three alternating runs [min-max])
+
+| Rows | Scenario | main before | main after | settled before | settled after |
+|---|---|---|---|---|---|
+| 1000 | filter | 15.80 [15.69-15.89] | 14.25 [14.21-14.38] | 18.56 | 16.98 |
+| 1000 | search | 17.60 [17.47-17.69] | 17.56 [17.33-17.69] | 20.36 | 20.31 |
+| 1000 | sort | 13.22 [13.15-13.37] | 11.75 [11.46-11.78] | 15.93 | 14.44 |
+| 1000 | scroll | 1.58 [1.57-1.66] | 1.60 [1.60-1.69] | 12.79 | 11.17 |
+| 1000 | hover | 1.43 [1.42-1.46] | 1.43 [1.41-1.51] | 4.09 | 4.11 |
+| 1000 | idle | 1.45 [1.43-1.46] | 1.43 [1.42-1.45] | 4.21 | 4.10 |
+| 3000 | filter | 43.47 [42.94-44.04] | 38.02 [37.86-38.85] | 46.24 | 40.75 |
+| 3000 | search | 42.18 [41.65-42.54] | 41.58 [41.48-41.72] | 44.98 | 44.35 |
+| 3000 | sort | 33.03 [31.86-33.11] | 27.60 [27.02-27.62] | 35.78 | 30.36 |
+| 3000 | scroll | 1.63 [1.60-1.67] | 1.60 [1.51-1.69] | 17.73 | 12.88 |
+| 3000 | hover | 1.45 [1.29-1.46] | 1.42 [1.33-1.46] | 4.14 | 4.11 |
+| 3000 | idle | 1.45 [1.19-1.48] | 1.45 [1.14-1.45] | 4.20 | 4.15 |
+
+Filter and sort at 3 000 rows fall 13 and 16 percent, and the settled scroll (the frames after the input stops, which
+section 5 of [perf-scale-with-rows.md](perf-scale-with-rows.md) charged +7.5 ms for 2 000 more rows) goes from 17.73 to
+12.88 ms: its slope over the 1 000-row figure falls from +4.9 to +1.7 ms. Search, hover and idle are unchanged, as they
+should be; first-frame scroll (1.6 ms) is dominated by input and paint. The box was shared (load 7 to 15, my own build
+paused), so read the direction and the spread, not the second decimal.
+
+### 7.2 UI-thread counters per iteration (`perf stat -t`, runs of 10 and 110 iterations, (110 - 10) / 100, median of two)
+
+Fixed work instead of a fixed window, so instructions and LLC misses are comparable in absolute terms; misses per
+1 000 instructions are for the L1d and dTLB.
+
+| Rows | Scenario | Minstr before | Minstr after | IPC before | IPC after | LLC k before | LLC k after | L1d /ki before | L1d /ki after | dTLB /ki before | dTLB /ki after |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1000 | filter | 54.84 | 47.83 | 1.19 | 1.14 | 84.8 | 126.3 | 17.0 | 19.9 | 1.06 | 1.38 |
+| 1000 | search | 58.55 | 47.96 | 1.22 | 1.22 | 90.6 | 81.4 | 21.6 | 13.8 | 0.86 | 0.80 |
+| 1000 | sort | 53.99 | 46.66 | 1.21 | 1.14 | 121.8 | 101.1 | 18.4 | 18.4 | 1.05 | 1.18 |
+| 1000 | scroll | 39.95 | 31.41 | 1.23 | 1.15 | 63.7 | 57.1 | 15.7 | 15.1 | 0.80 | 0.93 |
+| 1000 | hover | 11.84 | 11.47 | 1.09 | 0.98 | 18.3 | 19.3 | 14.4 | 14.1 | 0.59 | 0.58 |
+| 3000 | filter | 138.87 | 122.46 | 1.10 | 1.09 | 339.7 | 310.6 | 21.0 | 22.7 | 1.82 | 2.11 |
+| 3000 | search | 118.07 | 114.29 | 1.18 | 1.14 | 272.7 | 221.5 | 16.7 | 17.2 | 1.12 | 1.12 |
+| 3000 | sort | 110.69 | 101.33 | 1.12 | 1.03 | 296.5 | 266.9 | 21.3 | 25.6 | 1.94 | 2.37 |
+| 3000 | scroll | 68.97 | 33.83 | 0.98 | 1.13 | 139.3 | 70.6 | 25.0 | 16.2 | 1.15 | 1.77 |
+| 3000 | hover | 24.21 | 11.61 | 1.16 | 1.42 | 54.5 | 18.6 | 37.9 | 14.4 | 0.91 | 0.58 |
+
+At 3 000 rows a scroll iteration executes half the instructions (69 to 34 M) and takes half the LLC misses (139 k to
+71 k). Filter, search and sort lose 3 to 12 percent of their instructions and 9 to 19 percent of their LLC misses at 3 000
+rows; at 1 000 rows the per-iteration differences are inside the noise of this method (the 1 000-row filter LLC figure
+moves the wrong way and is one pair of runs against another). The per-instruction rates of a scenario that removed
+low-miss instructions can rise while the totals fall, which is what several rows show.
+
+### 7.3 Memory
+
+Unchanged, as it must be (no node is created or freed by the patch): at 3 000 rows 48 391 scene nodes, 6 658 live Yoga
+nodes in 5 chunks (2 huge), heap in use 147.37 MiB, resident 240.6 to 241.0 MiB before and 240.7 to 240.9 after; at 1 000
+rows 2 658 live Yoga nodes, 100.34 MiB, 179.9 to 180.3 MiB. The Yoga node stays 416 bytes (`node_ledger`): the two dirty-reason
+flags and the inexact-call flag are bits in existing words. The peak at the first layout (a Yoga and a retained node for
+all 48 391 nodes) is item 1 and is untouched.

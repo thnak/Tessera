@@ -358,13 +358,25 @@ class YG_EXPORT Node : public ::YGNode {
   void removeChild(size_t index);
 
   void cloneChildrenIfNeeded();
+  // Own style, config or forced mark changed (sets `styleChanged_`).
   void markDirtyAndPropagate();
+  // The child list changed (sets `childListChanged_`).
+  void markChildListChangedAndPropagate();
+  // Tessera patch (fourteenth): see CleanChildren.h.
+  bool styleChanged() const {
+    return styleChanged_;
+  }
+  bool childListChanged() const {
+    return childListChanged_;
+  }
   float resolveFlexGrow() const;
   float resolveFlexShrink() const;
   bool isNodeFlexible();
   void reset();
 
  private:
+  void propagateDirty();
+
   // Used to allow resetting the node
   Node& operator=(Node&&) noexcept = default;
 
@@ -384,6 +396,12 @@ class YG_EXPORT Node : public ::YGNode {
   bool alwaysFormsContainingBlock_ : 1 = false;
   bool noAbsoluteBelow_ : 1 = false;
   bool descendantTouched_ : 1 = true;
+  // Tessera patch (fourteenth): why the node is dirty. `styleChanged_`: its own style, config, or a
+  // forced mark (what a flex item's owner reads about it); `childListChanged_`: a child was
+  // inserted, removed or replaced. A node dirty only because a descendant changed has both clear.
+  // Both are cleared when the node is laid out clean, and a new node starts with both set.
+  bool styleChanged_ : 1 = true;
+  bool childListChanged_ : 1 = true;
   NodeType nodeType_ : bitCount<NodeType>() = NodeType::Default;
   // Local patch: 32-bit (were size_t) and placed in the bitfield word's padding, so the two cost
   // no bytes of their own beyond one more 4-byte slot at the tail. A flex line index or a count of

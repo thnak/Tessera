@@ -5,8 +5,8 @@ landed. Identity, license and the rules for adding a row: [UPSTREAM.md](UPSTREAM
 [ADR-096](../../decisions/ADR-096-yoga-maintained-fork.md). In the source every change is marked by a comment that
 starts with `Tessera patch` or `Local patch`.
 
-Thirteen patches touch 14 upstream files and add 2 new ones (state on 2026-12-09 against upstream, about +610 and
--55 lines). The numbers 1 to 10 are the ones the Yoga row of `docs/specs/dependencies.md` used before this file
+Fourteen patches touch 15 upstream files and add 4 new ones (state on 2026-12-09 against upstream, about +985 and
+-67 lines). The numbers 1 to 10 are the ones the Yoga row of `docs/specs/dependencies.md` used before this file
 existed; patch 11 was missing from that row.
 
 | # | Patch | Files | Commit | Why, and what it was measured to save |
@@ -24,17 +24,18 @@ existed; patch 11 was missing from that row.
 | 11 | `BacktrackStack` in `LayoutableChildren` | `node/LayoutableChildren.h` | `ced3b651c` | The iterator's `std::forward_list` allocated one node per `display: contents` level on every copy: about 1.7 million mallocs in a 40-frame scroll of a 3000-row list. The first four levels now live inline |
 | 12 | `NodeArena` hands out the lowest-addressed chunk with a free slot; `nodePrefersLowerSlot` | `node/NodeArena.{h,cpp}` | this PR | Allocation took the chunk freed last, so live nodes spread over every chunk and none emptied. With the lowest chunk first, the retained layout tree can re-create a node that sits above a lower hole (`layout_retained_compact.cpp`) and the higher chunks empty out and are returned: guibench at 3 000 rows kept 10 huge chunks (21 MB) for 6 658 live nodes, now 2. Tested in `yoga_node_arena_tests.cpp` and `layout_retained_compact_tests.cpp` |
 | 13 | The owner's display:contents count follows an in-place display change; the layout iterator and `cleanupContentsNodesRecursively` skip reading each child's display when it is zero | `node/Node.h`, `node/LayoutableChildren.h`, `algorithm/CalculateLayout.cpp`, `YGNodeStyle.cpp` | this PR | The count was adjusted only on insert and remove, so a style rebuilt on an attached child left it stale (and `getLayoutChildCount` wrong). Exact, it lets a parent with none skip one cache line per child on every iteration: a 3 000-row list read 3 000 children's styles several times a pass. Tested in `yoga_contents_count_tests.cpp` |
+| 14 | A column whose dirty children are size-stable keeps its last pass and lays out only those children (`algorithm/CleanChildren.{h,cpp}`); `styleChanged` / `childListChanged` dirty reasons; `sawInexactCall` | `algorithm/CleanChildren.{h,cpp}` (new), `algorithm/CalculateLayout.cpp`, `algorithm/AbsoluteLayout.{h,cpp}`, `node/Node.{h,cpp}`, `node/LayoutResults.h`, `YGNode.cpp` | this PR | A dirty parent re-ran the whole flex pass over every child (flex basis, line, free space, position, layout: seven cache lines a child, several passes a frame) because one row below it woke or parked: 3 000 cached rows revisited for 3 changed. Now a no-wrap column (no percentages, no baseline) that is dirty only through children (display:contents children are looked through; a measure pass no longer clears their dirty flag), is called with the arguments of its last pass and whose dirty children are size-stable (no measure function, own style unchanged, never asked for a size that depends on content, no absolute descendant) skips the pass: the dirty children are laid out again under their last constraints and no other child is visited or raises hasNewLayout. Argument and limits: ADR-096, "Patch 14". Tested in `yoga_clean_children_tests.cpp` (visit counts, the cases that must not skip, 60 randomized edit sequences against a layout built from scratch) |
 
 `layout_absolute_cache_tests.cpp` covers patch 3. The retained-layout tests (`layout_retained_tests.cpp`,
 `layout_retained_bulk_tests.cpp`, `layout_incremental_tests.cpp`) run through the patched engine.
 
 ## Files changed against upstream
 
-Modified (14): `YGNode.cpp`, `YGNode.h`, `YGNodeStyle.cpp`, `algorithm/AbsoluteLayout.cpp`,
-`algorithm/CalculateLayout.cpp`, `algorithm/SizingMode.h`, `node/LayoutResults.cpp`, `node/LayoutResults.h`,
+Modified (15): `YGNode.cpp`, `YGNode.h`, `YGNodeStyle.cpp`, `algorithm/AbsoluteLayout.cpp`,
+`algorithm/AbsoluteLayout.h`, `algorithm/CalculateLayout.cpp`, `algorithm/SizingMode.h`, `node/LayoutResults.cpp`, `node/LayoutResults.h`,
 `node/LayoutableChildren.h`, `node/Node.cpp`, `node/Node.h`, `style/Style.h`, `style/StyleLength.h`,
 `style/StyleValuePool.h`.
-Added (2): `node/NodeArena.cpp`, `node/NodeArena.h`.
+Added (4): `node/NodeArena.cpp`, `node/NodeArena.h`, `algorithm/CleanChildren.cpp`, `algorithm/CleanChildren.h`.
 
 To check this list, clone upstream at the base commit and run `diff -rq <upstream>/yoga third_party/yoga/yoga`.
 

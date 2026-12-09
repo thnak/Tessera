@@ -24,6 +24,10 @@ void layoutAbsoluteChild(
     uint32_t depth,
     uint32_t generationCount);
 
+// Tessera patch (third): true when no descendant of `node` is absolutely positioned; a clean node
+// remembers the answer. Shared with CleanChildren.cpp (fourteenth).
+bool hasNoAbsoluteDescendant(yoga::Node* node);
+
 // Returns if some absolute descendant has new layout
 bool layoutAbsoluteDescendants(
     yoga::Node* containingNode,
