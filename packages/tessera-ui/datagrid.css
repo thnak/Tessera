@@ -13,7 +13,9 @@ DataGrid,
 DataGridHeader,
 DataGridHeadCell,
 DataGridRow,
-DataGridCell {
+DataGridCell,
+DataGridNavRow,
+DataGridNavCell {
   display: contents;
 }
 
@@ -246,4 +248,75 @@ DataGridCell {
 .tdg-summary {
   color: var(--on-surface-muted);
   font-size: var(--font-size-label);
+}
+
+/* Scrolling frame: the caller gives the grid a height; the header row stays above the scrolling
+   body (the sticky header), so only the rows move. */
+.tdg-scroll {
+  height: 100%;
+}
+
+.tdg-scroll .tdg-frame,
+.tdg-scroll .tdg-grid {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0px;
+  min-height: 0px;
+}
+
+.tdg-scroll .tdg-body {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0px;
+  min-height: 0px;
+  overflow-y: auto;
+}
+
+/* Pinned columns: the zone edge is a rule on the inner side of the column. */
+.tdg-pin-start {
+  border-inline-end-width: 2px;
+  border-inline-end-style: solid;
+  border-inline-end-color: var(--border-strong);
+}
+
+.tdg-pin-end {
+  border-inline-start-width: 2px;
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--border-strong);
+}
+
+/* A cell that is a stop of the grid focus group shows the ring on itself. */
+.tdg-cell-nav:focus-visible {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-offset: -2px;
+  outline-color: var(--focus-ring);
+}
+
+.tdg-mover {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-inline-end: var(--space-1);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.tdg-mover:focus-visible {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+}
+
+.tdg-editor {
+  flex-grow: 1;
+  min-width: 0px;
+  padding: 0px var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--accent);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-size: var(--font-size-body);
 }

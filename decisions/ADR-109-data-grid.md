@@ -64,3 +64,27 @@ has one `Children` slot, a `VirtualList` item template takes one component insta
 
 Cell-level navigation; a `Role::Grid` with platform mappings and `aria-sort` bridging; sticky header while the body scrolls;
 column reorder and pinned columns; a typed generated row adapter once record props exist; inline editing.
+
+## Update (2026-12-09): completing the open list
+
+The cell-level work, reorder, pinning, editing and the fixed header landed. Choices, for the owner:
+
+1. **`grid` and `gridcell` role tokens, as aliases.** The schema takes `grid` and `gridcell` (38 tokens); the accessibility tree
+   maps them to the existing `Role::Table` and `Role::Cell` (`kRoleAliases`), so counts, positions and the UIA, AT-SPI and Android
+   mappings apply unchanged. A distinct `Role::Grid` stays a follow-up. The DataGrid parts now write `grid` and `gridcell`.
+2. **Two-dimensional keys are an engine mode, `focusGroup="grid"`** (`FocusGroup::Grid`), not a TSX handler: rows are runs of items under
+   the nearest `row` ancestor; Left and Right stay in the row, Up and Down keep the column, Home and End are the row ends, Ctrl+Home
+   and Ctrl+End the first and last cell, Page Up and Down ten rows, no wrap; a focused `textbox` keeps its keys.
+   `FocusManager::move_in_focus_group` gained an overload taking the Ctrl state. `move_cell_cursor` is the same over the whole result.
+3. **Row or cell navigation is the caller's choice of component** (`DataGridRow` and `DataGridCell`, or `DataGridNavRow` and
+   `DataGridNavCell`), because `tabIndex` is a compile-time literal and a component has one `Slot`, so one component cannot
+   switch focusability. The part hosts are `display: contents`.
+4. **Sticky header is structural**: with `DataGrid.scroll` the header sits outside the scrolling body. The engine has no sticky layout
+   (`position: sticky` is laid out as `relative`), so a header that scrolls away and sticks is not claimed.
+5. **Reorder and pinning are models plus props.** `ColumnLayout` keeps a pinned-start zone, a middle and a pinned-end zone and a
+   column never crosses a pin edge; the head cell has a move handle (keys or a pointer drag) reporting `onMove(delta)`; `pin` draws the
+   zone edge. Pinned columns do not stay in view under horizontal scrolling because the grid does not scroll sideways.
+6. **Inline editing is `EditSession` (one cell, by row id and column) plus a `TextInput` the caller swaps into the cell** (the `tdg-editor`
+   look; Enter commits, Escape cancels, no commit on blur). There is no editor component: a callback prop carries only `int`, `float`
+   or `bool`, so a component cannot hand the typed text up, and the row that owns the draft must own the `TextInput` (`DataGridEditRow`).
+7. **Large data** is checked at one million rows in the models (`data_grid_large`); the TSX body stays the engine's bounded window.

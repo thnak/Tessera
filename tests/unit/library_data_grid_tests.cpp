@@ -50,9 +50,9 @@ bool has_prop(const ir::Component& component, const std::string& name, const std
 
 int main() {
     Project project;
-    for (const char* file :
-         {"PaginationPage.tsx", "Pagination.tsx", "DataGridCell.tsx", "DataGridRow.tsx",
-          "DataGridHeadCell.tsx", "DataGridHeader.tsx", "DataGrid.tsx"}) {
+    for (const char* file : {"PaginationPage.tsx", "Pagination.tsx", "DataGridCell.tsx",
+                             "DataGridRow.tsx", "DataGridHeadCell.tsx", "DataGridHeader.tsx",
+                             "DataGrid.tsx", "DataGridNavRow.tsx", "DataGridNavCell.tsx"}) {
         add_library(project, file);
     }
     auto result = project.lower("data_grid");
@@ -60,8 +60,9 @@ int main() {
     if (!result) {
         return jsx_test::finish("library data grid");
     }
-    for (const char* name : {"PaginationPage", "Pagination", "DataGridCell", "DataGridRow",
-                             "DataGridHeadCell", "DataGridHeader", "DataGrid"}) {
+    for (const char* name :
+         {"PaginationPage", "Pagination", "DataGridCell", "DataGridRow", "DataGridHeadCell",
+          "DataGridHeader", "DataGrid", "DataGridNavRow", "DataGridNavCell"}) {
         check(find_component(*result, name) != nullptr,
               std::string("component ") + name + " exists");
     }
@@ -69,14 +70,20 @@ int main() {
         check(has_prop(*grid, "total", "int"), "DataGrid total is an int");
         check(has_prop(*grid, "loading", "bool"), "DataGrid loading is a bool");
         check(has_prop(*grid, "density", "string"), "DataGrid density is a string");
+        check(has_prop(*grid, "scroll", "bool"), "DataGrid scroll is a bool");
     }
     if (const ir::Component* row = find_component(*result, "DataGridRow")) {
         check(has_prop(*row, "rowId", "int"), "DataGridRow rowId is an int key");
         check(has_prop(*row, "selected", "bool"), "DataGridRow selected is a bool");
     }
+    if (const ir::Component* nav = find_component(*result, "DataGridNavCell")) {
+        check(has_prop(*nav, "label", "string"), "DataGridNavCell label is a string");
+    }
     if (const ir::Component* head = find_component(*result, "DataGridHeadCell")) {
         check(has_prop(*head, "width", "int"), "DataGridHeadCell width is an int");
         check(has_prop(*head, "sortable", "bool"), "DataGridHeadCell sortable is a bool");
+        check(has_prop(*head, "pin", "string"), "DataGridHeadCell pin is a string");
+        check(has_prop(*head, "reorderable", "bool"), "DataGridHeadCell reorderable is a bool");
     }
 
     ir::IrModule module;

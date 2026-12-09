@@ -4002,6 +4002,21 @@ struct include/tessera/ui/chart/tree_chart_text.hpp tessera::ui::chart::TreeText
 function include/tessera/ui/chart/tree_chart_text.hpp tessera::ui::chart::tree_node_lines
 function include/tessera/ui/chart/tree_chart_text.hpp tessera::ui::chart::tree_text_runs
 
+header include/tessera/ui/data_grid/cell_cursor.hpp
+struct include/tessera/ui/data_grid/cell_cursor.hpp tessera::ui::data_grid::CellPos
+enum include/tessera/ui/data_grid/cell_cursor.hpp tessera::ui::data_grid::CellKey
+function include/tessera/ui/data_grid/cell_cursor.hpp tessera::ui::data_grid::move_cell_cursor
+
+header include/tessera/ui/data_grid/cell_edit.hpp
+class include/tessera/ui/data_grid/cell_edit.hpp tessera::ui::data_grid::EditSession
+struct include/tessera/ui/data_grid/cell_edit.hpp tessera::ui::data_grid::CellRef
+struct include/tessera/ui/data_grid/cell_edit.hpp tessera::ui::data_grid::EditResult
+enum include/tessera/ui/data_grid/cell_edit.hpp tessera::ui::data_grid::EditOutcome
+
+header include/tessera/ui/data_grid/column_layout.hpp
+class include/tessera/ui/data_grid/column_layout.hpp tessera::ui::data_grid::ColumnLayout
+enum include/tessera/ui/data_grid/column_layout.hpp tessera::ui::data_grid::Pin
+
 header include/tessera/ui/data_grid/column_sizing.hpp
 class include/tessera/ui/data_grid/column_sizing.hpp tessera::ui::data_grid::ColumnSizing
 
@@ -6307,21 +6322,29 @@ prop packages/tessera-ui/DataGrid.tsx DataGrid.onPageChange
 prop packages/tessera-ui/DataGrid.tsx DataGrid.page
 prop packages/tessera-ui/DataGrid.tsx DataGrid.pageSize
 prop packages/tessera-ui/DataGrid.tsx DataGrid.pagesLabel
+prop packages/tessera-ui/DataGrid.tsx DataGrid.scroll
 prop packages/tessera-ui/DataGrid.tsx DataGrid.selectable
 prop packages/tessera-ui/DataGrid.tsx DataGrid.total
 
 component packages/tessera-ui/DataGridCell.tsx DataGridCell
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.align
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.children
+prop packages/tessera-ui/DataGridCell.tsx DataGridCell.colIndex
+prop packages/tessera-ui/DataGridCell.tsx DataGridCell.pin
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.width
 
 component packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.align
+prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.colIndex
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.label
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.maxWidth
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.minWidth
+prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.moveLabel
+prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.onMove
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.onResize
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.onSort
+prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.pin
+prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.reorderable
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.resizable
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.resizeLabel
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.sort
@@ -6334,6 +6357,24 @@ prop packages/tessera-ui/DataGridHeader.tsx DataGridHeader.onSelectAll
 prop packages/tessera-ui/DataGridHeader.tsx DataGridHeader.selectAllLabel
 prop packages/tessera-ui/DataGridHeader.tsx DataGridHeader.selectable
 prop packages/tessera-ui/DataGridHeader.tsx DataGridHeader.selected
+
+component packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell
+prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.align
+prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.children
+prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.colIndex
+prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.label
+prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.onActivate
+prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.pin
+prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.width
+
+component packages/tessera-ui/DataGridNavRow.tsx DataGridNavRow
+prop packages/tessera-ui/DataGridNavRow.tsx DataGridNavRow.children
+prop packages/tessera-ui/DataGridNavRow.tsx DataGridNavRow.index
+prop packages/tessera-ui/DataGridNavRow.tsx DataGridNavRow.label
+prop packages/tessera-ui/DataGridNavRow.tsx DataGridNavRow.onSelect
+prop packages/tessera-ui/DataGridNavRow.tsx DataGridNavRow.rowId
+prop packages/tessera-ui/DataGridNavRow.tsx DataGridNavRow.selectable
+prop packages/tessera-ui/DataGridNavRow.tsx DataGridNavRow.selected
 
 component packages/tessera-ui/DataGridRow.tsx DataGridRow
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.children

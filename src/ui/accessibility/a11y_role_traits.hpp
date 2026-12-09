@@ -320,12 +320,21 @@ struct RoleAlias {
 };
 
 inline constexpr RoleAlias kRoleAliases[] = {
-    {"image", Role::Image},           {"img", Role::Image},
-    {"text field", Role::TextField},  {"textfield", Role::TextField},
-    {"progressbar", Role::Progress},  {"list item", Role::ListItem},
-    {"tab panel", Role::TabPanel},    {"menu item", Role::MenuItem},
-    {"scrollview", Role::ScrollView}, {"none", Role::Presentation},
+    {"image", Role::Image},
+    {"img", Role::Image},
+    {"text field", Role::TextField},
+    {"textfield", Role::TextField},
+    {"progressbar", Role::Progress},
+    {"list item", Role::ListItem},
+    {"tab panel", Role::TabPanel},
+    {"menu item", Role::MenuItem},
+    {"scrollview", Role::ScrollView},
+    {"none", Role::Presentation},
     {"radiogroup", Role::Group},
+    // The ARIA grid is a table whose cells take focus (ADR-109): the tree needs no second role, so
+    // the table derivation, counts and platform mappings apply unchanged.
+    {"grid", Role::Table},
+    {"gridcell", Role::Cell},
 };
 
 // Row for `role`. An out-of-range value (only reachable by casting an arbitrary integer) degrades

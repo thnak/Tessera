@@ -3,7 +3,9 @@
 // The DataGrid gallery page (issue #1531, ADR-109, docs/specs/components/DataGrid.md). Three grids:
 // a client-paged one (sortable score column, resizable name column, multiple selection with a
 // select-all header, a Pagination footer), a compact long one in a VirtualList (only the realized
-// window is in the scene) and an empty one next to a loading one. The page holds state only: the
+// window is in the scene), an editable cell-navigation grid in a fixed-height frame (grid roles,
+// two-dimensional arrows, a pinned first column, a column move handle, inline editing of the name,
+// header kept above the scrolling body) and an empty one next to a loading one. The page holds state only: the
 // sort, the page, the selection and the widths; the grid components hold none. `--page datagrid`;
 // `gallery_datagrid_runtime` runs it headless.
 
@@ -11,6 +13,7 @@ import { DataGrid } from "./DataGrid";
 import { DataGridHeader } from "./DataGridHeader";
 import { DataGridHeadCell } from "./DataGridHeadCell";
 import { DataGridDemoRow } from "./DataGridDemoRow";
+import { DataGridEditRow } from "./DataGridEditRow";
 
 export function DataGridPage() {
   const [page, setPage] = useState<int>(1);
@@ -20,6 +23,16 @@ export function DataGridPage() {
   const [scoreWidth, setScoreWidth] = useState<int>(96);
   const [asc, setAsc] = useState<int[]>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   const [desc, setDesc] = useState<int[]>([12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+  const [flip, setFlip] = useState<boolean>(false);
+  const [editing, setEditing] = useState<int>(0);
+  const [names, setNames] = useState<string[]>([
+    "Ada",
+    "Grace",
+    "Linus",
+    "Margaret",
+    "Dennis",
+    "Barbara",
+  ]);
   const [bulk, setBulk] = useState<int[]>([
     1,
     2,
@@ -130,6 +143,51 @@ export function DataGridPage() {
           ))}
         </VirtualList>
       </DataGrid>
+      <View className="dgp-scroll">
+        <DataGrid label="Editable" total={6} columnCount={3} scroll={true} emptyLabel="No people">
+          <DataGridHeader>
+            <DataGridHeadCell label="Name" width={160} pin="start" colIndex={1} />
+            {!flip && (
+              <DataGridHeadCell
+                label="Team"
+                colIndex={2}
+                reorderable={true}
+                onMove={(d: int) => setFlip(true)}
+              />
+            )}
+            <DataGridHeadCell
+              label="Score"
+              width={96}
+              align="end"
+              colIndex={flip ? 2 : 3}
+              reorderable={true}
+              onMove={(d: int) => setFlip(d < 0)}
+            />
+            {flip && (
+              <DataGridHeadCell
+                label="Team"
+                colIndex={3}
+                reorderable={true}
+                onMove={(d: int) => setFlip(false)}
+              />
+            )}
+          </DataGridHeader>
+          <View role="rowgroup" focusGroup="grid" windowing="off" className="tdg-body">
+            {names.map((n, i) => (
+              <DataGridEditRow
+                key={i + 1}
+                id={i + 1}
+                initial={n}
+                editing={editing === i + 1}
+                flip={flip}
+                nameWidth={160}
+                onBegin={(k: int) => setEditing(k)}
+                onDone={() => setEditing(0)}
+              />
+            ))}
+          </View>
+        </DataGrid>
+      </View>
       <View className="dgp-pair">
         <DataGrid label="No results" total={0} columnCount={3} emptyLabel="No accounts match">
           <DataGridHeader>

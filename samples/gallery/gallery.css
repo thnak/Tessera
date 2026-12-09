@@ -111,13 +111,19 @@
 /* The DataGrid page (issue #1531): the virtual list body needs a height of its own, the short bodies
    of the empty and loading grids leave room for their overlays. */
 /* The row component of the page renders a DataGridRow: its host must not be the flex item. */
-DataGridDemoRow {
+DataGridDemoRow,
+DataGridEditRow {
   display: contents;
 }
 
 .dgp-virtual {
   height: 112px;
   overflow-y: auto;
+}
+
+.dgp-scroll {
+  height: 190px;
+  margin-bottom: var(--space-4);
 }
 
 .dgp-pair {

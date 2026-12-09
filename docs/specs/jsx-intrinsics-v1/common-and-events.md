@@ -63,7 +63,7 @@ Roles are written as WAI-ARIA tokens, because React code already uses them. They
 | `radio` | radio | `dialog`, `alertdialog`, `menu`, `menuitem`, `tooltip`, `alert`, `paragraph` | same name |
 | `table`, `row`, `cell`, `columnheader`, `rowheader`, `rowgroup` | same name | `tablist` | tab list |
 | `group`, `radiogroup` | group | `listbox`, `option` | list box, option |
-| `status` | status | | |
+| `status` | status | `grid`, `gridcell` | table, cell (the ARIA grid is a table whose cells take focus, [ADR-109](../../../decisions/ADR-109-data-grid.md)) |
 
 `text` and `scroll view` have no token: they are the implied roles of `Text` and `Scroll`. Each
 intrinsic has an implied role (`Button` is `button`, `TextInput`/`TextArea` are `textbox`, `Image`
@@ -232,9 +232,12 @@ the ref holds it. The window host applies `autoFocus` once after the first frame
 
 `focusTrap` (a flag) makes a `View` a focus scope: while it is visible Tab stays inside it, focus
 moves in when it opens, and the focus held before is restored when it hides. `focusGroup`
-(`"horizontal"`, `"vertical"` or `"both"`) makes a `View` a roving-focus group: its focusable
+(`"horizontal"`, `"vertical"`, `"both"` or `"grid"`) makes a `View` a roving-focus group: its focusable
 descendants are one Tab stop (re-entered on the last active item), the arrows of the axis move among
-them and wrap, and Home/End jump to the ends. A handler that consumes the key keeps it. Both are
+them and wrap, and Home/End jump to the ends. `"grid"` roves in two dimensions (ADR-109): the items
+are grouped into rows by the nearest ancestor with role `row`, Left and Right move within a row, Up
+and Down keep the column, Home/End are the row ends, Ctrl+Home/Ctrl+End the first and last cell, Page
+Up/Down ten rows, nothing wraps, and a focused `textbox` keeps its own keys. A handler that consumes the key keeps it. Both are
 literals, are `View` only, and need no role. A bad value is `TESSERA_IR_UNSUPPORTED`. `typeahead`
 (a flag, on a `focusGroup`) moves focus to the next item whose `aria-label` starts with the typed
 prefix, ignoring ASCII case: the prefix resets after one second, and a repeated character cycles

@@ -10,7 +10,7 @@ export interface ElementRef<T> {
   readonly current: T | null;
 }
 
-export type RoleToken = "generic" | "presentation" | "none" | "button" | "link" | "heading" | "img" | "textbox" | "checkbox" | "radio" | "switch" | "slider" | "progressbar" | "list" | "listitem" | "tab" | "tabpanel" | "dialog" | "menu" | "menuitem" | "tooltip" | "alert" | "alertdialog" | "paragraph" | "table" | "row" | "cell" | "columnheader" | "rowheader" | "rowgroup" | "group" | "radiogroup" | "status" | "tablist" | "listbox" | "option";
+export type RoleToken = "generic" | "presentation" | "none" | "button" | "link" | "heading" | "img" | "textbox" | "checkbox" | "radio" | "switch" | "slider" | "progressbar" | "list" | "listitem" | "tab" | "tabpanel" | "dialog" | "menu" | "menuitem" | "tooltip" | "alert" | "alertdialog" | "paragraph" | "table" | "row" | "cell" | "columnheader" | "rowheader" | "rowgroup" | "group" | "radiogroup" | "status" | "tablist" | "listbox" | "option" | "grid" | "gridcell";
 
 export interface ViewElement {
   readonly kind: "View";
@@ -213,7 +213,7 @@ export interface ViewProps extends CommonProps {
   tabIndex?: 0 | -1;
   autoFocus?: boolean;
   focusTrap?: boolean;
-  focusGroup?: "horizontal" | "vertical" | "both";
+  focusGroup?: "horizontal" | "vertical" | "both" | "grid";
   typeahead?: boolean;
   onClick?: (e: ClickEvent) => void;
   onDoubleClick?: (e: ClickEvent) => void;
@@ -244,7 +244,7 @@ export interface TextProps extends CommonProps {
   tabIndex?: 0 | -1;
   autoFocus?: boolean;
   focusTrap?: boolean;
-  focusGroup?: "horizontal" | "vertical" | "both";
+  focusGroup?: "horizontal" | "vertical" | "both" | "grid";
   typeahead?: boolean;
   onClick?: (e: ClickEvent) => void;
   onDoubleClick?: (e: ClickEvent) => void;

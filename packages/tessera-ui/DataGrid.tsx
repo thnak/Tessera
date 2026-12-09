@@ -15,9 +15,14 @@
 // `total` is the row count of the whole result. Parts: `tdg`, `tdg-frame`, `tdg-grid`,
 // `tdg-overlay`, `tdg-foot`, `tdg-summary`, from `datagrid.css`.
 //
-// Accessibility: the engine has no `grid` role, so the container is a `table` named by `label`
-// with `aria-rowcount` (rows plus the header), `aria-colcount`, `aria-multiselectable` and
-// `aria-busy`; rows are `row`, header cells `columnheader`, body cells `cell`. The loading
+// Scrolling: with `scroll` the frame fills the height its parent gives it and only the body
+// scrolls, so the header row stays at the top of the frame (the sticky header: it is outside the
+// scroll container, no position trick is needed). Give the body `class="tdg-body"` as before.
+//
+// Accessibility: the container is a `grid` (ARIA grid, an alias of the table role in the
+// accessibility tree, ADR-109) named by `label` with `aria-rowcount` (rows plus the
+// header), `aria-colcount`, `aria-multiselectable` and `aria-busy`; rows are `row`, header cells
+// `columnheader`, body cells `gridcell`. The loading
 // overlay is a `status` named by `loadingLabel` and the empty one a `status` named by `emptyLabel`.
 
 import { Children } from "tessera";
@@ -28,6 +33,7 @@ export type DataGridProps = {
   total: int;
   columnCount: int;
   density?: string;
+  scroll?: boolean;
   selectable?: string;
   loading?: boolean;
   loadingLabel?: string;
@@ -45,6 +51,7 @@ export function DataGrid({
   total,
   columnCount,
   density = "comfortable",
+  scroll = false,
   selectable = "none",
   loading = false,
   loadingLabel = "Loading",
@@ -61,10 +68,10 @@ export function DataGrid({
   const first = total === 0 ? 0 : (page - 1) * size + 1;
   const last = clamp(page * size, 0, total);
   return (
-    <View className={`tdg ${density === "compact" ? "tdg-compact" : "tdg-comfortable"}`}>
+    <View className={`tdg ${density === "compact" ? "tdg-compact" : "tdg-comfortable"} ${scroll ? "tdg-scroll" : "tdg-flow"}`}>
       <View className="tdg-frame">
         <View
-          role="table"
+          role="grid"
           aria-label={label}
           aria-rowcount={total + 1}
           aria-colcount={columnCount}

@@ -180,7 +180,8 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         // Default action: an arrow key (or Home/End) inside a `focusGroup` moves focus among its
         // items unless a handler consumed it (issue #236).
         if (type == EventType::KeyDown && !consumed && !prevent_default) {
-            if (focus_manager_.move_in_focus_group(root, input.key)) {
+            if (focus_manager_.move_in_focus_group(
+                    root, input.key, has_modifier(input.modifiers, Modifier::Control))) {
                 result.focus_moved = true;
                 focus_manager_.set_focus_visible(true);
                 // Selection follows focus in a radio group (issue #1035) and in a tab list (the

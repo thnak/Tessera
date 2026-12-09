@@ -10,6 +10,8 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -57,6 +59,11 @@ void collect_items(Node& node, std::vector<Node*>& items) {
 bool group_key(Node::FocusGroup group, KeyCode key, bool& forward, bool& edge) {
     const bool horizontal = group != Node::FocusGroup::Vertical;
     const bool vertical = group != Node::FocusGroup::Horizontal;
+    if (group == Node::FocusGroup::Grid && (key == key::kPageUp || key == key::kPageDown)) {
+        forward = key == key::kPageDown;
+        edge = false;
+        return true;
+    }
     edge = false;
     if (horizontal && key == key::kArrowRight) {
         forward = true;
@@ -194,7 +201,73 @@ void FocusManager::sync_focus_trap(Node& root) {
     }
 }
 
+// The cell to move to inside a `Grid` group, or nullptr when the key does not move (an edge, as
+// nothing wraps in the grid pattern). Rows are the runs of items sharing the nearest ancestor with
+// role "row" (the item's parent when there is none); the column is the index inside the row.
+static Node* grid_target(const std::vector<Node*>& items, const Node* focused, KeyCode key,
+                         bool ctrl) {
+    auto row_of = [](const Node* item) -> const Node* {
+        for (const Node* up = item->parent(); up != nullptr; up = up->parent()) {
+            if (up->role() == "row") {
+                return up;
+            }
+        }
+        return item->parent();
+    };
+    std::vector<std::size_t> row_start; // index in `items` of each row's first cell
+    const Node* previous = nullptr;
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        const Node* row = row_of(items[i]);
+        if (i == 0 || row != previous) {
+            row_start.push_back(i);
+        }
+        previous = row;
+    }
+    std::size_t at = 0;
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        if (items[i] == focused) {
+            at = i;
+        }
+    }
+    std::size_t row = 0;
+    while (row + 1 < row_start.size() && row_start[row + 1] <= at) {
+        ++row;
+    }
+    const auto row_end = [&](std::size_t r) {
+        return (r + 1 < row_start.size() ? row_start[r + 1] : items.size()) - 1;
+    };
+    const std::size_t column = at - row_start[row];
+    constexpr std::size_t kPageRows = 10;
+    std::size_t target_row = row;
+    std::size_t target = at;
+    if (key == key::kArrowRight) {
+        target = at < row_end(row) ? at + 1 : at;
+    } else if (key == key::kArrowLeft) {
+        target = at > row_start[row] ? at - 1 : at;
+    } else if (key == key::kHome) {
+        target = ctrl ? 0 : row_start[row];
+    } else if (key == key::kEnd) {
+        target = ctrl ? items.size() - 1 : row_end(row);
+    } else {
+        if (key == key::kArrowDown) {
+            target_row = std::min(row + 1, row_start.size() - 1);
+        } else if (key == key::kArrowUp) {
+            target_row = row == 0 ? 0 : row - 1;
+        } else if (key == key::kPageDown) {
+            target_row = std::min(row + kPageRows, row_start.size() - 1);
+        } else if (key == key::kPageUp) {
+            target_row = row < kPageRows ? 0 : row - kPageRows;
+        }
+        target = std::min(row_start[target_row] + column, row_end(target_row));
+    }
+    return target == at ? nullptr : items[target];
+}
+
 bool FocusManager::move_in_focus_group(Node& root, KeyCode key) {
+    return move_in_focus_group(root, key, false);
+}
+
+bool FocusManager::move_in_focus_group(Node& root, KeyCode key, bool ctrl) {
     root_ = &root;
     refresh_state();
     if (focused_ == nullptr) {
@@ -213,10 +286,21 @@ bool FocusManager::move_in_focus_group(Node& root, KeyCode key) {
     if (group == nullptr || !visible_chain(*group)) {
         return false;
     }
+    // The editor of an editable cell owns the arrows, Home and End while it has focus.
+    if (group->focus_group() == Node::FocusGroup::Grid &&
+        (focused_->role() == "textbox" || focused_->element_kind() == ElementKind::TextInput ||
+         focused_->element_kind() == ElementKind::TextArea)) {
+        return false;
+    }
     std::vector<Node*> items;
     collect_items(*group, items);
     if (items.empty()) {
         return false;
+    }
+    if (group->focus_group() == Node::FocusGroup::Grid) {
+        Node* const target = grid_target(items, focused_, key, ctrl);
+        Node* const before_grid = focused_;
+        return target != nullptr && request_focus(target) && focused_ != before_grid;
     }
     std::size_t index = 0;
     if (edge) {

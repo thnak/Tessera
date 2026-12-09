@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: MIT
 
 # Data grid models (ADR-109, docs/specs/components/DataGrid.md): page arithmetic, sort state, row
-# selection by stable id, column sizing and keyboard row movement. Pure C++, no scene, no GPU.
+# selection by stable id, column sizing, column order and pinning, inline cell editing and keyboard
+# row and cell movement. Pure C++, no scene, no GPU.
 add_library(tessera_data_grid STATIC
+    cell_cursor.cpp
+    cell_edit.cpp
+    column_layout.cpp
     column_sizing.cpp
     page_model.cpp
     row_cursor.cpp
