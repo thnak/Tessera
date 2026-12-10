@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# boxq-build: cmake configure + ninja under a boxq lease.
+#   boxq-build --name WHO [--cores N] [--src DIR] [--build DIR | --tmp-build] [--timeout S] \
+#              [--cmake-arg ARG]... [--then 'CMD'] -- TARGET...
+# --tmp-build puts the build tree in $BOXQ_TMP (deleted on release, so pair it with --then).
+set -euo pipefail
+here=$(dirname "$(readlink -f "$0")")
+name="" cores=8 src=$PWD build="" tmp=0 timeout=7200 then="" cargs=()
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --name) name=$2; shift 2 ;; --cores) cores=$2; shift 2 ;; --src) src=$2; shift 2 ;;
+    --build) build=$2; shift 2 ;; --tmp-build) tmp=1; shift ;; --timeout) timeout=$2; shift 2 ;;
+    --cmake-arg) cargs+=("$2"); shift 2 ;; --then) then=$2; shift 2 ;; --) shift; break ;;
+    *) echo "boxq-build: unknown option $1" >&2; exit 64 ;;
+  esac
+done
+[[ -n $name ]] || { echo "boxq-build: --name is required" >&2; exit 64; }
+export BQ_SRC=$src BQ_BUILD=$build BQ_TMPBUILD=$tmp BQ_THEN=$then
+export BQ_CARGS="${cargs[*]:-}" BQ_TARGETS="$*"
+exec "$here/boxq" run --name "$name" --cores "$cores" --timeout "$timeout" -- bash -c '
+  set -e
+  b=${BQ_BUILD:-$BQ_SRC/build/boxq}
+  [[ $BQ_TMPBUILD == 1 ]] && b=$BOXQ_TMP/build
+  cmake -S "$BQ_SRC" -B "$b" -G Ninja -DCMAKE_BUILD_TYPE=Release $BQ_CARGS
+  ninja -C "$b" -j "$BOXQ_JOBS" $BQ_TARGETS
+  if [[ -n $BQ_THEN ]]; then export BUILD_DIR=$b; bash -c "$BQ_THEN"; fi'

@@ -1569,6 +1569,12 @@ BUILD_DIR=build/dev bash scripts/lint.sh
 
 The manual `cmake -S . -B build ...` path still works; presets are the recommended route.
 
+**Shared Linux build box.** `thnak-remote` is shared by the owner and many agents. Run every build,
+test run and measurement there through `~/bin/boxq run --name <agent> --cores <N> -- <cmd>` (use
+`-j "$BOXQ_JOBS"`, scratch in `$BOXQ_TMP`), read `~/bin/boxq status` first, use `--exclusive
+--timeout <s>` for measurements, and never run `ninja` or benchmarks directly over ssh. See
+[docs/guides/shared-build-box.md](docs/guides/shared-build-box.md).
+
 ## Where things go
 
 | Area | Path |
