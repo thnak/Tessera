@@ -71,6 +71,7 @@ HeatmapColumn OK
 Icon OK
 IconButton OK
 Indicator OK
+InfoTip OK
 Item OK
 Kbd OK
 Label OK
@@ -83,11 +84,19 @@ Menu OK
 MenuGroup OK
 MenuItem OK
 Meter OK
+MobileNav OK
 MonthGrid OK
 MonthPicker OK
 MonthPickerCell OK
 MonthPickerRow OK
+NavHeadingMenu OK
+NavHeadingMenuItem OK
+NavIcon OK
 NumberInput OK
+Outline OK
+OutlineItem OK
+PageControl OK
+PageControlDot OK
 Pagination OK
 PaginationPage OK
 PasswordInput OK
@@ -125,6 +134,8 @@ Step OK
 Stepper OK
 Switch OK
 Tab OK
+TabBarMoreItem OK
+TabBarMoreList OK
 TabPanel OK
 Table OK
 TableCell OK
@@ -147,6 +158,9 @@ ToggleButton OK
 Toolbar OK
 ToolbarGroup OK
 Tooltip OK
+TopNav OK
+TopNavFlex OK
+TopNavItem OK
 Tree OK
 TreeItem OK
 TreeLeaf OK

@@ -7042,6 +7042,16 @@ component packages/tessera-ui/Indicator.tsx Indicator
 prop packages/tessera-ui/Indicator.tsx Indicator.on
 prop packages/tessera-ui/Indicator.tsx Indicator.shape
 
+component packages/tessera-ui/InfoTip.tsx InfoTip
+prop packages/tessera-ui/InfoTip.tsx InfoTip.align
+prop packages/tessera-ui/InfoTip.tsx InfoTip.controlled
+prop packages/tessera-ui/InfoTip.tsx InfoTip.label
+prop packages/tessera-ui/InfoTip.tsx InfoTip.onToggle
+prop packages/tessera-ui/InfoTip.tsx InfoTip.open
+prop packages/tessera-ui/InfoTip.tsx InfoTip.side
+prop packages/tessera-ui/InfoTip.tsx InfoTip.text
+prop packages/tessera-ui/InfoTip.tsx InfoTip.title
+
 component packages/tessera-ui/Item.tsx Item
 prop packages/tessera-ui/Item.tsx Item.children
 prop packages/tessera-ui/Item.tsx Item.disabled
@@ -7117,6 +7127,16 @@ prop packages/tessera-ui/Meter.tsx Meter.min
 prop packages/tessera-ui/Meter.tsx Meter.optimum
 prop packages/tessera-ui/Meter.tsx Meter.value
 
+component packages/tessera-ui/MobileNav.tsx MobileNav
+prop packages/tessera-ui/MobileNav.tsx MobileNav.children
+prop packages/tessera-ui/MobileNav.tsx MobileNav.closeLabel
+prop packages/tessera-ui/MobileNav.tsx MobileNav.controlled
+prop packages/tessera-ui/MobileNav.tsx MobileNav.label
+prop packages/tessera-ui/MobileNav.tsx MobileNav.onToggle
+prop packages/tessera-ui/MobileNav.tsx MobileNav.open
+prop packages/tessera-ui/MobileNav.tsx MobileNav.title
+prop packages/tessera-ui/MobileNav.tsx MobileNav.toggleLabel
+
 component packages/tessera-ui/MonthGrid.tsx MonthGrid
 prop packages/tessera-ui/MonthGrid.tsx MonthGrid.label
 prop packages/tessera-ui/MonthGrid.tsx MonthGrid.max
@@ -7166,6 +7186,29 @@ prop packages/tessera-ui/MonthPickerRow.tsx MonthPickerRow.today
 prop packages/tessera-ui/MonthPickerRow.tsx MonthPickerRow.value
 prop packages/tessera-ui/MonthPickerRow.tsx MonthPickerRow.year
 
+component packages/tessera-ui/NavHeadingMenu.tsx NavHeadingMenu
+prop packages/tessera-ui/NavHeadingMenu.tsx NavHeadingMenu.align
+prop packages/tessera-ui/NavHeadingMenu.tsx NavHeadingMenu.children
+prop packages/tessera-ui/NavHeadingMenu.tsx NavHeadingMenu.disabled
+prop packages/tessera-ui/NavHeadingMenu.tsx NavHeadingMenu.heading
+
+component packages/tessera-ui/NavHeadingMenuItem.tsx NavHeadingMenuItem
+prop packages/tessera-ui/NavHeadingMenuItem.tsx NavHeadingMenuItem.children
+prop packages/tessera-ui/NavHeadingMenuItem.tsx NavHeadingMenuItem.current
+prop packages/tessera-ui/NavHeadingMenuItem.tsx NavHeadingMenuItem.customLabel
+prop packages/tessera-ui/NavHeadingMenuItem.tsx NavHeadingMenuItem.description
+prop packages/tessera-ui/NavHeadingMenuItem.tsx NavHeadingMenuItem.disabled
+prop packages/tessera-ui/NavHeadingMenuItem.tsx NavHeadingMenuItem.icon
+prop packages/tessera-ui/NavHeadingMenuItem.tsx NavHeadingMenuItem.label
+prop packages/tessera-ui/NavHeadingMenuItem.tsx NavHeadingMenuItem.onSelect
+
+component packages/tessera-ui/NavIcon.tsx NavIcon
+prop packages/tessera-ui/NavIcon.tsx NavIcon.disabled
+prop packages/tessera-ui/NavIcon.tsx NavIcon.icon
+prop packages/tessera-ui/NavIcon.tsx NavIcon.label
+prop packages/tessera-ui/NavIcon.tsx NavIcon.onSelect
+prop packages/tessera-ui/NavIcon.tsx NavIcon.selected
+
 component packages/tessera-ui/NumberInput.tsx NumberInput
 prop packages/tessera-ui/NumberInput.tsx NumberInput.defaultValue
 prop packages/tessera-ui/NumberInput.tsx NumberInput.disabled
@@ -7180,6 +7223,30 @@ prop packages/tessera-ui/NumberInput.tsx NumberInput.required
 prop packages/tessera-ui/NumberInput.tsx NumberInput.step
 part packages/tessera-ui/NumberInput.tsx NumberInput::field-label
 part packages/tessera-ui/NumberInput.tsx NumberInput::field-status
+
+component packages/tessera-ui/Outline.tsx Outline
+prop packages/tessera-ui/Outline.tsx Outline.children
+prop packages/tessera-ui/Outline.tsx Outline.label
+
+component packages/tessera-ui/OutlineItem.tsx OutlineItem
+prop packages/tessera-ui/OutlineItem.tsx OutlineItem.active
+prop packages/tessera-ui/OutlineItem.tsx OutlineItem.label
+prop packages/tessera-ui/OutlineItem.tsx OutlineItem.level
+prop packages/tessera-ui/OutlineItem.tsx OutlineItem.onSelect
+
+component packages/tessera-ui/PageControl.tsx PageControl
+prop packages/tessera-ui/PageControl.tsx PageControl.count
+prop packages/tessera-ui/PageControl.tsx PageControl.current
+prop packages/tessera-ui/PageControl.tsx PageControl.label
+prop packages/tessera-ui/PageControl.tsx PageControl.onSelect
+prop packages/tessera-ui/PageControl.tsx PageControl.pageLabel
+
+component packages/tessera-ui/PageControlDot.tsx PageControlDot
+prop packages/tessera-ui/PageControlDot.tsx PageControlDot.current
+prop packages/tessera-ui/PageControlDot.tsx PageControlDot.n
+prop packages/tessera-ui/PageControlDot.tsx PageControlDot.onSelect
+prop packages/tessera-ui/PageControlDot.tsx PageControlDot.pageLabel
+prop packages/tessera-ui/PageControlDot.tsx PageControlDot.total
 
 component packages/tessera-ui/Pagination.tsx Pagination
 prop packages/tessera-ui/Pagination.tsx Pagination.disabled
@@ -7528,6 +7595,18 @@ prop packages/tessera-ui/Tab.tsx Tab.label
 prop packages/tessera-ui/Tab.tsx Tab.onSelect
 prop packages/tessera-ui/Tab.tsx Tab.selected
 
+component packages/tessera-ui/TabBarMoreItem.tsx TabBarMoreItem
+prop packages/tessera-ui/TabBarMoreItem.tsx TabBarMoreItem.disabled
+prop packages/tessera-ui/TabBarMoreItem.tsx TabBarMoreItem.icon
+prop packages/tessera-ui/TabBarMoreItem.tsx TabBarMoreItem.label
+prop packages/tessera-ui/TabBarMoreItem.tsx TabBarMoreItem.onSelect
+prop packages/tessera-ui/TabBarMoreItem.tsx TabBarMoreItem.selected
+
+component packages/tessera-ui/TabBarMoreList.tsx TabBarMoreList
+prop packages/tessera-ui/TabBarMoreList.tsx TabBarMoreList.children
+prop packages/tessera-ui/TabBarMoreList.tsx TabBarMoreList.label
+prop packages/tessera-ui/TabBarMoreList.tsx TabBarMoreList.title
+
 component packages/tessera-ui/TabPanel.tsx TabPanel
 prop packages/tessera-ui/TabPanel.tsx TabPanel.children
 prop packages/tessera-ui/TabPanel.tsx TabPanel.label
@@ -7727,6 +7806,22 @@ prop packages/tessera-ui/Tooltip.tsx Tooltip.children
 prop packages/tessera-ui/Tooltip.tsx Tooltip.delay
 prop packages/tessera-ui/Tooltip.tsx Tooltip.side
 prop packages/tessera-ui/Tooltip.tsx Tooltip.text
+
+component packages/tessera-ui/TopNav.tsx TopNav
+prop packages/tessera-ui/TopNav.tsx TopNav.children
+prop packages/tessera-ui/TopNav.tsx TopNav.label
+prop packages/tessera-ui/TopNav.tsx TopNav.onProduct
+prop packages/tessera-ui/TopNav.tsx TopNav.productIcon
+prop packages/tessera-ui/TopNav.tsx TopNav.productName
+
+component packages/tessera-ui/TopNavFlex.tsx TopNavFlex
+
+component packages/tessera-ui/TopNavItem.tsx TopNavItem
+prop packages/tessera-ui/TopNavItem.tsx TopNavItem.disabled
+prop packages/tessera-ui/TopNavItem.tsx TopNavItem.icon
+prop packages/tessera-ui/TopNavItem.tsx TopNavItem.label
+prop packages/tessera-ui/TopNavItem.tsx TopNavItem.onSelect
+prop packages/tessera-ui/TopNavItem.tsx TopNavItem.selected
 
 component packages/tessera-ui/Tree.tsx Tree
 prop packages/tessera-ui/Tree.tsx Tree.children

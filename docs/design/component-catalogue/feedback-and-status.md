@@ -11,9 +11,9 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `Badge` | core | Icon; Label | Built — Badge |
 | `Banner` | core | Banner frame; Status surface; Icon; Message; Title; Description; Action button; Dismiss button; Content surface | Built — Banner |
 | `CircularProgress` | lab | — | Partial — ProgressBar |
-| `InfoTip` | core | Trigger button; Info icon; Help surface | Planned |
+| `InfoTip` | core | Trigger button; Info icon; Help surface | Built (pending verification) — InfoTip |
 | `ProgressBar` | core | Progress bar; Label; Value text; Track; Fill; Mark | Built — ProgressBar |
 | `Skeleton` | core | Placeholder | Built — Skeleton |
 | `Spinner` | core | — | Built — Spinner |
 | `StatusDot` | core | Dot; Status icon | Built — StatusDot |
-| `Tour` | lab | Callout; Title; Body; Step count; Controls; Anchor ring; Backdrop | Planned |
+| `Tour` | lab | Callout; Title; Body; Step count; Controls; Anchor ring; Backdrop | Spec — Tour (blocked: [spec](../../specs/components/Tour.md)) |
