@@ -49,7 +49,8 @@ inline std::filesystem::path fresh_dir(const std::filesystem::path& path) {
 // Compares `bytes` with the golden `name` under TESSERA_IDENTITY_GOLDEN_DIR. With `update` the
 // golden is rewritten instead (run the test binary with --update-goldens, review the diff).
 inline void check_golden(std::string_view name, const std::string& bytes, bool update) {
-    const std::filesystem::path path = std::filesystem::path(TESSERA_IDENTITY_GOLDEN_DIR) / std::string(name);
+    const std::filesystem::path path =
+        std::filesystem::path(TESSERA_IDENTITY_GOLDEN_DIR) / std::string(name);
     if (update) {
         write_file(path, bytes);
         return;

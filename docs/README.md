@@ -77,7 +77,7 @@ This page is the map and reading order for the framework.
 
 ## 3. Specs (normative)
 
-- [`specs/project-config-v1.md`](specs/project-config-v1.md) — `tessera.json` project schema
+- [`specs/project-config-v1.md`](specs/project-config-v1.md) — `tessera.json` project schema; the app name, icon, id and generated platform files: [`specs/app-identity-v1.md`](specs/app-identity-v1.md) (ADR-127)
 - [`specs/package-manifest-v1.md`](specs/package-manifest-v1.md) — `tessera-package.json` and package version checks; add-on fields (`requires`, `contributes`, ADR-082): [`specs/add-on-manifest-v1.md`](specs/add-on-manifest-v1.md)
 - [`specs/runtime-config-v1.md`](specs/runtime-config-v1.md) — FPS cap, vsync/VRR, pacing,
   dirty rendering, resize, async, deterministic mode
@@ -356,7 +356,7 @@ This page is the map and reading order for the framework.
 
 - [`guides/getting-started.md`](guides/getting-started.md) — build, run tests/demos,
   troubleshoot
-- [`guides/project-generator.md`](guides/project-generator.md) — create/configure/build a project
+- [`guides/project-generator.md`](guides/project-generator.md) — create/configure/build a project; name, icon and id of an app (replacing the default icon): [`guides/app-identity.md`](guides/app-identity.md)
 - [`guides/developer-workflow.md`](guides/developer-workflow.md) — generated base vs developer
   class, `bind::` members, regeneration
 - [`guides/real-gpu-ci.md`](guides/real-gpu-ci.md) — the real-GPU lane: a local script (not a GitHub workflow) that runs the window and Vulkan tests hosted CI skips

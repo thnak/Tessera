@@ -19,9 +19,8 @@
 //     The generated README says how to point the project at a Tessera checkout, which is the one
 //     manual step (issue #77's "prebuilt toolchain" is a separate, owner-decided artifact).
 
-#include "new_project.hpp"
-
 #include "app_identity.hpp"
+#include "new_project.hpp"
 
 #include <cstddef>
 #include <filesystem>
@@ -202,9 +201,10 @@ int run_new(std::span<const std::string_view> args, std::ostream& out, std::ostr
     }
 
     if (!title.empty() && !is_valid_display_name(title)) {
-        return usage_error(err, "--title is not a usable display name (TESSERA_APP_DISPLAY_NAME_INVALID): "
-                                "1 to 64 characters, no control character or line break, no leading or "
-                                "trailing space");
+        return usage_error(
+            err, "--title is not a usable display name (TESSERA_APP_DISPLAY_NAME_INVALID): "
+                 "1 to 64 characters, no control character or line break, no leading or "
+                 "trailing space");
     }
 
     Options options;

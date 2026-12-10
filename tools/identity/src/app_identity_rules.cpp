@@ -18,14 +18,14 @@ namespace {
 
 // Android turns the application id into a Java package, so a keyword cannot be a segment.
 constexpr std::array<std::string_view, 53> kJavaKeywords{
-    "abstract", "assert",     "boolean",   "break",     "byte",   "case",      "catch",
-    "char",     "class",      "const",     "continue",  "default", "do",       "double",
-    "else",     "enum",       "extends",   "final",     "finally", "float",     "for",
-    "goto",     "if",         "implements", "import",   "instanceof", "int",    "interface",
-    "long",     "native",     "new",       "package",   "private", "protected", "public",
-    "return",   "short",      "static",    "strictfp",  "super",  "switch",    "synchronized",
-    "this",     "throw",      "throws",    "transient", "try",    "void",      "volatile",
-    "while",    "true",       "false",     "null"};
+    "abstract", "assert", "boolean",    "break",     "byte",       "case",      "catch",
+    "char",     "class",  "const",      "continue",  "default",    "do",        "double",
+    "else",     "enum",   "extends",    "final",     "finally",    "float",     "for",
+    "goto",     "if",     "implements", "import",    "instanceof", "int",       "interface",
+    "long",     "native", "new",        "package",   "private",    "protected", "public",
+    "return",   "short",  "static",     "strictfp",  "super",      "switch",    "synchronized",
+    "this",     "throw",  "throws",     "transient", "try",        "void",      "volatile",
+    "while",    "true",   "false",      "null"};
 
 constexpr std::array<CategoryInfo, 13> kCategories{{
     {"AudioVideo", "entertainment", "video", "public.app-category.video"},
@@ -102,8 +102,7 @@ bool is_valid_app_id(std::string_view id, std::string* why) {
             return fail("every dot-separated segment must match [a-z][a-z0-9_]* (lowercase, "
                         "starting with a letter; no hyphen, no uppercase, no empty segment)");
         }
-        if (std::find(kJavaKeywords.begin(), kJavaKeywords.end(), segment) !=
-            kJavaKeywords.end()) {
+        if (std::find(kJavaKeywords.begin(), kJavaKeywords.end(), segment) != kJavaKeywords.end()) {
             return fail("segment `" + std::string(segment) +
                         "` is a Java keyword, which Android cannot use in a package name");
         }

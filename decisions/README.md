@@ -139,6 +139,7 @@ V1 is the first release. A feature is in V1 unless the ADR or spec that owns it 
 | [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) | Dormant subtrees (`content-visibility`) and automatically windowed `.map` lists: the number of nodes the passes visit stops following the number that exist; kept-alive branches keep their caches so a page switch is not a rebuild; gated on 3,000-row probes at or below 8 ms with pixel-identical output | Proposed |
 | [ADR-088](ADR-088-build-time-style-resolution.md) | Style resolved at build time for statically known structure: the generator classifies each rule against each template element and bakes typed style ids, pseudo-state and environment variants into the binary; the dynamic engine stays as the fallback and the design-time engine | Proposed |
 | [ADR-102](ADR-102-compute-and-device-dataflow-services.md) | Device and compute apps are C++ services with bounded dataflow (service-owned threads, SPSC rings with declared drop policy, cross-thread observable publisher); frames reach the UI as handles (surface fast path, `<Image>` handle string, `<video>` source id), never as TSX values; vendor-neutral RHI interop, user-chosen compute libraries; TSX compute limited to proposed single-expression functions | Proposed |
+| [ADR-127](ADR-127-app-identity.md) | App identity: `app.displayName`, `icon` (one SVG master, optional PNG override per size), `id` (one strict reverse-DNS spelling), `publisher`, `description`, `categories` are optional additive fields with defaults and named `TESSERA_APP_*` diagnostics; `window.title` follows the display name; `tessera_identity` renders the master through the ThorVG path seam and generates the Windows resource script, manifest and ICO, the Linux desktop entry and hicolor icons, the web manifest and favicon, the Android manifest and mipmaps, the macOS plist and ICNS, and a C++ names header; `tessera new` ships a default name and an original default icon; schema stays 2 | Accepted |
 
 ## Dependency overview
 
@@ -244,6 +245,7 @@ ADR-124 promise-style handler APIs ── ADR-075 fetch chain, ADR-104 async eff
 ADR-125 born-parked rows ── ADR-087 dormant subtrees (amends slice 1), ADR-095, ADR-121, ADR-123, ADR-096 Yoga fork, node-footprint, born-parked-rows
 ADR-126 Stage 3D scene component ── ADR-099 Viewer3D and RHI 3D extension, ADR-119 capabilities, ADR-087 dormancy, ADR-083 frame target, ADR-090 timing APIs, ADR-122 genui, ADR-124, ADR-040, stage design folder
 ADR-127 safety profile ── ADR-015 code style, ADR-022 diagnostics, ADR-038 C++23, ADR-070 frame arena, ADR-122 genui, security, sanitizers lane
+ADR-128 app identity ── ADR-014 project config, ADR-031 production tooling, ADR-044 window chrome, ADR-057 SVG path seam, ADR-009 deterministic goldens, app-identity-v1
 ADR-107 forms bridge ── ADR-029 interaction completeness, ADR-058 port tiers, ADR-075 fetch shim, forms-and-validation-v1 section 10
 ADR-076 per-fragment gradients ── ADR-068 storage buffer, ADR-049 RHI versioning
 ADR-073 window presets (proposed) ── project-config-v1 window block, designer-studio-v1 skins and presets, responsive window-is-media-context, ADR-045 skins

@@ -325,10 +325,13 @@ void check_identity() {
     const fs::path root = scratch("identity/hello-world");
     check(run({root.string()}).code == 0, "identity scaffold");
     const std::string json = read_file(root / "tessera.json");
-    check(contains(json, "\"displayName\": \"Hello World\""), "tessera.json: the title-cased display name");
+    check(contains(json, "\"displayName\": \"Hello World\""),
+          "tessera.json: the title-cased display name");
     check(contains(json, "\"icon\": \"assets/icon.svg\""), "tessera.json: the icon path");
-    check(contains(json, "\"id\": \"com.example.hello_world\""), "tessera.json: a valid placeholder id");
-    check(!contains(json, "\"title\""), "tessera.json: window.title is left to default to displayName");
+    check(contains(json, "\"id\": \"com.example.hello_world\""),
+          "tessera.json: a valid placeholder id");
+    check(!contains(json, "\"title\""),
+          "tessera.json: window.title is left to default to displayName");
     check(read_file(root / "assets/icon.svg") == std::string(tessera::identity::default_icon_svg()),
           "assets/icon.svg is the default mark");
     check(read_file(root / "assets/icon.svg").size() < 2048, "the default mark is under 2 KB");
@@ -340,7 +343,8 @@ void check_identity() {
         tessera::identity::check_icon_files(identity.identity, root, identity.diagnostics);
         check(identity.ok() && identity.diagnostics.empty(),
               "the scaffolded identity validates, icon file included, with no warning");
-        check(identity.identity.window_title == "Hello World", "the window title defaults to the display name");
+        check(identity.identity.window_title == "Hello World",
+              "the window title defaults to the display name");
     }
 
     const std::string main_cpp = read_file(root / "src/main.cpp");

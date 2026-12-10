@@ -12,7 +12,8 @@
 namespace tessera::identity {
 
 std::string_view default_icon_svg() noexcept {
-    static constexpr std::string_view kSvg = R"SVG(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+    static constexpr std::string_view kSvg =
+        R"SVG(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <!-- The default Tessera app mark: a mosaic tile set, one tile turned. Replace it by pointing
        app.icon at your own square SVG (docs/guides/app-identity.md). -->
   <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.5" fill="#1E2A44" stroke="#4B5F91" stroke-width="1.5"/>

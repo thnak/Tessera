@@ -40,8 +40,8 @@ struct IcnsChunk {
     std::uint32_t size;
 };
 constexpr IcnsChunk kIcnsChunks[] = {
-    {"icp4", 16},  {"icp5", 32},  {"icp6", 64},   {"ic07", 128}, {"ic08", 256}, {"ic09", 512},
-    {"ic10", 1024}, {"ic11", 32}, {"ic12", 64},   {"ic13", 256}, {"ic14", 512},
+    {"icp4", 16},   {"icp5", 32}, {"icp6", 64}, {"ic07", 128}, {"ic08", 256}, {"ic09", 512},
+    {"ic10", 1024}, {"ic11", 32}, {"ic12", 64}, {"ic13", 256}, {"ic14", 512},
 };
 
 } // namespace
@@ -119,10 +119,10 @@ std::string build_ico(const IconSet& icons, const std::vector<std::uint32_t>& si
         const std::string& png = icons.png.at(size);
         out.push_back(static_cast<char>(size >= 256 ? 0 : size)); // width
         out.push_back(static_cast<char>(size >= 256 ? 0 : size)); // height
-        out.push_back(0);                                          // palette colours
-        out.push_back(0);                                          // reserved
-        put_le16(out, 1);                                          // planes
-        put_le16(out, 32);                                         // bits per pixel
+        out.push_back(0);                                         // palette colours
+        out.push_back(0);                                         // reserved
+        put_le16(out, 1);                                         // planes
+        put_le16(out, 32);                                        // bits per pixel
         put_le32(out, static_cast<std::uint32_t>(png.size()));
         put_le32(out, offset);
         offset += static_cast<std::uint32_t>(png.size());
@@ -266,17 +266,16 @@ std::string truncate_code_points(std::string_view text, std::size_t max_code_poi
 std::vector<OutFile> emit_platform(Platform platform, const AppIdentity& identity,
                                    const IconSet& icons, std::vector<Diagnostic>& diagnostics) {
     const std::vector<std::uint32_t> sizes = required_sizes(platform);
-    const bool have_icons =
-        std::all_of(sizes.begin(), sizes.end(), [&](std::uint32_t size) {
-            return icons.png.find(size) != icons.png.end();
-        });
+    const bool have_icons = std::all_of(sizes.begin(), sizes.end(), [&](std::uint32_t size) {
+        return icons.png.find(size) != icons.png.end();
+    });
     if (!have_icons) {
-        diagnostics.push_back(Diagnostic{
-            Severity::Warning, "TESSERA_APP_ICON_NO_RASTER", "app.icon",
-            "the " + std::string(to_string(platform)) +
-                " icon files were not generated: this build has no SVG rasterizer and "
-                "app.icon.raster does not cover every size (configure with "
-                "TESSERA_ENABLE_THORVG=ON, or list a PNG for each size)"});
+        diagnostics.push_back(
+            Diagnostic{Severity::Warning, "TESSERA_APP_ICON_NO_RASTER", "app.icon",
+                       "the " + std::string(to_string(platform)) +
+                           " icon files were not generated: this build has no SVG rasterizer and "
+                           "app.icon.raster does not cover every size (configure with "
+                           "TESSERA_ENABLE_THORVG=ON, or list a PNG for each size)"});
     }
     // The SVG master needs no rasterizer, so it stays available when the PNGs do not.
     IconSet svg_only;

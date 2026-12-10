@@ -85,8 +85,9 @@ std::vector<OutFile> emit_windows(const AppIdentity& identity, const IconSet& ic
     manifest += "  </compatibility>\n";
     manifest += "  <application xmlns=\"urn:schemas-microsoft-com:asm.v3\">\n";
     manifest += "    <windowsSettings>\n";
-    manifest += "      <dpiAwareness xmlns=\"http://schemas.microsoft.com/SMI/2016/WindowsSettings\">"
-                "PerMonitorV2</dpiAwareness>\n";
+    manifest +=
+        "      <dpiAwareness xmlns=\"http://schemas.microsoft.com/SMI/2016/WindowsSettings\">"
+        "PerMonitorV2</dpiAwareness>\n";
     manifest += "    </windowsSettings>\n";
     manifest += "  </application>\n";
     manifest += "</assembly>\n";

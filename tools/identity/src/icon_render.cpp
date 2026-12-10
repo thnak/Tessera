@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "icon_render.hpp"
-
 #include "tessera/harness/image_compare.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/path/path_scale.hpp"

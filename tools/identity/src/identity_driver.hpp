@@ -20,7 +20,7 @@ struct GenerateOptions {
 
 struct GenerateResult {
     std::vector<Diagnostic> diagnostics;
-    std::vector<OutFile> files; // everything that was (or would be) written
+    std::vector<OutFile> files;     // everything that was (or would be) written
     std::vector<std::string> stale; // check_only: files that are missing or differ
     [[nodiscard]] bool ok() const noexcept {
         return !has_errors(diagnostics);

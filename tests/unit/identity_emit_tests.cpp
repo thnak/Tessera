@@ -67,16 +67,19 @@ void test_ico() {
     const std::vector<std::uint32_t> sizes{16, 48, 256};
     const std::string ico = id::build_ico(icons, sizes);
     check(ico.size() == 6 + 3 * 16 + 5 + 5 + 6, "ico: header + directory + payloads");
-    check(le16(ico, 0) == 0 && le16(ico, 2) == 1 && le16(ico, 4) == 3, "ico: reserved, type 1, count");
+    check(le16(ico, 0) == 0 && le16(ico, 2) == 1 && le16(ico, 4) == 3,
+          "ico: reserved, type 1, count");
     check(static_cast<unsigned char>(ico[6]) == 16 && static_cast<unsigned char>(ico[7]) == 16,
           "ico: 16 px entry");
-    check(static_cast<unsigned char>(ico[6 + 32]) == 0 && static_cast<unsigned char>(ico[6 + 33]) == 0,
+    check(static_cast<unsigned char>(ico[6 + 32]) == 0 &&
+              static_cast<unsigned char>(ico[6 + 33]) == 0,
           "ico: 256 px is stored as 0");
     check(le16(ico, 6 + 4) == 1 && le16(ico, 6 + 6) == 32, "ico: planes 1, 32 bpp");
     for (std::size_t entry = 0; entry < 3; ++entry) {
         const std::size_t at = 6 + entry * 16;
         const std::string expected = "PNG" + std::to_string(sizes[entry]);
-        check(le32(ico, at + 8) == expected.size(), "ico: byte count of entry " + std::to_string(entry));
+        check(le32(ico, at + 8) == expected.size(),
+              "ico: byte count of entry " + std::to_string(entry));
         check(ico.substr(le32(ico, at + 12), expected.size()) == expected,
               "ico: payload offset of entry " + std::to_string(entry));
     }
@@ -108,7 +111,8 @@ void emit_all_goldens(bool update) {
     const id::IconSet icons = fake_icons();
     for (const id::Platform platform : id::kAllPlatforms) {
         std::vector<id::Diagnostic> diagnostics;
-        const std::vector<id::OutFile> files = id::emit_platform(platform, identity, icons, diagnostics);
+        const std::vector<id::OutFile> files =
+            id::emit_platform(platform, identity, icons, diagnostics);
         check(diagnostics.empty(), std::string(id::to_string(platform)) + ": no diagnostics");
         check(!files.empty(), std::string(id::to_string(platform)) + ": files emitted");
         for (const id::OutFile& file : files) {
@@ -120,12 +124,14 @@ void emit_all_goldens(bool update) {
                 identity_test::check_golden("emit/" + file.path + ".hex",
                                             identity_test::hex_dump(file.bytes), update);
             } else {
-                check(file.bytes.starts_with("PNG"), file.path + ": a stand-in png payload is copied");
+                check(file.bytes.starts_with("PNG"),
+                      file.path + ": a stand-in png payload is copied");
             }
             check(file.path.find('\\') == std::string::npos && file.path.front() != '/',
                   file.path + ": relative POSIX path");
             if (text) {
-                check(file.bytes.find('\r') == std::string::npos, file.path + ": LF line endings only");
+                check(file.bytes.find('\r') == std::string::npos,
+                      file.path + ": LF line endings only");
             }
         }
     }
@@ -136,7 +142,8 @@ void test_text_contents() {
     const id::IconSet icons = fake_icons();
     std::vector<id::Diagnostic> diagnostics;
 
-    const auto find = [](const std::vector<id::OutFile>& files, std::string_view path) -> std::string {
+    const auto find = [](const std::vector<id::OutFile>& files,
+                         std::string_view path) -> std::string {
         for (const id::OutFile& file : files) {
             if (file.path == path) {
                 return file.bytes;
@@ -146,20 +153,24 @@ void test_text_contents() {
     };
     const std::vector<id::OutFile> windows = id::emit_windows(identity, icons, diagnostics);
     const std::string rc = find(windows, "windows/app.rc");
-    check(contains(rc, "FILEVERSION 1,2,3,0") && contains(rc, "VALUE \"ProductVersion\", \"1.2.3-beta.1\""),
+    check(contains(rc, "FILEVERSION 1,2,3,0") &&
+              contains(rc, "VALUE \"ProductVersion\", \"1.2.3-beta.1\""),
           "rc: version numbers");
     check(contains(rc, "Acme \"\"Labs\"\" <Ltd>"), "rc: quotes are doubled");
     check(contains(rc, "\\\\.\""), "rc: a backslash is doubled");
     check(contains(rc, "1 ICON \"app.ico\"") && contains(rc, "1 24 \"app.manifest\""),
           "rc: icon and manifest resources");
     const std::string manifest = find(windows, "windows/app.manifest");
-    check(contains(manifest, "name=\"com.acme.helloworld\"") && contains(manifest, "version=\"1.2.3.0\""),
+    check(contains(manifest, "name=\"com.acme.helloworld\"") &&
+              contains(manifest, "version=\"1.2.3.0\""),
           "manifest: assembly identity");
-    check(contains(manifest, "H\xC3\xA9llo W\xC3\xB6rld &amp; Co"), "manifest: the name is escaped");
+    check(contains(manifest, "H\xC3\xA9llo W\xC3\xB6rld &amp; Co"),
+          "manifest: the name is escaped");
 
     const std::vector<id::OutFile> web = id::emit_web(identity, icons, diagnostics);
     const std::string head = find(web, "web/head.html");
-    check(contains(head, "<title>H\xC3\xA9llo W\xC3\xB6rld &amp; Co</title>"), "web: the title is escaped");
+    check(contains(head, "<title>H\xC3\xA9llo W\xC3\xB6rld &amp; Co</title>"),
+          "web: the title is escaped");
     const std::string webmanifest = find(web, "web/manifest.webmanifest");
     check(contains(webmanifest, "\"short_name\": \"H\xC3\xA9llo W\xC3\xB6rld\","),
           "web: short_name is cut to 12 characters and trimmed");
@@ -179,7 +190,8 @@ void test_text_contents() {
     check(contains(cpp.at(0).bytes, "namespace hello_world::identity") &&
               contains(cpp.at(0).bytes, "kWindowTitle = \"H\xC3\xA9llo"),
           "cpp: the names header");
-    check(contains(cpp.at(0).bytes, "kDescription = \"A mosaic's demo, with \\\"quotes\\\" & a backslash \\\\.\""),
+    check(contains(cpp.at(0).bytes,
+                   "kDescription = \"A mosaic's demo, with \\\"quotes\\\" & a backslash \\\\.\""),
           "cpp: string literal escapes");
 }
 
@@ -190,21 +202,25 @@ void test_degraded_and_limits() {
     svg_only.svg = fake_icons().svg;
     for (const id::Platform platform : id::kAllPlatforms) {
         std::vector<id::Diagnostic> diagnostics;
-        const std::vector<id::OutFile> files = id::emit_platform(platform, identity, svg_only, diagnostics);
+        const std::vector<id::OutFile> files =
+            id::emit_platform(platform, identity, svg_only, diagnostics);
         const bool needs_icons = !id::required_sizes(platform).empty();
         const std::string where = std::string(id::to_string(platform)) + ": ";
         check(!id::has_errors(diagnostics), where + "a missing raster is a warning, not an error");
-        check(needs_icons ? (diagnostics.size() == 1 && diagnostics.front().code == "TESSERA_APP_ICON_NO_RASTER")
+        check(needs_icons ? (diagnostics.size() == 1 &&
+                             diagnostics.front().code == "TESSERA_APP_ICON_NO_RASTER")
                           : diagnostics.empty(),
               where + "one warning names the cause, only where icons are needed");
         for (const id::OutFile& file : files) {
-            check(!file.path.ends_with(".png") && !file.path.ends_with(".ico") && !file.path.ends_with(".icns"),
+            check(!file.path.ends_with(".png") && !file.path.ends_with(".ico") &&
+                      !file.path.ends_with(".icns"),
                   file.path + ": no binary icon without pixels");
             check(!contains(file.bytes, "app.ico"), file.path + ": no reference to a missing ico");
         }
     }
     std::vector<id::Diagnostic> diagnostics;
-    const std::vector<id::OutFile> web = id::emit_platform(id::Platform::Web, identity, svg_only, diagnostics);
+    const std::vector<id::OutFile> web =
+        id::emit_platform(id::Platform::Web, identity, svg_only, diagnostics);
     bool has_favicon_svg = false;
     for (const id::OutFile& file : web) {
         has_favicon_svg = has_favicon_svg || file.path == "web/favicon.svg";
@@ -217,7 +233,8 @@ void test_degraded_and_limits() {
     check(id::emit_android(big, fake_icons(), diagnostics).empty() && id::has_errors(diagnostics),
           "android: a MINOR above 999 cannot form a versionCode");
     diagnostics.clear();
-    check(!id::emit_windows(big, fake_icons(), diagnostics).empty(), "windows: 1000 is a valid WORD");
+    check(!id::emit_windows(big, fake_icons(), diagnostics).empty(),
+          "windows: 1000 is a valid WORD");
     big.version = id::Version{70000, 0, 0, "70000.0.0"};
     diagnostics.clear();
     check(id::emit_windows(big, fake_icons(), diagnostics).empty() && id::has_errors(diagnostics),

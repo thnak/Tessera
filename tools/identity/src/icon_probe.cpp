@@ -111,7 +111,8 @@ bool attribute(std::string_view attributes, std::string_view name, std::string_v
             while (cursor < attributes.size() && is_space(attributes[cursor])) {
                 ++cursor;
             }
-            if (cursor < attributes.size() && (attributes[cursor] == '"' || attributes[cursor] == '\'')) {
+            if (cursor < attributes.size() &&
+                (attributes[cursor] == '"' || attributes[cursor] == '\'')) {
                 const char quote = attributes[cursor];
                 const std::size_t end = attributes.find(quote, cursor + 1);
                 if (end != std::string_view::npos) {

@@ -3,7 +3,6 @@
 // Reading and validating the identity fields of `tessera.json` (docs/specs/app-identity-v1.md).
 
 #include "app_identity.hpp"
-
 #include "icon_probe.hpp"
 
 #include <algorithm>
@@ -28,8 +27,8 @@ namespace fs = std::filesystem;
 using harness::JsonValue;
 
 constexpr std::array<std::string_view, 12> kKnownAppKeys{
-    "name",     "version",  "entry",       "namespace", "targets", "renderer",
-    "displayName", "icon", "id",           "publisher", "description", "categories"};
+    "name",        "version", "entry", "namespace", "targets",     "renderer",
+    "displayName", "icon",    "id",    "publisher", "description", "categories"};
 
 constexpr std::size_t kMaxDisplayNameCodePoints = 64;
 constexpr std::size_t kMaxPublisherCodePoints = 100;
@@ -159,8 +158,8 @@ void read_icon(const JsonValue& app, AppIdentity& identity, std::vector<Diagnost
     for (const JsonValue::Member& entry : *sizes) {
         const std::string field = "app.icon.raster." + entry.first;
         std::uint32_t size = 0;
-        const auto [end, error] = std::from_chars(
-            entry.first.data(), entry.first.data() + entry.first.size(), size);
+        const auto [end, error] =
+            std::from_chars(entry.first.data(), entry.first.data() + entry.first.size(), size);
         if (error != std::errc() || end != entry.first.data() + entry.first.size() ||
             !is_icon_size(size)) {
             std::string allowed;
@@ -196,8 +195,8 @@ void read_categories(const JsonValue& app, AppIdentity& identity, std::vector<Di
     const JsonValue::Array* entries = node->as_array();
     if (entries == nullptr || entries->empty() || entries->size() > kMaxCategories) {
         add(out, Severity::Error, "TESSERA_APP_CATEGORY_UNKNOWN", "app.categories",
-            "must be an array of 1 to " + std::to_string(kMaxCategories) + " category names: " +
-                category_names());
+            "must be an array of 1 to " + std::to_string(kMaxCategories) +
+                " category names: " + category_names());
         return;
     }
     for (const JsonValue& entry : *entries) {
@@ -227,7 +226,8 @@ ParseResult read_app_identity(const JsonValue& root) {
 
     const JsonValue* app = root.find("app");
     if (app == nullptr || !app->is_object()) {
-        add(out, Severity::Error, "TESSERA_APP_MISSING", "app", "tessera.json needs an `app` object");
+        add(out, Severity::Error, "TESSERA_APP_MISSING", "app",
+            "tessera.json needs an `app` object");
         return result;
     }
     for (const JsonValue::Member& member : *app->as_object()) {
@@ -264,8 +264,8 @@ ParseResult read_app_identity(const JsonValue& root) {
                   identity.display_name, present) &&
         present) {
         identity.display_name_defaulted = false;
-        check_free_text(identity.display_name, "app.displayName", "TESSERA_APP_DISPLAY_NAME_INVALID",
-                        kMaxDisplayNameCodePoints, out);
+        check_free_text(identity.display_name, "app.displayName",
+                        "TESSERA_APP_DISPLAY_NAME_INVALID", kMaxDisplayNameCodePoints, out);
     } else if (!present) {
         identity.display_name = default_display_name(identity.name);
     }
@@ -294,8 +294,8 @@ ParseResult read_app_identity(const JsonValue& root) {
     if (read_text(*app, "description", "app.description", "TESSERA_APP_DESCRIPTION_INVALID", out,
                   identity.description, present) &&
         present) {
-        check_free_text(identity.description, "app.description",
-                        "TESSERA_APP_DESCRIPTION_INVALID", kMaxDescriptionCodePoints, out);
+        check_free_text(identity.description, "app.description", "TESSERA_APP_DESCRIPTION_INVALID",
+                        kMaxDescriptionCodePoints, out);
     }
     read_categories(*app, identity, out);
     read_icon(*app, identity, out);
@@ -306,8 +306,9 @@ ParseResult read_app_identity(const JsonValue& root) {
         std::string title;
         if (read_text(*window, "title", "window.title", "TESSERA_APP_WINDOW_TITLE_INVALID", out,
                       title, present) &&
-            present && check_free_text(title, "window.title", "TESSERA_APP_WINDOW_TITLE_INVALID",
-                                       kMaxWindowTitleCodePoints, out)) {
+            present &&
+            check_free_text(title, "window.title", "TESSERA_APP_WINDOW_TITLE_INVALID",
+                            kMaxWindowTitleCodePoints, out)) {
             identity.window_title = std::move(title);
         }
     }

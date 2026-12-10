@@ -230,8 +230,9 @@ std::string cmake_lists(const Options& options, bool library) {
     text += "    COMMENT \"Generating App.g.hpp from ui/App.tsx\"\n";
     text += "    VERBATIM)\n";
     text += "\n";
-    text += "# App identity (ADR-127, docs/specs/app-identity-v1.md): tessera_identity checks the app "
-            "table of\n";
+    text +=
+        "# App identity (ADR-127, docs/specs/app-identity-v1.md): tessera_identity checks the app "
+        "table of\n";
     text += "# tessera.json, renders assets/icon.svg to every icon size and writes the platform "
             "files: the\n";
     text += "# window title header, the Windows resource script (icon, version resource, manifest) "
@@ -250,7 +251,8 @@ std::string cmake_lists(const Options& options, bool library) {
     text += "    list(APPEND IDENTITY_PLATFORMS --platform linux)\n";
     text += "endif ()\n";
     text += "file(GLOB IDENTITY_ASSETS CONFIGURE_DEPENDS\n";
-    text += "    ${CMAKE_CURRENT_SOURCE_DIR}/assets/*.svg ${CMAKE_CURRENT_SOURCE_DIR}/assets/*.png)\n";
+    text +=
+        "    ${CMAKE_CURRENT_SOURCE_DIR}/assets/*.svg ${CMAKE_CURRENT_SOURCE_DIR}/assets/*.png)\n";
     text += "add_custom_command(\n";
     text += "    OUTPUT ${IDENTITY_OUTPUTS}\n";
     text += "    COMMAND $<TARGET_FILE:tessera_identity_cli> emit --project "
@@ -303,9 +305,12 @@ std::string cmake_lists(const Options& options, bool library) {
     text += "# A packaged Linux install: the binary, the .desktop entry and the hicolor icons.\n";
     text += "if (UNIX AND NOT APPLE)\n";
     text += "    include(GNUInstallDirs)\n";
-    text += "    install(TARGETS " + options.app_name + " RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})\n";
-    text += "    install(DIRECTORY ${IDENTITY_DIR}/linux/icons/ DESTINATION ${CMAKE_INSTALL_DATADIR}/icons)\n";
-    text += "    install(DIRECTORY ${IDENTITY_DIR}/linux/ DESTINATION ${CMAKE_INSTALL_DATADIR}/applications\n";
+    text += "    install(TARGETS " + options.app_name +
+            " RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})\n";
+    text += "    install(DIRECTORY ${IDENTITY_DIR}/linux/icons/ DESTINATION "
+            "${CMAKE_INSTALL_DATADIR}/icons)\n";
+    text += "    install(DIRECTORY ${IDENTITY_DIR}/linux/ DESTINATION "
+            "${CMAKE_INSTALL_DATADIR}/applications\n";
     text += "            FILES_MATCHING PATTERN \"*.desktop\" PATTERN \"icons\" EXCLUDE)\n";
     text += "endif ()\n";
     return text;
@@ -397,7 +402,8 @@ std::string readme(const Options& options, std::string_view template_name) {
     text += "|-- .clang-format       the framework's formatting\n";
     text += "|-- README.md\n";
     text += "|-- assets/\n";
-    text += "|   `-- icon.svg        the app icon master (replace it: docs/guides/app-identity.md)\n";
+    text +=
+        "|   `-- icon.svg        the app icon master (replace it: docs/guides/app-identity.md)\n";
     text += "|-- src/\n";
     text += "|   |-- main.cpp        entry point (samples/click-demo shape)\n";
     text += "|   |-- App.hpp         developer class, derives from gen::AppBase<App> (ADR-040)\n";

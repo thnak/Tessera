@@ -4,8 +4,7 @@ Status: draft for Big Step C (compiler vertical slice, defined in
 [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step), section "Big Steps"). Decision:
 [ADR-014](../../decisions/ADR-014-project-config-format.md) (project config format). "V1" in this
 file means the first-release scope ([AGENTS.md](../../AGENTS.md#non-negotiables) rule 8, "V1 scope discipline"). Terms
-such as binding, generated base, RHI, and golden are defined in the
-[glossary](../reference/glossary.md).
+such as binding, generated base, RHI, and golden are defined in the [glossary](../reference/glossary.md).
 File: `tessera.json` at the project root. JSON is the source of truth; the C++ API
 `tessera::AppConfig` mirrors it.
 
@@ -49,12 +48,13 @@ Unknown fields are **errors** (strict schema). Paths are relative to the project
 | `namespace` | string | yes | — | C++ namespace root, `^[a-z][a-z0-9_]*$` |
 | `targets` | string[] | yes | — | Subset of `windows`, `linux`; `macos` (ADR-010, [macOS via MoltenVK, deferred](../../decisions/ADR-010-macos-via-moltenvk-deferred.md)) and `android` are not accepted in V1 (both are Big Step F items in [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step)) |
 | `renderer` | string | yes | — | `vulkan` in V1 |
+| `displayName`, `icon`, `id`, `publisher`, `description`, `categories` | mixed | no | see [app-identity-v1.md](app-identity-v1.md) | Display name, icon, application id and store metadata; the platform files are generated from them ([ADR-127](../../decisions/ADR-127-app-identity.md)) |
 
 ## `window`
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
-| `title` | string | app name | Window title |
+| `title` | string | `app.displayName` | Window title (defaults to the display name, which defaults to the title-cased app name) |
 | `width` | integer | `1280` | > 0 |
 | `height` | integer | `800` | > 0 |
 | `scale` | string | `auto` | `auto` or a number (DPI scale) |
@@ -595,6 +595,6 @@ See [diagnostics-config-v1.md](diagnostics-config-v1.md). Key defaults:
 
 ## Versioning
 
-- Adding optional fields (for example `packages`): schema version stays `1`.
+- Adding optional fields (for example `packages`, or the app identity fields of [app-identity-v1.md](app-identity-v1.md)): schema version stays as it is.
 - Changing meaning/default of an existing field: bump the version and provide `tessera migrate` (not built yet). Version 2 (2026-12-07): `runtime.frameTarget` defaults to `hybrid`; migrating a version-1 file means changing the number, and `"frameTarget": "off"` under `runtime` keeps the old default.
 - Removing a field: bump and provide a migration.

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "identity_driver.hpp"
-
 #include "icon_render.hpp"
+#include "identity_driver.hpp"
 #include "tessera/harness/json_parse.hpp"
 
 #include <algorithm>
@@ -30,8 +29,8 @@ std::optional<std::string> read_binary(const fs::path& path) {
 
 void add_error(std::vector<Diagnostic>& out, std::string code, std::string field,
                std::string message) {
-    out.push_back(Diagnostic{Severity::Error, std::move(code), std::move(field),
-                             std::move(message)});
+    out.push_back(
+        Diagnostic{Severity::Error, std::move(code), std::move(field), std::move(message)});
 }
 
 std::optional<harness::JsonValue> read_config(const fs::path& root,
@@ -42,11 +41,11 @@ std::optional<harness::JsonValue> read_config(const fs::path& root,
                   "no tessera.json under the project root");
         return std::nullopt;
     }
-    std::expected<harness::JsonValue, harness::JsonParseError> parsed =
-        harness::parse_json(*text);
+    std::expected<harness::JsonValue, harness::JsonParseError> parsed = harness::parse_json(*text);
     if (!parsed) {
         add_error(diagnostics, "TESSERA_APP_CONFIG_INVALID", "tessera.json",
-                  "is not valid JSON (error at byte " + std::to_string(parsed.error().offset) + ")");
+                  "is not valid JSON (error at byte " + std::to_string(parsed.error().offset) +
+                      ")");
         return std::nullopt;
     }
     return std::move(*parsed);
@@ -80,8 +79,8 @@ GenerateResult generate_identity(const GenerateOptions& options) {
     IconSet icons;
     if (identity.icon.is_default()) {
         icons.svg = std::string(default_icon_svg());
-    } else if (std::optional<std::string> svg = read_binary(options.project_root /
-                                                            fs::path(identity.icon.svg))) {
+    } else if (std::optional<std::string> svg =
+                   read_binary(options.project_root / fs::path(identity.icon.svg))) {
         icons.svg = std::move(*svg);
     }
     for (const RasterOverride& entry : identity.icon.raster) {
@@ -133,10 +132,11 @@ GenerateResult generate_identity(const GenerateOptions& options) {
         }
     }
     if (!result.stale.empty()) {
-        add_error(result.diagnostics, "TESSERA_APP_IDENTITY_STALE", "tessera.json",
-                  std::to_string(result.stale.size()) +
-                      " generated identity file(s) are missing or out of date; run tessera_identity "
-                      "emit");
+        add_error(
+            result.diagnostics, "TESSERA_APP_IDENTITY_STALE", "tessera.json",
+            std::to_string(result.stale.size()) +
+                " generated identity file(s) are missing or out of date; run tessera_identity "
+                "emit");
     }
     return result;
 }

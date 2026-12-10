@@ -63,14 +63,14 @@ struct Version {
 };
 
 struct AppIdentity {
-    std::string name;      // app.name
-    std::string ns;        // app.namespace
-    Version version;       // app.version
+    std::string name; // app.name
+    std::string ns;   // app.namespace
+    Version version;  // app.version
     std::string display_name;
     std::string id;
-    std::string publisher;   // empty: no publisher
-    std::string description; // empty: no description
-    std::string window_title; // window.title, which defaults to display_name
+    std::string publisher;               // empty: no publisher
+    std::string description;             // empty: no description
+    std::string window_title;            // window.title, which defaults to display_name
     std::vector<std::string> categories; // freedesktop main categories, document order
     IconSpec icon;
     bool display_name_defaulted = true;
