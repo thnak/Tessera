@@ -16,7 +16,8 @@
 //         [--width W --height H]
 //                                      one windowless frame of a screen (the golden lane)
 //   notes --record DIR [--fps N] [--seed [N]] [--width W --height H]
-//                                      the scripted demo session as DIR/frame_NNNN.png (record_script.hpp)
+//                                      the scripted demo session as DIR/frame_NNNN.png
+//                                      (record_script.hpp)
 //   Run from the project root: the library sheets, the theme asset and locales/ are read from
 //   there.
 
@@ -317,7 +318,8 @@ int main(int argc, char** argv) {
         record.directory = record_dir;
         record.fps = static_cast<std::uint32_t>(fps);
         return notes::run_record(root, sheet_for_window(), shot, app_root, scheduler, record,
-                                 start_scene, [](tessera::app::AppHost& host, const std::string& name) {
+                                 start_scene,
+                                 [](tessera::app::AppHost& host, const std::string& name) {
                                      (void)configure_theme(host, name);
                                  });
     }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// `notes --record DIR [--fps N]`: renders a scripted session as a PNG frame sequence (frame_0000.png,
+// `notes --record DIR [--fps N]`: renders a scripted session as a PNG frame sequence
+// (frame_0000.png,
 // ...) on the capture path: a manual clock steps 1/fps per frame, so the frames are exact and
 // repeatable on lavapipe. The session is the demo video of the README: the list, a search typed
 // letter by letter, a note opened and edited, the settings page, dark and Vietnamese. The input is

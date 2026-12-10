@@ -130,56 +130,58 @@ std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledSt
                                            const CaptureOptions& options,
                                            const std::function<void()>& prepare) {
     std::optional<CapturedFrame> result;
-    const bool ran = run_capture(root, std::move(sheet), options, [&](AppHost& host, const Grab& grab) {
-        // First frame lays the scene out so `prepare` can hit-test or change state; the second
-        // frame applies that state (scheduler flush, style, layout) before the captured paint.
-        (void)host.begin_frame(0.0);
-        if (prepare) {
-            prepare();
-        }
-        (void)host.begin_frame(0.0, 1.0);
-        // A real loop runs animations in 60 Hz frames; one frame as long as the whole advance would
-        // not show what a window shows, so the advance is cut into frames of that size.
-        double remaining = options.advance_seconds;
-        while (remaining > 1e-9) {
-            const double step = std::min(remaining, 1.0 / 60.0);
-            (void)host.begin_frame(step, 1.0);
-            remaining -= step;
-        }
-        result = grab();
-        if (options.before_teardown) {
-            options.before_teardown(host);
-        }
-    });
+    const bool ran =
+        run_capture(root, std::move(sheet), options, [&](AppHost& host, const Grab& grab) {
+            // First frame lays the scene out so `prepare` can hit-test or change state; the second
+            // frame applies that state (scheduler flush, style, layout) before the captured paint.
+            (void)host.begin_frame(0.0);
+            if (prepare) {
+                prepare();
+            }
+            (void)host.begin_frame(0.0, 1.0);
+            // A real loop runs animations in 60 Hz frames; one frame as long as the whole advance
+            // would not show what a window shows, so the advance is cut into frames of that size.
+            double remaining = options.advance_seconds;
+            while (remaining > 1e-9) {
+                const double step = std::min(remaining, 1.0 / 60.0);
+                (void)host.begin_frame(step, 1.0);
+                remaining -= step;
+            }
+            result = grab();
+            if (options.before_teardown) {
+                options.before_teardown(host);
+            }
+        });
     return ran ? result : std::nullopt;
 }
 
-std::optional<std::uint32_t> capture_sequence(ui::Node& root, ui::style::CompiledStyleSheet sheet,
-                                              const CaptureOptions& options,
-                                              std::uint32_t frames, double frame_seconds,
-                                              const std::function<void(std::uint32_t)>& before_frame,
-                                              const std::function<void(const CapturedFrame&)>& on_frame) {
+std::optional<std::uint32_t>
+capture_sequence(ui::Node& root, ui::style::CompiledStyleSheet sheet, const CaptureOptions& options,
+                 std::uint32_t frames, double frame_seconds,
+                 const std::function<void(std::uint32_t)>& before_frame,
+                 const std::function<void(const CapturedFrame&)>& on_frame) {
     if (!(frame_seconds > 0.0)) {
         throw std::invalid_argument("capture_sequence: frame_seconds must be positive");
     }
     std::uint32_t produced = 0;
-    const bool ran = run_capture(root, std::move(sheet), options, [&](AppHost& host, const Grab& grab) {
-        (void)host.begin_frame(0.0); // lays the scene out so `before_frame` can hit-test
-        for (std::uint32_t index = 0; index < frames; ++index) {
-            if (before_frame) {
-                before_frame(index);
+    const bool ran =
+        run_capture(root, std::move(sheet), options, [&](AppHost& host, const Grab& grab) {
+            (void)host.begin_frame(0.0); // lays the scene out so `before_frame` can hit-test
+            for (std::uint32_t index = 0; index < frames; ++index) {
+                if (before_frame) {
+                    before_frame(index);
+                }
+                (void)host.begin_frame(frame_seconds, 1.0);
+                const CapturedFrame frame = grab();
+                if (on_frame) {
+                    on_frame(frame);
+                }
+                ++produced;
             }
-            (void)host.begin_frame(frame_seconds, 1.0);
-            const CapturedFrame frame = grab();
-            if (on_frame) {
-                on_frame(frame);
+            if (options.before_teardown) {
+                options.before_teardown(host);
             }
-            ++produced;
-        }
-        if (options.before_teardown) {
-            options.before_teardown(host);
-        }
-    });
+        });
     return ran ? std::optional<std::uint32_t>(produced) : std::nullopt;
 }
 
