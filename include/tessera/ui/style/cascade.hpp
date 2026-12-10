@@ -3,7 +3,6 @@
 #pragma once
 
 #include "tessera/detail/cache_line.hpp"
-
 #include "tessera/ui/style/parser.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/selector.hpp"
