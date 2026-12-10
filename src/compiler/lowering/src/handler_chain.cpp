@@ -74,7 +74,8 @@ std::optional<ir::Action> lower_chain_action(HookState& state, const jsx::Expr& 
 
     ir::Action attempt;
     attempt.kind = ir::ActionKind::Try;
-    // The step values are locals of the call that follows a step, not of the handler after the chain.
+    // The step values are locals of the call that follows a step, not of the handler after the
+    // chain.
     const std::size_t mark = names.local_count();
     std::optional<ir::Action> first = lower_await_service_call(state, *base, names);
     if (!first) {

@@ -134,10 +134,9 @@ void test_a_chain_lowers_to_a_try_over_awaits() {
     check(compiled.ok(), "the chain is accepted: " + compiled.codes());
     const auto lowered = compiled.lower();
     check(lowered.has_value(),
-          "the chain lowers" +
-              (lowered ? std::string()
-                       : ": " + std::string(lowered.error().front().code) + " " +
-                             lowered.error().front().message));
+          "the chain lowers" + (lowered ? std::string()
+                                        : ": " + std::string(lowered.error().front().code) + " " +
+                                              lowered.error().front().message));
     if (!lowered || lowered->components.empty()) {
         return;
     }
