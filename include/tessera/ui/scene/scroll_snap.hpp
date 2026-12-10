@@ -70,12 +70,12 @@ inline constexpr float kProximityRatio = 0.25f;
 // keeps its value). Areas are the descendants that declare a `scroll-snap-align`, not looking
 // inside a nested scroll container. Returns true when the target differs from (x, y).
 // `scroll-snap-stop` is not consulted: it only matters for a gesture that crosses several areas.
-bool target(const Node& container, float x, float y, float& out_x, float& out_y);
+bool target(const Node& node, float x, float y, float& out_x, float& out_y);
 
 // Starts the eased move of `container` to its snap target when it has one and is not there.
 // Reduced motion is handled where the move is stepped (advance_scroll_animation jumps). Returns
 // true when a move started.
-bool settle(Node& container);
+bool settle(Node& node);
 
 // Called by the Node destructor through the scroll registry.
 void forget(const Node* node) noexcept;
