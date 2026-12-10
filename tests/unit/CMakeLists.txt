@@ -4741,6 +4741,17 @@ target_compile_definitions(library_label_aspect_tests PRIVATE
     TESSERA_LABEL_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/label.css")
 add_test(NAME library_label_aspect COMMAND library_label_aspect_tests)
 
+# ADR-064 layout and utility components (docs/specs/components/{Center,LineClamp,MetadataList,
+# OverflowList,Resizable,MediaTheme,SyntaxTheme}.md): each lowers, gets identity, validates; sheets
+# style the public parts.
+add_executable(library_layout_utility_tests
+    library_layout_utility_tests.cpp)
+target_link_libraries(library_layout_utility_tests PRIVATE
+    tessera_lowering tessera_ir_ids)
+target_compile_definitions(library_layout_utility_tests PRIVATE
+    TESSERA_UI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_layout_utility COMMAND library_layout_utility_tests)
+
 # ADR-064 tier 3 (docs/specs/components/SegmentedControl.md): a controlled one-of-many control with a
 # handler, so it lowers as a project, and segmented.css styles the rail and the chosen segment.
 add_executable(library_segmented_control_tests

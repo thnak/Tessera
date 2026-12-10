@@ -6655,6 +6655,11 @@ prop packages/tessera-ui/Card.tsx Card.children
 prop packages/tessera-ui/Card.tsx Card.title
 prop packages/tessera-ui/Card.tsx Card.variant
 
+component packages/tessera-ui/Center.tsx Center
+prop packages/tessera-ui/Center.tsx Center.axis
+prop packages/tessera-ui/Center.tsx Center.children
+part packages/tessera-ui/Center.tsx Center::content
+
 component packages/tessera-ui/Chart.tsx Chart
 prop packages/tessera-ui/Chart.tsx Chart.id
 prop packages/tessera-ui/Chart.tsx Chart.label
@@ -7064,6 +7069,10 @@ prop packages/tessera-ui/LineChart.tsx LineChart.label
 prop packages/tessera-ui/LineChart.tsx LineChart.max
 prop packages/tessera-ui/LineChart.tsx LineChart.min
 
+component packages/tessera-ui/LineClamp.tsx LineClamp
+prop packages/tessera-ui/LineClamp.tsx LineClamp.lines
+prop packages/tessera-ui/LineClamp.tsx LineClamp.text
+
 component packages/tessera-ui/Link.tsx Link
 prop packages/tessera-ui/Link.tsx Link.children
 prop packages/tessera-ui/Link.tsx Link.disabled
@@ -7087,6 +7096,10 @@ prop packages/tessera-ui/Map.tsx Map.onZoomOut
 prop packages/tessera-ui/Map.tsx Map.zoomInLabel
 prop packages/tessera-ui/Map.tsx Map.zoomOutLabel
 
+component packages/tessera-ui/MediaTheme.tsx MediaTheme
+prop packages/tessera-ui/MediaTheme.tsx MediaTheme.children
+prop packages/tessera-ui/MediaTheme.tsx MediaTheme.scheme
+
 component packages/tessera-ui/Menu.tsx Menu
 prop packages/tessera-ui/Menu.tsx Menu.align
 prop packages/tessera-ui/Menu.tsx Menu.children
@@ -7107,6 +7120,16 @@ prop packages/tessera-ui/MenuItem.tsx MenuItem.shortcut
 prop packages/tessera-ui/MenuItem.tsx MenuItem.submenu
 
 component packages/tessera-ui/MenuSeparator.tsx MenuSeparator
+
+component packages/tessera-ui/MetadataItem.tsx MetadataItem
+prop packages/tessera-ui/MetadataItem.tsx MetadataItem.children
+prop packages/tessera-ui/MetadataItem.tsx MetadataItem.label
+
+component packages/tessera-ui/MetadataList.tsx MetadataList
+prop packages/tessera-ui/MetadataList.tsx MetadataList.children
+prop packages/tessera-ui/MetadataList.tsx MetadataList.collapsible
+prop packages/tessera-ui/MetadataList.tsx MetadataList.defaultOpen
+prop packages/tessera-ui/MetadataList.tsx MetadataList.title
 
 component packages/tessera-ui/Meter.tsx Meter
 prop packages/tessera-ui/Meter.tsx Meter.high
@@ -7180,6 +7203,13 @@ prop packages/tessera-ui/NumberInput.tsx NumberInput.required
 prop packages/tessera-ui/NumberInput.tsx NumberInput.step
 part packages/tessera-ui/NumberInput.tsx NumberInput::field-label
 part packages/tessera-ui/NumberInput.tsx NumberInput::field-status
+
+component packages/tessera-ui/OverflowList.tsx OverflowList
+prop packages/tessera-ui/OverflowList.tsx OverflowList.children
+prop packages/tessera-ui/OverflowList.tsx OverflowList.gap
+prop packages/tessera-ui/OverflowList.tsx OverflowList.label
+prop packages/tessera-ui/OverflowList.tsx OverflowList.reserved
+prop packages/tessera-ui/OverflowList.tsx OverflowList.total
 
 component packages/tessera-ui/Pagination.tsx Pagination
 prop packages/tessera-ui/Pagination.tsx Pagination.disabled
@@ -7395,6 +7425,18 @@ prop packages/tessera-ui/Rating.tsx Rating.onChange
 prop packages/tessera-ui/Rating.tsx Rating.readOnly
 prop packages/tessera-ui/Rating.tsx Rating.value
 
+component packages/tessera-ui/Resizable.tsx Resizable
+prop packages/tessera-ui/Resizable.tsx Resizable.children
+prop packages/tessera-ui/Resizable.tsx Resizable.controlled
+prop packages/tessera-ui/Resizable.tsx Resizable.edge
+prop packages/tessera-ui/Resizable.tsx Resizable.label
+prop packages/tessera-ui/Resizable.tsx Resizable.max
+prop packages/tessera-ui/Resizable.tsx Resizable.min
+prop packages/tessera-ui/Resizable.tsx Resizable.onResize
+prop packages/tessera-ui/Resizable.tsx Resizable.orientation
+prop packages/tessera-ui/Resizable.tsx Resizable.size
+prop packages/tessera-ui/Resizable.tsx Resizable.step
+
 component packages/tessera-ui/SafeArea.tsx SafeArea
 prop packages/tessera-ui/SafeArea.tsx SafeArea.children
 prop packages/tessera-ui/SafeArea.tsx SafeArea.edges
@@ -7520,6 +7562,10 @@ prop packages/tessera-ui/Switch.tsx Switch.disabled
 prop packages/tessera-ui/Switch.tsx Switch.label
 prop packages/tessera-ui/Switch.tsx Switch.onChange
 prop packages/tessera-ui/Switch.tsx Switch.onToggle
+
+component packages/tessera-ui/SyntaxTheme.tsx SyntaxTheme
+prop packages/tessera-ui/SyntaxTheme.tsx SyntaxTheme.children
+prop packages/tessera-ui/SyntaxTheme.tsx SyntaxTheme.scheme
 
 component packages/tessera-ui/Tab.tsx Tab
 prop packages/tessera-ui/Tab.tsx Tab.children
