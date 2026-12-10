@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "tessera/stage/frame_program.hpp"
+#include "tessera/stage/scene.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
+
+// Frame expressions (ADR-126 slice 1, docs/design/stage/expressions-and-pipeline.md section 4): a
+// prop whose value reads the Stage clock is lowered to a small stack program that the Stage
+// evaluates once per fixed step. There is no per-frame callback (ADR-090): time is a typed input to
+// a pure, bounded function. A program is data (an array of ops), so evaluating it allocates
+// nothing, runs in a tight loop and cannot loop or recurse.
+
+namespace tessera::stage {
+
+// Scene time at one fixed step. Under reduced motion the host passes the zero clock, so a clock
+// driven Stage is static (design section 4).
+struct StageClock {
+    double elapsed = 0.0; // seconds of scene time
+    double delta = 0.0;   // the fixed step
+    std::uint64_t frame = 0;
+};
+
+// Empty when the program is well formed: at most kMaxFrameOps ops, the stack never underflows,
+// never exceeds kMaxFrameOps entries and ends with exactly one value.
+[[nodiscard]] std::string validate_program(const FrameProgram& program);
+
+// True when a program reads the clock (otherwise it is a constant expression).
+[[nodiscard]] bool reads_clock(const FrameProgram& program) noexcept;
+
+// Evaluates a validated program. Allocation free; the result is always finite.
+[[nodiscard]] double evaluate_program(const FrameProgram& program,
+                                      const StageClock& clock) noexcept;
+
+// One prop of one object whose components come from programs.
+struct FrameBinding {
+    Handle handle{};
+    Field field = Field::position;
+    std::uint8_t components = 1;            // 1 to 4
+    std::array<FrameProgram, 4> programs{}; // one per component
+    std::array<double, 2> clamp{0.0, 0.0};  // min and max of each component (min == max: none)
+    std::string path;                       // "Stage/Group[0]" and the prop, for diagnostics
+    std::array<float, 4> last{};            // the value last written
+    bool written = false;
+};
+
+struct FrameStepStats {
+    std::uint32_t evaluated = 0; // bindings evaluated this step
+    std::uint32_t written = 0;   // bindings whose value changed and was written
+    std::uint32_t skipped = 0;   // bindings left at their last value because the budget ended
+    std::uint64_t ops = 0;       // ops executed
+};
+
+// Evaluates every binding in slot order once per fixed step and writes the changed ones through
+// StageScene::set, so only a changed value raises a dirty domain. A positive op budget ends the
+// step deterministically (the remaining bindings keep their last value); 0 means no budget.
+class FrameRuntime {
+public:
+    void bind(std::vector<FrameBinding> bindings) {
+        bindings_ = std::move(bindings);
+    }
+    // A Stage with at least one active program is "clock driven": it needs a continuous frame at
+    // the tier cap while it is visible.
+    [[nodiscard]] bool clock_driven() const noexcept {
+        return !bindings_.empty();
+    }
+    [[nodiscard]] std::size_t binding_count() const noexcept {
+        return bindings_.size();
+    }
+    FrameStepStats step(StageScene& scene, const StageClock& clock, std::uint64_t op_budget = 0);
+
+private:
+    std::vector<FrameBinding> bindings_;
+};
+
+} // namespace tessera::stage

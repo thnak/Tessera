@@ -416,8 +416,8 @@ void check_hook_statement(Context& ctx, std::size_t index, const Statement& stat
     } else if (const jsx::HookEntry* deferred = ctx.manifest.find(name);
                name == "useDeferredValue" && deferred != nullptr) {
         check_deferred_value(ctx, index, statement, call, *deferred);
-    } else if (name == "useId") {
-        check_id(ctx, index, statement, call);
+    } else if (name == "useId" || name == "useStageClock") {
+        (name == "useId" ? check_id : check_stage_clock)(ctx, index, statement, call);
     } else if (const jsx::HookEntry* behavior = ctx.manifest.find(name);
                behavior != nullptr && behavior->lowering == jsx::HookLoweringKind::Behavior) {
         check_behavior(ctx, index, statement, call, *behavior);

@@ -42,6 +42,15 @@ enum class NodeKind : std::uint8_t {
     CustomElement,
     Component,
     Slot, // a component's `{children}` position (section 3.4); replaced by the instance's children
+    // ADR-126: a Stage is a box in the 2D tree that owns a retained 3D scene. Its `props` are the
+    // catalog Stage props (alt, tiers, background) beside the usual box props, and its children are
+    // `Stage3D` nodes only. It is additive: a module without one writes the bytes it wrote before.
+    Stage,
+    // ADR-126: one 3D element of the Stage catalog (src/stage/stage_elements.json). `element` names
+    // the catalog id (`Mesh`, `BoxGeometry`, ...), `props` are its typed catalog props (a prop may
+    // be a frame expression that reads the Stage clock), and its children are `Stage3D` nodes. It
+    // is not a layout node and owns no 2D scene node.
+    Stage3D,
 };
 
 std::string_view node_kind_name(NodeKind kind);

@@ -1,0 +1,522 @@
+{
+  "bindings": [],
+  "components": [
+    {
+      "componentId": "",
+      "handlers": [
+        {
+          "actions": [
+            {
+              "kind": "set",
+              "target": "state::speed",
+              "value": {
+                "kind": "binary",
+                "left": {
+                  "id": "state::speed",
+                  "kind": "ref"
+                },
+                "op": "+",
+                "right": {
+                  "kind": "literal",
+                  "value": 0.1
+                }
+              }
+            }
+          ],
+          "id": "handler::1",
+          "source": {
+            "column": 24,
+            "endColumn": 51,
+            "endLine": 25,
+            "file": "ui/Turntable.tsx",
+            "length": 27,
+            "line": 25,
+            "offset": 1157
+          }
+        }
+      ],
+      "id": "comp::Turntable",
+      "name": "Turntable",
+      "props": [
+        {
+          "name": "title",
+          "type": "string"
+        }
+      ],
+      "root": {
+        "children": [
+          {
+            "children": [
+              {
+                "element": "HemisphereLight",
+                "id": "node::3",
+                "kind": "Stage3D",
+                "props": {
+                  "ground": "#445566",
+                  "intensity": 0.6,
+                  "sky": "#ffffff"
+                },
+                "source": {
+                  "column": 9,
+                  "endColumn": 75,
+                  "endLine": 9,
+                  "file": "ui/Turntable.tsx",
+                  "length": 66,
+                  "line": 9,
+                  "offset": 363
+                },
+                "uiId": ""
+              },
+              {
+                "element": "DirectionalLight",
+                "id": "node::4",
+                "kind": "Stage3D",
+                "props": {
+                  "intensity": 2,
+                  "position": {
+                    "items": [
+                      {
+                        "kind": "literal",
+                        "value": 5
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 8
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 3
+                      }
+                    ],
+                    "kind": "array"
+                  }
+                },
+                "source": {
+                  "column": 9,
+                  "endColumn": 64,
+                  "endLine": 10,
+                  "file": "ui/Turntable.tsx",
+                  "length": 55,
+                  "line": 10,
+                  "offset": 438
+                },
+                "uiId": ""
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "element": "BoxGeometry",
+                        "id": "node::7",
+                        "kind": "Stage3D",
+                        "props": {
+                          "size": {
+                            "items": [
+                              {
+                                "kind": "literal",
+                                "value": 1
+                              },
+                              {
+                                "kind": "literal",
+                                "value": 1
+                              },
+                              {
+                                "kind": "literal",
+                                "value": 1
+                              }
+                            ],
+                            "kind": "array"
+                          }
+                        },
+                        "source": {
+                          "column": 13,
+                          "endColumn": 45,
+                          "endLine": 14,
+                          "file": "ui/Turntable.tsx",
+                          "length": 32,
+                          "line": 14,
+                          "offset": 710
+                        },
+                        "uiId": ""
+                      },
+                      {
+                        "element": "StandardMaterial",
+                        "id": "node::8",
+                        "kind": "Stage3D",
+                        "props": {
+                          "color": "#cc3333",
+                          "metalness": 0.1,
+                          "roughness": {
+                            "else": {
+                              "kind": "literal",
+                              "value": 0.5
+                            },
+                            "kind": "conditional",
+                            "test": {
+                              "kind": "binary",
+                              "left": {
+                                "id": "stage::clock.frame",
+                                "kind": "ref"
+                              },
+                              "op": ">",
+                              "right": {
+                                "kind": "literal",
+                                "value": 30
+                              }
+                            },
+                            "then": {
+                              "kind": "literal",
+                              "value": 0.2
+                            }
+                          }
+                        },
+                        "source": {
+                          "column": 13,
+                          "endColumn": 106,
+                          "endLine": 15,
+                          "file": "ui/Turntable.tsx",
+                          "length": 93,
+                          "line": 15,
+                          "offset": 755
+                        },
+                        "uiId": ""
+                      }
+                    ],
+                    "element": "Mesh",
+                    "id": "node::6",
+                    "kind": "Stage3D",
+                    "props": {
+                      "label": "Box",
+                      "name": "box"
+                    },
+                    "source": {
+                      "column": 11,
+                      "endColumn": 18,
+                      "endLine": 16,
+                      "file": "ui/Turntable.tsx",
+                      "length": 198,
+                      "line": 13,
+                      "offset": 668
+                    },
+                    "uiId": ""
+                  }
+                ],
+                "element": "Group",
+                "id": "node::5",
+                "kind": "Stage3D",
+                "props": {
+                  "name": "turn",
+                  "position": {
+                    "items": [
+                      {
+                        "kind": "literal",
+                        "value": 0
+                      },
+                      {
+                        "kind": "binary",
+                        "left": {
+                          "kind": "literal",
+                          "value": 0.5
+                        },
+                        "op": "+",
+                        "right": {
+                          "id": "state::lift",
+                          "kind": "ref"
+                        }
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 0
+                      }
+                    ],
+                    "kind": "array"
+                  },
+                  "rotation": {
+                    "items": [
+                      {
+                        "kind": "literal",
+                        "value": 0
+                      },
+                      {
+                        "kind": "binary",
+                        "left": {
+                          "id": "stage::clock.elapsed",
+                          "kind": "ref"
+                        },
+                        "op": "*",
+                        "right": {
+                          "id": "state::speed",
+                          "kind": "ref"
+                        }
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 0
+                      }
+                    ],
+                    "kind": "array"
+                  },
+                  "scale": {
+                    "items": [
+                      {
+                        "kind": "literal",
+                        "value": 1
+                      },
+                      {
+                        "kind": "binary",
+                        "left": {
+                          "kind": "literal",
+                          "value": 1
+                        },
+                        "op": "+",
+                        "right": {
+                          "kind": "binary",
+                          "left": {
+                            "args": [
+                              {
+                                "id": "stage::clock.elapsed",
+                                "kind": "ref"
+                              }
+                            ],
+                            "callee": "sin",
+                            "kind": "call"
+                          },
+                          "op": "*",
+                          "right": {
+                            "kind": "literal",
+                            "value": 0.1
+                          }
+                        }
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 1
+                      }
+                    ],
+                    "kind": "array"
+                  }
+                },
+                "source": {
+                  "column": 9,
+                  "endColumn": 17,
+                  "endLine": 17,
+                  "file": "ui/Turntable.tsx",
+                  "length": 381,
+                  "line": 11,
+                  "offset": 502
+                },
+                "uiId": ""
+              },
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "element": "SphereGeometry",
+                        "id": "node::11",
+                        "kind": "Stage3D",
+                        "props": {
+                          "radius": 0.25
+                        },
+                        "source": {
+                          "column": 13,
+                          "endColumn": 45,
+                          "endLine": 20,
+                          "file": "ui/Turntable.tsx",
+                          "length": 32,
+                          "line": 20,
+                          "offset": 1000
+                        },
+                        "uiId": ""
+                      },
+                      {
+                        "element": "LambertMaterial",
+                        "id": "node::12",
+                        "kind": "Stage3D",
+                        "props": {
+                          "color": "#33aa55"
+                        },
+                        "source": {
+                          "column": 13,
+                          "endColumn": 48,
+                          "endLine": 21,
+                          "file": "ui/Turntable.tsx",
+                          "length": 35,
+                          "line": 21,
+                          "offset": 1045
+                        },
+                        "uiId": ""
+                      }
+                    ],
+                    "element": "Mesh",
+                    "id": "node::10",
+                    "kind": "Stage3D",
+                    "props": {
+                      "name": "orb",
+                      "position": {
+                        "items": [
+                          {
+                            "kind": "literal",
+                            "value": 2
+                          },
+                          {
+                            "kind": "literal",
+                            "value": 0
+                          },
+                          {
+                            "kind": "literal",
+                            "value": 0
+                          }
+                        ],
+                        "kind": "array"
+                      },
+                      "visible": {
+                        "kind": "binary",
+                        "left": {
+                          "id": "stage::clock.elapsed",
+                          "kind": "ref"
+                        },
+                        "op": ">",
+                        "right": {
+                          "kind": "literal",
+                          "value": 1
+                        }
+                      }
+                    },
+                    "source": {
+                      "column": 11,
+                      "endColumn": 18,
+                      "endLine": 22,
+                      "file": "ui/Turntable.tsx",
+                      "length": 177,
+                      "line": 19,
+                      "offset": 921
+                    },
+                    "uiId": ""
+                  }
+                ],
+                "element": "TierGate",
+                "id": "node::9",
+                "kind": "Stage3D",
+                "props": {
+                  "min": 2
+                },
+                "source": {
+                  "column": 9,
+                  "endColumn": 20,
+                  "endLine": 23,
+                  "file": "ui/Turntable.tsx",
+                  "length": 226,
+                  "line": 18,
+                  "offset": 892
+                },
+                "uiId": ""
+              }
+            ],
+            "id": "node::2",
+            "kind": "Stage",
+            "props": {
+              "alt": {
+                "id": "prop::title",
+                "kind": "ref"
+              },
+              "background": "#101820",
+              "className": "scene",
+              "description": "A red box turning on a table",
+              "maxTier": "high",
+              "minTier": 0
+            },
+            "source": {
+              "column": 7,
+              "endColumn": 15,
+              "endLine": 24,
+              "file": "ui/Turntable.tsx",
+              "length": 920,
+              "line": 7,
+              "offset": 213
+            },
+            "uiId": ""
+          },
+          {
+            "children": [
+              {
+                "id": "node::14",
+                "kind": "Text",
+                "source": {
+                  "column": 53,
+                  "endColumn": 72,
+                  "endLine": 25,
+                  "file": "ui/Turntable.tsx",
+                  "length": 19,
+                  "line": 25,
+                  "offset": 1186
+                },
+                "text": {
+                  "kind": "literal",
+                  "value": "Faster"
+                },
+                "uiId": ""
+              }
+            ],
+            "events": {
+              "onClick": "handler::1"
+            },
+            "id": "node::13",
+            "kind": "Button",
+            "source": {
+              "column": 7,
+              "endColumn": 81,
+              "endLine": 25,
+              "file": "ui/Turntable.tsx",
+              "length": 74,
+              "line": 25,
+              "offset": 1140
+            },
+            "uiId": ""
+          }
+        ],
+        "id": "node::1",
+        "kind": "View",
+        "source": {
+          "column": 5,
+          "endColumn": 12,
+          "endLine": 26,
+          "file": "ui/Turntable.tsx",
+          "length": 1026,
+          "line": 6,
+          "offset": 200
+        },
+        "uiId": ""
+      },
+      "source": {
+        "column": 1,
+        "endColumn": 2,
+        "endLine": 28,
+        "file": "ui/Turntable.tsx",
+        "length": 1233,
+        "line": 1,
+        "offset": 0
+      },
+      "state": [
+        {
+          "id": "state::speed",
+          "initial": 0.4,
+          "name": "speed",
+          "type": "float"
+        },
+        {
+          "id": "state::lift",
+          "initial": 1,
+          "name": "lift",
+          "type": "int"
+        }
+      ]
+    }
+  ],
+  "irVersion": 1,
+  "module": {
+    "name": "stage"
+  },
+  "stylesheets": []
+}

@@ -49,6 +49,7 @@ add_library(tessera_codegen STATIC
     src/emit_observables.cpp
     src/emit_storage.cpp
     src/emit_overlay.cpp
+    src/emit_stage.cpp
     src/emit_services.cpp
     src/emit_timers.cpp
     src/emit_mutations.cpp
@@ -3457,5 +3458,8 @@ if (TESSERA_BUILD_TESTS)
 
         # ADR-103: object-literal record props on a component reference (emit tool + runtime).
         include(${CMAKE_CURRENT_SOURCE_DIR}/record_prop_tests.cmake)
+
+        # ADR-126: the Stage element, compiled versus evaluated (emit tool + runtime).
+        include(${CMAKE_CURRENT_SOURCE_DIR}/stage_tests.cmake)
     endif ()
 endif ()

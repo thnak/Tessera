@@ -2340,6 +2340,21 @@ function include/tessera/stage/catalog.hpp tessera::stage::find_element
 function include/tessera/stage/catalog.hpp tessera::stage::find_prop
 constant include/tessera/stage/catalog.hpp tessera::stage::kCatalogVersion
 
+header include/tessera/stage/frame.hpp
+class include/tessera/stage/frame.hpp tessera::stage::FrameRuntime
+struct include/tessera/stage/frame.hpp tessera::stage::FrameBinding
+struct include/tessera/stage/frame.hpp tessera::stage::FrameStepStats
+struct include/tessera/stage/frame.hpp tessera::stage::StageClock
+function include/tessera/stage/frame.hpp tessera::stage::evaluate_program
+function include/tessera/stage/frame.hpp tessera::stage::reads_clock
+function include/tessera/stage/frame.hpp tessera::stage::validate_program
+
+header include/tessera/stage/frame_program.hpp
+struct include/tessera/stage/frame_program.hpp tessera::stage::FrameOp
+struct include/tessera/stage/frame_program.hpp tessera::stage::FrameProgram
+enum include/tessera/stage/frame_program.hpp tessera::stage::FrameOpCode
+constant include/tessera/stage/frame_program.hpp tessera::stage::kMaxFrameOps
+
 header include/tessera/stage/math.hpp
 struct include/tessera/stage/math.hpp tessera::stage::Aabb
 struct include/tessera/stage/math.hpp tessera::stage::Mat34
