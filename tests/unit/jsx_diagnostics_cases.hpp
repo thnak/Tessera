@@ -465,11 +465,8 @@ inline const std::vector<Skip> kSkips = {
      "reports this code today"},
     {"TESSERA_JSX_CHILDREN_NOT_ALLOWED", "schema",
      "declared as a constraint code in src/schema, but no pass evaluates element constraints yet"},
-    // Issue #1209: reported by the lowering of an `ignored` document tag; pinned in
-    // lowering_document_tag_tests.cpp, since the registry scan covers the front end only.
-    {"TESSERA_JSX_HTML_DOCUMENT_TAG", "lowering",
-     "reported by lowering for html, head, body, meta, link and base (issue #1209); lowering is "
-     "outside this registry's source scan and fixtures"},
+    {"TESSERA_JSX_HTML_DOCUMENT_TAG", "lowering", "pinned in lowering_document_tag_tests.cpp"},
+    {"TESSERA_JSX_TIMER_INTERVAL_CLAMPED", "lowering", "pinned in lowering_timer_tests.cpp"},
     {"TESSERA_JSX_SUBSET_ANIMATED_READ", "analyzer (later slice)",
      "reading an animated value needs the hook/type state of the later analysis slice"},
     // Issue #592 / ADR-039: the parser accepts every lowercase tag, so this code is now reported by

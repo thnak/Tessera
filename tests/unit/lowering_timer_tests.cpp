@@ -116,9 +116,28 @@ void test_no_timer_no_host() {
           "an effect without a timer requires no host");
 }
 
+void test_interval_below_clamp_warns() {
+    const auto fixture = parse(effect_source("setInterval(tick, 10);", "[]"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "a short interval still lowers");
+    if (!lowered) {
+        return;
+    }
+    check(lowered->warnings.size() == 1, "one warning");
+    if (!lowered->warnings.empty()) {
+        check_eq(std::string(lowered->warnings[0].code), "TESSERA_JSX_TIMER_INTERVAL_CLAMPED",
+                 "the code");
+    }
+    const auto fine = lower(*parse(effect_source("setInterval(tick, 1000);", "[]")));
+    check(fine.has_value() && fine->warnings.empty(), "a delay at or above the clamp is silent");
+    const auto timeout = lower(*parse(effect_source("setTimeout(tick, 10);", "[]")));
+    check(timeout.has_value() && timeout->warnings.empty(), "a timeout is not clamped");
+}
+
 } // namespace
 
 int main() {
+    test_interval_below_clamp_warns();
     test_arrow_callback();
     test_named_callback_and_handle();
     test_delay_expression();

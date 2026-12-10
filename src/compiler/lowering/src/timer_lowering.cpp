@@ -18,6 +18,10 @@
 namespace tessera::compiler::lowering::internal {
 namespace {
 
+// Mirrors `tessera::kMinTimerIntervalMs`; lowering may not link the runtime, so the
+// generated-code test (codegen_timers_tsx_runtime) is what keeps the two in step.
+constexpr double kMinTimerIntervalMs = 50.0;
+
 constexpr std::string_view kTimerRule =
     "a timer starts in a `useEffect` body, with an arrow of setter calls or the name of an inline "
     "handler as the callback (docs/specs/jsx-subset-v1-jsx.md section 12.1)";
@@ -31,6 +35,35 @@ ir::Service timer_host_service(HookState& state, const jsx::Expr& call) {
     service.registry_id = "tessera.timers";
     service.source = to_source_span(state.context.source_map, call.span, state.context.file);
     return service;
+}
+
+// ADR-104 follow-up 5: a literal delay under the clamp of `TimerHost` is raised to it at run time,
+// so the source states a period the app will not honor. Only a literal is checked; an expression is
+// clamped silently. `setTimeout` is not clamped.
+void warn_if_below_clamp(HookState& state, const jsx::Expr& call, const std::string& name,
+                         const ir::Expr& delay) {
+    if (name != "setInterval" || delay.kind != ir::ExprKind::Literal) {
+        return;
+    }
+    double ms = 0.0;
+    if (const auto* integer = std::get_if<std::int64_t>(&delay.literal)) {
+        ms = static_cast<double>(*integer);
+    } else if (const auto* real = std::get_if<double>(&delay.literal)) {
+        ms = *real;
+    } else {
+        return;
+    }
+    if (ms >= kMinTimerIntervalMs) {
+        return;
+    }
+    state.out->warnings.push_back(jsx::Diagnostic{
+        "TESSERA_JSX_TIMER_INTERVAL_CLAMPED", jsx::Severity::Warning,
+        "the interval of `setInterval` is raised to " +
+            std::to_string(static_cast<int>(kMinTimerIntervalMs)) + " ms at run time",
+        state.context.source_map.resolve(call.span),
+        "write a delay of at least " + std::to_string(static_cast<int>(kMinTimerIntervalMs)) +
+            " ms, or drive the change with an animation (ADR-090)",
+        std::nullopt, std::string(state.context.file)});
 }
 
 } // namespace
@@ -119,6 +152,7 @@ std::optional<ir::Action> lower_timer_start(HookState& state, const jsx::Expr& c
     if (!delay) {
         return std::nullopt;
     }
+    warn_if_below_clamp(state, call, name, *delay);
     ir::Action action;
     action.kind = ir::ActionKind::StartTimer;
     action.target = "timer::" + std::to_string(state.next_timer++);

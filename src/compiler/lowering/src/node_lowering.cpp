@@ -305,6 +305,9 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
         return std::unexpected(std::move(hooks.error()));
     }
     internal::NodeState state{context, *hooks};
+    for (jsx::Diagnostic& warning : hooks->warnings) {
+        state.warnings.push_back(std::move(warning));
+    }
     if (!context.component.returned) {
         internal::fail_node(state, "TESSERA_IR_MALFORMED", "the component has no returned element",
                             context.component.span);
