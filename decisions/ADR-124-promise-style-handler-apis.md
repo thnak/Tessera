@@ -212,12 +212,12 @@ No normative line becomes false by accepting this ADR; they become **incomplete*
 - [x] `decisions/ADR-075-fetch-shim-and-query-layer.md`: the line "Not accepted ... `await`/`async`" and the alternatives entry "Accept await/async" point to this ADR.
 - [x] `decisions/ADR-104-timers-and-async-in-effects.md` Follow-up (1): `await` of `Task<T>` and `onError` are decided here.
 - [x] `decisions/ADR-111-handler-language-gaps.md`: add a one-line pointer in Context (async statements in handlers).
-- [~] `docs/design/async.md` and `docs/specs/async-data-v1.md`: a short section on handler tasks, the slot, the epoch rule, and the parked policy; `resource-lifecycle-v1.md` states the parked-row cancel rule. (done 2026-12-10 for `docs/design/async.md`; `async-data-v1.md` and `resource-lifecycle-v1.md` remain)
-- [ ] `docs/specs/jsx-intrinsics-v1/react-compat.md` and the ADR-058 server-data row: `fetch` chains and `await` rows.
-- [ ] `docs/specs/services-manifest-v1.md`: result type and error kinds an async method may produce.
-- [ ] `docs/specs/services-manifest-v1.md` section 2: the `"idempotent"` flag (default false) and its effect on a chain (decision 12); ADR-050 manifest text points to it.
-- [ ] the subset spec sentence "`<T>` required for a number literal" (`useState`): correct it to the lowering, integer spelling is `int`, decimal spelling is `float` (find it with a search for "number literal" in `docs/specs/jsx-subset-v1*.md`).
-- [ ] genui: ADR-122 section 5 and the sandbox spec reference decision 10.
+- [x] `docs/design/async.md` and `docs/specs/async-data-v1.md`: a short section on handler tasks, the slot, the epoch rule, and the parked policy; `resource-lifecycle-v1.md` states the parked-row cancel rule. (done 2026-12-10 for `docs/design/async.md`; `async-data-v1.md` section 8.2 and `resource-lifecycle-v1.md` section 7 done 2026-12-10)
+- [~] `docs/specs/jsx-intrinsics-v1/react-compat.md` and the ADR-058 server-data row: `fetch` chains and `await` rows. (done 2026-12-10 for handlers and service chains; `fetch` rows remain)
+- [x] `docs/specs/services-manifest-v1.md`: result type and error kinds an async method may produce.
+- [x] `docs/specs/services-manifest-v1.md` section 2: the `"idempotent"` flag (default false) and its effect on a chain (decision 12); ADR-050 manifest text points to it.
+- [x] the subset spec sentence "`<T>` required for a number literal" (`useState`): correct it to the lowering, integer spelling is `int`, decimal spelling is `float` (find it with a search for "number literal" in `docs/specs/jsx-subset-v1*.md`).
+- [x] genui: ADR-122 section 5 and the sandbox spec reference decision 10.
 
 ### 12. Idempotency in the service manifest (owner decision 6)
 

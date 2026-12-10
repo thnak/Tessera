@@ -52,6 +52,9 @@ that it already knows from React.
      (`useMutation`, ADR-115: pending, error, `onSuccess`, `invalidates`). The broker checks the arguments against
      the manifest types, applies the rate limit, runs the call on the async runtime, and cancels it when the sandbox
      goes dormant or is disposed. A method marked as needing confirmation asks the host first (human in the loop).
+   - *Chains.* Generated TSX awaits or chains granted service calls under the same rules and bounds as app TSX, with
+     the broker call budget as the shared counter and `fetch` unavailable ([ADR-124](ADR-124-promise-style-handler-apis.md)
+     decision 10); a chain with no error route is rejected at the compile step.
    - *Identity.* Every call carries the sandbox's instance id, so the developer's service can scope data per
      conversation or user.
    - *State today.* The evaluator already models the outgoing side (a `callService` sink the host installs) and the

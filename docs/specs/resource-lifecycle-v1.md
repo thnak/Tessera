@@ -168,6 +168,7 @@ Rules:
 - Never unload Active/Pinned resources.
 - GPU resources retire after in-flight frames complete.
 - Unload cancels pending loads and drops stale completions.
+- A parked row or window-evicted item cancels its pending handler chain ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md) decision 4): the in-flight call is the row's own, a parked row runs no continuations, and a row that needs its data again re-fetches through its resource on wake. A result that arrived before the park stays applied.
 - Eviction must not change current-frame pixels.
 - Unload/reload metrics reveal thrashing; a resource that reloads every frame is pinned or
   budgeted wrong.
