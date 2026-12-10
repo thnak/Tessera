@@ -322,6 +322,7 @@ add_subdirectory(tools/schema_dump)
 add_subdirectory(tools/corpus)
 # `tessera icons add` (ADR-047 item 8): build-time Iconify import with the license gate.
 add_subdirectory(tools/icons)
+add_subdirectory(tools/identity)
 # `tessera-mcp` (issue #172): the stdio adapter a design-time client drives. It links the harness and
 # nothing under `src/compiler` or `src/harness` learns about MCP, so the protocol stays at the edge.
 add_subdirectory(tools/mcp)

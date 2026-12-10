@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Héllo Wörld & Co
+Comment=A mosaic's demo, with "quotes" & a backslash \\.
+Exec=hello-world
+Icon=com.acme.helloworld
+Terminal=false
+StartupNotify=true
+Categories=Game;Graphics;Utility;
