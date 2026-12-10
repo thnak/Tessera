@@ -1,0 +1,15 @@
+(a) CSS: packages/tessera-ui/info-tip.css (files: InfoTip.tsx). Gallery widget names: InfoTip.
+
+(b) Gallery page "InfoTip":
+<InfoTip label="About the quota" title="Quota" text="Resets on the first of each month." />
+<InfoTip label="Side tip" text="Opens to the end side." side="end" />
+Controlled: const [tip, setTip] = useState<bool>(false);
+<InfoTip label="Controlled tip" text="Caller owns it." controlled open={tip} onToggle={() => setTip(!tip)} />
+
+(c) Headless expectations (OverlayService required):
+- closed: trigger is a button named "About the quota" with aria-expanded=false; no overlay entry.
+- click trigger -> aria-expanded=true, an overlay-layer entry with a region named "About the quota" holding "Quota" and the text; focus stays on the trigger (focus="none").
+- click trigger again -> closes; Escape or a press outside -> host dismisses, onToggle runs once, state returns to closed.
+- controlled: open drives the entry; a trigger click only calls onToggle.
+- side="end": the surface opens to the end side (read when it opens, ADR-100).
+(d) Risk: focus="none" on the overlay layer; if the host rejects it, use focus="content" and a focusable surface.

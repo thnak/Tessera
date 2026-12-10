@@ -1,0 +1,14 @@
+(a) CSS: packages/tessera-ui/tab-bar-more-list.css (files: TabBarMoreList.tsx, TabBarMoreItem.tsx). Gallery widget names: TabBarMoreList TabBarMoreItem.
+
+(b) Gallery page "TabBarMoreList" (state: tab string):
+<TabBarMoreList label="More destinations">
+  <TabBarMoreItem label="Settings" icon="lucide:settings" selected={tab === "settings"} onSelect={() => setTab("settings")} />
+  <TabBarMoreItem label="Help" icon="lucide:circle-help" onSelect={() => setTab("help")} />
+  <TabBarMoreItem label="Billing" icon="lucide:credit-card" onSelect={() => setTab("billing")} disabled={true} />
+</TabBarMoreList>
+(and one with title="" to show the hidden heading)
+
+(c) Headless expectations:
+- role navigation named "More destinations" with a level 2 heading "More"; title="" has no heading
+- rows are buttons named by label; selected aria-current="page"; disabled does not call onSelect
+- the chevron is aria-hidden
