@@ -93,6 +93,11 @@ void validate_timer_use(ValidationContext& context, const Component& component);
 // (validate_async_effects.cpp).
 void validate_async_use(ValidationContext& context, const Component& component);
 
+// One `join` action: its shape, its awaited children, and the locals it binds (appended to
+// `visible`).
+void validate_join(ValidationContext& context, const ComponentScope& scope, LocalNames& visible,
+                   const Action& action, const SourceSpan& where);
+
 void validate_actions(ValidationContext& context, const ComponentScope& scope,
                       const LocalNames& locals, const std::vector<Action>& actions,
                       const SourceSpan& where);

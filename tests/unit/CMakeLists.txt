@@ -273,6 +273,16 @@ target_link_libraries(ir_validate_async_tests PRIVATE tessera_ir)
 
 add_test(NAME ir_validate_async COMMAND ir_validate_async_tests)
 
+# ADR-124 slice 6: `join` actions (`Promise.all/race/allSettled`).
+add_executable(ir_validate_join_tests
+    ir_validate_join_tests.cpp
+    ir_samples.cpp
+    ir_samples_resource.cpp
+    ir_samples_rich.cpp
+    ir_samples_valid.cpp)
+target_link_libraries(ir_validate_join_tests PRIVATE tessera_ir)
+add_test(NAME ir_validate_join COMMAND ir_validate_join_tests)
+
 add_executable(ir_construct_tests
     ir_construct_tests.cpp
     ir_samples.cpp
