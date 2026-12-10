@@ -12,6 +12,62 @@ A high-performance C++ UI framework. You write **JSX/React syntax**, a compiler 
 (Wasm)** for an emulator-free preview in the browser. Rendering is deterministic and headless-capable,
 so an AI agent or a CI job can diff screenshots. Production apps carry no JavaScript or React runtime.
 
+## Why Tessera
+
+Most UI stacks make you pick two of three: a **web-style authoring model** (React, CSS, hot iteration), **native
+performance and footprint**, and **one codebase for every screen**. Tessera is built to keep the authoring model and
+the native result, and to make the output something a machine can verify.
+
+**Goals**
+
+- **Author in JSX/React syntax, ship native C++.** The compiler lowers TSX to an intermediate representation
+  ([IR](docs/specs/ir-v1.md)) and then to C++. A production app carries no JavaScript engine and no React runtime.
+- **One engine, one renderer, everywhere.** The same C++ engine draws through a thin RHI (render hardware
+  interface): Vulkan 1.3 natively and WebGPU in the browser. There is no second renderer for the preview.
+- **Spend nothing when nothing changes.** A static screen makes zero presents; only damaged regions are redrawn;
+  the UI thread never blocks.
+- **Be verifiable by machines.** Rendering is deterministic and headless-capable, so a CI job or an AI agent can
+  render a screen offscreen and diff pixels against a committed golden.
+- **Keep your C++.** Generated code lives in a regenerated base class; your hand-written logic lives in a
+  developer class that is scaffolded once and never overwritten ([ADR-040](decisions/ADR-040-generated-base-and-developer-class.md)).
+
+### What is different
+
+| Strength | What it means in practice |
+|---|---|
+| Compile-time UI, no runtime interpreter | React-shaped code is analysed and lowered ahead of time; missing bindings and unsupported constructs are compile errors, not runtime surprises |
+| CSS-compatible styling in a native engine | Layers, media queries, `@supports`, `var()`, transitions, keyframes and Flexbox (Yoga), without a browser |
+| Real preview, not an emulator | The Studio runs the *same* C++ engine in Wasm + WebGPU, so a browser preview matches native output within the golden tolerance ([design](docs/design/designer.md)) |
+| Deterministic rendering | Pixel goldens come from a software Vulkan driver (Mesa lavapipe), so the same pixels appear on every machine ([golden tests](docs/specs/golden-tests-v1.md)) |
+| Idle means idle | Dirty-flag domains, damage rects, a fixed-step loop and power-aware pacing instead of a render loop that never sleeps |
+| Static, license-clean dependencies | Third-party libraries are linked statically (no LGPL/GPL); the project is MIT |
+| An application framework, not only a renderer | Lifecycle, services, task scopes, `Observable<T>`, storage and multi-window are part of the design ([ADR-050](decisions/ADR-050/README.md)) |
+| A themable component library | The bundled `tessera-ui` library is source plus generated C++ on public APIs, with a documented anatomy so a theme can reach every part ([ADR-047](decisions/ADR-047-component-library-layers-and-design-language.md)) |
+
+### How it compares
+
+This is a design-level comparison of how each stack is built, not a benchmark. Tessera is **pre-alpha**:
+where an established framework is the better choice today, the table says so. Claims about other projects reflect
+their public architecture and can change; check their documentation before deciding.
+
+| Stack | Language | How the UI is drawn | Where it is strong | Where Tessera differs |
+|---|---|---|---|---|
+| **Qt** (Widgets, Quick/QML) | C++ / QML | Qt's own renderers (raster, RHI) | Mature, huge widget set, tooling, many platforms | JSX/CSS authoring that compiles to plain C++ rather than a meta-object system and a QML runtime; no LGPL/GPL obligations (static, MIT); deterministic headless goldens are a first-class goal |
+| **Dear ImGui** | C++ | Immediate mode, rebuilt each frame | Tiny, fast to embed, great for tools | Retained scene graph with dirty flags, accessibility and real styling, so a static screen can idle instead of re-recording every frame |
+| **wxWidgets / native toolkits** | C++ | Platform widgets | Native look and feel | One renderer and one look on every platform, themable through stylesheets; the cost is that it does not use OS widgets |
+| **Slint** | Rust / C++ / JS | Own renderers, `.slint` markup | Small footprint, embedded focus | React/CSS-compatible authoring (existing web skills and codemods) instead of a new markup language |
+| **Electron / Tauri** | JS + web view | A browser engine | Fastest path for web teams, vast ecosystem | No browser engine or JS runtime in production; the web is used only at design time, as a Wasm preview of the same engine |
+| **Flutter** | Dart | Own renderer (Skia/Impeller) | Excellent tooling, mobile maturity | C++ native output and a CSS-style cascade rather than widget-tree values; a deterministic software-rendered golden pipeline |
+| **React Native** | JS (Hermes) | Native widgets via a bridge | Native controls, React ecosystem | Same authoring model with no JS runtime or bridge on the device; one renderer instead of mapping to each platform's widgets |
+| **SwiftUI / Jetpack Compose** | Swift / Kotlin | Platform renderers | First-class on their own platform | Not tied to one OS vendor; Windows and Linux are the V1 targets |
+| **Rust GUI** (egui, iced, GPUI) | Rust | Own GPU renderers | Memory safety, modern toolchains | C++ interoperability with existing native code and libraries; a declarative JSX/CSS front end rather than Rust-only authoring |
+
+**Honest trade-offs.** Tessera is early: macOS, Android and iOS are not in V1, the ecosystem and component
+catalogue are far smaller than Qt's or Flutter's, accessibility bridges are not yet installed in a host, and several
+editor features are still in progress (see [Status](#status)). If you need a mature cross-platform toolkit
+today, use one; if you want React-style authoring, a native C++ result and renders you can test pixel for pixel,
+that is the gap Tessera is built to fill.
+
 ## Status
 
 **Pre-alpha.** Milestones M1 (core runtime) and M2 (compiler and animation) are feature complete on `main`;
