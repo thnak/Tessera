@@ -153,6 +153,12 @@ void test_a_slot_does_not_cancel_its_neighbours() {
     rig.advance(0.5);
     check(a_stage == 1, "the cancelled effect stopped");
     check(b_stage == 2, "its neighbour carried on");
+    // A scope must be drained before it is destroyed: a task still suspended at its next await owns
+    // a coroutine frame only the scope's wind-down can release, and LeakSanitizer reports it when
+    // the rig goes away first (issue #1560).
+    rig.scope.close(rig.clock.now_seconds() + 1.0);
+    rig.advance(5.0);
+    check(rig.scope.drained(), "the scope drained before it went away");
 }
 
 void test_closing_the_scope_ends_every_run() {

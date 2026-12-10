@@ -24,7 +24,6 @@ constexpr float kMinPriceHeight = 24.0f;
 constexpr float kMinPlotWidth = 32.0f;
 constexpr float kLineWidth = 1.5f;
 constexpr float kLastPriceDash[] = {5.0f, 3.0f};
-constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 
 // Unit positions of the bars and ticks on the shared x axis, in microseconds (linear time, or
 // trading time).
