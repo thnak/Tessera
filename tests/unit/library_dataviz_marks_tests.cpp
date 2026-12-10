@@ -2,7 +2,8 @@
 
 // `packages/tessera-ui/{ChartSwatch,ChartErrorBar,ChartCandlestick}.tsx` (ADR-064 tier 1,
 // docs/specs/components/{ChartSwatch,ChartErrorBar,ChartCandlestick}.md) lower, get identity and
-// validate; the props carry their defaults and chart-marks.css styles every part the components name.
+// validate; the props carry their defaults and chart-marks.css styles every part the components
+// name.
 
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"

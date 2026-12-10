@@ -50,10 +50,9 @@ bool has_prop(const ir::Component& component, const std::string& name, const std
 
 int main() {
     Project project;
-    for (const char* file :
-         {"Icon.tsx", "icons/IconGlyph.tsx", "Skeleton.tsx", "CopyButton.tsx", "Tooltip.tsx",
-          "AvatarGroup.tsx", "Blockquote.tsx", "Citation.tsx", "CodeBlock.tsx", "Thumbnail.tsx",
-          "Timer.tsx", "Timestamp.tsx"}) {
+    for (const char* file : {"Icon.tsx", "icons/IconGlyph.tsx", "Skeleton.tsx", "CopyButton.tsx",
+                             "Tooltip.tsx", "AvatarGroup.tsx", "Blockquote.tsx", "Citation.tsx",
+                             "CodeBlock.tsx", "Thumbnail.tsx", "Timer.tsx", "Timestamp.tsx"}) {
         add_library(project, file);
     }
     auto result = project.lower("content");
@@ -63,7 +62,8 @@ int main() {
     }
     for (const char* name : {"AvatarGroup", "Blockquote", "Citation", "CodeBlock", "Thumbnail",
                              "Timer", "Timestamp"}) {
-        check(find_component(*result, name) != nullptr, std::string("component ") + name + " exists");
+        check(find_component(*result, name) != nullptr,
+              std::string("component ") + name + " exists");
     }
     if (const ir::Component* group = find_component(*result, "AvatarGroup")) {
         check(has_prop(*group, "overflow", "int"), "AvatarGroup overflow is an int");
