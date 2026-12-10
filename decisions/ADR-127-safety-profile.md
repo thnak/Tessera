@@ -93,8 +93,11 @@ untrusted input names its bound.
 
 **How it is checked:** the unit tests listed in Consequences (one regression per cap), the nightly fuzz lane
 ([fuzz.yml](../.github/workflows/fuzz.yml)) for parsers, and the review rule above. `misc-no-recursion` is the lint
-that finds the recursive functions; it is not promoted to a gate, because the tree has many bounded recursions and
-the check would need a suppression with the cap named on each. A reviewer runs it on a changed untrusted-path file
+that finds the recursive functions; it is not promoted to a gate. Measured over `src/compiler`, `src/ui/style`,
+`src/ui/scene`, `src/rendering/path` and `tools/codegen` (clang-tidy 21), it reports 373 functions inside a recursive
+call chain (about 330 in the compiler, 54 in style, 29 in scene), nearly all recursive-descent parsers and tree walks
+that are bounded by a cap; a gate would need a suppression naming the cap on each. The follow-up below is to audit that
+every one of them has one. A reviewer runs it on a changed untrusted-path file
 and expects every hit to name its cap.
 
 ### 2. Rules 6, 7, 8, 9, 10: enforced, with the evidence they already hold
@@ -210,8 +213,8 @@ error value, and tests. An assertion is added where it states an invariant a rea
 
 ## Follow-up
 
-- Review pass on remaining untrusted-path loops that take a count from input but have no named cap; record each as an
-  issue with a pathological-input test. This ADR does not claim the sweep is complete, only that the eight known
-  defects are closed.
+- Audit the 373 recursive functions above and the loops that take a count from input: each must name its cap, and
+  one that does not becomes an issue with a pathological-input test. This ADR does not claim the sweep is complete,
+  only that the eight known defects are closed.
 - Drop the function-size threshold when the ratchet allows; record the counts in section 3.
 - After the owner accepts this ADR, change Status to Accepted and add the rule list to `docs/guides/code-style.md`.
