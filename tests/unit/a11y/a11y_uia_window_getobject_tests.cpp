@@ -12,11 +12,11 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/ui/accessibility/uia_host.hpp"
 
 #include <cstdint>
+#include <iostream>
 #include <string>
 #include <windows.h>
 
@@ -38,7 +38,7 @@ bool answer_thunk(void* context, std::intptr_t object_id, void*& raw_provider) {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        tessera::testing::err() << "a11y uia window: " << message << "\n";
+        std::cerr << "a11y uia window: " << message << "\n";
     }
     return condition;
 }
@@ -94,6 +94,6 @@ int main() {
         return 5;
     }
 
-    tessera::testing::out() << "a11y_uia_window_getobject: ok\n";
+    std::cout << "a11y_uia_window_getobject: ok\n";
     return 0;
 }

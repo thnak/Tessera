@@ -2115,7 +2115,8 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/canvas_viewport_limit_tests.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_viewport_request.cpp)
     target_include_directories(canvas_viewport_limit_tests
-        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
+               ${PROJECT_SOURCE_DIR}/include)
     add_test(NAME canvas_viewport_limit COMMAND canvas_viewport_limit_tests)
 
     # The debug overlay document (issue #433): the hinge band and the safe areas the previewed tree

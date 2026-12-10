@@ -10,13 +10,13 @@
 #define NOMINMAX
 #endif
 
-#include "tessera/testing/err_stream.hpp"
 #include "a11y_uia_host_fixture.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/ui/accessibility/uia_host.hpp"
 
 #include <atomic>
 #include <cstdint>
+#include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
@@ -39,7 +39,7 @@ using tessera::ui::a11y::UiaHostElementStatus;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        tessera::testing::err() << "a11y uia window host element: " << message << "\n";
+        std::cerr << "a11y uia window host element: " << message << "\n";
     }
     return condition;
 }
@@ -94,7 +94,7 @@ void query_host_element(::IRawElementProviderSimple* root, ClientOutcome& outcom
 int main() {
     const HRESULT init = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (FAILED(init) && init != RPC_E_CHANGED_MODE) {
-        tessera::testing::err() << "a11y uia window host element: CoInitializeEx failed\n";
+        std::cerr << "a11y uia window host element: CoInitializeEx failed\n";
         return 1;
     }
 
@@ -223,6 +223,6 @@ int main() {
     if (!unavailable) {
         return 11;
     }
-    tessera::testing::out() << "a11y_uia_window_host_element: ok\n";
+    std::cout << "a11y_uia_window_host_element: ok\n";
     return 0;
 }

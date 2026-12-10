@@ -4,13 +4,13 @@
 // over a hand-placed 2 by 2 table (header row over a data row), as the snapshot builder would
 // place it. No UIA client is involved.
 
-#include "tessera/testing/err_stream.hpp"
 #include "a11y_uia_com_test_support.hpp"
 #include "uia_com.hpp"
 
 #include <UIAutomationClient.h>
 #include <UIAutomationCore.h>
 #include <UIAutomationCoreApi.h>
+#include <iostream>
 #include <windows.h>
 
 namespace {
@@ -166,6 +166,6 @@ int main() {
     if (!ok) {
         return 2;
     }
-    tessera::testing::out() << "a11y_uia_com_table: ok\n";
+    std::cout << "a11y_uia_com_table: ok\n";
     return 0;
 }

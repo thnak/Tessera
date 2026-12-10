@@ -14,7 +14,6 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 
-#include "tessera/testing/err_stream.hpp"
 #include "swapchain_render.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
@@ -24,6 +23,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -42,7 +42,7 @@ constexpr int kMaxRetries = 20;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        tessera::testing::err() << "vulkan_swapchain_async: " << message << "\n";
+        std::cerr << "vulkan_swapchain_async: " << message << "\n";
     }
     return condition;
 }
@@ -80,7 +80,7 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "vulkan_swapchain_async: skipped (Vulkan device unavailable: " << error.what()
+        std::cout << "vulkan_swapchain_async: skipped (Vulkan device unavailable: " << error.what()
                   << ")\n";
         return 0;
     }
@@ -95,10 +95,10 @@ int main() {
     auto created = device->create_swapchain(desc);
     if (!created) {
         if (created.error() == SwapchainError::NotSupported) {
-            tessera::testing::out() << "vulkan_swapchain_async: skipped (presentation surface unavailable)\n";
+            std::cout << "vulkan_swapchain_async: skipped (presentation surface unavailable)\n";
             return 0;
         }
-        tessera::testing::err() << "vulkan_swapchain_async: create_swapchain failed\n";
+        std::cerr << "vulkan_swapchain_async: create_swapchain failed\n";
         return 3;
     }
     std::unique_ptr<tessera::rendering::rhi::Swapchain> swapchain = std::move(*created);
@@ -147,7 +147,7 @@ int main() {
             acquired = swapchain->acquire_next_image(kAcquireTimeoutMs);
         }
         if (!acquired.has_value()) {
-            tessera::testing::err() << "vulkan_swapchain_async: acquire failed at frame " << frame
+            std::cerr << "vulkan_swapchain_async: acquire failed at frame " << frame
                       << " with error " << static_cast<int>(acquired.error()) << '\n';
             return 4;
         }
@@ -175,7 +175,7 @@ int main() {
     device.reset();
     window.reset();
 
-    tessera::testing::out() << "vulkan_swapchain_async: ok (" << kFrames << " frames, " << acquire_timeouts
+    std::cout << "vulkan_swapchain_async: ok (" << kFrames << " frames, " << acquire_timeouts
               << " acquire timeouts)\n";
     return 0;
 }

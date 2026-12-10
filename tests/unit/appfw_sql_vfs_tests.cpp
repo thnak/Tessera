@@ -7,11 +7,11 @@
 // step of a commit and the nearest failure to a failed rename. Each case must surface a typed
 // error, leave the data consistent and leave the connection usable once the fault clears.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/sql.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
 
 #include <filesystem>
+#include <iostream>
 #include <optional>
 #include <sqlite3.h>
 #include <string>
@@ -25,7 +25,7 @@ int g_failures = 0;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        tessera::testing::err() << "appfw_sql_vfs: " << message << "\n";
+        std::cerr << "appfw_sql_vfs: " << message << "\n";
         ++g_failures;
     }
     return condition;
@@ -225,9 +225,9 @@ int main() {
     register_shim();
     faults_are_typed_and_leave_the_database_usable();
     if (g_failures != 0) {
-        tessera::testing::err() << "appfw_sql_vfs: " << g_failures << " failure(s)\n";
+        std::cerr << "appfw_sql_vfs: " << g_failures << " failure(s)\n";
         return 1;
     }
-    tessera::testing::out() << "appfw_sql_vfs: ok\n";
+    std::cout << "appfw_sql_vfs: ok\n";
     return 0;
 }
