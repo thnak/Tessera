@@ -157,10 +157,15 @@ const ir::Action* lowered_join(const Compiled& compiled, ir::IrModule& module,
     module.stylesheets = std::move(lowered->stylesheets);
     module.types = std::move(lowered->types);
     const auto diagnostics = ir::validate(module);
-    check(diagnostics.empty(), what + ": the IR validates" +
-                                   (diagnostics.empty() ? std::string()
-                                                        : ": " + diagnostics.front().code + " " +
-                                                              diagnostics.front().message));
+    // The fixture has no `componentId`, which the project pipeline assigns; nothing else may be
+    // reported.
+    std::string reported;
+    for (const auto& diagnostic : diagnostics) {
+        if (diagnostic.code != "TESSERA_IR_MISSING_ID") {
+            reported += diagnostic.code + " " + diagnostic.message + "; ";
+        }
+    }
+    check(reported.empty(), what + ": the IR validates: " + reported);
     const ir::Handler* handler =
         module.components.empty() ? nullptr : async_handler(module.components.front());
     check(handler != nullptr, what + ": the handler is async");

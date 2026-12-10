@@ -140,7 +140,9 @@ bool is_handler_statement(const Context& ctx, const Expr& statement) {
     }
     if (statement.kind == ExprKind::Const) {
         // `const x = <PureExpr>;`: one initializer, which the lowering inlines.
-        return statement.operands.size() == 1 && statement.operands[0] != nullptr;
+        // An array pattern is only the destructuring of an awaited `Promise` join (async_join.cpp).
+        return statement.operands.size() == 1 && statement.operands[0] != nullptr &&
+               statement.array_pattern.empty();
     }
     if (statement.kind == ExprKind::Return) {
         // An early `return;` ends the body. A value is a preview-body return, which
