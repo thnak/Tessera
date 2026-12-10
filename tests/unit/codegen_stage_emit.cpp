@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 //
-// Build-time tool of the Stage differential test (ADR-126 slice 1). It compiles the shared TSX sample
-// (stage_ir_sample.hpp) through the real front end, writes the generated headers (the compiled side)
-// and, from the same IR, builds the scene through the evaluator hookup (the evaluated side) for two
-// state values, stepping the frame expressions through a fixed set of clocks. The evaluated dumps go to
+// Build-time tool of the Stage differential test (ADR-126 slice 1). It compiles the shared TSX
+// sample (stage_ir_sample.hpp) through the real front end, writes the generated headers (the
+// compiled side) and, from the same IR, builds the scene through the evaluator hookup (the
+// evaluated side) for two state values, stepping the frame expressions through a fixed set of
+// clocks. The evaluated dumps go to
 // `<out-dir>/evaluated.txt`; codegen_stage_runtime_tests compiles the generated header, runs it and
 // compares its dumps with that file.
 
@@ -80,11 +81,14 @@ int main(int argc, char** argv) {
                 return 1;
             }
             std::string out;
-            if (!evaluated_case(*stage_node, "initial", "A red box turning on a table", 0.4, 1, out) ||
-                !evaluated_case(*stage_node, "lift3", "A red box turning on a table", 0.4, 3, out)) {
+            if (!evaluated_case(*stage_node, "initial", "A red box turning on a table", 0.4, 1,
+                                out) ||
+                !evaluated_case(*stage_node, "lift3", "A red box turning on a table", 0.4, 3,
+                                out)) {
                 return 1;
             }
-            std::ofstream(std::filesystem::path(argv[1]) / "evaluated.txt", std::ios::binary) << out;
+            std::ofstream(std::filesystem::path(argv[1]) / "evaluated.txt", std::ios::binary)
+                << out;
             return 0;
         });
 }

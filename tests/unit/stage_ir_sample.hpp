@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-// The TSX the Stage IR tests share (ADR-126 slice 1): the lowering test, the evaluator hookup test, and
-// the compiled-versus-evaluated differential test (codegen_stage_emit plus codegen_stage_runtime_tests)
-// all compile this one source, so the three paths are compared on the same program.
+// The TSX the Stage IR tests share (ADR-126 slice 1): the lowering test, the evaluator hookup test,
+// and the compiled-versus-evaluated differential test (codegen_stage_emit plus
+// codegen_stage_runtime_tests) all compile this one source, so the three paths are compared on the
+// same program.
 
 #pragma once
 
@@ -22,10 +23,12 @@ inline constexpr const char* kTurntable =
     "        <HemisphereLight sky=\"#ffffff\" ground=\"#445566\" intensity={0.6} />\n"
     "        <DirectionalLight position={[5, 8, 3]} intensity={2} />\n"
     "        <Group name=\"turn\" position={[0, 0.5 + lift, 0]}\n"
-    "               rotation={[0, clock.elapsed * speed, 0]} scale={[1, 1 + Math.sin(clock.elapsed) * 0.1, 1]}>\n"
+    "               rotation={[0, clock.elapsed * speed, 0]} scale={[1, 1 + "
+    "Math.sin(clock.elapsed) * 0.1, 1]}>\n"
     "          <Mesh name=\"box\" label=\"Box\">\n"
     "            <BoxGeometry size={[1, 1, 1]} />\n"
-    "            <StandardMaterial color=\"#cc3333\" metalness={0.1} roughness={clock.frame > 30 ? 0.2 : 0.5} />\n"
+    "            <StandardMaterial color=\"#cc3333\" metalness={0.1} roughness={clock.frame > 30 ? "
+    "0.2 : 0.5} />\n"
     "          </Mesh>\n"
     "        </Group>\n"
     "        <TierGate min={2}>\n"

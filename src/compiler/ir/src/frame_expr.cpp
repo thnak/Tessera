@@ -14,13 +14,12 @@ struct Function {
 };
 
 constexpr Function kFunctions[] = {
-    {"abs", 1}, {"min", 2},  {"max", 2},        {"clamp", 3}, {"floor", 1},
-    {"ceil", 1}, {"sin", 1}, {"cos", 1},        {"tan", 1},   {"sqrt", 1},
-    {"pow", 2},  {"mix", 3}, {"smoothstep", 3}, {"mod", 2},
+    {"abs", 1}, {"min", 2}, {"max", 2},  {"clamp", 3}, {"floor", 1}, {"ceil", 1},       {"sin", 1},
+    {"cos", 1}, {"tan", 1}, {"sqrt", 1}, {"pow", 2},   {"mix", 3},   {"smoothstep", 3}, {"mod", 2},
 };
 
-constexpr std::string_view kBinary[] = {"+",  "-", "*", "/",  "%",  "<",
-                                        "<=", ">", ">=", "==", "!=", "&&", "||"};
+constexpr std::string_view kBinary[] = {
+    "+", "-", "*", "/", "%", "<", "<=", ">", ">=", "==", "!=", "&&", "||"};
 
 bool is_binary(std::string_view op) {
     return std::find(std::begin(kBinary), std::end(kBinary), op) != std::end(kBinary);
@@ -64,7 +63,9 @@ std::size_t count(const Expr& e, std::string& problem) {
     case ExprKind::Call: {
         const int arity = frame_function_arity(e.id);
         if (arity < 0) {
-            problem = "the call `" + e.id + "` (allowed: abs, min, max, clamp, floor, ceil, sin, cos, tan, sqrt, pow, mix, smoothstep, mod)";
+            problem = "the call `" + e.id +
+                      "` (allowed: abs, min, max, clamp, floor, ceil, sin, cos, tan, sqrt, pow, "
+                      "mix, smoothstep, mod)";
             return 0;
         }
         if (static_cast<int>(e.operands.size()) != arity) {

@@ -4,9 +4,9 @@
 // and every element inside it to a `Stage3D` node named by its catalog id (src/stage/
 // stage_elements.json, the single table). The checks here are the front-end diagnostics of the ADR:
 // the required alt text, unknown elements and props, literal ranges, the allowed children, the
-// rotation/quaternion conflict and the frame-expression grammar. Nothing here touches the scene: the
-// builder validates the same tree again when it is built (a generative UI source reaches it without
-// this front end).
+// rotation/quaternion conflict and the frame-expression grammar. Nothing here touches the scene:
+// the builder validates the same tree again when it is built (a generative UI source reaches it
+// without this front end).
 
 #include "node_lowering_internal.hpp"
 #include "tessera/compiler/ir/frame_expr.hpp"
@@ -47,7 +47,8 @@ std::size_t component_count(stg::PropType type) {
 }
 
 bool literal_number(const ir::Expr& e, double& out) {
-    // A negative literal is written `-1`: a unary minus over a number literal, folded for the range check.
+    // A negative literal is written `-1`: a unary minus over a number literal, folded for the range
+    // check.
     if (e.kind == ir::ExprKind::Unary && e.op == "-" && e.operands.size() == 1 && e.operands[0]) {
         double inner = 0.0;
         if (literal_number(*e.operands[0], inner)) {
@@ -74,7 +75,9 @@ bool literal_number(const ir::Expr& e, double& out) {
 bool check_literal(NodeState& state, const stg::PropSpec& spec, const std::string& element,
                    const ir::Expr& value, jsx::Span span) {
     const std::string where = "prop `" + std::string(spec.name) + "` of `<" + element + ">`";
-    const auto in_range = [&](double v) { return std::isfinite(v) && v >= spec.min && v <= spec.max; };
+    const auto in_range = [&](double v) {
+        return std::isfinite(v) && v >= spec.min && v <= spec.max;
+    };
     switch (spec.type) {
     case stg::PropType::number: {
         double v = 0.0;
@@ -165,11 +168,11 @@ bool check_frame(NodeState& state, const stg::PropSpec& spec, const std::string&
         return true;
     }
     const std::string where = "prop `" + std::string(spec.name) + "` of `<" + element + ">`";
-    const bool numeric = spec.type == stg::PropType::number || spec.type == stg::PropType::boolean ||
-                         component_count(spec.type) > 1;
+    const bool numeric = spec.type == stg::PropType::number ||
+                         spec.type == stg::PropType::boolean || component_count(spec.type) > 1;
     if (!numeric) {
-        fail_node(state, "TESSERA_STAGE_FRAME_EXPR", where + " is not numeric and cannot read the clock",
-                  span);
+        fail_node(state, "TESSERA_STAGE_FRAME_EXPR",
+                  where + " is not numeric and cannot read the clock", span);
         return false;
     }
     const auto check = [&](const ir::Expr& part) {
@@ -192,8 +195,8 @@ bool check_frame(NodeState& state, const stg::PropSpec& spec, const std::string&
     return check(value);
 }
 
-ir::ExprPtr lower_prop_value(NodeState& state, const stg::PropSpec& spec, const std::string& element,
-                             const jsx::JsxAttribute& attribute) {
+ir::ExprPtr lower_prop_value(NodeState& state, const stg::PropSpec& spec,
+                             const std::string& element, const jsx::JsxAttribute& attribute) {
     ir::ExprPtr value;
     switch (attribute.kind) {
     case jsx::JsxAttrKind::Flag:
@@ -212,7 +215,8 @@ ir::ExprPtr lower_prop_value(NodeState& state, const stg::PropSpec& spec, const 
         break;
     case jsx::JsxAttrKind::Spread:
         fail_node(state, "TESSERA_STAGE_UNKNOWN_PROP",
-                  "a spread cannot set the props of a Stage element; write each prop", attribute.span);
+                  "a spread cannot set the props of a Stage element; write each prop",
+                  attribute.span);
         return nullptr;
     }
     if (!value) {
@@ -225,11 +229,11 @@ ir::ExprPtr lower_prop_value(NodeState& state, const stg::PropSpec& spec, const 
     return value;
 }
 
-bool lower_stage_children(NodeState& state, const jsx::JsxNode& element, const stg::ElementSpec& parent,
-                          ir::Node& node);
+bool lower_stage_children(NodeState& state, const jsx::JsxNode& element,
+                          const stg::ElementSpec& parent, ir::Node& node);
 
-bool lower_attributes_of(NodeState& state, const jsx::JsxNode& element, const stg::ElementSpec& spec,
-                         ir::Node& node, bool root) {
+bool lower_attributes_of(NodeState& state, const jsx::JsxNode& element,
+                         const stg::ElementSpec& spec, ir::Node& node, bool root) {
     for (const jsx::JsxAttribute& attribute : element.attributes) {
         const stg::PropSpec* prop = stg::find_prop(spec, attribute.name);
         if (prop != nullptr) {
@@ -254,8 +258,9 @@ bool lower_attributes_of(NodeState& state, const jsx::JsxNode& element, const st
                            attribute.name[2] <= 'Z';
         if (event || attribute.name == "key" || attribute.name == "ref") {
             fail_node(state, "TESSERA_STAGE_UNSUPPORTED",
-                      "`" + attribute.name + "` on a 3D element is not available yet: pointer "
-                      "events, keys and refs of Stage elements arrive with the Stage host",
+                      "`" + attribute.name +
+                          "` on a 3D element is not available yet: pointer "
+                          "events, keys and refs of Stage elements arrive with the Stage host",
                       attribute.span);
             return false;
         }
@@ -330,8 +335,8 @@ std::optional<ir::Node> lower_element(NodeState& state, const jsx::JsxNode& elem
     return node;
 }
 
-bool lower_stage_children(NodeState& state, const jsx::JsxNode& element, const stg::ElementSpec& parent,
-                          ir::Node& node) {
+bool lower_stage_children(NodeState& state, const jsx::JsxNode& element,
+                          const stg::ElementSpec& parent, ir::Node& node) {
     for (const jsx::JsxPtr& child : element.children) {
         if (!child) {
             continue;

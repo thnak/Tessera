@@ -327,13 +327,8 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         plan.overlays.push_back(OverlaySite{self, &node});
         break;
     case ir::NodeKind::Stage:
-        // ADR-126: the 3D subtree is data owned by the generated base, rebuilt by apply_state().
-        // A Stage inside a list template or a conditional branch needs a scene per item or branch,
-        // which the Stage host (slice 4) owns; until then it is a static element.
         if (in_template || node.condition || node.loop) {
-            return fail(error, "a Stage (`" + node.id +
-                                   "`) is a static element: not conditional and not inside a list "
-                                   "template (deferred to the Stage host)");
+            return fail(error, "a Stage (`" + node.id + "`) cannot be conditional or in a list");
         }
         plan.stages.push_back(StageSite{self, static_cast<unsigned>(plan.stages.size()), &node});
         break;

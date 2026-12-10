@@ -24,9 +24,9 @@ struct TreeError {
 };
 
 // `stage` must be a NodeKind::Stage node. Props the Stage catalog does not list on the root (the
-// usual box props: className, id, aria-*) belong to the 2D box and are skipped; an unknown prop of a
-// Stage3D is kept so the builder reports it with its path. `scope` supplies the state and props the
-// expressions read.
+// usual box props: className, id, aria-*) belong to the 2D box and are skipped; an unknown prop of
+// a Stage3D is kept so the builder reports it with its path. `scope` supplies the state and props
+// the expressions read.
 [[nodiscard]] std::expected<stage::ElementNode, TreeError>
 element_tree_from_ir(const ir::Node& stage, eval::Evaluator& evaluator, const eval::Scope& scope);
 

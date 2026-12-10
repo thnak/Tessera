@@ -187,8 +187,8 @@ struct AttributeInfo {
 };
 [[nodiscard]] AttributeInfo resolve_attribute(const ElementInfo& element, std::string_view name);
 
-// ADR-126 (node_stage.cpp): `<Stage>` and the catalog elements inside it. `is_stage_element` is true
-// for a `Stage` tag that no component of the file shadows; `lower_stage_node` builds the whole
+// ADR-126 (node_stage.cpp): `<Stage>` and the catalog elements inside it. `is_stage_element` is
+// true for a `Stage` tag that no component of the file shadows; `lower_stage_node` builds the whole
 // subtree (a `Stage` node with `Stage3D` children), or reports and returns nothing.
 [[nodiscard]] bool is_stage_element(const NodeState& state, const jsx::JsxNode& element);
 [[nodiscard]] std::optional<ir::Node> lower_stage_node(NodeState& state,

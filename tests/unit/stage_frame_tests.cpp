@@ -32,7 +32,8 @@ FrameOp op(FrameOpCode c) {
 FrameProgram prog(std::vector<FrameOp> ops) {
     return {std::move(ops)};
 }
-double eval(const FrameProgram& p, double elapsed = 0.0, double delta = 0.0, std::uint64_t frame = 0) {
+double eval(const FrameProgram& p, double elapsed = 0.0, double delta = 0.0,
+            std::uint64_t frame = 0) {
     return evaluate_program(p, StageClock{elapsed, delta, frame});
 }
 
@@ -98,8 +99,7 @@ void test_validation() {
 ElementNode spinning_scene() {
     ElementProp alt{"alt", PropValue::str("A box turning on its axis"), {}};
     ElementProp rot{"rotation", {}, {}};
-    rot.frame = {prog({k(0)}),
-                 prog({op(FrameOpCode::clock_elapsed), k(0.4), op(FrameOpCode::mul)}),
+    rot.frame = {prog({k(0)}), prog({op(FrameOpCode::clock_elapsed), k(0.4), op(FrameOpCode::mul)}),
                  prog({k(0)})};
     ElementNode mesh{"Mesh",
                      {ElementProp{"name", PropValue::str("box"), {}}, rot},

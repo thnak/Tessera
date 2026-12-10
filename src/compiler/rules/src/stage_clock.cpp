@@ -6,8 +6,9 @@
 //   const clock = useStageClock();                       // top level of the component body
 //   <Group rotation={[0, clock.elapsed * 0.4, 0]} />      // read in a prop of a Stage element
 //
-// It is a typed value, not a callback and not state: the Stage evaluates the expressions that read it
-// once per fixed step, and the component never re-renders for it. There is no `useFrame` (ADR-090).
+// It is a typed value, not a callback and not state: the Stage evaluates the expressions that read
+// it once per fixed step, and the component never re-renders for it. There is no `useFrame`
+// (ADR-090).
 
 #include "reporter.hpp"
 

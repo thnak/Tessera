@@ -29,7 +29,7 @@ struct ValidationContext {
     // ADR-126: true while the props of a `Stage3D` node are validated. Only there may an expression
     // read the Stage clock (`stage::clock.<field>`) or call the frame-expression functions.
     bool stage_props = false;
-    std::unordered_set<std::string> ui_ids;        // project-wide
+    std::unordered_set<std::string> ui_ids; // project-wide
     std::unordered_set<std::string> component_numeric_ids;
     // Section 2.2: the declared record types by name. A member type and a `record` value resolve
     // against this table; `used_types` records which declared records some declaration or value

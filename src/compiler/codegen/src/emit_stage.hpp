@@ -6,9 +6,9 @@
 // with the usual attributes and an aria-label from a literal `alt`) and its 3D subtree is data. The
 // generated base builds the same `stage::ElementNode` tree the evaluator hookup builds (props read
 // from the component's own members, clock reading props compiled to frame programs by
-// ir::compile_frame_expr) and hands it to `stage::build_stage`, so compiled and evaluated code drive
-// one runtime and the differential test compares scene dumps. The scene is rebuilt only when the tree
-// changes; a rejected tree keeps the previous scene and its diagnostics are readable.
+// ir::compile_frame_expr) and hands it to `stage::build_stage`, so compiled and evaluated code
+// drive one runtime and the differential test compares scene dumps. The scene is rebuilt only when
+// the tree changes; a rejected tree keeps the previous scene and its diagnostics are readable.
 //
 // Emission is conditional on the plan having a Stage, so every other component generates not one
 // byte of it.

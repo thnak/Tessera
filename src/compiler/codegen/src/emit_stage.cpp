@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
 #include "emit_stage.hpp"
-
 #include "tessera/compiler/ir/frame_compile.hpp"
 #include "tessera/compiler/ir/frame_expr.hpp"
 #include "tessera/compiler/ir/stage_props.hpp"
 
 #include <charconv>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -14,7 +14,7 @@
 namespace tessera::compiler::codegen::internal {
 namespace {
 
-enum class ValueKind { number, text };
+enum class ValueKind : std::uint8_t { number, text };
 
 std::string number_text(double v) {
     char buffer[64];
@@ -142,8 +142,8 @@ ValueKind kind_of(const ir::Expr& e, const ir::Component& component) {
         return e.operands.size() == 3 && e.operands[1] ? kind_of(*e.operands[1], component)
                                                        : ValueKind::number;
     case ir::ExprKind::Call: {
-        constexpr std::string_view texts[] = {"trim", "toUpperCase", "toLowerCase", "toFixed",
-                                              "formatNumber", "slice"};
+        constexpr std::string_view texts[] = {"trim",    "toUpperCase",  "toLowerCase",
+                                              "toFixed", "formatNumber", "slice"};
         for (const std::string_view name : texts) {
             if (e.id == name) {
                 return ValueKind::text;
@@ -211,8 +211,9 @@ struct Emitter {
                     return false;
                 }
             }
-            out += std::string(i == 0 ? "" : ", ") + "{tessera::stage::FrameOpCode::" +
-                   std::string(op_name(op.code)) + ", " + value + "}";
+            out += std::string(i == 0 ? "" : ", ") +
+                   "{tessera::stage::FrameOpCode::" + std::string(op_name(op.code)) + ", " + value +
+                   "}";
         }
         out += "}}";
         return true;
@@ -255,7 +256,8 @@ struct Emitter {
                 value += (i == 0 ? "" : ", ") + text;
             }
             value += "})";
-        } else if (e.kind == ir::ExprKind::Ref && ref_type(component, e.id).rfind("list<", 0) == 0) {
+        } else if (e.kind == ir::ExprKind::Ref &&
+                   ref_type(component, e.id).rfind("list<", 0) == 0) {
             std::string text;
             if (!expr_text(e, text)) {
                 return false;
@@ -282,7 +284,8 @@ struct Emitter {
 
     bool element(const ir::Node& node, const std::string& var, bool root) {
         writer.line(var + ".element = " +
-                    literal_text(ir::LiteralValue{root ? std::string("Stage") : node.element}) + ";");
+                    literal_text(ir::LiteralValue{root ? std::string("Stage") : node.element}) +
+                    ";");
         for (const auto& [name, value] : node.props) {
             if (!value || (root && !ir::is_stage_root_prop(name))) {
                 continue;
@@ -372,13 +375,14 @@ void emit_stage_accessors(CppWriter& writer, const ir::Node& root) {
                     "() { return stage_" + k + "_frames_; }");
         writer.line("[[nodiscard]] const tessera::stage::StageDeclaration& stage_declaration_" + k +
                     "() const { return stage_" + k + "_declaration_; }");
-        writer.line("[[nodiscard]] const std::vector<tessera::stage::Diagnostic>& stage_diagnostics_" +
-                    k + "() const { return stage_" + k + "_diagnostics_; }");
+        writer.line(
+            "[[nodiscard]] const std::vector<tessera::stage::Diagnostic>& stage_diagnostics_" + k +
+            "() const { return stage_" + k + "_diagnostics_; }");
     }
 }
 
-bool emit_stage_sources(CppWriter& writer, const ir::Component& component, const ir::IrModule& module,
-                        const DynamicPlan& plan, std::string& error) {
+bool emit_stage_sources(CppWriter& writer, const ir::Component& component,
+                        const ir::IrModule& module, const DynamicPlan& plan, std::string& error) {
     for (const StageSite& site : plan.stages) {
         const std::string k = std::to_string(site.index);
         writer.open("tessera::stage::ElementNode " + component.name + "::stage_tree_" + k +
@@ -399,7 +403,8 @@ bool emit_stage_sources(CppWriter& writer, const ir::Component& component, const
         --writer.indent;
         writer.line("}");
         writer.line("tessera::stage::StageScene scene;");
-        writer.line("tessera::stage::BuildResult result = tessera::stage::build_stage(next, scene);");
+        writer.line(
+            "tessera::stage::BuildResult result = tessera::stage::build_stage(next, scene);");
         writer.line("stage_" + k + "_diagnostics_ = std::move(result.diagnostics);");
         writer.line("stage_" + k + "_tree_ = std::move(next);");
         writer.line("stage_" + k + "_built_ = true;");

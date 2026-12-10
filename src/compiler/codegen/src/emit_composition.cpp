@@ -15,6 +15,7 @@
 #include "emit_node.hpp"
 #include "emit_props.hpp"
 #include "emit_services.hpp"
+#include "emit_stage.hpp"
 #include "form_binding.hpp"
 
 #include <algorithm>
@@ -185,6 +186,9 @@ std::vector<std::string> component_includes(const ir::IrModule& module,
                                             const ir::Component& component) {
     std::vector<std::string> names;
     collect_include_names(module, component.root, names);
+    if (!collect_stage_nodes(component.root).empty()) {
+        names.push_back("tessera/stage/builder"); // ADR-126: the Stage builder
+    }
     std::sort(names.begin(), names.end());
     names.erase(std::unique(names.begin(), names.end()), names.end());
     return names;

@@ -2,10 +2,10 @@
 
 // The compiled side of the Stage differential test (ADR-126 slice 1): the header codegen_stage_emit
 // generated from the shared TSX sample compiles against the real component runtime, its `<Stage>`
-// builds a scene through stage::build_stage, and that scene, stepped through the same clocks, prints
-// exactly what the evaluator hookup printed for the same IR (evaluated.txt). It also pins what only
-// the compiled side can show: the 2D box of the Stage, the scene rebuilt when state changes, and a
-// rejected tree keeping the previous scene.
+// builds a scene through stage::build_stage, and that scene, stepped through the same clocks,
+// prints exactly what the evaluator hookup printed for the same IR (evaluated.txt). It also pins
+// what only the compiled side can show: the 2D box of the Stage, the scene rebuilt when state
+// changes, and a rejected tree keeping the previous scene.
 
 #include "Turntable.hpp"
 #include "stage_ir_report.hpp"
@@ -54,9 +54,9 @@ struct Fixture {
 
     // The compiled side of one case: built, then stepped through every clock.
     std::string run(std::string_view label) {
-        std::string out = stage_ir_report::report(std::string(label) + "/built", page.stage_scene_0(),
-                                                  page.stage_declaration_0(),
-                                                  page.stage_diagnostics_0());
+        std::string out =
+            stage_ir_report::report(std::string(label) + "/built", page.stage_scene_0(),
+                                    page.stage_declaration_0(), page.stage_diagnostics_0());
         for (const stage_ir_report::ClockCase& c : stage_ir_report::kClocks) {
             (void)page.stage_frames_0().step(
                 page.stage_scene_mut_0(), tessera::stage::StageClock{c.elapsed, c.delta, c.frame});
@@ -96,13 +96,15 @@ void test_compiled_equals_evaluated() {
 
 void test_box_and_binding_counts() {
     Fixture f;
-    check(f.page.stage_frames_0().clock_driven(), "a Stage with a frame expression is clock driven");
+    check(f.page.stage_frames_0().clock_driven(),
+          "a Stage with a frame expression is clock driven");
     check(f.page.stage_frames_0().binding_count() == 4,
           "four clock driven props (rotation, scale, roughness, visible)");
     check(f.page.stage_diagnostics_0().empty(), "a clean tree has no diagnostics");
-    check(f.page.stage_declaration_0().alt == "A red box turning on a table", "alt reaches the scene");
-    // The 2D box: a View with the literal-free alt mirrored only when it is a literal (here a prop, so
-    // no aria-label) and the img role.
+    check(f.page.stage_declaration_0().alt == "A red box turning on a table",
+          "alt reaches the scene");
+    // The 2D box: a View with the literal-free alt mirrored only when it is a literal (here a prop,
+    // so no aria-label) and the img role.
     ui::Node* stage_box = nullptr;
     for (const auto& child : f.root.children()) {
         for (const auto& grandchild : child->children()) {

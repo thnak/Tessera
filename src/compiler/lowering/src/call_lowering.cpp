@@ -31,8 +31,8 @@ constexpr std::string_view kStringMethods[] = {
     "trim", "toUpperCase", "toLowerCase", "startsWith", "endsWith", "includes", "slice", "toFixed"};
 
 // ADR-126: the functions a Stage frame expression adds to the pure set.
-constexpr std::string_view kFrameFunctions[] = {"sin", "cos", "tan", "sqrt", "pow",
-                                                "mix", "smoothstep", "mod"};
+constexpr std::string_view kFrameFunctions[] = {"sin", "cos", "tan",        "sqrt",
+                                                "pow", "mix", "smoothstep", "mod"};
 
 bool is_pure_function(std::string_view name, bool frame_functions = false) {
     for (const std::string_view function : kFunctions) {

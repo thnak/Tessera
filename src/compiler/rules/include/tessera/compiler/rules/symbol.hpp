@@ -49,9 +49,10 @@ enum class SymbolKind : std::uint8_t {
     // its own: `save.isPending`, `save.isError` and `save.error` read state cells the lowering
     // adds, and `save.mutate(...)` is a call a handler may make.
     Mutation,
-    // ADR-126: `clock` of `const clock = useStageClock();`. Not a value on its own: `clock.elapsed`,
-    // `clock.delta` and `clock.frame` resolve to `stage::clock.<field>`, readable only in the props
-    // of a Stage element (a frame expression). It is no state: reading it never re-renders.
+    // ADR-126: `clock` of `const clock = useStageClock();`. Not a value on its own:
+    // `clock.elapsed`, `clock.delta` and `clock.frame` resolve to `stage::clock.<field>`, readable
+    // only in the props of a Stage element (a frame expression). It is no state: reading it never
+    // re-renders.
     StageClock,
 };
 

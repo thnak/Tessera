@@ -106,8 +106,8 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
         return true;
     }
     // ADR-126: a Stage's descendants are data (Stage3D nodes), not scene nodes; the generated base
-    // builds the scene from them in apply_state(). The pre-order counters still advance past them so
-    // every later ordinal stays aligned with the other collectors.
+    // builds the scene from them in apply_state(). The pre-order counters still advance past them
+    // so every later ordinal stays aligned with the other collectors.
     if (node.kind == ir::NodeKind::Stage) {
         const unsigned skipped = descendant_count(node);
         writer.line("// " + node.id + " (a Stage: its " + std::to_string(skipped) +

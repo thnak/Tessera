@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-// The Stage node kinds (ADR-126, docs/specs/ir-v1.md section 3.7): a `Stage` is a 2D box that owns a
-// 3D scene, a `Stage3D` is one element of the Stage catalog. The catalog itself (element ids, prop
-// names, ranges) is validated by lowering and the builder, which see the catalog; the IR checks the
-// shape: who may contain whom, what a Stage3D may not carry, and the frame-expression limits.
+// The Stage node kinds (ADR-126, docs/specs/ir-v1.md section 3.7): a `Stage` is a 2D box that owns
+// a 3D scene, a `Stage3D` is one element of the Stage catalog. The catalog itself (element ids,
+// prop names, ranges) is validated by lowering and the builder, which see the catalog; the IR
+// checks the shape: who may contain whom, what a Stage3D may not carry, and the frame-expression
+// limits.
 
 #include "validate_internal.hpp"
 
@@ -30,12 +31,14 @@ void validate_stage_children(ValidationContext& context, const Node& node) {
             }
         } else if (child.kind == NodeKind::Stage3D) {
             context.report("TESSERA_IR_STAGE",
-                           "a Stage3D node belongs inside a Stage or another Stage3D", child.source);
+                           "a Stage3D node belongs inside a Stage or another Stage3D",
+                           child.source);
         }
     }
 }
 
 void validate_stage_node(ValidationContext& context, const Node& node) {
+    validate_stage_children(context, node);
     if (!is_stage_kind(node.kind)) {
         return;
     }
@@ -51,11 +54,12 @@ void validate_stage_node(ValidationContext& context, const Node& node) {
     if (!node.style.empty() || !node.events.empty() || node.text || node.key || node.condition ||
         node.loop || node.fallback || node.item_template || !node.component.empty() ||
         !node.mount.empty() || !node.provider.empty()) {
-        context.report("TESSERA_IR_STAGE",
-                       "a Stage3D carries `element`, props and Stage3D children only: no style, "
-                       "events, text, key, condition, loop or fallback (a 3D element is not a layout "
-                       "node)",
-                       node.source);
+        context.report(
+            "TESSERA_IR_STAGE",
+            "a Stage3D carries `element`, props and Stage3D children only: no style, "
+            "events, text, key, condition, loop or fallback (a 3D element is not a layout "
+            "node)",
+            node.source);
     }
     // Every prop that reads the clock is a frame expression: inside the grammar, at most 64 ops
     // per component. An array is a vector prop and is checked one component at a time.

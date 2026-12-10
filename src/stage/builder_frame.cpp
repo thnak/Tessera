@@ -83,8 +83,8 @@ std::string frame_prop_problem(const ElementSpec& spec, const PropSpec& ps, cons
     return {};
 }
 
-bool make_frame_binding(const ElementSpec& spec, const PropSpec& ps, const ElementProp& p,
-                        Handle h, const std::string& path, FrameBinding& out) {
+bool make_frame_binding(const ElementSpec& spec, const PropSpec& ps, const ElementProp& p, Handle h,
+                        const std::string& path, FrameBinding& out) {
     Field field{};
     if (!frame_field(spec.id, p.name, field)) {
         return false;

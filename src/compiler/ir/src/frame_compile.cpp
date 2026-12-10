@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/compiler/ir/frame_compile.hpp"
-
 #include "tessera/compiler/ir/frame_expr.hpp"
 
 #include <string_view>
@@ -45,12 +44,18 @@ struct Compiler {
             FrameOpCode code;
         };
         constexpr Row rows[] = {
-            {"+", FrameOpCode::add},           {"-", FrameOpCode::sub},
-            {"*", FrameOpCode::mul},           {"/", FrameOpCode::div},
-            {"%", FrameOpCode::rem},           {"<", FrameOpCode::less},
-            {"<=", FrameOpCode::less_equal},   {">", FrameOpCode::greater},
-            {">=", FrameOpCode::greater_equal}, {"==", FrameOpCode::equal},
-            {"!=", FrameOpCode::not_equal},    {"&&", FrameOpCode::logical_and},
+            {"+", FrameOpCode::add},
+            {"-", FrameOpCode::sub},
+            {"*", FrameOpCode::mul},
+            {"/", FrameOpCode::div},
+            {"%", FrameOpCode::rem},
+            {"<", FrameOpCode::less},
+            {"<=", FrameOpCode::less_equal},
+            {">", FrameOpCode::greater},
+            {">=", FrameOpCode::greater_equal},
+            {"==", FrameOpCode::equal},
+            {"!=", FrameOpCode::not_equal},
+            {"&&", FrameOpCode::logical_and},
             {"||", FrameOpCode::logical_or},
         };
         for (const Row& r : rows) {
@@ -68,13 +73,20 @@ struct Compiler {
             FrameOpCode code;
         };
         constexpr Row rows[] = {
-            {"abs", FrameOpCode::abs},   {"min", FrameOpCode::min},
-            {"max", FrameOpCode::max},   {"clamp", FrameOpCode::clamp},
-            {"floor", FrameOpCode::floor}, {"ceil", FrameOpCode::ceil},
-            {"sin", FrameOpCode::sin},   {"cos", FrameOpCode::cos},
-            {"tan", FrameOpCode::tan},   {"sqrt", FrameOpCode::sqrt},
-            {"pow", FrameOpCode::pow},   {"mix", FrameOpCode::mix},
-            {"smoothstep", FrameOpCode::smoothstep}, {"mod", FrameOpCode::mod},
+            {"abs", FrameOpCode::abs},
+            {"min", FrameOpCode::min},
+            {"max", FrameOpCode::max},
+            {"clamp", FrameOpCode::clamp},
+            {"floor", FrameOpCode::floor},
+            {"ceil", FrameOpCode::ceil},
+            {"sin", FrameOpCode::sin},
+            {"cos", FrameOpCode::cos},
+            {"tan", FrameOpCode::tan},
+            {"sqrt", FrameOpCode::sqrt},
+            {"pow", FrameOpCode::pow},
+            {"mix", FrameOpCode::mix},
+            {"smoothstep", FrameOpCode::smoothstep},
+            {"mod", FrameOpCode::mod},
         };
         for (const Row& r : rows) {
             if (r.name == name) {

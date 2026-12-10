@@ -119,8 +119,8 @@ std::string validate_program(const FrameProgram& program) {
         return "the program is empty";
     }
     if (program.ops.size() > kMaxFrameOps) {
-        return "the program has " + std::to_string(program.ops.size()) + " operations; the limit is " +
-               std::to_string(kMaxFrameOps);
+        return "the program has " + std::to_string(program.ops.size()) +
+               " operations; the limit is " + std::to_string(kMaxFrameOps);
     }
     int depth = 0;
     for (const FrameOp& op : program.ops) {

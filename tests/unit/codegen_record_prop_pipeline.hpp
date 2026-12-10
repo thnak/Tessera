@@ -16,8 +16,8 @@
 #include "tessera/compiler/rules/analyze.hpp"
 
 #include <filesystem>
-#include <functional>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <iterator>
 #include <memory>

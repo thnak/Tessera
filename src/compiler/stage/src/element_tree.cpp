@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/compiler/stage/element_tree.hpp"
-
-#include "tessera/compiler/ir/frame_expr.hpp"
 #include "tessera/compiler/ir/frame_compile.hpp"
+#include "tessera/compiler/ir/frame_expr.hpp"
+#include "tessera/compiler/stage/element_tree.hpp"
 #include "tessera/stage/catalog.hpp"
 
 #include <cstddef>
@@ -219,9 +218,8 @@ struct Converter {
 
 } // namespace
 
-std::expected<stage::ElementNode, TreeError> element_tree_from_ir(const ir::Node& stage,
-                                                                  eval::Evaluator& evaluator,
-                                                                  const eval::Scope& scope) {
+std::expected<stage::ElementNode, TreeError>
+element_tree_from_ir(const ir::Node& stage, eval::Evaluator& evaluator, const eval::Scope& scope) {
     if (stage.kind != ir::NodeKind::Stage) {
         return std::unexpected(TreeError{"stage.node", "the root is not a Stage node", "Stage"});
     }

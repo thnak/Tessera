@@ -74,10 +74,11 @@ private:
                      const ElementProp& p, const std::string& path) {
         const std::string why = frame_prop_problem(spec, ps, p);
         if (!why.empty()) {
-            diag(why.starts_with("shape:") ? "stage.frame_shape"
+            diag(why.starts_with("shape:")    ? "stage.frame_shape"
                  : why.starts_with("target:") ? "stage.frame_target"
                                               : "stage.frame_expr",
-                 "prop '" + p.name + "' of <" + node.element + ">: " + why.substr(why.find(':') + 1),
+                 "prop '" + p.name + "' of <" + node.element +
+                     ">: " + why.substr(why.find(':') + 1),
                  path);
         }
     }

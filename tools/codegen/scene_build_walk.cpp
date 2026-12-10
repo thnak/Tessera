@@ -189,9 +189,8 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
     // child, and the instance's events are callback props, not scene events.
     const bool instance = node.kind == ir::NodeKind::Component;
     // A Stage is an ordinary box in the 2D scene (ADR-126), like a View with an accessible name.
-    scene.set_element_kind(instance || node.kind == ir::NodeKind::Stage
-                               ? "View"
-                               : ir::node_kind_name(node.kind));
+    scene.set_element_kind(
+        instance || node.kind == ir::NodeKind::Stage ? "View" : ir::node_kind_name(node.kind));
 
     // The IR span of the JSX element this node came from (issue #171's `source.patch` slice). It is
     // recorded here because this is the last point that holds the `ir::Node`: the scene node

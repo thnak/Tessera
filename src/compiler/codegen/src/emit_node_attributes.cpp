@@ -7,13 +7,13 @@
 // call list in emit_node.cpp.
 
 #include "emit_image.hpp"
-#include "tessera/compiler/ir/stage_props.hpp"
 #include "emit_node_groups.hpp"
 #include "emit_node_support.hpp"
 #include "emit_static_names.hpp"
 #include "emit_vector.hpp"
 #include "emit_virtual.hpp"
 #include "interpolation.hpp"
+#include "tessera/compiler/ir/stage_props.hpp"
 #include "value_ops.hpp"
 
 #include <algorithm>
@@ -188,7 +188,8 @@ bool emit_node_creation(NodeEmitContext& context) {
 }
 
 bool emit_element_kind(NodeEmitContext& context) {
-    // A Stage is an ordinary box in the 2D scene (ADR-126); its 3D scene lives in the generated base.
+    // A Stage is an ordinary box in the 2D scene (ADR-126); its 3D scene lives in the generated
+    // base.
     const std::string kind = context.node.kind == ir::NodeKind::Stage
                                  ? std::string("View")
                                  : std::string(ir::node_kind_name(context.node.kind));
@@ -332,7 +333,8 @@ bool emit_aria_attributes(NodeEmitContext& context) {
         // ADR-126: the text alternative of the 3D scene is the box's accessible name; a literal
         // `alt` is mirrored so a screen reader reads it (an explicit aria-label or role wins).
         const ir::Expr* alt = context.prop("alt");
-        const std::optional<std::string_view> text = alt != nullptr ? literal_string(alt) : std::nullopt;
+        const std::optional<std::string_view> text =
+            alt != nullptr ? literal_string(alt) : std::nullopt;
         if (text && context.prop("aria-label") == nullptr) {
             context.writer.line(context.variable + "->set_aria(\"aria-label\", " +
                                 literal_text(ir::LiteralValue{std::string(*text)}) + ");");

@@ -3,16 +3,16 @@
 #pragma once
 
 #include "tessera/compiler/ir/expr.hpp"
-#include "tessera/stage/frame.hpp"
+#include "tessera/stage/frame_program.hpp"
 
 #include <cstddef>
 #include <string>
 #include <vector>
 
-// IR expression -> frame program (ADR-126, docs/design/stage/expressions-and-pipeline.md section 4).
-// The one compiler behind both the evaluated path (the evaluator hookup of element_tree.hpp) and the
-// generated C++, so the two cannot disagree on the program: they differ only in how the host
-// supplies the constants of the clock free subtrees.
+// IR expression -> frame program (ADR-126, docs/design/stage/expressions-and-pipeline.md section
+// 4). The one compiler behind both the evaluated path (the evaluator hookup of element_tree.hpp)
+// and the generated C++, so the two cannot disagree on the program: they differ only in how the
+// host supplies the constants of the clock free subtrees.
 
 namespace tessera::compiler::ir {
 

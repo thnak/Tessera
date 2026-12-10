@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-126 slice 1: the TSX front end of the Stage element catalog. `<Stage>` lowers to the additive IR
-// `Stage` node and its elements to `Stage3D` nodes named by their catalog ids; `useStageClock` reads
-// become `stage::clock.<field>` refs that only a Stage3D prop may hold; every front-end diagnostic of the
-// ADR fires; the IR validates and matches a golden JSON.
+// ADR-126 slice 1: the TSX front end of the Stage element catalog. `<Stage>` lowers to the additive
+// IR `Stage` node and its elements to `Stage3D` nodes named by their catalog ids; `useStageClock`
+// reads become `stage::clock.<field>` refs that only a Stage3D prop may hold; every front-end
+// diagnostic of the ADR fires; the IR validates and matches a golden JSON.
 
 #include "lowering_module_test_util.hpp"
 #include "stage_ir_sample.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/ir/frame_expr.hpp"
+#include "tessera/compiler/ir/stage_props.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/stage/catalog.hpp"
 
 #include <fstream>
 #include <sstream>
@@ -130,7 +132,8 @@ void test_lowering() {
     check(gate != nullptr && gate->children.size() == 1, "the TierGate keeps its content");
 }
 
-// The first diagnostic code of a component body that must not lower or validate; empty when accepted.
+// The first diagnostic code of a component body that must not lower or validate; empty when
+// accepted.
 std::string first_error(const std::string& hooks, const std::string& body) {
     const std::string text =
         "export function A() {\n  const [flag, setFlag] = useState<bool>(false);\n" + hooks +
@@ -170,16 +173,19 @@ void test_diagnostics() {
     expect("", stage("<Group wobble={1} />"), "TESSERA_STAGE_UNKNOWN_PROP", "an unknown prop");
     expect("", stage("<Group onClick={() => setFlag(true)} />"), "TESSERA_STAGE_UNSUPPORTED",
            "events of 3D elements arrive with the Stage host");
-    expect("", stage("<Mesh><Group /></Mesh>"), "TESSERA_STAGE_BAD_CHILD", "a Group is not a Mesh child");
+    expect("", stage("<Mesh><Group /></Mesh>"), "TESSERA_STAGE_BAD_CHILD",
+           "a Group is not a Mesh child");
     expect("", stage("<Group><BoxGeometry /></Group>"), "TESSERA_STAGE_BAD_CHILD",
            "a geometry belongs in a Mesh");
     expect("", stage("<Stage alt=\"inner\" />"), "TESSERA_STAGE_NESTED", "a Stage inside a Stage");
     expect("", stage("<Group rotation={[0, 0, 0]} quaternion={[0, 0, 0, 1]} />"),
            "TESSERA_STAGE_ROTATION_CONFLICT", "rotation and quaternion together");
-    expect("", stage("<Group position={[0, 0]} />"), "TESSERA_STAGE_PROP_TYPE", "a vec3 needs three numbers");
+    expect("", stage("<Group position={[0, 0]} />"), "TESSERA_STAGE_PROP_TYPE",
+           "a vec3 needs three numbers");
     expect("", stage("<Mesh><SphereGeometry radius={-1} /></Mesh>"), "TESSERA_STAGE_BAD_RANGE",
            "a literal radius outside its range");
-    expect("", stage("<Group visible=\"yes\" />"), "TESSERA_STAGE_PROP_TYPE", "visible is a boolean");
+    expect("", stage("<Group visible=\"yes\" />"), "TESSERA_STAGE_PROP_TYPE",
+           "visible is a boolean");
     expect("", stage("<Group />", "alt=\"x\" minTier=\"ultra\""), "TESSERA_STAGE_BAD_RANGE",
            "an unknown tier name");
     expect("", stage("{flag && <Group />}"), "TESSERA_STAGE_DYNAMIC_CHILD",
@@ -197,8 +203,8 @@ void test_diagnostics() {
            "TESSERA_IR_STAGE_CLOCK", "the clock is only readable in Stage element props");
     expect(clock, "<View><Text>{clock.frame}</Text></View>", "TESSERA_IR_STAGE_CLOCK",
            "not in 2D text either");
-    expect("  const c = useStageClock(1);\n", stage("<Group />"), "analysis:TESSERA_REACT_HOOK_FORM",
-           "useStageClock takes no argument");
+    expect("  const c = useStageClock(1);\n", stage("<Group />"),
+           "analysis:TESSERA_REACT_HOOK_FORM", "useStageClock takes no argument");
     expect("  const frame = useFrame();\n", stage("<Group />"), "analysis:TESSERA_REACT_TIMING_API",
            "there is no useFrame (ADR-090)");
     // The clock plus 31 additions of one is 63 operations; one more unary op makes 64, one more 65.
@@ -217,12 +223,14 @@ void test_validator_rules() {
         if (!module) {
             return std::string("lowering failed");
         }
-        ir::Node* stage = const_cast<ir::Node*>(find_kind(module->components.front().root, ir::NodeKind::Stage));
+        ir::Node* stage =
+            const_cast<ir::Node*>(find_kind(module->components.front().root, ir::NodeKind::Stage));
         mutate(*stage);
         return validation_codes(*module);
     };
-    check_eq(mutated([](ir::Node& node) { node.children[0].style["color"] = ir::make_literal("red"); }),
-             "TESSERA_IR_STAGE;", "a Stage3D carries no style");
+    check_eq(
+        mutated([](ir::Node& node) { node.children[0].style["color"] = ir::make_literal("red"); }),
+        "TESSERA_IR_STAGE;", "a Stage3D carries no style");
     check_eq(mutated([](ir::Node& node) { node.children[0].condition = ir::make_literal(true); }),
              "TESSERA_IR_STAGE;", "a Stage3D is not conditional");
     check_eq(mutated([](ir::Node& node) { node.children[0].element.clear(); }),
@@ -243,14 +251,31 @@ void test_validator_rules() {
              "a function outside the frame set (round) in a clock expression");
 }
 
+// The IR cannot link the catalog, so it lists the Stage root props itself; this keeps the list
+// equal.
+void test_root_props_match_catalog() {
+    const tessera::stage::ElementSpec* root = tessera::stage::find_element("Stage");
+    check(root != nullptr, "the catalog has the Stage root");
+    if (root == nullptr) {
+        return;
+    }
+    check(root->props.size() == std::size(ir::kStageRootProps), "the same number of root props");
+    for (const tessera::stage::PropSpec& spec : root->props) {
+        check(ir::is_stage_root_prop(spec.name),
+              "the IR knows the catalog root prop " + std::string(spec.name));
+    }
+}
+
 void test_golden() {
     const auto module = lower_turntable();
     if (!module) {
         return;
     }
     const std::string actual = ir::to_text(ir::to_json(*module));
-    check(actual.find("\"kind\": \"Stage3D\"") != std::string::npos, "the JSON writes the Stage3D kind");
-    check(actual.find("\"stage::clock.elapsed\"") != std::string::npos, "the JSON writes the clock ref");
+    check(actual.find("\"kind\": \"Stage3D\"") != std::string::npos,
+          "the JSON writes the Stage3D kind");
+    check(actual.find("\"stage::clock.elapsed\"") != std::string::npos,
+          "the JSON writes the clock ref");
     const std::string path = std::string(TESSERA_IR_GOLDEN_DIR) + "/stage.json";
     std::ifstream in(path, std::ios::binary);
     if (!in) {
@@ -269,6 +294,7 @@ int main() {
     test_lowering();
     test_diagnostics();
     test_validator_rules();
+    test_root_props_match_catalog();
     test_golden();
     return finish("lowering stage tests");
 }

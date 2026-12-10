@@ -5,10 +5,10 @@
 // declarations (docs/design/compiler.md section 11).
 
 #include "emit_dynamic.hpp"
-#include "emit_stage.hpp"
 #include "emit_item_captures.hpp"
 #include "emit_overlay.hpp"
 #include "emit_props.hpp"
+#include "emit_stage.hpp"
 #include "emit_virtual.hpp"
 
 #include <string>
@@ -339,6 +339,7 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
         writer.line("void apply_list_" + ordinal +
                     "(tessera::ui::Node& parent, std::size_t insert_at);");
     }
+    emit_stage_declarations(writer, plan);
 }
 
 void emit_dynamic_helpers(CppWriter& writer, const DynamicPlan& plan) {

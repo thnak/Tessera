@@ -48,7 +48,8 @@ bool check_table_names_match_the_ir() {
 }
 
 bool check_every_kind_is_reachable() {
-    // The last enumerator is Stage3D, so a table of the right length covers every kind exactly once.
+    // The last enumerator is Stage3D, so a table of the right length covers every kind exactly
+    // once.
     return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::Stage3D) + 1,
                   "one row per kind") &&
            expect(node_kind_traits(NodeKind::Stage3D).name == std::string_view("Stage3D"),

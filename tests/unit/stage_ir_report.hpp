@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 // The text the Stage differential test compares (ADR-126 slice 1): the evaluator side (the
-// codegen_stage_emit tool) and the compiled side (codegen_stage_runtime_tests) print a scene through this
-// one function, so any difference between the two paths is a difference in the scene, not in the
-// printing.
+// codegen_stage_emit tool) and the compiled side (codegen_stage_runtime_tests) print a scene
+// through this one function, so any difference between the two paths is a difference in the scene,
+// not in the printing.
 
 #pragma once
 

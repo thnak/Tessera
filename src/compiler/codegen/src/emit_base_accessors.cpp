@@ -315,8 +315,8 @@ bool emit_base_members(CppWriter& writer, const ir::IrModule& module,
         writer.line("[[nodiscard]] const " + instance.type_name + "& " + name +
                     "() const { return " + instance_member(instance.ordinal) + "; }");
     }
-    // ADR-126: the scene, frame runtime and diagnostics of each `<Stage>`, only for a component that
-    // has one.
+    // ADR-126: the scene, frame runtime and diagnostics of each `<Stage>`, only for a component
+    // that has one.
     emit_stage_accessors(writer, component.root);
     // ADR-050 section 3.1 (AF5): the `useService<T>()` accessor surface, emitted only for a
     // component that declares a requirement, so a component without one generates no service code.

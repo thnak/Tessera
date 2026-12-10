@@ -143,9 +143,8 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
             has_callbacks = has_callbacks || binding.is_callback();
         }
     }
-    const bool has_update =
-        has_interpolation || !plan.groups.empty() || has_props || !plan.overlays.empty() ||
-        !plan.stages.empty();
+    const bool has_update = has_interpolation || !plan.groups.empty() || has_props ||
+                            !plan.overlays.empty() || !plan.stages.empty();
     const bool takes_children = component_takes_children(component);
     const bool has_slot = tree_has_slot(component.root);
     const std::string ns = module.name;

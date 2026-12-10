@@ -31,8 +31,8 @@ inline constexpr std::size_t kMaxFrameExprOps = 64;
 
 struct FrameExprCheck {
     bool ok = true;
-    std::size_t ops = 0;  // stack operations the compiled program has
-    std::string problem;  // the construct that is outside the grammar, or the limit that is hit
+    std::size_t ops = 0; // stack operations the compiled program has
+    std::string problem; // the construct that is outside the grammar, or the limit that is hit
 };
 
 // Checks a clock reading expression against the grammar and counts its operations. A subtree that
