@@ -2,10 +2,10 @@
 //
 // The window driver's P1 chrome sequence (docs/specs/window-chrome-v1.md sections 5, 8.1 and 9)
 // through a real hidden window and the Vulkan swapchain: `window.titleBar: "custom"` mounts the
-// framework bar before the first frame and publishes its caption regions where the platform supports
-// it, degrades to the system chrome (no bar, no regions, still presents) elsewhere, and the default
-// configuration changes nothing. Skips when the platform has no window backend or presentation
-// surface.
+// framework bar before the first frame and publishes its caption regions where the platform
+// supports it, degrades to the system chrome (no bar, no regions, still presents) elsewhere, and
+// the default configuration changes nothing. Skips when the platform has no window backend or
+// presentation surface.
 
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_chrome.hpp"
@@ -88,7 +88,8 @@ int main() {
         record.foreground = {230, 230, 230};
         record.scheme = tessera::hal::ChromeScheme::Dark;
         options.chrome = record;
-        tessera::app::WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"), options);
+        tessera::app::WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"),
+                                      options);
         if (!expect(host.available(), "the custom-title-bar window is available")) {
             return 2;
         }
@@ -122,7 +123,8 @@ int main() {
         add_content(root);
         tessera::app::WindowOptions options = base_options("Tessera chrome system");
         options.chrome = tessera::app::ChromeRecord{};
-        tessera::app::WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"), options);
+        tessera::app::WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"),
+                                      options);
         if (!expect(host.available(), "the system-chrome window is available")) {
             return 6;
         }

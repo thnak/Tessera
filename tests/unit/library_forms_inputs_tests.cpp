@@ -140,8 +140,9 @@ void check_overlay_picker(const ir::IrModule& module, const char* name) {
 int main() {
     {
         Project project;
-        for (const char* file : {"InputGroup.tsx", "CircleCheckIndicator.tsx", "Indicator.tsx",
-                                 "FileInput.tsx", "Icon.tsx", "icons/IconGlyph.tsx", "Spinner.tsx"}) {
+        for (const char* file :
+             {"InputGroup.tsx", "CircleCheckIndicator.tsx", "Indicator.tsx", "FileInput.tsx",
+              "Icon.tsx", "icons/IconGlyph.tsx", "Spinner.tsx"}) {
             add_file(project, file);
         }
         project.add(parse_file("packages/tessera-ui/FormsPage.tsx", R"(
