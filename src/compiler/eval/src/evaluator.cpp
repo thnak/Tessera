@@ -488,11 +488,9 @@ std::expected<void, EvalError> Evaluator::run(std::span<const ir::Action> action
                                                     ", cannot assign a " +
                                                     std::string(type_name(*value)));
         }
-        // ADR-067 item 4: a transition-marked setter starts one before it assigns (#960).
-        if (action.transition && pending_ != nullptr && !identical(target->second, *value)) {
-            start_transition(action.target, scope);
+        if (auto stored = store(action, target->second, std::move(*value), scope); !stored) {
+            return stored;
         }
-        target->second = std::move(*value);
     }
     return {};
 }

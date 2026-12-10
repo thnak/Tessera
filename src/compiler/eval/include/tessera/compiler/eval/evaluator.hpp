@@ -125,6 +125,27 @@ public:
         message_resolver_context_ = context;
     }
 
+    // ADR-122 spike: an opt-in budget for untrusted handlers. A handler language that can read its
+    // own result (`setS(s + s)` run thirty times) grows a value exponentially in a few lines, and a
+    // loop over a list is as long as the list; neither is an error in the language, so a host that
+    // runs a model's source bounds them here. Zero means unlimited, which is every existing caller.
+    // `max_value_bytes` caps the size of a value a `set` stores (strings, lists and records,
+    // counted recursively); `max_steps` caps the handler loop iterations plus stored values since
+    // `reset_steps()`. Exceeding either is `TESSERA_IR_EVAL_BUDGET`, never a partial write.
+    struct Budget {
+        std::size_t max_value_bytes = 0;
+        std::size_t max_steps = 0;
+    };
+    void set_budget(const Budget& budget) noexcept {
+        budget_ = budget;
+    }
+    void reset_steps() noexcept {
+        steps_ = 0;
+    }
+    [[nodiscard]] std::size_t steps() const noexcept {
+        return steps_;
+    }
+
     void set_pending_session(PendingSession* session) noexcept {
         pending_ = session;
     }
@@ -168,6 +189,12 @@ private:
     [[nodiscard]] std::expected<void, EvalError> run_for_each(const ir::Action& action,
                                                               Scope& scope);
     void report_modulo_zero(const ir::Expr& expr);
+    // The one place a `set` stores: the transition mark, the budget, then the assignment
+    // (evaluator_budget.cpp).
+    [[nodiscard]] std::expected<void, EvalError> store(const ir::Action& action, Value& slot,
+                                                       Value value, const Scope& scope);
+    // Counts one step against the budget; an error once it is spent.
+    [[nodiscard]] std::expected<void, EvalError> charge_step();
 
     std::vector<Diagnostic> diagnostics_;
     std::unordered_set<const ir::Expr*> reported_;
@@ -178,6 +205,8 @@ private:
     void* prop_payload_sink_context_ = nullptr;
     MessageResolver message_resolver_ = nullptr;
     void* message_resolver_context_ = nullptr;
+    Budget budget_{};
+    std::size_t steps_ = 0;
     ServiceCallSink service_sink_ = nullptr;
     void* service_sink_context_ = nullptr;
 };
