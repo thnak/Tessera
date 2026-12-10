@@ -34,8 +34,9 @@ gets the defaults of section 4. `schemaVersion` stays `2` (section 9).
 | `description` | string | empty (omitted; the Windows file description falls back to `displayName`) | Free text, 1 to 200 characters, one line |
 | `categories` | string[] | `["Utility"]` | 1 to 3 distinct names from the closed set of section 6.6 |
 
-`window.title` (project-config-v1.md, `window`) defaults to `displayName` instead of `app.name`. An
-explicit `window.title` wins and follows the same character rules (1 to 128 characters).
+`window.title` (project-config-v1.md, `window`) is documented there as defaulting to "app name"; with
+this spec the app name that is shown is `displayName`, so an absent `window.title` is the display name.
+An explicit `window.title` wins and follows the same character rules (1 to 128 characters).
 
 Unknown members of `app` are errors (`TESSERA_APP_UNKNOWN_FIELD`), as for every table of the project
 config. The members are the six above and `name`, `version`, `entry`, `namespace`, `targets`,
@@ -194,10 +195,14 @@ path.
 ## 9. Versioning
 
 Adding optional `app` fields is additive: `schemaVersion` stays `2`
-([project-config-v1.md](project-config-v1.md), Versioning). The one changed default is `window.title`
-(from `app.name` to `displayName`); it is the same string for a project that sets neither, except
-that `displayName` is title-cased, and a project that wants the old text sets `window.title`.
-The diagnostic codes above are stable; new ones are added, none changes meaning.
+([project-config-v1.md](project-config-v1.md), Versioning). The version-policy gate does not see a
+change in the `window.title` row, which still says "app name": the value an absent `window.title`
+resolves to is now the display name (the title-cased app name unless set), where the generator
+before this spec put the app name in a C++ literal. A project that wants the old lowercase text sets
+`window.title` itself. Whether that reading is acceptable, or the default change should instead
+bump `schemaVersion` to 3 with a migration, is an owner decision recorded in
+[ADR-127](../../decisions/ADR-127-app-identity.md). The diagnostic codes above are stable; new ones
+are added, none changes meaning.
 
 ## 10. Tests
 

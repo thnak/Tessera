@@ -22,19 +22,22 @@ target_include_directories(tessera_app_identity_core PUBLIC ${CMAKE_CURRENT_SOUR
 target_compile_features(tessera_app_identity_core PUBLIC cxx_std_23)
 target_link_libraries(tessera_app_identity_core PUBLIC tessera_harness)
 
-add_library(tessera_app_identity STATIC
-    src/icon_render.cpp
-    src/identity_driver.cpp)
+# The driver and the CLI are build-host tools: a Wasm build has nothing to run them with.
+if (NOT EMSCRIPTEN)
+    add_library(tessera_app_identity STATIC
+        src/icon_render.cpp
+        src/identity_driver.cpp)
 
-target_compile_features(tessera_app_identity PUBLIC cxx_std_23)
-target_link_libraries(tessera_app_identity PUBLIC
-    tessera_app_identity_core
-    tessera_harness_image
-    tessera_path)
+    target_compile_features(tessera_app_identity PUBLIC cxx_std_23)
+    target_link_libraries(tessera_app_identity PUBLIC
+        tessera_app_identity_core
+        tessera_harness_image
+        tessera_path)
 
-add_executable(tessera_identity_cli src/main.cpp)
-target_link_libraries(tessera_identity_cli PRIVATE tessera_app_identity)
-set_target_properties(tessera_identity_cli PROPERTIES OUTPUT_NAME tessera_identity)
+    add_executable(tessera_identity_cli src/main.cpp)
+    target_link_libraries(tessera_identity_cli PRIVATE tessera_app_identity)
+    set_target_properties(tessera_identity_cli PROPERTIES OUTPUT_NAME tessera_identity)
+endif()
 
 set(TESSERA_IDENTITY_GOLDEN_DIR "${PROJECT_SOURCE_DIR}/tests/golden/identity")
 
@@ -50,22 +53,24 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME identity_core
         COMMAND identity_core_tests ${CMAKE_CURRENT_BINARY_DIR}/identity_core_tests-work)
 
-    # Renders the default mark and runs the whole driver; skips the pixel checks, and says so,
-    # in a build without the ThorVG-backed rasterizer (the Windows lane pins it OFF).
-    add_executable(identity_driver_tests
-        ${PROJECT_SOURCE_DIR}/tests/unit/identity_driver_tests.cpp)
-    target_link_libraries(identity_driver_tests PRIVATE tessera_app_identity)
-    target_compile_definitions(identity_driver_tests PRIVATE
-        TESSERA_IDENTITY_GOLDEN_DIR="${TESSERA_IDENTITY_GOLDEN_DIR}")
-    add_test(NAME identity_driver
-        COMMAND identity_driver_tests ${CMAKE_CURRENT_BINARY_DIR}/identity_driver_tests-work)
+    if (NOT EMSCRIPTEN)
+        # Renders the default mark and runs the whole driver; skips the pixel checks, and says so,
+        # in a build without the ThorVG-backed rasterizer (the Windows lane pins it OFF).
+        add_executable(identity_driver_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/identity_driver_tests.cpp)
+        target_link_libraries(identity_driver_tests PRIVATE tessera_app_identity)
+        target_compile_definitions(identity_driver_tests PRIVATE
+            TESSERA_IDENTITY_GOLDEN_DIR="${TESSERA_IDENTITY_GOLDEN_DIR}")
+        add_test(NAME identity_driver
+            COMMAND identity_driver_tests ${CMAKE_CURRENT_BINARY_DIR}/identity_driver_tests-work)
 
-    # The CLI contract: the exit code and the named diagnostic on stderr.
-    set(TESSERA_IDENTITY_FIXTURE_DIR "${PROJECT_SOURCE_DIR}/tests/fixtures/identity")
-    add_test(NAME identity_cli_ok
-        COMMAND tessera_identity_cli check --project ${TESSERA_IDENTITY_FIXTURE_DIR}/ok)
-    add_test(NAME identity_cli_bad_id
-        COMMAND tessera_identity_cli check --project ${TESSERA_IDENTITY_FIXTURE_DIR}/bad-id)
-    set_tests_properties(identity_cli_bad_id PROPERTIES
-        PASS_REGULAR_EXPRESSION "error TESSERA_APP_ID_INVALID: app.id: ")
+        # The CLI contract: the exit code and the named diagnostic on stderr.
+        set(TESSERA_IDENTITY_FIXTURE_DIR "${PROJECT_SOURCE_DIR}/tests/fixtures/identity")
+        add_test(NAME identity_cli_ok
+            COMMAND tessera_identity_cli check --project ${TESSERA_IDENTITY_FIXTURE_DIR}/ok)
+        add_test(NAME identity_cli_bad_id
+            COMMAND tessera_identity_cli check --project ${TESSERA_IDENTITY_FIXTURE_DIR}/bad-id)
+        set_tests_properties(identity_cli_bad_id PROPERTIES
+            PASS_REGULAR_EXPRESSION "error TESSERA_APP_ID_INVALID: app.id: ")
+    endif()
 endif()

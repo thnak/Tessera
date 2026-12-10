@@ -42,6 +42,7 @@ target_compile_features(tessera_harness PUBLIC cxx_std_23)
 # without linking the engine and makes the "it downloads nothing" claim a link-graph fact.
 add_library(tessera_generator STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_cmake.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_app_source.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_settings.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_templates.cpp)

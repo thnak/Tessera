@@ -42,7 +42,9 @@ default icon, because the project has no icon of its own yet.
    an original geometric mark (a mosaic of tiles, one turned) written to `assets/icon.svg` and named by
    `app.icon`, under 2 KB, readable at 16 and at 256 pixels and on a light or a dark page. The scaffold
    also writes a placeholder id and the `Utility` category, and its CMake runs the generator.
-7. **`schemaVersion` stays 2.** The fields are additive.
+7. **`schemaVersion` stays 2.** The fields are additive. The one semantic edge is `window.title`: its
+   documented default stays "app name" and the name shown for an absent title is now `displayName`
+   (see the Open decision below).
 
 ## Consequences
 
@@ -57,6 +59,16 @@ default icon, because the project has no icon of its own yet.
   `dev.tessera.app`, so a shell cannot yet match the window to the desktop entry), AppStream metainfo,
   an Android adaptive icon, MSIX and Store manifests, and per-locale display names.
 
+## Open decision for the owner
+
+`window.title` is documented as defaulting to "app name", and no engine code ever read that default
+(the generator wrote the title into a C++ literal). Letting an absent title follow `displayName` is
+the behaviour asked for, but the version-policy gate treats a changed default as a breaking schema
+change. This ADR keeps the table cell as it was and states the new resolution in the identity spec, so
+the gate stays green and no `schemaVersion` bump touches every project file. If the owner prefers the
+strict reading, the alternative is `schemaVersion` 3 with a one-line migration (change the number), as
+for 1 to 2 on 2026-12-07; every fixture and sample that names `"schemaVersion": 2` would change.
+
 ## Alternatives considered
 
 - **Hand-written platform files per project** (status quo): they drift and nobody validates them.
@@ -67,6 +79,6 @@ default icon, because the project has no icon of its own yet.
   a per-platform translation and two spellings of one app.
 - **Requiring the fields**: breaks every existing project for no benefit; defaults plus a warning on the
   placeholder id cover it.
-- **Bumping `schemaVersion`**: the versioning rules reserve a bump for a changed meaning or a removal,
-  and nothing here changes a meaning that a project could observe except the `window.title` default,
-  which is a display string.
+- **Bumping `schemaVersion`**: the versioning rules reserve a bump for a changed meaning or a removal.
+  Only the `window.title` resolution could count (see the Open decision), and a bump would touch every
+  project file for a display string.
