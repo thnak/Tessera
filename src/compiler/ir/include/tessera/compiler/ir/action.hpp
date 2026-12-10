@@ -152,6 +152,11 @@ struct Action {
     std::vector<Action> catch_actions{};
     std::vector<Action> finally_actions{};
     bool has_catch = false;
+    // `Await` of a service call: the manifest method is declared `"idempotent": true` (ADR-124
+    // decision 12). A handler whose awaits are all idempotent is replaced by a new run (latest
+    // wins); otherwise a second start while it runs is ignored. False is the default and is not
+    // written.
+    bool idempotent = false;
     // `ForEach` only: the loop item name. Empty for every other kind.
     std::string item{};
 };
@@ -163,6 +168,24 @@ template<typename Visitor> void for_each_child_list(const Action& action, Visito
     visit(action.else_actions);
     visit(action.catch_actions);
     visit(action.finally_actions);
+}
+
+// ADR-124: whether a handler's actions hold an `await` step at any depth, which makes the handler a
+// task (an async handler or a chain) rather than a function.
+[[nodiscard]] inline bool contains_async_step(const std::vector<Action>& actions) {
+    for (const Action& action : actions) {
+        if (action.kind == ActionKind::Await) {
+            return true;
+        }
+        bool nested = false;
+        for_each_child_list(action, [&](const std::vector<Action>& list) {
+            nested = nested || contains_async_step(list);
+        });
+        if (nested) {
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace tessera::compiler::ir

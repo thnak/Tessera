@@ -117,6 +117,10 @@ bool usable_local_name(const std::string& name) {
 
 } // namespace
 
+bool usable_async_local(const std::string& name) {
+    return usable_local_name(name);
+}
+
 std::optional<ir::Action> lower_await_statement(HookState& state, const jsx::Expr& statement,
                                                 ComponentNames& names) {
     if (!state.in_async_effect) {
@@ -173,6 +177,7 @@ std::optional<ir::Action> lower_await_service_call(HookState& state, const jsx::
         if (use.name == receiver->name && use.decl != nullptr) {
             if (const auto* method = use.decl->find_method(callee.text)) {
                 action.result_type = method->returns;
+                action.idempotent = method->idempotent;
             }
         }
     }
@@ -288,6 +293,8 @@ void lower_pending_effects(HookState& state, LoweredHooks& out) {
         out.effects[pending.effect].handler = out.add_handler(
             {}, std::move(actions),
             to_source_span(state.context.source_map, arrow.span, state.context.file));
+        // The effect is the async unit here, not its handler (ADR-124 marks event handlers only).
+        out.handlers.back().async = false;
         if (pending.cleanup == nullptr) {
             continue;
         }

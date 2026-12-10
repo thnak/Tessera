@@ -26,7 +26,24 @@ namespace tessera::compiler::codegen::internal {
 [[nodiscard]] bool is_async_effect_handler(const ir::Component& component,
                                            const std::string& handler_id);
 
-// The private `AsyncEffectSlot` fields, one per async effect.
+// ADR-124: the handler is an async *event* handler (an async arrow or a chain): the event calls a
+// starter with the usual handler signature, which spawns the `_run` coroutine under the host.
+[[nodiscard]] bool is_async_event_handler(const ir::Component& component,
+                                          const ir::Handler& handler);
+// The declaration of the `_run` coroutine next to an async event handler's starter (nothing for any
+// other handler).
+void emit_async_run_declaration(CppWriter& writer, const ir::Component& component,
+                                const ir::Handler& handler);
+// Whether the component has an async event handler (so it owns slots to cancel at unmount).
+[[nodiscard]] bool has_async_handlers(const ir::Component& component);
+// The statements that cancel the run of every async event handler; emitted at unmount, so a late
+// result never reaches a setter (ADR-124).
+void emit_async_handler_cancels(CppWriter& writer, const ir::Component& component);
+// The body of the starter: latest wins for an idempotent handler, ignore-while-running otherwise.
+void emit_async_handler_starter(CppWriter& writer, const ir::Component& component,
+                                const ir::Handler& handler);
+
+// The private `AsyncEffectSlot` fields, one per async effect and async event handler.
 void emit_async_effect_fields(CppWriter& writer, const ir::Component& component);
 
 // The statements that cancel the run of `effect`. Empty for an effect that is not async. Each is

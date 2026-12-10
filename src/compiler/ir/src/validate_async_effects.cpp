@@ -5,9 +5,12 @@
 // handler of an effect marked `async`, never in an `if` branch, a timer callback or an ordinary
 // handler. An async effect is an inline one (a native region cannot hold an `await`) and has no
 // cleanup: the run is cancelled for it. The per-action shape is checked in `validate_actions.cpp`.
+// ADR-124 adds the async *handler* (`Handler::async`, an `async` arrow or a promise chain): the
+// same step rules, plus a bound of 8 steps and 8 slots and the error route.
 
 #include "validate_internal.hpp"
 
+#include <algorithm>
 #include <string>
 #include <unordered_set>
 
@@ -55,6 +58,31 @@ bool misplaced_await(const std::vector<Action>& actions) {
     return false;
 }
 
+std::size_t count_awaits(const std::vector<Action>& actions) {
+    std::size_t total = 0;
+    for (const Action& action : actions) {
+        total += action.kind == ActionKind::Await ? 1 : 0;
+        for_each_child_list(action,
+                            [&](const std::vector<Action>& list) { total += count_awaits(list); });
+    }
+    return total;
+}
+
+// ADR-124 decision 5.2: an awaited service call (a step that can fail) outside every `try` that
+// has a `catch` has no error route. A `try` with only a `finally` does not route.
+bool unrouted_await(const std::vector<Action>& actions, bool routed) {
+    return std::ranges::any_of(actions, [&](const Action& action) {
+        if (action.kind == ActionKind::Await && action.method == "call" && !routed) {
+            return true;
+        }
+        if (action.kind == ActionKind::Try) {
+            return unrouted_await(action.then_actions, routed || action.has_catch);
+        }
+        return unrouted_await(action.then_actions, routed) ||
+               unrouted_await(action.else_actions, routed);
+    });
+}
+
 const Handler* find_handler(const Component& component, const std::string& id) {
     for (const Handler& handler : component.handlers) {
         if (handler.id == id) {
@@ -95,15 +123,61 @@ void validate_async_use(ValidationContext& context, const Component& component) 
                            effect.source);
         }
     }
+    std::size_t slots = 0;
     for (const Handler& handler : component.handlers) {
-        if (async_handlers.count(handler.id) == 0 &&
-            (has_await(handler.actions) || has_try(handler.actions))) {
-            context.report(
-                "TESSERA_IR_UNSUPPORTED",
-                "handler `" + handler.id +
-                    "` awaits or uses try, which only the body of an async effect may do",
-                component.source);
+        if (async_handlers.contains(handler.id)) {
+            continue;
         }
+        const bool steps = has_await(handler.actions) || has_try(handler.actions);
+        if (!handler.async) {
+            if (steps) {
+                context.report("TESSERA_IR_UNSUPPORTED",
+                               "handler `" + handler.id +
+                                   "` awaits or uses try but is not marked `async`; only an async "
+                                   "handler or the body of an async effect may",
+                               component.source);
+            }
+            continue;
+        }
+        // ADR-124 (async handlers and chains): the handler is a task with one slot of its
+        // component.
+        ++slots;
+        if (!has_await(handler.actions)) {
+            context.report("TESSERA_IR_MALFORMED",
+                           "handler `" + handler.id + "` is marked `async` but awaits nothing",
+                           component.source);
+        }
+        if (!handler.params.empty() || !handler.captures.empty()) {
+            context.report("TESSERA_IR_UNSUPPORTED",
+                           "async handler `" + handler.id +
+                               "` takes no parameters and reads no list-template locals in V1",
+                           component.source);
+        }
+        if (misplaced_await(handler.actions)) {
+            context.report("TESSERA_IR_UNSUPPORTED",
+                           "an `await` of async handler `" + handler.id +
+                               "` is inside an `if`, a catch or a finally; a step boundary is top "
+                               "level or in a try body",
+                           component.source);
+        }
+        if (count_awaits(handler.actions) > 8) {
+            context.report("TESSERA_IR_UNSUPPORTED",
+                           "async handler `" + handler.id + "` has more than 8 steps (ADR-124)",
+                           component.source);
+        }
+        if (unrouted_await(handler.actions, false)) {
+            context.report("TESSERA_IR_UNSUPPORTED",
+                           "async handler `" + handler.id +
+                               "` awaits a service call outside a `try` with a `catch`: a failing "
+                               "step needs an error route (ADR-124 decision 5)",
+                           component.source);
+        }
+    }
+    if (slots > 8) {
+        context.report("TESSERA_IR_UNSUPPORTED",
+                       "component has " + std::to_string(slots) +
+                           " async handlers; the limit is 8 (ADR-124)",
+                       component.source);
     }
 }
 

@@ -351,6 +351,18 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         for (const std::string& param_name : params->names) {
             writer.line("(void)" + param_name + ";");
         }
+        if (is_async_event_handler(component, handler)) {
+            // ADR-124: the event starts the run; the steps are the `_run` coroutine.
+            emit_async_handler_starter(writer, component, handler);
+            writer.close("");
+            writer.line("");
+            std::string async_error;
+            if (!emit_async_handler(writer, component, handler, module.types, has_update,
+                                    async_error)) {
+                return fail(error, async_error);
+            }
+            continue;
+        }
         std::string action_error;
         const std::optional<std::string> body = emit_actions(
             handler.actions, component, handler_action_params(handler, handler_captures),
