@@ -211,7 +211,7 @@ and no silent skipping.
 | `class`, `this`, `new`, `extends` | `TESSERA_JSX_SUBSET_CLASS` | Use function components |
 | `let`, `var`, reassignment, `++`, `--`, `+=` and other assignment operators | `TESSERA_JSX_SUBSET_MUTATION` | Use `const` and setters |
 | `if`, `for`, `while`, `do`, `switch`, `try`, `throw`, labels in a component body | `TESSERA_JSX_SUBSET_STATEMENT` | Use `?:`, `&&`, `.map` in JSX. In a handler, `if`/`else` and `for (const x of list) { ... }` are accepted (section 9.2); `let`/`var`, `for (;;)`, `for...in`, a destructured item, `break` and `continue` stay this code and name the supported form |
-| `async`, `await`, `yield`, generators, promises | `TESSERA_JSX_SUBSET_ASYNC` | Use async data primitives ([`async-data-v1.md`](async-data-v1.md)); the one exception is `useAsyncEffect(async () => { ... })` with `await sleep(ms)` or a service call, and `try`/`catch`/`finally` in it ([section 12.2](#122-async-effects-adr-104)) |
+| `async`, `await`, `yield`, generators, promises | `TESSERA_JSX_SUBSET_ASYNC` | Use async data primitives ([`async-data-v1.md`](async-data-v1.md)); the exceptions are `useAsyncEffect(async () => { ... })` with `await sleep(ms)` or a service call, and `try`/`catch`/`finally` in it ([section 12.2](#122-async-effects-adr-104)), and the async handlers and `.then`/`.catch`/`.finally` chains of an async service method ([section 12.3](#123-async-handlers-and-promise-chains-adr-124)) |
 | `import()`, `require`, default import/export, `import * as` | `TESSERA_JSX_SUBSET_IMPORT` | Use named imports |
 | Custom hooks | supported | Expanded at each call site ([`custom-hooks-v1.md`](custom-hooks-v1.md)) |
 | Context, `createContext`, `useContext`, suspense, portals | `TESSERA_REACT_UNSUPPORTED_API` | Use services and overlays ([`overlays-and-layers-v1.md`](overlays-and-layers-v1.md)) |
@@ -333,6 +333,51 @@ useAsyncEffect(async () => {
 - **Not yet** (ADR-104 follow-up): `onError`, `await` of another `Task<T>`, routing a host failure to an error boundary,
   and the `useEffect(() => { void run(); async function run() { ... } })` spelling.
 
+### 12.3 Async handlers and promise chains (ADR-124)
+
+A handler may start work that finishes later. Two spellings are accepted, over an `async` method of a `useService`
+binding ([`services-manifest-v1.md`](services-manifest-v1.md) section 2); both lower to one *handler task* owned by one
+async slot of the component ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md) decision 1).
+
+```tsx
+const save = async () => {
+  try {
+    const name = await api.load(id);
+    setTitle(name);
+  } catch (e) {
+    setError(e.message);
+  } finally {
+    setDone(done + 1);
+  }
+};
+<View onClick={() => api.load(id).then(name => api.count(name)).then(n => setSize(n))
+                      .catch(e => setError(e.message)).finally(() => setBusy(false))} />
+```
+
+- **`async` handler.** `const f = async () => { ... }` (a declared handler) or `onX={async () => { ... }}`: a block
+  body of handler statements, `await svc.m(...)` / `const r = await svc.m(...)`, `await sleep(ms)`, `try/catch/finally` (with
+  `await` in the try body only) and chains. No parameters in V1 (read state or props), no `bind::` region, not inside
+  a list template. `async` anywhere else is `TESSERA_JSX_SUBSET_ASYNC`.
+- **Chain.** A top-level statement `svc.m(a).then(r => ...)...`: at most one `.catch`, one trailing `.finally`, `.then`
+  steps before the `.catch`. A `.then` callback is an arrow of setter and service calls, or one arrow whose whole body is
+  the next async service call (`r => svc.next(r)`), whose result the following `.then` receives. The parameter type is
+  the manifest's result type; a step that returns no value has no parameter. Locals of the enclosing handler are not
+  visible in a step (read state or props). `fetch` chains, `.then(setter)`, `Promise.all/race/allSettled` and a chain in an
+  effect are not accepted yet.
+- **Error route.** A failing step needs a `.catch` or an enclosing `try` with a `catch`: `TESSERA_JSX_ASYNC_UNHANDLED`.
+  An error boundary is not an error route. There is no run-time unhandled rejection.
+- **Bounds.** 8 steps in one chain or async handler and 8 async handlers or chains per component:
+  `TESSERA_JSX_ASYNC_DEPTH`. A malformed chain (second `.catch`, `.finally` not last, `.then` after `.catch`, a
+  two-argument `.then`, a callback that is not an arrow): `TESSERA_JSX_ASYNC_CHAIN`. A step with no derivable type (a
+  parameter after a step that returns nothing, a `.then` body that is not setter calls or one async call):
+  `TESSERA_JSX_ASYNC_TYPE`.
+- **Lifetime.** The event starts the task and returns; the first step runs at the next completion drain, never inside the
+  handler. A new start of the same site cancels the previous run (latest wins) when every awaited method is
+  `"idempotent": true`; otherwise a second start while it runs is ignored and counted, and the call is not cancelled.
+  Unmount cancels the run, and a cancelled run runs no clause. A refused spawn (closed or full scope) is a counted
+  `Budget` failure of the host. Not yet: parked-row cancellation, the bounded queue of completions of a suspended app,
+  the epoch drop of a stale resource response, `await` in loops (rejected by decision, ADR-124 owner decision 4).
+
 ## 13. Diagnostics
 
 ### 13.1 Format
@@ -353,8 +398,10 @@ Async codes ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md)): 
 (error) is a `fetch(...)` whose result is neither the receiver of `.then`/`.catch`/`.finally`, nor awaited, nor
 bound to a local one of those reads: a fire-and-forget request is the detached task the runtime forbids, and the
 lowering would drop it without a word. It is reported by the rules pass (`network.cpp`) in any component or hook, and
-the genui sandbox reads it as `GENUI_NETWORK_UNCONSUMED`. The other `TESSERA_JSX_ASYNC_*` codes of ADR-124 land with
-their slices.
+the genui sandbox reads it as `GENUI_NETWORK_UNCONSUMED`. `TESSERA_JSX_ASYNC_UNHANDLED` (a failing step with no error
+route), `TESSERA_JSX_ASYNC_CHAIN` (a malformed chain), `TESSERA_JSX_ASYNC_DEPTH` (more than 8 steps or 8 slots) and
+`TESSERA_JSX_ASYNC_TYPE` (a step with no derivable type) are reported by the rules pass (`async_handler.cpp`,
+section 12.3). `TESSERA_JSX_ASYNC_JOIN` lands with `Promise.*`.
 
 **Stability rule.** A code's spelling and meaning are fixed once it ships: it is never reused for a
 different construct, and a reworded message is a golden diff rather than a new code. Adding a code,
