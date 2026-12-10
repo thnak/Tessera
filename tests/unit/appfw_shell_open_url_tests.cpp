@@ -7,12 +7,12 @@
 #include "shell_web.hpp"
 #include "tessera/appfw/shell_url.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #ifdef TESSERA_TEST_LINUX_SHELL
 #include "shell_linux.hpp"
 #endif
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -25,7 +25,7 @@ int g_failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "appfw_shell_open_url: " << message << "\n";
+        tessera::testing::err() << "appfw_shell_open_url: " << message << "\n";
         ++g_failures;
     }
 }
@@ -185,9 +185,9 @@ int main() {
     test_spawn();
 #endif
     if (g_failures != 0) {
-        std::cerr << "appfw_shell_open_url: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_shell_open_url: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_shell_open_url: ok\n";
+    tessera::testing::out() << "appfw_shell_open_url: ok\n";
     return 0;
 }

@@ -4,6 +4,7 @@
 // `@supports selector()` answer, and the scene side: FocusManager keeps `FocusWithin` on the
 // focused node and every ancestor and touches only the nodes whose answer changed.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -11,7 +12,6 @@
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/selector_match.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -35,7 +35,7 @@ using tessera::ui::style::StyleNode;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "focus_within: " << message << "\n";
+        tessera::testing::err() << "focus_within: " << message << "\n";
     }
     return condition;
 }

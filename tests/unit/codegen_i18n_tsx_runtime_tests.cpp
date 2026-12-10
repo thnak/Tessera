@@ -16,12 +16,12 @@
 #include "tessera/appfw/i18n_locale.hpp"
 #include "tessera/appfw/i18n_service.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cstdlib>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -35,7 +35,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -70,7 +70,7 @@ constexpr MessageEntry kMessages[] = {
 
 template<class T, class E> T must(std::expected<T, E> value) {
     if (!value.has_value()) {
-        std::cerr << "fixture failed\n";
+        tessera::testing::err() << "fixture failed\n";
         std::exit(1);
     }
     return std::move(*value);
@@ -198,9 +198,9 @@ int main() {
 
     greeter.detach_scheduler(scheduler);
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen i18n tsx runtime tests passed\n";
+    tessera::testing::out() << "codegen i18n tsx runtime tests passed\n";
     return 0;
 }

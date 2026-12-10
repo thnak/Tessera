@@ -6,11 +6,11 @@
 // bridge); this behavior owns the hook's half: the message option, the channel, and the rule that a
 // repeated message is not a new announcement.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/announcement_queue.hpp"
 #include "tessera/ui/behavior/announce.hpp"
 
 #include <array>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -30,7 +30,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "announce: " << message << "\n";
+        tessera::testing::err() << "announce: " << message << "\n";
         ++failures;
     }
 }
@@ -137,7 +137,7 @@ int main() {
     test_empty_message_announces_nothing();
     test_detach_resets();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

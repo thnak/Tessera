@@ -11,13 +11,13 @@
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -29,7 +29,7 @@ namespace gpu = tessera::rendering::gpu;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "texture_exact: " << message << "\n";
+        tessera::testing::err() << "texture_exact: " << message << "\n";
     }
     return condition;
 }
@@ -200,9 +200,9 @@ bool run(rhi::Device& device) {
                     (label + ": pixels outside the quad were touched").c_str()) &&
              ok;
         if (result.inside_different != 0 || result.outside_not_clear != 0) {
-            std::cerr << "texture_exact: " << c.name << ": " << result.inside_different
-                      << " differing bytes inside, " << result.outside_not_clear
-                      << " touched outside\n";
+            tessera::testing::err()
+                << "texture_exact: " << c.name << ": " << result.inside_different
+                << " differing bytes inside, " << result.outside_not_clear << " touched outside\n";
         }
     }
     return ok;
@@ -217,13 +217,14 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "texture_exact: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "texture_exact: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!run(*device)) {
-        std::cerr << "texture_exact: FAILED\n";
+        tessera::testing::err() << "texture_exact: FAILED\n";
         return 1;
     }
-    std::cout << "texture_exact: ok\n";
+    tessera::testing::out() << "texture_exact: ok\n";
     return 0;
 }

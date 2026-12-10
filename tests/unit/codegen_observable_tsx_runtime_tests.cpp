@@ -12,10 +12,10 @@
 #include "Header.hpp"
 #include "demo/observable_nav.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -27,7 +27,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -161,9 +161,9 @@ int main() {
 
     header.detach_scheduler(scheduler);
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen observable tsx runtime tests passed\n";
+    tessera::testing::out() << "codegen observable tsx runtime tests passed\n";
     return 0;
 }

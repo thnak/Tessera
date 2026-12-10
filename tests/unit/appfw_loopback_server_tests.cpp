@@ -13,8 +13,8 @@
 // it tests, or a back end bug would look like a server bug.
 
 #include "support/loopback_server.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 
 #ifdef _WIN32
@@ -36,7 +36,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -199,9 +199,9 @@ int main() {
     test_stop_is_clean_and_idempotent();
     test_two_servers_do_not_collide();
     if (failures != 0) {
-        std::cerr << "loopback_server: " << failures << " failure(s)\n";
+        tessera::testing::err() << "loopback_server: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "loopback_server: ok\n";
+    tessera::testing::out() << "loopback_server: ok\n";
     return 0;
 }

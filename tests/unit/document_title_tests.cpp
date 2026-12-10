@@ -2,11 +2,11 @@
 //
 // `document_title` (ADR-110, issue #1527): set the window title while mounted, restore at unmount.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/document_title.hpp"
 #include "tessera/ui/behavior/window_title.hpp"
 
 #include <array>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -22,7 +22,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "document_title: " << message << "\n";
+        tessera::testing::err() << "document_title: " << message << "\n";
         ++failures;
     }
 }
@@ -101,9 +101,9 @@ int main() {
     test_no_sink_is_a_no_op();
     test_destructor_restores();
     if (failures != 0) {
-        std::cerr << "document_title: FAILED\n";
+        tessera::testing::err() << "document_title: FAILED\n";
         return 1;
     }
-    std::cout << "document_title: ok\n";
+    tessera::testing::out() << "document_title: ok\n";
     return 0;
 }

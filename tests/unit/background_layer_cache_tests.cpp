@@ -15,13 +15,13 @@
 // each distinct value once, so the miss count is the number of distinct values, not the number
 // of nodes.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/background_layer_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -43,7 +43,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "background_layer_cache: " << message << "\n";
+        tessera::testing::err() << "background_layer_cache: " << message << "\n";
     }
     return condition;
 }
@@ -367,9 +367,9 @@ int main() {
     ok = null_cache_matches_the_uncached_path() && ok;
 
     if (!ok) {
-        std::cerr << "background_layer_cache: FAILED\n";
+        tessera::testing::err() << "background_layer_cache: FAILED\n";
         return 1;
     }
-    std::cout << "background_layer_cache: all checks passed\n";
+    tessera::testing::out() << "background_layer_cache: all checks passed\n";
     return 0;
 }

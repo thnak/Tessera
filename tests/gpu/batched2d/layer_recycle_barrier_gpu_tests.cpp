@@ -32,12 +32,12 @@
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -49,7 +49,7 @@ constexpr std::uint32_t kSize = 32;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layer_recycle_barrier_gpu: " << message << "\n";
+        tessera::testing::err() << "layer_recycle_barrier_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -74,13 +74,14 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "layer_recycle_barrier_gpu: skipped (Vulkan device unavailable: "
-                  << error.what() << ")\n";
+        tessera::testing::out() << "layer_recycle_barrier_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!tessera::rendering::vulkan::validation_active()) {
-        std::cout << "layer_recycle_barrier_gpu: skipped (validation layer unavailable; the "
-                     "hazard cannot be observed without it)\n";
+        tessera::testing::out()
+            << "layer_recycle_barrier_gpu: skipped (validation layer unavailable; the "
+               "hazard cannot be observed without it)\n";
         return 0;
     }
     tessera::rendering::vulkan::reset_validation_message_count();
@@ -144,9 +145,10 @@ int main() {
                "message (a barrier source scope that orders nothing after the read is a hazard)") &&
         ok;
     if (!ok) {
-        std::cerr << "layer_recycle_barrier_gpu: failed (validation=" << messages << ")\n";
+        tessera::testing::err() << "layer_recycle_barrier_gpu: failed (validation=" << messages
+                                << ")\n";
         return 1;
     }
-    std::cout << "layer_recycle_barrier_gpu: ok\n";
+    tessera::testing::out() << "layer_recycle_barrier_gpu: ok\n";
     return 0;
 }

@@ -4,10 +4,10 @@
 // manifest is checked against, and the contract that a manifest entry naming a behavior the
 // registry lacks fails rather than silently doing nothing.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/press_feedback.hpp"
 #include "tessera/ui/behavior/registry.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -20,7 +20,7 @@ using tessera::ui::behavior::registry;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "behavior_registry: " << message << "\n";
+        tessera::testing::err() << "behavior_registry: " << message << "\n";
     }
     return condition;
 }
@@ -93,9 +93,9 @@ int main() {
     ok = test_unknown_name_has_no_factory() && ok;
     ok = test_registry_order_is_stable() && ok;
     if (!ok) {
-        std::cerr << "behavior_registry: FAILED\n";
+        tessera::testing::err() << "behavior_registry: FAILED\n";
         return 1;
     }
-    std::cout << "behavior_registry: ok\n";
+    tessera::testing::out() << "behavior_registry: ok\n";
     return 0;
 }

@@ -15,8 +15,8 @@
 
 #include "tessera/diagnostics/crash_report.hpp"
 #include "tessera/diagnostics/crash_upload.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -26,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -115,7 +115,8 @@ void test_redaction_with_planted_marker() {
           "the raw report is detected as unredacted");
 
     const std::string redacted = tessera::diagnostics::redact_report(report);
-    std::cerr << "----- redacted begin -----\n" << redacted << "----- redacted end -----\n";
+    tessera::testing::err() << "----- redacted begin -----\n"
+                            << redacted << "----- redacted end -----\n";
     check(redacted.find(kMarker) == std::string::npos,
           "the planted marker is absent after redaction");
     check(redacted.find("<home>") != std::string::npos ||
@@ -215,9 +216,9 @@ int main() {
     test_upload_redacts_before_sending();
     test_home_marker_does_not_excuse_the_rest_of_the_line();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "crash_upload: ok\n";
+    tessera::testing::out() << "crash_upload: ok\n";
     return 0;
 }

@@ -4,13 +4,13 @@
 // auto-flow and nesting with flex. Every expected box comes from docs/specs/grid-v1.md; nothing
 // here is derived from the implementation.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -26,7 +26,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "grid: " << message << "\n";
+        tessera::testing::err() << "grid: " << message << "\n";
     }
     return condition;
 }
@@ -74,9 +74,9 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     const bool matched = box != nullptr && near(box->bounds.x, x) && near(box->bounds.y, y) &&
                          near(box->bounds.width, width) && near(box->bounds.height, height);
     if (!matched && box != nullptr) {
-        std::cerr << "  box " << id << " expected " << x << "," << y << " " << width << "x"
-                  << height << " got " << box->bounds.x << "," << box->bounds.y << " "
-                  << box->bounds.width << "x" << box->bounds.height << "\n";
+        tessera::testing::err() << "  box " << id << " expected " << x << "," << y << " " << width
+                                << "x" << height << " got " << box->bounds.x << "," << box->bounds.y
+                                << " " << box->bounds.width << "x" << box->bounds.height << "\n";
     }
     return matched;
 }
@@ -433,7 +433,7 @@ int main() {
     const LayoutResult large_result = engine.layout(large, LayoutViewport{1000.0f, 2000.0f});
     const auto elapsed = std::chrono::steady_clock::now() - start;
     const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
-    std::cout << "grid: 1000-item layout " << elapsed_ms << " ms\n";
+    tessera::testing::out() << "grid: 1000-item layout " << elapsed_ms << " ms\n";
     if (!expect(large_result.boxes.size() == 1001, "1000-item box count") ||
         !expect(box_is(large_result, 1000, 0, 0, 100, 20), "large grid first item") ||
         !expect(box_is(large_result, 1999, 900, 1980, 100, 20), "large grid last item")) {
@@ -443,6 +443,6 @@ int main() {
         return 21;
     }
 
-    std::cout << "grid: ok\n";
+    tessera::testing::out() << "grid: ok\n";
     return 0;
 }

@@ -6,9 +6,9 @@
 // WindowFrameStats::stalled. Deterministic: counters and enumerators only, no device and no clock.
 
 #include "tessera/app/recovery_policy.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -18,7 +18,7 @@ using tessera::app::RecoveryPolicy;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_recovery_policy: " << message << "\n";
+        tessera::testing::err() << "app_recovery_policy: " << message << "\n";
     }
     return condition;
 }
@@ -134,6 +134,7 @@ int main() {
         }
     }
 
-    std::cout << "app_recovery_policy: ok (budget=" << kMaxDeviceRecoveryAttempts << ")\n";
+    tessera::testing::out() << "app_recovery_policy: ok (budget=" << kMaxDeviceRecoveryAttempts
+                            << ")\n";
     return 0;
 }

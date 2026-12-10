@@ -5,12 +5,12 @@
 // spaces, percentage resolution, malformed calls, the computed-value-time substitution inside a
 // larger value, and the `color-scheme` property the first one reads.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -26,7 +26,7 @@ using tessera::ui::style::PropertyRegistry;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "color_functions: " << message << "\n";
+        tessera::testing::err() << "color_functions: " << message << "\n";
     }
     return condition;
 }
@@ -44,7 +44,7 @@ bool color_is(const ColorRgba& color, float r, float g, float b, float a = 1.0f,
 ColorRgba parsed(std::string_view text, bool dark = false) {
     const auto result = parse_color(text, ColorContext{dark});
     if (!result.ok) {
-        std::cerr << "color_functions: failed to parse " << text << "\n";
+        tessera::testing::err() << "color_functions: failed to parse " << text << "\n";
     }
     return result.color;
 }
@@ -327,9 +327,9 @@ int main() {
     good = color_scheme_is_registered_and_inherited() && good;
     good = nested_color_functions_are_bounded() && good;
     if (!good) {
-        std::cerr << "color_functions: FAILED\n";
+        tessera::testing::err() << "color_functions: FAILED\n";
         return 1;
     }
-    std::cout << "color_functions: ok\n";
+    tessera::testing::out() << "color_functions: ok\n";
     return 0;
 }

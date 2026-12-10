@@ -3,13 +3,13 @@
 // Focus scope (trap and restore) and roving focus (issue #236), headless through the InputRouter:
 // the nodes are built the way generated code builds a `focusTrap` / `focusGroup` View.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string_view>
 
@@ -26,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "focus_scope: " << message << "\n";
+        tessera::testing::err() << "focus_scope: " << message << "\n";
         ++failures;
     }
 }
@@ -341,9 +341,9 @@ int main() {
     test_roving_focus();
     test_vertical_and_both_axes();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "focus scope tests passed\n";
+    tessera::testing::out() << "focus scope tests passed\n";
     return 0;
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/runtime/async.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <atomic>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <thread>
@@ -17,7 +17,7 @@ using tessera::runtime::ManualExecutor;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "async: " << message << "\n";
+        tessera::testing::err() << "async: " << message << "\n";
     }
     return condition;
 }
@@ -278,6 +278,6 @@ int main() {
         }
     }
 
-    std::cout << "async: ok\n";
+    tessera::testing::out() << "async: ok\n";
     return 0;
 }

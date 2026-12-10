@@ -7,9 +7,9 @@
 // painted, and must survive the component that produced it. These tests pin the ordering, the
 // de-duplication and the caps.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/announcement_queue.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -23,7 +23,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "announcement_queue: " << message << "\n";
+        tessera::testing::err() << "announcement_queue: " << message << "\n";
         ++failures;
     }
 }
@@ -147,7 +147,7 @@ int main() {
     test_clear();
     test_peek_does_not_remove();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

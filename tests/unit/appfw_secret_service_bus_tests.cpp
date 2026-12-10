@@ -9,15 +9,15 @@
 
 #include "tessera/appfw/secret_store.hpp"
 #include "tessera/appfw/secret_store_secretservice.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdlib>
-#include <iostream>
 
 int main() {
     using namespace tessera::appfw;
     const char* address = std::getenv("DBUS_SESSION_BUS_ADDRESS");
     if (address == nullptr || *address == '\0') {
-        std::cout << "appfw_secret_service_bus: skipped, no session bus\n";
+        tessera::testing::out() << "appfw_secret_service_bus: skipped, no session bus\n";
         return 77;
     }
     SecretServiceBackend backend; // default config: process environment, UNIX-socket transport
@@ -25,13 +25,14 @@ int main() {
     int failures = 0;
     auto check = [&](bool ok, const char* what) {
         if (!ok) {
-            std::cerr << "appfw_secret_service_bus: " << what << "\n";
+            tessera::testing::err() << "appfw_secret_service_bus: " << what << "\n";
             ++failures;
         }
     };
     if (backend.available()) {
         // A real keyring owns the name here; the no-service path is not what this lane can show.
-        std::cout << "appfw_secret_service_bus: a Secret Service is present, skipped\n";
+        tessera::testing::out()
+            << "appfw_secret_service_bus: a Secret Service is present, skipped\n";
         return 77;
     }
     check(backend.get(key).error().code == SecretErrorCode::Unavailable, "get is Unavailable");
@@ -42,6 +43,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "appfw_secret_service_bus: ok\n";
+    tessera::testing::out() << "appfw_secret_service_bus: ok\n";
     return 0;
 }

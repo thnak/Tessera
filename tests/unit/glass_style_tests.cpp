@@ -4,12 +4,12 @@
 // `backdrop-filter` / `-webkit-backdrop-filter` grammar, the UnsupportedValue diagnostic that
 // ignores the whole declaration, the initial value, the alias rewrite and `@supports`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/supports.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -24,7 +24,7 @@ using tessera::ui::style::StyleDiagnosticKind;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "glass_style: " << message << "\n";
+        tessera::testing::err() << "glass_style: " << message << "\n";
     }
     return condition;
 }
@@ -224,9 +224,9 @@ int main() {
     ok = registry() && ok;
     ok = supports_queries() && ok;
     if (!ok) {
-        std::cerr << "glass_style: FAILED\n";
+        tessera::testing::err() << "glass_style: FAILED\n";
         return 1;
     }
-    std::cout << "glass_style: ok\n";
+    tessera::testing::out() << "glass_style: ok\n";
     return 0;
 }

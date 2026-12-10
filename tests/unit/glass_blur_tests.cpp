@@ -6,12 +6,12 @@
 // two-pass reference blur over a synthetic image that pins the shader's math.
 
 #include "tessera/rendering/gpu/glass_blur.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <vector>
 
@@ -31,7 +31,7 @@ using tessera::rendering::rhi::Rect;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "glass_blur: " << message << "\n";
+        tessera::testing::err() << "glass_blur: " << message << "\n";
     }
     return condition;
 }
@@ -305,9 +305,9 @@ int main() {
     ok = plans() && ok;
     ok = dependency_rects() && ok;
     if (!ok) {
-        std::cerr << "glass_blur: FAILED\n";
+        tessera::testing::err() << "glass_blur: FAILED\n";
         return 1;
     }
-    std::cout << "glass_blur: ok\n";
+    tessera::testing::out() << "glass_blur: ok\n";
     return 0;
 }

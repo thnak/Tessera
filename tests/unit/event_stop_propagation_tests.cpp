@@ -5,10 +5,10 @@
 // pointer event's binding gets, stop the bubble to ancestors' bindings, and leave a binding that
 // does not ask untouched.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -21,7 +21,7 @@ int failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "event_stop_propagation: " << message << "\n";
+        tessera::testing::err() << "event_stop_propagation: " << message << "\n";
         ++failures;
     }
 }

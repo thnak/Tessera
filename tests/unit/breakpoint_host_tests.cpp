@@ -7,12 +7,12 @@
 
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/responsive/environment_set.hpp"
 #include "tessera/ui/responsive/size_class.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -27,7 +27,7 @@ using tessera::ui::responsive::SizeClass;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "breakpoint_host: " << message << "\n";
+        tessera::testing::err() << "breakpoint_host: " << message << "\n";
     }
     return condition;
 }
@@ -165,6 +165,6 @@ int main() {
     if (const int rc = the_set_is_provider_scoped(); rc != 0) {
         return rc;
     }
-    std::cout << "breakpoint_host: ok\n";
+    tessera::testing::out() << "breakpoint_host: ok\n";
     return 0;
 }

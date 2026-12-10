@@ -7,13 +7,13 @@
 
 #define TESSERA_BINDING_TRACE
 #include "Probe.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <algorithm>
 #include <functional>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -26,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -200,9 +200,9 @@ int main() {
     test_first_build_evaluates_everything();
     test_tree_matches_full_reevaluation();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen mask runtime tests passed\n";
+    tessera::testing::out() << "codegen mask runtime tests passed\n";
     return 0;
 }

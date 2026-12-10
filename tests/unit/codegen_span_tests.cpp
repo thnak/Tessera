@@ -6,8 +6,8 @@
 // class/style/role/events.
 
 #include "codegen_sample_module.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -25,7 +25,7 @@ int failures = 0;
 
 bool check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -34,7 +34,8 @@ bool check(bool condition, std::string_view message) {
 std::string generate(const ir::IrModule& module) {
     const auto result = codegen::generate(module, {}, std::nullopt);
     if (!result) {
-        std::cerr << "FAIL: the spanned sample generates: " << result.error().front() << "\n";
+        tessera::testing::err() << "FAIL: the spanned sample generates: " << result.error().front()
+                                << "\n";
         ++failures;
         return {};
     }
@@ -126,7 +127,7 @@ void test_spanned_text_codegen() {
 int main() {
     test_spanned_text_codegen();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

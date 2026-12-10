@@ -4,12 +4,12 @@
 // `container-name`/`container-type`, the `@supports` answer, the cascade/container-query effect of
 // the shorthand, and which `@property` blocks are kept or refused with a diagnostic.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/property_registration.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/supports.hpp"
 
-#include <iostream>
 #include <map>
 #include <string>
 
@@ -20,7 +20,7 @@ using tessera::ui::style::PropertyRegistry;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "container_shorthand: " << message << "\n";
+        tessera::testing::err() << "container_shorthand: " << message << "\n";
     }
     return condition;
 }
@@ -157,9 +157,9 @@ int main() {
     ok = shorthand_in_sheet() && ok;
     ok = at_property() && ok;
     if (!ok) {
-        std::cerr << "container_shorthand: failed\n";
+        tessera::testing::err() << "container_shorthand: failed\n";
         return 1;
     }
-    std::cout << "container_shorthand: ok\n";
+    tessera::testing::out() << "container_shorthand: ok\n";
     return 0;
 }

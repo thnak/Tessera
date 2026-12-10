@@ -8,9 +8,9 @@
 #include "tessera/appfw/secret_store_fake.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <expected>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -25,7 +25,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_secret: " << message << "\n";
+        tessera::testing::err() << "appfw_secret: " << message << "\n";
         ++g_failures;
     }
 }
@@ -183,6 +183,7 @@ void secrets_never_reach_errors_calls_or_logs() {
 void secret_bytes_are_move_only_and_wiped() {
     SecretBytes a = SecretBytes::from_text("abc");
     SecretBytes b = std::move(a);
+    // NOLINTNEXTLINE(bugprone-use-after-move): the test asserts the moved-from state
     expect(a.empty() && b.size() == 3, "move empties the source");
     const SecretBytes copy = b.duplicate();
     b = SecretBytes{};
@@ -202,9 +203,9 @@ int main() {
     secrets_never_reach_errors_calls_or_logs();
     secret_bytes_are_move_only_and_wiped();
     if (g_failures != 0) {
-        std::cerr << "appfw_secret: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_secret: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_secret: ok\n";
+    tessera::testing::out() << "appfw_secret: ok\n";
     return 0;
 }

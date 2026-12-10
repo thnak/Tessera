@@ -8,8 +8,8 @@
 #include "appfw_navigation_test_support.hpp"
 #include "appfw_shell_test_support.hpp"
 #include "tessera/appfw/link_router.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -18,7 +18,7 @@ int g_failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "appfw_link_router: " << message << "\n";
+        tessera::testing::err() << "appfw_link_router: " << message << "\n";
         ++g_failures;
     }
     return condition;
@@ -154,9 +154,9 @@ int main() {
     schemes_outside_the_policy_are_refused();
     malformed_and_unavailable();
     if (g_failures != 0 || nav_test::g_failures != 0 || shell_test::g_failures != 0) {
-        std::cerr << "appfw_link_router: failures\n";
+        tessera::testing::err() << "appfw_link_router: failures\n";
         return 1;
     }
-    std::cout << "appfw_link_router: ok\n";
+    tessera::testing::out() << "appfw_link_router: ok\n";
     return 0;
 }

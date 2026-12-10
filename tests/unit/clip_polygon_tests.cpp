@@ -9,11 +9,11 @@
 
 #include "tessera/rendering/gpu/clip_shapes.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -27,7 +27,7 @@ int g_failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "clip_polygon: " << message << "\n";
+        tessera::testing::err() << "clip_polygon: " << message << "\n";
         ++g_failures;
     }
 }
@@ -195,9 +195,9 @@ int main() {
     test_fallbacks();
     test_canvas();
     if (g_failures != 0) {
-        std::cerr << "clip_polygon: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "clip_polygon: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "clip_polygon: ok\n";
+    tessera::testing::out() << "clip_polygon: ok\n";
     return 0;
 }

@@ -6,8 +6,8 @@
 
 #include "codegen_list_callback_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -17,7 +17,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -57,13 +57,13 @@ int main() {
     const auto module = tessera::test::list_callback::compile_sources(kRow, kList, error);
     check(module.has_value(), "the record-capturing fixture compiles");
     if (!module) {
-        std::cerr << "  error: " << error << "\n";
+        tessera::testing::err() << "  error: " << error << "\n";
         return 1;
     }
     const auto generated = tessera::compiler::codegen::generate(*module, {}, std::nullopt);
     check(generated.has_value(), "a callback prop reading a loop record generates");
     if (!generated) {
-        std::cerr << "  error: " << generated.error().front() << "\n";
+        tessera::testing::err() << "  error: " << generated.error().front() << "\n";
         return 1;
     }
     std::string text;
@@ -75,7 +75,7 @@ int main() {
     check(text.find("effect_hash(item_cb_") != std::string::npos,
           "the capture is hash-guarded per field");
     if (failures == 0) {
-        std::cout << "codegen_list_record_callback: ok\n";
+        tessera::testing::out() << "codegen_list_record_callback: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

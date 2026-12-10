@@ -1,3 +1,5 @@
+#include "tessera/testing/err_stream.hpp"
+
 // SPDX-License-Identifier: MIT
 //
 // AF2 (issue #174) entry point: `appfw::TaskScope` (ADR-050 section 5 item 1). Three test groups,
@@ -14,8 +16,6 @@
 // item 2) because it is a layer-0 target that links `tessera_runtime` only; keeping them separate
 // keeps the dependency direction visible in the build.
 
-#include <iostream>
-
 namespace appfw_task_test {
 int run_lifecycle_tests();
 int run_suspension_tests();
@@ -27,9 +27,9 @@ int main() {
                          appfw_task_test::run_suspension_tests() +
                          appfw_task_test::run_cancel_tests();
     if (failures != 0) {
-        std::cerr << "appfw_task_scope: " << failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_task_scope: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_task_scope: ok\n";
+    tessera::testing::out() << "appfw_task_scope: ok\n";
     return 0;
 }
