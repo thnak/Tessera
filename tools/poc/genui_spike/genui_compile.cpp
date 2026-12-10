@@ -175,7 +175,8 @@ private:
             // (ADR-124 decision 13); the sandbox keeps its policy code for it and reports it before
             // any other analyzer error, as its own scan did.
             for (const jsx::Diagnostic& d : unit->analyzed.diagnostics) {
-                if (d.severity == jsx::Severity::Error && d.code == "TESSERA_JSX_ASYNC_UNCONSUMED") {
+                if (d.severity == jsx::Severity::Error &&
+                    d.code == "TESSERA_JSX_ASYNC_UNCONSUMED") {
                     fail(diag("GENUI_NETWORK_UNCONSUMED", "policy",
                               path + ": " + std::string(d.code) + ": " + d.message));
                     return nullptr;

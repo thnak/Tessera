@@ -116,7 +116,8 @@ std::expected<ManifestMethod, ManifestError> read_method(const JsonValue& node,
         return std::unexpected(
             error("TESSERA_SVC_MANIFEST_SYNTAX", base, "a method must be an object"));
     }
-    if (auto keys = check_keys(node, base, {"name", "params", "returns", "async", "idempotent"}); !keys) {
+    if (auto keys = check_keys(node, base, {"name", "params", "returns", "async", "idempotent"});
+        !keys) {
         return std::unexpected(keys.error());
     }
     ManifestMethod method;

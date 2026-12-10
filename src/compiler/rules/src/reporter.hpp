@@ -93,10 +93,10 @@ void add_symbol(Context& ctx, std::string name, SymbolKind kind, jsx::Span span,
 void check_hooks(Context& ctx);          // hooks.cpp: symbols and forms, then the placement checks
 void check_hook_placement(Context& ctx); // hook_placement.cpp: nesting and declaration order
 void classify_arrows(Context& ctx);      // arrows.cpp: roles, BIND_MISSING, effect returns
-// network.cpp: ADR-124 decision 13 (issue #1571 slice 0). A `fetch(...)` nothing chains or awaits is
-// `TESSERA_JSX_ASYNC_UNCONSUMED`.
+// network.cpp: ADR-124 decision 13 (issue #1571 slice 0). A `fetch(...)` nothing chains or awaits
+// is `TESSERA_JSX_ASYNC_UNCONSUMED`.
 void check_network_consumed(Context& ctx);
-void check_effect_deps(Context& ctx);    // effect_deps.cpp: exact dependency match
+void check_effect_deps(Context& ctx); // effect_deps.cpp: exact dependency match
 // memo_deps.cpp: a memo/callback list is compared, not required to match exactly (issue #829).
 void check_memo_deps(Context& ctx);
 // reducer.cpp: the `useReducer` form, run after the hook forms so its symbols exist.

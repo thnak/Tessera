@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
 // `TESSERA_JSX_ASYNC_UNCONSUMED` (ADR-124 decision 13, issue #1571 slice 0). A network request has
-// to be explicit: a `fetch(...)` is only meaningful as the receiver of a `.then`/`.catch`/`.finally`
-// chain or as the operand of an `await` (docs/specs/jsx-subset-v1-jsx.md section 12.2, ADR-075). A
-// call whose result is never consumed (a bare statement, an argument, a JSX child, a local nothing
-// chains or awaits) is a fire-and-forget request, the detached task the runtime forbids, and the
-// lowering would drop it without a trace. This is the check the genui sandbox used to run on its
-// own (it now reads this diagnostic).
+// to be explicit: a `fetch(...)` is only meaningful as the receiver of a
+// `.then`/`.catch`/`.finally` chain or as the operand of an `await`
+// (docs/specs/jsx-subset-v1-jsx.md section 12.2, ADR-075). A call whose result is never consumed (a
+// bare statement, an argument, a JSX child, a local nothing chains or awaits) is a fire-and-forget
+// request, the detached task the runtime forbids, and the lowering would drop it without a trace.
+// This is the check the genui sandbox used to run on its own (it now reads this diagnostic).
 
 #include "reporter.hpp"
 
