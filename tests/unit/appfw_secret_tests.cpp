@@ -183,6 +183,7 @@ void secrets_never_reach_errors_calls_or_logs() {
 void secret_bytes_are_move_only_and_wiped() {
     SecretBytes a = SecretBytes::from_text("abc");
     SecretBytes b = std::move(a);
+    // NOLINTNEXTLINE(bugprone-use-after-move): the test asserts the moved-from state
     expect(a.empty() && b.size() == 3, "move empties the source");
     const SecretBytes copy = b.duplicate();
     b = SecretBytes{};

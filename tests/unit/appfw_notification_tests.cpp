@@ -160,7 +160,7 @@ void cold_tap_routes_to_a_deep_link() {
 void hot_tap_routes_to_a_deep_link() {
     NotifFixture f;
     nav_test::Harness harness;
-    (void)harness.controller.push("/settings");
+    expect(harness.controller.push("/settings").has_value(), "the settings route opens");
     std::vector<appfw::NotificationActivation> seen;
     f.service->set_activation_handler(
         [&](const appfw::NotificationActivation& a) { seen.push_back(a); });

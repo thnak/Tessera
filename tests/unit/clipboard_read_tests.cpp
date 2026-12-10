@@ -42,7 +42,8 @@ void attach(ClipboardRead& behavior, tessera::hal::Clipboard* clipboard, bool ac
 
 void test_reads_on_the_rising_edge() {
     MemoryClipboard clipboard;
-    (void)clipboard.write_text("pasted \xE2\x9C\x93");
+    expect(clipboard.write_text("pasted \xE2\x9C\x93").has_value(),
+           "the clipboard accepts the text");
     ClipboardRead behavior;
     attach(behavior, &clipboard, false);
     expect(behavior.outputs()[0].text.empty() && !behavior.outputs()[1].boolean,
@@ -50,7 +51,7 @@ void test_reads_on_the_rising_edge() {
     set_active(behavior, true);
     expect(behavior.outputs()[0].text == "pasted \xE2\x9C\x93", "the text arrives on the edge");
     expect(behavior.outputs()[1].boolean && !behavior.outputs()[2].boolean, "read, not failed");
-    (void)clipboard.write_text("changed");
+    expect(clipboard.write_text("changed").has_value(), "the clipboard accepts the text");
     set_active(behavior, true);
     expect(behavior.outputs()[0].text == "pasted \xE2\x9C\x93",
            "staying active does not read again");
@@ -63,7 +64,7 @@ void test_reads_on_the_rising_edge() {
 
 void test_attach_active_reads_at_once() {
     MemoryClipboard clipboard;
-    (void)clipboard.write_text("now");
+    expect(clipboard.write_text("now").has_value(), "the clipboard accepts the text");
     ClipboardRead behavior;
     attach(behavior, &clipboard, true);
     expect(behavior.outputs()[0].text == "now" && behavior.outputs()[1].boolean,

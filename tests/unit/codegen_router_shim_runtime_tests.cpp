@@ -120,7 +120,7 @@ void counted_blockers_and_typed_query_checks() {
     ServiceContext services;
     check(services.provide<RouterService>(router).has_value(), "the router service is provided");
     check(services.freeze().has_value(), "the registry freezes");
-    (void)controller.push("/");
+    check(controller.push("/").has_value(), "the route opens");
     (void)controller.commit();
 
     demo::Dual dual;
@@ -200,7 +200,7 @@ void guard_and_navigate_checks() {
     ServiceContext services;
     check(services.provide<RouterService>(router).has_value(), "the router service is provided");
     check(services.freeze().has_value(), "the registry freezes");
-    (void)controller.push("/");
+    check(controller.push("/").has_value(), "the route opens");
     (void)controller.commit();
 
     demo::Guard guard;

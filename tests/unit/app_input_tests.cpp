@@ -115,7 +115,7 @@ InputEvent edit_text(std::string_view text) {
     InputEvent event;
     event.type = InputEventType::EditText;
     const std::size_t size = std::min<std::size_t>(text.size(), event.text.size());
-    std::copy_n(text.data(), size, event.text.begin());
+    std::copy_n(text.begin(), size, event.text.begin());
     event.text_size = static_cast<std::uint32_t>(size);
     return event;
 }

@@ -62,6 +62,7 @@ int main() {
     {
         TraceSpan outer(recorder, "outer", TraceCategory::Frame);
         TraceSpan inner(std::move(outer));
+        // NOLINTNEXTLINE(bugprone-use-after-move): ending a moved-from span must be a no-op
         outer.end();
     }
     const auto& moved = recorder.events();

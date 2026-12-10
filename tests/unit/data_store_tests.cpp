@@ -412,6 +412,7 @@ int main() {
 
         // A moved-from store has no core: the read reports "nothing read" instead of crashing.
         DataStore moved(std::move(store));
+        // NOLINTNEXTLINE(bugprone-use-after-move): the test asserts the moved-from state
         if (!expect(!store.try_published(k, state), "a moved-from store reports no read") ||
             !expect(moved.try_published(k, state), "the moved-to store still reads")) {
             return 86;
