@@ -9,6 +9,7 @@
 #include "new_project_internal.hpp"
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace tessera::generator::internal {
@@ -112,9 +113,15 @@ std::string cmake_lists(const Options& options, bool library) {
     if (library) {
         // Every imported library component gets a generated base and a scaffolded developer class.
         for (const std::string& name : internal::settings_components()) {
-            outputs += "\n           ${GENERATED_DIR}/" + name + ".g.hpp ${GENERATED_DIR}/" + name +
-                       ".hpp ${GENERATED_DIR}/" + name + ".cpp";
-            sources += "\n    ${GENERATED_DIR}/" + name + ".cpp";
+            for (const char* extension : {".g.hpp", ".hpp", ".cpp"}) {
+                outputs += (extension == std::string_view(".g.hpp") ? "\n           " : " ");
+                outputs += "${GENERATED_DIR}/";
+                outputs += name;
+                outputs += extension;
+            }
+            sources += "\n    ${GENERATED_DIR}/";
+            sources += name;
+            sources += ".cpp";
         }
     }
     text += "add_custom_command(\n";

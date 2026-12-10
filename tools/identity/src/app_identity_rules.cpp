@@ -150,8 +150,15 @@ bool has_control_character(std::string_view text) noexcept {
 bool parse_semver(std::string_view text, Version& out) {
     std::size_t pos = 0;
     Version version;
-    if (!read_number(text, pos, version.major) || pos >= text.size() || text[pos++] != '.' ||
-        !read_number(text, pos, version.minor) || pos >= text.size() || text[pos++] != '.' ||
+    const auto expect_dot = [&]() {
+        if (pos >= text.size() || text[pos] != '.') {
+            return false;
+        }
+        ++pos;
+        return true;
+    };
+    if (!read_number(text, pos, version.major) || !expect_dot() ||
+        !read_number(text, pos, version.minor) || !expect_dot() ||
         !read_number(text, pos, version.patch)) {
         return false;
     }
