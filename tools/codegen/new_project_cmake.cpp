@@ -2,7 +2,7 @@
 
 // The `CMakeLists.txt` body `tessera new` writes (issue #77, docs/guides/project-generator.md):
 // the two routes to the framework, the codegen and app-identity custom commands (ADR-040,
-// ADR-127), the executable and its install rules. Split from new_project_templates.cpp, which keeps
+// ADR-128), the executable and its install rules. Split from new_project_templates.cpp, which keeps
 // the other project files. Pure text, like the rest of the generator: a function of `Options` and
 // the template shape alone.
 
@@ -137,7 +137,7 @@ std::string cmake_lists(const Options& options, bool library) {
     text += "    VERBATIM)\n";
     text += "\n";
     text +=
-        "# App identity (ADR-127, docs/specs/app-identity-v1.md): tessera_identity checks the app "
+        "# App identity (ADR-128, docs/specs/app-identity-v1.md): tessera_identity checks the app "
         "table of\n";
     text += "# tessera.json, renders assets/icon.svg to every icon size and writes the platform "
             "files: the\n";

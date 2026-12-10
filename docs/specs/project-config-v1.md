@@ -47,7 +47,7 @@ Unknown fields are **errors** (strict schema). Paths are relative to the project
 | `namespace` | string | yes | — | C++ namespace root, `^[a-z][a-z0-9_]*$` |
 | `targets` | string[] | yes | — | Subset of `windows`, `linux`; `macos` (ADR-010, [macOS via MoltenVK, deferred](../../decisions/ADR-010-macos-via-moltenvk-deferred.md)) and `android` are not accepted in V1 (both are Big Step F items in [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step)) |
 | `renderer` | string | yes | — | `vulkan` in V1 |
-| `displayName` | string | title-cased `name` | Free text shown to people; [app-identity-v1.md](app-identity-v1.md) ([ADR-127](../../decisions/ADR-127-app-identity.md)) |
+| `displayName` | string | title-cased `name` | Free text shown to people; [app-identity-v1.md](app-identity-v1.md) ([ADR-128](../../decisions/ADR-128-app-identity.md)) |
 | `icon` | string or object | default mark | SVG master path, or `{ svg, raster }`; platform icons are generated from it |
 | `id` | string | `com.example.<namespace>` | Reverse-DNS application id; the default warns |
 | `publisher` | string | empty | Company or author shown by the OS and stores |

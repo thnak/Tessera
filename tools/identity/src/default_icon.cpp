@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// The default app mark (docs/guides/app-identity.md, ADR-127). Original artwork: four mosaic tiles
+// The default app mark (docs/guides/app-identity.md, ADR-128). Original artwork: four mosaic tiles
 // (three squares and one turned square) on a rounded navy base, solid fills only so the static-icon
 // SVG subset of the path seam renders it. The base carries its own border, so the mark reads on a
 // light and on a dark background. `tessera new` writes the same bytes to assets/icon.svg.

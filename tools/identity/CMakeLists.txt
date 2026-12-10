@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 
-# `tessera_identity` (ADR-127, docs/specs/app-identity-v1.md): validates the app identity of
+# `tessera_identity` (ADR-128, docs/specs/app-identity-v1.md): validates the app identity of
 # tessera.json and generates the per-platform files from it (Windows resource script, manifest and
 # .ico; Linux .desktop and icon theme entries; web manifest and favicon; Android manifest and
 # mipmaps; macOS Info.plist and .icns; the C++ names header).

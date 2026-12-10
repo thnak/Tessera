@@ -1,4 +1,4 @@
-# ADR-127: App identity: display name, icon, id, publisher, description and categories in `app`, platform files generated from them
+# ADR-128: App identity: display name, icon, id, publisher, description and categories in `app`, platform files generated from them
 
 - Status: **Accepted**
 - Date: 2026-12-10
