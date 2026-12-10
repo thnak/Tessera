@@ -14,6 +14,10 @@
 // `new_project_app_source.cpp`. Both are pure text: no filesystem, no clock, no environment.
 namespace tessera::generator::internal {
 
+// The project's `CMakeLists.txt` (new_project_cmake.cpp). `library` is the `settings` shape, which
+// stages the bundled component library and compiles its generated components into the app.
+[[nodiscard]] std::string cmake_lists(const Options& options, bool library);
+
 // --- the app sources (new_project_app_source.cpp) -----------------------------------------------
 
 // The `settings` template (new_project_settings.cpp): the library components its page imports (the

@@ -19,6 +19,7 @@
 //     The generated README says how to point the project at a Tessera checkout, which is the one
 //     manual step (issue #77's "prebuilt toolchain" is a separate, owner-decided artifact).
 
+#include "app_identity.hpp"
 #include "new_project.hpp"
 
 #include <cstddef>
@@ -41,10 +42,12 @@ constexpr std::string_view kUsage =
     "\n"
     "  <dir>              project directory to create (must not exist, or be empty)\n"
     "  --template NAME    starter template (default: blank); `tessera new --list-templates`\n"
-    "  --title TEXT       window title (default: derived from the directory name)\n"
+    "  --title TEXT       app.displayName, which is also the window title (default: the project\n"
+    "                     name in title case, for example hello-world -> Hello World)\n"
     "\n"
     "Creates tessera.json, CMakeLists.txt, CMakePresets.json, .clang-format, .gitignore,\n"
-    "README.md, ui/App.tsx, ui/app.css, ui/elements.json and src/{main.cpp,App.hpp,App.cpp}.\n"
+    "README.md, assets/icon.svg (the default app icon), ui/App.tsx, ui/app.css, ui/elements.json\n"
+    "and src/{main.cpp,App.hpp,App.cpp}.\n"
     "The output is deterministic and nothing is downloaded: the project builds against an\n"
     "installed Tessera SDK or a Tessera checkout (README.md shows both).\n"
     "\n"
@@ -80,19 +83,11 @@ std::string namespace_for(std::string_view app_name) {
     return ns;
 }
 
-// "Hello world": the window title when `--title` is absent. ASCII only and locale-independent, so
-// two runs on two machines agree.
-std::string default_title(std::string_view app_name) {
-    std::string title(app_name);
-    for (char& value : title) {
-        if (value == '-') {
-            value = ' ';
-        }
-    }
-    if (!title.empty() && title.front() >= 'a' && title.front() <= 'z') {
-        title.front() = static_cast<char>(title.front() - 'a' + 'A');
-    }
-    return title;
+// The display name rules of docs/specs/app-identity-v1.md, so a `--title` the project would reject
+// at build time is refused here, with the same words.
+bool is_valid_display_name(std::string_view text) {
+    return !text.empty() && identity::code_point_count(text) <= 64 &&
+           !identity::has_control_character(text) && text.front() != ' ' && text.back() != ' ';
 }
 
 // True when `path` exists and holds at least one entry. A missing path and an empty directory both
@@ -205,10 +200,17 @@ int run_new(std::span<const std::string_view> args, std::ostream& out, std::ostr
         return 2;
     }
 
+    if (!title.empty() && !is_valid_display_name(title)) {
+        return usage_error(
+            err, "--title is not a usable display name (TESSERA_APP_DISPLAY_NAME_INVALID): "
+                 "1 to 64 characters, no control character or line break, no leading or "
+                 "trailing space");
+    }
+
     Options options;
     options.app_name = app_name;
     options.ns = namespace_for(app_name);
-    options.title = title.empty() ? default_title(app_name) : title;
+    options.display_name = title.empty() ? identity::default_display_name(app_name) : title;
 
     std::error_code error;
     fs::create_directories(target, error);
