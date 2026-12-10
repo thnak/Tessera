@@ -317,10 +317,14 @@ bool Batched2DSink::draw_image_attempt(const ImageDraw& draw, std::string_view a
     // quad covers the box); `none` is the intrinsic size, centred, and may overhang (the box
     // clips). The placement is resolved against the raster extent, so the sample/filter choice
     // matches the pixels actually drawn.
+    ObjectPosition position =
+        draw.position; // px offsets are CSS px; the placement runs in device px
+    position.x.px *= device_scale;
+    position.y.px *= device_scale;
     const ImagePlacement placement =
         image_fit_placement(device_rect, static_cast<float>((*decoded)->source_width),
                             static_cast<float>((*decoded)->source_height), draw.fit,
-                            1.0f / (device_scale > 0.0f ? device_scale : 1.0f));
+                            1.0f / (device_scale > 0.0f ? device_scale : 1.0f), position);
     if (!placement.visible) {
         return false;
     }
