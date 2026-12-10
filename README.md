@@ -14,59 +14,69 @@ so an AI agent or a CI job can diff screenshots. Production apps carry no JavaSc
 
 ## Why Tessera
 
-Most UI stacks make you pick two of three: a **web-style authoring model** (React, CSS, hot iteration), **native
-performance and footprint**, and **one codebase for every screen**. Tessera is built to keep the authoring model and
-the native result, and to make the output something a machine can verify.
+JSX/CSS authoring, native C++ output, one renderer on Windows, Linux and the browser, and output a machine can diff.
+Legend: ✅ on `main` with evidence, 🚧 partial, ⬜ planned.
 
-**Goals**
+### Goals and evidence
 
-- **Author in JSX/React syntax, ship native C++.** The compiler lowers TSX to an intermediate representation
-  ([IR](docs/specs/ir-v1.md)) and then to C++. A production app carries no JavaScript engine and no React runtime.
-- **One engine, one renderer, everywhere.** The same C++ engine draws through a thin RHI (render hardware
-  interface): Vulkan 1.3 natively and WebGPU in the browser. There is no second renderer for the preview.
-- **Spend nothing when nothing changes.** A static screen makes zero presents; only damaged regions are redrawn;
-  the UI thread never blocks.
-- **Be verifiable by machines.** Rendering is deterministic and headless-capable, so a CI job or an AI agent can
-  render a screen offscreen and diff pixels against a committed golden.
-- **Keep your C++.** Generated code lives in a regenerated base class; your hand-written logic lives in a
-  developer class that is scaffolded once and never overwritten ([ADR-040](decisions/ADR-040-generated-base-and-developer-class.md)).
+| | Goal | Evidence |
+|---|---|---|
+| ✅ | TSX → IR → C++; no JS or React runtime in production | [`src/compiler/`](src/compiler), [IR spec](docs/specs/ir-v1.md), generated `Base<Self>` + developer class ([ADR-040](decisions/ADR-040-generated-base-and-developer-class.md)) |
+| ✅ | One engine, thin RHI: Vulkan 1.3, WebGPU (Wasm), null | [`src/rendering/`](src/rendering), gating lanes [Windows](.github/workflows/windows.yml), [Linux](.github/workflows/linux.yml), [WebGPU](.github/workflows/webgpu.yml) |
+| ✅ | Static screen = zero presents; redraw on damage only | [`tests/unit/app_idle_tests.cpp`](tests/unit/app_idle_tests.cpp), [dirty rendering](docs/design/dirty-rendering.md) |
+| ✅ | Deterministic pixels, diffable by CI or an agent | 300 committed golden PNGs in [`tests/golden/`](tests/golden), software Vulkan (Mesa lavapipe) |
+| ✅ | Preview = the same C++ engine in Wasm + WebGPU | [`designer/web`](designer/web), [design](docs/design/designer.md); gallery Wasm gzip ≤ 2.66 MB budget, 2,583,484 B measured on CI 2026-12-09 ([`tools/web_budgets.json`](tools/web_budgets.json)) |
+| ✅ | CSS-compatible engine: layers, media, `@supports`, `var()`, transitions, keyframes, Yoga flexbox | [`src/ui/style/`](src/ui/style), [stylesheet spec](docs/specs/stylesheet-v1.md) |
+| 🚧 | Component library | 161 TSX files in [`packages/tessera-ui`](packages/tessera-ui); catalogue in [`docs/design/component-catalogue/`](docs/design/component-catalogue/README.md) |
+| 🚧 | Windows + Linux V1; accessibility (UIA, AT-SPI) | bridges exist, not installed in a host yet |
+| ⬜ | macOS (Metal), Android, iOS | post-V1 ([ADR-053](decisions/ADR-053-native-metal-backend.md)) |
 
-### What is different
+Project size on `main`: 130 ADRs, 1,427 test sources, ~410 k lines under `src/` and `include/`.
 
-| Strength | What it means in practice |
-|---|---|
-| Compile-time UI, no runtime interpreter | React-shaped code is analysed and lowered ahead of time; missing bindings and unsupported constructs are compile errors, not runtime surprises |
-| CSS-compatible styling in a native engine | Layers, media queries, `@supports`, `var()`, transitions, keyframes and Flexbox (Yoga), without a browser |
-| Real preview, not an emulator | The Studio runs the *same* C++ engine in Wasm + WebGPU, so a browser preview matches native output within the golden tolerance ([design](docs/design/designer.md)) |
-| Deterministic rendering | Pixel goldens come from a software Vulkan driver (Mesa lavapipe), so the same pixels appear on every machine ([golden tests](docs/specs/golden-tests-v1.md)) |
-| Idle means idle | Dirty-flag domains, damage rects, a fixed-step loop and power-aware pacing instead of a render loop that never sleeps |
-| Static, license-clean dependencies | Third-party libraries are linked statically (no LGPL/GPL); the project is MIT |
-| An application framework, not only a renderer | Lifecycle, services, task scopes, `Observable<T>`, storage and multi-window are part of the design ([ADR-050](decisions/ADR-050/README.md)) |
-| A themable component library | The bundled `tessera-ui` library is source plus generated C++ on public APIs, with a documented anatomy so a theme can reach every part ([ADR-047](decisions/ADR-047-component-library-layers-and-design-language.md)) |
+### Measured: native GPU, Windows
 
-### How it compares
+[`docs/design/perf-native-gpu/`](docs/design/perf-native-gpu/README.md): the [gui-bench](https://github.com/zortax/gui-bench)
+dashboard, real mouse and keyboard input, 3000 rows. Cell = input-to-pixel latency p50 (ms) / process CPU (Mcycles); lower is better.
+Run 2026-12-07, Tessera `a5331348c`, RTX 4060, Ryzen 5 9600X, 144 Hz; raw JSON in `results/`.
 
-This is a design-level comparison of how each stack is built, not a benchmark. Tessera is **pre-alpha**:
-where an established framework is the better choice today, the table says so. Claims about other projects reflect
-their public architecture and can change; check their documentation before deciding.
+| Step | Tessera | egui 0.37 (wgpu, Vulkan) | gpui-kit 0.11 (D3D11) |
+|---|---|---|---|
+| hover nav item | **14.2** / **6.0** | 42.0 / 333.4 | 153.6 / 581.4 |
+| hover order row | **14.4** / **9.0** | 42.0 / 338.3 | 153.2 / 579.3 |
+| click menu | **13.9** / **45.3** | 68.7 / 342.7 | 153.6 / 570.0 |
+| click sort | **34.4** / **92.8** | 41.3 / 342.1 | 159.6 / 583.4 |
+| key search | 21.1 / 63.7 | **7.2** / **36.4** | 160.2 / 595.3 |
+| page switch | 34.8 / 89.5 | **27.8** / **218.0** | 118.0 / 421.2 |
 
-| Stack | Language | How the UI is drawn | Where it is strong | Where Tessera differs |
-|---|---|---|---|---|
-| **Qt** (Widgets, Quick/QML) | C++ / QML | Qt's own renderers (raster, RHI) | Mature, huge widget set, tooling, many platforms | JSX/CSS authoring that compiles to plain C++ rather than a meta-object system and a QML runtime; no LGPL/GPL obligations (static, MIT); deterministic headless goldens are a first-class goal |
-| **Dear ImGui** | C++ | Immediate mode, rebuilt each frame | Tiny, fast to embed, great for tools | Retained scene graph with dirty flags, accessibility and real styling, so a static screen can idle instead of re-recording every frame |
-| **wxWidgets / native toolkits** | C++ | Platform widgets | Native look and feel | One renderer and one look on every platform, themable through stylesheets; the cost is that it does not use OS widgets |
-| **Slint** | Rust / C++ / JS | Own renderers, `.slint` markup | Small footprint, embedded focus | React/CSS-compatible authoring (existing web skills and codemods) instead of a new markup language |
-| **Electron / Tauri** | JS + web view | A browser engine | Fastest path for web teams, vast ecosystem | No browser engine or JS runtime in production; the web is used only at design time, as a Wasm preview of the same engine |
-| **Flutter** | Dart | Own renderer (Skia/Impeller) | Excellent tooling, mobile maturity | C++ native output and a CSS-style cascade rather than widget-tree values; a deterministic software-rendered golden pipeline |
-| **React Native** | JS (Hermes) | Native widgets via a bridge | Native controls, React ecosystem | Same authoring model with no JS runtime or bridge on the device; one renderer instead of mapping to each platform's widgets |
-| **SwiftUI / Jetpack Compose** | Swift / Kotlin | Platform renderers | First-class on their own platform | Not tied to one OS vendor; Windows and Linux are the V1 targets |
-| **Rust GUI** (egui, iced, GPUI) | Rust | Own GPU renderers | Memory safety, modern toolchains | C++ interoperability with existing native code and libraries; a declarative JSX/CSS front end rather than Rust-only authoring |
+Tessera is not best on every step: type-to-search and the page switch at 3000 rows lag egui (windowing is off in this
+scenario by design). A 2026-12-08 round cut Tessera's key-search CPU from 63.7 to about 29 Mcycles. The three apps use
+different graphics APIs, which the numbers do not correct for. A Qt Quick harness with fairness rules exists
+([`benchmark-vs-qt.md`](docs/design/benchmark-vs-qt.md)); its first run is a smoke test, not a published result.
 
-**Honest trade-offs.** Tessera is early: macOS, Android and iOS are not in V1, the ecosystem and component
-catalogue are far smaller than Qt's or Flutter's, accessibility bridges are not yet installed in a host, and several
-editor features are still in progress (see [Status](#status)). If you need a mature cross-platform toolkit
-today, use one; if you want React-style authoring, a native C++ result and renders you can test pixel for pixel,
-that is the gap Tessera is built to fill.
+### Demo (committed goldens)
+
+| Light | Dark | High contrast | RTL |
+|---|---|---|---|
+| ![light](tests/golden/gallery/light_none.png) | ![dark](tests/golden/gallery/dark_none.png) | ![high contrast](tests/golden/gallery/high_contrast_none.png) | ![rtl](tests/golden/gallery/rtl.png) |
+
+More: [`docs/images/`](docs/images) (click demo before/after, startup), [`samples/`](samples) (gallery, notes, dashboard, motion, guibench).
+
+### Comparison
+
+Architecture only, from public documentation of each project; verify before relying on it.
+
+| | JS engine ships in the app | JSX authoring | Own renderer (no browser, no OS widgets) | Retained scene | Production-ready today |
+|---|---|---|---|---|---|
+| **Tessera** | ❌ | ✅ | ✅ | ✅ | ❌ pre-alpha |
+| Qt Quick | ✅ (QML) | ❌ | ✅ | ✅ | ✅ |
+| Flutter | ❌ | ❌ | ✅ | ✅ | ✅ |
+| Slint | ❌ | ❌ | ✅ | ✅ | ✅ |
+| egui / Dear ImGui | ❌ | ❌ | ✅ | ❌ immediate | ✅ |
+| Electron / Tauri | ✅ | ✅ | ❌ browser | ✅ | ✅ |
+| React Native | ✅ | ✅ | ❌ OS widgets | ✅ | ✅ |
+
+Gaps today: no macOS, Android or iOS in V1; a far smaller component set and ecosystem than Qt or Flutter; accessibility bridges not
+yet hosted. Tessera fits a team that wants React/CSS authoring, a native C++ result and pixel-testable output.
 
 ## Status
 
