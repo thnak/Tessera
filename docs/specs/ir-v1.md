@@ -111,9 +111,17 @@ any other expression its object (`{ "kind": "ref", "id": "prop::start" }`). A `P
 `children` has type `children` and neither. Reference ids are `state::`, `prop::`, `ref::`, `anim::`,
 `env::<name>`; a field of a record-typed value is dotted (`item.id`); loop item/index names are as
 written. V1 types: `bool`, `int`, `float`, `string`, `color`, `length`, `node_ref`, `list<T>`, `children`
-(section 3.4; props only), `optional<T>`, and for props `callback`, `callback<int>`/`callback<float>`/`callback<bool>` (a scalar payload, component-model-v1 section 3) or a payload record name
+(section 3.4; props only), `optional<T>`, `map<string,V>`, and for props `callback`, `callback<int>`/`callback<float>`/`callback<bool>` (a scalar payload, component-model-v1 section 3) or a payload record name
 (`TextChangeEvent`). A record type name is valid only when it is declared in `types` (section 2.2). No
 arbitrary objects/functions in state.
+
+`map<string,V>` (additive, ADR-111 item 4, source `Record<string, T>` / `Map<string, T>`) is an
+insertion-ordered keyed collection: the key type is `string` (spelled in the type, so a later key type is a
+new spelling and not a change of this one), `V` is any type of this section except another `map`. A map is a
+value: it is replaced whole, never mutated, and it is read and rebuilt only by the `map*` calls of
+[`ir-v1-expr.md`](ir-v1-expr.md) section 4.2. A module that writes no `map<...>` type and no `map*` call
+is byte-identical to before, so `irVersion` stays `1`; a consumer that does not know the type fails on the
+unknown call/type, never silently.
 
 ## 2.1 Handlers
 
@@ -147,7 +155,15 @@ it is an IR record of its own, referenced from `events`:
   with an `await` but no `async` is `TESSERA_IR_UNSUPPORTED`. An await of a service call also carries
   `idempotent` (written only when true, copied from the manifest, default false): a handler whose awaits are all
   idempotent replaces its own in-flight run, otherwise a second start while it runs is ignored. `irVersion` stays `1`
-  (section 12). The `join` action of `Promise.all` is not part of this revision.
+  (section 12).
+- `join` (additive, ADR-124 slice 6, `irVersion` stays `1`) is `Promise.all` / `race` / `allSettled` over a literal
+  array: `join` is `all`, `race` or `allSettled` and `children` are the 2 to 8 `await` actions of `method` `call` that start
+  together (`idempotent` only when every child is). It is one step of the handler task (once against the 8-step bound),
+  valid where an `await` is, and needs an error route unless `allSettled`. For `all` and `allSettled` a child's
+  `result` / `resultType` names the local its tuple member is bound to (all children or none; a `void` child only in an
+  unbound `all`; for `allSettled` the local is the record `{ ok, value, error }`). For `race` the children bind nothing and
+  share one `resultType`, and the join carries `result` / `resultType` for the winner. A malformed join is
+  `TESSERA_IR_MALFORMED`. There is no `chain` action or `AsyncError` type: a chain is `try` over `await`.
 - `actions` run in order. `set` writes a state variable through its setter; `animSet` is an
   animated-value `.set(...)`, with `animate` defaulting to `true`. Values are pure Expressions that may
   read `params`. `focus`/`blur` (#226, `r.focus()`/`r.blur()`) take a `ref::` `target`, no `value`, and are no-ops until the ref is assigned: `blur` clears focus only if the node holds it. `callProp` (#286) calls a callback prop of the component: `target` is `prop::<name>` (a `() => void`, payload-record or scalar `callback<T>` prop), `value` is the handler's payload parameter ref for a payload-record callback, a pure expression of type `T` for a scalar callback (an `int` widens into `float`), and absent otherwise; an unset callback is skipped. `callService` (ADR-050 section 3.1 item 4, #177) is one `nav.push(route)` on a service the component requires: `target` is the requirement's `svc::<name>` id (it must be in `services`, else `TESSERA_IR_UNRESOLVED`), `method` the manifest method (non-empty) and `args` its argument expressions in call order, always written. It is a side effect, never a value, so it has no `value`. `startTimer` (ADR-104, #1526) is one `setTimeout`/`setInterval` of an effect: `target` is the call site's `timer::<n>` id, `value` the pure delay in ms, `method` `timeout` or `interval`, `callback` a parameterless inline `handler::N` (timer actions are valid only in the handler or cleanup of an effect: `TESSERA_IR_UNSUPPORTED` elsewhere; a call site starts once, `TESSERA_IR_DUPLICATE_ID`); `clearTimer` names a `timer::<n>` the same effect started (`TESSERA_IR_UNRESOLVED` otherwise) and carries nothing else. The effect owns its timers: its cleanup, a changed dependency and unmount cancel them. A component with a timer declares the implicit requirement `svc::timer_host` (`tessera::appfw::TimerHost`, registry id `tessera.timers`), and a design-time evaluator treats both actions as no-ops. `await` (ADR-104 decision 2, #1524) is one `await sleep(ms)` of an async effect: `method` is `sleep`, `value` the pure delay in ms, no target, no callback, no guard; it is a step boundary and is valid only at the top level of the handler of an effect marked `async` (`TESSERA_IR_UNSUPPORTED` elsewhere, `TESSERA_IR_MALFORMED` for a wrong shape). The generated handler is a coroutine split at its awaits, spawned under the implicit requirement `svc::async_effect_host` (`tessera::appfw::AsyncEffectHost`, registry id `tessera.async_effects`); a design-time evaluator treats it as a no-op. `await` with `method` `call` (issue #1524) is `await svc.method(args)` on a manifest method declared `async`: `target` is the requirement's `svc::` id (`TESSERA_IR_UNRESOLVED` if absent), `callee` the method, `args` its arguments, and `result` / `resultType` the optional local the value is bound to (a name the later actions of the handler may read, `r` or `r.field`; `TESSERA_IR_MALFORMED` when bound without a type). `try` is `try { } catch (e) { } finally { }` of an async effect: `try` / `catch` / `finally` are action lists, `catchVar` the catch variable (a string local of the catch list only), a `try` needs a catch or a finally, an `await` may sit in the try list (nested `try` included) but not in a catch, a finally or an `if` (`TESSERA_IR_UNSUPPORTED`), and a handler that is not an async effect's body cannot hold one. A cancelled run executes no list. `mutate` (ADR-115, #1525) is one `save.mutate(a, b)`: `target` is a declared `mut::<name>` id (`TESSERA_IR_UNRESOLVED` otherwise), `args` the argument expressions in the service method's parameter order (a count other than `params` is `TESSERA_IR_MALFORMED`); no value, method or callback. It is refused at run time while a call is in flight; a design-time evaluator treats it as a no-op. `scrollIntoView` (ADR-118, #1527, `r.scrollIntoView()`) takes a `ref::` `target` and no `value`, like `focus`, and scrolls the ref's node into view (a no-op while empty). A state entry may carry `persist: { key, format }` (ADR-118, `useStorage`/`useStorageJson`; `format` is `raw` for a `string` cell or `json` for a `string`, `int`, `float` or `bool` cell, else `TESSERA_IR_MALFORMED`), and the component then declares the implicit requirement `svc::state_storage` (`tessera::appfw::StateStorage`, registry id `tessera.state_storage`). Any action may carry a pure bool `guard` (#236) and runs only when it holds.
@@ -421,41 +437,7 @@ overlay content root while `open` holds ([`overlay-lowering.md`](../design/overl
 
 ## 3.8 Stage nodes (additive, ADR-126)
 
-A `Stage` node is the declarative 3D scene element ([ADR-126](../../decisions/ADR-126-stage-3d-scene-component.md),
-[`design/stage/`](../design/stage/README.md)). It is an ordinary 2D box (a `View` to the scene, with the
-usual `style`, `id`, `className`, `aria-*`) whose `children` are `Stage3D` nodes: data of the scene, never scene nodes.
-
-```json
-{ "kind": "Stage", "id": "node::2", "uiId": "123456789012345678",
-  "props": { "alt": { "kind": "ref", "id": "prop::title" }, "maxTier": "high" },
-  "children": [
-    { "kind": "Stage3D", "element": "Group", "id": "node::3", "uiId": "223456789012345678",
-      "props": { "rotation": { "kind": "array", "items": [ 0, { "kind": "binary", "op": "*",
-                 "left": { "kind": "ref", "id": "stage::clock.elapsed" }, "right": 0.4 }, 0 ] } },
-      "children": [] } ] }
-```
-
-- A `Stage3D` names one catalog element in `element` (`Group`, `Mesh`, `BoxGeometry`, `StandardMaterial`,
-  `DirectionalLight`, `PerspectiveCamera`, `TierGate`, ...). `props` are the catalog props of that element: numbers,
-  booleans, text and tier names as literals or pure Expressions, vectors as an `array` of numbers. Colors are
-  literal strings. It has no `style`, `text`, `key`, `events`, `condition`, `loop`, `fallback` or `itemTemplate`
-  (events, refs, conditional and list children of 3D elements are deferred to the Stage host, ADR-126 slice 4).
-- Nesting: a `Stage` has `Stage3D` children only, a `Stage3D` is a child of a `Stage` or `Stage3D` only, a `Stage` is
-  not inside a `Stage`, a loop template or a conditional branch. Which child an element accepts is the catalog's table
-  and is enforced by the front end and by `stage::build_stage`. Any shape violation is `TESSERA_IR_STAGE`.
-- **Clock reads.** `stage::clock.elapsed`, `stage::clock.delta` and `stage::clock.frame` are the only references
-  into the Stage clock ([`design/stage/expressions-and-pipeline.md`](../design/stage/expressions-and-pipeline.md)
-  section 4). They are legal only inside the props of a `Stage3D` (`TESSERA_IR_STAGE_CLOCK` elsewhere, or for any other
-  field). A prop that reads the clock is a **frame expression**: pure arithmetic over the clock, state and constants
-  with at most 64 operations per component (a clock-free subtree counts as one constant), using the unary and binary
-  operators, the conditional and the calls `abs min max clamp floor ceil sin cos tan sqrt pow mix smoothstep mod`
-  (the latter eight are legal in an expression only inside a Stage3D prop). It may only drive a numeric field of a
-  transform, `visible`, a light `intensity`, or `metalness`/`roughness`. Violations are `TESSERA_IR_STAGE_FRAME`.
-- A `Stage` carries the catalog props of the Stage root (`alt`, `description`, `minTier`, `maxTier`,
-  `preferredTier`, `background`) next to its box props; `alt` is required by the front end (`TESSERA_STAGE_ALT`).
-- Additive: two new kinds, one new reference namespace (`stage::`) and no new field, so `irVersion` stays `1`
-  (section 12) and a module without a `Stage` writes the same bytes as before (`tests/golden/ir/stage.json`
-  is the one golden that has them).
+The `Stage` node (the declarative 3D scene element) is specified in [`ir-v1-stage.md`](ir-v1-stage.md).
 
 ## 3.1 Automation IDs
 

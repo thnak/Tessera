@@ -71,4 +71,14 @@ std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledSt
                                            const CaptureOptions& options,
                                            const std::function<void()>& prepare = {});
 
+// A fixed-step frame sequence through the same path (the manual clock makes it exact): the scene
+// is laid out once, then for each of `frames` frames `before_frame(index)` runs (change state, as
+// `prepare` does), the host advances `frame_seconds`, and the painted frame goes to `on_frame`.
+// Returns the frame count, or nullopt without a Vulkan device. Used to render demo videos.
+std::optional<std::uint32_t>
+capture_sequence(ui::Node& root, ui::style::CompiledStyleSheet sheet, const CaptureOptions& options,
+                 std::uint32_t frames, double frame_seconds,
+                 const std::function<void(std::uint32_t)>& before_frame,
+                 const std::function<void(const CapturedFrame&)>& on_frame);
+
 } // namespace tessera::app

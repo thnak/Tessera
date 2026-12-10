@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Carousel look (docs/specs/components/Carousel.md): a horizontal row of items that scrolls.
+   Items keep their size (no shrink) so the row overflows into the scroll box. Theme tokens only. */
+
+.tcar {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tcar-scroll {
+  display: flex;
+  flex-direction: row;
+}
+
+.tcar-items {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  gap: var(--space-3);
+  padding: var(--space-1);
+}

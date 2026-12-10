@@ -137,7 +137,7 @@ Open and exact: (1) the rest of async effects, Decision 2 (`await` of `Task<T>` 
 `void run(); async function run()` spelling; `await` of another `Task<T>`; providing `AsyncEffectHost` from
 `Application`/`Window` next to `TimerHost`; the service awaits and `try/catch` landed, see slice 2); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) providing
 `TimerHost` from `Application`/`Window`; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the
-app-level `Suspended` pause exists today); (5) a compile-time warning for a literal interval below the clamp.
+app-level `Suspended` pause exists today); (5) done: a literal `setInterval` delay below the clamp lowers with `TESSERA_JSX_TIMER_INTERVAL_CLAMPED` (warning).
 
 ## Owner decisions (2026-12-08)
 

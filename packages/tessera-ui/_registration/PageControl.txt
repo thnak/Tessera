@@ -1,0 +1,11 @@
+(a) CSS: packages/tessera-ui/page-control.css (files: PageControl.tsx, PageControlDot.tsx). Gallery widget names: PageControl PageControlDot.
+
+(b) Gallery page "PageControl" (state: page int, default 1):
+<PageControl label="Slides" count={5} current={page} onSelect={(p: int) => setPage(p)} />
+<PageControl label="Short" count={3} current={2} onSelect={(p: int) => setPage(p)} />
+
+(c) Headless expectations:
+- role group named "Slides" with exactly 5 buttons named "Page 1 of 5" .. "Page 5 of 5"; the current one aria-current="page"
+- clicking "Page 3 of 5" calls onSelect(3); clicking the current dot does nothing
+- count=0 renders 1 dot, count=20 renders 9 dots, current=99 clamps to count
+- Left/Right rove the dots (one Tab stop)

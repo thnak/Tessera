@@ -45,6 +45,8 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "try";
         } else if (action.kind == ActionKind::Mutate) {
             kind = "mutate";
+        } else if (action.kind == ActionKind::Join) {
+            kind = "join";
         }
         json.set("kind", JsonValue::string(kind));
         // ADR-066 item 4: a `dispatch({ type: "x" })` names the reducer state and the `type`
@@ -92,6 +94,21 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             }
             if (!action.finally_actions.empty()) {
                 json.set("finally", actions_to_json(action.finally_actions));
+            }
+            list.push(std::move(json));
+            continue;
+        }
+        // ADR-124 slice 6: a join names its method, its children (awaited calls) and the winner
+        // of a race.
+        if (action.kind == ActionKind::Join) {
+            json.set("join", JsonValue::string(action.method));
+            json.set("children", actions_to_json(action.then_actions));
+            if (!action.result.empty()) {
+                json.set("result", JsonValue::string(action.result));
+                json.set("resultType", JsonValue::string(action.result_type));
+            }
+            if (action.idempotent) {
+                json.set("idempotent", JsonValue::boolean(true));
             }
             list.push(std::move(json));
             continue;

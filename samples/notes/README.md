@@ -39,6 +39,8 @@ they are gitignored. Never edit `App.g.hpp`; change `ui/App.tsx` and regenerate.
 cmake --preset dev -DTESSERA_SOURCE_DIR=/path/to/Tessera
 cmake --build --preset dev
 ./build/dev/notes --frames 120
+# A scripted demo session as PNG frames (fixed-step clock, lavapipe-exact), for the README video:
+./build/dev/notes --record frames --seed --width 1100 --height 720   # frames/frame_0000.png ...
 
 # Route A: an installed Tessera SDK providing TesseraConfig.cmake (issue #77 task 2,
 # not released yet).

@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Resizable look (docs/specs/components/Resizable.md): the body keeps its flex-basis (the size the
+   component sets inline), the handle is a 12 px grab zone around a small grip pill. `edge-start`
+   reverses the row so the handle sits before the body. Theme tokens only. Part name `tres` is public API. */
+
+.tres {
+  display: flex;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.tres-horizontal {
+  flex-direction: row;
+}
+
+.tres-vertical {
+  flex-direction: column;
+}
+
+.tres-horizontal.tres-edge-start {
+  flex-direction: row-reverse;
+}
+
+.tres-vertical.tres-edge-start {
+  flex-direction: column-reverse;
+}
+
+.tres-body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 0;
+  flex-shrink: 0;
+  min-width: 0px;
+  min-height: 0px;
+  overflow: hidden;
+}
+
+.tres-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: var(--border);
+}
+
+.tres-horizontal .tres-handle {
+  width: var(--border-width);
+  cursor: col-resize;
+}
+
+.tres-vertical .tres-handle {
+  height: var(--border-width);
+  cursor: row-resize;
+}
+
+.tres-handle-active {
+  background-color: var(--accent);
+}
+
+.tres-handle:focus-visible {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+}
+
+.tres-grab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tres-horizontal .tres-grab {
+  width: 12px;
+  height: 100%;
+}
+
+.tres-vertical .tres-grab {
+  width: 100%;
+  height: 12px;
+}
+
+.tres-grip {
+  border-radius: var(--radius-md);
+  background-color: var(--on-surface-muted);
+}
+
+.tres-horizontal .tres-grip {
+  width: 4px;
+  height: 32px;
+}
+
+.tres-vertical .tres-grip {
+  width: 32px;
+  height: 4px;
+}

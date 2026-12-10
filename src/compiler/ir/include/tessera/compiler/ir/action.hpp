@@ -81,7 +81,17 @@ enum class ActionKind : std::uint8_t {
     // `r.scrollIntoView()` on a `useRef` (ADR-110, issue #1527): `target` is the `ref::` id, no
     // value. Scrolls the ancestors of the ref's node until it is visible (`ui::scroll_into_view`);
     // a no-op while the ref holds no node.
-    ScrollIntoView
+    ScrollIntoView,
+    // ADR-124 slice 6 (issue #1571): `await Promise.all([a(), b()])`, `Promise.race`,
+    // `Promise.allSettled` over a literal array of 2 to 8 awaited service calls. `method` is `all`,
+    // `race` or `allSettled`; `then_actions` are the children, each an `Await` of a service call
+    // (`method` `call`) started together with the run's token. The join is ONE step of the handler
+    // task. For `all` and `allSettled` a child's `result` names the local its value is bound to
+    // (the destructured tuple member; for `allSettled` the local is the record `{ ok, value, error
+    // }` and `result_type` stays the value type); for `race` the join's own `result` and
+    // `result_type` name the winner's value and every child's `result` is empty. `idempotent`:
+    // every child method is. Valid where an `Await` is.
+    Join
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults
@@ -152,10 +162,10 @@ struct Action {
     std::vector<Action> catch_actions{};
     std::vector<Action> finally_actions{};
     bool has_catch = false;
-    // `Await` of a service call: the manifest method is declared `"idempotent": true` (ADR-124
-    // decision 12). A handler whose awaits are all idempotent is replaced by a new run (latest
-    // wins); otherwise a second start while it runs is ignored. False is the default and is not
-    // written.
+    // `Await` of a service call, `Join`: the manifest method is declared `"idempotent": true`
+    // (ADR-124 decision 12). A handler whose awaits are all idempotent is replaced by a new run
+    // (latest wins); otherwise a second start while it runs is ignored. False is the default and is
+    // not written.
     bool idempotent = false;
     // `ForEach` only: the loop item name. Empty for every other kind.
     std::string item{};

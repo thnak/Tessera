@@ -130,6 +130,9 @@ std::optional<ir::Action> lower_await_statement(HookState& state, const jsx::Exp
         return std::nullopt;
     }
     const jsx::Expr* call = statement.operands.size() == 1 ? statement.operands[0].get() : nullptr;
+    if (call != nullptr && is_join_call(*call)) {
+        return lower_join_call(state, *call, names); // ADR-124 slice 6
+    }
     if (call != nullptr && call->kind == jsx::ExprKind::Call && !call->operands.empty() &&
         call->operands[0] && call->operands[0]->kind == jsx::ExprKind::Member &&
         call->operands[0]->operands.size() == 1 && call->operands[0]->operands[0] &&
@@ -196,6 +199,9 @@ std::optional<ir::Action> lower_await_service_call(HookState& state, const jsx::
 bool lower_await_const(HookState& state, const jsx::Expr& statement, ComponentNames& names,
                        std::vector<ir::Action>& actions) {
     const jsx::Expr& init = *statement.operands[0];
+    if (lower_join_const(state, statement, names, actions)) {
+        return true;
+    }
     if (init.kind != jsx::ExprKind::Unary || init.text != "await") {
         return false;
     }

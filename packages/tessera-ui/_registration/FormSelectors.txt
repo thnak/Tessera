@@ -1,0 +1,14 @@
+Selector, MultiSelector (+ MultiSelectorOption), ComplexSelector (+ ComplexSelectorOption), TransferList (+ TransferListRow), TransferListSelector, PowerSearch (+ PowerSearchToken)
+(a) CSS: selector.css (+ select.css), multiselector.css, complexselector.css, transferlist.css, transferlistselector.css (+ transferlist.css), powersearch.css.
+    Overlay components (Selector, MultiSelector, ComplexSelector, TransferListSelector) need the window's OverlayService.
+(b) Gallery page "FormSelectors":
+  <Selector label="Fruit" options={["Apple", "Banana", "Cherry"]} size="sm" />
+  <MultiSelector label="Tags" options={["Bug", "Idea", "Docs"]} disabledOptions={[3]} clearable />
+  <ComplexSelector label="Plan" options={[{ label: "Free", description: "For one person" }, { label: "Pro", description: "For teams" }]} />
+  <TransferList label="Roles" items={["Admin", "Editor", "Viewer"]} />
+  <TransferListSelector label="Members" description="Who can see this" items={["Ann", "Bao", "Chi"]} />
+  <PowerSearch label="Filters" fields={["status", "owner"]} />
+(c) Headless expectations: see section 8 "Evidence gap" rows of each spec in docs/specs/components/.
+(d) Unit test: tests/unit/library_form_selectors_tests.cpp (registered in tests/unit/CMakeLists.txt with the library_* foreach).
+(e) docs/README.md: the five new specs are linked in the component specs list.
+(f) Widget names to add to samples/gallery/CMakeLists.txt _gallery_widget_names when the page lands: Selector MultiSelector MultiSelectorOption ComplexSelector ComplexSelectorOption TransferList TransferListRow TransferListSelector PowerSearch PowerSearchToken; css: selector.css multiselector.css complexselector.css transferlist.css transferlistselector.css powersearch.css.

@@ -1,0 +1,106 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The InputGroup look (docs/specs/components/InputGroup.md): the TextField label, one bordered frame
+   holding the addons and the borderless input, then helper or error text. The frame draws the border
+   and the focus ring (`:focus-within`); each addon sits on a raised surface divided from the input by
+   one rule. `tigr-invalid` turns the frame to the danger color. Theme tokens only. */
+
+.tigr {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.tigr-label,
+.tigr-help,
+.tigr-error {
+  flex-shrink: 0;
+}
+
+.tigr-label {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.tigr-frame {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height);
+  overflow: hidden;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+
+.tigr-frame:focus-within {
+  border-color: var(--focus-ring);
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tigr-invalid .tigr-frame {
+  border-color: var(--danger);
+}
+
+.tigr-addon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0px var(--control-padding-x);
+  background-color: var(--surface-raised);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tigr-addon-start {
+  border-right-width: var(--border-width);
+  border-right-style: solid;
+  border-right-color: var(--border-strong);
+}
+
+.tigr-addon-end {
+  border-left-width: var(--border-width);
+  border-left-style: solid;
+  border-left-color: var(--border-strong);
+}
+
+.tigr-input {
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-width: 0px;
+  border-width: 0px;
+  padding: 0px var(--control-padding-x);
+  background-color: transparent;
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tigr-help {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tigr-error {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--danger);
+}
+
+.tigr-disabled {
+  opacity: 0.4;
+}

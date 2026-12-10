@@ -207,7 +207,7 @@ inline const std::vector<Case> kCases = {
     // `default`, because that is the token the parser refuses.
     fixture("TESSERA_JSX_SUBSET_IMPORT", "subset-import", Entry::kModule, "export default () => 1;",
             15, 1),
-    fixture("TESSERA_JSX_SUBSET_LITERAL", "subset-literal", Entry::kExpression, "{[k]: 1}", 1, 1),
+    fixture("TESSERA_JSX_SUBSET_LITERAL", "subset-literal", Entry::kExpression, "{a:1,...b}", 5, 3),
     fixture("TESSERA_JSX_SUBSET_LOOSE_EQUALITY", "subset-loose-equality", Entry::kExpression,
             "a == b", 2, 2),
     fixture("TESSERA_JSX_SUBSET_MEMBER", "subset-member", Entry::kExpression, "a[0]", 1, 1),
@@ -233,7 +233,7 @@ inline const std::vector<Case> kCases = {
             "type A = { a: int };\ntype B = { a: int };\ntype C = A & B;\n", 32, 6, 2),
     fixture("TESSERA_JSX_TYPE_UTILITY", "type-utility", Entry::kModule,
             "type A = { a: int };\ntype C = Pick<A, \"z\">;\n", 38, 3, 2),
-    fixture("TESSERA_JSX_TYPE_MAP", "type-map", Entry::kType, "Record<string, int>", 0, 6),
+    fixture("TESSERA_JSX_TYPE_MAP", "type-map", Entry::kType, "Record<int, int>", 0, 6),
     fixture("TESSERA_JSX_TYPE_NUMBER", "type-number", Entry::kType, "number", 0, 6),
     fixture("TESSERA_JSX_TYPE_STATE_UNTYPED", "type-state-untyped", Entry::kRules,
             "function A() {\n"
@@ -465,11 +465,8 @@ inline const std::vector<Skip> kSkips = {
      "reports this code today"},
     {"TESSERA_JSX_CHILDREN_NOT_ALLOWED", "schema",
      "declared as a constraint code in src/schema, but no pass evaluates element constraints yet"},
-    // Issue #1209: reported by the lowering of an `ignored` document tag; pinned in
-    // lowering_document_tag_tests.cpp, since the registry scan covers the front end only.
-    {"TESSERA_JSX_HTML_DOCUMENT_TAG", "lowering",
-     "reported by lowering for html, head, body, meta, link and base (issue #1209); lowering is "
-     "outside this registry's source scan and fixtures"},
+    {"TESSERA_JSX_HTML_DOCUMENT_TAG", "lowering", "pinned in lowering_document_tag_tests.cpp"},
+    {"TESSERA_JSX_TIMER_INTERVAL_CLAMPED", "lowering", "pinned in lowering_timer_tests.cpp"},
     {"TESSERA_JSX_SUBSET_ANIMATED_READ", "analyzer (later slice)",
      "reading an animated value needs the hook/type state of the later analysis slice"},
     // Issue #592 / ADR-039: the parser accepts every lowercase tag, so this code is now reported by

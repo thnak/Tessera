@@ -106,12 +106,13 @@ void test_set_mutators_name_the_supported_form() {
           "a mutating add is rejected");
 }
 
-void test_map_stays_rejected_with_a_hint() {
+void test_map_with_another_key_type_stays_rejected() {
+    // Record and Map with string keys are the map type (lowering_map_tests); the rest has no form.
     const std::string source =
-        "function A() {\n  const [m, setM] = useState<Map<string, int>>(new Map());\n"
+        "function A() {\n  const [m, setM] = useState<Map<int, int>>(new Map());\n"
         "  return <View />;\n}";
     check(has_code(jsx::parse_module(source), "TESSERA_JSX_TYPE_MAP"),
-          "Map keeps TESSERA_JSX_TYPE_MAP");
+          "a non-string key keeps TESSERA_JSX_TYPE_MAP");
 }
 
 } // namespace
@@ -123,6 +124,6 @@ int main() {
     test_array_spread_lowers_to_list_concat();
     test_set_state_is_a_unique_list();
     test_set_mutators_name_the_supported_form();
-    test_map_stays_rejected_with_a_hint();
+    test_map_with_another_key_type_stays_rejected();
     return finish("lowering handler lang tests");
 }

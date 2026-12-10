@@ -25,19 +25,9 @@ if [[ "${1:-}" == "--check" ]]; then
     check=1
 fi
 
-failed=0
-count=0
+files=()
 while IFS= read -r -d '' file; do
-    count=$((count + 1))
-    if (( check )); then
-        if ! "$clang_format" --dry-run --Werror --style=file "$file"; then
-            failed=$((failed + 1))
-        fi
-    else
-        if ! "$clang_format" -i --style=file "$file"; then
-            failed=$((failed + 1))
-        fi
-    fi
+    files+=("$file")
 done < <(find "$root" -type f \
     \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' -o -name '*.cc' -o -name '*.cxx' \) \
     ! -path '*/build/*' ! -path '*/tests/golden/*' ! -path '*/packages/*/icons/*' \
@@ -46,8 +36,20 @@ done < <(find "$root" -type f \
     ! -path '*/third_party/yoga/*' \
     ! -path '*/.git/*' -print0)
 
-if (( failed > 0 )); then
-    echo "$failed file(s) failed formatting" >&2
+# One clang-format process per batch of files, several batches at once: a sequential loop spawned the
+# formatter once per file and dominated pre-push time. Override with FORMAT_JOBS.
+jobs="${FORMAT_JOBS:-$(nproc 2>/dev/null || echo "${NUMBER_OF_PROCESSORS:-4}")}"
+count=${#files[@]}
+if (( check )); then
+    args=(--dry-run --Werror --style=file)
+else
+    args=(-i --style=file)
+fi
+status=0
+printf '%s\0' "${files[@]}" | xargs -0 -n 24 -P "$jobs" "$clang_format" "${args[@]}" || status=$?
+
+if (( status != 0 )); then
+    echo "formatting failed for at least one of $count file(s)" >&2
     exit 1
 fi
 

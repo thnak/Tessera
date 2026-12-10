@@ -1,0 +1,124 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Tokenizer look (docs/specs/components/Tokenizer.md): the TextField label and a bordered field
+   box that wraps its token chips and the borderless input onto as many lines as needed, with a
+   spinner and a clear-all button in the end lane. A token is a compact pill with a remove button.
+   The popup and its rows reuse `tsel-popup` and `tsel-opt` from select.css, which must be
+   registered with this sheet. Theme tokens only. */
+
+.ttk {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.ttk-label {
+  flex-shrink: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.ttk-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+  gap: var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+
+.ttk-open .ttk-field {
+  border-color: var(--accent);
+}
+
+.ttk-tokens {
+  display: flex;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0px;
+}
+
+.ttk-token {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: var(--control-height-compact);
+  padding: 0px var(--space-2);
+  gap: var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-raised);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.ttk-token-label {
+  color: var(--on-surface);
+}
+
+.ttk-token-remove,
+.ttk-clear {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.ttk-token-remove:hover,
+.ttk-clear:hover {
+  background-color: var(--surface-hover);
+}
+
+.ttk-token-remove:focus-visible,
+.ttk-clear:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.ttk-clear {
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  border-radius: var(--radius-md);
+}
+
+.ttk-input {
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-width: 80px;
+  border-width: 0px;
+  padding: 0px var(--space-1);
+  background-color: transparent;
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.ttk-input:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.ttk-token-disabled,
+.ttk-disabled {
+  opacity: 0.4;
+}

@@ -1,0 +1,16 @@
+Drawer
+(a) CSS: packages/tessera-ui/drawer.css (files: Drawer.tsx)
+(b) Gallery page (page component with state):
+  import { Drawer } from "tessera-ui/Drawer";
+  const [open, setOpen] = useState<bool>(false);
+  <Button label="Filters" onPress={() => setOpen(true)}><Text>Filters</Text></Button>
+  <Drawer open={open} title="Filters" side="end" size="md" onClose={() => setOpen(false)}>
+    <Text>Status: any</Text>
+  </Drawer>
+  Variants: side="start" | "end" (default); size="sm" | "md" (default) | "lg".
+(c) Headless expectations (OverlayService required):
+  - closed: no modal entry. Open: a modal-layer entry with a region named by title, a level-2 heading, a button "Close".
+  - Escape and a press on the scrim run onClose once; dismissOnOutside={false} ignores the scrim press.
+  - class tdrw-sm/md/lg and tdrw-start/end follow size and side.
+(d) Verified: lowers and generates via ctest library_overlay_family; no runtime run.
+(e) Docs: docs/specs/components/Drawer.md.

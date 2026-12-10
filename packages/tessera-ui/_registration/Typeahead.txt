@@ -1,0 +1,10 @@
+Typeahead
+(a) CSS: packages/tessera-ui/typeahead.css AND packages/tessera-ui/select.css AND spinner.css. Files: Typeahead.tsx, SelectOption.tsx, Spinner.tsx. Needs the window's OverlayService.
+(b) Gallery snippet:
+<Typeahead label="City" options={["Hanoi", "Hue", "Da Nang", "Hoi An"]} disabledOptions={[4]} placeholder="Search" />
+<Typeahead label="Loading" options={["One"]} loading={true} />
+<Typeahead label="Prefilled" options={["One", "Two"]} defaultText="One" />
+<Typeahead label="Locked" options={["A"]} disabled={true} />
+(c) Headless expectations: a textbox named by label; ArrowDown opens one overlay entry with role=listbox named by label and focus enters it; typing "zz" then ArrowDown shows the status text "No results"; typing "ha" shows only rows containing "ha"; choosing "Hue" writes "Hue", onChange(2) once, closes; a clear button named "Clear" appears when the text is non-empty and empties text and choice and calls onClear; loading shows a progressbar named "Loading"; disabled never opens and hides the clear button.
+(d) Covered by tests/unit/library_forms_inputs_tests.cpp (ctest library_forms_inputs).
+(e) docs/README.md: docs/specs/components/Typeahead.md.

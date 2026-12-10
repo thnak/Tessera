@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -38,13 +39,19 @@ rhi::Extent2D physical_extent(const CaptureOptions& options) {
 
 } // namespace
 
-std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledStyleSheet sheet,
-                                           const CaptureOptions& options,
-                                           const std::function<void()>& prepare) {
+namespace {
+
+using Grab = std::function<CapturedFrame()>;
+using Drive = std::function<void(AppHost&, const Grab&)>;
+
+// Builds the offscreen rig (device, renderers, host on a manual clock) once and hands `drive` the
+// host and a `grab` that paints the current scene and reads it back. False without a Vulkan device.
+bool run_capture(ui::Node& root, ui::style::CompiledStyleSheet sheet, const CaptureOptions& options,
+                 const Drive& drive) {
     const rhi::Extent2D extent = physical_extent(options);
     auto device = detail::create_device();
     if (device == nullptr) {
-        return std::nullopt;
+        return false;
     }
 
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -80,54 +87,102 @@ std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledSt
     if (options.configure_host) {
         options.configure_host(host);
     }
-    // First frame lays the scene out so `prepare` can hit-test or change state; the second frame
-    // applies that state (scheduler flush, style, layout) before the captured paint.
-    (void)host.begin_frame(0.0);
-    if (prepare) {
-        prepare();
-    }
-    (void)host.begin_frame(0.0, 1.0);
-    // A real loop runs animations in 60 Hz frames; one frame as long as the whole advance would
-    // not show what a window shows, so the advance is cut into frames of that size.
-    double remaining = options.advance_seconds;
-    while (remaining > 1e-9) {
-        const double step = std::min(remaining, 1.0 / 60.0);
-        (void)host.begin_frame(step, 1.0);
-        remaining -= step;
-    }
 
     const rhi::RenderTargetDesc desc = detail::target_desc(extent, format);
     auto target = device->create_render_target(desc);
-    auto commands = device->create_command_list();
-    renderer.begin(*commands, *target, desc);
-    sink.begin_text_frame();
-    // The captured frame paints through the same face layout measured with (issue #314); capturing
-    // against the stub line boxes is what made the gallery goldens show a 1-3px shortfall.
-    ui::paint::PaintContext paint_context;
-    paint_context.text_metrics_source = text.paint_metrics.get();
-    host.paint_scene(sink, paint_context);
-    renderer.end();
-    commands->submit();
+    const Grab grab = [&]() {
+        auto commands = device->create_command_list();
+        renderer.begin(*commands, *target, desc);
+        sink.begin_text_frame();
+        // The captured frame paints through the same face layout measured with (issue #314);
+        // capturing against the stub line boxes is what made the gallery goldens show a 1-3px
+        // shortfall.
+        ui::paint::PaintContext paint_context;
+        paint_context.text_metrics_source = text.paint_metrics.get();
+        host.paint_scene(sink, paint_context);
+        renderer.end();
+        commands->submit();
 
-    const std::size_t bytes =
-        static_cast<std::size_t>(extent.width) * static_cast<std::size_t>(extent.height) * 4;
-    rhi::BufferDesc readback_desc;
-    readback_desc.size = bytes;
-    readback_desc.usage = rhi::BufferUsage::Readback;
-    auto readback = device->create_buffer(readback_desc);
-    auto copy = device->create_command_list();
-    copy->copy_target_to_buffer(*target, *readback);
-    copy->submit();
+        const std::size_t bytes =
+            static_cast<std::size_t>(extent.width) * static_cast<std::size_t>(extent.height) * 4;
+        rhi::BufferDesc readback_desc;
+        readback_desc.size = bytes;
+        readback_desc.usage = rhi::BufferUsage::Readback;
+        auto readback = device->create_buffer(readback_desc);
+        auto copy = device->create_command_list();
+        copy->copy_target_to_buffer(*target, *readback);
+        copy->submit();
 
-    CapturedFrame frame;
-    frame.width = extent.width;
-    frame.height = extent.height;
-    frame.rgba.resize(bytes);
-    readback->read(frame.rgba.data(), frame.rgba.size());
-    if (options.before_teardown) {
-        options.before_teardown(host);
+        CapturedFrame frame;
+        frame.width = extent.width;
+        frame.height = extent.height;
+        frame.rgba.resize(bytes);
+        readback->read(frame.rgba.data(), frame.rgba.size());
+        return frame;
+    };
+    drive(host, grab);
+    return true;
+}
+
+} // namespace
+
+std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledStyleSheet sheet,
+                                           const CaptureOptions& options,
+                                           const std::function<void()>& prepare) {
+    std::optional<CapturedFrame> result;
+    const bool ran =
+        run_capture(root, std::move(sheet), options, [&](AppHost& host, const Grab& grab) {
+            // First frame lays the scene out so `prepare` can hit-test or change state; the second
+            // frame applies that state (scheduler flush, style, layout) before the captured paint.
+            (void)host.begin_frame(0.0);
+            if (prepare) {
+                prepare();
+            }
+            (void)host.begin_frame(0.0, 1.0);
+            // A real loop runs animations in 60 Hz frames; one frame as long as the whole advance
+            // would not show what a window shows, so the advance is cut into frames of that size.
+            double remaining = options.advance_seconds;
+            while (remaining > 1e-9) {
+                const double step = std::min(remaining, 1.0 / 60.0);
+                (void)host.begin_frame(step, 1.0);
+                remaining -= step;
+            }
+            result = grab();
+            if (options.before_teardown) {
+                options.before_teardown(host);
+            }
+        });
+    return ran ? result : std::nullopt;
+}
+
+std::optional<std::uint32_t>
+capture_sequence(ui::Node& root, ui::style::CompiledStyleSheet sheet, const CaptureOptions& options,
+                 std::uint32_t frames, double frame_seconds,
+                 const std::function<void(std::uint32_t)>& before_frame,
+                 const std::function<void(const CapturedFrame&)>& on_frame) {
+    if (!(frame_seconds > 0.0)) {
+        throw std::invalid_argument("capture_sequence: frame_seconds must be positive");
     }
-    return frame;
+    std::uint32_t produced = 0;
+    const bool ran =
+        run_capture(root, std::move(sheet), options, [&](AppHost& host, const Grab& grab) {
+            (void)host.begin_frame(0.0); // lays the scene out so `before_frame` can hit-test
+            for (std::uint32_t index = 0; index < frames; ++index) {
+                if (before_frame) {
+                    before_frame(index);
+                }
+                (void)host.begin_frame(frame_seconds, 1.0);
+                const CapturedFrame frame = grab();
+                if (on_frame) {
+                    on_frame(frame);
+                }
+                ++produced;
+            }
+            if (options.before_teardown) {
+                options.before_teardown(host);
+            }
+        });
+    return ran ? std::optional<std::uint32_t>(produced) : std::nullopt;
 }
 
 } // namespace tessera::app

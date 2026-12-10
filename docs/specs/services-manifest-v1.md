@@ -58,7 +58,7 @@ file. The file is a build input: the compiler reads it, never the C++ header.
 | `methods[].name` | string | The C++ member function name; unique per service (no overloads in V1) |
 | `methods[].params[]` | array | `{name, type}`, in call order. `type` is an IR type |
 | `methods[].returns` | string | An IR type or `void`. A non-`void` result may be bound with `const` in a handler |
-| `methods[].async` | bool | Optional, default `false`. The C++ method returns `runtime::Task<T>` and takes the run's `TaskContext` first; TSX may only `await` it in a `useAsyncEffect` body (`TESSERA_REACT_SERVICE_ASYNC` otherwise) and `services.d.ts` types it `Promise<T>` (issue #1524) |
+| `methods[].async` | bool | Optional, default `false`. The C++ method returns `runtime::Task<T>` and takes the run's `TaskContext` first; TSX awaits or chains it in a `useAsyncEffect` body or an `async` handler ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md); `TESSERA_REACT_SERVICE_ASYNC` for a call that is neither awaited nor chained, or a sync method awaited) and `services.d.ts` types it `Promise<T>` (issue #1524) |
 | `methods[].idempotent` | bool | Optional, default `false` ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md) decision 12). A replaced chain run of an idempotent method (a read) is cancelled and the latest wins; a non-idempotent method is not cancelled by replacement, a second start while one is in flight is ignored, and its late result is delivered once (a stale UI write is still dropped). The analyzer reads it so a chain's policy is static. A non-boolean value is `TESSERA_SVC_MANIFEST_SYNTAX` |
 
 `services[].observables[]` (optional, default none) lists the service-owned `Observable<T>` TSX may read in
@@ -113,6 +113,12 @@ ignores a key it does not know only inside `cpp`; elsewhere an unknown key is
    codegen caches the observable at attach, subscribes at mount and releases at unmount.
 8. **`services.d.ts`** types each observable as a `readonly` member and, when any service has one,
    declares `useObservable<T>(source: T): T`.
+
+### 3.1 Result and error of an async method
+
+An async method yields its `returns` type on success (a `void` method yields no value, so a `.then(r => ...)` or a bound `await` of it is `TESSERA_JSX_ASYNC_TYPE`). A failure reaches the chain's error route as an `AsyncError` ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md) decision 5): `kind` is `Service` for an exception or error result of the developer's method (caught at the service boundary, never thrown through the frame loop), `Timeout` for a deadline, `Budget` when the run is refused because the scope is full; `message` is bounded to 256 bytes. `catch (e)` binds the message text. Cancellation (unmount, a replaced run of an idempotent method, a parked row) is not an error and runs no clause.
+
+A method may also be a child of `Promise.all`, `Promise.race` or `Promise.allSettled` over a literal array of calls ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md) slice 6, [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) section 12.3). Its `returns` types the destructured tuple member (`all`, `allSettled`) or the winner (`race`, which needs one type across the children); a `void` method is a child of an unbound `all` only. Its failure is the child's failure: `all` rejects into the error route (the text of the first failure), `race` rejects when the first child to settle failed, and `allSettled` turns it into `{ ok: false, error }` with the message bounded to 256 bytes. The join is idempotent (a replaced run is cancelled, latest wins) only when every child method is `"idempotent": true`; one non-idempotent child makes a second start ignored while the run is in flight. The loser of a `race` is cancelled through its `TaskContext`, so a service must stop on cancellation like any awaited method.
 
 ## 4. Diagnostics
 

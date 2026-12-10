@@ -12,6 +12,95 @@ A high-performance C++ UI framework. You write **JSX/React syntax**, a compiler 
 (Wasm)** for an emulator-free preview in the browser. Rendering is deterministic and headless-capable,
 so an AI agent or a CI job can diff screenshots. Production apps carry no JavaScript or React runtime.
 
+## Why Tessera
+
+JSX/CSS authoring, native C++ output, one renderer on Windows, Linux and the browser, and output a machine can diff.
+Legend: ✅ on `main` with evidence, 🚧 partial, ⬜ planned.
+
+### Demo: the Notes app
+
+[`samples/notes`](samples/notes) is a complete app (routes, virtual list, search, create/edit/delete, store, markdown editor,
+English and Vietnamese, light and dark, hotkeys, settings, narrow layout) written in TSX and compiled to C++. Every image below
+was rendered by the engine itself on Mesa lavapipe (software Vulkan), not mocked up.
+
+![Notes demo: list, search, edit, settings, dark, Vietnamese](docs/images/demo/notes-demo.webp)
+
+*A scripted 17 s session at 30 fps on a fixed-step clock: list cursor, notebook switch, search typed live, a note opened and
+edited, Settings, dark theme fading in, then Vietnamese.* [MP4 (H.264)](docs/images/demo/notes-demo.mp4).
+Reproduce: `notes --record DIR --seed --width 1100 --height 720` (frames), see [`samples/notes/README.md`](samples/notes/README.md).
+
+| | |
+|---|---|
+| ![list](docs/images/demo/notes-list.png) | ![editor](docs/images/demo/notes-editor.png) |
+| [List](docs/images/demo/notes-list.png): seeded library, notebooks, tags, pins. | [Editor](docs/images/demo/notes-editor.png): markdown body, tags, undo/redo, save. |
+| ![search](docs/images/demo/notes-search.png) | ![settings](docs/images/demo/notes-settings.png) |
+| [Search](docs/images/demo/notes-search.png): live results with the match highlighted. | [Settings](docs/images/demo/notes-settings.png): appearance, language, default notebook, data. |
+| ![dark Vietnamese](docs/images/demo/notes-dark_vi.png) | ![narrow](docs/images/demo/notes-narrow.png) |
+| [Dark + Vietnamese](docs/images/demo/notes-dark_vi.png): theme and locale switch at runtime. | [Narrow layout](docs/images/demo/notes-narrow.png): the 420 px window collapses to one column ([editor view](docs/images/demo/notes-narrow_editor.png)). |
+
+Icons and typography: [component gallery](docs/images/demo/gallery-widgets.png) (Tabs, IconButton, Chip, Banner, EmptyState).
+
+### Goals and evidence
+
+| | Goal | Evidence |
+|---|---|---|
+| ✅ | TSX → IR → C++; no JS or React runtime in production | [`src/compiler/`](src/compiler), [IR spec](docs/specs/ir-v1.md), generated `Base<Self>` + developer class ([ADR-040](decisions/ADR-040-generated-base-and-developer-class.md)) |
+| ✅ | One engine, thin RHI: Vulkan 1.3, WebGPU (Wasm), null | [`src/rendering/`](src/rendering), gating lanes [Windows](.github/workflows/windows.yml), [Linux](.github/workflows/linux.yml), [WebGPU](.github/workflows/webgpu.yml) |
+| ✅ | Static screen = zero presents; redraw on damage only | [`tests/unit/app_idle_tests.cpp`](tests/unit/app_idle_tests.cpp), [dirty rendering](docs/design/dirty-rendering.md) |
+| ✅ | Deterministic pixels, diffable by CI or an agent | 300 committed golden PNGs in [`tests/golden/`](tests/golden), software Vulkan (Mesa lavapipe) |
+| ✅ | Preview = the same C++ engine in Wasm + WebGPU | [`designer/web`](designer/web), [design](docs/design/designer.md); gallery Wasm gzip ≤ 2.66 MB budget, 2,583,484 B measured on CI 2026-12-09 ([`tools/web_budgets.json`](tools/web_budgets.json)) |
+| ✅ | CSS-compatible engine: layers, media, `@supports`, `var()`, transitions, keyframes, Yoga flexbox | [`src/ui/style/`](src/ui/style), [stylesheet spec](docs/specs/stylesheet-v1.md) |
+| 🚧 | Component library | 161 TSX files in [`packages/tessera-ui`](packages/tessera-ui); catalogue in [`docs/design/component-catalogue/`](docs/design/component-catalogue/README.md) |
+| 🚧 | Windows + Linux V1; accessibility (UIA, AT-SPI) | bridges exist, not installed in a host yet |
+| ⬜ | macOS (Metal), Android, iOS | post-V1 ([ADR-053](decisions/ADR-053-native-metal-backend.md)) |
+
+Project size on `main`: 130 ADRs, 1,427 test sources, ~410 k lines under `src/` and `include/`.
+
+### Measured: native GPU, Windows
+
+[`docs/design/perf-native-gpu/`](docs/design/perf-native-gpu/README.md): the [gui-bench](https://github.com/zortax/gui-bench)
+dashboard, real mouse and keyboard input, 3000 rows. Cell = input-to-pixel latency p50 (ms) / process CPU (Mcycles); lower is better.
+Run 2026-12-07, Tessera `a5331348c`, RTX 4060, Ryzen 5 9600X, 144 Hz; raw JSON in `results/`.
+
+| Step | Tessera | egui 0.37 (wgpu, Vulkan) | gpui-kit 0.11 (D3D11) |
+|---|---|---|---|
+| hover nav item | **14.2** / **6.0** | 42.0 / 333.4 | 153.6 / 581.4 |
+| hover order row | **14.4** / **9.0** | 42.0 / 338.3 | 153.2 / 579.3 |
+| click menu | **13.9** / **45.3** | 68.7 / 342.7 | 153.6 / 570.0 |
+| click sort | **34.4** / **92.8** | 41.3 / 342.1 | 159.6 / 583.4 |
+| key search | 21.1 / 63.7 | **7.2** / **36.4** | 160.2 / 595.3 |
+| page switch | 34.8 / 89.5 | **27.8** / **218.0** | 118.0 / 421.2 |
+
+Tessera is not best on every step: type-to-search and the page switch at 3000 rows lag egui (windowing is off in this
+scenario by design). A 2026-12-08 round cut Tessera's key-search CPU from 63.7 to about 29 Mcycles. The three apps use
+different graphics APIs, which the numbers do not correct for. A Qt Quick harness with fairness rules exists
+([`benchmark-vs-qt.md`](docs/design/benchmark-vs-qt.md)); its first run is a smoke test, not a published result.
+
+### Demo (committed goldens)
+
+| Light | Dark | High contrast | RTL |
+|---|---|---|---|
+| ![light](tests/golden/gallery/light_none.png) | ![dark](tests/golden/gallery/dark_none.png) | ![high contrast](tests/golden/gallery/high_contrast_none.png) | ![rtl](tests/golden/gallery/rtl.png) |
+
+More: [`docs/images/`](docs/images) (click demo before/after, startup), [`samples/`](samples) (gallery, notes, dashboard, motion, guibench).
+
+### Comparison
+
+Architecture only, from public documentation of each project; verify before relying on it.
+
+| | JS engine ships in the app | JSX authoring | Own renderer (no browser, no OS widgets) | Retained scene | Production-ready today |
+|---|---|---|---|---|---|
+| **Tessera** | ❌ | ✅ | ✅ | ✅ | ❌ pre-alpha |
+| Qt Quick | ✅ (QML) | ❌ | ✅ | ✅ | ✅ |
+| Flutter | ❌ | ❌ | ✅ | ✅ | ✅ |
+| Slint | ❌ | ❌ | ✅ | ✅ | ✅ |
+| egui / Dear ImGui | ❌ | ❌ | ✅ | ❌ immediate | ✅ |
+| Electron / Tauri | ✅ | ✅ | ❌ browser | ✅ | ✅ |
+| React Native | ✅ | ✅ | ❌ OS widgets | ✅ | ✅ |
+
+Gaps today: no macOS, Android or iOS in V1; a far smaller component set and ecosystem than Qt or Flutter; accessibility bridges not
+yet hosted. Tessera fits a team that wants React/CSS authoring, a native C++ result and pixel-testable output.
+
 ## Status
 
 **Pre-alpha.** Milestones M1 (core runtime) and M2 (compiler and animation) are feature complete on `main`;
@@ -270,7 +359,7 @@ Tools and demos:
 
 ## Renderer detail
 
-![Batched 2D reference](docs/images/batched2d.png)
+![Notes app rendered by the engine on lavapipe](docs/images/demo/notes-editor.png)
 
 - Thin RHI + null backend (records commands, no GPU) + Vulkan 1.3 backend using **volk** (Vulkan loader library) and **VMA** (Vulkan Memory Allocator).
 - Batched 2D: solid quads, SDF (signed distance field) rounded rects, textured quads, scissor clip stack, affine

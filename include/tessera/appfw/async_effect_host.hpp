@@ -24,6 +24,7 @@
 
 #pragma once
 
+#include "tessera/appfw/async_join.hpp"
 #include "tessera/appfw/service_id.hpp"
 #include "tessera/appfw/task_scope.hpp"
 #include "tessera/runtime/async.hpp"

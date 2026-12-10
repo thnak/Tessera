@@ -77,6 +77,9 @@ ExprPtr Parser::parse_try_statement() {
 ExprPtr Parser::parse_const_in_block() {
     const std::uint32_t begin = cur_.span.offset;
     advance(LexMode::Code); // past `const`
+    if (at_punct("[")) {
+        return parse_const_array_pattern(begin);
+    }
     if (cur_.kind != TokenKind::Identifier) {
         fail_unexpected("a name after `const`");
         return nullptr;
@@ -89,6 +92,48 @@ ExprPtr Parser::parse_const_in_block() {
         if (!parse_type_expr()) {
             return nullptr;
         }
+    }
+    if (!expect_punct("=", LexMode::Code)) {
+        return nullptr;
+    }
+    ExprPtr value = parse_expr();
+    if (!value) {
+        return nullptr;
+    }
+    expr->operands.push_back(std::move(value));
+    return finish_node(*expr) ? std::move(expr) : nullptr;
+}
+
+// `[a, b]` of an arrow parameter or a `const`: plain names, no holes, defaults, rest or nesting.
+bool Parser::parse_array_pattern(std::vector<std::string>& names) {
+    advance(LexMode::Code); // past `[`
+    while (cur_.kind == TokenKind::Identifier) {
+        names.emplace_back(cur_.text);
+        advance(LexMode::Code);
+        if (!at_punct(",")) {
+            break;
+        }
+        advance(LexMode::Code);
+    }
+    if (names.empty() || !at_punct("]")) {
+        return false;
+    }
+    advance(LexMode::Code);
+    return true;
+}
+
+// `const [a, b] = await Promise.all([...]);` (ADR-124 slice 6): the one array destructuring the
+// subset has, in an async body, over an awaited value. The analyzer checks the initializer is a
+// `Promise.*` join.
+ExprPtr Parser::parse_const_array_pattern(std::uint32_t begin) {
+    ExprPtr expr = make_expr(ExprKind::Const, begin);
+    expr->text = "[]";
+    if (!await_allowed_ || !parse_array_pattern(expr->array_pattern)) {
+        fail("TESSERA_JSX_SUBSET_STATEMENT",
+             "array destructuring is only supported as `const [a, b] = await Promise.all([...])` "
+             "in an async handler",
+             span_from(begin), "bind each name with `const`, or await a `Promise.all`");
+        return nullptr;
     }
     if (!expect_punct("=", LexMode::Code)) {
         return nullptr;

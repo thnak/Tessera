@@ -104,3 +104,5 @@ A code block (multi-line, highlighted) is out of v1 and not part of this compone
 - **DEC2:** No border, so the span does not break the line box of the prose it sits in.
 - **Open:** whether a block form (`<Code block>`) belongs in the catalogue or is a separate
   highlighter component; it is out of v1 either way.
+
+The block variant is now [CodeBlock](CodeBlock.md) (a separate component; Code stays inline).

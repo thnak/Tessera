@@ -4,6 +4,7 @@
 // `try` (ADR-104, issue #1524). Split from arrows.cpp, which reached the 500-line limit.
 
 #include "arrows_effects.hpp"
+#include "async_join.hpp"
 #include "expr_walk.hpp"
 
 #include <algorithm>
@@ -104,8 +105,8 @@ static bool is_try_body_statement(const Context& ctx, const Expr& statement, boo
     const bool bound = statement.kind == ExprKind::Const && statement.operands.size() == 1 &&
                        statement.operands[0] &&
                        is_awaited_service_call(ctx, *statement.operands[0]);
-    if (allow_await &&
-        (bound || is_awaited_service_call(ctx, statement) || is_await_sleep(ctx, statement))) {
+    if (allow_await && (bound || is_awaited_service_call(ctx, statement) ||
+                        is_await_sleep(ctx, statement) || is_join_statement(statement))) {
         return true;
     }
     return is_try_statement(ctx, statement) || handler_statement(ctx, statement);

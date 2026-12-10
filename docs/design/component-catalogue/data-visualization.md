@@ -14,20 +14,20 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `ChartArea` | lab | — | Built — AreaChart |
 | `ChartAxis` | charts | Axis edge line; Tick marks; Tick labels | Built — ChartAxisX/Y |
 | `ChartBar` | lab | — | Built — BarChart |
-| `ChartCandlestick` | lab | — | Spec — Stock chart |
+| `ChartCandlestick` | lab | — | Built — ChartCandlestick (box mark; Spec — Stock chart for the raster) |
 | `ChartDot` | lab | — | Built — Sparkline / scatter |
 | `ChartDotGL` | lab | — | Planned |
 | `ChartDotGLInteractive` | lab | — | Planned |
-| `ChartErrorBar` | lab | — | Planned |
+| `ChartErrorBar` | lab | — | Built — ChartErrorBar |
 | `ChartGrid` | charts | Grid lines | Built — ChartGrid |
 | `ChartHeatmapGL` | lab | — | Spec — Heatmap |
 | `ChartLegend` | charts | Legend list; Legend entry; Series swatch; Series label | Built — ChartLegend |
 | `ChartLine` | lab | — | Built — LineChart |
 | `ChartStreamGL` | lab | — | Planned |
-| `ChartSwatch` | charts | Series swatch | Planned |
+| `ChartSwatch` | charts | Series swatch | Built — ChartSwatch |
 | `ChartTooltip` | charts | Layer host; Tooltip card; Series row; Hover indicator; Hover dot | Partial — C++ chart tooltip |
 | `RadialChart` | lab | — | Built — Gauge / polar |
-| `SankeyChart` | lab | — | Spec — Sankey |
+| `SankeyChart` | lab | — | Spec — SankeyChart (blocked: no Sankey ChartSurface factory) |
 | `ThreeDBar` | lab | — | Planned (post-V1) |
 | `ThreeDChart` | lab | — | Planned (post-V1) |
 | `ThreeDScatter` | lab | — | Planned (post-V1) |

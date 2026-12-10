@@ -8,10 +8,10 @@ its named anatomy parts, and the Tessera component that fills the role today.
 
 | Component | Package | Anatomy (named parts) | Tessera |
 |---|---|---|---|
-| `InternationalizationProvider` | core | Provider boundary | Spec — i18n |
+| `InternationalizationProvider` | core | Provider boundary | Spec — InternationalizationProvider (blocked: i18n runtime) |
 | `Layer` | core | — | Built — Layer host |
-| `LinkProvider` | core | — | Planned |
-| `MediaTheme` | core | — | Planned |
-| `SyntaxTheme` | core | — | Planned |
+| `LinkProvider` | core | — | Spec — LinkProvider (blocked: callback context) |
+| `MediaTheme` | core | — | Built — MediaTheme |
+| `SyntaxTheme` | core | — | Built — SyntaxTheme |
 | `Theme` | core | — | Built — Theme scope |
 | `VisuallyHidden` | core | — | Built — VisuallyHidden |

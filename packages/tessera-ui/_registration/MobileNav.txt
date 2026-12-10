@@ -1,0 +1,20 @@
+(a) CSS: packages/tessera-ui/mobile-nav.css (files: MobileNav.tsx; page also uses SidebarItem.tsx for the content). Gallery widget names: MobileNav (plus its css in _gallery_widget_css).
+
+(b) Gallery page "MobileNav" (state: tab string, nav bool):
+<MobileNav label="Main" title="Menu" controlled open={nav} onToggle={() => setNav(!nav)}>
+  <SidebarItem label="Home" icon="lucide:house" selected={tab === "home"} onSelect={() => setTab("home")} />
+  <SidebarItem label="Inbox" icon="lucide:inbox" selected={tab === "inbox"} onSelect={() => setTab("inbox")} />
+  <SidebarItem label="Billing" icon="lucide:credit-card" onSelect={() => setTab("billing")} disabled={true} />
+</MobileNav>
+plus an uncontrolled one (<MobileNav label="Quick"> ... </MobileNav>).
+
+(c) Headless expectations (OverlayService required):
+- closed: toggle is a button named "Open menu" with aria-expanded=false; no overlay entry.
+- click toggle -> aria-expanded=true, a modal-layer entry with a dialog named "Main", focus inside it, background inert.
+- the drawer holds a heading "Menu", a button "Close menu" and a navigation named "Main links".
+- click an item (or the close button) -> onSelect runs (for an item), the entry closes, onToggle runs once.
+- Escape or a press on the scrim: host dismisses, onToggle runs once, uncontrolled state returns to closed.
+- controlled: open drives the entry; a toggle click only calls onToggle.
+- disabled item does not call onSelect and the click still closes nothing it does not own (it bubbles; see NavHeadingMenu for the stopPropagation variant if the drawer should stay).
+
+(d) Visual check: drawer sits on the start edge with height 100% (window-anchored side="start"); confirm on the box.

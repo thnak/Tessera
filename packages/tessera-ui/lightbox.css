@@ -1,0 +1,96 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Lightbox look (ADR-064 tier 6): a near-full-window viewer in the modal layer, a close button in
+   the top corner, the media centred between two round step buttons and a footer with the caption and
+   counter. The scrim belongs to the OverlayHost and is not styled here. The surface is the sunken
+   token, not black, so a theme (and forced colors) controls it. Theme tokens only. */
+
+.tlbx-root {
+  display: flex;
+}
+
+.tlbx {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-3);
+  width: 90%;
+  height: 90%;
+  padding: var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-xl);
+}
+
+.tlbx-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: var(--radius-full);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.tlbx-close:hover,
+.tlbx-prev:hover,
+.tlbx-next:hover {
+  background-color: var(--surface-hover);
+}
+
+.tlbx-close:focus-visible,
+.tlbx-prev:focus-visible,
+.tlbx-next:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tlbx-stage {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.tlbx-prev,
+.tlbx-next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: var(--radius-full);
+  background-color: var(--surface-raised);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.tlbx-media {
+  display: flex;
+  flex-grow: 1;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.tlbx-footer {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+}
+
+.tlbx-caption {
+  flex-grow: 1;
+  color: var(--on-surface);
+}
+
+.tlbx-counter {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}

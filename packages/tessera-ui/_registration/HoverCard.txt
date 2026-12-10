@@ -1,0 +1,11 @@
+HoverCard
+(a) CSS: packages/tessera-ui/hovercard.css (files: HoverCard.tsx)
+(b) Gallery page:
+  import { HoverCard } from "tessera-ui/HoverCard";
+  <HoverCard triggerLabel="@tessera" actionLabel="Follow" onAction={() => setFollowed(true)}>
+    <Text>Engine notes and releases.</Text>
+  </HoverCard>
+(c) Headless expectations: pointer enter on the trigger opens an overlay-layer entry (group named triggerLabel),
+  focus stays on the trigger; pointer leave closes; Escape closes; the Follow button runs onAction once.
+(d) Verified: ctest library_overlay_family (lowering only).
+(e) Docs: docs/specs/components/HoverCard.md.

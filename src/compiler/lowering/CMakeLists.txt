@@ -21,6 +21,7 @@ set(_tessera_lowering_core_sources
     src/expression_lowering.cpp
     src/handler_actions.cpp
     src/handler_chain.cpp
+    src/handler_join.cpp
     src/handler_animated.cpp
     src/handler_captures.cpp
     src/handler_captures.cpp
@@ -31,6 +32,7 @@ set(_tessera_lowering_core_sources
     src/hook_lookups.cpp
     src/hook_type.cpp
     src/literal_lowering.cpp
+    src/map_lowering.cpp
     src/module_css.cpp
     src/module_lowering.cpp
     src/module_lowering_api.cpp

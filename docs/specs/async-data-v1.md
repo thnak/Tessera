@@ -211,6 +211,10 @@ Gap-closure decisions (ids G-n are gaps and Q-n are open questions, listed in [`
 - **G-21**: V1 supports cursor/page pagination; streaming/subscriptions/GraphQL transports are deferred (no release assigned). The app-fed push entry `DataStore::set/update` is in V1 (#233): last write wins per key with a monotonic version, a push supersedes and cancels an in-flight fetch (its late result is discarded), observers are notified once per key per tick on the UI thread, and pushed entries obey the cache bound.
   Pagination dedupes by stable item key and preserves anchor/scroll state.
 
+## 8.2 Handler tasks and the epoch rule
+
+A promise-style handler (`.then` chain, `async` handler with `await`, [ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md)) is a handler task owned by one async slot of its component: a fresh run cancels the previous one for an idempotent service method, a non-idempotent method ignores a second start while in flight, and unmount cancels the slot. Continuations run at a tick boundary, never inside the handler, and the writes of one segment cause one update. The stale-response rule of section 8.1 applies unchanged: a completion whose slot generation (or, for a chain that reads a resource key, whose resource epoch) is stale is dropped before its next step. Today the slot generation is the only epoch a chain checks; the resource epoch drop is an open slice of the ADR.
+
 ## 9. Deferred/open questions
 
 - Query language/schema generation vs hand-written resources.

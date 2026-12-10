@@ -44,9 +44,7 @@ export function AppBar({
       className="tappbar tsafe safe-edges-top+left+right safe-sources-system-bars+cutout safe-min-0 safe-mode-padding"
     >
       {showBack && <IconButton label={backLabel} icon="lucide:arrow-left" onPress={onBack} />}
-      <View role="heading" aria-level={1} className="tappbar-title">
-        <Text>{title}</Text>
-      </View>
+      <View role="heading" aria-level={1} className="tappbar-title"><Text>{title}</Text></View>
       <View className="tappbar-actions">{children}</View>
     </View>
   );

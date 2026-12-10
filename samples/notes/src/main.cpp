@@ -15,6 +15,9 @@
 //         [--frame-target off|hybrid|always] [--seed [N]] [--query TEXT] [--tag NAME] [--check K]
 //         [--width W --height H]
 //                                      one windowless frame of a screen (the golden lane)
+//   notes --record DIR [--fps N] [--seed [N]] [--width W --height H]
+//                                      the scripted demo session as DIR/frame_NNNN.png
+//                                      (record_script.hpp)
 //   Run from the project root: the library sheets, the theme asset and locales/ are read from
 //   there.
 
@@ -22,6 +25,7 @@
 #include "app_root.hpp"
 #include "bench_script.hpp"
 #include "persistence.hpp"
+#include "record_script.hpp"
 #include "seed.hpp"
 
 #include "tessera/app/caret_seam.hpp"
@@ -37,6 +41,7 @@
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <ctime>
@@ -141,6 +146,8 @@ int main(int argc, char** argv) {
     int width = 900;
     int height = 620;
     int open_id = -1;
+    std::string record_dir;
+    int fps = 30;
     for (int index = 1; index < argc; ++index) {
         const std::string arg(argv[index]);
         const bool value = index + 1 < argc;
@@ -172,6 +179,10 @@ int main(int argc, char** argv) {
             width = std::atoi(argv[++index]);
         } else if (arg == "--height" && value) {
             height = std::atoi(argv[++index]);
+        } else if (arg == "--record" && value) {
+            record_dir = argv[++index];
+        } else if (arg == "--fps" && value) {
+            fps = std::max(1, std::atoi(argv[++index]));
         } else if (arg == "--script" && value) {
             script = argv[++index];
         } else if (arg == "--show") {
@@ -294,6 +305,24 @@ int main(int argc, char** argv) {
         return tessera::ui::style::compile_stylesheet(css, tessera::ui::style::Origin::Author, {},
                                                       media);
     };
+
+    if (!record_dir.empty()) {
+        // A scripted session as frames (see record_script.hpp); the session sets its own language
+        // and theme, so it starts in the defaults.
+        tessera::app::CaptureOptions shot;
+        shot.width = options.width;
+        shot.height = options.height;
+        shot.font_path = font;
+        shot.scheduler = &scheduler;
+        notes::RecordOptions record;
+        record.directory = record_dir;
+        record.fps = static_cast<std::uint32_t>(fps);
+        return notes::run_record(root, sheet_for_window(), shot, app_root, scheduler, record,
+                                 start_scene,
+                                 [](tessera::app::AppHost& host, const std::string& name) {
+                                     (void)configure_theme(host, name);
+                                 });
+    }
 
     if (!capture.empty()) {
         // The golden lane: a deterministic scene, no storage and no window.

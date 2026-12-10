@@ -234,7 +234,7 @@ and no silent skipping.
 | Array methods other than `.map`, `.filter` and `.slice` (`reduce`, `forEach`, `sort`, ...) | `TESSERA_JSX_SUBSET_ARRAY_METHOD` | Sort in a setter or in developer C++ |
 | Bare `number` type | `TESSERA_JSX_TYPE_NUMBER` | Write `int` or `float` (section 5); the help text names the likely one from the member or variable name (`count` gives `int`, `price` gives `float`; ADR-111 item 5) |
 | `any` or `unknown` as a type | `TESSERA_JSX_TYPE_ANY` | Write the concrete type, or declare a record (ADR-058 typing rule 3) |
-| `Record<K, V>`, `Map<K, V>`, `ReadonlyMap`, bare `Set` | `TESSERA_JSX_TYPE_MAP` | `Record`/`Map` are deferred until a map type exists (ADR-111 item 4); use a list of `{ key; value }` records. `Set<T>`, `ReadonlySet<T>` and `new Set(list)` are accepted as a unique list `T[]` (not here: a bare `Set` without its type argument is this code) |
+| `Record<K, V>`, `Map<K, V>`, `ReadonlyMap` with a key other than `string`, or without type arguments; bare `Set` | `TESSERA_JSX_TYPE_MAP` | `Record<string, V>`, `Map<string, V>` and `ReadonlyMap<string, V>` are accepted as the keyed collection `map<string,V>` (ADR-111 item 4, ir-v1.md section 2): read `m[k]` or `m.get(k)`, test `m.has(k)`, `Object.keys(m)`, write by copy `{ ...m, [k]: v }` or `new Map(m).set(k, v)` / `.delete(k)`, empty `{}` or `new Map()`; a mutating `.set` on a map held in state, `.size`, `Object.entries`, `for...of` over a map, a numeric or other key type and a map of maps are not accepted. `Set<T>`, `ReadonlySet<T>` and `new Set(list)` are accepted as a unique list `T[]` (not here: a bare `Set` without its type argument is this code) |
 | `useState([])` or `useState({})` with no type argument | `TESSERA_JSX_TYPE_STATE_UNTYPED` | Write `useState<Item[]>([])` or `useState<Item>({})` |
 | Reading an animated value (`v.value`) | `TESSERA_JSX_SUBSET_ANIMATED_READ` | Pass the animated value whole (section 7) |
 | `return` inside an effect body other than the final cleanup | `TESSERA_REACT_EFFECT_RETURN` | Use the cleanup form (section 7) |
@@ -288,6 +288,8 @@ useEffect(() => { setInterval(tick, 1000); }, []); // `tick` is a declared inlin
   `useDebouncedValue` requires its type argument, as `useState` does. Any other shape (a bound result for the two
   statement hooks, a compound argument, a missing delay) is `TESSERA_SHIM_FORM`. A project hook of the same name
   keeps its meaning. Bare names, no import: there is no package to import them from.
+- **Clamp warning.** A literal `setInterval` delay below 50 ms (the `TimerHost` clamp) lowers with the warning
+  `TESSERA_JSX_TIMER_INTERVAL_CLAMPED`; an expression delay is clamped silently.
 - **Not yet** (ADR-104 follow-up): the occlusion pause and its `keepAlive` opt-out.
 
 ### 12.2 Async effects (ADR-104)
@@ -362,8 +364,30 @@ const save = async () => {
   steps before the `.catch`. A `.then` callback is an arrow of setter and service calls, or one arrow whose whole body is
   the next async service call (`r => svc.next(r)`), whose result the following `.then` receives. The parameter type is
   the manifest's result type; a step that returns no value has no parameter. Locals of the enclosing handler are not
-  visible in a step (read state or props). `fetch` chains, `.then(setter)`, `Promise.all/race/allSettled` and a chain in an
-  effect are not accepted yet.
+  visible in a step (read state or props). `fetch` chains, `.then(setter)` and a chain in an effect are not accepted yet.
+- **Join (`Promise.all`, `Promise.race`, `Promise.allSettled`).** Over a **literal array of 2 to 8 calls of async
+  service methods**, as `await Promise.all([a.x(), b.y()])` (a statement, or the initializer of a `const`) in an
+  `async` handler or in a `try` body, or as the base of a chain, `Promise.all([...]).then(([a, b]) => ...).catch(...)`.
+  It is **one step** of the handler task, however many children: the children start together under the run's token
+  and are cancelled with it. The result is typed (ADR-124 decision 3):
+  - `all` and `allSettled` resolve to a fixed-arity tuple, **destructured with one name per call**:
+    `const [a, b] = await Promise.all([...])` or `.then(([a, b]) => ...)`. This array pattern (plain names, no holes,
+    defaults, rest or nesting) is the only array destructuring the subset has; anywhere else it is
+    `TESSERA_JSX_SUBSET_STATEMENT` (or `TESSERA_JSX_SUBSET_ASYNC` over a value that is not a join). Binding the tuple to
+    one name, or the wrong number of names, is `TESSERA_JSX_ASYNC_TYPE`. `all` may have void children when its result
+    is not bound.
+  - `race` needs children of one result type and resolves to the winner's value: `const first = await
+    Promise.race([...])` or `.then(first => ...)`. The losers are cancelled once the winner resolved (a token linked to
+    the run's, so the run itself is untouched). A void child is `TESSERA_JSX_ASYNC_JOIN`.
+  - `allSettled` never rejects, so it needs no error route; each member is a record `{ ok, value, error }` read as
+    `a.ok`, `a.value`, `a.error`. V1 reads `value` as a default `T` and `error` as an empty string where they do not
+    apply, instead of `T | null` / `string | null` (the surface has no null test on a local yet): test `a.ok` first.
+  - `all` and `race` reject when a child fails (the first failure for `race`, an aggregate whose text is the first
+    failure for `all`), so they need an error route like any failing step (`TESSERA_JSX_ASYNC_UNHANDLED`). The join is
+    idempotent (latest wins) only when every child method is.
+  - A non-literal list (`Promise.all(items)`), fewer than 2 or more than 8 members, a member that is not a call of an
+    async method of a `useService` service, a `race` over different result types, or a bound void child is
+    `TESSERA_JSX_ASYNC_JOIN`. `fetch` members, `Promise.resolve/reject` and `new Promise` stay rejected.
 - **Error route.** A failing step needs a `.catch` or an enclosing `try` with a `catch`: `TESSERA_JSX_ASYNC_UNHANDLED`.
   An error boundary is not an error route. There is no run-time unhandled rejection.
 - **Bounds.** 8 steps in one chain or async handler and 8 async handlers or chains per component:
@@ -401,7 +425,8 @@ lowering would drop it without a word. It is reported by the rules pass (`networ
 the genui sandbox reads it as `GENUI_NETWORK_UNCONSUMED`. `TESSERA_JSX_ASYNC_UNHANDLED` (a failing step with no error
 route), `TESSERA_JSX_ASYNC_CHAIN` (a malformed chain), `TESSERA_JSX_ASYNC_DEPTH` (more than 8 steps or 8 slots) and
 `TESSERA_JSX_ASYNC_TYPE` (a step with no derivable type) are reported by the rules pass (`async_handler.cpp`,
-section 12.3). `TESSERA_JSX_ASYNC_JOIN` lands with `Promise.*`.
+section 12.3). `TESSERA_JSX_ASYNC_JOIN` (a `Promise.all/race/allSettled` outside the allowed shape: a literal array of 2 to
+8 async service calls, one result type for a `race`, no bound void child) is reported by `async_join.cpp`.
 
 **Stability rule.** A code's spelling and meaning are fixed once it ships: it is never reused for a
 different construct, and a reworded message is a golden diff rather than a new code. Adding a code,

@@ -1,0 +1,13 @@
+BottomSheet
+(a) CSS: packages/tessera-ui/bottomsheet.css (files: BottomSheet.tsx)
+(b) Gallery page (page component with state):
+  import { BottomSheet } from "tessera-ui/BottomSheet";
+  const [open, setOpen] = useState<bool>(false);
+  <BottomSheet open={open} label="Share" size="half" onClose={() => setOpen(false)}>
+    <Text>Copy link</Text>
+  </BottomSheet>
+  size="auto" (default) | "half" | "tall".
+(c) Headless expectations: closed: no entry; open: modal entry with region "Share" and a button "Close sheet";
+  Escape / scrim press / the handle run onClose once; handleLabel="" hides the handle.
+(d) Verified: ctest library_overlay_family (lowering only).
+(e) Docs: docs/specs/components/BottomSheet.md.

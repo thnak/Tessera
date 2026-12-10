@@ -255,6 +255,11 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             require_expr(context, scope, visible, action.value.get(), where, "an await delay");
             continue;
         }
+        // ADR-124 slice 6: `Promise.all/race/allSettled` over awaited calls (validate_join.cpp).
+        if (action.kind == ActionKind::Join) {
+            validate_join(context, scope, visible, action, where);
+            continue;
+        }
         // Issue #1524: `try`/`catch`/`finally`. The catch variable is a string local of the catch
         // body only; a result bound in the try body is not visible outside it.
         if (action.kind == ActionKind::Try) {

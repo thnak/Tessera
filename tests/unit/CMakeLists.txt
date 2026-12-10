@@ -273,6 +273,16 @@ target_link_libraries(ir_validate_async_tests PRIVATE tessera_ir)
 
 add_test(NAME ir_validate_async COMMAND ir_validate_async_tests)
 
+# ADR-124 slice 6: `join` actions (`Promise.all/race/allSettled`).
+add_executable(ir_validate_join_tests
+    ir_validate_join_tests.cpp
+    ir_samples.cpp
+    ir_samples_resource.cpp
+    ir_samples_rich.cpp
+    ir_samples_valid.cpp)
+target_link_libraries(ir_validate_join_tests PRIVATE tessera_ir)
+add_test(NAME ir_validate_join COMMAND ir_validate_join_tests)
+
 add_executable(ir_construct_tests
     ir_construct_tests.cpp
     ir_samples.cpp
@@ -368,6 +378,12 @@ add_executable(lowering_async_handler_tests
     lowering_async_handler_tests.cpp)
 target_link_libraries(lowering_async_handler_tests PRIVATE tessera_lowering)
 add_test(NAME lowering_async_handler COMMAND lowering_async_handler_tests)
+
+# ADR-124 slice 6 (issue #1571): `Promise.all/race/allSettled` through parse, rules and lowering.
+add_executable(lowering_async_join_tests
+    lowering_async_join_tests.cpp)
+target_link_libraries(lowering_async_join_tests PRIVATE tessera_lowering tessera_ir)
+add_test(NAME lowering_async_join COMMAND lowering_async_join_tests)
 
 add_executable(rules_timing_api_tests
     rules_timing_api_tests.cpp)
@@ -3316,6 +3332,14 @@ target_link_libraries(lowering_handler_lang_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_handler_lang COMMAND lowering_handler_lang_tests)
 
+# ADR-111 item 4: `Record<string, T>` / `Map` state as the `map<string,T>` type and its calls.
+add_executable(lowering_map_tests
+    lowering_map_tests.cpp)
+
+target_link_libraries(lowering_map_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_map COMMAND lowering_map_tests)
+
 # Slice 8 virtual collections, split from `lowering_control_tests` when that file reached the
 # 500-line limit.
 add_executable(lowering_virtual_control_tests
@@ -4741,6 +4765,17 @@ target_compile_definitions(library_label_aspect_tests PRIVATE
     TESSERA_LABEL_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/label.css")
 add_test(NAME library_label_aspect COMMAND library_label_aspect_tests)
 
+# ADR-064 layout and utility components (docs/specs/components/{Center,LineClamp,MetadataList,
+# OverflowList,Resizable,MediaTheme,SyntaxTheme}.md): each lowers, gets identity, validates; sheets
+# style the public parts.
+add_executable(library_layout_utility_tests
+    library_layout_utility_tests.cpp)
+target_link_libraries(library_layout_utility_tests PRIVATE
+    tessera_lowering tessera_ir_ids)
+target_compile_definitions(library_layout_utility_tests PRIVATE
+    TESSERA_UI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_layout_utility COMMAND library_layout_utility_tests)
+
 # ADR-064 tier 3 (docs/specs/components/SegmentedControl.md): a controlled one-of-many control with a
 # handler, so it lowers as a project, and segmented.css styles the rail and the chosen segment.
 add_executable(library_segmented_control_tests
@@ -5133,6 +5168,33 @@ if (TARGET codegen_async_chain_tsx_emit)
         COMMAND codegen_async_chain_tsx_runtime_tests)
 endif()
 
+# ADR-124 slice 6: `Promise.all/race/allSettled` over service calls, compiled into
+# `Fan`/`FanChain`/`FanFail`/`Racer`/`Settler``.g.hpp` and driven over a TestApp and a fake Remote.
+if (TARGET codegen_async_join_tsx_emit)
+    set(_tessera_async_join_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_async_join_tsx)
+    set(_tessera_async_join_tsx_headers)
+    foreach (_name Fan FanChain FanFail Racer Settler)
+        list(APPEND _tessera_async_join_tsx_headers ${_tessera_async_join_tsx_dir}/${_name}.g.hpp)
+    endforeach ()
+    add_custom_command(
+        OUTPUT ${_tessera_async_join_tsx_headers}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_async_join_tsx_dir}
+        COMMAND codegen_async_join_tsx_emit ${_tessera_async_join_tsx_dir}
+        DEPENDS codegen_async_join_tsx_emit
+        VERBATIM)
+    add_executable(codegen_async_join_tsx_runtime_tests
+        codegen_async_join_tsx_runtime_tests.cpp
+        ${_tessera_async_join_tsx_headers})
+    target_include_directories(codegen_async_join_tsx_runtime_tests PRIVATE
+        ${_tessera_async_join_tsx_dir}
+        ${CMAKE_CURRENT_SOURCE_DIR}/codegen_base/async_join_tsx)
+    target_link_libraries(codegen_async_join_tsx_runtime_tests PRIVATE
+        tessera_testing tessera_scene tessera_appfw_core)
+    target_compile_features(codegen_async_join_tsx_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME codegen_async_join_tsx_runtime
+        COMMAND codegen_async_join_tsx_runtime_tests)
+endif()
+
 # `useQuery` over a typed service method, rewritten onto `useResource` (ADR-075/108, issue #1525).
 add_executable(shim_query_tests
     shim_query_tests.cpp)
@@ -5331,7 +5393,7 @@ target_link_libraries(image_load_tests PRIVATE tessera_paint)
 add_test(NAME image_load COMMAND image_load_tests)
 
 # Overlay and date library components (wave C): each lowers with its page, validates and generates C++.
-foreach (library_area IN ITEMS library_menu_select library_calendar_toast library_map)
+foreach (library_area IN ITEMS library_menu_select library_calendar_toast library_map library_forms_inputs library_form_selectors library_overlay_family)
     add_executable(${library_area}_tests ${library_area}_tests.cpp)
     target_link_libraries(${library_area}_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
     target_compile_definitions(${library_area}_tests PRIVATE
@@ -5542,3 +5604,25 @@ add_test(NAME lowering_stage COMMAND lowering_stage_tests)
 add_executable(stage_tier0_tests stage_tier0_tests.cpp)
 target_link_libraries(stage_tier0_tests PRIVATE tessera_stage)
 add_test(NAME stage_tier0 COMMAND stage_tier0_tests)
+
+# Action and container library components (docs/specs/components/ButtonGroup.md, MoreMenu.md,
+# Carousel.md, ClickableCard.md, SelectableCard.md, SelectableCardGroup.md; DropdownMenu is an alias).
+add_executable(library_action_container_tests library_action_container_tests.cpp)
+target_link_libraries(library_action_container_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_action_container_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_action_container COMMAND library_action_container_tests)
+# Content family (docs/design/component-catalogue/content.md): AvatarGroup, Blockquote, Citation,
+# CodeBlock, Thumbnail, Timer and Timestamp lower, validate and generate C++.
+add_executable(library_content_tests library_content_tests.cpp)
+target_link_libraries(library_content_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_content_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_content COMMAND library_content_tests)
+# ADR-064 tier 1 (docs/specs/components/{ChartSwatch,ChartErrorBar,ChartCandlestick}.md): the chart marks
+# lower, get identity and validate; chart-marks.css styles their parts.
+add_executable(library_dataviz_marks_tests library_dataviz_marks_tests.cpp)
+target_link_libraries(library_dataviz_marks_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_dataviz_marks_tests PRIVATE
+    TESSERA_UI_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_dataviz_marks COMMAND library_dataviz_marks_tests)

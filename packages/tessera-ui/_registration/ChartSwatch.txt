@@ -1,0 +1,9 @@
+(a) css: packages/tessera-ui/chart.css (tchart-swatch, tchart-s1..4 already present)
+
+(b) gallery page "chart marks":
+<ChartSwatch series={1} /> <Text>Revenue</Text>
+<ChartSwatch series={2} /> <Text>Cost</Text>
+
+(c) headless expectations:
+- presentation role, aria-hidden, no focus
+- class tchart-swatch tchart-s2 for series 2

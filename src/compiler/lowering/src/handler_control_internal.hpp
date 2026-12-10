@@ -96,6 +96,22 @@ lower_await_service_call(HookState& state, const jsx::Expr& call, ComponentNames
 // `Await` steps (handler_chain.cpp). `is_chain_call` is the shape test; `usable_async_local` is
 // true for a name the generated coroutine may declare as a C++ local.
 [[nodiscard]] bool is_chain_call(const jsx::Expr& expr);
+
+// ADR-124 slice 6 (handler_join.cpp): `Promise.all/race/allSettled([svc.a(), ...])` as a `Join`
+// action over awaited service calls. `bind_join_names` names the destructured members (or the
+// race winner); `lower_join_const` handles `const [a, b] = await Promise.all(...)` (true when the
+// statement was a join or an array pattern, even on failure); `bind_join_arrow` binds the
+// parameters of the `.then` that follows a join in a chain.
+[[nodiscard]] bool is_join_call(const jsx::Expr& expr);
+[[nodiscard]] std::optional<ir::Action> lower_join_call(HookState& state, const jsx::Expr& call,
+                                                        ComponentNames& names);
+[[nodiscard]] bool bind_join_names(HookState& state, ir::Action& join,
+                                   const std::vector<std::string>& bound, ComponentNames& names,
+                                   jsx::Span span);
+[[nodiscard]] bool lower_join_const(HookState& state, const jsx::Expr& statement,
+                                    ComponentNames& names, std::vector<ir::Action>& actions);
+[[nodiscard]] bool bind_join_arrow(HookState& state, ir::Action& join, const jsx::Expr& arrow,
+                                   ComponentNames& names);
 [[nodiscard]] bool usable_async_local(const std::string& name);
 [[nodiscard]] std::optional<ir::Action> lower_chain_action(HookState& state,
                                                            const jsx::Expr& statement,

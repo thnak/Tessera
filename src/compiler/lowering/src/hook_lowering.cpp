@@ -179,6 +179,13 @@ void lower_state(HookState& state, std::size_t index, LoweredHooks& out,
             }
             return;
         }
+    } else if (type.rfind("map<string,", 0) == 0 &&
+               call.operands[1]->kind == jsx::ExprKind::Object &&
+               call.operands[1]->spread_base == nullptr) {
+        initial = internal::lower_map_initial(state, *call.operands[1], names);
+        if (!initial) {
+            return;
+        }
     } else {
         initial = internal::lower_component_expression(state, *call.operands[1], names);
         if (!initial) {

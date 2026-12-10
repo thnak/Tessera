@@ -1,0 +1,13 @@
+(a) CSS: packages/tessera-ui/nav-icon.css (files: NavIcon.tsx). Gallery widget names: NavIcon.
+
+(b) Gallery page "NavIcon" (state: tab string):
+<View className="row">
+  <NavIcon label="Home" icon="lucide:house" selected={tab === "home"} onSelect={() => setTab("home")} />
+  <NavIcon label="Search" icon="lucide:search" selected={tab === "search"} onSelect={() => setTab("search")} />
+  <NavIcon label="Settings" icon="lucide:settings" onSelect={() => setTab("settings")} disabled={true} />
+</View>
+
+(c) Headless expectations:
+- role button named by label; selected one aria-current="page", others "false"
+- click/Enter/Space calls onSelect; disabled item does not and reports aria-disabled
+- the Icon inside is decorative (aria-hidden)

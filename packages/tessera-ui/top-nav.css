@@ -1,0 +1,108 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The TopNav look: a full-width row on a raised surface with a bottom rule: the product, the
+   destination items, a flexible gap (`ttn-flex`, `TopNavFlex`) and trailing controls. The selected
+   item takes the accent color, a heavier weight and an underline, so the state is not color alone.
+   Theme tokens only. */
+
+.ttn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  column-gap: var(--space-4);
+  min-height: var(--size-app-bar);
+  padding: 0px var(--space-4);
+  background-color: var(--surface-raised);
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.ttn-product {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  cursor: pointer;
+}
+
+.ttn-product:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.ttn-product-icon {
+  display: flex;
+  color: var(--accent);
+}
+
+.ttn-product-name {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ttn-items {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  align-items: center;
+  column-gap: var(--space-1);
+}
+
+.ttn-flex {
+  flex-grow: 1;
+}
+
+.ttni {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x-compact);
+  border-radius: var(--radius-md);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.ttni:hover {
+  background-color: var(--surface-hover);
+  color: var(--on-surface);
+}
+
+.ttni:active {
+  background-color: var(--surface-pressed);
+}
+
+.ttni:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.ttni-icon {
+  display: flex;
+}
+
+.ttni-on {
+  color: var(--accent);
+  font-weight: var(--font-weight-semibold);
+  border-bottom-width: 2px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--accent);
+}
+
+.ttni-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}

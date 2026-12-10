@@ -167,6 +167,9 @@ void dump_expr(std::string& out, const Expr& expr) {
         break;
     case ExprKind::Const:
         out += "(const " + expr.text;
+        for (const std::string& name : expr.array_pattern) {
+            out += " " + name;
+        }
         break;
     // ADR-066 item 4: the reducer form. `operands[0]` is the subject and the rest are the cases.
     case ExprKind::Switch:
@@ -221,6 +224,9 @@ void dump_expr(std::string& out, const Expr& expr) {
         out.push_back(')');
         if (expr.return_type) {
             out += " -> " + dump(*expr.return_type);
+        }
+        if (!expr.array_pattern.empty()) {
+            out += " array-pattern";
         }
         if (expr.is_async) {
             out += " async";

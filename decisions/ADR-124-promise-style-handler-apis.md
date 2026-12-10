@@ -206,18 +206,18 @@ spike #1570 is the same machinery with a tighter policy:
 No normative line becomes false by accepting this ADR; they become **incomplete**. Each edit lands with its slice.
 
 - [x] `docs/specs/jsx-subset-v1-jsx.md` line 214 (the `async`/`await`/`yield`/generators/promises row): list the allowed forms and link this ADR; keep `yield`, generators and `new Promise` rejected.
-- [~] same file, section 12.2: add handlers (`async` handler functions, handler `try/catch`), chains, `Promise.all/race/allSettled`; remove "`async` and `await` are rejected everywhere else"; replace the "Not yet" list with this ADR's slices. (done 2026-12-10 for handlers, `try/catch` and service chains in section 12.3; `Promise.*` and `fetch` remain)
+- [~] same file, section 12.2: add handlers (`async` handler functions, handler `try/catch`), chains, `Promise.all/race/allSettled`; remove "`async` and `await` are rejected everywhere else"; replace the "Not yet" list with this ADR's slices. (done 2026-12-10 for handlers, `try/catch`, service chains and `Promise.*` in section 12.3; `fetch` remains)
 - [x] same file, section 13: add the new `TESSERA_JSX_ASYNC_*` codes.
-- [~] `docs/specs/ir-v1.md` sections 2 and 2.1: additive `chain` and `join` actions, `async` on a handler, `AsyncError` type; irVersion stays 1. (done 2026-12-10: the handler `async` and await `idempotent` flags; a `chain` is the existing `try`/`await` actions, `join` and `AsyncError` remain)
+- [x] `docs/specs/ir-v1.md` sections 2 and 2.1: additive `chain` and `join` actions, `async` on a handler, `AsyncError` type; irVersion stays 1. (done 2026-12-10: the handler `async` and await `idempotent` flags; a `chain` is the existing `try`/`await` actions, `join` landed with slice 6; there is no `AsyncError` IR type, the error value is the catch variable text)
 - [x] `decisions/ADR-075-fetch-shim-and-query-layer.md`: the line "Not accepted ... `await`/`async`" and the alternatives entry "Accept await/async" point to this ADR.
 - [x] `decisions/ADR-104-timers-and-async-in-effects.md` Follow-up (1): `await` of `Task<T>` and `onError` are decided here.
 - [x] `decisions/ADR-111-handler-language-gaps.md`: add a one-line pointer in Context (async statements in handlers).
-- [~] `docs/design/async.md` and `docs/specs/async-data-v1.md`: a short section on handler tasks, the slot, the epoch rule, and the parked policy; `resource-lifecycle-v1.md` states the parked-row cancel rule. (done 2026-12-10 for `docs/design/async.md`; `async-data-v1.md` and `resource-lifecycle-v1.md` remain)
-- [ ] `docs/specs/jsx-intrinsics-v1/react-compat.md` and the ADR-058 server-data row: `fetch` chains and `await` rows.
-- [ ] `docs/specs/services-manifest-v1.md`: result type and error kinds an async method may produce.
-- [ ] `docs/specs/services-manifest-v1.md` section 2: the `"idempotent"` flag (default false) and its effect on a chain (decision 12); ADR-050 manifest text points to it.
-- [ ] the subset spec sentence "`<T>` required for a number literal" (`useState`): correct it to the lowering, integer spelling is `int`, decimal spelling is `float` (find it with a search for "number literal" in `docs/specs/jsx-subset-v1*.md`).
-- [ ] genui: ADR-122 section 5 and the sandbox spec reference decision 10.
+- [x] `docs/design/async.md` and `docs/specs/async-data-v1.md`: a short section on handler tasks, the slot, the epoch rule, and the parked policy; `resource-lifecycle-v1.md` states the parked-row cancel rule. (done 2026-12-10 for `docs/design/async.md`; `async-data-v1.md` section 8.2 and `resource-lifecycle-v1.md` section 7 done 2026-12-10)
+- [~] `docs/specs/jsx-intrinsics-v1/react-compat.md` and the ADR-058 server-data row: `fetch` chains and `await` rows. (done 2026-12-10 for handlers and service chains; `fetch` rows remain)
+- [x] `docs/specs/services-manifest-v1.md`: result type and error kinds an async method may produce.
+- [x] `docs/specs/services-manifest-v1.md` section 2: the `"idempotent"` flag (default false) and its effect on a chain (decision 12); ADR-050 manifest text points to it.
+- [x] the subset spec sentence "`<T>` required for a number literal" (`useState`): correct it to the lowering, integer spelling is `int`, decimal spelling is `float` (find it with a search for "number literal" in `docs/specs/jsx-subset-v1*.md`).
+- [x] genui: ADR-122 section 5 and the sandbox spec reference decision 10.
 
 ### 12. Idempotency in the service manifest (owner decision 6)
 
@@ -251,7 +251,7 @@ sentence are done. Slices 1 to 3 landed for service-method chains and async hand
 (the IR needs no separate `chain` node: it is the `await`/`try` actions of ADR-104 plus the additive handler `async` flag
 and the await `idempotent` flag, `irVersion` stays 1), the validator rules, and the handler task in the generated component
 (slot, latest wins or ignore-while-running by the manifest flag, cancel on unmount, `Budget` refusal), tested by
-`codegen_async_chain_tsx_runtime`. Open: the `join` node and `Promise.*` (slice 6, `TESSERA_JSX_ASYNC_JOIN`), `fetch` chains
+`codegen_async_chain_tsx_runtime`. Slice 6 landed `Promise.all/race/allSettled` over literal arrays (the `join` action, `TESSERA_JSX_ASYNC_JOIN`, array destructuring for the tuple; see the note on slice 6 below). Open: `fetch` chains
 (slice 4), `useAsyncEffect` completion (slice 5), genui (slice 7), the parked-row cancel, the suspended-app queue of 32
 completions and the resource epoch drop of decision 1.7 (the slot generation is the only epoch today), the design-time
 evaluator semantics, async handlers with parameters, and the remaining spec migration of the checklist.
@@ -267,7 +267,7 @@ evaluator semantics, async handlers with parameters, and the remaining spec migr
    and drains in order, budget refusal as `Budget`, one update for two writes, no `shared_ptr` in generated code (grep gate in the test).
 4. **`fetch` and `json<T>()`** on this path (ADR-075, issue #1525); the unconsumed-call check is slice 0.
 5. **`useAsyncEffect` completion:** `await` of `Task<T>`, `fetch` chains, `onError`, reporting a failure inside an error route (ADR-104 follow-ups; an error boundary is not an error route).
-6. **`Promise.all/race/allSettled`** over literal arrays.
+6. **`Promise.all/race/allSettled`** over literal arrays. Done: the `join` action (children are the awaited calls, one step), `TESSERA_JSX_ASYNC_JOIN`, `const [a, b] = await ...` and `.then(([a, b]) => ...)`, lowering to `when_all` / `when_any_value` under the run's token (`race` cancels the losers through a linked token), tests `lowering_async_join`, `ir_validate_async` joins, `codegen_async_join_tsx_runtime`. Deviation, stated plainly: an `allSettled` member reads `a.value` as a default `T` and `a.error` as an empty string where they do not apply (decision 3.2 names them `T | null` and `string | null`); `a.ok` is the discriminator, until the surface has a null test on a local. `fetch` members stay for slice 4.
 7. **genui:** the same checks in the sandbox compile step and the shared call counter (after PR #1570).
 8. **Docs migration** from the checklist above, with the gallery or sample using a chain over the fake `HttpService`.
 
