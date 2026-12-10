@@ -215,6 +215,39 @@ tests/benchmarks/gpu/
 New GPU tests go under `tests/gpu`; do not add them to `tests/unit`. The null backend covers
 command/validation structure; lavapipe/software covers pixels; real GPUs are smoke/tolerance only.
 
+### 12.2 Light error writer, opt-in telemetry, stream conversion
+
+Including `<iostream>` costs about 0.68 s of CPU per translation unit (gcc 15, `-std=c++23 -O0`);
+1084 test files include it only to print a failure with `std::cerr`. New tests write
+`tessera::testing::err() << "FAIL: " << x << "\n";` (`include/tessera/testing/err_stream.hpp`; `out()`
+for stdout). The header uses only `<string>`, `<string_view>` and `<cstdio>`, appends to a string and
+writes it with one `fwrite` when the statement ends, so the bytes equal the iostream statement's.
+Differences from iostream, all deliberate: `bool` prints `1`/`0`, floating point uses `%g` (the
+iostream default), pointers print `0x` plus lowercase hex (`0` when null), an enum prints its integer
+unless an ADL `tessera_test_name(E)` returning a `string_view` is visible, and there is no `std::endl`
+(write `"\n"`) and no manipulators or user `operator<<`: such a statement keeps `<iostream>`. The
+header has no library dependency (most tests link nothing); `expect.hpp` uses it too and no longer
+includes `<iostream>`/`<sstream>`, keeping `print_value`'s output (`enum(N)` for scoped enums,
+`<unprintable>` otherwise).
+
+Measured include cost (gcc 15.2, `-O0`, mean CPU of 10 `-c` runs of a TU with `<string>` and
+`<vector>`, box under load): base 0.63 s, plus `<iostream>` 1.73 s, plus `err_stream.hpp` 0.64 s,
+plus `<cstdio>` 0.63 s, so the writer costs within noise of `<string>` alone.
+
+Telemetry is opt-in: when `TESSERA_TEST_TELEMETRY` names a file, `expect.hpp`'s `note_case` and every
+failure append one JSON line `{"event":"case|failure","case":"name","cases":N,"failures":N,"ms":N,"pid":N}`
+(`include/tessera/testing/telemetry.hpp`, `src/testing/telemetry.cpp`, in `tessera_testing`). The line
+travels the diagnostics path: a `diagnostics::Logger` forwards a `LogRecord` to a sink and the two
+counters live in a `MetricsRegistry`. `ms` is monotonic time since the first record, sampled from
+`steady_clock` only on this path; unset, nothing is read, opened or timed and test output is
+unchanged. No assertion may read the variable.
+
+`scripts/convert_test_streams.py` (dry-run by default, `--apply` writes, `--sample N` picks a
+directory-spread batch) converts a `tests/**/*.cpp` file only when every use of iostream is a
+`std::cerr/cout << ...;` statement (`std::endl` becomes `"\n"`, `std::flush` is dropped); files using
+`std::hex`, `setw`, `fixed`, `std::ostream`, string/file streams or `std::cin` are listed and left alone.
+A converted file must compile, so build the converted targets before committing.
+
 ## 13. Status
 
 - B1: unit + Vulkan smoke.

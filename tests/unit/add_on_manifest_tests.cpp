@@ -5,8 +5,8 @@
 // cannot drift to another failure.
 
 #include "add_on_manifest.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -18,7 +18,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -187,9 +187,9 @@ int main() {
     path_problems();
     reserved_field_problems();
     if (failures != 0) {
-        std::cerr << "add_on_manifest: " << failures << " failure(s)\n";
+        tessera::testing::err() << "add_on_manifest: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "add_on_manifest: ok\n";
+    tessera::testing::out() << "add_on_manifest: ok\n";
     return 0;
 }

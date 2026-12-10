@@ -4,9 +4,9 @@
 // misses stay attached to their base, and the builtin rule is still the documented fallback.
 
 #include "edit_grapheme.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "text_breaks.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -85,9 +85,9 @@ int main() {
         check(word_right(cjk, 0) < cjk.size(), "a CJK run is segmented into more than one word");
     }
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "grapheme icu tests passed\n";
+    tessera::testing::out() << "grapheme icu tests passed\n";
     return 0;
 }

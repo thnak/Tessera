@@ -8,11 +8,11 @@
 
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/rhi/device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <limits>
 #include <memory>
 #include <string>
@@ -31,7 +31,7 @@ static_assert(rhi::aligned_texture_copy_pitch(257, rhi::TextureFormat::R8Unorm) 
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "buffer_texture_copy_null: " << message << "\n";
+        tessera::testing::err() << "buffer_texture_copy_null: " << message << "\n";
     }
     return condition;
 }
@@ -240,7 +240,8 @@ int main() {
                         check_geometry() && check_render_pass();
         return ok ? 0 : 1;
     } catch (const std::exception& error) {
-        std::cerr << "buffer_texture_copy_null: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "buffer_texture_copy_null: unexpected exception: "
+                                << error.what() << "\n";
         return 1;
     }
 }

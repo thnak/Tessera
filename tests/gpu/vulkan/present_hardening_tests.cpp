@@ -12,6 +12,7 @@
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/runtime/device_recovery.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/glyph_raster.hpp"
@@ -27,7 +28,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <span>
 #include <string>
@@ -62,7 +62,7 @@ constexpr std::uint32_t kFrames = 3;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "present_hardening: " << message << "\n";
+        tessera::testing::err() << "present_hardening: " << message << "\n";
     }
     return condition;
 }
@@ -167,17 +167,17 @@ bool same_pixels(const std::vector<std::uint8_t>& a, const std::vector<std::uint
 
 int main(int argc, char** argv) {
 #if !defined(TESSERA_VULKAN_TEST_HOOKS)
-    std::cout << "present_hardening: skipped (TESSERA_VULKAN_TEST_HOOKS disabled)\n";
+    tessera::testing::out() << "present_hardening: skipped (TESSERA_VULKAN_TEST_HOOKS disabled)\n";
     return 0;
 #else
     if (argc < 2) {
-        std::cout << "present_hardening: skipped (missing font fixture path)\n";
+        tessera::testing::out() << "present_hardening: skipped (missing font fixture path)\n";
         return 0;
     }
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cout << "present_hardening: skipped (cannot load fixture: " << loaded.error().message
-                  << ")\n";
+        tessera::testing::out() << "present_hardening: skipped (cannot load fixture: "
+                                << loaded.error().message << ")\n";
         return 0;
     }
     const FontFace face = *loaded;
@@ -190,8 +190,8 @@ int main(int argc, char** argv) {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "present_hardening: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "present_hardening: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -221,7 +221,8 @@ int main(int argc, char** argv) {
         ok = expect(non_clear > 0, "4x frame renders into its resolved image") && ok;
         msaa_result = "4x";
     } else {
-        std::cout << "present_hardening: skip 4x (R8G8B8A8Unorm sample_count=4 unsupported)\n";
+        tessera::testing::out()
+            << "present_hardening: skip 4x (R8G8B8A8Unorm sample_count=4 unsupported)\n";
     }
 
     // Device-loss cycle: all scene resources are already released (render_frame is scoped). Inject
@@ -229,7 +230,8 @@ int main(int argc, char** argv) {
     // require the pixels to match the pre-loss reference.
     auto* vulkan_device = dynamic_cast<tessera::rendering::vulkan::VulkanDevice*>(device.get());
     if (vulkan_device == nullptr) {
-        std::cout << "present_hardening: skipped (device is not the Vulkan backend)\n";
+        tessera::testing::out()
+            << "present_hardening: skipped (device is not the Vulkan backend)\n";
         return 0;
     }
     vulkan_device->simulate_device_loss_for_testing();
@@ -249,11 +251,12 @@ int main(int argc, char** argv) {
          ok;
 
     if (!ok) {
-        std::cerr << "present_hardening: failed\n";
+        tessera::testing::err() << "present_hardening: failed\n";
         return 1;
     }
-    std::cout << "present_hardening: ok (frames=" << kFrames << " msaa=" << msaa_result
-              << " recovered=1 generation=" << update.generation << ")\n";
+    tessera::testing::out() << "present_hardening: ok (frames=" << kFrames
+                            << " msaa=" << msaa_result
+                            << " recovered=1 generation=" << update.generation << ")\n";
     return 0;
 #endif
 }

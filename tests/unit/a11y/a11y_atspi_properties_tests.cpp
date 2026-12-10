@@ -6,6 +6,7 @@
 
 #include "a11y_dbus_test_support.hpp"
 #include "tessera/dbus/wire.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/atspi_bridge.hpp"
 #include "tessera/ui/accessibility/atspi_events.hpp"
 #include "tessera/ui/accessibility/atspi_mapping.hpp"
@@ -14,7 +15,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -294,6 +294,6 @@ int main() {
     if (!malformed_and_unknown_members()) {
         return 7;
     }
-    std::cout << "a11y_atspi_properties: ok\n";
+    tessera::testing::out() << "a11y_atspi_properties: ok\n";
     return 0;
 }

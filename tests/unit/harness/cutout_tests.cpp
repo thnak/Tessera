@@ -6,10 +6,10 @@
 
 #include "fake_hal.hpp"
 #include "tessera/hal/cutout.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "window_event_queue.hpp"
 
 #include <array>
-#include <iostream>
 #include <limits>
 #include <string>
 
@@ -22,7 +22,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "cutout: " << message << "\n";
+        tessera::testing::err() << "cutout: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -141,9 +141,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "cutout: ok\n";
+    tessera::testing::out() << "cutout: ok\n";
     return 0;
 }

@@ -5,11 +5,11 @@
 // input.
 
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -26,7 +26,7 @@ using tessera::ui::scale::TextHinting;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "aa_policy: " << message << "\n";
+        tessera::testing::err() << "aa_policy: " << message << "\n";
     }
     return condition;
 }

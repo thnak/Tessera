@@ -6,11 +6,11 @@
 // is pumped directly on the test thread, so the byte order is fully deterministic.
 
 #include "a11y_session_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/atspi_events.hpp"
 #include "tessera/ui/accessibility/atspi_session.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -317,6 +317,6 @@ int main() {
     if (!emits_events_when_ready()) {
         return 4;
     }
-    std::cout << "a11y_atspi_session: ok\n";
+    tessera::testing::out() << "a11y_atspi_session: ok\n";
     return 0;
 }

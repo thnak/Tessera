@@ -10,12 +10,12 @@
 // only then), and unmounting restores the title it found.
 
 #include "HostPanel.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -101,9 +101,10 @@ int main() {
     test_title_follows_state_and_is_restored();
     test_window_event_runs_the_handler();
     if (testing::failures() != 0) {
-        std::cerr << "testing_host_wiring: " << testing::failures() << " failure(s)\n";
+        tessera::testing::err() << "testing_host_wiring: " << testing::failures()
+                                << " failure(s)\n";
         return 1;
     }
-    std::cout << "testing_host_wiring: ok\n";
+    tessera::testing::out() << "testing_host_wiring: ok\n";
     return 0;
 }

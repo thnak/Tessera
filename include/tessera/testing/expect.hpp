@@ -17,9 +17,10 @@
 
 #pragma once
 
+#include "tessera/testing/err_stream.hpp"
+#include "tessera/testing/telemetry.hpp"
+
 #include <concepts>
-#include <iostream>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -38,9 +39,10 @@ inline std::vector<std::string> g_messages;
 
 // Prints, counts and records one failure. The single place a failure is born.
 inline void report_failure(const std::string& text) {
-    std::cerr << "FAIL: " << text << "\n";
+    err() << "FAIL: " << text << "\n";
     ++g_failures;
     g_messages.push_back(text);
+    telemetry_note_failure();
 }
 
 // Records a failure and returns false, so a caller can write `return expect(...)`.
@@ -55,13 +57,11 @@ inline bool expect(bool condition, std::string_view message) {
 // enum class and a struct are not, and a comparison that prints `<unprintable>` is still a usable
 // failure, which is why this degrades instead of refusing to compile. A test that wants a readable
 // name for its own enum adds the operator in its own namespace, and `requires` picks it up.
-template<typename T> void print_value(std::ostream& out, const T& value) {
-    if constexpr (requires { out << value; }) {
-        out << value;
-    } else if constexpr (std::is_enum_v<T>) {
+template<typename T> void print_value(TextBuilder& out, const T& value) {
+    if constexpr (std::is_scoped_enum_v<T> && !requires { tessera_test_name(value); }) {
         out << "enum(" << static_cast<long long>(value) << ")";
-    } else if constexpr (std::same_as<T, bool>) {
-        out << (value ? "true" : "false");
+    } else if constexpr (requires { out << value; }) {
+        out << value;
     } else {
         out << "<unprintable>";
     }
@@ -74,7 +74,7 @@ bool expect_eq(const Actual& actual, const Expected& expected, std::string_view 
     if (actual == expected) {
         return true;
     }
-    std::ostringstream text;
+    TextBuilder text;
     text << what << "\n  expected: ";
     print_value(text, expected);
     text << "\n  actual:   ";
@@ -93,7 +93,8 @@ bool expect_eq(const Actual& actual, const Expected& expected, std::string_view 
 // unconditionally: a green suite's output is not read, and an environment-variable switch here
 // would be the one place a test's behaviour depends on the machine it runs on.
 inline void note_case(std::string_view name) {
-    std::cerr << "case: " << name << "\n";
+    err() << "case: " << name << "\n";
+    telemetry_note_case(name);
 }
 
 } // namespace tessera::testing

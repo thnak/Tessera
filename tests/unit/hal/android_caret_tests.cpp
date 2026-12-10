@@ -12,10 +12,10 @@
 // device.
 
 #include "android_caret_translation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -28,7 +28,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -223,9 +223,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "android_caret: " << failures << " failure(s)\n";
+        tessera::testing::err() << "android_caret: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "android_caret: ok\n";
+    tessera::testing::out() << "android_caret: ok\n";
     return 0;
 }

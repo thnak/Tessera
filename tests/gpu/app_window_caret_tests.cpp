@@ -13,13 +13,13 @@
 #include "tessera/app/window.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <chrono>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <thread>
 #include <utility>
@@ -60,7 +60,7 @@ constexpr double kHalfPeriod = 0.5001;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_caret: " << message << "\n";
+        tessera::testing::err() << "app_window_caret: " << message << "\n";
     }
     return condition;
 }
@@ -109,7 +109,8 @@ int main() {
 
     WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"), options);
     if (!host.available()) {
-        std::cout << "app_window_caret: skipped (no window backend or presentation surface)\n";
+        tessera::testing::out()
+            << "app_window_caret: skipped (no window backend or presentation surface)\n";
         return 0;
     }
     const WindowFrameStats& stats = host.stats();
@@ -256,8 +257,8 @@ int main() {
         return 3;
     }
 
-    std::cout << "app_window_caret: ok (presented=" << stats.presented
-              << " caret_blinks=" << stats.caret_blinks << " frames=" << stats.frames
-              << " paused_iterations=" << stats.paused_iterations << ")\n";
+    tessera::testing::out() << "app_window_caret: ok (presented=" << stats.presented
+                            << " caret_blinks=" << stats.caret_blinks << " frames=" << stats.frames
+                            << " paused_iterations=" << stats.paused_iterations << ")\n";
     return 0;
 }

@@ -6,12 +6,12 @@
 // so a formula change cannot pass silently.
 
 #include "tessera/rendering/golden/perceptual.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <vector>
 
@@ -27,7 +27,7 @@ using tessera::rendering::golden::valid_rgba;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "perceptual_metric: " << message << "\n";
+        tessera::testing::err() << "perceptual_metric: " << message << "\n";
     }
     return condition;
 }
@@ -175,6 +175,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "perceptual_metric: ok\n";
+    tessera::testing::out() << "perceptual_metric: ok\n";
     return 0;
 }

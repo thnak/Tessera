@@ -8,8 +8,8 @@
 // one most likely to be got wrong. Keeping it separate makes the failure obvious.
 
 #include "android_metrics_translation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -184,9 +184,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "android_fold: " << failures << " failure(s)\n";
+        tessera::testing::err() << "android_fold: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "android_fold: ok\n";
+    tessera::testing::out() << "android_fold: ok\n";
     return 0;
 }

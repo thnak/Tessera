@@ -27,7 +27,8 @@ add_library(tessera_testing STATIC
     test_app.cpp
     test_app_host.cpp
     test_app_item_locator.cpp
-    test_app_sheet.cpp)
+    test_app_sheet.cpp
+    telemetry.cpp)
 
 target_include_directories(tessera_testing PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -50,6 +51,9 @@ target_link_libraries(tessera_testing
         # `mount()` attaches the behaviors of generated components (issue #1183), and a mounted
         # library component that uses a hook needs the engine behind it.
         tessera_behavior
+        # `telemetry.cpp`: the opt-in test telemetry records through the structured logger and the
+        # metrics registry, the same path the engine uses.
+        tessera_diagnostics
         # `TestApp::clipboard()`: the in-memory clipboard a behavior reads through the services.
         tessera_hal_clipboard
         # The synthetic OS-event injector and the normalized `WindowMetrics` it carries. The metrics

@@ -7,9 +7,9 @@
 
 #include "conformance_backend.hpp"
 #include "conformance_suite.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -19,7 +19,7 @@ using namespace tessera::tests::gpu::conformance;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "conformance_summary: " << message << "\n";
+        tessera::testing::err() << "conformance_summary: " << message << "\n";
     }
     return condition;
 }
@@ -35,8 +35,9 @@ bool all_passed_or_skipped(const Summary& summary) {
         }
         if (outcome.status == Status::Skip) {
             if (outcome.detail.rfind("missing capability: ", 0) != 0) {
-                std::cerr << "conformance_summary: skip reason for " << outcome.name
-                          << " does not name a capability: " << outcome.detail << "\n";
+                tessera::testing::err()
+                    << "conformance_summary: skip reason for " << outcome.name
+                    << " does not name a capability: " << outcome.detail << "\n";
                 return false;
             }
         }
@@ -63,7 +64,7 @@ int main() {
     const std::string second_json = format_summary(second);
     if (!expect(first_json == second_json,
                 "two null-conformance runs produced different summaries")) {
-        std::cerr << "first:\n" << first_json << "second:\n" << second_json;
+        tessera::testing::err() << "first:\n" << first_json << "second:\n" << second_json;
         return 2;
     }
 
@@ -130,7 +131,7 @@ int main() {
         return 14;
     }
 
-    std::cout << "conformance_summary: ok (" << first.checks.size()
-              << " checks, byte-identical reruns)\n";
+    tessera::testing::out() << "conformance_summary: ok (" << first.checks.size()
+                            << " checks, byte-identical reruns)\n";
     return 0;
 }

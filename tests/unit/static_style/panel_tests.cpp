@@ -8,6 +8,7 @@
 // table.
 
 #include "Panel.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/style/class_list.hpp"
@@ -16,7 +17,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <utility>
 
@@ -125,9 +125,9 @@ int main() {
     test_constants_are_installed_and_match_the_sheet();
     test_closed_dynamic_class_flips_between_constants();
     if (testing::failures() != 0) {
-        std::cerr << "static_style_panel: " << testing::failures() << " failure(s)\n";
+        tessera::testing::err() << "static_style_panel: " << testing::failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "static_style_panel: ok\n";
+    tessera::testing::out() << "static_style_panel: ok\n";
     return 0;
 }

@@ -3,6 +3,7 @@
 // Per-scale glyph atlas: quantized keying, one atlas per ladder step, bounded slot set, no
 // cross-scale glyph reuse, and the DPI-change invalidation/re-rasterization contract.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/render_scale.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
@@ -12,7 +13,6 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -30,7 +30,7 @@ using tessera::ui::text::ScaleGlyphAtlas;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scale_atlas: " << message << "\n";
+        tessera::testing::err() << "scale_atlas: " << message << "\n";
     }
     return condition;
 }
@@ -48,13 +48,14 @@ GlyphAtlasConfig tight_config() {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "scale_atlas: missing font path\n";
+        tessera::testing::err() << "scale_atlas: missing font path\n";
         return 1;
     }
 
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "scale_atlas: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "scale_atlas: cannot load fixture: " << loaded.error().message
+                                << "\n";
         return 1;
     }
     GlyphRasterizer rasterizer(*loaded);
@@ -237,6 +238,6 @@ int main(int argc, char** argv) {
         return 20;
     }
 
-    std::cout << "scale_atlas: ok\n";
+    tessera::testing::out() << "scale_atlas: ok\n";
     return 0;
 }

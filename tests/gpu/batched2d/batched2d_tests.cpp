@@ -2,8 +2,7 @@
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 int main() {
     using namespace tessera::rendering;
@@ -35,26 +34,26 @@ int main() {
 
     auto* null_commands = dynamic_cast<null::NullCommandList*>(commands.get());
     if (null_commands == nullptr) {
-        std::cerr << "unexpected command list type\n";
+        tessera::testing::err() << "unexpected command list type\n";
         return 1;
     }
 
     const null::NullCommandStats& stats = null_commands->stats();
     if (stats.begin_render_passes != 1 || stats.end_render_passes != 1) {
-        std::cerr << "render pass stats mismatch\n";
+        tessera::testing::err() << "render pass stats mismatch\n";
         return 2;
     }
     if (stats.draws != 4 || stats.vertices != 30) {
-        std::cerr << "draw stats mismatch: draws=" << stats.draws << " vertices=" << stats.vertices
-                  << "\n";
+        tessera::testing::err() << "draw stats mismatch: draws=" << stats.draws
+                                << " vertices=" << stats.vertices << "\n";
         return 3;
     }
     if (renderer.draw_calls() != 4 || renderer.vertex_count() != 30) {
-        std::cerr << "renderer stats mismatch\n";
+        tessera::testing::err() << "renderer stats mismatch\n";
         return 4;
     }
     if (!null_commands->submitted()) {
-        std::cerr << "command list was not submitted\n";
+        tessera::testing::err() << "command list was not submitted\n";
         return 5;
     }
 
@@ -83,17 +82,17 @@ int main() {
 
     auto* clip_null = dynamic_cast<null::NullCommandList*>(clip_commands.get());
     if (clip_null == nullptr) {
-        std::cerr << "unexpected clip command list type\n";
+        tessera::testing::err() << "unexpected clip command list type\n";
         return 6;
     }
     const null::NullCommandStats& clip_stats = clip_null->stats();
     if (clip_stats.draws != 5 || clip_stats.vertices != 36) {
-        std::cerr << "clip split rule mismatch: draws=" << clip_stats.draws
-                  << " vertices=" << clip_stats.vertices << "\n";
+        tessera::testing::err() << "clip split rule mismatch: draws=" << clip_stats.draws
+                                << " vertices=" << clip_stats.vertices << "\n";
         return 7;
     }
     if (clip_renderer.draw_calls() != 5) {
-        std::cerr << "clip renderer draw count mismatch\n";
+        tessera::testing::err() << "clip renderer draw count mismatch\n";
         return 8;
     }
 
@@ -115,11 +114,11 @@ int main() {
     auto* fold_null = dynamic_cast<null::NullCommandList*>(fold_commands.get());
     const null::NullCommandStats& fold_stats = fold_null->stats();
     if (fold_stats.draws != 1 || fold_stats.vertices != 6) {
-        std::cerr << "folded clip nesting mismatch: draws=" << fold_stats.draws
-                  << " vertices=" << fold_stats.vertices << "\n";
+        tessera::testing::err() << "folded clip nesting mismatch: draws=" << fold_stats.draws
+                                << " vertices=" << fold_stats.vertices << "\n";
         return 9;
     }
 
-    std::cout << "batched2d: ok\n";
+    tessera::testing::out() << "batched2d: ok\n";
     return 0;
 }

@@ -11,8 +11,8 @@
 // The rules are pure over plain bytes, so they run on every lane with no NDK, no JNI and no device.
 
 #include "android_clipboard_text.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -148,9 +148,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "android_clipboard_text: " << failures << " failure(s)\n";
+        tessera::testing::err() << "android_clipboard_text: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "android_clipboard_text: ok\n";
+    tessera::testing::out() << "android_clipboard_text: ok\n";
     return 0;
 }

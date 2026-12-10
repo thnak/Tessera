@@ -6,11 +6,10 @@
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/fallback_shaper.hpp"
 #include "tessera/ui/text/glyph_raster.hpp"
 #include "tessera/ui/text/text_renderer.hpp"
-
-#include <iostream>
 
 namespace {
 
@@ -25,7 +24,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_render_faces: " << message << "\n";
+        tessera::testing::err() << "text_render_faces: " << message << "\n";
     }
     return condition;
 }
@@ -34,13 +33,14 @@ bool expect(bool condition, const char* message) {
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        std::cerr << "text_render_faces: need the NotoSans and NotoSansHebrew paths\n";
+        tessera::testing::err()
+            << "text_render_faces: need the NotoSans and NotoSansHebrew paths\n";
         return 64;
     }
     const auto sans = FontFace::load_from_file(argv[1]);
     const auto hebrew = FontFace::load_from_file(argv[2]);
     if (!sans || !hebrew) {
-        std::cerr << "text_render_faces: cannot load the fonts\n";
+        tessera::testing::err() << "text_render_faces: cannot load the fonts\n";
         return 65;
     }
 
@@ -81,6 +81,6 @@ int main(int argc, char** argv) {
         return 3;
     }
 
-    std::cout << "text_render_faces: ok\n";
+    tessera::testing::out() << "text_render_faces: ok\n";
     return 0;
 }

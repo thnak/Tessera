@@ -6,12 +6,12 @@
 // future change to the window cannot silently alter the release/reuse determinism that
 // `VirtualRange`'s documented behavior depends on.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/virtual/item_geometry.hpp"
 #include "tessera/ui/virtual/node_recycler.hpp"
 #include "tessera/ui/virtual/realized_window.hpp"
 
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -23,7 +23,7 @@ using tessera::ui::virtualization::RealizedWindow;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "realized_window: " << message << "\n";
+        tessera::testing::err() << "realized_window: " << message << "\n";
     }
     return condition;
 }
@@ -117,6 +117,6 @@ int main() {
     if (!empty_span()) {
         return 3;
     }
-    std::cout << "realized_window: ok\n";
+    tessera::testing::out() << "realized_window: ok\n";
     return 0;
 }

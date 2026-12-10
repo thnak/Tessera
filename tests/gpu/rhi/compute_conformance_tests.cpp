@@ -10,11 +10,11 @@
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -131,12 +131,14 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(desc);
     } catch (const std::exception& error) {
-        std::cout << "compute_conformance: null half ok, Vulkan skipped (device unavailable: "
-                  << error.what() << ")\n";
+        tessera::testing::out()
+            << "compute_conformance: null half ok, Vulkan skipped (device unavailable: "
+            << error.what() << ")\n";
         return 0;
     }
     if (!device->supports_compute()) {
-        std::cout << "compute_conformance: null half ok, Vulkan skipped (no compute)\n";
+        tessera::testing::out()
+            << "compute_conformance: null half ok, Vulkan skipped (no compute)\n";
         return 0;
     }
     try {
@@ -144,9 +146,10 @@ int main() {
             return 2;
         }
     } catch (const std::exception& error) {
-        std::cerr << "compute_conformance: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "compute_conformance: unexpected exception: " << error.what()
+                                << "\n";
         return 3;
     }
-    std::cout << "compute_conformance: ok\n";
+    tessera::testing::out() << "compute_conformance: ok\n";
     return 0;
 }

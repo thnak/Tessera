@@ -6,8 +6,8 @@
 
 #include "tessera/dbus/poll_budget.hpp"
 #include "tessera/dbus/reply.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -20,7 +20,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "dbus_reply: " << message << "\n";
+        tessera::testing::err() << "dbus_reply: " << message << "\n";
         ++g_failures;
     }
 }
@@ -74,6 +74,6 @@ int main() {
     if (g_failures != 0) {
         return 1;
     }
-    std::cout << "dbus_reply: ok\n";
+    tessera::testing::out() << "dbus_reply: ok\n";
     return 0;
 }

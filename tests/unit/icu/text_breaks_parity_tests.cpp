@@ -8,12 +8,12 @@
 // `edit_detail::word_left/word_right` contract that moved to the boundary sets.
 
 #include "edit_grapheme.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "text_breaks.hpp"
 #include "text_wrap.hpp"
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -42,7 +42,7 @@ int failures = 0;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "text_breaks_parity: " << message << "\n";
+        tessera::testing::err() << "text_breaks_parity: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -74,8 +74,8 @@ bool expect_same(std::string_view text, const BreakBoundaries& lhs, const BreakB
     if (lhs.offsets == rhs.offsets) {
         return true;
     }
-    std::cerr << "text_breaks_parity: " << what << " mismatch on '" << text << "': builtin "
-              << show(lhs) << " vs icu " << show(rhs) << "\n";
+    tessera::testing::err() << "text_breaks_parity: " << what << " mismatch on '" << text
+                            << "': builtin " << show(lhs) << " vs icu " << show(rhs) << "\n";
     ++failures;
     return false;
 }
@@ -311,9 +311,10 @@ void expect_same_wrap(std::string_view text, float max_width, const TextLayout& 
     if (same) {
         return;
     }
-    std::cerr << "text_breaks_parity: " << what << " wrap mismatch on '" << text << "' at "
-              << static_cast<int>(max_width) << " px: " << show_lines(baseline) << " vs "
-              << show_lines(candidate) << "\n";
+    tessera::testing::err() << "text_breaks_parity: " << what << " wrap mismatch on '" << text
+                            << "' at " << static_cast<int>(max_width)
+                            << " px: " << show_lines(baseline) << " vs " << show_lines(candidate)
+                            << "\n";
     ++failures;
 }
 
@@ -446,9 +447,9 @@ int main() {
     check_determinism();
 
     if (failures != 0) {
-        std::cerr << "text_breaks_parity: " << failures << " check(s) failed\n";
+        tessera::testing::err() << "text_breaks_parity: " << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "text_breaks_parity: ok\n";
+    tessera::testing::out() << "text_breaks_parity: ok\n";
     return 0;
 }

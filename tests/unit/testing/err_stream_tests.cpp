@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: MIT
+//
+// err_stream.hpp: the light replacement for std::cerr in tests. The reference output is a real
+// std::ostringstream, so this test (and only this one) includes <sstream> on purpose: each case
+// streams the same values to both and compares the bytes.
+
+#include "tessera/testing/err_stream.hpp"
+
+#include <cstdint>
+#include <cstdio>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <string_view>
+
+namespace {
+
+int g_failures = 0;
+
+void check(bool condition, const char* what) {
+    if (!condition) {
+        std::cerr << "FAIL: " << what << "\n";
+        ++g_failures;
+    }
+}
+
+enum class Mode { Fast = 3 };
+enum Plain { PlainSeven = 7 };
+enum class Named { A, B };
+
+std::string_view tessera_test_name(Named value) {
+    return value == Named::A ? "Named::A" : "Named::B";
+}
+
+// Runs `emit` with err() pointed at a temporary file and returns what was written.
+template<typename Fn> std::string capture_err(Fn&& emit) {
+    std::FILE* file = std::tmpfile();
+    tessera::testing::detail::g_err_file = file;
+    emit();
+    tessera::testing::detail::g_err_file = nullptr;
+    std::fflush(file);
+    std::rewind(file);
+    std::string text;
+    char buffer[256];
+    std::size_t got = 0;
+    while ((got = std::fread(buffer, 1, sizeof buffer, file)) > 0) {
+        text.append(buffer, got);
+    }
+    std::fclose(file);
+    return text;
+}
+
+template<typename... Args> void same_as_iostream(const char* what, const Args&... args) {
+    std::ostringstream reference;
+    ((reference << args), ...);
+    const std::string light = capture_err([&] {
+        auto line = tessera::testing::err();
+        ((line << args), ...);
+    });
+    if (light != reference.str()) {
+        std::cerr << "FAIL: " << what << ": iostream '" << reference.str() << "' vs light '"
+                  << light << "'\n";
+        ++g_failures;
+    }
+}
+
+void test_matches_iostream() {
+    same_as_iostream("int", 0, -1, 42, std::int64_t{-9000000000});
+    same_as_iostream("unsigned", 7u, std::uint64_t{18446744073709551615ULL}, std::uint8_t{200});
+    same_as_iostream("short", static_cast<short>(-5), static_cast<unsigned short>(65535));
+    same_as_iostream("char", 'x', '\n', static_cast<signed char>('a'),
+                     static_cast<unsigned char>('b'));
+    same_as_iostream("bool", true, false);
+    same_as_iostream("strings", std::string("abc"), std::string_view("def"), "ghi", "");
+    same_as_iostream("double", 0.1, 1.0, 100.0, 1e10, -2.5, 3.14159265358979, 1e-7, 123456.0,
+                     1234567.0);
+    same_as_iostream("float", 0.5f, 1.1f, 16777216.0f);
+    same_as_iostream("long double", 2.5L);
+    same_as_iostream("plain enum", PlainSeven);
+    same_as_iostream("mixed", "FAIL: ", "x", " = ", 5, " ratio ", 0.25, "\n");
+}
+
+void test_pointers() {
+    int object = 0;
+    const int* p = &object;
+    std::ostringstream reference;
+    reference << p;
+    const std::string light = capture_err([&] { tessera::testing::err() << p; });
+    check(light == reference.str(), "pointer matches iostream (libstdc++ and libc++ format)");
+    check(capture_err([] { tessera::testing::err() << static_cast<const int*>(nullptr); }) == "0",
+          "null pointer prints 0");
+    check(capture_err([] { tessera::testing::err() << nullptr; }) == "nullptr", "nullptr");
+    char text[] = "mutable";
+    check(capture_err([&] { tessera::testing::err() << static_cast<char*>(text); }) == "mutable",
+          "char* is text, not an address");
+}
+
+void test_enums() {
+    check(capture_err([] { tessera::testing::err() << Mode::Fast; }) == "3",
+          "scoped enum prints its integer");
+    check(capture_err([] { tessera::testing::err() << Named::B; }) == "Named::B",
+          "ADL tessera_test_name hook names an enum");
+}
+
+void test_line_flushing() {
+    std::FILE* file = std::tmpfile();
+    tessera::testing::detail::g_err_file = file;
+    {
+        auto line = tessera::testing::err();
+        line << "pending";
+        std::fflush(file);
+        check(std::ftell(file) == 0, "nothing is written before the statement ends");
+    }
+    std::fflush(file);
+    check(std::ftell(file) == 7, "the text is written when the temporary dies");
+    tessera::testing::err() << "";
+    std::fflush(file);
+    check(std::ftell(file) == 7, "an empty statement writes nothing");
+    tessera::testing::err() << "a" << 1 << "\n";
+    std::fflush(file);
+    check(std::ftell(file) == 7 + 3, "one statement is one write");
+    tessera::testing::detail::g_err_file = nullptr;
+    std::fclose(file);
+}
+
+void test_out_stream() {
+    std::FILE* file = std::tmpfile();
+    tessera::testing::detail::g_out_file = file;
+    tessera::testing::out() << "to stdout " << 5 << "\n";
+    tessera::testing::detail::g_out_file = nullptr;
+    std::fflush(file);
+    std::rewind(file);
+    char buffer[64] = {};
+    const std::size_t got = std::fread(buffer, 1, sizeof buffer - 1, file);
+    std::fclose(file);
+    check(std::string(buffer, got) == "to stdout 5\n", "out() writes to its own stream");
+}
+
+} // namespace
+
+int main() {
+    test_matches_iostream();
+    test_pointers();
+    test_enums();
+    test_line_flushing();
+    test_out_stream();
+    return g_failures == 0 ? 0 : 1;
+}

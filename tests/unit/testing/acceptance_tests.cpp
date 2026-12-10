@@ -15,13 +15,13 @@
 #include "tessera/appfw/net_client.hpp"
 #include "tessera/appfw/net_fake.hpp"
 #include "tessera/appfw/service_id.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -225,8 +225,8 @@ void register_and_start(ServicesApp& app, WeatherService& weather) {
     const auto registered = app.provide<WeatherService>(weather);
     testing::expect(registered.has_value(), "the weather service registers");
     if (!registered.has_value()) {
-        std::cerr << "  registration failed: "
-                  << appfw::service_error_code_name(registered.error().code) << "\n";
+        tessera::testing::err() << "  registration failed: "
+                                << appfw::service_error_code_name(registered.error().code) << "\n";
         return;
     }
     testing::expect(app.prepare().has_value(), "the service runner prepares");
@@ -445,9 +445,9 @@ int main() {
     test_back_pops_a_route();
 
     if (testing::failures() != 0) {
-        std::cerr << "testing_acceptance: " << testing::failures() << " failure(s)\n";
+        tessera::testing::err() << "testing_acceptance: " << testing::failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "testing_acceptance: ok\n";
+    tessera::testing::out() << "testing_acceptance: ok\n";
     return 0;
 }

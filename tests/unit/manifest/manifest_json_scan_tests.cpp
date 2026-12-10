@@ -11,9 +11,9 @@
 
 #include "json.hpp" // private: the schema-local reader is not part of the public API
 #include "tessera/schema/manifest.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -30,7 +30,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "manifest_json_scan: " << message << "\n";
+        tessera::testing::err() << "manifest_json_scan: " << message << "\n";
         ++failures;
     }
 }
@@ -114,7 +114,7 @@ int main() {
     test_wide_object_duplicate_key();
     test_duplicate_rules();
     if (failures != 0) {
-        std::cerr << "manifest_json_scan: " << failures << " failure(s)\n";
+        tessera::testing::err() << "manifest_json_scan: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

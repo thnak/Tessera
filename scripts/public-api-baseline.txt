@@ -2287,6 +2287,17 @@ header include/tessera/testing/behavior_hook.hpp
 struct include/tessera/testing/behavior_hook.hpp tessera::testing::BehaviorHook
 function include/tessera/testing/behavior_hook.hpp tessera::testing::make_behavior_hook
 
+header include/tessera/testing/err_stream.hpp
+class include/tessera/testing/err_stream.hpp tessera::testing::Line
+class include/tessera/testing/err_stream.hpp tessera::testing::TextBuilder
+concept include/tessera/testing/err_stream.hpp tessera::testing::detail::NamedEnum
+concept include/tessera/testing/err_stream.hpp tessera::testing::detail::TextChar
+concept include/tessera/testing/err_stream.hpp tessera::testing::detail::TextInteger
+function include/tessera/testing/err_stream.hpp tessera::testing::err
+function include/tessera/testing/err_stream.hpp tessera::testing::out
+variable include/tessera/testing/err_stream.hpp tessera::testing::detail::g_err_file
+variable include/tessera/testing/err_stream.hpp tessera::testing::detail::g_out_file
+
 header include/tessera/testing/expect.hpp
 function include/tessera/testing/expect.hpp tessera::testing::expect
 function include/tessera/testing/expect.hpp tessera::testing::expect_eq
@@ -2312,6 +2323,12 @@ header include/tessera/testing/junit.hpp
 class include/tessera/testing/junit.hpp tessera::testing::JunitReport
 struct include/tessera/testing/junit.hpp tessera::testing::JunitCase
 function include/tessera/testing/junit.hpp tessera::testing::xml_escape
+
+header include/tessera/testing/telemetry.hpp
+function include/tessera/testing/telemetry.hpp tessera::testing::format_telemetry_line
+function include/tessera/testing/telemetry.hpp tessera::testing::telemetry_configure
+function include/tessera/testing/telemetry.hpp tessera::testing::telemetry_note_case
+function include/tessera/testing/telemetry.hpp tessera::testing::telemetry_note_failure
 
 header include/tessera/testing/test_app.hpp
 class include/tessera/testing/test_app.hpp tessera::appfw::FakeNet

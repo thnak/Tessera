@@ -7,8 +7,7 @@
 // is the inverse of the engine's disabled state.
 
 #include "android_a11y_mapping.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 
@@ -22,7 +21,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -264,9 +263,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "android_a11y: " << failures << " failure(s)\n";
+        tessera::testing::err() << "android_a11y: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "android_a11y: ok\n";
+    tessera::testing::out() << "android_a11y: ok\n";
     return 0;
 }

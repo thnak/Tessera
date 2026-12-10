@@ -7,9 +7,9 @@
 // Usage: mcp_apply_edits_tests <scratch-dir>
 
 #include "project_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -208,7 +208,7 @@ void test_refusals(const fs::path& base) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "usage: " << argv[0] << " <scratch-dir>\n";
+        tessera::testing::err() << "usage: " << argv[0] << " <scratch-dir>\n";
         return 2;
     }
     const fs::path base = fs::absolute(fs::path(argv[1]));
@@ -220,7 +220,7 @@ int main(int argc, char** argv) {
     test_offsets_refer_to_the_original(base);
     test_refusals(base);
     if (mcp_test::failures == 0) {
-        std::cout << "mcp_apply_edits: ok\n";
+        tessera::testing::out() << "mcp_apply_edits: ok\n";
     }
     return mcp_test::failures == 0 ? 0 : 1;
 }

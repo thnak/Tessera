@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/snapshot_json.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <string>
 #include <string_view>
@@ -18,7 +18,7 @@ using tessera::ui::automation::SnapshotSourceNode;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "automation_snapshot_json: " << message << "\n";
+        tessera::testing::err() << "automation_snapshot_json: " << message << "\n";
     }
     return condition;
 }
@@ -27,7 +27,8 @@ bool expect_contains(const std::string& text, std::string_view fragment, const c
     if (text.find(fragment) != std::string::npos) {
         return true;
     }
-    std::cerr << "automation_snapshot_json: " << message << " (missing `" << fragment << "`)\n";
+    tessera::testing::err() << "automation_snapshot_json: " << message << " (missing `" << fragment
+                            << "`)\n";
     return false;
 }
 
@@ -74,7 +75,7 @@ int main() {
         "\"visible\":true,\"enabled\":true,\"focused\":true,\"selected\":false}"
         "]}\n";
     if (!expect(json == expected, "canonical snapshot json")) {
-        std::cerr << "  got: " << json << "  want: " << expected;
+        tessera::testing::err() << "  got: " << json << "  want: " << expected;
         return 1;
     }
 

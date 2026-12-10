@@ -10,6 +10,7 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
@@ -26,7 +27,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -88,13 +88,13 @@ int main(int argc, char** argv) {
     using tessera::rendering::rhi::DeviceDesc;
 
     if (argc < 2) {
-        std::cout << "paint_text_gpu: skipped (missing font fixture path)\n";
+        tessera::testing::out() << "paint_text_gpu: skipped (missing font fixture path)\n";
         return 0;
     }
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cout << "paint_text_gpu: skipped (cannot load fixture: " << loaded.error().message
-                  << ")\n";
+        tessera::testing::out() << "paint_text_gpu: skipped (cannot load fixture: "
+                                << loaded.error().message << ")\n";
         return 0;
     }
 
@@ -106,8 +106,8 @@ int main(int argc, char** argv) {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "paint_text_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "paint_text_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -390,15 +390,15 @@ int main(int argc, char** argv) {
             static_cast<double>(
                 std::chrono::duration_cast<std::chrono::nanoseconds>(hit_elapsed).count()) /
             (200.0 * 1000.0);
-        std::cout << "paint_text_gpu bench: 200 words, 300px -> " << bench_lines
-                  << " lines, stub=" << stub_us << " us, real=" << real_us
-                  << " us, real cache hit=" << hit_us << " us (Debug)\n";
+        tessera::testing::out() << "paint_text_gpu bench: 200 words, 300px -> " << bench_lines
+                                << " lines, stub=" << stub_us << " us, real=" << real_us
+                                << " us, real cache hit=" << hit_us << " us (Debug)\n";
     }
 
     if (!ok) {
-        std::cerr << "paint_text_gpu: failed\n";
+        tessera::testing::err() << "paint_text_gpu: failed\n";
         return 1;
     }
-    std::cout << "paint_text_gpu: ok (coverage=" << coverage << ")\n";
+    tessera::testing::out() << "paint_text_gpu: ok (coverage=" << coverage << ")\n";
     return 0;
 }

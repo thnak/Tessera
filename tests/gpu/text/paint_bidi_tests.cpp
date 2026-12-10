@@ -9,6 +9,7 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
@@ -22,7 +23,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -54,7 +54,7 @@ constexpr Extent2D kExtent{240, 96};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_bidi_gpu: " << message << "\n";
+        tessera::testing::err() << "paint_bidi_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -120,13 +120,13 @@ std::size_t count_ink(const std::vector<std::uint8_t>& pixels, std::uint32_t x0,
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cout << "paint_bidi_gpu: skipped (missing bidi font fixture)\n";
+        tessera::testing::out() << "paint_bidi_gpu: skipped (missing bidi font fixture)\n";
         return 0;
     }
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cout << "paint_bidi_gpu: skipped (cannot load fixture: " << loaded.error().message
-                  << ")\n";
+        tessera::testing::out() << "paint_bidi_gpu: skipped (cannot load fixture: "
+                                << loaded.error().message << ")\n";
         return 0;
     }
     tessera::rendering::rhi::DeviceDesc device_desc;
@@ -136,8 +136,8 @@ int main(int argc, char** argv) {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "paint_bidi_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "paint_bidi_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -196,9 +196,9 @@ int main(int argc, char** argv) {
                      "bidi paint stays inside the node") &&
               expect(first == repeat, "bidi paint is byte-identical on repeat");
     if (!ok) {
-        std::cerr << "paint_bidi_gpu: failed\n";
+        tessera::testing::err() << "paint_bidi_gpu: failed\n";
         return 1;
     }
-    std::cout << "paint_bidi_gpu: ok (ink=" << ink << ")\n";
+    tessera::testing::out() << "paint_bidi_gpu: ok (ink=" << ink << ")\n";
     return 0;
 }
