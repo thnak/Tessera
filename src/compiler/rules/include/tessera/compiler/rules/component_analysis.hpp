@@ -43,6 +43,9 @@ struct ComponentAnalysis {
     // ADR-050 section 3.1 (issue #177): `useService<T>()` statements in their accepted form, in
     // body order. A rejected one is a diagnostic and contributes no entry.
     std::vector<ServiceUseInfo> service_uses;
+    // ADR-124: how many async handlers and chains (async slots) the component declares; the bound
+    // is 8 (arrows.cpp reports the ninth).
+    std::size_t async_slots = 0;
     // ADR-067 item 1 (issue #656): `useResource` calls in their accepted form, in body order. A
     // rejected one is a diagnostic and contributes no entry.
     std::vector<ResourceInfo> resources;

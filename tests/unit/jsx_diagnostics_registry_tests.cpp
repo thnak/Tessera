@@ -16,6 +16,7 @@
 // and compared byte for byte, so a message edit is a visible diff.
 
 #include "jsx_diagnostics_cases.hpp"
+#include "jsx_diagnostics_cases_async.hpp"
 #include "jsx_test_util.hpp"
 #include "tessera/compiler/jsx/diagnostic_registry.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
@@ -46,6 +47,16 @@
 #endif
 
 namespace {
+
+// Both fixture tables: the general one and the ADR-124 async one (kept apart for the line limit).
+const std::vector<jsx_registry::Case>& all_cases() {
+    static const std::vector<jsx_registry::Case> merged = [] {
+        std::vector<jsx_registry::Case> all = jsx_registry::kCases;
+        all.insert(all.end(), jsx_registry::kAsyncCases.begin(), jsx_registry::kAsyncCases.end());
+        return all;
+    }();
+    return merged;
+}
 
 using namespace jsx_test;
 using namespace tessera::compiler::jsx;
@@ -173,6 +184,10 @@ void check_case(const jsx_registry::Case& test, std::map<std::string, std::strin
     if (diagnostics.size() != test.report_size) {
         std::cerr << "FAIL: report size for " << where << ": expected " << test.report_size
                   << ", got " << diagnostics.size() << "\n";
+        for (const Diagnostic& diagnostic : diagnostics) {
+            std::cerr << "  reported: " << diagnostic.code << " at " << diagnostic.span.start.line
+                      << " (" << diagnostic.message << ")\n";
+        }
         ++failures;
     }
     std::size_t matches = 0;
@@ -388,8 +403,8 @@ std::string build_golden(const std::map<std::string, std::string>& messages) {
     out +=
         "# fixture (or skip entry) in jsx_diagnostics_cases.hpp; `--update` rewrites this file.\n";
     std::vector<const jsx_registry::Case*> sorted;
-    sorted.reserve(jsx_registry::kCases.size());
-    for (const auto& test : jsx_registry::kCases) {
+    sorted.reserve(all_cases().size());
+    for (const auto& test : all_cases()) {
         sorted.push_back(&test);
     }
     std::sort(sorted.begin(), sorted.end(),
@@ -438,7 +453,7 @@ int main(int argc, char** argv) {
     std::map<std::string, std::string> messages;
     std::set<std::string> covered;
     std::set<std::string> names;
-    for (const auto& test : jsx_registry::kCases) {
+    for (const auto& test : all_cases()) {
         if (!covered.emplace(test.code).second) {
             std::cerr << "FAIL: duplicate fixture for `" << test.code << "`\n";
             ++failures;
@@ -454,8 +469,8 @@ int main(int argc, char** argv) {
     test_excerpt_cap();
     test_sink_text_cap();
     compare_golden(build_golden(messages), update);
-    std::cout << kDiagnosticCodeRegistry.size() << " registry codes, "
-              << jsx_registry::kCases.size() << " fixtures, " << jsx_registry::kSkips.size()
-              << " skips, " << emitted.size() << " emitted codes\n";
+    std::cout << kDiagnosticCodeRegistry.size() << " registry codes, " << all_cases().size()
+              << " fixtures, " << jsx_registry::kSkips.size() << " skips, " << emitted.size()
+              << " emitted codes\n";
     return finish("jsx diagnostics registry tests");
 }

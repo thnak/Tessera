@@ -27,11 +27,11 @@ void rewrite_async_effects(Module& module, DiagnosticSink& sink) {
             }
             const bool form = call->operands.size() == 3 && call->operands[1] &&
                               call->operands[1]->kind == ExprKind::Arrow &&
-                              call->operands[1]->is_async;
+                              call->operands[1]->is_async && call->operands[1]->params.empty();
             if (!form) {
                 sink.error("TESSERA_REACT_HOOK_ARG",
-                           "`useAsyncEffect` takes an async arrow and a dependency array, and "
-                           "returns nothing",
+                           "`useAsyncEffect` takes a parameterless async arrow and a dependency "
+                           "array, and returns nothing",
                            call->span, "write `useAsyncEffect(async () => { ... }, [deps]);`");
                 item.valid = false;
                 continue;

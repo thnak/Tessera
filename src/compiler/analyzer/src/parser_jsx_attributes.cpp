@@ -94,7 +94,10 @@ bool Parser::parse_attribute_value(JsxAttribute& attribute) {
         }
         attribute.kind = JsxAttrKind::Expression;
         allow_param_pattern_ = at_punct("(");
+        // ADR-124: `onClick={async () => { ... }}` is an async event handler.
+        async_arrow_allowed_ = cur_.is_keyword("async");
         attribute.expr = parse_expr();
+        async_arrow_allowed_ = false;
         allow_param_pattern_ = false;
         return attribute.expr != nullptr && expect_punct("}", LexMode::JsxTag);
     }
