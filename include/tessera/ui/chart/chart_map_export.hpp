@@ -32,6 +32,7 @@ struct MapSvgOptions {
                                      std::uint32_t height, const ChartTextContext& text = {},
                                      const MapSvgOptions& options = {});
 
-[[nodiscard]] std::string map_to_csv(const MapSpec& spec, const MapPack& pack, char separator = ',');
+[[nodiscard]] std::string map_to_csv(const MapSpec& spec, const MapPack& pack,
+                                     char separator = ',');
 
 } // namespace tessera::ui::chart

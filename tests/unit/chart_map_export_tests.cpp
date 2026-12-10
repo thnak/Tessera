@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-// Export of a map chart (docs/design/chart-map-family.md section 12): the SVG of every map type, the
-// CSV with RFC 4180 quoting and formula guarding, and the PNG of the retained raster.
+// Export of a map chart (docs/design/chart-map-family.md section 12): the SVG of every map type,
+// the CSV with RFC 4180 quoting and formula guarding, and the PNG of the retained raster.
 
 #include "chart_anim_support.hpp"
 #include "chart_text_support.hpp"
@@ -50,7 +50,8 @@ void svg() {
     const std::string a = map_to_svg(s, pack, drill, 400, 300, text);
     expect(a.rfind("<svg ", 0) == 0 && has(a, "viewBox=\"0 0 400 300\"") && has(a, "</svg>"),
            "a standalone svg of the requested size");
-    expect(has(a, "<title>Harvest &lt;2026&gt; &amp; more</title>") && has(a, "<desc>Choropleth map of isles"),
+    expect(has(a, "<title>Harvest &lt;2026&gt; &amp; more</title>") &&
+               has(a, "<desc>Choropleth map of isles"),
            "title and description, escaped");
     expect(count(a, "<path ") == 9 + 0 && has(a, "fill-rule=\"evenodd\""), "one path per region");
     expect(has(a, "<text "), "text with a backend");
@@ -58,7 +59,8 @@ void svg() {
     expect(!has(map_to_svg(s, pack, drill, 400, 300), "<text "), "no text without a backend");
     MapSvgOptions bg;
     bg.background = {255, 255, 255, 255};
-    expect(has(map_to_svg(s, pack, drill, 400, 300, text, bg), "<rect width=\"400\""), "background");
+    expect(has(map_to_svg(s, pack, drill, 400, 300, text, bg), "<rect width=\"400\""),
+           "background");
 
     s.options.layout = MapLayout::Hex;
     const std::string hexed = map_to_svg(s, pack, drill, 400, 300, text);
@@ -66,14 +68,18 @@ void svg() {
     s.options.layout = MapLayout::Boundary;
 
     s.kind = MapKind::Bubble;
-    expect(count(map_to_svg(s, pack, drill, 400, 300, text), "<circle ") >= 9, "bubbles are circles");
+    expect(count(map_to_svg(s, pack, drill, 400, 300, text), "<circle ") >= 9,
+           "bubbles are circles");
     s.kind = MapKind::Arcs;
     s.data.clear();
-    s.flows = {{"port-ald", "port-ivy", 100, "", false, {}}, {"port-brn", "port-gle", 40, "", false, {}}};
+    s.flows = {{"port-ald", "port-ivy", 100, "", false, {}},
+               {"port-brn", "port-gle", 40, "", false, {}}};
     const std::string arcs = map_to_svg(s, pack, drill, 400, 300, text);
-    expect(has(arcs, "fill=\"none\" stroke=") && has(arcs, "<circle "), "arcs and endpoint markers");
+    expect(has(arcs, "fill=\"none\" stroke=") && has(arcs, "<circle "),
+           "arcs and endpoint markers");
     s.options.dark = true;
-    expect(map_to_svg(s, pack, drill, 400, 300, text) != arcs, "the dark theme changes the colours");
+    expect(map_to_svg(s, pack, drill, 400, 300, text) != arcs,
+           "the dark theme changes the colours");
 
     MapSpec cl;
     cl.kind = MapKind::Bubble;
@@ -96,7 +102,8 @@ void csv() {
     MapSpec arcs;
     arcs.kind = MapKind::Arcs;
     arcs.flows = {{"port-ald", "port-ivy", 100, "", false, {}}};
-    expect(map_to_csv(arcs, pack, ';').rfind("From;To;Value\n", 0) == 0, "separator and flow header");
+    expect(map_to_csv(arcs, pack, ';').rfind("From;To;Value\n", 0) == 0,
+           "separator and flow header");
     MapSpec empty;
     empty.geometry = "nowhere";
     expect(map_to_csv(empty, pack).empty(), "an unknown geometry has no table");
@@ -116,7 +123,8 @@ void png() {
            "the raster encodes as PNG");
     auto decoded = tessera::harness::decode_png(std::span<const std::uint8_t>(
         reinterpret_cast<const std::uint8_t*>(encoded->data()), encoded->size()));
-    expect(decoded.has_value() && decoded->width == 200 && decoded->height == 150, "the size round-trips");
+    expect(decoded.has_value() && decoded->width == 200 && decoded->height == 150,
+           "the size round-trips");
 }
 
 } // namespace

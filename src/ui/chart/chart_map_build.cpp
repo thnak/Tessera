@@ -25,7 +25,8 @@ void cluster_bubbles(const map_detail::Ctx& c, std::vector<MapItem>& bubbles) {
     for (const MapItem& b : bubbles) {
         points.push_back({b.center, b.value});
     }
-    const std::vector<MapCluster> clusters = map_cluster_points(points, c.spec.options.cluster, c.s());
+    const std::vector<MapCluster> clusters =
+        map_cluster_points(points, c.spec.options.cluster, c.s());
     std::vector<MapItem> merged;
     merged.reserve(clusters.size());
     for (const MapCluster& cl : clusters) {

@@ -23,14 +23,15 @@ namespace tessera::ui::chart {
 enum class MapClusterShape : std::uint8_t { Grid, Hex };
 
 [[nodiscard]] std::string_view map_cluster_shape_name(MapClusterShape shape) noexcept;
-[[nodiscard]] bool map_cluster_shape_from_name(std::string_view name, MapClusterShape& out) noexcept;
+[[nodiscard]] bool map_cluster_shape_from_name(std::string_view name,
+                                               MapClusterShape& out) noexcept;
 
 struct MapClusterOptions {
     bool enabled = false;
     MapClusterShape shape = MapClusterShape::Grid;
-    float cell = 48.0f;       // logical pixels across one cell at zoom 1
+    float cell = 48.0f;         // logical pixels across one cell at zoom 1
     std::size_t min_points = 2; // fewer members than this stay single
-    float zoom = 1.0f;        // the camera zoom the scene is built for (the raster keeps it current)
+    float zoom = 1.0f; // the camera zoom the scene is built for (the raster keeps it current)
 };
 
 struct MapClusterPoint {

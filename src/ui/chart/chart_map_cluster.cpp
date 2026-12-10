@@ -85,7 +85,8 @@ std::vector<MapCluster> map_cluster_points(std::span<const MapClusterPoint> poin
         }
         bins[{row, col}].push_back(i);
     }
-    const auto make = [&](std::int32_t col, std::int32_t row, std::span<const std::size_t> members) {
+    const auto make = [&](std::int32_t col, std::int32_t row,
+                          std::span<const std::size_t> members) {
         MapCluster c;
         c.col = col;
         c.row = row;

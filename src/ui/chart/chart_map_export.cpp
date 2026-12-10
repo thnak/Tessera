@@ -74,8 +74,8 @@ std::string ring_d(const std::vector<path::PointF>& ring) {
 
 std::string paint(path::Rgba8 fill, path::Rgba8 stroke, float stroke_width) {
     return std::format(" fill=\"{}\"{} stroke=\"{}\"{} stroke-width=\"{}\"", hex(fill),
-                       opacity("fill-opacity", fill), hex(stroke), opacity("stroke-opacity", stroke),
-                       num(stroke_width));
+                       opacity("fill-opacity", fill), hex(stroke),
+                       opacity("stroke-opacity", stroke), num(stroke_width));
 }
 
 void svg_circle(std::string& out, path::PointF c, float r, path::Rgba8 fill, path::Rgba8 stroke,
@@ -125,11 +125,12 @@ std::string map_to_svg(const MapSpec& spec, const MapPack& pack, const MapDrillS
     const MapScene scene = build_map_scene(spec, pack, drill, width, height, text);
     const MapOptions& o = spec.options;
     const float s = text.scale > 0.0f ? text.scale : 1.0f;
-    const std::string title = !o.title.empty() ? o.title : std::string(map_kind_name(spec.kind)) + " map";
-    std::string out = std::format(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{0}\" height=\"{1}\" "
-        "viewBox=\"0 0 {0} {1}\" role=\"img\" aria-label=\"{2}\">\n",
-        width, height, escape(options.label.empty() ? title : options.label));
+    const std::string title =
+        !o.title.empty() ? o.title : std::string(map_kind_name(spec.kind)) + " map";
+    std::string out =
+        std::format("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{0}\" height=\"{1}\" "
+                    "viewBox=\"0 0 {0} {1}\" role=\"img\" aria-label=\"{2}\">\n",
+                    width, height, escape(options.label.empty() ? title : options.label));
     out += "<title>" + escape(title) + "</title>\n";
     out += "<desc>" + escape(describe_map(spec, pack)) + "</desc>\n";
     if (options.background.a > 0) {
@@ -168,11 +169,13 @@ std::string map_to_svg(const MapSpec& spec, const MapPack& pack, const MapDrillS
             for (const auto& piece : it.pieces) {
                 std::string d;
                 for (std::size_t i = 0; i < piece.size(); ++i) {
-                    d += std::format("{}{} {}", i == 0 ? "M" : "L", num(piece[i].x), num(piece[i].y));
+                    d += std::format("{}{} {}", i == 0 ? "M" : "L", num(piece[i].x),
+                                     num(piece[i].y));
                 }
-                out += std::format("<path d=\"{}\" fill=\"none\" stroke=\"{}\"{} stroke-width=\"{}\" "
-                                   "stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n",
-                                   d, hex(it.fill), opacity("stroke-opacity", it.fill), num(it.width));
+                out +=
+                    std::format("<path d=\"{}\" fill=\"none\" stroke=\"{}\"{} stroke-width=\"{}\" "
+                                "stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n",
+                                d, hex(it.fill), opacity("stroke-opacity", it.fill), num(it.width));
             }
         }
     }
@@ -182,7 +185,8 @@ std::string map_to_svg(const MapSpec& spec, const MapPack& pack, const MapDrillS
         }
     }
     for (const MapLegendEntry& e : scene.legend) {
-        const path::PointF c{e.swatch.x + e.swatch.width * 0.5f, e.swatch.y + e.swatch.height * 0.5f};
+        const path::PointF c{e.swatch.x + e.swatch.width * 0.5f,
+                             e.swatch.y + e.swatch.height * 0.5f};
         if (e.shape == MapLegendEntry::Shape::Circle) {
             svg_circle(out, c, e.swatch.width * 0.5f, e.color, outline, 1.0f * s);
         } else if (e.shape == MapLegendEntry::Shape::Line) {
@@ -191,9 +195,10 @@ std::string map_to_svg(const MapSpec& spec, const MapPack& pack, const MapDrillS
                                num(e.swatch.x), num(c.y), num(e.swatch.right()), num(c.y),
                                hex(e.color), opacity("stroke-opacity", e.color), num(3.0f * s));
         } else {
-            out += std::format("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"{}/>\n",
-                               num(e.swatch.x), num(e.swatch.y), num(e.swatch.width),
-                               num(e.swatch.height), hex(e.color), opacity("fill-opacity", e.color));
+            out +=
+                std::format("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"{}/>\n",
+                            num(e.swatch.x), num(e.swatch.y), num(e.swatch.width),
+                            num(e.swatch.height), hex(e.color), opacity("fill-opacity", e.color));
         }
     }
     for (const ChartTextRun& r : scene.labels) {
@@ -203,9 +208,10 @@ std::string map_to_svg(const MapSpec& spec, const MapPack& pack, const MapDrillS
         const ChartTextPalette tp = companion_text_palette(o.dark);
         for (const MapLegendEntry& e : scene.legend) {
             if (!e.text.empty()) {
-                svg_run(out, chart_text_run(e.text, 11.0f * s, e.text_at.x, e.text_at.y,
-                                            scene.rtl ? ChartTextAnchor::End : ChartTextAnchor::Start,
-                                            tp.muted));
+                svg_run(out,
+                        chart_text_run(e.text, 11.0f * s, e.text_at.x, e.text_at.y,
+                                       scene.rtl ? ChartTextAnchor::End : ChartTextAnchor::Start,
+                                       tp.muted));
             }
         }
     }

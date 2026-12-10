@@ -323,10 +323,10 @@ void test_cluster_expand() {
     RecordingRasterizer rec;
     MapSpec s;
     s.kind = MapKind::Bubble;
-    s.data = {{"port-ald", 10}, {"port-gle", 30}, {"port-brn", 5}, {"port-emb", 8},
-              {"port-cor", 4},  {"port-ivy", 9}};
+    s.data = {{"port-ald", 10}, {"port-gle", 30}, {"port-brn", 5},
+              {"port-emb", 8},  {"port-cor", 4},  {"port-ivy", 9}};
     s.options.cluster.enabled = true;
-    s.options.cluster.cell = 120.0f;
+    s.options.cluster.cell = 220.0f;
     s.options.max_zoom = 16.0f;
     MapChartRaster r(rec, config(s, true));
     (void)r.update();
@@ -359,13 +359,15 @@ void test_cluster_expand() {
             break;
         }
     }
-    expect(r.key(ChartKey::Enter).activated && r.zoom() == 2.0f, "Enter expands the focused cluster");
+    expect(r.key(ChartKey::Enter).activated && r.zoom() == 2.0f,
+           "Enter expands the focused cluster");
     MapSpec off = s;
     off.options.cluster.enabled = false;
     r.reset_view();
     r.set_spec(off);
     (void)r.update();
-    expect(r.click(r.scene().items[0].center).kind != MapClick::Kind::Expand, "no cluster, no expand");
+    expect(r.click(r.scene().items[0].center).kind != MapClick::Kind::Expand,
+           "no cluster, no expand");
 }
 
 } // namespace

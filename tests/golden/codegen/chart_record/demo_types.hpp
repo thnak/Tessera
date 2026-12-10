@@ -89,6 +89,10 @@ namespace demo {
       std::optional<std::vector<ChartMapRangeRec>> ranges = {};
       std::optional<double> maxRadius = {};
       std::optional<double> minRadius = {};
+      std::optional<bool> cluster = {};
+      std::optional<double> clusterSize = {};
+      std::optional<std::string> clusterShape = {};
+      std::optional<int> clusterMin = {};
       std::optional<bool> straight = {};
       std::optional<int> beads = {};
       std::optional<bool> flowBeads = {};
@@ -432,6 +436,22 @@ namespace demo {
       hash = tessera::ui::effect_hash(hash, value.minRadius.has_value());
       if (value.minRadius.has_value()) {
         hash = tessera::ui::effect_hash(hash, *value.minRadius);
+      }
+      hash = tessera::ui::effect_hash(hash, value.cluster.has_value());
+      if (value.cluster.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.cluster);
+      }
+      hash = tessera::ui::effect_hash(hash, value.clusterSize.has_value());
+      if (value.clusterSize.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.clusterSize);
+      }
+      hash = tessera::ui::effect_hash(hash, value.clusterShape.has_value());
+      if (value.clusterShape.has_value()) {
+        hash = tessera::ui::effect_hash(hash, std::string_view(*value.clusterShape));
+      }
+      hash = tessera::ui::effect_hash(hash, value.clusterMin.has_value());
+      if (value.clusterMin.has_value()) {
+        hash = tessera::ui::effect_hash(hash, *value.clusterMin);
       }
       hash = tessera::ui::effect_hash(hash, value.straight.has_value());
       if (value.straight.has_value()) {

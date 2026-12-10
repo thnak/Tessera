@@ -74,8 +74,8 @@ public:
     MapClick click(path::PointF point);
 
     // Keyboard: arrows move between regions (bubbles, arcs), Enter drills into a region with a
-    // child map, zooms into a cluster (MapClick::Kind::Expand) or toggles its selection, Escape clears the focus and then goes up one level,
-    // Home returns to the root.
+    // child map, zooms into a cluster (MapClick::Kind::Expand) or toggles its selection, Escape
+    // clears the focus and then goes up one level, Home returns to the root.
     ChartKeyNavResult key(ChartKey key);
     bool drill_key(MapDrillKey key);
     bool set_focus(std::size_t item);
