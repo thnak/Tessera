@@ -1,0 +1,96 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Typeahead look (docs/specs/components/Typeahead.md): the ComboBox label and bordered field box
+   with a borderless input, a spinner and a clear button at the end lane, and an empty-state line in
+   the popup. The popup and its rows reuse `tsel-popup` and `tsel-opt` from select.css, which must be
+   registered with this sheet. `ttyp-chosen` tints the field when a result was picked. Theme tokens
+   only. */
+
+.ttyp {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.ttyp-label {
+  flex-shrink: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.ttyp-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height);
+  padding-right: var(--space-2);
+  gap: var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+
+.ttyp-open .ttyp-field {
+  border-color: var(--accent);
+}
+
+.ttyp-chosen .ttyp-field {
+  background-color: var(--surface-raised);
+}
+
+.ttyp-input {
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-width: 0px;
+  border-width: 0px;
+  padding: 0px var(--control-padding-x);
+  background-color: transparent;
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.ttyp-input:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.ttyp-clear {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  border-radius: var(--radius-md);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.ttyp-clear:hover {
+  background-color: var(--surface-hover);
+}
+
+.ttyp-clear:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.ttyp-empty {
+  padding: var(--space-2) var(--control-padding-x);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.ttyp-disabled {
+  opacity: 0.4;
+}
