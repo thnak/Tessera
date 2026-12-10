@@ -17,6 +17,29 @@ so an AI agent or a CI job can diff screenshots. Production apps carry no JavaSc
 JSX/CSS authoring, native C++ output, one renderer on Windows, Linux and the browser, and output a machine can diff.
 Legend: ✅ on `main` with evidence, 🚧 partial, ⬜ planned.
 
+### Demo: the Notes app
+
+[`samples/notes`](samples/notes) is a complete app (routes, virtual list, search, create/edit/delete, store, markdown editor,
+English and Vietnamese, light and dark, hotkeys, settings, narrow layout) written in TSX and compiled to C++. Every image below
+was rendered by the engine itself on Mesa lavapipe (software Vulkan), not mocked up.
+
+![Notes demo: list, search, edit, settings, dark, Vietnamese](docs/images/demo/notes-demo.webp)
+
+*A scripted 17 s session at 30 fps on a fixed-step clock: list cursor, notebook switch, search typed live, a note opened and
+edited, Settings, dark theme fading in, then Vietnamese.* [MP4 (H.264)](docs/images/demo/notes-demo.mp4).
+Reproduce: `notes --record DIR --seed --width 1100 --height 720` (frames), see [`samples/notes/README.md`](samples/notes/README.md).
+
+| | |
+|---|---|
+| ![list](docs/images/demo/notes-list.png) | ![editor](docs/images/demo/notes-editor.png) |
+| [List](docs/images/demo/notes-list.png): seeded library, notebooks, tags, pins. | [Editor](docs/images/demo/notes-editor.png): markdown body, tags, undo/redo, save. |
+| ![search](docs/images/demo/notes-search.png) | ![settings](docs/images/demo/notes-settings.png) |
+| [Search](docs/images/demo/notes-search.png): live results with the match highlighted. | [Settings](docs/images/demo/notes-settings.png): appearance, language, default notebook, data. |
+| ![dark Vietnamese](docs/images/demo/notes-dark_vi.png) | ![narrow](docs/images/demo/notes-narrow.png) |
+| [Dark + Vietnamese](docs/images/demo/notes-dark_vi.png): theme and locale switch at runtime. | [Narrow layout](docs/images/demo/notes-narrow.png): the 420 px window collapses to one column ([editor view](docs/images/demo/notes-narrow_editor.png)). |
+
+Icons and typography: [component gallery](docs/images/demo/gallery-widgets.png) (Tabs, IconButton, Chip, Banner, EmptyState).
+
 ### Goals and evidence
 
 | | Goal | Evidence |
@@ -336,7 +359,7 @@ Tools and demos:
 
 ## Renderer detail
 
-![Batched 2D reference](docs/images/batched2d.png)
+![Notes app rendered by the engine on lavapipe](docs/images/demo/notes-editor.png)
 
 - Thin RHI + null backend (records commands, no GPU) + Vulkan 1.3 backend using **volk** (Vulkan loader library) and **VMA** (Vulkan Memory Allocator).
 - Batched 2D: solid quads, SDF (signed distance field) rounded rects, textured quads, scissor clip stack, affine
