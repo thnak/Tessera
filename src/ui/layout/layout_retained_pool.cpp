@@ -17,7 +17,6 @@ struct RetainedNodePool::Slot : RetainedNode {
     RetainedAux storage;
 };
 
-
 RetainedNodePool::RetainedNodePool() = default;
 
 RetainedNodePool::~RetainedNodePool() {
@@ -29,8 +28,8 @@ RetainedNodePool::~RetainedNodePool() {
 }
 
 RetainedNode* RetainedNodePool::acquire() {
-    // The core and the five groups are six consecutive lines, and the slot starts on one (the groups
-    // are line-aligned, so `new` is the aligned form).
+    // The core and the five groups are six consecutive lines, and the slot starts on one (the
+    // groups are line-aligned, so `new` is the aligned form).
     static_assert(sizeof(Slot) == 6 * ::tessera::detail::kCacheLine &&
                       alignof(Slot) == ::tessera::detail::kCacheLine,
                   "a retained slot is the 64-byte core followed by the five groups");

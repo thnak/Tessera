@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// The five cache-line groups of a retained layout node (docs/design/node-footprint.md, section 7).
+// The five cache-line groups of a retained layout node (docs/design/node-cache-line-groups.md).
 // Each group is one named type of at most 64 bytes, aligned to a line, so a pass that reads one
 // concern (the per-pass bookkeeping, the box, the text, the text style, the reconcile scratch)
 // touches exactly that line and nothing the others own. `RetainedAux` is the five of them in a

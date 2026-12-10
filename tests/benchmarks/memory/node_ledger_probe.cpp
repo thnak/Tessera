@@ -7,7 +7,7 @@
 // slot-indexed side tables. Deterministic (no clock, no allocation counting); the CTest entry only
 // checks that it runs and that the hot records stay within their cache-line budget.
 //
-// Two kinds of row carry a ceiling (docs/design/node-footprint.md, section 7):
+// Two kinds of row carry a ceiling (docs/design/node-cache-line-groups.md):
 //
 // * `group` - a record that must be one cache line (64 bytes) or less. Every per-node record the
 //   scene owns is split into such groups by access pattern; the compile-time half of the same rule
@@ -21,8 +21,8 @@
 // Exit codes: 0 measured, 1 a budgeted record grew or a group is over a line.
 
 #include "layout_retained.hpp"
-#include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/detail/cache_line.hpp"
+#include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/paint/paint_cache_signature.hpp"
 #include "tessera/ui/paint/subtree_paint_cache.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -67,7 +67,8 @@ void budgeted(const char* name, std::size_t value, std::size_t ceiling) {
 void group(const char* name, std::size_t value, std::size_t align = 1) {
     row(name, value);
     if (value > ::tessera::detail::kRecordCeiling || align > ::tessera::detail::kCacheLine) {
-        std::fprintf(stderr, "node_ledger: group %s is %zu bytes (alignment %zu): over one %zu-byte line\n",
+        std::fprintf(stderr,
+                     "node_ledger: group %s is %zu bytes (alignment %zu): over one %zu-byte line\n",
                      name, value, align, ::tessera::detail::kRecordCeiling);
         g_within_budget = false;
     }
@@ -77,11 +78,12 @@ void group(const char* name, std::size_t value, std::size_t align = 1) {
 void over_line(const char* name, std::size_t value, std::size_t ceiling) {
     row(name, value);
     if (value <= ::tessera::detail::kRecordCeiling) {
-        std::fprintf(stderr, "node_ledger: %s is now %zu bytes: make it a group row\n", name, value);
+        std::fprintf(stderr, "node_ledger: %s is now %zu bytes: make it a group row\n", name,
+                     value);
         g_within_budget = false;
     } else if (value > ceiling) {
-        std::fprintf(stderr, "node_ledger: %s is %zu bytes, over its %zu-byte ceiling\n", name, value,
-                     ceiling);
+        std::fprintf(stderr, "node_ledger: %s is %zu bytes, over its %zu-byte ceiling\n", name,
+                     value, ceiling);
         g_within_budget = false;
     }
 }
@@ -91,7 +93,7 @@ void over_line(const char* name, std::size_t value, std::size_t ceiling) {
 } // namespace
 
 int main() {
-    // The groups: each one cache line or less (section 7.1 of the design note).
+    // The groups: each one cache line or less (section 3 of the note).
     GROUP(ui::Node);
     GROUP(ui::NodeIdentity);
     GROUP(ui::NodeDecor);
@@ -120,7 +122,7 @@ int main() {
     row("retained_slot", sizeof(detail::RetainedNode) + sizeof(detail::RetainedAux));
     row("scene_style_memo_bytes", sizeof(style::ComputedStyle) + 1);
 
-    // Still over a line, each with the ceiling it has now (section 7.2: what is left and why).
+    // Still over a line, each with the ceiling it has now (section 4 of the note).
     over_line("yoga_node", sizeof(facebook::yoga::Node), 416);
     over_line("retained_aux", sizeof(detail::RetainedAux), 320);
     over_line("paint_data_rare_block", sizeof(ui::PaintDataRareBlock), 256);

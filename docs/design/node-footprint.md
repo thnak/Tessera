@@ -1,5 +1,7 @@
 # Node footprint: the per-node byte ledger and the working set at 3 000 rows
 
+Per-record cache-line groups (the 64-byte rule, its gate and what is still above a line): [node-cache-line-groups.md](node-cache-line-groups.md).
+
 Status: measured and partly fixed, 2026-12-09 (`perf-node-footprint`). Owner rule: judge cache footprint (bytes per
 node, cache lines touched per frame), not only milliseconds, and do not be a greedy cup. The benchmark scene
 (`samples/guibench`) is untouched; its harness prints three more numbers (below).

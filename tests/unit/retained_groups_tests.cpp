@@ -39,7 +39,8 @@ bool expect(bool condition, const char* message) {
 }
 
 // The groups that hold plain data are trivially copyable, so their bytes can be compared.
-static_assert(std::is_trivially_copyable_v<RetainedWalk> && std::is_trivially_copyable_v<RetainedBox>);
+static_assert(std::is_trivially_copyable_v<RetainedWalk> &&
+              std::is_trivially_copyable_v<RetainedBox>);
 
 template<class T> std::vector<unsigned char> bytes_of(const T& value) {
     std::vector<unsigned char> out(sizeof(T));
@@ -60,7 +61,8 @@ bool pool_round_trip() {
                     reinterpret_cast<std::uintptr_t>(&node->aux->text) == aux + 128 &&
                     reinterpret_cast<std::uintptr_t>(&node->aux->style) == aux + 192 &&
                     reinterpret_cast<std::uintptr_t>(&node->aux->lists) == aux + 256,
-                "one group per line, in order") && ok;
+                "one group per line, in order") &&
+         ok;
 
     RetainedAux& a = *node->aux;
     const auto box_before = bytes_of(a.box);
@@ -73,44 +75,56 @@ bool pool_round_trip() {
     a.walk.grid = true;
     a.walk.text_wrap = true;
     a.walk.shape_changed = true;
-    ok = expect(bytes_of(a.box) == box_before, "writing the walk group leaves the box group alone") && ok;
+    ok = expect(bytes_of(a.box) == box_before,
+                "writing the walk group leaves the box group alone") &&
+         ok;
     const auto walk_after = bytes_of(a.walk);
 
     a.box.box_valid = true;
     a.box.box_left = 1.5f;
     a.box.box_width = 2.5f;
     a.box.fit_generation = 99;
-    ok = expect(bytes_of(a.walk) == walk_after, "writing the box group leaves the walk group alone") && ok;
+    ok = expect(bytes_of(a.walk) == walk_after,
+                "writing the box group leaves the walk group alone") &&
+         ok;
     a.text.text = "retained text";
     a.text.pad_left = 4.0f;
     a.lists.grid_signature = 5;
     a.lists.desired.push_back(node);
     ok = expect(a.walk.style_digest == 7 && a.walk.bulk_mark == 8 && a.walk.visited == 9 &&
-                    a.walk.subtree_signature == 10 && a.walk.desired_slot == 11 && a.walk.order == -3 &&
-                    a.walk.grid && a.walk.text_wrap && a.walk.shape_changed,
-                "every walk field reads back") && ok;
+                    a.walk.subtree_signature == 10 && a.walk.desired_slot == 11 &&
+                    a.walk.order == -3 && a.walk.grid && a.walk.text_wrap && a.walk.shape_changed,
+                "every walk field reads back") &&
+         ok;
     ok = expect(a.box.box_valid && a.box.box_left == 1.5f && a.box.box_width == 2.5f &&
                     a.box.fit_generation == 99,
-                "every box field reads back") && ok;
+                "every box field reads back") &&
+         ok;
     ok = expect(a.text.text == "retained text" && a.text.pad_left == 4.0f &&
                     a.lists.grid_signature == 5 && a.lists.desired.size() == 1,
-                "the text and lists groups read back") && ok;
+                "the text and lists groups read back") &&
+         ok;
 
     node->id = 42;
     pool.release(node);
     RetainedNode* again = pool.acquire();
     ok = expect(again == node, "a released slot is reused") && ok;
     const RetainedAux& r = *again->aux;
-    ok = expect(again->id == 0 && again->first_box == RetainedNode::kNoBox && again->children.empty(),
-                "the core is reset") && ok;
+    ok = expect(again->id == 0 && again->first_box == RetainedNode::kNoBox &&
+                    again->children.empty(),
+                "the core is reset") &&
+         ok;
     ok = expect(r.walk.style_digest == 0 && r.walk.visited == 0 && r.walk.order == 0 &&
                     !r.walk.grid && !r.walk.shape_changed && r.walk.desired_slot == UINT32_MAX,
-                "the walk group is reset") && ok;
+                "the walk group is reset") &&
+         ok;
     ok = expect(!r.box.box_valid && r.box.box_width == 0.0f && r.box.fit_generation == 0,
-                "the box group is reset") && ok;
+                "the box group is reset") &&
+         ok;
     ok = expect(r.text.text.empty() && r.text.pad_left == 0.0f && r.lists.desired.empty() &&
                     r.lists.grid_signature == 0,
-                "the text and lists groups are reset") && ok;
+                "the text and lists groups are reset") &&
+         ok;
     pool.release(again);
     return ok;
 }
@@ -203,9 +217,10 @@ int main() {
     bool ok = pool_round_trip();
     ok = randomized_trees() && ok;
     if (ok) {
-        std::cout << "retained_groups: ok (walk " << sizeof(RetainedWalk) << ", box " << sizeof(RetainedBox)
-                  << ", text " << sizeof(RetainedText) << ", style " << sizeof(RetainedStyle)
-                  << ", lists " << sizeof(RetainedLists) << ", aux " << sizeof(RetainedAux) << ")\n";
+        std::cout << "retained_groups: ok (walk " << sizeof(RetainedWalk) << ", box "
+                  << sizeof(RetainedBox) << ", text " << sizeof(RetainedText) << ", style "
+                  << sizeof(RetainedStyle) << ", lists " << sizeof(RetainedLists) << ", aux "
+                  << sizeof(RetainedAux) << ")\n";
     }
     return ok ? 0 : 1;
 }
