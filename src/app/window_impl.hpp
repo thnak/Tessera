@@ -307,25 +307,27 @@ struct WindowHost::Impl {
     void set_fullscreen(bool fullscreen);
     [[nodiscard]] bool fullscreen() const;
     [[nodiscard]] bool fullscreen_supported() const;
-    // Reports the unsupported platform once, on the first request, so a button that stays clicked
-    // cannot spam the log. Cleared by nothing: the capability does not change for a window's life.
+    // Reports the unsupported platform once, so a button that stays clicked cannot spam the log.
     bool fullscreen_unsupported_reported = false;
+
+    // --- window chrome (window-chrome-v1.md sections 5 and 8.1; chrome_wire.cpp) --------------
+    // P1: decide the title bar, defer show() until the record is applied and the bar mounted.
+    void configure_chrome_desc(hal::WindowDesc& desc);
+    void mount_chrome(const hal::WindowMetrics& metrics);
+    void publish_chrome_regions(const hal::WindowMetrics& metrics) const;
+    TitleBarMode effective_title_bar = TitleBarMode::System;
+    bool chrome_show_deferred = false;
 
     // --- display-aware anti-aliasing (docs/design/display-aware-rendering.md section 6) ---------
     // Resolves the policy from `metrics` and the renderer inputs and applies it to the text
-    // renderer. Creation and a metrics change call it; the frame path only reads the resolved
-    // values. A hinting change releases every atlas page, so this must never run while quads still
-    // reference those pages - between frames, exactly like set_render_scale(). The presentation
-    // sample count is NOT changed here: the pipeline and renderer were built with one sample count,
-    // so a metrics change that would move it takes effect at the next presentation generation
-    // (create_presentation) instead of silently mismatching the renderer.
+    // renderer; creation and a metrics change call it. A hinting change releases every atlas page,
+    // so it must run between frames, like set_render_scale(). The sample count is NOT changed here:
+    // a change that would move it takes effect at the next create_presentation.
     void apply_aa_policy(const hal::WindowMetrics& metrics);
     // Lands a finished off-thread glyph scale step (issue #993); see window_aa.cpp.
     void tick_text_scale();
     // Composes the frame's CSS -> target transform (device scale x adaptive factor) and applies it
-    // to the batched renderer, right after begin() reset it to 1:1. A no-op when both factors are
-    // 1.0, so the 1.0 path records exactly the commands it did before the transform existed.
-    // Returns the composed value so the frame stats can report it.
+    // to the batched renderer after begin() reset it to 1:1; a no-op when both factors are 1.0.
     [[nodiscard]] ui::scale::ContentScale
     apply_frame_transform(rendering::gpu::Batched2DRenderer& batched,
                           const ui::scale::AdaptiveTargetExtent& adaptive) const;
@@ -337,13 +339,11 @@ struct WindowHost::Impl {
     float device_scale = 1.0f;
 
     // --- pointer shape (window-chrome-v1.md section 8.5, issue #191) -------------------------
-    // Maps the deepest hovered scene node's resolved CSS cursor onto the HAL's `CursorShape` and
-    // requests it from the platform window, only when it differs from `last_cursor`. It runs right
-    // after input is pumped (both driver paths call pump_input), so hover and cursor can never
-    // disagree, and a static hover makes no platform call at all. Never blocks, never throws.
+    // Maps the deepest hovered node's CSS cursor onto `CursorShape` and requests it only when it
+    // differs from `last_cursor`; it runs right after input is pumped, so a static hover makes no
+    // platform call. Never blocks, never throws.
     void sync_cursor();
-    // The shape last requested (`Default` = platform arrow); comparing keeps the frame path
-    // call-free.
+    // The shape last requested (`Default` = platform arrow).
     hal::CursorShape last_cursor = hal::CursorShape::Default;
     // One-shot unsupported-platform report, like `fullscreen_unsupported_reported`.
     bool cursor_unsupported_reported = false;

@@ -1367,6 +1367,16 @@ if (TARGET tessera_app_window)
     set_tests_properties(app_window_smoke PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # The P1 chrome sequence (ADR-044): custom title bar mounted before the first frame, or degraded.
+    add_executable(app_window_chrome_tests
+        app_window_chrome_tests.cpp)
+    target_compile_definitions(app_window_chrome_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_chrome_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_chrome COMMAND app_window_chrome_tests)
+    set_tests_properties(app_window_chrome PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # A resized window repaints in full on the recreated swapchain and idles once settled.
     add_executable(app_window_resize_tests
         app_window_resize_tests.cpp)
@@ -1693,6 +1703,19 @@ if (TARGET tessera_harness_capture)
     target_link_libraries(harness_frame_capture_tests PRIVATE tessera_harness_capture)
     add_test(NAME harness_frame_capture COMMAND harness_frame_capture_tests)
     set_tests_properties(harness_frame_capture PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
+    # WindowChrome lavapipe goldens (ADR-044, window-chrome-v1.md section 8.1): the framework title
+    # bar in both schemes at rest, maximized, with a hot control, blurred and with the title blank.
+    # Baselines under tests/golden/baseline/window_chrome/; skips without a lavapipe device.
+    add_executable(window_chrome_golden_tests
+        window_chrome_golden_tests.cpp)
+    target_compile_definitions(window_chrome_golden_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_CHROME_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/window_chrome")
+    target_link_libraries(window_chrome_golden_tests PRIVATE tessera_harness_capture tessera_app)
+    add_test(NAME window_chrome_golden COMMAND window_chrome_golden_tests)
+    set_tests_properties(window_chrome_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
     # LiveCapsule lavapipe goldens (issue #968): states x cutouts x themes plus mid-morph frames.

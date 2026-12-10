@@ -4,6 +4,7 @@
 
 #include "tessera/hal/appearance.hpp"
 #include "tessera/hal/caption.hpp"
+#include "tessera/hal/chrome.hpp"
 #include "tessera/hal/cursor.hpp"
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/event_reason.hpp"
@@ -63,17 +64,18 @@ struct WindowMetrics {
     // True when the requested backdrop or translucency could not be honored: the platform resolved
     // to the opaque fallback, and the driver reports TESSERA_GLASS_WINDOW_UNSUPPORTED once.
     bool backdrop_fallback = false;
-    // True while the window is full-screen (window-chrome-v1.md section 13, issue #232). It is the
-    // state the window manager resolved, not the last request: a platform that refuses keeps
-    // reporting false. The pre-fullscreen bounds are the platform's to restore.
+    // The full-screen state the window manager resolved, not the last request (issue #232).
     bool fullscreen = false;
+    // Custom title bar inputs: the resolved maximized state and the caption button under the
+    // pointer (`CaptionRegionKind` + 1, 0 = none; non-client, so the scene gets no pointer event).
+    bool maximized = false;
+    std::uint8_t caption_hot = 0;
     // Interactive client regions of the custom title bar, in logical pixels. Empty by default,
     // which is the system-chrome answer: every point is client area. The HAL resolves WM_NCHITTEST
     // against this list before app routing (window-chrome-v1.md section 8.1).
     std::array<CaptionRegion, kMaxCaptionRegions> caption_regions{};
     std::uint8_t caption_region_count = 0;
-    // The pointer shape the platform resolved (window-chrome-v1.md section 8.5, issue #191): the
-    // value actually applied, not the last request, so a fake window and a real one agree.
+    // The pointer shape the platform resolved (section 8.5, issue #191), not the last request.
     CursorShape cursor = CursorShape::Default;
     // The pointer capture the platform resolved (pointer_capture.hpp), not the last request.
     PointerCaptureMode pointer_capture = PointerCaptureMode::None;
@@ -82,9 +84,7 @@ struct WindowMetrics {
     // The display this window is on. `kNoDisplayId` when the backend cannot say (a headless or fake
     // window), in which case the per-display fields below are the documented fallbacks.
     DisplayId display = kNoDisplayId;
-    // The display's current refresh rate, in Hz. It is the value the platform reports now (not the
-    // creation-time `display_refresh_hz()` query), so a `RefreshRateChanged` event carries the new
-    // rate in its metrics. `kAssumedDisplayRefreshHz` (60) when the platform cannot report one.
+    // The display's current refresh rate in Hz (now, not the creation-time query); 60 when unknown.
     float refresh_hz = kAssumedDisplayRefreshHz;
     // The usable area of the display the window is on, in the display's logical coordinate space
     // (excludes taskbars/docks/panels). Falls back to the window's client area at the origin when
@@ -100,10 +100,8 @@ struct WindowMetrics {
     // ClearType configuration, which is not a per-monitor measurement - see
     // `hal::clear_type_geometry`.
     PixelGeometry pixel_geometry = PixelGeometry::Unknown;
-    // ADR-023 rule 7: every capability the platform may not be able to measure carries an
-    // "assumed" bit here, so a consumer can never mistake the documented fallback (60 Hz, 1.0) for
-    // a measurement. Packed into one byte instead of four separate bools + padding: the metrics are
-    // copied into every event, so the padding would otherwise cost 3 bytes per copy.
+    // ADR-023 rule 7: an "assumed" bit per capability the platform may not measure, packed into one
+    // byte because the metrics are copied into every event.
     struct DisplayAssumptions {
         std::uint8_t refresh_hz : 1;  // the refresh is the 60 Hz fallback, not measured
         std::uint8_t vrr : 1;         // VRR support is unknown, not "off"
@@ -112,8 +110,7 @@ struct WindowMetrics {
     };
     // All bits set: a default-constructed snapshot has measured nothing.
     DisplayAssumptions assumed{1, 1, 1, 1};
-    // The display's non-trivial boolean state, packed for the same reason as `assumed`: three
-    // separate bools would cost a byte each plus padding in a struct copied with every event.
+    // The display's boolean state, packed like `assumed`.
     struct DisplayFlags {
         std::uint8_t vrr : 1;                // the display follows the content rate
         std::uint8_t multi_window : 1;       // multi-window split-screen state
@@ -124,9 +121,8 @@ struct WindowMetrics {
 
 // Budget for the per-event metrics snapshot. `WindowMetrics` is embedded in `WindowEvent`, which
 // the platform event ring and the pump path copy, and `OsEvent` copies it again, so its size is a
-// hot-path cost, not an ergonomics question: the same guardrail as `kNodeSizeBudget` for `Node`
-// (docs/guides/code-style.md). `sizeof(WindowMetrics)` is 380 today (4 bytes of headroom); past
-// the budget needs a deliberate decision, not an accidental struct member.
+// hot-path cost: the same guardrail as `kNodeSizeBudget` for `Node` (docs/guides/code-style.md).
+// Past the budget needs a deliberate decision, not an accidental struct member.
 inline constexpr std::size_t kWindowMetricsSizeBudget = 384;
 
 static_assert(
@@ -405,18 +401,14 @@ public:
         (void)fullscreen;
     }
 
-    // False when full-screen cannot be requested at all, so a caller can report the unsupported
-    // path once. True does not promise success: a window manager may still refuse, which the
-    // metrics report. The default is false.
+    // False when full-screen cannot be requested at all; true does not promise success.
     [[nodiscard]] virtual bool supports_fullscreen() const noexcept {
         return false;
     }
 
-    // Publishes the interactive regions of the framework's custom title bar (window-chrome-v1.md
-    // section 8.1); an empty span returns the window to the system-chrome answer where every point
-    // is client area. The regions are in logical pixels and are copied, so the caller may pass a
-    // stack buffer. They also appear in WindowMetrics::caption_regions, so a fake window and a real
-    // one report the same list. Framework-only (WindowChrome); the default stores nothing.
+    // Publishes the custom title bar's interactive regions (logical pixels, copied; section 8.1).
+    // Empty returns the system-chrome answer (every point is client area). They also appear in
+    // WindowMetrics::caption_regions. Framework-only (WindowChrome); the default stores nothing.
     virtual void set_caption_regions(std::span<const CaptionRegion> regions) {
         (void)regions;
     }
@@ -426,13 +418,22 @@ public:
         (void)title;
     }
 
-    // Requests the native pointer shape (window-chrome-v1.md section 8.5, issue #191). The app
-    // resolves the hovered scene node's CSS cursor into a `CursorShape` and calls this only when
-    // the wanted shape changed, so a static hover costs no platform call. It never blocks, throws
-    // or fails: the platform applies the shape on its next event-loop iteration and
-    // `metrics().cursor` reports what it resolved; an unsupported shape or platform leaves the
-    // pointer as it was and the caller reports one TESSERA_WINDOW_CURSOR_UNSUPPORTED diagnostic.
-    // X11 uses `XDefineCursor`; Win32 records the shape for the next `WM_SETCURSOR`.
+    // Applies the resolved chrome once in P1, before show() (window-chrome-v1.md section 5).
+    virtual ChromeResult apply_chrome(const ChromeRequest& request) {
+        (void)request;
+        return ChromeResult::Skipped;
+    }
+    // Performs a window control's action for an accessibility invoke of the framework title bar.
+    virtual void perform_caption_action(CaptionRegionKind kind) {
+        (void)kind;
+    }
+    [[nodiscard]] virtual bool supports_custom_title_bar() const noexcept {
+        return platform_supports_custom_title_bar();
+    }
+
+    // Requests the native pointer shape (section 8.5, issue #191), only when it changed. Never
+    // blocks or fails; `metrics().cursor` reports what the platform resolved. X11 uses
+    // `XDefineCursor`; Win32 records it for the next `WM_SETCURSOR`.
     virtual void set_cursor(CursorShape shape) {
         (void)shape;
     }

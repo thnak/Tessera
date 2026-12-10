@@ -6,6 +6,7 @@
 #include "tessera/app/host.hpp"
 #include "tessera/app/lifecycle_sink.hpp"
 #include "tessera/app/window_capture.hpp"
+#include "tessera/app/window_chrome.hpp"
 #include "tessera/app/window_device.hpp"
 #include "tessera/app/window_frame_stats.hpp"
 #include "tessera/app/window_notice.hpp"
@@ -113,6 +114,13 @@ struct WindowOptions {
     // TESSERA_GLASS_WINDOW_UNSUPPORTED diagnostic where the platform cannot draw it. A
     // non-`Disabled` value implies a translucent client area.
     hal::WindowBackdrop backdrop = hal::WindowBackdrop::Disabled;
+    // Window chrome (docs/specs/window-chrome-v1.md): `window.titleBar` and the resolved
+    // `{background, foreground, scheme}` of the startup manifest. `Custom` mounts the framework
+    // `WindowChrome` on Windows and warns `TESSERA_CHROME_UNSUPPORTED` elsewhere, keeping the
+    // system chrome. With `chrome` unset and `System` nothing is applied: the OS owns the title
+    // bar.
+    TitleBarMode title_bar = TitleBarMode::System;
+    std::optional<ChromeRecord> chrome;
     // Makes the client area translucent without asking for a named material (the `Window` option of
     // glass-v1.md section 6). Where the platform (or the swapchain) cannot present per-pixel alpha,
     // the window degrades to opaque with the same diagnostic.

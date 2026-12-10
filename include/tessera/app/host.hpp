@@ -49,6 +49,9 @@ class TextMeasurer;
 
 namespace tessera::app {
 
+class WindowChrome;
+struct WindowChromeOptions;
+
 // The adaptive-quality policy of one host window, a plain mirror of the runtime-config keys
 // (`adaptiveQuality`, `powerPolicy`, `renderScale`, `minRenderScale`, `frameBudgetMs`) in
 // docs/specs/runtime-config-v1.md sections 3, 5.6 and 5.7. The decision layer itself lives in the
@@ -189,6 +192,14 @@ public:
     // included, so a driver that feeds only metrics cannot leave `@media` resolved against the
     // previous rectangle. A snapshot with no usable extent (insets only) moves the safe area alone.
     void set_window_metrics(const hal::WindowMetrics& metrics);
+
+    // Mounts the framework `WindowChrome` title bar as the first child of the root
+    // (window-chrome-v1.md section 8.1), so the content area starts below it. Call before the first
+    // frame: the driver does it right after construction, so no frame is ever visible without the
+    // bar. Idempotent: a second call returns the mounted bar and ignores the options. The metrics
+    // keep its maximize glyph, hot control and focus state current.
+    WindowChrome* mount_window_chrome(WindowChromeOptions options);
+    [[nodiscard]] WindowChrome* window_chrome() const noexcept;
 
     // The window's default OverlayHost (docs/specs/overlays-and-layers-v1.md, issue #302), created
     // on first use so a scene that never opens an overlay gains no nodes. Requests recorded on it
