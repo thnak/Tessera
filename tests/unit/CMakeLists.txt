@@ -5550,3 +5550,10 @@ target_link_libraries(library_action_container_tests PRIVATE tessera_lowering te
 target_compile_definitions(library_action_container_tests PRIVATE
     TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
 add_test(NAME library_action_container COMMAND library_action_container_tests)
+# Content family (docs/design/component-catalogue/content.md): AvatarGroup, Blockquote, Citation,
+# CodeBlock, Thumbnail, Timer and Timestamp lower, validate and generate C++.
+add_executable(library_content_tests library_content_tests.cpp)
+target_link_libraries(library_content_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_content_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_content COMMAND library_content_tests)
