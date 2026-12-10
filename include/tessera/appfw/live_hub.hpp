@@ -55,6 +55,9 @@ public:
     // Consecutive failed attempts since the last usable connection (0 while connected).
     [[nodiscard]] virtual Observable<int>& failures() noexcept = 0;
     [[nodiscard]] virtual Observable<std::string>& error() noexcept = 0;
+    // "" unless the status is "polling"; then "never_connected" or "dropped"
+    // (live_polling_reason_name).
+    [[nodiscard]] virtual Observable<std::string>& polling_reason() noexcept = 0;
     // The latest payload of `key` (empty before the first message) and how many arrived.
     [[nodiscard]] virtual Observable<std::string>& topic(std::string_view key) = 0;
     [[nodiscard]] virtual Observable<int>& count(std::string_view key) = 0;
@@ -86,6 +89,9 @@ public:
     [[nodiscard]] Observable<std::string>& error() noexcept override {
         return error_;
     }
+    [[nodiscard]] Observable<std::string>& polling_reason() noexcept override {
+        return polling_reason_;
+    }
     [[nodiscard]] Observable<std::string>& topic(std::string_view key) override;
     [[nodiscard]] Observable<int>& count(std::string_view key) override;
 
@@ -116,6 +122,7 @@ private:
     Observable<bool> connected_;
     Observable<int> failures_;
     Observable<std::string> error_;
+    Observable<std::string> polling_reason_;
     Observable<LiveStatus>::Subscription status_subscription_;
     Observable<std::uint32_t>::Subscription failures_subscription_;
     std::map<std::string, std::unique_ptr<Entry>, std::less<>> entries_;

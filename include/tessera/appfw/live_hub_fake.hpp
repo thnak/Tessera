@@ -36,7 +36,8 @@ public:
           status_(scheduler, "idle"),
           connected_(scheduler, false),
           failures_(scheduler, 0),
-          error_(scheduler, std::string{}) {}
+          error_(scheduler, std::string{}),
+          polling_reason_(scheduler, std::string{}) {}
 
     void connect() override {
         ++connects_;
@@ -71,6 +72,9 @@ public:
     [[nodiscard]] Observable<std::string>& error() noexcept override {
         return error_;
     }
+    [[nodiscard]] Observable<std::string>& polling_reason() noexcept override {
+        return polling_reason_;
+    }
     [[nodiscard]] Observable<std::string>& topic(std::string_view key) override {
         return slot(key).payload;
     }
@@ -84,6 +88,10 @@ public:
     void set_status(std::string_view name) {
         status_.set(std::string(name));
         connected_.set(name == "connected");
+    }
+    // "never_connected" or "dropped" while the status is "polling", "" otherwise.
+    void set_polling_reason(std::string_view reason) {
+        polling_reason_.set(std::string(reason));
     }
     void set_failures(int count) {
         failures_.set(count);
@@ -130,6 +138,7 @@ private:
     Observable<bool> connected_;
     Observable<int> failures_;
     Observable<std::string> error_;
+    Observable<std::string> polling_reason_;
     std::map<std::string, std::unique_ptr<Slot>, std::less<>> slots_;
     std::vector<Published> published_;
     std::vector<Invalidation> invalidations_;

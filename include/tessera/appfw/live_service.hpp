@@ -53,6 +53,13 @@ enum class LiveStatus : std::uint8_t {
 
 [[nodiscard]] const char* live_status_name(LiveStatus status) noexcept;
 
+// Why the service is polling (ADR-112 owner decision 2): a UI can say "cannot reach the server"
+// (`NeverConnected`, for example a proxy that blocks WebSocket) or "the connection was lost"
+// (`Dropped`). `None` whenever the status is not `Polling`.
+enum class LivePollingReason : std::uint8_t { None, NeverConnected, Dropped };
+
+[[nodiscard]] const char* live_polling_reason_name(LivePollingReason reason) noexcept;
+
 struct LiveMessage {
     std::string payload;        // JSON text
     std::uint64_t sequence = 0; // 1-based count of messages on this topic
@@ -137,6 +144,15 @@ public:
     // cell: 0 while connected, 1.. while reconnecting or polling). Coalesced like every Observable.
     [[nodiscard]] Observable<std::uint32_t>& failures() noexcept {
         return failure_cell_;
+    }
+
+    // Derived from the status and whether a connection has worked since start(), so it can never
+    // disagree with them; it changes only together with `status()`.
+    [[nodiscard]] LivePollingReason polling_reason() const noexcept {
+        if (status_.get() != LiveStatus::Polling) {
+            return LivePollingReason::None;
+        }
+        return has_been_usable_ ? LivePollingReason::Dropped : LivePollingReason::NeverConnected;
     }
 
     [[nodiscard]] const LiveStats& stats() const noexcept {

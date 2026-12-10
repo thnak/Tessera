@@ -80,9 +80,12 @@ void hub_cells_follow_status_and_failures() {
     live.transport.drop();
     live.flush();
     expect(hub.status().get() == "polling" && hub.failures().get() == 3, "polling status");
+    expect(hub.polling_reason().get() == "dropped",
+           "a connection that worked then failed is dropped");
     hub.disconnect();
     live.flush();
-    expect(hub.status().get() == "closed", "disconnect closes the service");
+    expect(hub.status().get() == "closed" && hub.polling_reason().get().empty(),
+           "disconnect closes the service and clears the polling reason");
 }
 
 void hub_topic_cells_carry_the_latest_payload() {

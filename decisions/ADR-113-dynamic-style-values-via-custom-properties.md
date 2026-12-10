@@ -90,8 +90,28 @@ Reading the code first, most of the mechanism already exists:
 
 - ~~A project-wide mode~~ done: `tessera sx-classify --project <dir>` ([guide](../docs/guides/sx-to-stylesheet.md) section 4).
 - ~~A `TESSERA_JSX_SUBSET_STYLE_DYNAMIC` help line that names this pattern~~ done (the fix-it of the diagnostic).
-- A frame-level test that drives a state change through a real `FramePipeline` and asserts the
-  layout/paint split for a custom property that feeds `width` versus `color`.
+- ~~A frame-level test that drives a state change through a real `FramePipeline` and asserts the
+  layout/paint split for a custom property that feeds `width` versus `color`.~~ done:
+  `app_host_custom_property` runs the production `AppHost` frame (style, layout, sync, damage, paint). Writing
+  it found the defect below.
+
+## Amendment: a rule reads the node's own inline custom property
+
+The contract (decision 1) is that a rule reads what the component writes: `style={{ "--w": w }}` with
+`.bar { width: var(--w) }` on the **same element**, which is also the shape the classifier emits
+(`--sx-<property>` on the element, the `var()` in its class). That did not work. `var()` is resolved inside
+the cascade (`compute_style`), and the node's inline declarations were applied afterwards
+(`apply_inline_declarations`), so the rule had already taken its fallback, or the value inherited from an
+ancestor; an inline `--w` reached only descendants and the node's own inline `var()` declarations. The
+earlier tests covered those two paths and the generated code, never a stylesheet rule on the same node.
+
+The fix: `SceneStyleTree` hands the node's inline **custom** properties (names starting `--`) to
+`CompiledStyleSheet::compute`, which adds them to the cascade table as inline-origin declarations before
+`var()` resolves. A node with none takes the unchanged memoised path with no allocation; a node with some
+is computed without the memo (its key is the matched rules and the parent only), so its cost is one cascade
+per restyle of that node. Ordinary inline declarations keep their later pass. Tests: `style_var`
+(own value over an inherited one, two rules sharing it, a custom property that uses `var()`, the walked and
+the memoised path, removal and fallback) and `app_host_custom_property`.
 
 ## Owner decision: palette token names (resolved)
 

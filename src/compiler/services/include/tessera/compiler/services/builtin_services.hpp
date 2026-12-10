@@ -115,6 +115,7 @@ namespace tessera::compiler::services {
         live.observables.push_back({"connected", "bool"});
         live.observables.push_back({"failures", "int"});
         live.observables.push_back({"error", "string"});
+        live.observables.push_back({"polling_reason", "string"});
         live.observables.push_back({"topic", "string", true});
         live.observables.push_back({"count", "int", true});
         return live;

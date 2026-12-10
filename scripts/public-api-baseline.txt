@@ -276,7 +276,9 @@ class include/tessera/appfw/live_service.hpp tessera::appfw::LiveService
 struct include/tessera/appfw/live_service.hpp tessera::appfw::LiveConfig
 struct include/tessera/appfw/live_service.hpp tessera::appfw::LiveMessage
 struct include/tessera/appfw/live_service.hpp tessera::appfw::LiveStats
+enum include/tessera/appfw/live_service.hpp tessera::appfw::LivePollingReason
 enum include/tessera/appfw/live_service.hpp tessera::appfw::LiveStatus
+function include/tessera/appfw/live_service.hpp tessera::appfw::live_polling_reason_name
 function include/tessera/appfw/live_service.hpp tessera::appfw::live_status_name
 
 header include/tessera/appfw/live_transport.hpp
@@ -713,6 +715,13 @@ enum include/tessera/appfw/shell_url.hpp tessera::appfw::UrlRejection
 function include/tessera/appfw/shell_url.hpp tessera::appfw::check_open_url
 function include/tessera/appfw/shell_url.hpp tessera::appfw::url_rejection_name
 
+header include/tessera/appfw/signalr_negotiate.hpp
+struct include/tessera/appfw/signalr_negotiate.hpp tessera::appfw::SignalRNegotiation
+function include/tessera/appfw/signalr_negotiate.hpp tessera::appfw::parse_signalr_negotiate
+function include/tessera/appfw/signalr_negotiate.hpp tessera::appfw::signalr_connect_url
+function include/tessera/appfw/signalr_negotiate.hpp tessera::appfw::signalr_negotiate_url
+constant include/tessera/appfw/signalr_negotiate.hpp tessera::appfw::kMaxSignalRRedirects
+
 header include/tessera/appfw/sql.hpp
 class include/tessera/appfw/sql.hpp tessera::appfw::sql::Database
 class include/tessera/appfw/sql.hpp tessera::appfw::sql::Transaction
@@ -781,6 +790,28 @@ class include/tessera/appfw/timer_host.hpp tessera::appfw::TimerHost
 class include/tessera/appfw/timer_host.hpp tessera::runtime::Clock
 struct include/tessera/appfw/timer_host.hpp tessera::appfw::TimerSlot
 constant include/tessera/appfw/timer_host.hpp tessera::appfw::kMinTimerIntervalMs
+
+header include/tessera/appfw/websocket_frame.hpp
+class include/tessera/appfw/websocket_frame.hpp tessera::appfw::WebSocketFrameDecoder
+struct include/tessera/appfw/websocket_frame.hpp tessera::appfw::WebSocketEvent
+enum include/tessera/appfw/websocket_frame.hpp tessera::appfw::WebSocketOpcode
+alias include/tessera/appfw/websocket_frame.hpp tessera::appfw::WebSocketMask
+function include/tessera/appfw/websocket_frame.hpp tessera::appfw::is_valid_utf8
+function include/tessera/appfw/websocket_frame.hpp tessera::appfw::websocket_encode_close
+function include/tessera/appfw/websocket_frame.hpp tessera::appfw::websocket_encode_frame
+function include/tessera/appfw/websocket_frame.hpp tessera::appfw::websocket_encode_pong
+constant include/tessera/appfw/websocket_frame.hpp tessera::appfw::kDefaultMaxWebSocketMessage
+
+header include/tessera/appfw/websocket_handshake.hpp
+struct include/tessera/appfw/websocket_handshake.hpp tessera::appfw::WebSocketUpgradeResult
+struct include/tessera/appfw/websocket_handshake.hpp tessera::appfw::WebSocketUrl
+enum include/tessera/appfw/websocket_handshake.hpp tessera::appfw::WebSocketUpgrade
+function include/tessera/appfw/websocket_handshake.hpp tessera::appfw::check_websocket_upgrade
+function include/tessera/appfw/websocket_handshake.hpp tessera::appfw::parse_websocket_url
+function include/tessera/appfw/websocket_handshake.hpp tessera::appfw::websocket_accept_for
+function include/tessera/appfw/websocket_handshake.hpp tessera::appfw::websocket_key
+function include/tessera/appfw/websocket_handshake.hpp tessera::appfw::websocket_upgrade_request
+constant include/tessera/appfw/websocket_handshake.hpp tessera::appfw::kMaxUpgradeResponseHead
 
 header include/tessera/appfw/window_registry.hpp
 class include/tessera/appfw/window_registry.hpp tessera::appfw::WindowRegistry

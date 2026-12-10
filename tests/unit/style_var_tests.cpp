@@ -176,6 +176,56 @@ void test_memo_matches_walk() {
     check_value(leaf_style, "padding-left", "4px", "inline var sees the parent's inline property");
 }
 
+// ADR-113 (issue #1534): a stylesheet rule reads a custom property set inline on the SAME node
+// (`style={{ "--w": w }}` plus `.bar { width: var(--w) }`), not only one inherited from an
+// ancestor. `var()` resolves inside the cascade, so the node's own inline custom properties must be
+// in it; the memoised and the walked paths must agree, and a node without one must not see another
+// node's.
+void test_stylesheet_reads_own_inline_custom_property() {
+    ui::Node root(20);
+    root.set_element_kind("View");
+    ui::Node& own = root.add_child(std::make_unique<ui::Node>(21));
+    own.set_element_kind("Bar");
+    ui::Node& plain = root.add_child(std::make_unique<ui::Node>(22));
+    plain.set_element_kind("Bar");
+    ui::Node& fed = root.add_child(std::make_unique<ui::Node>(23));
+    fed.set_element_kind("Bar");
+    check(root.set_inline_style("--w", "100px"), "an ancestor custom property is accepted");
+    check(own.set_inline_style("--w", "50px"), "an own custom property is accepted");
+    check(own.set_inline_style("--c", "red"), "a second own custom property is accepted");
+    check(own.set_inline_style("--span", "var(--w)"),
+          "an own custom property may reference another");
+
+    const style::CompiledStyleSheet sheet = style::compile_stylesheet(
+        "Bar { width: var(--w, 10px); height: var(--span, 7px); color: var(--c, blue); }\n"
+        "Bar { padding-left: var(--w, 3px); }\n");
+
+    style::SceneStyleTree walked(root);
+    style::SceneStyleTree memoised(root);
+    memoised.begin_memo();
+    for (style::SceneStyleTree* tree : {&walked, &memoised}) {
+        const style::ComputedStyle own_style = tree->compute(sheet, own);
+        check_value(own_style, "width", "50px", "a rule reads the node's own custom property");
+        check_value(own_style, "padding-left", "50px", "a second rule reads the same value");
+        check_value(own_style, "height", "50px", "an own custom property that uses var() resolves");
+        check_value(own_style, "color", "red", "an own custom property with no ancestor value");
+        const style::ComputedStyle plain_style = tree->compute(sheet, plain);
+        check_value(plain_style, "width", "100px", "a sibling without one inherits the ancestor's");
+        check_value(plain_style, "color", "blue", "and its own fallback applies where none is set");
+    }
+
+    // The value is a state: changing it changes the computed style, and removing it falls back.
+    check(own.set_inline_style("--w", "80px"), "the value changes");
+    style::SceneStyleTree after(root);
+    check_value(after.compute(sheet, own), "width", "80px", "the new value reaches the rule");
+    own.clear_inline_style();
+    check_value(after.compute(sheet, own), "width", "100px",
+                "without its own value the node inherits the ancestor's");
+    root.clear_inline_style();
+    check_value(after.compute(sheet, fed), "width", "10px",
+                "with no value anywhere the fallback applies");
+}
+
 // A style copy shares its entries; the first write to either side clones them, so the other side
 // (and a digest cached with the shared entries) is untouched.
 void test_copy_on_write() {
@@ -251,6 +301,7 @@ int main() {
     test_inline_declarations();
     test_inline_cycle();
     test_memo_matches_walk();
+    test_stylesheet_reads_own_inline_custom_property();
     test_copy_on_write();
     test_many_invalid_custom_properties();
     if (failures != 0) {

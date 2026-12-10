@@ -129,6 +129,20 @@ private:
 
 namespace {
 
+// The node's inline custom properties, for the cascade step: a stylesheet rule on the same node
+// reads them with `var()`, and `var()` is resolved inside the cascade, before the inline pass below
+// runs (ADR-113). Empty (no allocation) for the node without any, which is almost every node.
+std::vector<Declaration> inline_custom_properties(const Node& node) {
+    std::vector<Declaration> customs;
+    for (const Node::InlineStyleDeclaration& declaration : node.inline_style()) {
+        if (declaration.name.starts_with("--")) {
+            customs.push_back(
+                Declaration{std::string(declaration.name), std::string(declaration.value), false});
+        }
+    }
+    return customs;
+}
+
 // Inline declarations win over the cascade (Origin::Inline). They are already bounded and borrowed
 // on the node; the registry expands shorthands into longhands. They may define or override custom
 // properties on this node, so substitution runs again with the parent's computed style as the
@@ -242,8 +256,9 @@ const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& shee
     const std::vector<ContainerRef> empty;
     ChainContainers containers(parent_chain != nullptr ? *parent_chain : empty, container_size_,
                                container_context_);
-    ComputedStyle computed =
-        sheet.compute(entries_[slot].view, parent, use_containers ? &containers : nullptr);
+    const std::vector<Declaration> customs = inline_custom_properties(node);
+    ComputedStyle computed = sheet.compute(entries_[slot].view, parent,
+                                           use_containers ? &containers : nullptr, &customs);
     ++resolved_;
     apply_inline_declarations(sheet, node, computed, parent);
     // The slot already exists (the array was sized at the end of `build`), so this assignment never
@@ -314,7 +329,9 @@ ComputedStyle SceneStyleTree::compute(const CompiledStyleSheet& sheet, const Nod
     styles.reserve(chain.size());
     for (std::size_t i = 0; i < chain.size(); ++i) {
         const ComputedStyle* parent = i == 0 ? nullptr : &styles.back();
-        styles.push_back(sheet.compute(*chain[i], parent, use_containers ? &containers : nullptr));
+        const std::vector<Declaration> customs = inline_custom_properties(*nodes[i]);
+        styles.push_back(
+            sheet.compute(*chain[i], parent, use_containers ? &containers : nullptr, &customs));
         apply_inline_declarations(sheet, *nodes[i], styles.back(), parent);
         if (use_containers && i + 1 < chain.size()) {
             containers.push(*nodes[i], styles.back());

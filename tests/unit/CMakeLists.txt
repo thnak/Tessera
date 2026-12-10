@@ -573,6 +573,16 @@ target_link_libraries(app_host_repaint_tests PRIVATE tessera_app tessera_runtime
 
 add_test(NAME app_host_repaint COMMAND app_host_repaint_tests)
 
+# A state-driven custom property through the production host frame (ADR-113 follow-up, issue #1534):
+# a colour property repaints with no layout pass, a width property runs exactly one, an unchanged
+# value idles. Headless.
+add_executable(app_host_custom_property_tests
+    app_host_custom_property_tests.cpp)
+
+target_link_libraries(app_host_custom_property_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME app_host_custom_property COMMAND app_host_custom_property_tests)
+
 # Notched-wheel smoothing and the overlay scrollbar through the host's frame (issue #1274): the move
 # and the thumb's hold and fade keep the loop awake, then it returns to zero frames. Headless.
 add_executable(app_host_scroll_tests
