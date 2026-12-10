@@ -11,13 +11,13 @@ its named anatomy parts, and the Tessera component that fills the role today.
 |---|---|---|---|
 | `AppShell` | core | Page shell; Skip link; Banner; Top navigation; Side navigation; Main content; Mobile nav drawer | Partial — Sidebar + Toolbar |
 | `AspectRatio` | core | Ratio box; Content slot | Built — AspectRatio |
-| `Center` | core | Container; Content | Planned |
+| `Center` | core | Container; Content | Built — Center |
 | `Divider` | core | Divider group; Rule; Label | Built — Divider |
 | `FormLayout` | core | Layout container; Form title; Fields; Footer | Built — Form |
 | `Grid` | core | Grid container; Spanning item | Built — Grid |
-| `Layout` | core | Layout container; Header; Panel; Content area; Footer | Planned |
-| `LineClamp` | lab | — | Planned |
-| `Resizable` | core | Handle; Grip pill; Grab zone | Planned |
+| `Layout` | core | Layout container; Header; Panel; Content area; Footer | Spec — Layout (blocked: named slots) |
+| `LineClamp` | lab | — | Built — LineClamp |
+| `Resizable` | core | Handle; Grip pill; Grab zone | Built — Resizable |
 | `ScrollableArea` | core | Viewport; Content box | Built — ScrollableArea |
 | `Section` | core | Section container; Consumer content | Built — Section |
 | `Stack` | core | Stack container; Item; Content | Built — Stack |
