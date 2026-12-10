@@ -237,3 +237,7 @@ once it lands. The twelve core behavior hooks have specs and are closed
 (#624-#635); the hooks that need an engine feature (`useAnimator`, ...) are not
 started. `useScrollableArea` is not one of them: the engine paints and drives the overlay thumb, so
 `ScrollableArea` needs no hook.
+
+This section tracks the 28-component V1 set. The complete Astryx catalogue — 169 public components
+across the twelve families, each with its named anatomy and Tessera mapping — is
+[`component-catalogue/`](component-catalogue/README.md).

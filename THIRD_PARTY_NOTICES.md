@@ -255,6 +255,23 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 | emsdk 7.0.0 (Emscripten SDK manager, bundled Node.js and Python) | MIT | installs the pinned Emscripten (`tools/emsdk-version.txt`) outside the repository for the `wasm-webgpu` preset and the WebGPU CI lane |
 | Playwright + headless Chromium | Apache-2.0 / BSD-style | **build-and-test tooling, never shipped**: `scripts/ci/preview_browser_*.mjs` drive the assembled studio page in a real browser (device handover, live edit, pointer input, project IO, the workbench). Declared in `scripts/ci/package.json` with a committed lockfile, never in `designer/web/package.json`. `preview_browser_canvas_handover.mjs` runs in the Pages CI lane; the rest are developer-run. |
 
+## Design references (not linked, no code copied)
+
+These are read at design time only. No source, documentation prose, examples, palettes or assets
+are copied, and no package is a dependency. See
+[`docs/specs/dependencies.md`](docs/specs/dependencies.md) (Not dependencies, deliberate).
+
+- **Astryx** — Copyright (c) 2026 Meta Platforms, Inc. and affiliates. MIT License.
+  Upstream: <https://github.com/meta/astryx> (reviewed commit
+  `2c21084c7fac805a428b0bf928582505146bc43b`). Reference for the component catalogue and anatomy
+  ([ADR-064](decisions/ADR-064-astryx-style-component-system.md),
+  [`docs/design/component-catalogue/`](docs/design/component-catalogue/README.md)).
+- **ApexCharts** — Copyright (c) ApexCharts contributors. Dual-licensed (commercial above a
+  revenue threshold). Upstream: <https://github.com/apexcharts/apexcharts.js> (reviewed commit
+  `10db4c7176b2b08116c4bd71c97013f430710062`). Only the public options API names and shapes are
+  used, re-typed in Tessera's own records
+  ([`docs/reference/chart-options-typed.md`](docs/reference/chart-options-typed.md)).
+
 ## Not linked
 
 - **AT-SPI / libatspi / glib** (LGPL-2.1): not linked, because static linking is a
