@@ -28,6 +28,7 @@
 #include "emit_props.hpp"
 #include "emit_schedule.hpp"
 #include "emit_snapshot.hpp"
+#include "emit_stage.hpp"
 #include "emit_suspense.hpp"
 #include "emit_virtual.hpp"
 #include "form_binding.hpp"
@@ -142,8 +143,8 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
             has_callbacks = has_callbacks || binding.is_callback();
         }
     }
-    const bool has_update =
-        has_interpolation || !plan.groups.empty() || has_props || !plan.overlays.empty();
+    const bool has_update = has_interpolation || !plan.groups.empty() || has_props ||
+                            !plan.overlays.empty() || !plan.stages.empty();
     const bool takes_children = component_takes_children(component);
     const bool has_slot = tree_has_slot(component.root);
     const std::string ns = module.name;
@@ -300,6 +301,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
                               dynamic_metadata, controlled_inputs, instances, error)) {
         return false;
     }
+    if (!emit_stage_sources(writer, component, module, plan, error)) {
+        return false;
+    }
     // ADR-067 spike #661: the boundary swap and the fake-resource seams.
     if (!emit_pending_sources(writer, component, plan, error)) {
         return false;
@@ -350,6 +354,18 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         writer.open("void " + component.name + "::" + name + "(" + params->decl + ")");
         for (const std::string& param_name : params->names) {
             writer.line("(void)" + param_name + ";");
+        }
+        if (is_async_event_handler(component, handler)) {
+            // ADR-124: the event starts the run; the steps are the `_run` coroutine.
+            emit_async_handler_starter(writer, component, handler);
+            writer.close("");
+            writer.line("");
+            std::string async_error;
+            if (!emit_async_handler(writer, component, handler, module.types, has_update,
+                                    async_error)) {
+                return fail(error, async_error);
+            }
+            continue;
         }
         std::string action_error;
         const std::optional<std::string> body = emit_actions(

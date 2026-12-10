@@ -12,11 +12,15 @@
 namespace tessera::compiler::rules {
 namespace {
 
+using arrow_detail::check_async_handler;
 using arrow_detail::is_await_sleep;
 using arrow_detail::is_awaited_service_call;
+using arrow_detail::is_handler_body;
 using arrow_detail::is_timer_clear_call;
 using arrow_detail::is_timer_start_call;
 using arrow_detail::is_try_statement;
+using arrow_detail::kMaxAsyncSlots;
+using arrow_detail::uses_async;
 using jsx::Expr;
 using jsx::ExprKind;
 using jsx::StatementKind;
@@ -186,13 +190,43 @@ void check_preview_body(Context& ctx, const jsx::Statement& statement) {
     }
 }
 
+// ADR-124: each async handler or chain owns one slot of its component; the bound is 8.
+void count_async_slot(Context& ctx, const Expr& arrow) {
+    if (!uses_async(arrow)) {
+        return;
+    }
+    if (++ctx.out.async_slots == kMaxAsyncSlots + 1) {
+        ctx.error("TESSERA_JSX_ASYNC_DEPTH",
+                  "a component has more than " + std::to_string(kMaxAsyncSlots) +
+                      " async handlers or chains",
+                  arrow.span, "move the logic into a `bind::` method");
+    }
+}
+
 void classify_declared_arrow(Context& ctx, const jsx::Statement& statement) {
     const Expr& arrow = *statement.init;
+    if (arrow.is_async && !statement.bind_id.empty()) {
+        ctx.error("TESSERA_JSX_SUBSET_ASYNC",
+                  "an async handler is an inline body: a native `bind::` region cannot hold an "
+                  "`await`",
+                  statement.span, "remove the `bind::` annotation");
+    }
     if (!statement.bind_id.empty()) {
         add_arrow(ctx, arrow, ArrowRole::NativeHandler, statement.bind_id);
         check_preview_body(ctx, statement);
-    } else if (is_setter_only(ctx, arrow)) {
+    } else if (arrow.is_async || uses_async(arrow) ? is_handler_body(ctx, arrow)
+                                                   : is_setter_only(ctx, arrow)) {
         add_arrow(ctx, arrow, ArrowRole::InlineHandler);
+        count_async_slot(ctx, arrow);
+        check_async_handler(ctx, arrow);
+    } else if (arrow.is_async) {
+        ctx.error("TESSERA_JSX_SUBSET_ASYNC",
+                  "this async handler body is not made of setter calls, `await`, `try` and "
+                  "chains of async service calls",
+                  statement.span,
+                  "an `await` in a `catch` or `finally` body, a loop or a promise helper is not "
+                  "supported");
+        add_arrow(ctx, arrow, ArrowRole::Other);
     } else {
         const std::string name = statement.names.empty() ? std::string() : statement.names[0];
         ctx.error(
@@ -346,7 +380,16 @@ public:
 private:
     void visit(const Expr& expr, bool attribute_value) {
         if (expr.kind == ExprKind::Arrow) {
+            const bool known = ctx_.out.find_arrow(&expr) != nullptr;
             add_arrow(ctx_, expr, attribute_value ? ArrowRole::EventArrow : ArrowRole::Other);
+            if (!known && attribute_value) {
+                count_async_slot(ctx_, expr);
+                check_async_handler(ctx_, expr);
+            } else if (!known && expr.is_async) {
+                ctx_.error("TESSERA_JSX_SUBSET_ASYNC",
+                           "`async` is only supported on a handler, not on this function",
+                           expr.span, "declare the handler as `const save = async () => { ... }`");
+            }
         } else if (expr.kind == ExprKind::Call && expr.operands.size() == 2 &&
                    expr.operands[0]->kind == ExprKind::Member && expr.operands[0]->text == "map" &&
                    expr.operands[1]->kind == ExprKind::Arrow) {

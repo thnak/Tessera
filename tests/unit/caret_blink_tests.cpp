@@ -4,12 +4,12 @@
 // selection/unfocus/read-only hiding, repaint flags only at transitions, multi-period scripts,
 // next-transition scheduling, the paint-decoration publish helper and determinism.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/text/caret_blink.hpp"
 #include "tessera/ui/text/edit_controller.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -29,7 +29,7 @@ namespace key = tessera::ui::key;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "caret_blink: " << message << "\n";
+        tessera::testing::err() << "caret_blink: " << message << "\n";
     }
     return condition;
 }
@@ -340,6 +340,6 @@ int main() {
         return 9;
     }
 
-    std::cout << "caret_blink: ok\n";
+    tessera::testing::out() << "caret_blink: ok\n";
     return 0;
 }

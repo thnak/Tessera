@@ -1594,6 +1594,7 @@ test run and measurement there through `~/bin/boxq run --name <agent> --cores <N
 | Developer guide | [`docs/guides/project-generator.md`](docs/guides/project-generator.md) |
 | Developer workflow / protected regions | [`docs/guides/developer-workflow.md`](docs/guides/developer-workflow.md) |
 | Project config schema | [`docs/specs/project-config-v1.md`](docs/specs/project-config-v1.md) |
+| App identity (display name, icon, id, platform files) | [`docs/specs/app-identity-v1.md`](docs/specs/app-identity-v1.md), [`docs/guides/app-identity.md`](docs/guides/app-identity.md) |
 | Code style & build cache | [`docs/guides/code-style.md`](docs/guides/code-style.md) |
 | Dependency map | [`docs/specs/dependencies.md`](docs/specs/dependencies.md) |
 | Public headers | `include/tessera/` |

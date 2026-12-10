@@ -6,6 +6,8 @@
 
 ## Context
 
+Async statements in handlers (`async` arrows, `.then` chains) are decided by [ADR-124](ADR-124-promise-style-handler-apis.md).
+
 A port assessment of a large React admin app found five language gaps that push handler code into native C++ on
 a typical CRUD page: handler statement control flow, block-body `useMemo`/`useCallback`, spread for immutable
 updates, `Record`/`Set` state, and bare `number`. The goal of the issue is under 10 percent native handler code on such a

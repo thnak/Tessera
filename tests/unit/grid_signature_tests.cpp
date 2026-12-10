@@ -5,13 +5,13 @@
 // then reuses boxes for a paint-only change and reflows for a grid change, which is the dirty
 // contract of docs/design/dirty-rendering.md applied to the grid domain.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_scheduler.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -27,7 +27,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "grid_signature: " << message << "\n";
+        tessera::testing::err() << "grid_signature: " << message << "\n";
     }
     return condition;
 }
@@ -120,7 +120,7 @@ int main() {
         target.set(probe.property, probe.value);
         if (!expect(signature_of(probe_scene) != base_signature,
                     "grid property changes the signature")) {
-            std::cerr << "  property: " << probe.property << "\n";
+            tessera::testing::err() << "  property: " << probe.property << "\n";
             return 1;
         }
     }
@@ -180,6 +180,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "grid_signature: ok\n";
+    tessera::testing::out() << "grid_signature: ok\n";
     return 0;
 }

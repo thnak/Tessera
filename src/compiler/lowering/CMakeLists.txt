@@ -20,6 +20,7 @@ set(_tessera_lowering_core_sources
     src/event_lowering.cpp
     src/expression_lowering.cpp
     src/handler_actions.cpp
+    src/handler_chain.cpp
     src/handler_animated.cpp
     src/handler_captures.cpp
     src/handler_captures.cpp
@@ -37,6 +38,7 @@ set(_tessera_lowering_core_sources
     src/node_alias_attributes.cpp
     src/node_attributes.cpp
     src/node_overlay.cpp
+    src/node_stage.cpp
     src/node_image_sources.cpp
     src/node_children.cpp
     src/windowing.cpp
@@ -74,7 +76,8 @@ target_link_libraries(tessera_lowering_core PUBLIC
     tessera_ir
     tessera_react_rules
     tessera_schema
-    tessera_css_module)
+    tessera_css_module
+    tessera_stage_catalog)
 target_compile_features(tessera_lowering_core PUBLIC cxx_std_23)
 
 # Layering rule of docs/design/jsx-ir-lowering.md section 6: lowering is the only layer that sees
@@ -83,10 +86,10 @@ target_compile_features(tessera_lowering_core PUBLIC cxx_std_23)
 # `tessera_css_tokenizer`, never the scene graph or the cascade, so the layering rule holds.
 get_target_property(_tessera_lowering_core_links tessera_lowering_core LINK_LIBRARIES)
 if (NOT _tessera_lowering_core_links STREQUAL
-    "tessera_jsx_frontend;tessera_ir;tessera_react_rules;tessera_schema;tessera_css_module")
+    "tessera_jsx_frontend;tessera_ir;tessera_react_rules;tessera_schema;tessera_css_module;tessera_stage_catalog")
     message(FATAL_ERROR
         "tessera_lowering_core must link exactly tessera_jsx_frontend, tessera_ir, "
-        "tessera_react_rules, tessera_schema and tessera_css_module, found: "
+        "tessera_react_rules, tessera_schema, tessera_css_module and tessera_stage_catalog, found: "
         "${_tessera_lowering_core_links}")
 endif ()
 

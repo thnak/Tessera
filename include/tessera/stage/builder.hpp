@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/stage/catalog.hpp"
+#include "tessera/stage/frame.hpp"
 #include "tessera/stage/scene.hpp"
 
 #include <cstddef>
@@ -37,17 +38,29 @@ struct PropValue {
     [[nodiscard]] static PropValue str(std::string s) {
         return {{}, std::move(s), true};
     }
+
+    friend bool operator==(const PropValue&, const PropValue&) = default;
 };
 
 struct ElementProp {
     std::string name;
     PropValue value;
+    // A frame expression (design section 4): one program per component (one for a number or a
+    // boolean, 2 to 4 for a vector). When non-empty the builder takes the initial value from the
+    // programs evaluated at the zero clock, ignores `value`, and returns a FrameBinding so the
+    // runtime keeps the field up to date. Only transform, visibility, light intensity and the
+    // material scalars can be clock driven.
+    std::vector<FrameProgram> frame = {};
+
+    friend bool operator==(const ElementProp&, const ElementProp&) = default;
 };
 
 struct ElementNode {
     std::string element;
     std::vector<ElementProp> props;
     std::vector<ElementNode> children;
+
+    friend bool operator==(const ElementNode&, const ElementNode&) = default;
 };
 
 struct Diagnostic {
@@ -78,6 +91,8 @@ struct BuildResult {
     std::uint32_t nodes = 0;
     std::uint32_t triangles = 0;
     std::uint32_t gated_out = 0; // elements skipped by a TierGate
+    // The clock driven props of the built scene, in creation order (empty for a static Stage).
+    std::vector<FrameBinding> frame_bindings;
 };
 
 // Validates `root` (a Stage element) first; only a clean tree touches `scene`, so a rejected update

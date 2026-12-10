@@ -25,7 +25,7 @@ namespace tessera::compiler::ir {
 // field, using `allows()`.
 struct NodeKindTraits {
     const char* name = "";
-    // The kind may carry `element` (CustomElement only).
+    // The kind may carry `element` (CustomElement and Stage3D).
     bool has_element : 1 = false;
     // The kind may carry `component` (Component only).
     bool has_component : 1 = false;
@@ -72,6 +72,8 @@ inline constexpr NodeKindTraits kNodeKindTraits[] = {
     {"CustomElement", true, false, false, false, false, true, true, false, false, false, false},
     {"Component", false, true, false, false, false, false, false, false, true, false, false},
     {"Slot", false, false, false, false, false, false, true, false, false, false, false},
+    {"Stage", false, false, false, false, false, true, false, false, false, false, false},
+    {"Stage3D", true, false, false, false, false, false, false, false, false, false, false},
 };
 
 inline constexpr std::size_t kNodeKindCount = sizeof(kNodeKindTraits) / sizeof(kNodeKindTraits[0]);

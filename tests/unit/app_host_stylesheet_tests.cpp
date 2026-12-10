@@ -9,6 +9,7 @@
 
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
@@ -18,7 +19,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <span>
 #include <string>
@@ -41,7 +41,7 @@ int failures = 0;
 
 void check(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_host_stylesheet: " << message << "\n";
+        tessera::testing::err() << "app_host_stylesheet: " << message << "\n";
         ++failures;
     }
 }
@@ -279,9 +279,9 @@ int main() {
     library_constructor_sheet_loses_to_app_sheet();
     css_animation_starts_from_the_installed_keyframes();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "app_host_stylesheet: ok\n";
+    tessera::testing::out() << "app_host_stylesheet: ok\n";
     return 0;
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "font_misc_values.hpp"
 #include "scroll_snap_values.hpp"
 #include "substitution.hpp"
 #include "tessera/detail/text_util.hpp"
@@ -293,6 +294,14 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
         }
         out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
                                       std::string(property), ui_misc_message(property)});
+        return false;
+    }
+    if (is_font_misc_property(property)) {
+        if (detail::has_substitution_function(value) || font_misc_value_valid(property, value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
+                                      std::string(property), font_misc_message(property)});
         return false;
     }
     if (is_scroll_snap_property(property)) {

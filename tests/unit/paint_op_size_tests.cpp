@@ -21,7 +21,7 @@ namespace paint = tessera::ui::paint;
 namespace {
 
 // The op must stay small enough that a record of a few ops fits the cache budget many times over.
-// 128 leaves headroom for one more payload field without a redesign; the measured value is 104.
+// 128 leaves headroom for one more payload field without a redesign; the measured value is 112.
 constexpr std::size_t kPaintOpSizeBudget = 128;
 // The record is one cache line: the op vector and flags, plus pointers to the gradient/clip and
 // count groups, which are allocated only when a record has them.

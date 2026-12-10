@@ -328,6 +328,9 @@ void ReadCollector::add_ref_id(const std::string& id) {
     if (starts_with(base, "ref::")) {
         return; // a node ref is assigned once at mount, never a reactive input
     }
+    if (starts_with(base, "stage::")) {
+        return; // ADR-126: the Stage clock advances on the fixed step and never marks a cell
+    }
     if (starts_with(base, "res::") && has_pending_cell(component_)) {
         // A resource read changes when the model publishes a new state (pending-ui-v1.md 6.1).
         cells_.emplace_back(kPendingCell);

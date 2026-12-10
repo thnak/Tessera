@@ -466,7 +466,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     // One tracker member per adapted image node, its pending report, and the flush-time dispatch
     // (#1358, ADR-098). Emitted only for a component that binds one; every other base is unchanged.
     emit_image_load_declarations(writer, header_adapters);
-    if (!plan.groups.empty() || !plan.lists.empty()) {
+    if (!plan.groups.empty() || !plan.lists.empty() || !plan.stages.empty()) {
         emit_dynamic_declarations(writer, plan);
     }
     emit_pending_declarations(writer, component, plan, module.types);
@@ -483,6 +483,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");
         }
         writer.line("void " + method_name(handler.id) + "(" + params->decl + ");");
+        emit_async_run_declaration(writer, component, handler);
     }
     // ADR-040: the bindings are dispatch thunks into the developer class, not declarations.
     if (!emit_base_members(writer, module, component, bindings, instances, error)) {

@@ -9,6 +9,7 @@
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
@@ -18,7 +19,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <utility>
 
@@ -30,7 +30,7 @@ constexpr double kStep = 1.0 / 60.0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_host_scroll: " << message << "\n";
+        tessera::testing::err() << "app_host_scroll: " << message << "\n";
     }
     return condition;
 }
@@ -150,6 +150,6 @@ int main() {
     if (!expect(!run_frame(host), "after the fade the loop returns to zero frames")) {
         return 7;
     }
-    std::cout << "app_host_scroll: ok\n";
+    tessera::testing::out() << "app_host_scroll: ok\n";
     return 0;
 }

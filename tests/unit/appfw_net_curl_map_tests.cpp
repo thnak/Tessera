@@ -6,8 +6,8 @@
 // that has libcurl.
 
 #include "tessera/appfw/net_curl_map.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -19,7 +19,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -72,7 +72,7 @@ int main() {
     test_the_distinct_kinds_stay_distinct();
     test_an_unclaimed_code_is_other();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

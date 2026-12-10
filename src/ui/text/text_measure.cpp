@@ -231,7 +231,8 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
             value_of("font-variant-ligatures"), value_of("font-variant-numeric"),
             value_of("font-variant-caps"), value_of("font-variant-east-asian"),
             value_of("font-variant-position"), value_of("font-variant-alternates"),
-            value_of("font-feature-settings"), result.letter_spacing != 0.0f}));
+            value_of("font-feature-settings"), value_of("font-kerning"),
+            result.letter_spacing != 0.0f}));
     }
     if (const auto white_space = computed.find(style::PropertyId::WhiteSpace)) {
         result.white_space = parse_white_space(*white_space);

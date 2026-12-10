@@ -17,6 +17,9 @@ void WindowHost::set_title(std::string_view title) {
     if (impl_->window) {
         impl_->window->set_title(title);
     }
+    if (impl_->host && impl_->host->window_chrome() != nullptr) {
+        impl_->host->window_chrome()->set_title(title);
+    }
 }
 
 const ui::layout::LayoutReadModel& WindowHost::layout_read_model() const {

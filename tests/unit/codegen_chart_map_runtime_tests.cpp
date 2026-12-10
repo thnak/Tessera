@@ -12,12 +12,12 @@
 #include "ChartMapsPage.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/chart/chart_map_record.hpp"
 #include "tessera/ui/chart/chart_surface_host.hpp"
 
 #include <expected>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -32,7 +32,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -207,9 +207,9 @@ int main() {
           "the arcs box lists its flows");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "chart_maps_runtime: ok\n";
+    tessera::testing::out() << "chart_maps_runtime: ok\n";
     return 0;
 }

@@ -141,6 +141,9 @@ JsonValue to_json(const Component& component) {
             captures.push(JsonValue::string(name));
         }
         add_if_not_empty(entry, "captures", std::move(captures));
+        if (handler.async) {
+            entry.set("async", JsonValue::boolean(true));
+        }
         handlers.push(std::move(entry));
     }
     add_if_not_empty(json, "handlers", std::move(handlers));

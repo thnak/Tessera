@@ -11,13 +11,13 @@
 
 #include "tessera/app/window.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <chrono>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
@@ -47,7 +47,7 @@ constexpr std::uint32_t kMaxIterations = 600;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "vulkan_timeline_frames: " << message << "\n";
+        tessera::testing::err() << "vulkan_timeline_frames: " << message << "\n";
     }
     return condition;
 }
@@ -90,12 +90,14 @@ int main() {
     {
         WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"), options);
         if (!host.available()) {
-            std::cout << "vulkan_timeline_frames: skipped (no window backend or presentation "
-                         "surface)\n";
+            tessera::testing::out()
+                << "vulkan_timeline_frames: skipped (no window backend or presentation "
+                   "surface)\n";
             return 0;
         }
         if (!tessera::rendering::vulkan::validation_active()) {
-            std::cout << "vulkan_timeline_frames: skipped (validation layer unavailable)\n";
+            tessera::testing::out()
+                << "vulkan_timeline_frames: skipped (validation layer unavailable)\n";
             return 0;
         }
 
@@ -171,14 +173,16 @@ int main() {
     ok = expect(messages == 0, "the run produced no validation messages") && ok;
 
     if (!ok) {
-        std::cerr << "vulkan_timeline_frames: failed (presented=" << presented
-                  << " frames=" << frames << " timeline=" << timeline_end
-                  << " max_in_flight=" << max_in_flight << " slot_skips=" << slots_skipped
-                  << " validation=" << messages << ")\n";
+        tessera::testing::err() << "vulkan_timeline_frames: failed (presented=" << presented
+                                << " frames=" << frames << " timeline=" << timeline_end
+                                << " max_in_flight=" << max_in_flight
+                                << " slot_skips=" << slots_skipped << " validation=" << messages
+                                << ")\n";
         return 1;
     }
-    std::cout << "vulkan_timeline_frames: ok (presented=" << presented << " frames=" << frames
-              << " timeline=" << timeline_end << " max_in_flight=" << max_in_flight
-              << " slot_skips=" << slots_skipped << " validation=" << messages << ")\n";
+    tessera::testing::out() << "vulkan_timeline_frames: ok (presented=" << presented
+                            << " frames=" << frames << " timeline=" << timeline_end
+                            << " max_in_flight=" << max_in_flight << " slot_skips=" << slots_skipped
+                            << " validation=" << messages << ")\n";
     return 0;
 }

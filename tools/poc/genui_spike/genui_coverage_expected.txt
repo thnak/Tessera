@@ -9,6 +9,7 @@ AgendaDot OK
 AgendaItem OK
 AgendaRow OK
 AlertDialog OK
+AppBar OK
 AreaChart OK
 AspectRatio OK
 Avatar OK

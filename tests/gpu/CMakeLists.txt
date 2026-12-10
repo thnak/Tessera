@@ -1319,6 +1319,25 @@ if (TARGET tessera_app_window)
         endif()
     endif()
 
+    # Style-engine remainder golden (issues #1305, #1307, #1308, #1311): lavapipe lane only.
+    add_executable(style_remainder_golden_tests
+        style_remainder_golden_tests.cpp)
+    target_compile_definitions(style_remainder_golden_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_STYLE_REMAINDER_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/gpu/style_remainder")
+    target_link_libraries(style_remainder_golden_tests PRIVATE tessera_app_window tessera_golden tessera_stb)
+    if (UNIX)
+        find_file(TESSERA_STYLE_REMAINDER_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_STYLE_REMAINDER_LAVAPIPE_ICD)
+            add_test(NAME style_remainder_golden COMMAND style_remainder_golden_tests)
+            set_tests_properties(style_remainder_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_STYLE_REMAINDER_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped")
+        endif()
+    endif()
+
     # TreeChart scene golden (docs/design/chart-companion-types.md section 3): lavapipe lane only.
     add_executable(tree_chart_golden_tests
         tree_chart_golden_tests.cpp)
@@ -1346,6 +1365,16 @@ if (TARGET tessera_app_window)
     target_link_libraries(app_window_smoke_tests PRIVATE tessera_app_window)
     add_test(NAME app_window_smoke COMMAND app_window_smoke_tests)
     set_tests_properties(app_window_smoke PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
+    # The P1 chrome sequence (ADR-044): custom title bar mounted before the first frame, or degraded.
+    add_executable(app_window_chrome_tests
+        app_window_chrome_tests.cpp)
+    target_compile_definitions(app_window_chrome_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_chrome_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_chrome COMMAND app_window_chrome_tests)
+    set_tests_properties(app_window_chrome PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
     # A resized window repaints in full on the recreated swapchain and idles once settled.
@@ -1674,6 +1703,19 @@ if (TARGET tessera_harness_capture)
     target_link_libraries(harness_frame_capture_tests PRIVATE tessera_harness_capture)
     add_test(NAME harness_frame_capture COMMAND harness_frame_capture_tests)
     set_tests_properties(harness_frame_capture PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
+    # WindowChrome lavapipe goldens (ADR-044, window-chrome-v1.md section 8.1): the framework title
+    # bar in both schemes at rest, maximized, with a hot control, blurred and with the title blank.
+    # Baselines under tests/golden/baseline/window_chrome/; skips without a lavapipe device.
+    add_executable(window_chrome_golden_tests
+        window_chrome_golden_tests.cpp)
+    target_compile_definitions(window_chrome_golden_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_CHROME_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/window_chrome")
+    target_link_libraries(window_chrome_golden_tests PRIVATE tessera_harness_capture tessera_app)
+    add_test(NAME window_chrome_golden COMMAND window_chrome_golden_tests)
+    set_tests_properties(window_chrome_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
     # LiveCapsule lavapipe goldens (issue #968): states x cutouts x themes plus mid-morph frames.

@@ -14,13 +14,13 @@
 #define TESSERA_BINDING_TRACE
 #include "FormPage.hpp"
 #include "demo_types.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <algorithm>
 #include <functional>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -33,7 +33,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -168,7 +168,7 @@ int main() {
     test_email_change_does_not_touch_name_binding();
     test_record_list_repaints_one_item();
     if (failures == 0) {
-        std::cout << "codegen record runtime tests passed\n";
+        tessera::testing::out() << "codegen record runtime tests passed\n";
     }
     return failures == 0 ? 0 : 1;
 }

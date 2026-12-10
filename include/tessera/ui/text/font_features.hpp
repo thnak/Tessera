@@ -99,6 +99,9 @@ struct FontVariantValues {
     std::string_view position;
     std::string_view alternates;
     std::string_view settings;
+    // `font-kerning`: `none` turns `kern` off and `normal` on; `auto` (or empty) leaves the
+    // shaper's default. Applied before `font-feature-settings`, which overrides it.
+    std::string_view kerning = {};
     // True when the style's letter-spacing is not zero: optional ligatures (liga, clig, dlig, hlig)
     // start off then (CSS Text 3 section 7.3), and an explicit variant or feature setting below
     // still turns them back on.

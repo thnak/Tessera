@@ -21,6 +21,7 @@
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/layer_promotion.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
@@ -33,7 +34,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -56,7 +56,7 @@ constexpr int kChildren = 24;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layer_promotion_gpu: " << message << "\n";
+        tessera::testing::err() << "layer_promotion_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -232,8 +232,9 @@ bool same_pixels(Harness& harness, bool aa) {
         const auto [worst, differing] = compare(promoted.frames[frame], flat.frames[frame]);
         worst_overall = std::max(worst_overall, worst);
         if (differing != 0) {
-            std::cerr << "layer_promotion_gpu: " << name << ": frame " << frame << " differs in "
-                      << differing << " bytes, worst channel delta " << worst << "\n";
+            tessera::testing::err()
+                << "layer_promotion_gpu: " << name << ": frame " << frame << " differs in "
+                << differing << " bytes, worst channel delta " << worst << "\n";
         }
         // AA off must be byte-for-byte; AA on may round one step differently at anti-aliased edges.
         ok = expect(aa ? worst <= 1 : differing == 0,
@@ -241,8 +242,8 @@ bool same_pixels(Harness& harness, bool aa) {
                        : "a promoted frame is byte-identical to the flat frame") &&
              ok;
     }
-    std::cout << "layer_promotion_gpu: " << name << ": worst channel delta " << worst_overall
-              << "\n";
+    tessera::testing::out() << "layer_promotion_gpu: " << name << ": worst channel delta "
+                            << worst_overall << "\n";
     ok = expect(promoted.records >= 2 && promoted.hits >= 2 && promoted.promoted_frames >= 4,
                 "the promoted run really recorded and composited a layer") &&
          ok;
@@ -266,8 +267,8 @@ int main() {
     try {
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "layer_promotion_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "layer_promotion_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -297,9 +298,10 @@ int main() {
         tessera::rendering::vulkan::validation_message_count();
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
     if (!ok) {
-        std::cerr << "layer_promotion_gpu: failed (validation=" << validation_messages << ")\n";
+        tessera::testing::err() << "layer_promotion_gpu: failed (validation=" << validation_messages
+                                << ")\n";
         return 1;
     }
-    std::cout << "layer_promotion_gpu: ok\n";
+    tessera::testing::out() << "layer_promotion_gpu: ok\n";
     return 0;
 }

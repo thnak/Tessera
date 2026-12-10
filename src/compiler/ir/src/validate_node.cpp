@@ -114,11 +114,12 @@ void NodeWalker::check_shape(const Node& node) {
     const bool custom = traits.has_element;
     const bool component = traits.has_component;
     if (custom && node.element.empty()) {
-        context.report("TESSERA_IR_UNRESOLVED", "a CustomElement needs a literal `element`",
-                       node.source);
+        context.report("TESSERA_IR_UNRESOLVED",
+                       "a CustomElement or Stage3D needs a literal `element`", node.source);
     }
     if (!custom && !node.element.empty()) {
-        context.report("TESSERA_IR_MALFORMED", "only a CustomElement has `element`", node.source);
+        context.report("TESSERA_IR_MALFORMED", "only a CustomElement or a Stage3D has `element`",
+                       node.source);
     }
     if (component && context.component_ids.count(node.component) == 0) {
         context.report("TESSERA_IR_UNRESOLVED", "unresolved component `" + node.component + "`",
@@ -438,6 +439,7 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
     if (node.kind == NodeKind::Slot) {
         check_slot(node, loop_depth, in_slot_content, is_root);
     }
+    validate_stage_node(context, node);
 
     LocalNames locals = outer;
     if (node.loop) {
@@ -461,8 +463,10 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
             validate_component_record_prop(context, scope, locals, node, name, *value)) {
             continue;
         }
+        context.stage_props = node.kind == NodeKind::Stage3D;
         require_expr(context, scope, locals, value.get(), node.source, "prop `" + name + "`",
                      node.kind == NodeKind::Image && name == "sources");
+        context.stage_props = false;
     }
     for (const auto& [name, value] : node.style) {
         require_expr(context, scope, locals, value.get(), node.source, "style `" + name + "`");

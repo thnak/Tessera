@@ -140,6 +140,9 @@ void check_mutation_services(Context& ctx);
 // arrows.cpp: whether `arrow` is a parameterless body of handler statements (setter, dispatch and
 // service calls), the callbacks of `useMutation`.
 [[nodiscard]] bool is_inline_handler_arrow(const Context& ctx, const jsx::Expr& arrow);
+// stage_clock.cpp: ADR-126. The form of `const clock = useStageClock();`; declares the symbol.
+void check_stage_clock(Context& ctx, std::size_t index, const jsx::Statement& statement,
+                       const jsx::Expr& call);
 // observable.cpp: ADR-050 open question 6. `check_observable` is the form of one `useObservable`
 // statement and declares its symbol (hook pass); `check_observable_services` resolves each against
 // the `useService` bindings and the manifest, run after `check_services`.

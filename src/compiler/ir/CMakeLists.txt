@@ -4,6 +4,8 @@
 # project: codegen and tools consume the IR without seeing the parser.
 add_library(tessera_ir STATIC
     src/authored_class.cpp
+    src/frame_compile.cpp
+    src/frame_expr.cpp
     src/ir.cpp
     src/ir_json.cpp
     src/ir_json_actions.cpp
@@ -29,6 +31,7 @@ add_library(tessera_ir STATIC
     src/validate_image_sources.cpp
     src/validate_node.cpp
     src/validate_overlay.cpp
+    src/validate_stage.cpp
     src/validate_captures.cpp
     src/validate_record.cpp
     src/validate_record_value.cpp

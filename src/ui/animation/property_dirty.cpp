@@ -26,14 +26,15 @@ bool is_layout_property(std::string_view property) {
         property == "aspect-ratio" || property == "gap" || property == "row-gap" ||
         property == "column-gap" || property == "font-family" || property == "font-size" ||
         property == "font-weight" || property == "font-feature-settings" ||
-        property == "font-variant-ligatures" || property == "font-variant-numeric" ||
-        property == "font-variant-caps" || property == "font-variant-east-asian" ||
-        property == "font-variant-position" || property == "font-variant-alternates" ||
-        property == "font-style" || property == "line-height" || property == "letter-spacing" ||
-        property == "word-spacing" || property == "white-space" || property == "text-align" ||
-        property == "text-transform" || property == "writing-mode" || property == "line-clamp" ||
-        property == "overflow-wrap" || property == "word-break" || property == "text-indent" ||
-        property == "text-wrap" || property == "scrollbar-gutter" || property == "order" ||
+        property == "font-kerning" || property == "font-variant-ligatures" ||
+        property == "font-variant-numeric" || property == "font-variant-caps" ||
+        property == "font-variant-east-asian" || property == "font-variant-position" ||
+        property == "font-variant-alternates" || property == "font-style" ||
+        property == "line-height" || property == "letter-spacing" || property == "word-spacing" ||
+        property == "white-space" || property == "text-align" || property == "text-transform" ||
+        property == "writing-mode" || property == "line-clamp" || property == "overflow-wrap" ||
+        property == "word-break" || property == "text-indent" || property == "text-wrap" ||
+        property == "scrollbar-gutter" || property == "order" ||
         // An `inside` marker is a first-line box of the item's first Text, so its position and
         // type (the counter's width) feed that Text's wrap (docs/design/list-style-inside.md).
         property == "list-style-position" || property == "list-style-type" ||

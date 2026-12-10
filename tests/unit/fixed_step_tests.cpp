@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/runtime/fixed_step.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <stdexcept>
 
@@ -11,7 +11,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "fixed_step: " << message << "\n";
+        tessera::testing::err() << "fixed_step: " << message << "\n";
     }
     return condition;
 }
@@ -145,6 +145,6 @@ int main() {
         return 16;
     }
 
-    std::cout << "fixed_step: ok\n";
+    tessera::testing::out() << "fixed_step: ok\n";
     return 0;
 }

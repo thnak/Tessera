@@ -34,7 +34,7 @@ struct ScrollState {
     bool clip;
     Axis scroll_axes;         // x/y/both
     ScrollPhysics physics;
-    ScrollSnap snap;          // design sketch, not built: CSS scroll-snap-* is parsed only
+    ScrollSnap snap;          // design sketch; the built binding is a side table (section 3.2)
 };
 ```
 
@@ -206,6 +206,31 @@ struct OverscrollState {
   Windows/Linux none for wheel, stretch for touch where supported). Apps may override. This is the
   opt-in `platform` profile only; the default is one Tessera profile by input kind.
 - The effect never changes content size, focus, selection, or automation IDs.
+
+### 3.2 Scroll snap (implemented)
+
+`scroll-snap-type` and `scroll-snap-align` with `scroll-padding-*` and `scroll-margin-*` (issue #1308)
+bind to the controller through `scroll_snap.hpp`. The style sync records a snap container (axis,
+`mandatory` or `proximity`, padding) and each snap area (block and inline alignment, margin) in a
+thread-local side table keyed by node, so a plain node pays no byte and the node ledger does not
+move; the Node destructor drops a node's records through the scroll registry.
+
+- **Target:** a container at rest at offset `(x, y)` settles, per snapping axis, on the nearest snap
+  position among its areas (descendants with a `scroll-snap-align`, not looking inside a nested scroll
+  container, which owns its own). An area aligns its `start`, `center` or `end` edge (border box
+  outset by `scroll-margin`) with the same edge of the snapport (the scrollport inset by
+  `scroll-padding`); the position is clamped to the scroll range and a tie goes to the lower one.
+  `mandatory` always snaps; `proximity` only when the nearest position is within a quarter of the
+  scrollport, which is the distance CSS leaves to the user agent.
+- **When:** a pan released without a fling (a slow or stale release) and a fling that comes to rest
+  start the eased move to the target (`scroll_snap::settle`, the smooth-scroll animation); reduced
+  motion makes it a jump. A drag released past an edge springs back as before.
+- **Not yet:** wheel notches and keyboard scrolling are not snapped (they need the next position in
+  the direction of travel, not the nearest), nor is a fling steered to a snap position while it
+  flies; `scroll-snap-stop: always` has nothing to stop until then. `scroll_into_view` does not read
+  `scroll-margin`/`scroll-padding`.
+
+Test: `tests/unit/scroll_snap_tests.cpp`.
 
 ## 4. Nested scroll
 

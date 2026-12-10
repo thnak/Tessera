@@ -5,10 +5,10 @@
 // property list that is a single scalar must type, and print back to something that parses to the
 // same value.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/computed_value.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -17,7 +17,7 @@ using namespace tessera::ui::style;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "computed_value: " << message << "\n";
+        tessera::testing::err() << "computed_value: " << message << "\n";
     }
     return condition;
 }
@@ -107,12 +107,13 @@ bool initial_values_round_trip() {
         const std::string text = value_to_text(*value, tables);
         const auto again = parse_typed_value(id, text, tables);
         if (!expect(again && *again == *value, "an initial value survives the text round trip")) {
-            std::cerr << "  " << property_name(id) << ": '" << initial << "' -> '" << text << "'\n";
+            tessera::testing::err()
+                << "  " << property_name(id) << ": '" << initial << "' -> '" << text << "'\n";
             return false;
         }
     }
-    std::cout << "computed_value: " << typed << " of " << scalar_total
-              << " initial values type as scalars\n";
+    tessera::testing::out() << "computed_value: " << typed << " of " << scalar_total
+                            << " initial values type as scalars\n";
     return expect(typed * 10 >= scalar_total * 8,
                   "at least 80 percent of initial values are scalars");
 }
@@ -128,6 +129,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "computed_value: ok\n";
+    tessera::testing::out() << "computed_value: ok\n";
     return 0;
 }

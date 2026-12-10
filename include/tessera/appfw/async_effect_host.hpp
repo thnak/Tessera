@@ -32,6 +32,7 @@
 #include "tessera/runtime/task_time.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <string_view>
 
@@ -42,6 +43,11 @@ namespace tessera::appfw {
 struct AsyncEffectSlot {
     runtime::CancellationSource run;
     bool started = false;
+    // ADR-124 (async event handlers): a run is in flight, and which run it is. `begin` sets one and
+    // bumps the other; `cancel` clears `running`; the run itself ends with `finish`. A late
+    // `finish` of a replaced run carries an old generation and changes nothing.
+    bool running = false;
+    std::uint32_t generation = 0;
 };
 
 class AsyncEffectHost {
@@ -69,6 +75,25 @@ public:
     // no-op. The task observes it at its next resume, never mid-step.
     void cancel(AsyncEffectSlot& slot) noexcept;
 
+    // ADR-124 decision 12: a non-idempotent handler is not replaced while its run is in flight; the
+    // second start is ignored and counted. `busy` is that test, `note_ignored` the count.
+    [[nodiscard]] static bool busy(const AsyncEffectSlot& slot) noexcept {
+        return slot.running;
+    }
+    void note_ignored() noexcept {
+        ++ignored_;
+    }
+    // The run of generation `generation` ended normally: the slot is free again. A replaced or
+    // cancelled run never calls it (its token stops it first), and a stale one is ignored.
+    static void finish(AsyncEffectSlot& slot, std::uint32_t generation) noexcept {
+        if (slot.running && slot.generation == generation) {
+            slot.running = false;
+        }
+    }
+    // The scope refused the run (closed, cancelled or full, ADR-124 decision 6): the slot is freed
+    // and the refusal is a counted failure of kind `Budget`, not a throw.
+    void refuse(AsyncEffectSlot& slot, std::string_view site) noexcept;
+
     // A run that ended in an error nothing caught (a failed awaited service call outside a `catch`,
     // or a `try` with only a `finally`): the generated coroutine reports it here instead of letting
     // an exception leave the task (issue #1524). It is counted, kept as the last failure (bounded)
@@ -94,6 +119,10 @@ public:
     [[nodiscard]] std::size_t refused() const noexcept {
         return refused_;
     }
+    // Starts of a non-idempotent handler that were ignored because its run was in flight.
+    [[nodiscard]] std::size_t ignored() const noexcept {
+        return ignored_;
+    }
 
 private:
     TaskScope* scope_;
@@ -102,6 +131,7 @@ private:
     runtime::CompletionQueue* completions_;
     std::size_t started_ = 0;
     std::size_t refused_ = 0;
+    std::size_t ignored_ = 0;
     std::size_t failures_ = 0;
     FailureSink sink_ = nullptr;
     void* sink_context_ = nullptr;

@@ -236,6 +236,9 @@ FontFeatures parse_font_features(const FontVariantValues& values) {
     if (!values.alternates.empty()) {
         parse_font_variant_alternates(values.alternates, result);
     }
+    if (values.kerning == "none" || values.kerning == "normal") {
+        result.set(font_feature_tag('k', 'e', 'r', 'n'), values.kerning == "normal" ? 1 : 0);
+    }
     if (!values.settings.empty()) {
         parse_font_feature_settings(values.settings, result);
     }

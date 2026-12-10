@@ -7,12 +7,12 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -37,7 +37,7 @@ constexpr Color kRed = rgba8(255, 0, 0);
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "rounded_clip: " << message << "\n";
+        tessera::testing::err() << "rounded_clip: " << message << "\n";
     }
     return condition;
 }
@@ -89,7 +89,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "rounded_clip: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "rounded_clip: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -141,9 +142,9 @@ int main() {
          ok;
 
     if (!ok) {
-        std::cerr << "rounded_clip: failed\n";
+        tessera::testing::err() << "rounded_clip: failed\n";
         return 1;
     }
-    std::cout << "rounded_clip: ok\n";
+    tessera::testing::out() << "rounded_clip: ok\n";
     return 0;
 }

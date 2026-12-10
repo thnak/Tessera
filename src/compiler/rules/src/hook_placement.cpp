@@ -101,7 +101,7 @@ bool is_hook_symbol(SymbolKind kind) {
            kind == SymbolKind::Service || kind == SymbolKind::TransitionPending ||
            kind == SymbolKind::TransitionStart || kind == SymbolKind::Resource ||
            kind == SymbolKind::DeferredValue || kind == SymbolKind::Observable ||
-           kind == SymbolKind::Mutation;
+           kind == SymbolKind::Mutation || kind == SymbolKind::StageClock;
 }
 
 void check_nesting(Context& ctx) {

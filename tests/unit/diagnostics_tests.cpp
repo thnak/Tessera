@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/runtime/diagnostics.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 
@@ -11,7 +10,7 @@ using tessera::runtime::FrameDiagnosticsSample;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "diagnostics: " << message << "\n";
+        tessera::testing::err() << "diagnostics: " << message << "\n";
     }
     return condition;
 }
@@ -81,6 +80,6 @@ int main() {
         return 5;
     }
 
-    std::cout << "diagnostics: ok\n";
+    tessera::testing::out() << "diagnostics: ok\n";
     return 0;
 }

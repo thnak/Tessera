@@ -16,11 +16,11 @@
 #include "tessera/diagnostics/frame_budget.hpp"
 #include "tessera/diagnostics/metrics.hpp"
 #include "tessera/diagnostics/overlay.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <string>
 #include <vector>
@@ -37,7 +37,7 @@ using tessera::diagnostics::OverlayModel;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_budget: " << message << "\n";
+        tessera::testing::err() << "frame_budget: " << message << "\n";
     }
     return condition;
 }
@@ -268,9 +268,9 @@ int main() {
     ok = check_overlay_line() && ok;
     ok = check_naming() && ok;
     if (!ok) {
-        std::cerr << "frame_budget: FAILED\n";
+        tessera::testing::err() << "frame_budget: FAILED\n";
         return 1;
     }
-    std::cout << "frame_budget: ok\n";
+    tessera::testing::out() << "frame_budget: ok\n";
     return 0;
 }

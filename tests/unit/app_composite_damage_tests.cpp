@@ -5,9 +5,9 @@
 // generation, after a frame that changed the whole target and when its list overflows.
 
 #include "composite_damage.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <span>
 
 namespace {
@@ -17,7 +17,7 @@ using tessera::rendering::rhi::Scissor;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_composite_damage: " << message << "\n";
+        tessera::testing::err() << "app_composite_damage: " << message << "\n";
     }
     return condition;
 }
@@ -105,6 +105,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "app_composite_damage: ok\n";
+    tessera::testing::out() << "app_composite_damage: ok\n";
     return 0;
 }

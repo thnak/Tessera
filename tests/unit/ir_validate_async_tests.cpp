@@ -248,6 +248,109 @@ void test_service_await_and_try() {
         kUnresolved);
 }
 
+// ADR-124: an async *event* handler (`Handler::async`), not the body of an async effect. `tweak`
+// edits the handler before it is added; the default body is a try over one awaited call with a
+// catch.
+void add_async_handler(ir::IrModule& module, const std::function<void(ir::Handler&)>& tweak = {}) {
+    add_service(module);
+    ir::Handler body = handler(module, "handler::93");
+    body.async = true;
+    ir::Action attempt;
+    attempt.kind = ir::ActionKind::Try;
+    attempt.has_catch = true;
+    attempt.result = "e";
+    attempt.then_actions.push_back(await_call());
+    body.actions.push_back(std::move(attempt));
+    if (tweak) {
+        tweak(body);
+    }
+    list(module).handlers.push_back(std::move(body));
+}
+
+void test_async_handlers() {
+    expect("an async handler with an error route", [](auto& m) { add_async_handler(m); }, "");
+    expect(
+        "a handler that awaits but is not marked async",
+        [](auto& m) { add_async_handler(m, [](ir::Handler& body) { body.async = false; }); },
+        kUnsupported);
+    expect(
+        "a handler marked async that awaits nothing",
+        [](auto& m) { add_async_handler(m, [](ir::Handler& body) { body.actions.clear(); }); },
+        kMalformed);
+    expect(
+        "an async handler with a parameter",
+        [](auto& m) {
+            add_async_handler(m, [](ir::Handler& body) { body.params.push_back({"e", "int"}); });
+        },
+        kUnsupported);
+    expect(
+        "an awaited call outside a try with a catch (no error route)",
+        [](auto& m) {
+            add_async_handler(m, [](ir::Handler& body) {
+                body.actions.clear();
+                body.actions.push_back(await_call());
+            });
+        },
+        kUnsupported);
+    expect(
+        "a try with only a finally is no error route",
+        [](auto& m) {
+            add_async_handler(m, [](ir::Handler& body) {
+                body.actions[0].has_catch = false;
+                body.actions[0].result.clear();
+                ir::Action noop;
+                noop.kind = ir::ActionKind::If;
+                noop.guard = ir::make_literal(true);
+                body.actions[0].finally_actions.push_back(std::move(noop));
+            });
+        },
+        kUnsupported);
+    expect(
+        "an await of an async handler inside an if",
+        [](auto& m) {
+            add_async_handler(m, [](ir::Handler& body) {
+                ir::Action branch;
+                branch.kind = ir::ActionKind::If;
+                branch.guard = ir::make_literal(true);
+                branch.then_actions.push_back(await_sleep());
+                body.actions.push_back(std::move(branch));
+            });
+        },
+        kUnsupported);
+    expect(
+        "nine steps in one async handler",
+        [](auto& m) {
+            add_async_handler(m, [](ir::Handler& body) {
+                for (int i = 0; i < 8; ++i) {
+                    body.actions[0].then_actions.push_back(await_sleep(i + 1));
+                }
+            });
+        },
+        kUnsupported);
+    expect(
+        "nine async handlers in one component",
+        [](auto& m) {
+            add_async_handler(m);
+            for (int i = 0; i < 8; ++i) {
+                ir::Handler more = handler(m, "handler::" + std::to_string(100 + i));
+                more.async = true;
+                ir::Action attempt;
+                attempt.kind = ir::ActionKind::Try;
+                attempt.has_catch = true;
+                attempt.then_actions.push_back(await_call());
+                more.actions.push_back(std::move(attempt));
+                list(m).handlers.push_back(std::move(more));
+            }
+        },
+        kUnsupported);
+    ir::IrModule module = make_valid_module();
+    add_async_handler(module,
+                      [](ir::Handler& body) { body.actions[0].then_actions[0].idempotent = true; });
+    const std::string text = ir::to_text(ir::to_json(module));
+    check(text.find("\"async\": true") != std::string::npos, "the handler is written async");
+    check(text.find("\"idempotent\": true") != std::string::npos, "and the await its flag");
+}
+
 void test_json() {
     ir::IrModule module = make_valid_module();
     add_async_effect(module);
@@ -268,6 +371,7 @@ int main() {
     test_await_shape();
     test_placement();
     test_service_await_and_try();
+    test_async_handlers();
     test_json();
     return finish("ir validate async tests");
 }

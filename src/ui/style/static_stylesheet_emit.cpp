@@ -156,7 +156,10 @@ std::string write_static_stylesheet_source(const FlatStyleSheet& flat,
         });
     arr("tus::StaticContainerQuery", "container_queries", flat.container_queries,
         [](const StaticContainerQuery& v) {
-            return "{" + literal(v.name) + ", " + range(v.conditions) + "}";
+            // The join is written only when it is not the default `and`, so a sheet without `or`/
+            // `not` emits the same text as before.
+            return "{" + literal(v.name) + ", " + range(v.conditions) +
+                   (v.join != 0 ? ", " + unsigned_text(v.join) : std::string()) + "}";
         });
     arr("tus::StaticScope", "scopes", flat.scopes, [](const StaticScope& v) {
         return "{" + std::to_string(v.start) + ", " + std::to_string(v.end) + "}";

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/runtime/frame_pacer.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <initializer_list>
-#include <iostream>
 #include <limits>
 #include <stdexcept>
 
@@ -12,7 +12,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_pacer: " << message << "\n";
+        tessera::testing::err() << "frame_pacer: " << message << "\n";
     }
     return condition;
 }
@@ -295,6 +295,6 @@ int main() {
         return 38;
     }
 
-    std::cout << "frame_pacer: ok\n";
+    tessera::testing::out() << "frame_pacer: ok\n";
     return 0;
 }

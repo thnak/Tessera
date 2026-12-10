@@ -6,13 +6,13 @@
 // repeating ramp. Chromium measurements of the same values live in
 // tests/gpu/batched2d/gradient_chromium_gpu_tests.cpp.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/gradient.hpp"
 
 #include <array>
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <string>
 #include <utility>
@@ -37,7 +37,7 @@ using tessera::ui::style::StopPositions;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "gradient_stop_positions: " << message << "\n";
+        tessera::testing::err() << "gradient_stop_positions: " << message << "\n";
     }
     return condition;
 }
@@ -374,7 +374,7 @@ int main() {
     ok = paints_resolved_positions() && ok;
     ok = degenerate_repeat_is_one_colour() && ok;
     if (ok) {
-        std::cout << "gradient_stop_positions: ok\n";
+        tessera::testing::out() << "gradient_stop_positions: ok\n";
     }
     return ok ? 0 : 1;
 }

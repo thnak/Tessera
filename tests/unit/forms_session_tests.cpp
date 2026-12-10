@@ -3,10 +3,10 @@
 // useForm formState facade (ADR-107): dirty, submit lifecycle with epoch dedup, server-error
 // mapping, reset(values).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/forms/form_session.hpp"
 #include "tessera/ui/forms/schema_import.hpp"
 
-#include <iostream>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -19,7 +19,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "forms_session: FAIL " << name << "\n";
+        tessera::testing::err() << "forms_session: FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -123,6 +123,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "forms_session: ok\n";
+    tessera::testing::out() << "forms_session: ok\n";
     return 0;
 }

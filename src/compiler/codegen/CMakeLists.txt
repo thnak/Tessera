@@ -49,6 +49,7 @@ add_library(tessera_codegen STATIC
     src/emit_observables.cpp
     src/emit_storage.cpp
     src/emit_overlay.cpp
+    src/emit_stage.cpp
     src/emit_services.cpp
     src/emit_timers.cpp
     src/emit_mutations.cpp
@@ -1073,6 +1074,13 @@ if (TESSERA_BUILD_TESTS)
                 add_executable(codegen_async_service_tsx_emit
                     ${PROJECT_SOURCE_DIR}/tests/unit/codegen_async_service_tsx_emit.cpp)
                 target_link_libraries(codegen_async_service_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                # ADR-124: the emitter for the promise-chain and async-handler components; the runtime
+                # test lives in tests/unit/CMakeLists.txt for the same reason.
+                add_executable(codegen_async_chain_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_async_chain_tsx_emit.cpp)
+                target_link_libraries(codegen_async_chain_tsx_emit PRIVATE
                     tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
                     tessera_ir tessera_services_types)
                 # ADR-050 open question 6, `useObservable` from TSX: a component that reads two service
@@ -2114,7 +2122,8 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/canvas_viewport_limit_tests.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_viewport_request.cpp)
     target_include_directories(canvas_viewport_limit_tests
-        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
+               ${PROJECT_SOURCE_DIR}/include)
     add_test(NAME canvas_viewport_limit COMMAND canvas_viewport_limit_tests)
 
     # The debug overlay document (issue #433): the hinge band and the safe areas the previewed tree
@@ -3456,5 +3465,8 @@ if (TESSERA_BUILD_TESTS)
 
         # ADR-103: object-literal record props on a component reference (emit tool + runtime).
         include(${CMAKE_CURRENT_SOURCE_DIR}/record_prop_tests.cmake)
+
+        # ADR-126: the Stage element, compiled versus evaluated (emit tool + runtime).
+        include(${CMAKE_CURRENT_SOURCE_DIR}/stage_tests.cmake)
     endif ()
 endif ()

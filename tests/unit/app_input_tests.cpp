@@ -10,6 +10,7 @@
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -21,7 +22,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -40,7 +40,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_input: " << message << "\n";
+        tessera::testing::err() << "app_input: " << message << "\n";
     }
     return condition;
 }
@@ -115,7 +115,7 @@ InputEvent edit_text(std::string_view text) {
     InputEvent event;
     event.type = InputEventType::EditText;
     const std::size_t size = std::min<std::size_t>(text.size(), event.text.size());
-    std::copy_n(text.data(), size, event.text.begin());
+    std::copy_n(text.begin(), size, event.text.begin());
     event.text_size = static_cast<std::uint32_t>(size);
     return event;
 }
@@ -264,6 +264,6 @@ TextInput { width: 180px; height: 28px; background-color: #0f172a; }
         return 9;
     }
 
-    std::cout << "app_input: ok\n";
+    tessera::testing::out() << "app_input: ok\n";
     return 0;
 }

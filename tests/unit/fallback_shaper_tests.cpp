@@ -5,10 +5,10 @@
 // deterministic .notdef for uncovered clusters with a missing-glyph count, and a bounded
 // cluster-to-face decision cache. argv[1] is NotoSans, argv[2] is NotoSansHebrew.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/fallback_shaper.hpp"
 
 #include <algorithm>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -22,7 +22,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "fallback_shaper: " << message << "\n";
+        tessera::testing::err() << "fallback_shaper: " << message << "\n";
     }
     return condition;
 }
@@ -30,8 +30,8 @@ bool expect(bool condition, const char* message) {
 FontFace load(const char* path) {
     auto face = FontFace::load_from_file(path);
     if (!face) {
-        std::cerr << "fallback_shaper: cannot load " << path << ": " << face.error().message
-                  << "\n";
+        tessera::testing::err() << "fallback_shaper: cannot load " << path << ": "
+                                << face.error().message << "\n";
         return {};
     }
     return *face;
@@ -170,7 +170,7 @@ bool empty_input() {
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        std::cerr << "fallback_shaper: need the NotoSans and NotoSansHebrew paths\n";
+        tessera::testing::err() << "fallback_shaper: need the NotoSans and NotoSansHebrew paths\n";
         return 64;
     }
     const FontFace sans = load(argv[1]);
@@ -192,6 +192,6 @@ int main(int argc, char** argv) {
     if (!ok) {
         return 1;
     }
-    std::cout << "fallback_shaper: ok\n";
+    tessera::testing::out() << "fallback_shaper: ok\n";
     return 0;
 }

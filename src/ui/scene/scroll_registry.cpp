@@ -5,6 +5,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
 #include "tessera/ui/scene/scroll_registry.hpp"
+#include "tessera/ui/scene/scroll_snap.hpp"
 
 #include <algorithm>
 
@@ -38,6 +39,7 @@ void note(Node& node) {
 }
 
 void forget(const Node* node) noexcept {
+    scroll_snap::forget(node); // a snap area need not be a scroll container
     if (g_nodes.empty()) {
         return;
     }

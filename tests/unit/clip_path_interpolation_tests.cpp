@@ -5,12 +5,12 @@
 // parser reads. The keyframe test samples at fixed steps, so it needs no clock.
 
 #include "../../src/ui/animation/clip_path_interpolation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
 #include "tessera/ui/style/keyframes.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -25,7 +25,7 @@ int g_failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "clip_path_interpolation: " << message << "\n";
+        tessera::testing::err() << "clip_path_interpolation: " << message << "\n";
         ++g_failures;
     }
 }
@@ -196,9 +196,9 @@ int main() {
     test_keyframes();
     test_subtree_dirty();
     if (g_failures != 0) {
-        std::cerr << "clip_path_interpolation: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "clip_path_interpolation: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "clip_path_interpolation: ok\n";
+    tessera::testing::out() << "clip_path_interpolation: ok\n";
     return 0;
 }

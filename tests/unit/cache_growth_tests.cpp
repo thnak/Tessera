@@ -20,10 +20,10 @@
 // 3. The hit rate is non-trivial. A cache that never hits is not bounded, it is just useless, and
 //    the difference matters: the first is a bug, the second is a design question.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -39,7 +39,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "cache_growth: " << message << "\n";
+        tessera::testing::err() << "cache_growth: " << message << "\n";
     }
     return condition;
 }
@@ -110,11 +110,11 @@ int main() {
     }
 
     const auto stats = cache.stats();
-    std::cout << "cache_growth: " << kFrames << " frames, " << kRows << " rows, capacity "
-              << kCapacity << "\n";
-    std::cout << "cache_growth: entries=" << stats.entries << " max=" << max_entries
-              << " hits=" << stats.hits << " misses=" << stats.misses
-              << " evictions=" << stats.evictions << "\n";
+    tessera::testing::out() << "cache_growth: " << kFrames << " frames, " << kRows
+                            << " rows, capacity " << kCapacity << "\n";
+    tessera::testing::out() << "cache_growth: entries=" << stats.entries << " max=" << max_entries
+                            << " hits=" << stats.hits << " misses=" << stats.misses
+                            << " evictions=" << stats.evictions << "\n";
 
     // 1. Never past the bound.
     ok = expect(max_entries <= kCapacity, "the measure cache never exceeds its capacity") && ok;
@@ -138,9 +138,9 @@ int main() {
     ok = expect(stats.evictions > 0, "the run is long enough to force eviction") && ok;
 
     if (!ok) {
-        std::cerr << "cache_growth: FAILED\n";
+        tessera::testing::err() << "cache_growth: FAILED\n";
         return 1;
     }
-    std::cout << "cache_growth: ok\n";
+    tessera::testing::out() << "cache_growth: ok\n";
     return 0;
 }

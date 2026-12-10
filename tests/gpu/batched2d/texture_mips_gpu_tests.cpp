@@ -12,13 +12,13 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <vector>
@@ -34,7 +34,7 @@ constexpr rhi::Extent2D kTarget{32, 32};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "texture_mips_gpu: " << message << "\n";
+        tessera::testing::err() << "texture_mips_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -111,12 +111,12 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "texture_mips_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "texture_mips_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!device->supports_texture_mipmaps(rhi::TextureFormat::R8G8B8A8Unorm)) {
-        std::cout << "texture_mips_gpu: skipped (device cannot blit the format)\n";
+        tessera::testing::out() << "texture_mips_gpu: skipped (device cannot blit the format)\n";
         return 0;
     }
 
@@ -179,9 +179,9 @@ int main() {
     ok = expect(too_many, "more levels than a full chain is rejected") && ok;
 
     if (!ok) {
-        std::cerr << "texture_mips_gpu: failed\n";
+        tessera::testing::err() << "texture_mips_gpu: failed\n";
         return 1;
     }
-    std::cout << "texture_mips_gpu: ok\n";
+    tessera::testing::out() << "texture_mips_gpu: ok\n";
     return 0;
 }

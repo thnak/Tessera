@@ -10,6 +10,7 @@
 #include "paint_cache_test_support.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -17,7 +18,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -63,7 +63,7 @@ using tessera::ui::paint::PaintStats;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_paint_cache: " << message << "\n";
+        tessera::testing::err() << "frame_paint_cache: " << message << "\n";
     }
     return condition;
 }
@@ -469,9 +469,9 @@ int main() {
     ok = test_determinism() && ok;
     ok = test_app_host_style_generation_change() && ok;
     if (!ok) {
-        std::cerr << "frame_paint_cache: failed\n";
+        tessera::testing::err() << "frame_paint_cache: failed\n";
         return 1;
     }
-    std::cout << "frame_paint_cache: ok\n";
+    tessera::testing::out() << "frame_paint_cache: ok\n";
     return 0;
 }

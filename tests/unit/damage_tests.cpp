@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/rendering/damage.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <stdexcept>
 
 namespace {
@@ -15,7 +15,7 @@ using tessera::rendering::rhi::Rect;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "damage: " << message << "\n";
+        tessera::testing::err() << "damage: " << message << "\n";
     }
     return condition;
 }
@@ -108,6 +108,6 @@ int main() {
         return 12;
     }
 
-    std::cout << "damage: ok\n";
+    tessera::testing::out() << "damage: ok\n";
     return 0;
 }

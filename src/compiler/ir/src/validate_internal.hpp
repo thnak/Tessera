@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/compiler/ir/frame_expr.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
 #include <string>
@@ -25,7 +26,10 @@ struct ValidationContext {
     std::unordered_map<std::string, const Component*> components; // id -> record
     std::unordered_map<std::string, const Binding*> bindings;
     std::unordered_set<std::string> used_bindings; // `bind::` ids referenced by some use
-    std::unordered_set<std::string> ui_ids;        // project-wide
+    // ADR-126: true while the props of a `Stage3D` node are validated. Only there may an expression
+    // read the Stage clock (`stage::clock.<field>`) or call the frame-expression functions.
+    bool stage_props = false;
+    std::unordered_set<std::string> ui_ids; // project-wide
     std::unordered_set<std::string> component_numeric_ids;
     // Section 2.2: the declared record types by name. A member type and a `record` value resolve
     // against this table; `used_types` records which declared records some declaration or value
@@ -103,6 +107,11 @@ void validate_handler_captures(ValidationContext& context, const ComponentScope&
 void validate_type(ValidationContext& context, const std::string& type, const SourceSpan& where,
                    bool mark_used);
 void validate_span(ValidationContext& context, const SourceSpan& span, const std::string& what);
+// ADR-126: the structural rules of the Stage nodes (validate_stage.cpp). `validate_stage_children`
+// runs for every node (a Stage3D has no other parent than a Stage or a Stage3D);
+// `validate_stage_node` for a Stage or Stage3D itself.
+void validate_stage_children(ValidationContext& context, const Node& node);
+void validate_stage_node(ValidationContext& context, const Node& node);
 // ADR-081: the structural rules of one `Overlay` node (validate_overlay.cpp).
 void validate_overlay_node(ValidationContext& context, const ComponentScope& scope,
                            const Node& node, int loop_depth, bool is_root);

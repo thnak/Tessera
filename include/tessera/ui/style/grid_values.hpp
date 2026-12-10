@@ -68,8 +68,23 @@ struct GridTrack {
     GridTrackSize max;
 };
 
+// `repeat(auto-fill | auto-fit, <track-list>)` (issue #1305): how many repetitions fit is known
+// only once the container's size is, so the parser records the pattern and where it sits and the
+// layout engine expands it (`expand_auto_repeat`). Line names inside the pattern are not accepted.
+struct GridAutoRepeat {
+    bool present = false;
+    bool fit = false;      // auto-fit: repetitions no item occupies collapse to nothing
+    std::size_t index = 0; // the track index the repetitions are inserted at
+    std::vector<GridTrack> pattern;
+    std::vector<std::string>
+        start_names; // names written before the repeat: the first repeated line
+};
+
 struct GridTemplate {
     std::vector<GridTrack> tracks;
+    // With an auto-repeat, `tracks`/`line_names` describe the list as if the repeat held no
+    // tracks; `expand_auto_repeat` produces the real one.
+    GridAutoRepeat auto_repeat;
     // False when the declaration is not in the supported grammar; the caller then treats the
     // container as having no explicit tracks (every track is an implicit `auto` track).
     bool valid = false;
@@ -80,6 +95,11 @@ struct GridTemplate {
 
 // Parses `grid-template-columns`/`grid-template-rows`. `none` is valid and yields no tracks.
 [[nodiscard]] GridTemplate parse_grid_template(std::string_view value);
+
+// `reps` repetitions of the auto-repeat pattern inserted at its index, with the line names moved to
+// match (the start names on the first repeated line, empty lines inside). `present` is cleared.
+// The total is capped at the track limit. A template without an auto-repeat is returned unchanged.
+[[nodiscard]] GridTemplate expand_auto_repeat(const GridTemplate& source, std::size_t reps);
 
 // Parses `grid-auto-columns`/`grid-auto-rows`: one or more `<track-size>` values (no `repeat()`,
 // no line names, no `none`). The engine cycles the list over the implicit tracks.

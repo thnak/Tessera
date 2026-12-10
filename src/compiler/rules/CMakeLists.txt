@@ -5,6 +5,7 @@
 add_library(tessera_react_rules STATIC
     src/analyze.cpp
     src/arrows.cpp
+    src/async_handler.cpp
     src/arrows_effects.cpp
     src/arrows_dom.cpp
     src/context.cpp
@@ -18,6 +19,7 @@ add_library(tessera_react_rules STATIC
     src/reducer.cpp
     src/network.cpp
     src/observable.cpp
+    src/stage_clock.cpp
     src/resource.cpp
     src/mutation.cpp
     src/service.cpp)

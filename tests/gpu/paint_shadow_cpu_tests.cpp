@@ -6,11 +6,11 @@
 
 #include "cpu_paint_sink.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <utility>
 #include <vector>
 
@@ -28,7 +28,7 @@ constexpr std::uint32_t kHeight = 120;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_shadow_cpu: " << message << "\n";
+        tessera::testing::err() << "paint_shadow_cpu: " << message << "\n";
     }
     return condition;
 }
@@ -174,9 +174,9 @@ int main() {
     ok = inset_shadow_paints_inside_only() && ok;
     ok = deterministic() && ok;
     if (!ok) {
-        std::cerr << "paint_shadow_cpu: FAILED\n";
+        tessera::testing::err() << "paint_shadow_cpu: FAILED\n";
         return 1;
     }
-    std::cout << "paint_shadow_cpu: ok\n";
+    tessera::testing::out() << "paint_shadow_cpu: ok\n";
     return 0;
 }

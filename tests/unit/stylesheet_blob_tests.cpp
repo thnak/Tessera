@@ -34,7 +34,10 @@ constexpr std::string_view kCorpus[] = {
     "@media (prefers-color-scheme: dark) { .t { color: white } }\n"
     "@layer late { .m { color: tan } }\n.t { color: black }\n",
     "@container card (min-width: 300px) { .c { padding: 4px } }\n"
-    "@container (width >= 100px) and (height < 50px) { .d { gap: 2px } }\n",
+    "@container (width >= 100px) and (height < 50px) { .d { gap: 2px } }\n"
+    // `or` and `not` (issue #1307) carry their join through the blob.
+    "@container (width < 300px) or (width >= 800px) { .e { gap: 3px } }\n"
+    "@container card not (min-width: 400px) { .h { gap: 1px } }\n",
     "@supports (display: flex) { .f { display: flex } }\n"
     "@supports (not-a-property: 1) { .g { color: red } }\n"
     "@media (min-width: 10px) { @keyframes spin { from { opacity: 0 } to { opacity: 1 } } }\n"

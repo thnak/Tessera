@@ -16,7 +16,9 @@ struct StyleNode;
 // Supported: size features `width`, `height`, `inline-size`, `block-size` (horizontal writing mode,
 // so inline = width) in the legacy `(min-width: 400px)` form and the range form
 // `(width >= 400px)`, joined with `and`. Lengths are `px`, `em`/`rem` (16px) or a bare 0.
-// `or`, `not` and style/scroll-state queries are rejected as an invalid at-rule.
+// Conditions join with `and` or with `or` (one kind per list: CSS forbids mixing them without
+// parentheses, and nested groups are not modelled), or one condition negated with `not`; style()
+// and scroll-state() queries are rejected as an invalid at-rule.
 enum class ContainerAxis : std::uint8_t {
     Width,
     Height,
@@ -30,6 +32,13 @@ enum class ContainerOp : std::uint8_t {
     LessEqual,
 };
 
+// How the conditions of one query combine: all of them, any of them, or the single one negated.
+enum class ContainerJoin : std::uint8_t {
+    All,
+    Any,
+    Not,
+};
+
 struct ContainerCondition {
     ContainerAxis axis = ContainerAxis::Width;
     ContainerOp op = ContainerOp::GreaterEqual;
@@ -39,6 +48,7 @@ struct ContainerCondition {
 struct ContainerQuery {
     std::string name; // empty: the nearest container of any name
     std::vector<ContainerCondition> conditions;
+    ContainerJoin join = ContainerJoin::All;
 };
 
 struct ContainerQueryParseResult {

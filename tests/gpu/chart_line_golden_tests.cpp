@@ -21,6 +21,7 @@
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_raster_upload.hpp"
 #include "tessera/ui/chart/chart_surface_host.hpp"
 #include "tessera/ui/chart/chart_surface_scene.hpp"
@@ -40,7 +41,6 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -157,7 +157,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(kPanelWidth),
                                          static_cast<int>(kPanelHeight), 4, pixels.data(),
                                          static_cast<int>(kPanelWidth) * 4);
-        std::cout << "chart-line-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "chart-line-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
     int width = 0;
@@ -175,8 +175,8 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         {kPanelWidth, kPanelHeight}, pixels,
         {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
     if (diff.mismatched != 0) {
-        std::cerr << "chart-line-golden: " << name << " mismatches " << diff.mismatched
-                  << " pixels\n";
+        tessera::testing::err() << "chart-line-golden: " << name << " mismatches "
+                                << diff.mismatched << " pixels\n";
     }
     return expect(diff.mismatched == 0 && !diff.size_mismatch,
                   (name + " matches the baseline bit-exactly").c_str());
@@ -218,7 +218,7 @@ bool vulkan_matches_cpu(path::PathRasterizer& rasterizer,
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "chart-line-golden: Vulkan skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "chart-line-golden: Vulkan skipped (" << error.what() << ")\n";
         return true;
     }
     (void)cpu_at_end;
@@ -320,7 +320,8 @@ bool vulkan_scene_paint_matches_cpu(path::PathRasterizer& rasterizer,
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "chart-line-golden: Vulkan scene paint skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "chart-line-golden: Vulkan scene paint skipped (" << error.what()
+                                << ")\n";
         return true;
     }
     auto surface = chart::ChartSurface::make_line(*device, rasterizer, line_config(), 4096);
@@ -411,7 +412,7 @@ int main(int argc, char** argv) {
         }
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "chart-line-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "chart-line-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);

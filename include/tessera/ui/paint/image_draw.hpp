@@ -25,6 +25,18 @@ enum class ImageFit : std::uint8_t {
     ScaleDown, // CSS `object-fit: scale-down`: None when the intrinsic size fits, else Contain
 };
 
+// CSS `object-position` (issue #1311): where the content sits in the box along one axis, as
+// `free_space * fraction + px`, `free_space` being the box extent minus the placed content's
+// (negative when the content overflows). `50%` is {0.5, 0}, `left` {0, 0}, `right 10px` {1, -10}.
+struct ObjectPositionAxis {
+    float fraction = 0.5f;
+    float px = 0.0f;
+};
+struct ObjectPosition {
+    ObjectPositionAxis x;
+    ObjectPositionAxis y;
+};
+
 // One resolved raster-image draw emitted by the paint pass (D12, #1299). Fields mirror VectorDraw:
 // `rect` is the node's padded content box in absolute device pixels, `asset` is a borrowed
 // embedded-asset name, raster size/scale select the upload extent (0 = content box x sink device
@@ -45,6 +57,8 @@ struct ImageDraw {
     // matches the pre-fit contract. The placement itself (`image_fit.hpp`) is resolved by the sink
     // from the decoded extent, so no aspect field is carried here.
     ImageFit fit = ImageFit::Contain;
+    // `object-position`, in the draw's own pixel space; the initial value centres the content.
+    ObjectPosition position;
     // Responsive candidates (#1299 decision 5). When non-empty, `asset` is the candidate the paint
     // pass selected and the sink, if that one fails to load or decode, walks the remaining matching
     // candidates in order (`next_image_source_after`) before giving up. Empty (the default) means

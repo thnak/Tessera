@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <utility>
 
@@ -29,7 +29,7 @@ constexpr double kDt = 1.0 / 60.0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_pipeline_spring: " << message << "\n";
+        tessera::testing::err() << "frame_pipeline_spring: " << message << "\n";
     }
     return condition;
 }

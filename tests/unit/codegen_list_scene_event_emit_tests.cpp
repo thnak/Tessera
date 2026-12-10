@@ -9,8 +9,8 @@
 
 #include "codegen_list_scene_event_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -54,7 +54,7 @@ int main() {
     check(generated.has_value(), "a template scene-event handler that reads the loop names now "
                                  "generates");
     if (!generated) {
-        std::cerr << "codegen: " << generated.error().front() << "\n";
+        tessera::testing::err() << "codegen: " << generated.error().front() << "\n";
         return 1;
     }
     const std::string host = file_text(*generated, "Host.g.hpp");
@@ -87,7 +87,7 @@ int main() {
     // fixture's Host has none, so this asserts the design kept the guard (a synthetic IR would be
     // needed to exercise it end to end; the guard is checked by the emitted error path in codegen).
     if (failures == 0) {
-        std::cout << "codegen_list_scene_event_emit: ok\n";
+        tessera::testing::out() << "codegen_list_scene_event_emit: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

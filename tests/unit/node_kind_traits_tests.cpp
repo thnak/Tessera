@@ -48,11 +48,15 @@ bool check_table_names_match_the_ir() {
 }
 
 bool check_every_kind_is_reachable() {
-    // The last enumerator is Slot, so a table of the right length covers every kind exactly once.
-    return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::Slot) + 1,
+    // The last enumerator is Stage3D, so a table of the right length covers every kind exactly
+    // once.
+    return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::Stage3D) + 1,
                   "one row per kind") &&
-           expect(node_kind_traits(NodeKind::Slot).name == std::string_view("Slot"),
-                  "the last row is Slot");
+           expect(node_kind_traits(NodeKind::Stage3D).name == std::string_view("Stage3D"),
+                  "the last row is Stage3D") &&
+           expect(node_kind_traits(NodeKind::Stage3D).has_element, "Stage3D has `element`") &&
+           expect(!node_kind_traits(NodeKind::Stage3D).has_style, "Stage3D has no style") &&
+           expect(node_kind_traits(NodeKind::Stage).has_style, "Stage is a box with style");
 }
 
 bool check_field_groups_match_the_validator() {

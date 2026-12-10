@@ -5,12 +5,12 @@
 // stylesheet without the property costs nothing, and a parked node keeps the height it was measured
 // at.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/dormancy.hpp"
 #include "tessera/ui/scene/dirty_pass.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -21,7 +21,7 @@ using frame::Dormancy;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "dormancy: " << message << "\n";
+        tessera::testing::err() << "dormancy: " << message << "\n";
     }
     return condition;
 }
@@ -457,6 +457,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "dormancy: ok\n";
+    tessera::testing::out() << "dormancy: ok\n";
     return 0;
 }

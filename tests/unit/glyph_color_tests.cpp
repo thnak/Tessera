@@ -5,12 +5,12 @@
 // and a font stack picks the color face for emoji. argv[1] is NotoSans, argv[2] is
 // ColorTest.ttf (tests/fixtures/fonts/make_color_test_font.py).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/fallback_shaper.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -24,7 +24,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "glyph_color: " << message << "\n";
+        tessera::testing::err() << "glyph_color: " << message << "\n";
     }
     return condition;
 }
@@ -134,13 +134,13 @@ bool atlas_and_stack(const FontFace& sans, const FontFace& color_face, GlyphRast
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        std::cerr << "glyph_color: need the NotoSans and ColorTest paths\n";
+        tessera::testing::err() << "glyph_color: need the NotoSans and ColorTest paths\n";
         return 64;
     }
     const auto sans = FontFace::load_from_file(argv[1]);
     const auto color = FontFace::load_from_file(argv[2]);
     if (!sans || !color) {
-        std::cerr << "glyph_color: cannot load the fonts\n";
+        tessera::testing::err() << "glyph_color: cannot load the fonts\n";
         return 65;
     }
     GlyphRasterizer sans_raster(*sans);
@@ -152,6 +152,6 @@ int main(int argc, char** argv) {
     if (!ok) {
         return 1;
     }
-    std::cout << "glyph_color: ok\n";
+    tessera::testing::out() << "glyph_color: ok\n";
     return 0;
 }

@@ -326,6 +326,12 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         }
         plan.overlays.push_back(OverlaySite{self, &node});
         break;
+    case ir::NodeKind::Stage:
+        if (in_template || node.condition || node.loop) {
+            return fail(error, "a Stage (`" + node.id + "`) cannot be conditional or in a list");
+        }
+        plan.stages.push_back(StageSite{self, static_cast<unsigned>(plan.stages.size()), &node});
+        break;
     case ir::NodeKind::Slot:
         if (is_root) {
             return fail(error, "a Slot cannot be the component root");

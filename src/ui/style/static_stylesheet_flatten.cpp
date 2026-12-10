@@ -171,6 +171,7 @@ private:
                                          static_cast<std::uint8_t>(condition.op)});
         }
         row.conditions.count = static_cast<std::uint32_t>(query.conditions.size());
+        row.join = static_cast<std::uint8_t>(query.join);
         out_.container_queries.push_back(row);
         return static_cast<std::uint32_t>(out_.container_queries.size() - 1);
     }

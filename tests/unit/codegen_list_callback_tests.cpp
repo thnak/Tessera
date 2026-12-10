@@ -7,10 +7,10 @@
 
 #include "Host.hpp"
 #include "Picker.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -121,7 +121,7 @@ int main() {
         check(picked.back() == 2, "and its index");
     }
     if (failures == 0) {
-        std::cout << "codegen_list_callback: ok\n";
+        tessera::testing::out() << "codegen_list_callback: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

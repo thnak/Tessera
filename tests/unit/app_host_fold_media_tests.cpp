@@ -10,12 +10,12 @@
 #include "tessera/hal/window.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/media_query.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -31,7 +31,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_host_fold_media: " << message << "\n";
+        tessera::testing::err() << "app_host_fold_media: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -147,7 +147,7 @@ int main() {
            "unfolding restores the base background");
 
     if (failures == 0) {
-        std::cout << "app_host_fold_media: ok\n";
+        tessera::testing::out() << "app_host_fold_media: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

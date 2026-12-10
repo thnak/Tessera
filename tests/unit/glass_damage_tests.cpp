@@ -8,6 +8,7 @@
 
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -16,7 +17,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -54,7 +54,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "glass_damage: " << message << "\n";
+        tessera::testing::err() << "glass_damage: " << message << "\n";
     }
     return condition;
 }
@@ -325,9 +325,9 @@ int main() {
     ok = paint_emits_glass() && ok;
     ok = diagnostics() && ok;
     if (!ok) {
-        std::cerr << "glass_damage: FAILED\n";
+        tessera::testing::err() << "glass_damage: FAILED\n";
         return 1;
     }
-    std::cout << "glass_damage: ok\n";
+    tessera::testing::out() << "glass_damage: ok\n";
     return 0;
 }

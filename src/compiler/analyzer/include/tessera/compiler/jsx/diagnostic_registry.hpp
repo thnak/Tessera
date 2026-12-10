@@ -22,7 +22,11 @@ namespace tessera::compiler::jsx {
 // entry, and the golden.
 inline constexpr std::string_view kDiagnosticCodes[] = {
     "TESSERA_IR_LOCAL_CYCLE",
+    "TESSERA_JSX_ASYNC_CHAIN",
+    "TESSERA_JSX_ASYNC_DEPTH",
+    "TESSERA_JSX_ASYNC_TYPE",
     "TESSERA_JSX_ASYNC_UNCONSUMED",
+    "TESSERA_JSX_ASYNC_UNHANDLED",
     "TESSERA_JSX_CHILDREN_NOT_ALLOWED",
     "TESSERA_JSX_HTML_DOCUMENT_TAG",
     "TESSERA_JSX_LEX_INVALID_CHARACTER",

@@ -1,5 +1,20 @@
 # Files convert_test_streams.py must not convert: converting them exposed a warning or lint finding in
 # the file itself that is not a small fix. Format: repo/relative/path.cpp | reason
+tests/gpu/batched2d/texture_array_metal_tests.cpp | compiled only on macOS (Metal); not verified by the Linux build
+tests/gpu/vulkan/vulkan_swapchain_async_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
+tests/gpu/vulkan/vulkan_swapchain_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
+tests/unit/a11y/a11y_uia_com_host_element_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
+tests/unit/a11y/a11y_uia_com_nav_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
+tests/unit/a11y/a11y_uia_com_table_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
+tests/unit/a11y/a11y_uia_com_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
+tests/unit/a11y/a11y_uia_compile_check_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
+tests/unit/a11y/a11y_uia_window_getobject_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
+tests/unit/a11y/a11y_uia_window_host_element_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
+tests/unit/appfw_net_loopback_tests.cpp | needs libcurl, absent on the Linux box; not verified
+tests/unit/appfw_secret_wincred_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
+tests/unit/appfw_shell_win32_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
+tests/unit/appfw_sql_vfs_tests.cpp | target not built on the Linux box; not verified
+tests/unit/breakpoint_parity_tests.cpp | not part of any CMake target (orphan); not verified
 tests/unit/win32_ime_tests.cpp | Windows-only: no Linux target compiles it, so the conversion could not be built or linted
 tests/unit/window_wait_tests.cpp | Windows-only: no Linux target compiles it, so the conversion could not be built or linted
 tests/unit/window_win32_tests.cpp | Windows-only: no Linux target compiles it, so the conversion could not be built or linted

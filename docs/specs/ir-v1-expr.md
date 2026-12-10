@@ -400,6 +400,7 @@ text, not a re-parsed model.
 | inline spans | `Text` children with literal `text`; parent has no `text` | children are all spans, literal text, no nested span or disallowed field, count/byte caps (`TESSERA_IR_SPAN`) |
 | `types` (record table) | the `types` array, sorted by `name`, omitted when empty; `members` with `optional` only when true | id is `type::<name>`, unique names and members, sorted order, span, a value member type (`TESSERA_IR_UNSUPPORTED` for `callback`/`children`), every named record declared (`TESSERA_IR_UNKNOWN_TYPE`), no cycle (`TESSERA_IR_TYPE_CYCLE`), unused warning (`TESSERA_IR_UNUSED_TYPE`) |
 | `record` value | `kind`, `type`, `fields` in member order, each value an expression object | declared record type, every non-optional member once in member order, no duplicate/unknown field, member-typed field values, three allowed positions, a literal/nested-record/array-of-literals value (`TESSERA_IR_RECORD_VALUE`, `TESSERA_IR_UNSUPPORTED`, `TESSERA_IR_UNKNOWN_TYPE`) |
+| `Stage` / `Stage3D` | `kind`, `element` (a `Stage3D`), catalog `props`, `Stage3D` `children` | child kinds, no style/events/text/key/condition/loop on a `Stage3D` (`TESSERA_IR_STAGE`), clock refs only in `Stage3D` props and only the three fields (`TESSERA_IR_STAGE_CLOCK`), a clock reading prop inside the frame grammar and at most 64 ops (`TESSERA_IR_STAGE_FRAME`) |
 | dotted `ref` member | the `id` string with its `.member` path | the base resolves, and every segment is a member of the declared record (`TESSERA_IR_UNRESOLVED`) |
 
 Deliberately not covered: intrinsic prop/event schemas (the IR is a leaf and does not link
@@ -468,6 +469,9 @@ record cannot be an effect dependency.
   (`tests/golden/ir/resource.json` is the one golden that has them).
 - The `Overlay` kind (ir-v1.md section 3.7, ADR-081) is additive on the same terms: it adds a kind and
   no field, so `irVersion` stays `1` and a module without one writes the same bytes as before.
+- The `Stage` and `Stage3D` kinds, the `stage::clock.*` references and the frame functions (ir-v1.md section 3.8,
+  ADR-126) are additive on the same terms: no new field, `irVersion` stays `1`, and a module without a Stage writes
+  the same bytes as before. A consumer that does not know the kinds rejects the module (`TESSERA_IR_MALFORMED`).
 - Versions of all schemas are tabulated in [`versioning-v1.md`](versioning-v1.md).
 - Snapshots and `bindings.json` record the IR version.
 

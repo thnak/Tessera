@@ -2,12 +2,10 @@
 
 Status: draft for Big Step C (compiler vertical slice, defined in
 [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step), section "Big Steps"). Decision:
-[ADR-014](../../decisions/ADR-014-project-config-format.md) (project config format). "V1" in this
-file means the first-release scope ([AGENTS.md](../../AGENTS.md#non-negotiables) rule 8, "V1 scope discipline"). Terms
-such as binding, generated base, RHI, and golden are defined in the
-[glossary](../reference/glossary.md).
-File: `tessera.json` at the project root. JSON is the source of truth; the C++ API
-`tessera::AppConfig` mirrors it.
+[ADR-014](../../decisions/ADR-014-project-config-format.md) (project config format). "V1" means the
+first-release scope ([AGENTS.md](../../AGENTS.md#non-negotiables) rule 8). Terms such as binding,
+generated base, RHI, and golden are in the [glossary](../reference/glossary.md).
+File: `tessera.json` at the project root; JSON is the source of truth, the C++ API `tessera::AppConfig` mirrors it.
 
 ## Top-level
 
@@ -49,12 +47,18 @@ Unknown fields are **errors** (strict schema). Paths are relative to the project
 | `namespace` | string | yes | — | C++ namespace root, `^[a-z][a-z0-9_]*$` |
 | `targets` | string[] | yes | — | Subset of `windows`, `linux`; `macos` (ADR-010, [macOS via MoltenVK, deferred](../../decisions/ADR-010-macos-via-moltenvk-deferred.md)) and `android` are not accepted in V1 (both are Big Step F items in [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step)) |
 | `renderer` | string | yes | — | `vulkan` in V1 |
+| `displayName` | string | title-cased `name` | Free text shown to people; [app-identity-v1.md](app-identity-v1.md) ([ADR-130](../../decisions/ADR-130-app-identity.md)) |
+| `icon` | string or object | default mark | SVG master path, or `{ svg, raster }`; platform icons are generated from it |
+| `id` | string | `com.example.<namespace>` | Reverse-DNS application id; the default warns |
+| `publisher` | string | empty | Company or author shown by the OS and stores |
+| `description` | string | empty | One line |
+| `categories` | string[] | `["Utility"]` | 1 to 3 of the freedesktop main categories |
 
 ## `window`
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
-| `title` | string | app name | Window title |
+| `title` | string | app name | Window title; absent, the app name shown is `app.displayName` ([app-identity-v1.md](app-identity-v1.md)) |
 | `width` | integer | `1280` | > 0 |
 | `height` | integer | `800` | > 0 |
 | `scale` | string | `auto` | `auto` or a number (DPI scale) |
@@ -440,12 +444,9 @@ See [diagnostics-config-v1.md](diagnostics-config-v1.md). Key defaults:
 8. `dependencies` unknown keys, a non-project-relative `includeDirs` entry, an unknown `modules` id and `licenseReview: false` are errors; `dependencies.linkLibraries` must be reviewed (ADR-013, MIT license and permissive dependencies); no GPL/LGPL in statically linked code.
 9. Unknown fields, absolute paths, duplicate binding ids and duplicate `packages` names and a `packages[].version` that is not `X.Y.Z` or `^X.Y.Z` are errors; a `packages[].root` is a project-relative directory inside the project.
 10. `tessera generate --check` fails if generated output differs from the working tree.
-11. `runtime` follows [runtime-config-v1.md](runtime-config-v1.md) validation; `deterministic`
-    is forced for golden/headless runs.
-12. `diagnostics` follows [diagnostics-config-v1.md](diagnostics-config-v1.md) validation;
-    telemetry is opt-in and overlay is not a release default.
-13. `buffers` follows [buffer-config-v1.md](buffer-config-v1.md): no duplicate values already
-    owned by `runtime`, budgets are respected, and sizes are within engine hard caps.
+11. `runtime` follows [runtime-config-v1.md](runtime-config-v1.md) validation; `deterministic` is forced for golden/headless runs.
+12. `diagnostics` follows [diagnostics-config-v1.md](diagnostics-config-v1.md) validation; telemetry is opt-in and overlay is not a release default.
+13. `buffers` follows [buffer-config-v1.md](buffer-config-v1.md): no duplicate values already owned by `runtime`, budgets are respected, and sizes are within engine hard caps.
 14. `tunables` ids must resolve to a real buffer/runtime value; `min <= default <= max`,
     `step > 0`, and `max` is within the engine hard cap.
 15. User settings are stored outside `tessera.json`; they may override only exposed tunable
@@ -458,13 +459,11 @@ See [diagnostics-config-v1.md](diagnostics-config-v1.md). Key defaults:
 17. `deepLinks` follows [deep-linking-v1.md](deep-linking-v1.md): schemes/hosts/routes are
     unique allowlists, route patterns resolve to real routes, `fallbackUrl` is HTTPS, and no
     secrets/tokens are allowed in URLs.
-18. `navigation` follows [navigation-v1.md](navigation-v1.md): routes are unique, `notFound`
-    resolves, and `modalStack` is `global` or `nested`.
+18. `navigation` follows [navigation-v1.md](navigation-v1.md): routes are unique, `notFound` resolves, and `modalStack` is `global` or `nested`.
 19. `restore` follows [state-restoration-v1.md](state-restoration-v1.md): size is bounded,
     secure fields are never persisted, and unknown versions fall back safely. Precedence:
     `restore.enabled` > `navigation.restore` > `loading.restoreRoute`.
-20. `i18n` follows [i18n-v1.md](i18n-v1.md): locales are valid BCP-47, catalogs exist, fallback
-    is deterministic, and catalogs are compiled/validated at build time.
+20. `i18n` follows [i18n-v1.md](i18n-v1.md): locales are valid BCP-47, catalogs exist, fallback is deterministic, and catalogs are compiled/validated at build time.
 21. `updates` follows [updates-and-distribution-v1.md](updates-and-distribution-v1.md): HTTPS
     manifest/allowlist, signature key present, channel known, and devtools/updates are
     release-disabled by default.
@@ -477,6 +476,7 @@ See [diagnostics-config-v1.md](diagnostics-config-v1.md). Key defaults:
 24. `loading.brand.logo` is covered by `assets.images`; `loading.brand.background` is a plain colour
     or an existing theme token; a route id used by a `Resources.*` declaration resolves in the
     navigation table ([navigation-v1.md](navigation-v1.md)).
+25. `app.displayName`, `icon`, `id`, `publisher`, `description` and `categories` follow [app-identity-v1.md](app-identity-v1.md): named `TESSERA_APP_*` diagnostics for a bad id, a missing or non-square icon file and an unknown member of `app`.
 
 ## Example
 
@@ -496,7 +496,6 @@ See [diagnostics-config-v1.md](diagnostics-config-v1.md). Key defaults:
   "ui": {
     "sourceDirs": ["ui"],
     "include": ["**/*.tsx"],
-    "exclude": ["**/*.test.tsx"],
     "hooks": {
       "allowed": ["useState", "useEffect", "useRef", "useAnimatedValue"],
       "strict": true
@@ -595,6 +594,6 @@ See [diagnostics-config-v1.md](diagnostics-config-v1.md). Key defaults:
 
 ## Versioning
 
-- Adding optional fields (for example `packages`): schema version stays `1`.
+- Adding optional fields (for example `packages`, or the app identity fields of [app-identity-v1.md](app-identity-v1.md)): schema version stays as it is.
 - Changing meaning/default of an existing field: bump the version and provide `tessera migrate` (not built yet). Version 2 (2026-12-07): `runtime.frameTarget` defaults to `hybrid`; migrating a version-1 file means changing the number, and `"frameTarget": "off"` under `runtime` keeps the old default.
 - Removing a field: bump and provide a migration.

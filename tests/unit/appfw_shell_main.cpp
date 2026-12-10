@@ -15,8 +15,7 @@
 // thread or touches the file system.
 
 #include "appfw_shell_test_support.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace shell_test {
 
@@ -44,9 +43,9 @@ int main() {
     (void)tasks;
 
     if (shell_test::g_failures != 0) {
-        std::cerr << "appfw_shell: " << shell_test::g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_shell: " << shell_test::g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_shell: ok\n";
+    tessera::testing::out() << "appfw_shell: ok\n";
     return 0;
 }

@@ -9,10 +9,10 @@
 
 #include "tessera/rendering/gpu/clip_shapes.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -26,7 +26,7 @@ int g_failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "clip_path: " << message << "\n";
+        tessera::testing::err() << "clip_path: " << message << "\n";
         ++g_failures;
     }
 }
@@ -266,9 +266,9 @@ int main() {
     test_cpu_canvas_shaped_clip();
     test_cpu_canvas_intersects_records();
     if (g_failures != 0) {
-        std::cerr << "clip_path: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "clip_path: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "clip_path: ok\n";
+    tessera::testing::out() << "clip_path: ok\n";
     return 0;
 }

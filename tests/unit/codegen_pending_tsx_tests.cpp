@@ -12,12 +12,12 @@
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/eval/pending.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/pending/fake_resource.hpp"
 #include "tessera/ui/pending/resource_view.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -33,7 +33,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -131,8 +131,9 @@ struct Pair {
         const Observation a = observe_evaluator(session, evaluator, scope);
         const Observation b = observe_generated(generated);
         if (describe(a) != describe(b)) {
-            std::cerr << "FAIL: " << label << ": the evaluator and the generated code disagree\n"
-                      << "  evaluator: " << describe(a) << "\n  generated: " << describe(b) << "\n";
+            tessera::testing::err()
+                << "FAIL: " << label << ": the evaluator and the generated code disagree\n"
+                << "  evaluator: " << describe(a) << "\n  generated: " << describe(b) << "\n";
             ++failures;
         }
     }
@@ -251,9 +252,9 @@ int main() {
     test_scenario_with_data(component);
     test_hold_keeps_the_old_subtree(component);
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "pending tsx end to end: ok\n";
+    tessera::testing::out() << "pending tsx end to end: ok\n";
     return 0;
 }

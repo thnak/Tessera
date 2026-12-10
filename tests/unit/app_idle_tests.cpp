@@ -9,13 +9,13 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/frame_pacer.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -48,7 +48,7 @@ using tessera::ui::paint::TextDraw;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_idle: " << message << "\n";
+        tessera::testing::err() << "app_idle: " << message << "\n";
     }
     return condition;
 }
@@ -355,6 +355,6 @@ int main() {
         return 19;
     }
 
-    std::cout << "app_idle: ok\n";
+    tessera::testing::out() << "app_idle: ok\n";
     return 0;
 }

@@ -30,6 +30,7 @@ add_library(tessera_runtime STATIC
     runtime_loop.cpp
     task.cpp
     timer_queue.cpp
+    window_config.cpp
     worker_executor.cpp
     worker_io_executor.cpp
     system_clock.cpp)

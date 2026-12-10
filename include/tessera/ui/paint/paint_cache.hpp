@@ -178,6 +178,8 @@ struct DrawAssetOp {
     std::uint32_t raster_height = 0;
     float scale = 0.0f;
     bool decode_original = false;
+    ImageFit fit = ImageFit::Contain; // images only
+    ObjectPosition position;          // images only
     std::string asset;
 };
 

@@ -14,10 +14,10 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -29,7 +29,7 @@ constexpr std::uint32_t kSize = 64;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "lcd_pipeline_axis: " << message << "\n";
+        tessera::testing::err() << "lcd_pipeline_axis: " << message << "\n";
     }
     return condition;
 }
