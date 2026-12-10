@@ -5542,3 +5542,11 @@ add_test(NAME lowering_stage COMMAND lowering_stage_tests)
 add_executable(stage_tier0_tests stage_tier0_tests.cpp)
 target_link_libraries(stage_tier0_tests PRIVATE tessera_stage)
 add_test(NAME stage_tier0 COMMAND stage_tier0_tests)
+
+# Content family (docs/design/component-catalogue/content.md): AvatarGroup, Blockquote, Citation,
+# CodeBlock, Thumbnail, Timer and Timestamp lower, validate and generate C++.
+add_executable(library_content_tests library_content_tests.cpp)
+target_link_libraries(library_content_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_content_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_content COMMAND library_content_tests)

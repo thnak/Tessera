@@ -1,0 +1,34 @@
+AvatarGroup, Blockquote, Citation, CodeBlock, Thumbnail, Timer, Timestamp
+(a) CSS and components (all new files; no shared registry file edited):
+    CSS (add to the library sheet list next to kbd.css / code.css):
+      avatar-group.css (AvatarGroup), blockquote.css (Blockquote), citation.css (Citation), codeblock.css (CodeBlock),
+      thumbnail.css (Thumbnail), timer.css (Timer), timestamp.css (Timestamp)
+    Register components: AvatarGroup, Blockquote, Citation, CodeBlock (imports ./CopyButton), Thumbnail (imports ./Skeleton),
+      Timer, Timestamp (imports ./CopyButton and ./Tooltip).
+    Docs: docs/specs/components/{AvatarGroup,Blockquote,Citation,CodeBlock,Thumbnail,Timer,Timestamp,Markdown}.md.
+    Tests: tests/unit/library_content_tests.cpp (ctest library_content), registered at the end of tests/unit/CMakeLists.txt.
+    public-api baseline: scripts/public-api-baseline.txt needs --update for the seven components.
+    NOT BUILT: Markdown (spec only; blocked, see docs/specs/components/Markdown.md section 9).
+(b) Gallery page "Content":
+  import { AvatarGroup } from "tessera-ui/AvatarGroup"; import { Avatar } from "tessera-ui/Avatar";
+  <AvatarGroup label="Reviewers" overflow={3}><Avatar label="Ada" initials="AL" /><Avatar label="Grace" initials="GH" /></AvatarGroup>
+  <Blockquote attribution="Ada Lovelace"><Text>That brain of mine is something more than merely mortal.</Text></Blockquote>
+  <Citation label="RFC 9110" number={1} onFollow={() => {}} />
+  <CodeBlock label="Example" title="main.cpp" language="C++" lines={["int main() {", "  return 0;", "}"]} highlightFrom={2} highlightTo={2} onCopy={() => setCopied(true)} copied={copied} />
+  <Thumbnail label="Cover"><Image src="assets/banners/banner-01.png" alt="" /></Thumbnail>
+  <Thumbnail label="Cover" uploading={true} progress={40} removable={true} removeLabel="Remove photo" onRemove={() => {}}><Image src="assets/banners/banner-01.png" alt="" /></Thumbnail>
+  <Timer label="Elapsed" elapsed={3725} running={true} showHours={true} />
+  <Timestamp label="Created" date={20261208} time={1030} showTime={true} copyable={true} onCopy={() => {}} />
+(c) Headless expectations (unverified at runtime; written against the specs):
+  AvatarGroup: group "Reviewers"; img "3 more" with text "+3"; with overflow 0 no chip.
+  Blockquote: group "Quotation"; attribution text "— Ada Lovelace"; without attribution no such text.
+  Citation: link "1, RFC 9110"; click and Enter call onFollow once, Space does not; disabled never calls it; number 0 hides the badge (display none).
+  CodeBlock: region "main.cpp" with three rows; gutter 1..3 aria-hidden; row 2 has tcbk-hl; showLineNumbers=false hides the gutter; Copy button "Copy code" calls onCopy.
+  Thumbnail: loading shows the skeleton layer and hides the image layer; empty shows the placeholder; uploading shows status "Uploading 40%"; remove button "Remove photo" calls onRemove; progress 150 clamps to 100%.
+  Timer: 3725 s with showHours reads 01:02:05; without showHours 62:05; negative reads 00:00; not a live region.
+  Timestamp: date 20261208 time 1030 showTime reads "8 Dec 2026 10:30"; format iso reads "2026-12-08"; short reads "8 Dec"; date 0 reads the empty label; Tooltip text is "2026-12-08 10:30".
+Blockers/notes:
+  - Thumbnail takes the Image as a child (an Image src must be a literal until #1300).
+  - Timer and Timestamp cannot tick or compute relative time: no timer hook in the subset (ADR-090); the owner supplies values.
+  - Timestamp's hover card is a one-row Tooltip; a multi-row card needs a rich overlay content surface.
+  - Markdown is blocked on a heterogeneous dynamic child list or a compile-time Markdown lowering.
