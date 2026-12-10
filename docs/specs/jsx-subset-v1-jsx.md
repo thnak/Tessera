@@ -349,6 +349,13 @@ invalid escape, invalid UTF-8, lone CR) and `TESSERA_JSX_PARSE_*` (unexpected to
 mismatched tags, unclosed element). The full list is generated from the source and tracked by the
 diagnostics golden tests (section 17), not copied here.
 
+Async codes ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md)): `TESSERA_JSX_ASYNC_UNCONSUMED`
+(error) is a `fetch(...)` whose result is neither the receiver of `.then`/`.catch`/`.finally`, nor awaited, nor
+bound to a local one of those reads: a fire-and-forget request is the detached task the runtime forbids, and the
+lowering would drop it without a word. It is reported by the rules pass (`network.cpp`) in any component or hook, and
+the genui sandbox reads it as `GENUI_NETWORK_UNCONSUMED`. The other `TESSERA_JSX_ASYNC_*` codes of ADR-124 land with
+their slices.
+
 **Stability rule.** A code's spelling and meaning are fixed once it ships: it is never reused for a
 different construct, and a reworded message is a golden diff rather than a new code. Adding a code,
 renaming one, or narrowing what one means requires, in one change: the code in

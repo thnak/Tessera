@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "genui_compile.hpp"
-#include "genui_network.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
@@ -156,14 +155,6 @@ private:
             fail(diag("GENUI_PARSE", "parse", path + ": " + first_error(unit->parsed.diagnostics)));
             return nullptr;
         }
-        if (!is_package) {
-            // Before the analyzer speaks: a network call nothing consumes is dropped silently by
-            // the lowering, so the policy reports it first (genui_network.hpp).
-            if (auto unconsumed = unconsumed_network_call(*unit->parsed.root)) {
-                fail(diag("GENUI_NETWORK_UNCONSUMED", "policy", std::move(*unconsumed)));
-                return nullptr;
-            }
-        }
         t0 = now_of(options_.clock);
         unit->map = std::make_unique<jsx::SourceMap>(text);
         jsx::DiagnosticSink sink(*unit->map, limits);
@@ -180,6 +171,16 @@ private:
                                                &unit->expansion.call_sites, options_.grant);
         analyze_ns += now_of(options_.clock) - t0;
         if (unit->analyzed.has_errors()) {
+            // A network call nothing consumes is the analyzer's TESSERA_JSX_ASYNC_UNCONSUMED
+            // (ADR-124 decision 13); the sandbox keeps its policy code for it and reports it before
+            // any other analyzer error, as its own scan did.
+            for (const jsx::Diagnostic& d : unit->analyzed.diagnostics) {
+                if (d.severity == jsx::Severity::Error && d.code == "TESSERA_JSX_ASYNC_UNCONSUMED") {
+                    fail(diag("GENUI_NETWORK_UNCONSUMED", "policy",
+                              path + ": " + std::string(d.code) + ": " + d.message));
+                    return nullptr;
+                }
+            }
             fail(diag("GENUI_ANALYZE", "analyze",
                       path + ": " + first_error(unit->analyzed.diagnostics)));
             return nullptr;

@@ -244,6 +244,10 @@ one (`0.5`) to `float`. The spec sentence is corrected to the lowering (listed i
 
 ## Implementation slices (issue #1571)
 
+Status: slice 0 (`TESSERA_JSX_ASYNC_UNCONSUMED` in the rules pass, the genui scan removed in its favor), slice 1b (the manifest
+`idempotent` flag is parsed, default false; the analyzer policy per kind lands with the chain forms) and the numeric-literal spec
+sentence are done. Slices 1 to 8 (chain forms, IR, codegen and runtime, `Promise.*`, genui budget, the rest of the spec migration) are open.
+
 0. **Early slice, analyzer only (decision 13).** `TESSERA_JSX_ASYNC_UNCONSUMED`: an unconsumed network or async service call is an error; corpus goldens and `corpus_measure` updated in this slice. The genui sandbox keeps its own check until it lands.
 1. **Analyzer.** Parse and classify the forms; step typing; limits; diagnostics. Tests: `analyzer_async_chain` (one accepted and one rejected fixture per table row), corpus
    fixtures for the rejected forms, `corpus_measure` regenerated with `--write` after checking the accepted-file diff.

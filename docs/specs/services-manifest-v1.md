@@ -59,6 +59,7 @@ file. The file is a build input: the compiler reads it, never the C++ header.
 | `methods[].params[]` | array | `{name, type}`, in call order. `type` is an IR type |
 | `methods[].returns` | string | An IR type or `void`. A non-`void` result may be bound with `const` in a handler |
 | `methods[].async` | bool | Optional, default `false`. The C++ method returns `runtime::Task<T>` and takes the run's `TaskContext` first; TSX may only `await` it in a `useAsyncEffect` body (`TESSERA_REACT_SERVICE_ASYNC` otherwise) and `services.d.ts` types it `Promise<T>` (issue #1524) |
+| `methods[].idempotent` | bool | Optional, default `false` ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md) decision 12). A replaced chain run of an idempotent method (a read) is cancelled and the latest wins; a non-idempotent method is not cancelled by replacement, a second start while one is in flight is ignored, and its late result is delivered once (a stale UI write is still dropped). The analyzer reads it so a chain's policy is static. A non-boolean value is `TESSERA_SVC_MANIFEST_SYNTAX` |
 
 `services[].observables[]` (optional, default none) lists the service-owned `Observable<T>` TSX may read in
 render through `useObservable(svc.member)` (ADR-050 open question 6,

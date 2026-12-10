@@ -270,9 +270,9 @@ void test_a_network_call_nothing_consumes_is_a_diagnostic() {
         check(got == expect,
               what + ": got " + (box.ok() ? "ok" : box.error.code + " " + box.error.detail));
         if (expect && got) {
-            check(box.error.detail.find("TESSERA_JSX_SUBSET_CALL") != std::string::npos &&
+            check(box.error.detail.find("TESSERA_JSX_ASYNC_UNCONSUMED") != std::string::npos &&
                       box.error.detail.find("explicit") != std::string::npos,
-                  what + ": the detail names the existing front-end code and the rule");
+                  what + ": the detail names the analyzer code and the rule");
         }
     };
     policy("export function A() { const r = fetch(\"x\"); return <View/>; }", "an unused local",

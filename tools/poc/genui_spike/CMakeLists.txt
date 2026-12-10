@@ -9,7 +9,6 @@
 add_library(tessera_genui_spike STATIC
     genui_cache.cpp
     genui_effects.cpp
-    genui_network.cpp
     genui_compile.cpp
     genui_fixtures.cpp
     genui_instance.cpp

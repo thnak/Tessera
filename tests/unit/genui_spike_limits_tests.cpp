@@ -132,7 +132,7 @@ void test_policy_denials() {
     // Ambient authority the language does not have: each is a diagnostic, never a call.
     expect_diagnostic("fetch", wrap("<Text>{fetch(\"x\")}</Text>"));
     // An unused local used to be dropped by the lowering without a word; a network request has to
-    // be explicit, so the sandbox reports it (genui_network.hpp, genui_spike_effects_tests).
+    // be explicit, so the sandbox reports it (the analyzer's TESSERA_JSX_ASYNC_UNCONSUMED, genui_spike_effects_tests).
     expect_code("unused fetch local",
                 "export function A() { const r = fetch(\"x\"); return <View/>; }",
                 "GENUI_NETWORK_UNCONSUMED");
