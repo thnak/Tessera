@@ -116,7 +116,8 @@ std::expected<ManifestMethod, ManifestError> read_method(const JsonValue& node,
         return std::unexpected(
             error("TESSERA_SVC_MANIFEST_SYNTAX", base, "a method must be an object"));
     }
-    if (auto keys = check_keys(node, base, {"name", "params", "returns", "async"}); !keys) {
+    if (auto keys = check_keys(node, base, {"name", "params", "returns", "async", "idempotent"});
+        !keys) {
         return std::unexpected(keys.error());
     }
     ManifestMethod method;
@@ -145,6 +146,14 @@ std::expected<ManifestMethod, ManifestError> read_method(const JsonValue& node,
                                          "`async` must be a boolean"));
         }
         method.async = *value;
+    }
+    if (const JsonValue* idempotent = node.find("idempotent"); idempotent != nullptr) {
+        const std::optional<bool> value = idempotent->as_bool();
+        if (!value) {
+            return std::unexpected(error("TESSERA_SVC_MANIFEST_SYNTAX", at(base, "idempotent"),
+                                         "`idempotent` must be a boolean"));
+        }
+        method.idempotent = *value;
     }
     const JsonValue* params = node.find("params");
     if (params == nullptr || !params->is_array()) {

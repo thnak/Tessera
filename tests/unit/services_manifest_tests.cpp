@@ -55,6 +55,32 @@ std::string with_service(std::string_view service) {
     return std::string(R"({"version":1,"services":[)") + std::string(service) + "]}";
 }
 
+// ADR-124 decision 12: `idempotent` defaults to false and must be a boolean.
+void idempotent_methods() {
+    const auto parsed = svc::parse_services_manifest(with_service(
+        R"({"id":"demo.c","name":"Catalog","cpp":{"type":"demo::Catalog","header":"demo/c.hpp"},
+            "methods":[{"name":"load","params":[],"returns":"string","async":true,"idempotent":true},
+                       {"name":"save","params":[],"returns":"int","async":true},
+                       {"name":"pin","params":[],"returns":"int","idempotent":false}]})"));
+    check(parsed.has_value(), "a manifest with idempotent flags parses");
+    if (!parsed) {
+        return;
+    }
+    const svc::ManifestService* catalog = parsed->find_name("Catalog");
+    check(catalog != nullptr && catalog->find_method("load")->idempotent,
+          "idempotent: true is read");
+    check(catalog != nullptr && !catalog->find_method("save")->idempotent,
+          "idempotent defaults to false (non-idempotent)");
+    check(catalog != nullptr && !catalog->find_method("pin")->idempotent,
+          "idempotent: false is read");
+    check(
+        code_of(with_service(
+            R"({"id":"demo.c","name":"Catalog","cpp":{"type":"demo::Catalog","header":"demo/c.hpp"},
+                  "methods":[{"name":"load","params":[],"returns":"string","idempotent":"yes"}]})")) ==
+            "TESSERA_SVC_MANIFEST_SYNTAX",
+        "a non-boolean idempotent is a syntax error");
+}
+
 // Issue #1524: `async` marks a method TSX may only await.
 void async_methods() {
     const auto parsed = svc::parse_services_manifest(with_service(
@@ -271,6 +297,7 @@ void cpp_spelling_is_validated() {
 int main() {
     observables();
     async_methods();
+    idempotent_methods();
     a_valid_file_round_trips();
     each_diagnostic_has_its_code();
     types_and_duplicates();

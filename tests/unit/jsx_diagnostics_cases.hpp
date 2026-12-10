@@ -184,6 +184,13 @@ inline const std::vector<Case> kCases = {
             "<img src=\"a\" alt=\"\" /></picture>;\n"
             "}\n",
             33, 23, 2),
+    // ADR-124 decision 13: a network call nothing chains or awaits (span: the call).
+    fixture("TESSERA_JSX_ASYNC_UNCONSUMED", "async-unconsumed", Entry::kRules,
+            "function A() {\n"
+            "  const r = fetch(\"x\");\n"
+            "  return <View/>;\n"
+            "}\n",
+            27, 10, 2),
     fixture("TESSERA_JSX_SUBSET_ARRAY_METHOD", "subset-array-method", Entry::kExpression,
             "rows.reduce(x)", 0, 14),
     fixture("TESSERA_JSX_SUBSET_ASYNC", "subset-async", Entry::kExpression, "await x", 0, 5),
@@ -490,5 +497,4 @@ inline const std::vector<Skip> kSkips = {
     {"TESSERA_REACT_SETTER_IN_RENDER", "analyzer (later slice)",
      "reserved: needs setter and call-site analysis; no stage emits it yet"},
 };
-
 } // namespace jsx_registry

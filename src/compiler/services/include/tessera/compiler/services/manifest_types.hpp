@@ -24,6 +24,10 @@ struct ManifestMethod {
     // Issue #1524: the C++ method returns `runtime::Task<T>` and takes the run's `TaskContext`
     // first; TSX may only call it with `await`, inside `useAsyncEffect`.
     bool async = false;
+    // ADR-124 decision 12: a replaced run of an idempotent method (a read) is cancelled, latest
+    // wins; a non-idempotent one (the default) is never cancelled by replacement and a second start
+    // while one is in flight is ignored.
+    bool idempotent = false;
 };
 
 // A service-owned `Observable<T>` TSX may read in render through `useObservable(svc.name)`
