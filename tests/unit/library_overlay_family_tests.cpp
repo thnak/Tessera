@@ -196,7 +196,7 @@ export function CommandPage() {
   return (
     <View>
       <CommandPalette open={open} label="Commands" items={["Open file", "Save", "Close tab"]}
-                      shortcuts={["Ctrl+O", "Ctrl+S"]} disabledItems={[3]}
+                      disabledItems={[3]}
                       onClose={() => setOpen(false)} onSelect={(i: int) => setOpen(false)} />
     </View>
   );

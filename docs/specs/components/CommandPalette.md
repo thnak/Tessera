@@ -15,7 +15,7 @@ verified_by: [library_overlay_family]
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `open`, `label`, `items`, `shortcuts`, `disabledItems`, `placeholder`, `emptyLabel`, `footer`, `loading`, dismissal flags, `onClose`, `onSelect(index)` | section 3 |
+| Props | `open`, `label`, `items`, `disabledItems`, `placeholder`, `emptyLabel`, `footer`, `loading`, dismissal flags, `onClose`, `onSelect(index)` | section 3 |
 | Behavior | Controlled open in the modal layer; typing filters rows case-insensitively; choosing reports a 1-based index | FR1 to FR5 |
 | Dismissal | Escape, Back, scrim press (default on) | FR3 |
 | Accessibility | Region, textbox, `listbox` of `option`s, polite empty status | AR1 to AR4 |
@@ -36,7 +36,6 @@ Power users reach any action by name. It is not a Select (a value picker anchore
 | `open` | bool | required | The only input that opens or closes | n/a |
 | `label` | string | required | Name of the region, input and list | n/a |
 | `items` | string[] | `[]` | Command labels | n/a |
-| `shortcuts` | string[] | `[]` | Parallel key hints; a missing entry draws none | n/a |
 | `disabledItems` | int[] | `[]` | 1-based positions that cannot be chosen | n/a |
 | `placeholder` | string | `"Type a command"` | Input placeholder | n/a |
 | `emptyLabel` | string | `"No results"` | Shown when no row matches | n/a |
