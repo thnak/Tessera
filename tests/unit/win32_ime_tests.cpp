@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "win32_ime_translation.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <iostream>
 #include <string_view>
 
 namespace {
@@ -20,7 +20,7 @@ using tessera::ui::kMaxEditTextBytes;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        tessera::testing::err() << "win32_ime: " << message << "\n";
+        std::cerr << "win32_ime: " << message << "\n";
     }
     return condition;
 }
