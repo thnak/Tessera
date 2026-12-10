@@ -77,7 +77,9 @@ std::optional<ir::Action> lower_chain_action(HookState& state, const jsx::Expr& 
     // The step values are locals of the call that follows a step, not of the handler after the
     // chain.
     const std::size_t mark = names.local_count();
-    std::optional<ir::Action> first = lower_await_service_call(state, *base, names);
+    std::optional<ir::Action> first = is_join_call(*base)
+                                          ? lower_join_call(state, *base, names)
+                                          : lower_await_service_call(state, *base, names);
     if (!first) {
         return std::nullopt;
     }
@@ -93,7 +95,11 @@ std::optional<ir::Action> lower_chain_action(HookState& state, const jsx::Expr& 
         }
         const jsx::Expr& step = *link->operands[1];
         if (name == "then") {
-            if (!step.params.empty()) {
+            if (attempt.then_actions[last_await].kind == ir::ActionKind::Join) {
+                if (!bind_join_arrow(state, attempt.then_actions[last_await], step, names)) {
+                    return std::nullopt;
+                }
+            } else if (!step.params.empty()) {
                 if (!usable_async_local(step.params[0])) {
                     fail_hook(state, "TESSERA_IR_UNSUPPORTED",
                               "`" + step.params[0] +

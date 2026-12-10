@@ -46,6 +46,9 @@ bool has_try(const std::vector<Action>& actions) {
 // not split at awaits). Returns true when some `await` sits elsewhere.
 bool misplaced_await(const std::vector<Action>& actions) {
     for (const Action& action : actions) {
+        if (action.kind == ActionKind::Join) {
+            continue; // its children are the one step, started together (ADR-124 slice 6)
+        }
         if (action.kind == ActionKind::Try) {
             if (misplaced_await(action.then_actions) || has_await(action.catch_actions) ||
                 has_await(action.finally_actions)) {
@@ -61,7 +64,10 @@ bool misplaced_await(const std::vector<Action>& actions) {
 std::size_t count_awaits(const std::vector<Action>& actions) {
     std::size_t total = 0;
     for (const Action& action : actions) {
-        total += action.kind == ActionKind::Await ? 1 : 0;
+        total += action.kind == ActionKind::Await || action.kind == ActionKind::Join ? 1 : 0;
+        if (action.kind == ActionKind::Join) {
+            continue; // one step, whatever the number of children
+        }
         for_each_child_list(action,
                             [&](const std::vector<Action>& list) { total += count_awaits(list); });
     }
@@ -74,6 +80,10 @@ bool unrouted_await(const std::vector<Action>& actions, bool routed) {
     return std::ranges::any_of(actions, [&](const Action& action) {
         if (action.kind == ActionKind::Await && action.method == "call" && !routed) {
             return true;
+        }
+        // A join rejects when a child fails, except `allSettled`, which turns failures into values.
+        if (action.kind == ActionKind::Join) {
+            return action.method != "allSettled" && !routed;
         }
         if (action.kind == ActionKind::Try) {
             return unrouted_await(action.then_actions, routed || action.has_catch);

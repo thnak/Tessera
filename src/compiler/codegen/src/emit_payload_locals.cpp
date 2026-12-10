@@ -20,6 +20,16 @@ namespace tessera::compiler::codegen::internal {
 LocalBindings payload_field_locals(std::span<const ir::Param> params) {
     LocalBindings locals;
     for (const ir::Param& param : params) {
+        if (param.type.starts_with("settled<") && param.type.ends_with('>') &&
+            !param.name.empty()) {
+            // A member of `Promise.allSettled` (ADR-124 slice 6): `ok` first, then the value or
+            // the error text of the child.
+            locals.push_back({param.name + ".ok", param.name + ".ok", "bool"});
+            locals.push_back({param.name + ".value", param.name + ".value",
+                              param.type.substr(8, param.type.size() - 9)});
+            locals.push_back({param.name + ".error", param.name + ".error", "string"});
+            continue;
+        }
         if ((param.type == "int" || param.type == "float" || param.type == "bool" ||
              param.type == "string") &&
             !param.name.empty()) {

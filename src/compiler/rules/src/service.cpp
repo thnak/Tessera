@@ -12,6 +12,7 @@
 // reactive, so a call while rendering is rejected), and never the service as a value. Lowering
 // reads what was recorded, so it needs no manifest of its own.
 
+#include "async_join.hpp"
 #include "expr_walk.hpp"
 #include "reporter.hpp"
 #include "tessera/compiler/services/builtin_services.hpp"
@@ -232,6 +233,16 @@ private:
     // arrow returns as its whole body, are consumed by the chain, which is the other place an async
     // method is legal.
     void mark_chain(const Expr& expr) {
+        // ADR-124 slice 6: the calls in the literal array of a `Promise.*` are consumed by the
+        // join.
+        if (arrow_detail::is_join_call(expr) && expr.operands.size() == 2 && expr.operands[1] &&
+            expr.operands[1]->kind == ExprKind::Array) {
+            for (const jsx::ExprPtr& member : expr.operands[1]->operands) {
+                if (member) {
+                    chained_.push_back(member.get());
+                }
+            }
+        }
         const Expr* current = &expr;
         while (current->kind == ExprKind::Call && !current->operands.empty() &&
                current->operands[0] && current->operands[0]->kind == ExprKind::Member &&

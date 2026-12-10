@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "emit_async_effects.hpp"
+#include "emit_async_join.hpp"
 #include "emit_events.hpp"
 #include "emit_timers.hpp"
 
@@ -190,15 +191,17 @@ public:
         std::size_t begin = 0;
         for (std::size_t index = 0; index < actions.size(); ++index) {
             const ir::Action& action = actions[index];
-            if (action.kind != ir::ActionKind::Await && action.kind != ir::ActionKind::Try) {
+            if (action.kind != ir::ActionKind::Await && action.kind != ir::ActionKind::Try &&
+                action.kind != ir::ActionKind::Join) {
                 continue;
             }
             if (!flush(actions.subspan(begin, index - begin), scope)) {
                 return false;
             }
             begin = index + 1;
-            const bool ok = action.kind == ir::ActionKind::Try ? try_block(action, scope)
-                                                               : await_step(action, scope);
+            const bool ok = action.kind == ir::ActionKind::Try    ? try_block(action, scope)
+                            : action.kind == ir::ActionKind::Join ? join_step(action, scope)
+                                                                  : await_step(action, scope);
             if (!ok) {
                 return false;
             }
@@ -257,7 +260,10 @@ private:
 
     // `await svc.method(args)`: the manifest method is a coroutine taking the run's context first,
     // so the request it starts lives in the run's cancellation unit and ends with it.
-    bool await_call(const ir::Action& action, std::vector<ir::Param>& scope) {
+    // The call expression of an awaited service call, created with the context expression
+    // `context`.
+    bool call_text(const ir::Action& action, const std::string& context,
+                   const std::vector<ir::Param>& scope, std::string& call) {
         const ir::Service* service = nullptr;
         for (const ir::Service& candidate : component_.services) {
             if (candidate.id == action.target) {
@@ -268,7 +274,7 @@ private:
             error_ = "an await names `" + action.target + "`, which is not a requirement";
             return false;
         }
-        std::string call = service->name + "()." + action.callee + "(tessera_context";
+        call = service->name + "()." + action.callee + "(" + context;
         for (const ir::ExprPtr& arg : action.args) {
             const ExprEmission value = emit_expr(*arg, component_, payload_field_locals(scope));
             if (!value.error.empty()) {
@@ -278,6 +284,25 @@ private:
             call += ", " + value.text;
         }
         call += ")";
+        return true;
+    }
+
+    // ADR-124 slice 6: `Promise.all/race/allSettled` is one step (emit_async_join.cpp).
+    bool join_step(const ir::Action& action, std::vector<ir::Param>& scope) {
+        const std::vector<ir::Param> before = scope;
+        return emit_join_step(
+            writer_, action, ++joins_,
+            [&](const ir::Action& child, const std::string& context, std::string& out) {
+                return call_text(child, context, before, out);
+            },
+            scope, error_);
+    }
+
+    bool await_call(const ir::Action& action, std::vector<ir::Param>& scope) {
+        std::string call;
+        if (!call_text(action, "tessera_context", scope, call)) {
+            return false;
+        }
         if (action.result.empty()) {
             writer_.line("co_await " + call + ";");
             return true;
@@ -364,11 +389,13 @@ private:
     std::string& error_;
     std::string effect_id_;
     int tries_ = 0;
+    int joins_ = 0;
 };
 
 bool awaits_a_service(std::span<const ir::Action> actions) {
     for (const ir::Action& action : actions) {
         if ((action.kind == ir::ActionKind::Await && action.method == "call") ||
+            action.kind == ir::ActionKind::Join ||
             (action.kind == ir::ActionKind::Try && awaits_a_service(action.then_actions))) {
             return true;
         }

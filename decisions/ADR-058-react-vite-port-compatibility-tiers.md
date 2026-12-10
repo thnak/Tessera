@@ -36,7 +36,7 @@ accepts today (`react-compat.md`, `jsx-subset-v1.md`, `appfw`, ADR-036/039/051):
 | | Custom hooks | Supported: expanded at each call site ([ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md)) |
 | Routing | react-router, TanStack Router | C++ `RouteTable`, `NavController`, deep links, restore exist (`tessera_appfw_navigation`); no TSX surface |
 | Client state | Redux Toolkit, Zustand, Jotai, Context | `Observable<T>` in `appfw`; no TSX surface |
-| Server data | fetch, axios, TanStack Query, SWR, WebSocket, GraphQL clients | C++ net client with fakes; no TSX surface |
+| Server data | fetch, axios, TanStack Query, SWR, WebSocket, GraphQL clients | C++ net client with fakes; `useService` async methods chain or `await` in handlers and effects ([ADR-124](ADR-124-promise-style-handler-apis.md)); `fetch` chains are the ADR-075 shim, not yet accepted |
 | Forms | react-hook-form, formik, zod/yup | Library `Form`/`Field` and a forms controller; no schema library |
 | Styling | CSS, CSS modules, Sass, PostCSS, Tailwind, styled-components/emotion | CSS and `*.module.css` through the stylesheet engine; the rest has no path |
 | UI kits | MUI, Chakra, Ant, Radix/shadcn | `tessera-ui` library (stage 1 is 4 of 42 components, #527) |

@@ -268,6 +268,14 @@ tick:
   never frees a newer run. A refused spawn is `refuse()`: the slot is freed and a `Budget` failure is counted. Unmount
   cancels every handler slot. Several writes in one segment end with one `apply_state(); schedule_update();`. The
   tests (`codegen_async_chain_tsx_runtime`) drive it on the manual clock with a fake service.
+- **Joins (ADR-124 slice 6).** `Promise.all/race/allSettled([a(), b()])` is one `join` action and one step of the
+  handler task. The generated coroutine creates the child service calls together with the run's `TaskContext` and
+  awaits `appfw::join_all` (`runtime::when_all` that rejects with the first failure itself; `all`) or `runtime::when_all` (`allSettled`) or `runtime::when_any_value` (`race`), so the children are the
+  run's children: a cancelled run cancels them, and the continuation never runs for a cancelled run.
+  `allSettled` wraps each child in `appfw::settle`, which turns a failure into a value (cancellation still passes
+  through). A `race` gives its children a `JoinScope` token linked to the run's, cancelled when the winner resolved
+  and on any exit of the step, so the losers stop and the run's token is untouched. `appfw/async_join.hpp` is included
+  by `async_effect_host.hpp`. The tests (`codegen_async_join_tsx_runtime`) drive all five forms on the manual clock.
 - Shutdown cancels scopes, drains bounded queues, and waits with a timeout; no infinite join.
 
 ## 6. GPU waits and present

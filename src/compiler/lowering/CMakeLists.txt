@@ -21,6 +21,7 @@ set(_tessera_lowering_core_sources
     src/expression_lowering.cpp
     src/handler_actions.cpp
     src/handler_chain.cpp
+    src/handler_join.cpp
     src/handler_animated.cpp
     src/handler_captures.cpp
     src/handler_captures.cpp

@@ -37,6 +37,14 @@ inline const std::vector<Case> kAsyncCases = {
         "=> nav.back()).then(() => nav.back()).then(() => nav.back()).catch(() => nav.back())}/>;\n"
         "}\n",
         84, 218, 3),
+    // ASYNC_JOIN: a `Promise.all` over one call (span: the `Promise.all(...)` call).
+    fixture("TESSERA_JSX_ASYNC_JOIN", "async-join", Entry::kServices,
+            "function A() {\n"
+            "  const nav = useService<Navigator>();\n"
+            "  return <View onClick={async () => { try { await Promise.all([nav.load()]); } "
+            "catch (e) { nav.back(); } }}/>;\n"
+            "}\n",
+            104, 25, 3),
     fixture("TESSERA_JSX_ASYNC_TYPE", "async-type", Entry::kServices,
             "function A() {\n"
             "  const nav = useService<Navigator>();\n"

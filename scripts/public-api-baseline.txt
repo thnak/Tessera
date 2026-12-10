@@ -166,6 +166,13 @@ header include/tessera/appfw/async_effect_host.hpp
 class include/tessera/appfw/async_effect_host.hpp tessera::appfw::AsyncEffectHost
 struct include/tessera/appfw/async_effect_host.hpp tessera::appfw::AsyncEffectSlot
 
+header include/tessera/appfw/async_join.hpp
+class include/tessera/appfw/async_join.hpp tessera::appfw::JoinScope
+struct include/tessera/appfw/async_join.hpp tessera::appfw::Settled
+function include/tessera/appfw/async_join.hpp tessera::appfw::join_all
+function include/tessera/appfw/async_join.hpp tessera::appfw::settle
+constant include/tessera/appfw/async_join.hpp tessera::appfw::kSettledErrorBytes
+
 header include/tessera/appfw/background.hpp
 class include/tessera/appfw/background.hpp tessera::appfw::BackgroundCoordinator
 struct include/tessera/appfw/background.hpp tessera::appfw::BackgroundRegistration

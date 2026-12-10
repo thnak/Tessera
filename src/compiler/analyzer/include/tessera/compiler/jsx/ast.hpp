@@ -43,7 +43,8 @@ enum class ExprKind : std::uint8_t {
     // ADR-066 item 2: control flow in a handler body.
     If,    // operands = [condition, then-block] or [condition, then-block, else-block]
     Block, // operands = the statements of a branch; the body of an `if`/`else`
-    Const, // text = the name; operands = [value]. A local of a handler body
+    Const, // text = the name; operands = [value]. A local of a handler body (array_pattern: see
+           // below)
     // ADR-066 item 4: the reducer form. `operands[0]` is the subject and the rest are `Block`s,
     // each with its `case` label first (a `default` has no label).
     Switch,
@@ -90,6 +91,11 @@ struct Expr {
     // `({ key, key: local }) =>`: the one destructured parameter, which then reads "{}" in
     // `params`. Only the NavLink shim consumes it.
     std::vector<ParamBinding> param_pattern;
+    // ADR-124 slice 6: `[a, b]` array destructuring. On a `Const` (text "[]", only as
+    // `const [a, b] = await Promise.all([...])`) these are the bound names; on an `Arrow` (only
+    // as the callback of a `.then`, `.then(([a, b]) => ...)`) `params` holds the same names and
+    // this marks the one parameter as an array pattern. Empty everywhere else.
+    std::vector<std::string> array_pattern;
     std::vector<TypePtr> param_types; // one per param; null when the parameter is untyped
     TypePtr return_type;              // optional `): T =>` annotation
     std::vector<TypePtr> type_args;
