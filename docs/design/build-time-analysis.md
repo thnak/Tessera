@@ -1,10 +1,9 @@
 # Build-time analysis
 
-Status: measurement note. Phase A (include graph, no build) is done; Phase B (time-trace, PCH trial,
-third-party flags) is **pending** because the Linux build box was saturated when this was written
-(1-minute load 35-40 on 28 cores, two other agents building; the rule was to build only below 12).
-Nothing in the product build (flags, headers, CMake) changes in this note's PR: changes follow once the
-owner picks from the ranked list below.
+Status: measurement note. Phase A (include graph, no build) and Phase B (time trace, PCH trial, third-party
+flags; results below) are **done**. The one product change is the opt-in CMake option
+`TESSERA_PRECOMPILE_STD_HEADERS` (default **OFF**, [`cmake/PrecompileStdHeaders.cmake`](../../cmake/PrecompileStdHeaders.cmake));
+with it OFF the build is byte-for-byte what it was. Turning it on in the CI presets is proposed, not done.
 
 ## Why
 
@@ -152,58 +151,154 @@ All twelve sit at or around the median reachable volume (2049 lines) or modestly
 to 560 lines each and cost 15 to 20 s, an order of magnitude over a typical TU. So **header parsing is not
 what makes them slow**; the body is (heavy inline template use, large string building or
 `std::format`/stream chains, big functions in the optimiser). A PCH will not move them; trimming their
-own code or splitting them might. Phase B1 settles which.
+own code or splitting them might. Phase B1 (below) settled it.
 
-## Phase B protocol (pending)
+## Phase B protocol
 
-Run only when `uptime` shows a 1-minute load under 12, re-checked before each step, with
-`nice -n 19 taskset -c 20-27`, at most `-j4`, in a new directory (`~/w-bt`). Measure CPU seconds
-(`/usr/bin/time -v` user+sys, or `perf stat` task-clock), never wall time.
+Run on the Linux box with `nice -n 19 taskset -c 16-27`, at most `-j4`, in a fresh directory, measuring
+CPU seconds (`/usr/bin/time` user+sys), never wall time. Clang 21.1 and GCC 15 (libstdc++ 15), Release
+(`-O3 -DNDEBUG -std=c++23`), preset `ci` with `TESSERA_BUILD_VULKAN=OFF` and the compiler cache off.
 
-1. **B1, time trace.** `cmake --preset ci -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -B ~/w-bt/build` (configure
-   only), take the compile command of each of the 12 TUs from `compile_commands.json`, add
-   `-ftime-trace -ftime-trace-granularity=500`, run once each, then
-   `python scripts/trace_summary.py <trace.json files> --top 15`.
-2. **B2, PCH trial.** Throwaway CMake edit (not committed): `target_precompile_headers(tessera_lowering_core
-   PRIVATE <string> <vector> <cstdint> <string_view> <utility> <algorithm> <memory> <optional> <array>
-   <span> <expected>)` and the same for `tessera_codegen`, `CCACHE_SLOPPINESS=pch_defines,time_macros`.
-   Build both targets cold with and without, 3 runs each, report CPU seconds and spread; then a second
-   run for the ccache effect.
-3. **B3, third-party flags.** Compile `harfbuzz.cc` with the current flags, `-O1` and `-O2`, 3 runs each
-   (CPU seconds), and check the output size and the text goldens. It is vendored via FetchContent in
-   [`third_party/CMakeLists.txt`](../../third_party/CMakeLists.txt); only the flags it is built with would change,
-   never its sources.
+1. **B1, time trace.** The compile command of each slow TU from `compile_commands.json` plus
+   `-ftime-trace -ftime-trace-granularity=500`, then `python scripts/trace_summary.py <json files> --top 15`.
+2. **B2, PCH trial.** `target_precompile_headers` of the std set on `tessera_lowering_core` and
+   `tessera_codegen`. For one measurement, delete the two targets' objects (and PCH files) and rebuild
+   only them with `ninja -j4 tessera_lowering_core tessera_codegen`, dependencies already built; that is
+   141 compile steps. Then a sample of 215 ordinary TUs (every 20th `.cpp` of `src/`, `tests/`, `tools/`)
+   compiled with and without the same PCH, three repetitions, to see the effect outside the two libraries.
+3. **B3, third-party flags.** `harfbuzz.cc` with the current flags, `-O2` and `-O1`, 3 runs each.
 
-### Results
+## Phase B results
 
-Not measured yet. Fill this table when the box is free and update the ranking.
+`scripts/trace_summary.py` needed a fix first: clang 21 writes each included file ("Source") as an async
+begin/end pair instead of a complete event, so the header table came out empty. It now pairs them.
+
+### B1: the slow TUs are not 15-20 s here, and not header-bound
+
+Per TU, CPU seconds of one compile, Clang 21 `-O3`, ms from the trace:
+
+| TU | Clang CPU s | GCC 15 CPU s | Frontend | Backend (optimiser+codegen) | Header parse ("Source", inclusive) | Class+function instantiation |
+|---|---|---|---|---|---|---|
+| `module_lowering` | 7.1 | 6.3 | 3644 | 3404 | 2169 | 2549 |
+| `binding_lowering` | 3.7 | 5.6 | 2384 | 1284 | 1718 | 1338 |
+| `hook_lowering` | 3.7 | 5.3 | 2271 | 1372 | 1719 | 1271 |
+| `node_lowering` | 4.2 | 4.7 | 2778 | 1441 | 2139 | 1810 |
+| `emit_base` | 3.2 | 4.7 | 1556 | 1677 | 1269 | 650 |
+| `emit_window` | 3.8 | 4.4 | 1259 | 2512 | 1145 | 496 |
+| `emit_forms` | 3.4 | 3.9 | 1211 | 2192 | 1094 | 457 |
+| `emit_composition` | 2.6 | 4.3 | 1532 | 1093 | 1302 | 649 |
+| `emit_dynamic_header` | 3.0 | 4.0 | 1286 | 1735 | 1160 | 547 |
+| `emit_behaviors` | 3.2 | 4.3 | 1562 | 1608 | 1294 | 672 |
+| Sum / share | 37.9 | | 51.5% | 48.5% | | |
+
+(`tools/codegen/{regenerate,add_on_resources}.cpp` were not traced; the build in this run never reaches them.)
+
+- **The 15-20 s of the original log does not reproduce.** On an idle slice of the box these ten TUs cost
+  2.6 to 7.1 s each, 38 s together, about **1%** of the 3506 s compile CPU, not the 9% the original numbers
+  implied. The original figures were probably wall time on a loaded box. They stay the slowest project TUs,
+  but they are a rounding error of the total; the long tail is the cost.
+- **Frontend and backend are about equal** (51.5% / 48.5%). `emit_window`, `emit_forms` and
+  `emit_base` are backend-dominated (50 to 66% of their time): big straight-line emitter functions
+  that `-O3` inlines and optimises (`emit_window_sync` 711 ms, `emit_form_source` 688 ms,
+  `emit_generated_base` 400 ms in the optimiser alone). The `*_lowering` TUs are frontend-dominated
+  (60%): `module_lowering` instantiates 1433 `std::vector`, `std::span`, `std::reverse_iterator` and
+  `std::common_reference` (the C++20 ranges machinery) bodies, 2.5 s of its 3.6 s frontend.
+- **Header parse is a third to a half of the frontend** and is the same std set everywhere: 1.1 to 2.2 s
+  per TU of "Source" time, led by `<ios>` (35 ms per TU on average), `bits/ranges_algo.h`,
+  `<variant>`, `stl_algo.h`, `char_traits.h`, `basic_string.h`, `stl_tree.h`. Project headers do
+  not show among the leaders. That is what a PCH removes.
+- **`std::format`, streams, `std::function`: 0 ms.** No instantiation of those families appears in any of
+  the ten traces; `std::map/set` is 182 ms in total and `variant/optional` 201 ms. The instantiation cost
+  is `std::string` (1797 ms over 2075 instantiations) and `std::vector` (1455 ms over 1881). The
+  recommendation to move `std::format` out of templates (row 4 below) has nothing to fix in these files.
+
+### B2: the PCH is worth it
+
+CPU seconds to rebuild the objects of `tessera_lowering_core` and `tessera_codegen` (141 steps), cold,
+three runs, Clang 21, `-j4`:
+
+| Variant | Run 1 | Run 2 | Run 3 | Mean | Spread | vs none |
+|---|---|---|---|---|---|---|
+| no PCH | 337.3 | 336.2 | 348.4 | 340.6 | 12.2 (3.6%) | |
+| PCH, one per target (2 PCH builds) | 230.3 | 228.5 | 227.2 | 228.7 | 3.1 | **-32.9%** |
+| PCH, `tessera_codegen` reuses `tessera_lowering_core`'s (the option as merged, PCH rebuilt every run) | 227.0 | 241.5 | 236.4 | 235.0 | 14.5 | **-31.0%** |
+
+GCC 15, same two targets, two runs each: no PCH 408.9 and 400.7 (mean 404.8), PCH 338.2 and 338.7 (mean
+338.5): **-16.4%**. GCC's PCH helps about half as much as Clang's (not investigated why).
+
+The PCH itself (Clang, 9.4 MB) costs about **1.0 s** of CPU (0.93 to 1.01) to build. The std set costs
+about 0.56 s of CPU per TU at `-O3`, so a PCH pays back from the second TU of a target. A target that
+cannot reuse another's PCH and has one or two TUs loses by building its own, which is why the helper
+adds no PCH at all when a `REUSE_FROM` request finds different compile flags.
+
+**Beyond the two libraries.** 215 ordinary TUs (every 20th of `src/`, `tests/`, `tools/`, 22 flag
+groups, compiled with the same std PCH or none; PCH builds not counted, they are shared in the real
+option) sum to 756.4, 761.0, 760.2 s without PCH and 626.8, 626.0, 651.8 s with: **-17.1%, -17.7%,
+-14.3%**, about 0.58 s per TU. Applied to the 3506 s of the guibench compile CPU that is on the order of
+**500 to 600 s**, well over the 5% bar, **provided every target shares one PCH through `REUSE_FROM`**
+(about 1 s per owner, not per test executable: the repo has about 1500 test TUs in many executables). Today only the two
+compiler libraries opt in, which is 31% of their 341 s, about 100 s (3%) of a guibench build. The rest is
+a follow-up that opts the other libraries and the test executables in with `REUSE_FROM`, one measured
+group at a time.
+
+**ccache** (4.12.3, a private cache directory, the same two targets, objects deleted and rebuilt):
+
+| Run | CPU s |
+|---|---|
+| PCH on, `CCACHE_SLOPPINESS=pch_defines,time_macros`, second run (all hits) | 3.1, 3.3, 3.0 |
+| PCH on, no sloppiness | 241.2, 240.1 (every PCH-using compile is "uncacheable": no hit at all) |
+| PCH off, second run (all hits) | 1.3, 1.3, 1.2 |
+
+So with a PCH the sloppiness is mandatory, and with it a second run costs about 3 s instead of 1.3 s (the
+two PCH files, 9 MB each, are copied from the cache). `PrecompileStdHeaders.cmake` prints a status
+line saying so when ccache is the launcher. The MSVC (`/Yu /Fp`) and sccache paths were **not run** here; sccache is
+reported not to cache PCH-using MSVC compiles, so a Windows lane on sccache should keep the option OFF
+until measured.
+
+### B3: third-party flags, harfbuzz.cc
+
+One compile of `harfbuzz.cc` (Clang 21, `-std=c++11 -fno-rtti -fno-exceptions`), CPU seconds, 3 runs:
+
+| Flags | Run 1 | Run 2 | Run 3 | Mean | Object size |
+|---|---|---|---|---|---|
+| `-O3` (current) | 38.9 | 38.9 | 38.3 | 38.7 | 2,046,744 B |
+| `-O2` | 36.0 | 36.9 | 36.8 | 36.6 | 1,947,648 B |
+| `-O1` | 31.7 | 31.9 | 31.7 | 31.8 | 1,976,856 B |
+
+`-O1` saves 6.9 s (18%), which is **0.2%** of the 3506 s. The 110 s of the original log does not
+reproduce either (38.7 s at the current flags on this box). It is not worth a per-source override plus a
+shaping-speed and golden re-verification, so **no override was added** and the goldens were not rerun;
+the third-party sources were not touched.
+
+### Results summary
 
 | Measurement | Result |
 |---|---|
-| B1 frontend vs backend, per slow TU | pending |
-| B1 top headers / instantiations | pending |
-| B2 cold CPU seconds, tessera_lowering_core and tessera_codegen, with and without PCH (3 runs each) | pending |
-| B2 second-run ccache effect (pch_defines,time_macros) | pending |
-| B3 harfbuzz.cc CPU seconds at current flags, -O1, -O2 | pending |
+| B1 frontend vs backend, per slow TU | table above: 51.5% / 48.5% overall, 2.6 to 7.1 s per TU on Clang 21 |
+| B1 top headers / instantiations | headers 1.1-2.2 s per TU (`<ios>`, ranges, `<variant>`, string); instantiation led by `std::string` 1.8 s, `std::vector` 1.5 s over 10 TUs; `std::format`/streams 0 |
+| B2 cold CPU s, two libraries, with and without PCH | 340.6 without; 228.7 / 235.0 with (-33% / -31%); GCC 404.8 / 338.5 (-16%) |
+| B2 sample of 215 ordinary TUs | -17.1%, -17.7%, -14.3% |
+| B2 second-run ccache effect | 3.0-3.3 s with `pch_defines,time_macros`; no hit without; 1.2-1.3 s with no PCH |
+| B3 harfbuzz.cc CPU s | 38.7 at `-O3`, 36.6 at `-O2`, 31.8 at `-O1` (0.2% of compile CPU), no override added |
 
 ## Ranked recommendation
 
-Savings are **expectations to be confirmed by Phase B**, not measurements. Percentages are of 3506 s
-compile CPU.
+Percentages are of 3506 s compile CPU. "Measured" marks Phase B numbers; the rest are still expectations.
 
-| # | Change | Expected saving | Risk |
+| # | Change | Saving | Risk |
 |---|---|---|---|
-| 1 | Shared PCH of the common std set (target_precompile_headers on the big libraries, reuse across targets with `REUSE_FROM`) | The std set is reachable from 56-95% of TUs; if parsing it costs 0.2-0.3 s per TU, that is up to 10-20% of compile CPU. Measured in B2 | Low: no source change; MSVC and clang-cl need the same list; ccache needs `pch_defines,time_macros` sloppiness; flags must match across reusing targets |
-| 2 | Stop including heavy std headers from headers: `<functional>` (105 headers), `<map>` (42), `<unordered_map>` (38), `<iostream>` (51, mainly test support) | `<iostream>` costs about 0.68 s CPU per TU and 1084 test files include it directly (about 735 s of CPU); the fix is a light test output header (tracked in the test-err-stream work) or a PCH of the test targets, not `testing/expect.hpp` (15 users) | Low-medium: each removal can break transitive users; fixed by include-what-you-use, one header at a time |
-| 3 | Cut the widest project headers: forward-declare in `rhi/types.hpp` users (95 header includers), narrow `style/cascade.hpp` (40 includers that mostly need type names), keep `scene/node_identity.hpp` from pulling `style/symbol.hpp` | Fewer TUs rebuilt per edit (each of the ten headers above 25% rebuilds 760-1300 TUs); in time, a few percent. Incremental-build benefit is the larger one | Medium: API churn in public headers (public-api baseline), needs forward-declaration discipline |
-| 4 | Fix the slow TU bodies once B1 names the cause (split 12 files, hoist string building out of templates, `std::format` to a small non-template helper) | Up to 150-200 s of CPU (about 5%) and, more important, they sit on the critical path of every codegen and lowering test | Low per file; needs tests to stay green |
-| 5 | Third-party single TUs at `-O1`/`-O2` (harfbuzz.cc 110 s) | Up to the 110 s (3%) at `-O1` if B3 shows the saving; text goldens decide safety | Low-medium: shaping output must stay byte-identical (golden tests) and runtime shaping speed may drop |
-| 6 | ccache: raise the hit rate from 63% (warm shared cache, `CCACHE_BASEDIR` already available, direct mode, remote storage for CI, `pch_defines,time_macros` if PCH lands) | Each hit point is about 35 s of CPU; going to 80% would save about 17% of a repeat build | Low; keep the cache keys free of absolute paths and timestamps |
-| 7 | Faster linker (`-fuse-ld=lld` or `mold`) | Link is 108 s of 3614 s total; at best 3% of CPU, but a faster inner loop for test executables | Low; the Windows lane keeps its own linker |
-| 8 | Unity build for src libraries (batches of 4-8) | 5-15% on small TUs, but it hides ODR and anonymous-namespace clashes and ruins ccache granularity | Medium-high; do last or not at all |
+| 1 | Shared std PCH (`TESSERA_PRECOMPILE_STD_HEADERS`, merged OFF) | **Measured**: -31% to -33% of the two compiler libraries on Clang (-16% GCC), -14% to -18% on a sample of 215 ordinary TUs, about 0.58 s CPU per TU, about 500-600 s of a guibench build once the other targets opt in with `REUSE_FROM`. Proposal: turn it on in the CI presets (not done in this change) once more targets opt in | Low: no source change; needs ccache sloppiness; MSVC path unrun; one PCH per distinct flag set |
+| 2 | Stop including heavy std headers from headers: `<functional>` (105 headers), `<map>` (42), `<unordered_map>` (38), `<iostream>` (51, mainly test support) | `<iostream>` costs about 0.68 s CPU per TU and 1084 test files include it directly (about 735 s of CPU); the fix is a light test output header (test-err-stream work) or adding `<iostream>` to a test-only PCH. Overlaps with 1: a PCH that holds `<iostream>` hides most of that cost | Low-medium |
+| 3 | Cut the widest project headers (`rhi/types.hpp`, `style/cascade.hpp`, `scene/node_identity.hpp`) | Fewer TUs rebuilt per edit; in time a few percent; project headers did not appear among the leaders in the traces | Medium: public-API churn |
+| 4 | Fix the slow TU bodies | **Measured: not worth it.** The ten TUs are 38 s CPU in total (about 1%), 2.6-7.1 s each, and neither `std::format` nor streams appear in them. Only splitting the backend-heavy emitters (`emit_window`, `emit_forms`) would shorten the critical path, a few seconds | Low |
+| 5 | Third-party single TUs at `-O1`/`-O2` | **Measured: not worth it.** harfbuzz.cc 38.7 s to 31.8 s at `-O1` (0.2%); no override added | Low-medium |
+| 6 | ccache: raise the hit rate from 63% (warm shared cache, `CCACHE_BASEDIR`, direct mode, remote storage for CI, `pch_defines,time_macros` with row 1) | Each hit point is about 35 s of CPU; going to 80% would save about 17% of a repeat build. A full hit costs 1.2-3.3 s for the two libraries | Low |
+| 7 | Faster linker (`-fuse-ld=lld` or `mold`) | Link is 108 s of 3614 s total; at best 3%, but faster inner loop for test executables | Low |
+| 8 | Unity build for src libraries (batches of 4-8) | Row 1 already takes most of the repeated parse; unity adds little on top and hides ODR clashes | Medium-high; not recommended |
 
-Suggested order: run Phase B first, do 1 and 2 together because both cut
-the same repeated std parse, then 4 from the trace, 5 if goldens agree, 3 as steady refactoring.
+Suggested order: opt the rest of the libraries and the test executables into the PCH with `REUSE_FROM`
+(measure each group), enable the option in the CI presets, then 2 (the test `<iostream>` part may
+collapse into the PCH), 6, then 3 as steady refactoring. Rows 4, 5 and 8 are dropped by the measurements.
 
 ## How to refresh
 
