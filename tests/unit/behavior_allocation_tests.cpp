@@ -9,6 +9,7 @@
 // every attach/update/detach after it must be free.
 
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/press_feedback.hpp"
 #include "tessera/ui/behavior/registry.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
@@ -17,7 +18,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <new>
 #include <string>
@@ -68,7 +68,7 @@ using tessera::ui::behavior::Targets;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "behavior_allocation: " << message << "\n";
+        tessera::testing::err() << "behavior_allocation: " << message << "\n";
     }
     return condition;
 }
@@ -155,9 +155,9 @@ int main() {
     ok = test_remount_allocates_nothing() && ok;
     ok = test_factory_allocates_once() && ok;
     if (!ok) {
-        std::cerr << "behavior_allocation: FAILED\n";
+        tessera::testing::err() << "behavior_allocation: FAILED\n";
         return 1;
     }
-    std::cout << "behavior_allocation: ok\n";
+    tessera::testing::out() << "behavior_allocation: ok\n";
     return 0;
 }

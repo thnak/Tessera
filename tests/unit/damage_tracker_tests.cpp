@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/rendering/redraw_plan.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 
@@ -24,7 +24,7 @@ using tessera::ui::layout::DamageTracker;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "damage_tracker: " << message << "\n";
+        tessera::testing::err() << "damage_tracker: " << message << "\n";
     }
     return condition;
 }
@@ -171,6 +171,6 @@ int main() {
         return 21;
     }
 
-    std::cout << "damage_tracker: ok\n";
+    tessera::testing::out() << "damage_tracker: ok\n";
     return 0;
 }

@@ -4,6 +4,7 @@
 // engine observer marks descendants style-dirty only when a condition is crossed, runs before the
 // app observations (so they see the post-style size), and shares the round budget.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/container_query_tracker.hpp"
 #include "tessera/ui/layout/layout_observer_settle.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -11,7 +12,6 @@
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -36,7 +36,7 @@ using tessera::ui::style::SceneStyleTree;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "container_query_settle: " << message << "\n";
+        tessera::testing::err() << "container_query_settle: " << message << "\n";
     }
     return condition;
 }
@@ -191,6 +191,6 @@ int main() {
     if (const int rc = budget(); rc != 0) {
         return rc;
     }
-    std::cout << "container_query_settle: ok\n";
+    tessera::testing::out() << "container_query_settle: ok\n";
     return 0;
 }

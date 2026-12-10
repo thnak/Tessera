@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/freetype_metrics.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -21,7 +21,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "freetype_metrics: " << message << "\n";
+        tessera::testing::err() << "freetype_metrics: " << message << "\n";
     }
     return condition;
 }
@@ -34,12 +34,13 @@ bool near(float lhs, float rhs) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "freetype_metrics: missing font path" << "\n";
+        tessera::testing::err() << "freetype_metrics: missing font path" << "\n";
         return 1;
     }
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "freetype_metrics: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "freetype_metrics: cannot load fixture: "
+                                << loaded.error().message << "\n";
         return 1;
     }
 
@@ -102,6 +103,6 @@ int main(int argc, char** argv) {
         return 7;
     }
 
-    std::cout << "freetype_metrics: ok\n";
+    tessera::testing::out() << "freetype_metrics: ok\n";
     return 0;
 }

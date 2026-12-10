@@ -13,6 +13,7 @@
 #include "emit_vector.hpp"
 #include "emit_virtual.hpp"
 #include "interpolation.hpp"
+#include "tessera/compiler/ir/stage_props.hpp"
 #include "value_ops.hpp"
 
 #include <algorithm>
@@ -108,6 +109,10 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
         if (name == "id" || name == "className" || name == "role" || name.rfind("aria-", 0) == 0) {
             continue;
         }
+        // ADR-126: the catalog props of a Stage are emitted into its element tree, not read here.
+        if (node.kind == ir::NodeKind::Stage && ir::is_stage_root_prop(name)) {
+            continue;
+        }
         // The `Path` vector payload owns these props (emit_vector.cpp) and rejects a non-literal
         // value with a diagnostic that names the prop; validating them here would report the
         // generic expression error first.
@@ -183,8 +188,12 @@ bool emit_node_creation(NodeEmitContext& context) {
 }
 
 bool emit_element_kind(NodeEmitContext& context) {
-    context.writer.line(context.variable + "->set_element_kind(\"" +
-                        std::string(ir::node_kind_name(context.node.kind)) + "\");");
+    // A Stage is an ordinary box in the 2D scene (ADR-126); its 3D scene lives in the generated
+    // base.
+    const std::string kind = context.node.kind == ir::NodeKind::Stage
+                                 ? std::string("View")
+                                 : std::string(ir::node_kind_name(context.node.kind));
+    context.writer.line(context.variable + "->set_element_kind(\"" + kind + "\");");
     if (context.node.kind != ir::NodeKind::VirtualList &&
         context.node.kind != ir::NodeKind::VirtualGrid) {
         return true;
@@ -319,6 +328,20 @@ bool emit_aria_attributes(NodeEmitContext& context) {
     if (context.node.kind == ir::NodeKind::Image) {
         // `Image.alt` is the accessible name; `alt=""` is decorative (role=presentation).
         emit_image_alt(context.writer, context.node, context.variable);
+    }
+    if (context.node.kind == ir::NodeKind::Stage) {
+        // ADR-126: the text alternative of the 3D scene is the box's accessible name; a literal
+        // `alt` is mirrored so a screen reader reads it (an explicit aria-label or role wins).
+        const ir::Expr* alt = context.prop("alt");
+        const std::optional<std::string_view> text =
+            alt != nullptr ? literal_string(alt) : std::nullopt;
+        if (text && context.prop("aria-label") == nullptr) {
+            context.writer.line(context.variable + "->set_aria(\"aria-label\", " +
+                                literal_text(ir::LiteralValue{std::string(*text)}) + ");");
+        }
+        if (context.prop("role") == nullptr) {
+            context.writer.line(context.variable + "->set_role(\"img\");");
+        }
     }
     return true;
 }

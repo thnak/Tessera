@@ -4,10 +4,10 @@
 // is rasterized by its own rasterizer, and a face outside the stack is an empty entry. argv[1] is
 // NotoSans, argv[2] is NotoSansHebrew.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/fallback_shaper.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -21,7 +21,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "glyph_atlas_faces: " << message << "\n";
+        tessera::testing::err() << "glyph_atlas_faces: " << message << "\n";
     }
     return condition;
 }
@@ -44,13 +44,14 @@ bool has_ink(const GlyphAtlas& atlas, const GlyphAtlasEntry& entry) {
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        std::cerr << "glyph_atlas_faces: need the NotoSans and NotoSansHebrew paths\n";
+        tessera::testing::err()
+            << "glyph_atlas_faces: need the NotoSans and NotoSansHebrew paths\n";
         return 64;
     }
     const auto sans = FontFace::load_from_file(argv[1]);
     const auto hebrew = FontFace::load_from_file(argv[2]);
     if (!sans || !hebrew) {
-        std::cerr << "glyph_atlas_faces: cannot load the fonts\n";
+        tessera::testing::err() << "glyph_atlas_faces: cannot load the fonts\n";
         return 65;
     }
 
@@ -109,6 +110,6 @@ int main(int argc, char** argv) {
     if (!ok) {
         return 1;
     }
-    std::cout << "glyph_atlas_faces: ok\n";
+    tessera::testing::out() << "glyph_atlas_faces: ok\n";
     return 0;
 }

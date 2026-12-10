@@ -14,13 +14,13 @@
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -37,7 +37,7 @@ constexpr std::uint32_t kHeight = 40;
 
 [[nodiscard]] bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "path_raster_gpu: " << message << "\n";
+        tessera::testing::err() << "path_raster_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -251,23 +251,25 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "path_raster_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "path_raster_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!device->supports_compute() || !device->supports_buffer_texture_copy()) {
-        std::cout << "path_raster_gpu: skipped (no compute or buffer-to-texture copy)\n";
+        tessera::testing::out()
+            << "path_raster_gpu: skipped (no compute or buffer-to-texture copy)\n";
         return 0;
     }
     try {
         if (!run(*device)) {
-            std::cerr << "path_raster_gpu: FAILED\n";
+            tessera::testing::err() << "path_raster_gpu: FAILED\n";
             return 1;
         }
     } catch (const std::exception& error) {
-        std::cerr << "path_raster_gpu: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "path_raster_gpu: unexpected exception: " << error.what()
+                                << "\n";
         return 3;
     }
-    std::cout << "path_raster_gpu: ok\n";
+    tessera::testing::out() << "path_raster_gpu: ok\n";
     return 0;
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -18,7 +18,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "font_metrics: " << message << "\n";
+        tessera::testing::err() << "font_metrics: " << message << "\n";
     }
     return condition;
 }
@@ -74,6 +74,6 @@ int main() {
         return 4;
     }
 
-    std::cout << "font_metrics: ok\n";
+    tessera::testing::out() << "font_metrics: ok\n";
     return 0;
 }

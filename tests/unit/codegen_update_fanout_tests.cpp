@@ -19,13 +19,13 @@
 
 #include "Page.hpp"
 #include "Row.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -39,7 +39,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -90,8 +90,8 @@ struct Fixture {
 };
 
 void report(std::string_view scenario, std::size_t n, const Measure& m) {
-    std::cout << scenario << " n=" << n << ": ticket=" << m.ticket << " direct=" << m.direct
-              << " passes=" << m.passes << "\n";
+    tessera::testing::out() << scenario << " n=" << n << ": ticket=" << m.ticket
+                            << " direct=" << m.direct << " passes=" << m.passes << "\n";
 }
 
 std::string tag(std::string_view scenario, std::size_t n) {
@@ -183,7 +183,7 @@ int main() {
         parent_reorders_entries(n);
     }
     if (failures == 0) {
-        std::cout << "codegen_update_fanout: ok\n";
+        tessera::testing::out() << "codegen_update_fanout: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

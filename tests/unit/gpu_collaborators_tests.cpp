@@ -13,9 +13,9 @@
 #include "tessera/rendering/gpu/glass_compositor.hpp"
 #include "tessera/rendering/gpu/vertex_arena.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -26,7 +26,7 @@ namespace clip = tessera::rendering::gpu::clip;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "gpu_collaborators: " << message << "\n";
+        tessera::testing::err() << "gpu_collaborators: " << message << "\n";
     }
     return condition;
 }
@@ -355,9 +355,9 @@ int main() {
     ok = check_compositor_supported_with_pipelines_and_pool() && ok;
     ok = check_compositor_rejects_a_pass_through_sigma() && ok;
     if (!ok) {
-        std::cerr << "gpu_collaborators: FAILED\n";
+        tessera::testing::err() << "gpu_collaborators: FAILED\n";
         return 1;
     }
-    std::cout << "gpu_collaborators: all checks passed\n";
+    tessera::testing::out() << "gpu_collaborators: all checks passed\n";
     return 0;
 }

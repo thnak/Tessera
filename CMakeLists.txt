@@ -309,6 +309,7 @@ add_subdirectory(src/compiler/eval)
 add_subdirectory(src/compiler/ids)
 add_subdirectory(src/compiler/services)
 add_subdirectory(src/compiler/rules)
+add_subdirectory(src/compiler/stage)
 add_subdirectory(src/compiler/lowering)
 add_subdirectory(src/compiler/codegen)
 # CSS modules (issue #463): the scan that scopes a `.module.css` file's classes and keyframes. It

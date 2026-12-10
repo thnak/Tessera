@@ -20,6 +20,10 @@ struct ExpressionLoweringContext {
     const jsx::SourceMap& source_map;
     std::string_view file;               // project-relative, POSIX separators
     const NameResolver* names = nullptr; // null: every reference is TESSERA_IR_UNRESOLVED
+    // ADR-126: the props of a Stage3D element are frame expressions. There `Math.sin(x)` (and the
+    // bare `sin(x)`) lowers to the frame functions of ir::is_frame_function; elsewhere those names
+    // stay unsupported.
+    bool frame_functions = false;
 };
 
 // The lowerer stops at the first error, so this holds exactly one entry today. It is a vector so

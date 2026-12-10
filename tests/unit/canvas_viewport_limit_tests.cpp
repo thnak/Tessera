@@ -13,11 +13,11 @@
 // the test below is the engine's copy of the contract.
 
 #include "canvas_viewport_request.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <string_view>
 
@@ -29,15 +29,15 @@ int failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "canvas_viewport_limit: " << message << "\n";
+        tessera::testing::err() << "canvas_viewport_limit: " << message << "\n";
         ++failures;
     }
 }
 
 void expect_near(float actual, float wanted, std::string_view message) {
     if (std::fabs(actual - wanted) > 1e-3F) {
-        std::cerr << "canvas_viewport_limit: " << message << " (got " << actual << ", wanted "
-                  << wanted << ")\n";
+        tessera::testing::err() << "canvas_viewport_limit: " << message << " (got " << actual
+                                << ", wanted " << wanted << ")\n";
         ++failures;
     }
 }
@@ -170,7 +170,7 @@ int main() {
     the_minimum_is_legal();
     the_limits_are_the_documented_numbers();
     if (failures == 0) {
-        std::cout << "canvas_viewport_limit: all checks passed\n";
+        tessera::testing::out() << "canvas_viewport_limit: all checks passed\n";
     }
     return failures == 0 ? 0 : 1;
 }

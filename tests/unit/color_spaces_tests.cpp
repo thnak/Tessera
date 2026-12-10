@@ -5,12 +5,12 @@
 // lab(54.2905 80.8049 69.891) and oklch(0.628 0.2577 29.23)), a gamut map that reduces chroma
 // instead of clipping, alpha, `none`, case-insensitivity and malformed calls.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/color_oklch.hpp"
 
 #include <cmath>
 #include <cstdio>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -20,7 +20,7 @@ using tessera::ui::style::parse_color;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "color_spaces: " << message << "\n";
+        tessera::testing::err() << "color_spaces: " << message << "\n";
     }
     return condition;
 }
@@ -33,9 +33,9 @@ bool is(const std::string& text, float r, float g, float b, float a = 1.0f,
                        std::abs(parsed.color.b - b) <= tolerance &&
                        std::abs(parsed.color.a - a) <= tolerance;
     if (!close) {
-        std::cerr << "color_spaces: " << text << " parsed to ("
-                  << (parsed.ok ? parsed.color.r : -1.0f) << ", " << parsed.color.g << ", "
-                  << parsed.color.b << ", " << parsed.color.a << ")\n";
+        tessera::testing::err() << "color_spaces: " << text << " parsed to ("
+                                << (parsed.ok ? parsed.color.r : -1.0f) << ", " << parsed.color.g
+                                << ", " << parsed.color.b << ", " << parsed.color.a << ")\n";
     }
     return close;
 }
@@ -158,6 +158,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "color_spaces: ok\n";
+    tessera::testing::out() << "color_spaces: ok\n";
     return 0;
 }

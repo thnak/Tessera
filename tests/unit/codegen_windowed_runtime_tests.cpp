@@ -8,6 +8,7 @@
 // list would put it, the extent of the list is preserved, and every fallback realizes every row.
 
 #include "Feed.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -17,7 +18,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -30,7 +30,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -362,9 +362,9 @@ int main() {
     test_scroll_and_ensure();
     test_no_scroller_falls_back();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen windowed runtime tests passed\n";
+    tessera::testing::out() << "codegen windowed runtime tests passed\n";
     return 0;
 }

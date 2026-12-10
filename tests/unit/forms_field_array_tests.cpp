@@ -3,9 +3,9 @@
 // useFieldArray model (ADR-107): stable row keys across insert/remove/move, per-row validation,
 // min/max rows, dirty against the committed baseline, reset(values) with fresh keys.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/forms/field_array.hpp"
 
-#include <iostream>
 #include <string_view>
 #include <vector>
 
@@ -17,7 +17,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "forms_field_array: FAIL " << name << "\n";
+        tessera::testing::err() << "forms_field_array: FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -106,6 +106,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "forms_field_array: ok\n";
+    tessera::testing::out() << "forms_field_array: ok\n";
     return 0;
 }

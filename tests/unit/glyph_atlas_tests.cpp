@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
 #include "tessera/ui/text/glyph_raster.hpp"
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -20,7 +20,7 @@ using tessera::ui::text::GlyphRasterizer;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "glyph_atlas: " << message << "\n";
+        tessera::testing::err() << "glyph_atlas: " << message << "\n";
     }
     return condition;
 }
@@ -40,13 +40,14 @@ bool same_entry(const GlyphAtlasEntry& lhs, const GlyphAtlasEntry& rhs) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "glyph_atlas: missing font path\n";
+        tessera::testing::err() << "glyph_atlas: missing font path\n";
         return 1;
     }
 
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "glyph_atlas: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "glyph_atlas: cannot load fixture: " << loaded.error().message
+                                << "\n";
         return 1;
     }
 
@@ -255,6 +256,6 @@ int main(int argc, char** argv) {
         return 21;
     }
 
-    std::cout << "glyph_atlas: ok\n";
+    tessera::testing::out() << "glyph_atlas: ok\n";
     return 0;
 }

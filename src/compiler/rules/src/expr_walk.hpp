@@ -81,7 +81,10 @@ inline bool is_core_hook(std::string_view name) {
            name == "useObservable" ||
            // ADR-115 (issue #1525): `useMutation(service.method, options)`, checked by
            // mutation.cpp.
-           name == "useMutation";
+           name == "useMutation" ||
+           // ADR-126: `useStageClock()`, the clock signal of a Stage's frame expressions; checked
+           // by stage_clock.cpp. There is no `useFrame` (ADR-090).
+           name == "useStageClock";
 }
 
 // True for a name that is a hook call: a core hook, or a hook the manifest declares. The expansion

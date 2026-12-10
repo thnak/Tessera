@@ -207,13 +207,19 @@ std::vector<std::string> split_classes(const std::string& text) {
 // inside belongs to another template.
 void collect(const ir::Node& node, const Element* parent,
              std::vector<std::unique_ptr<Element>>& out) {
+    // A Stage3D is data of its Stage's scene, not an element a stylesheet can select (ADR-126).
+    if (node.kind == ir::NodeKind::Stage3D) {
+        return;
+    }
     const Element* inner_parent = parent;
     const bool owns_element = node.kind != ir::NodeKind::Suspense &&
                               node.kind != ir::NodeKind::ErrorBoundary &&
                               node.kind != ir::NodeKind::Slot;
     if (owns_element) {
         auto element = std::make_unique<Element>();
+        // A Stage is a `View` to the scene (ADR-126).
         element->tag = node.kind == ir::NodeKind::Component ? lower(node.component)
+                       : node.kind == ir::NodeKind::Stage   ? std::string("view")
                                                             : lower(ir::node_kind_name(node.kind));
         element->parent = parent;
         std::string alias_text;

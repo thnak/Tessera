@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-// The app identity of `tessera.json` (docs/specs/app-identity-v1.md, ADR-128): the display name,
+// The app identity of `tessera.json` (docs/specs/app-identity-v1.md, ADR-130): the display name,
 // icon, application id, publisher, description and categories an operating system, a store or a
 // browser shows for the app. This header is the model and the validation; nothing here renders an
 // image or touches a platform (app_identity_emit.hpp and identity_driver.hpp do).

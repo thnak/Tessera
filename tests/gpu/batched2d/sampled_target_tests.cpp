@@ -11,12 +11,12 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <vector>
@@ -31,7 +31,7 @@ constexpr std::uint32_t kFullscreenVertices = 3;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "sampled_target: " << message << "\n";
+        tessera::testing::err() << "sampled_target: " << message << "\n";
     }
     return condition;
 }
@@ -380,6 +380,6 @@ int main() {
     if (!check_sample_then_readback()) {
         return 6;
     }
-    std::cout << "sampled_target: ok\n";
+    tessera::testing::out() << "sampled_target: ok\n";
     return 0;
 }

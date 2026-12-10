@@ -7,10 +7,10 @@
 
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -21,7 +21,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_safe_area: " << message << "\n";
+        tessera::testing::err() << "app_safe_area: " << message << "\n";
         ++failures;
     }
     return condition;

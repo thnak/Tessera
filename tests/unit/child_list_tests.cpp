@@ -6,11 +6,11 @@
 // pointers after every step, including growth past several doublings and the destruction of every
 // child with the parent.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/child_list.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <span>
 #include <vector>
@@ -36,7 +36,7 @@ public:
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "child_list: " << message << "\n";
+        tessera::testing::err() << "child_list: " << message << "\n";
     }
     return condition;
 }

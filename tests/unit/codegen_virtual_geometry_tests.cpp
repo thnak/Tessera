@@ -18,8 +18,8 @@
 
 #include "codegen_virtual_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -41,15 +41,15 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
@@ -79,7 +79,7 @@ void test_reseed_shape() {
     const auto result = generate(make_virtual_module());
     check(result.has_value(), "the dynamic-geometry fixture generates");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     const std::string& header = (*result)[0].text;
@@ -144,7 +144,7 @@ void test_literal_geometry() {
     const auto result = generate(module);
     check(result.has_value(), "the literal-geometry variant generates");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     const std::string& header = (*result)[0].text;
@@ -215,9 +215,9 @@ int main() {
     test_rejections();
     test_determinism();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen virtual geometry tests passed\n";
+    tessera::testing::out() << "codegen virtual geometry tests passed\n";
     return 0;
 }

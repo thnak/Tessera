@@ -14,8 +14,7 @@
 // `StubFontMetricsProvider`, no wall clock, no OS locale, no font file and no file system.
 
 #include "appfw_i18n_test_support.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace i18n_test {
 
@@ -49,9 +48,9 @@ int main() {
     (void)format;
 
     if (i18n_test::g_failures != 0) {
-        std::cerr << "appfw_i18n: " << i18n_test::g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_i18n: " << i18n_test::g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_i18n: ok\n";
+    tessera::testing::out() << "appfw_i18n: ok\n";
     return 0;
 }

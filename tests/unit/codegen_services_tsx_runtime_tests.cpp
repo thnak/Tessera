@@ -10,8 +10,8 @@
 #include "Inbox.hpp"
 #include "demo/services.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -20,7 +20,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -86,9 +86,9 @@ int main() {
     check(navigator.last_route() == "query", "with the field's text as the argument");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen services tsx runtime tests passed\n";
+    tessera::testing::out() << "codegen services tsx runtime tests passed\n";
     return 0;
 }

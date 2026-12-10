@@ -2,7 +2,7 @@
 
 Status: implemented for Windows, Linux and the C++ names header; the Android, macOS and web files are
 generated and tested as text but have not run on a device, a Mac or in a browser (section 8).
-Decision: [ADR-128](../../decisions/ADR-128-app-identity.md). The fields live in the `app` table of
+Decision: [ADR-130](../../decisions/ADR-130-app-identity.md). The fields live in the `app` table of
 [`project-config-v1.md`](project-config-v1.md); how to use and replace them:
 [`app-identity.md`](../guides/app-identity.md). Terms: **app id** is the reverse-DNS name that
 identifies the app to an operating system, a store or a browser (Android `applicationId`, macOS
@@ -201,7 +201,7 @@ resolves to is now the display name (the title-cased app name unless set), where
 before this spec put the app name in a C++ literal. A project that wants the old lowercase text sets
 `window.title` itself. Whether that reading is acceptable, or the default change should instead
 bump `schemaVersion` to 3 with a migration, is an owner decision recorded in
-[ADR-128](../../decisions/ADR-128-app-identity.md). The diagnostic codes above are stable; new ones
+[ADR-130](../../decisions/ADR-130-app-identity.md). The diagnostic codes above are stable; new ones
 are added, none changes meaning.
 
 ## 10. Tests

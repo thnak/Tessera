@@ -5,11 +5,11 @@
 // maps the router's `accelerator_fired` back to the developer-owned `on_save`.
 
 #include "Saver.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -20,7 +20,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -66,7 +66,7 @@ void test_chord_runs_the_callback() {
 int main() {
     test_chord_runs_the_callback();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

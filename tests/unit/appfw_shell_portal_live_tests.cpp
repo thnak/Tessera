@@ -15,16 +15,16 @@
 // `TESSERA_LIVE_PORTAL_EXPECT=refuse` pins the headless case when the caller knows no portal runs.
 
 #include "portal_open_uri.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <chrono>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 
 int main() {
     const char* bus = std::getenv("DBUS_SESSION_BUS_ADDRESS");
     if (bus == nullptr || *bus == '\0') {
-        std::cout << "appfw_shell_portal_live: skipped (no session bus)\n";
+        tessera::testing::out() << "appfw_shell_portal_live: skipped (no session bus)\n";
         return 0;
     }
     const char* expect_env = std::getenv("TESSERA_LIVE_PORTAL_EXPECT");
@@ -37,21 +37,22 @@ int main() {
     const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                                 std::chrono::steady_clock::now() - begin)
                                 .count();
-    std::cout << "appfw_shell_portal_live: accepted=" << accepted << " in " << elapsed_ms
-              << " ms\n";
+    tessera::testing::out() << "appfw_shell_portal_live: accepted=" << accepted << " in "
+                            << elapsed_ms << " ms\n";
 
     int failures = 0;
     // A refusal is a bus error reply, not silence: only the deadline would take the full timeout.
     if (!accepted && elapsed_ms >= kTimeoutMs) {
-        std::cerr << "appfw_shell_portal_live: the bus answered nothing before the deadline\n";
+        tessera::testing::err()
+            << "appfw_shell_portal_live: the bus answered nothing before the deadline\n";
         ++failures;
     }
     if (expect == "accept" && !accepted) {
-        std::cerr << "appfw_shell_portal_live: expected the portal to accept\n";
+        tessera::testing::err() << "appfw_shell_portal_live: expected the portal to accept\n";
         ++failures;
     }
     if (expect == "refuse" && accepted) {
-        std::cerr << "appfw_shell_portal_live: expected a refusal\n";
+        tessera::testing::err() << "appfw_shell_portal_live: expected a refusal\n";
         ++failures;
     }
     return failures == 0 ? 0 : 1;

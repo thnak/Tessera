@@ -1,6 +1,6 @@
 # App identity guide: name, icon, id
 
-Status: how-to for [`app-identity-v1.md`](../specs/app-identity-v1.md) ([ADR-128](../../decisions/ADR-128-app-identity.md)).
+Status: how-to for [`app-identity-v1.md`](../specs/app-identity-v1.md) ([ADR-130](../../decisions/ADR-130-app-identity.md)).
 Terms (**app id**, **master**, **override**, **hicolor**) are defined in the spec.
 
 ## 1. The fields

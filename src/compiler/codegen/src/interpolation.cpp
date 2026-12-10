@@ -10,6 +10,7 @@
 #include "emit_dynamic_plan_util.hpp"
 #include "emit_forms.hpp"
 #include "emit_overlay.hpp"
+#include "emit_stage.hpp"
 #include "emit_static_names.hpp"
 #include "interpolation.hpp"
 #include "painted_text.hpp"
@@ -457,6 +458,8 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
     if (!emit_overlay_update(writer, component, plan, error)) {
         return false;
     }
+    // ADR-126: each Stage is rebuilt from the current state when its element tree changed.
+    emit_stage_update(writer, plan);
     writer.line("dirty_.clear(consumed_dirty);");
     writer.close("");
     writer.line("");

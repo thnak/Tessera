@@ -6,9 +6,9 @@
 // node is never returned for an id it no longer has. Deterministic: hand-built scenes only.
 
 #include "node_lookup.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -22,7 +22,7 @@ using tessera::ui::frame::detail::resolve_ids;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_node_lookup: " << message << "\n";
+        tessera::testing::err() << "frame_node_lookup: " << message << "\n";
     }
     return condition;
 }
@@ -217,9 +217,9 @@ int main() {
     ok = test_an_index_never_serves_another_root() && ok;
     ok = test_an_id_of_zero_walks_and_still_resolves() && ok;
     if (!ok) {
-        std::cerr << "frame_node_lookup: failed\n";
+        tessera::testing::err() << "frame_node_lookup: failed\n";
         return 1;
     }
-    std::cout << "frame_node_lookup: ok\n";
+    tessera::testing::out() << "frame_node_lookup: ok\n";
     return 0;
 }

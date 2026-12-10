@@ -12,6 +12,7 @@
 #endif
 
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/symbol.hpp"
@@ -19,7 +20,6 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
-#include <iostream>
 #include <new>
 #include <string>
 #include <utility>
@@ -74,7 +74,7 @@ int failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "animation_symbol: " << message << "\n";
+        tessera::testing::err() << "animation_symbol: " << message << "\n";
         ++failures;
     }
 }
@@ -250,6 +250,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "animation_symbol: ok\n";
+    tessera::testing::out() << "animation_symbol: ok\n";
     return 0;
 }

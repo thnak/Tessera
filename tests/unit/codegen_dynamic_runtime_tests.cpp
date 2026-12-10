@@ -11,12 +11,12 @@
 // through the generated setters and observed through the scene, never through generated fields.
 
 #include "Dynamic.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <set>
 #include <string>
 #include <string_view>
@@ -30,15 +30,15 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
@@ -239,9 +239,9 @@ int main() {
           "an unchanged per-item class marks nothing dirty");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen dynamic runtime tests passed\n";
+    tessera::testing::out() << "codegen dynamic runtime tests passed\n";
     return 0;
 }

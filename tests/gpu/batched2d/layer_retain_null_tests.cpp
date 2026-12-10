@@ -22,10 +22,10 @@
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/gpu/layer_filter.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -46,7 +46,7 @@ constexpr std::uint64_t kCardBytes = 36ull * 36 * 4;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layer_retain_null: " << message << "\n";
+        tessera::testing::err() << "layer_retain_null: " << message << "\n";
     }
     return condition;
 }
@@ -454,9 +454,10 @@ int main() {
             return 1;
         }
     } catch (const std::exception& error) {
-        std::cerr << "layer_retain_null: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "layer_retain_null: unexpected exception: " << error.what()
+                                << "\n";
         return 2;
     }
-    std::cout << "layer_retain_null: ok\n";
+    tessera::testing::out() << "layer_retain_null: ok\n";
     return 0;
 }

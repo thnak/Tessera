@@ -16,6 +16,7 @@
 #include "chart_line_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_surface_host.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 
@@ -34,7 +35,6 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
-#include <iostream>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -210,7 +210,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(panel.width()),
                                          static_cast<int>(panel.height()), 4, pixels.data(),
                                          static_cast<int>(panel.width()) * 4);
-        std::cout << "chart-options-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "chart-options-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
     int width = 0;
@@ -258,7 +258,8 @@ bool vulkan_hosted(path::PathRasterizer& rasterizer, const Panel& panel,
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "chart-options-golden: Vulkan skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "chart-options-golden: Vulkan skipped (" << error.what()
+                                << ")\n";
         return true;
     }
     const std::uint32_t pw = panel.width();
@@ -337,7 +338,7 @@ int main(int argc, char** argv) {
         }
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "chart-options-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "chart-options-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);

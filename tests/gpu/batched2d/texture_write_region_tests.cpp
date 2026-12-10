@@ -10,12 +10,12 @@
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -30,7 +30,7 @@ constexpr std::uint32_t kHeight = 24;
 
 [[nodiscard]] bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "texture_write_region: " << message << "\n";
+        tessera::testing::err() << "texture_write_region: " << message << "\n";
     }
     return condition;
 }
@@ -218,14 +218,14 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "texture_write_region: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "texture_write_region: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!run(*device)) {
-        std::cerr << "texture_write_region: FAILED\n";
+        tessera::testing::err() << "texture_write_region: FAILED\n";
         return 1;
     }
-    std::cout << "texture_write_region: ok\n";
+    tessera::testing::out() << "texture_write_region: ok\n";
     return 0;
 }

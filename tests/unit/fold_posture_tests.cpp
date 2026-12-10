@@ -11,9 +11,9 @@
 
 #include "tessera/hal/fold_posture.hpp"
 #include "tessera/hal/safe_area.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -24,7 +24,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string_view message) {
     if (!condition) {
-        std::cerr << "fold_posture: " << message << "\n";
+        tessera::testing::err() << "fold_posture: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -244,7 +244,7 @@ int main() {
     test_fold_changed();
     test_rotate_swaps_the_axes();
     if (failures == 0) {
-        std::cout << "fold_posture: ok\n";
+        tessera::testing::out() << "fold_posture: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

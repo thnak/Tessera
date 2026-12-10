@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -23,7 +23,7 @@ using tessera::ui::style::PseudoState;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "focus_policy: " << message << "\n";
+        tessera::testing::err() << "focus_policy: " << message << "\n";
     }
     return condition;
 }
@@ -327,6 +327,6 @@ int main() {
         return 23;
     }
 
-    std::cout << "focus_policy: ok\n";
+    tessera::testing::out() << "focus_policy: ok\n";
     return 0;
 }
