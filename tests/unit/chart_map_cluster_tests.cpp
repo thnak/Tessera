@@ -45,11 +45,15 @@ void binning() {
     o.zoom = 1.0f;
     o.cell = 100.0f;
     const auto one = map_cluster_points(pts, o);
-    expect(one.size() == 2, "a big cell merges everything on the positive side; the negative point stays apart");
+    expect(one.size() == 2,
+           "a big cell merges everything on the positive side; the negative point stays apart");
     expect(map_cluster_points({}, o).empty(), "no points, no bins");
-    const std::vector<MapClusterPoint> bad{{{std::nan(""), 1}, 1.0}, {{3, 3}, 1.0}};
+    const std::vector<MapClusterPoint> bad{{{std::nanf(""), 1}, 1.0}, {{3, 3}, 1.0}};
     expect(map_cluster_points(bad, o).size() == 1, "a non-finite position is dropped");
-    expect(map_cluster_points(pts, o).size() == map_cluster_points(pts, o).size(), "deterministic");
+    const auto again = map_cluster_points(pts, o);
+    expect(again.size() == one.size() && again[1].members == one[1].members &&
+               again[1].center.x == one[1].center.x,
+           "the same input bins the same way");
 }
 
 void hex() {
