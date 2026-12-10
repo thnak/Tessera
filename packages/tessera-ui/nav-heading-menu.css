@@ -1,0 +1,140 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The NavHeadingMenu look: a heading-weight trigger and a raised panel of destination rows (icon,
+   label, description). The panel is mounted in the overlay layer, outside the component's subtree, so
+   every panel and item rule is on the node's own class. The current item is marked by an accent
+   fill-less label and weight, not color alone. Theme tokens only. */
+
+.tnhm {
+  display: flex;
+  flex-direction: row;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tnhm-trigger {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x-compact);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tnhm-trigger:hover {
+  background-color: var(--surface-hover);
+}
+
+.tnhm-trigger:active {
+  background-color: var(--surface-pressed);
+}
+
+.tnhm-trigger:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tnhm-heading {
+  font-weight: var(--font-weight-semibold);
+}
+
+.tnhm-chevron {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.tnhm-open .tnhm-heading {
+  color: var(--accent);
+}
+
+.tnhm-disabled .tnhm-trigger {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.tnhm-panel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 260px;
+  padding: var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}
+
+.tnhm-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--control-padding-x-compact);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.tnhm-item:hover {
+  background-color: var(--surface-hover);
+}
+
+.tnhm-item:active {
+  background-color: var(--surface-pressed);
+}
+
+.tnhm-item:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tnhm-item-icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--on-surface-muted);
+}
+
+.tnhm-item-on .tnhm-item-icon {
+  color: var(--accent);
+}
+
+.tnhm-item-text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.tnhm-item-label {
+  color: var(--on-surface);
+}
+
+.tnhm-item-on .tnhm-item-label {
+  color: var(--accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tnhm-item-description {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tnhm-item-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
