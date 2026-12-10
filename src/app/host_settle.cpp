@@ -201,6 +201,11 @@ void AppHost::Impl::layout_frame(HostFrame& frame, bool geometry_work) {
     constexpr int kVirtualSyncRounds = 4;
     for (int round = 0; round < kVirtualSyncRounds && window_changed(); ++round) {
         restyle_and_layout_once();
+        // A row that woke above the viewport came out a different height than its placeholder: the
+        // scroller moves with it so the rows in view stay put (ADR-087 Amendment 2).
+        if (dormancy.enabled()) {
+            (void)dormancy.anchor_woken();
+        }
         if (round + 1 == kVirtualSyncRounds) {
             loop.mark_render_dirty();
         }

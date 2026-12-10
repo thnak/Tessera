@@ -61,6 +61,34 @@ std::size_t resident_kib() {
     return 0;
 }
 
+// The high-water mark of the resident set in KiB (Linux VmHWM): the first layout's peak, which the
+// resident set at rest no longer shows once rows are parked.
+std::size_t peak_resident_kib() {
+#if defined(__linux__)
+    if (std::FILE* status = std::fopen("/proc/self/status", "r")) {
+        char line[256];
+        std::size_t kib = 0;
+        while (std::fgets(line, sizeof(line), status) != nullptr) {
+            if (std::sscanf(line, "VmHWM: %zu kB", &kib) == 1) {
+                break;
+            }
+        }
+        std::fclose(status);
+        return kib;
+    }
+#endif
+    return 0;
+}
+
+// Nodes the passes visit: the scene less what a parked node hides.
+std::size_t count_live_nodes(const tessera::ui::Node& node) {
+    std::size_t total = 1;
+    for (const auto& child : node.live_children()) {
+        total += count_live_nodes(*child);
+    }
+    return total;
+}
+
 std::size_t count_nodes(const tessera::ui::Node& node) {
     std::size_t total = 1;
     for (const auto& child : node.children()) {
@@ -168,7 +196,10 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
                   << (heap ? static_cast<double>(heap->in_use) / (1024.0 * 1024.0) : 0.0)
                   << " bytes_per_node=" << (nodes > 0 ? kib * 1024 / nodes : 0)
                   << " yoga_live=" << arena.live_nodes << " yoga_chunks=" << arena.chunks
-                  << " yoga_huge=" << arena.huge_chunks << std::endl;
+                  << " yoga_huge=" << arena.huge_chunks << " live_nodes=" << count_live_nodes(root)
+                  << " yoga_peak=" << arena.peak_live_nodes
+                  << " rss_peak_mib=" << static_cast<double>(peak_resident_kib()) / 1024.0
+                  << std::endl;
 #if defined(__linux__)
         // tools/bench/linux_heap: with the profiler preloaded, GUIBENCH_SNAPSHOT=1 writes the live
         // blocks here, at rest, so the per-owner ledger matches this line

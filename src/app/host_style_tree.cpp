@@ -44,6 +44,8 @@ bool AppHost::Impl::prepare_style_tree() {
     // Rows detached and reinserted so far kept their style; from here the tree is brought up to
     // date.
     ui::forget_detached_children();
+    // Bound before the first restyle, so a scene built in one go can be parked while it is styled.
+    dormancy.bind(sheet);
     const bool root_restyle = std::exchange(root_restyle_pending_, false);
     const bool populated = style_tree_populated && tree != nullptr;
     // Whether the scene's shape moved since the tree was captured. The layout gates read this, not
@@ -67,6 +69,24 @@ bool AppHost::Impl::prepare_style_tree() {
     }
     if (!reusable) {
         rebuild_style_tree();
+        // The park decision reads each node's mode once, through the memo of the fresh tree:
+        // without one every read cascades the whole ancestor chain again.
+        std::size_t born_parked = 0;
+        if (dormancy.enabled()) {
+            provider->begin_restyle(false);
+            born_parked = dormancy.park_unplaced(root, *provider);
+            provider->end_restyle();
+        }
+        if (born_parked != 0) {
+            // Born parked (ADR-087, docs/design/born-parked-rows.md): the first capture only
+            // served to read each `content-visibility` node's mode. A row that was never laid out
+            // parks now, and the tree is captured again without what it hides, so a scene built in
+            // one go (the first frame, a page switch) styles, lays out and retains the row shells
+            // only. `update` wakes the ones inside the scrollport after layout.
+            provider.reset();
+            tree.reset();
+            rebuild_style_tree();
+        }
         style_shape_changed = true;
         // A rebuilt tree restyles every node, so whatever was marked is consumed.
         style_marks_.clear();

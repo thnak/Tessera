@@ -32,7 +32,11 @@ struct NodeArenaStats {
   std::size_t chunks = 0;
   std::size_t liveNodes = 0;
   std::size_t hugeChunks = 0;
+  // The most nodes live at once since the process started or the last `resetNodeArenaPeak`: the
+  // peak of a first layout, which the live count no longer shows once rows are parked.
+  std::size_t peakLiveNodes = 0;
 };
 NodeArenaStats nodeArenaStats();
+void resetNodeArenaPeak();
 
 } // namespace facebook::yoga::detail

@@ -9,6 +9,7 @@
 #include "tessera/ui/scene/dirty_pass.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
+#include <cmath>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -32,6 +33,8 @@ public:
     std::uint64_t hidden_id = 0;
     std::uint64_t visible_id = 0; // one row whose mode is `visible` whatever the others say
     std::size_t computed = 0;     // how many styles the passes asked for
+    bool intrinsic = true;        // rows declare `contain-intrinsic-size: auto 40px`
+    std::string fixed_height;     // and, when set, a `height` of their own
 
     style::ComputedStyle compute(const Node& node) override {
         ++computed;
@@ -40,7 +43,12 @@ public:
             style.set("content-visibility", node.id() == hidden_id    ? "hidden"
                                             : node.id() == visible_id ? "visible"
                                                                       : mode_for_rows);
-            style.set("contain-intrinsic-size", "auto 40px");
+            if (intrinsic) {
+                style.set("contain-intrinsic-size", "auto 40px");
+            }
+            if (!fixed_height.empty()) {
+                style.set("height", fixed_height);
+            }
         }
         return style;
     }
@@ -323,6 +331,112 @@ bool wide_parent_sees_a_row_added_between_passes() {
                   "a row added after the record is walked and parks");
 }
 
+// A node that was never measured (born parked) takes, in order, contain-intrinsic-size, its own
+// fixed height, the height last measured for a row of its style, and the 32 px estimate; `hidden`
+// takes zero where the rest would estimate.
+bool unmeasured_node_takes_the_placeholder_chain() {
+    Page page(10);
+    Dormancy dormancy;
+    const auto sheet = sheet_with_property();
+    dormancy.bind(sheet);
+    FakeStyles styles;
+    const auto height_of = [&](const Node& node) {
+        style::ComputedStyle shaped = styles.compute(node);
+        dormancy.shape_style(node, shaped);
+        const auto height = shaped.find("height");
+        return height ? std::string(*height) : std::string("none");
+    };
+    // No pass has run: nothing was measured.
+    bool ok = expect(height_of(*page.rows[9]) == "40px", "contain-intrinsic-size comes first");
+    styles.intrinsic = false;
+    styles.fixed_height = "52px";
+    ok = expect(height_of(*page.rows[9]) == "52px", "then the row's own fixed height") && ok;
+    styles.fixed_height.clear();
+    ok = expect(height_of(*page.rows[9]) == "32px", "then the 32 px estimate") && ok;
+    styles.hidden_id = 109;
+    ok = expect(height_of(*page.rows[9]) == "0px", "a hidden node is size contained: zero") && ok;
+    styles.hidden_id = 0;
+    // A pass parks the rows outside the window with the 50 px they were laid out at.
+    (void)dormancy.update(page.root, styles, rhi::Rect{0.0f, 0.0f, 100.0f, 100.0f});
+    Node& fresh = page.root.add_child(std::make_unique<Node>(150));
+    fresh.add_child(std::make_unique<Node>(5000));
+    return expect(height_of(fresh) == "50px",
+                  "a row of a style that was measured takes the measured height") &&
+           ok;
+}
+
+// Rows that wake above the scrollport and come out taller than their placeholders move the offset
+// by what they gained, so the row that was at the top of the view stays there; rows that wake in
+// view change nothing.
+bool a_wake_above_the_viewport_moves_the_offset() {
+    Page page(10);
+    page.root.set_scrollable_y(true);
+    page.root.set_content_size(100.0f, 700.0f);
+    Dormancy dormancy;
+    const auto sheet = sheet_with_property();
+    dormancy.bind(sheet);
+    FakeStyles styles;
+    const rhi::Rect viewport{0.0f, 0.0f, 100.0f, 100.0f};
+    (void)page.root.set_scroll_offset(0.0f, 400.0f);
+    (void)dormancy.update(page.root, styles, viewport);
+    bool ok = expect(page.rows[0]->parked() && page.rows[5]->parked() && !page.rows[6]->parked(),
+                     "rows above the window are parked");
+    // Scroll up by 200: rows 2 to 5 enter the window above the top and wake.
+    (void)page.root.set_scroll_offset(0.0f, 200.0f);
+    const Dormancy::Result woke = dormancy.update(page.root, styles, viewport);
+    ok = expect(woke.woken == 4, "four rows woke") && ok;
+    // Their layout: each measures 60 px, ten more than its placeholder.
+    float y = 0.0f;
+    for (std::size_t i = 0; i < page.rows.size(); ++i) {
+        const float height = i >= 2 && i <= 5 ? 60.0f : 50.0f;
+        page.rows[i]->set_bounds({0.0f, y, 100.0f, height});
+        y += height;
+    }
+    const std::size_t moved = dormancy.anchor_woken();
+    ok = expect(moved == 1, "the scroller moved") &&
+         expect(std::fabs(page.root.scroll_y() - 220.0f) < 0.01f,
+                "by what rows 2 and 3, which ended above the offset, gained") &&
+         expect(std::fabs((page.rows[4]->bounds().y - page.root.scroll_y())) < 0.01f,
+                "so the row that was at the top of the view still is") &&
+         ok;
+    // Nothing left to anchor: a second call is a no-op.
+    ok = expect(dormancy.anchor_woken() == 0, "the wakes are consumed") && ok;
+    return ok;
+}
+
+// A wide parent that is itself the scroller: its index holds the rows in its own box space, the
+// scroll offset already subtracted, so the pass must not subtract it a second time (the rows a
+// scroll brought into the window stayed parked).
+bool a_scrolling_wide_parent_wakes_the_rows_it_scrolls_to() {
+    Page indexed(100);
+    Page walked(100);
+    for (Page* page : {&indexed, &walked}) {
+        page->root.set_scrollable_y(true);
+        page->root.set_content_size(100.0f, 5000.0f);
+    }
+    Dormancy by_index;
+    Dormancy by_walk;
+    const auto sheet = sheet_with_property();
+    by_index.bind(sheet);
+    by_walk.bind(sheet);
+    FakeStyles styles;
+    FakeStyles twin;
+    const rhi::Rect viewport{0.0f, 0.0f, 100.0f, 100.0f};
+    const Dormancy::RestyleScope nothing{true, {}, {}};
+    (void)by_index.update(indexed.root, styles, viewport, nothing);
+    (void)by_walk.update(walked.root, twin, viewport);
+    settle(indexed);
+    settle(walked);
+    (void)indexed.root.set_scroll_offset(0.0f, 2500.0f);
+    (void)walked.root.set_scroll_offset(0.0f, 2500.0f);
+    const Dormancy::Result by_scope = by_index.update(indexed.root, styles, viewport, nothing);
+    const Dormancy::Result full = by_walk.update(walked.root, twin, viewport);
+    return expect(parked_rows(indexed) == parked_rows(walked),
+                  "the indexed pass leaves the rows the full walk leaves") &&
+           expect(by_scope.woken == full.woken && by_scope.woken > 0, "and wakes the same rows") &&
+           expect(!indexed.rows[50]->parked(), "a row at the scroll offset is awake");
+}
+
 } // namespace
 
 int main() {
@@ -331,6 +445,9 @@ int main() {
     ok = hidden_always_parks_and_visible_wakes() && ok;
     ok = stylesheet_without_property_is_free() && ok;
     ok = parked_node_keeps_its_height() && ok;
+    ok = unmeasured_node_takes_the_placeholder_chain() && ok;
+    ok = a_wake_above_the_viewport_moves_the_offset() && ok;
+    ok = a_scrolling_wide_parent_wakes_the_rows_it_scrolls_to() && ok;
     ok = scoped_pass_matches_the_full_walk_for_a_restyled_node() && ok;
     ok = scoped_pass_walks_a_restyled_subtree() && ok;
     ok = scoped_pass_skips_a_node_under_a_parked_ancestor() && ok;

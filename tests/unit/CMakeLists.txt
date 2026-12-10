@@ -578,6 +578,15 @@ target_link_libraries(app_host_scroll_tests PRIVATE tessera_app tessera_runtime)
 
 add_test(NAME app_host_scroll COMMAND app_host_scroll_tests)
 
+# Born-parked rows (ADR-087): the first layout of a `content-visibility: auto` list builds the row
+# shells only, a wake above the viewport does not move what is in view, scrollIntoView wakes a row.
+add_executable(born_parked_tests
+    born_parked_tests.cpp)
+
+target_link_libraries(born_parked_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME born_parked COMMAND born_parked_tests)
+
 # The scrollbar hold as a timer wake source (#1404): the loop parks during the hold.
 add_executable(app_host_scroll_timer_tests
     app_host_scroll_timer_tests.cpp)

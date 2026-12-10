@@ -2,6 +2,7 @@
 //
 // Dormant subtrees (ADR-087, level 1). See include/tessera/ui/dormancy.hpp.
 
+#include "dormancy_internal.hpp"
 #include "tessera/ui/dormancy.hpp"
 #include "tessera/ui/scene/structure_journal.hpp"
 #include "tessera/ui/scene/wide_children.hpp"
@@ -19,42 +20,8 @@ namespace tessera::ui::frame {
 
 namespace {
 
-enum class Mode : std::uint8_t { Visible, Auto, Hidden };
-
-Mode mode_of(const style::ComputedStyle& style) {
-    const style::StyleValue value = style.find(style::PropertyId::ContentVisibility);
-    if (!value) {
-        return Mode::Visible;
-    }
-    if (*value == "auto") {
-        return Mode::Auto;
-    }
-    if (*value == "hidden") {
-        return Mode::Hidden;
-    }
-    return Mode::Visible;
-}
-
-// The height `contain-intrinsic-size` gives: its last length (`auto 40px`, `100px 40px`, `40px`),
-// zero for `none` or anything but px.
-float intrinsic_height(const style::ComputedStyle& style) {
-    const style::StyleValue value = style.find(style::PropertyId::ContainIntrinsicSize);
-    if (!value || *value == "none") {
-        return 0.0f;
-    }
-    std::string_view text = *value;
-    const std::size_t space = text.find_last_of(' ');
-    if (space != std::string_view::npos) {
-        text = text.substr(space + 1);
-    }
-    if (text.size() < 3 || text.substr(text.size() - 2) != "px") {
-        return 0.0f;
-    }
-    const std::string number(text.substr(0, text.size() - 2));
-    char* end = nullptr;
-    const float parsed = std::strtof(number.c_str(), &end);
-    return end != number.c_str() && std::isfinite(parsed) && parsed > 0.0f ? parsed : 0.0f;
-}
+using detail::Mode;
+using detail::mode_of;
 
 struct Rect {
     float x = 0.0f;
@@ -118,18 +85,21 @@ struct Dormancy::Walk {
     // parking later (it is parked, or it holds no awake `auto` node), which is what lets a wide
     // parent skip it on the next pass.
     bool visit(Node& node, float origin_x, float origin_y, const Rect& clip, bool recurse = true) {
-        const Mode mode = mode_of(styles.resolve(node));
+        const style::ComputedStyle& style = styles.resolve(node);
+        const Mode mode = mode_of(style);
         const rhi::Rect& bounds = node.bounds();
         const Rect box{origin_x + bounds.x, origin_y + bounds.y, bounds.width, bounds.height};
         bool woke = false;
         if (mode == Mode::Hidden || (mode == Mode::Auto && !intersects(box, clip))) {
             if (!node.parked() && !node.children().empty()) {
                 self.entries_[&node] = {node.serial(), bounds.height, self.pass_};
+                self.learn(style, bounds.height);
                 node.park();
                 ++result.parked;
             }
         } else if (node.parked()) {
             node.unpark();
+            self.woken_.push_back({&node, bounds.height});
             ++result.woken;
             woke = true;
         }
@@ -202,8 +172,12 @@ struct Dormancy::Walk {
             }
         } else {
             constexpr float kSlack = 1.0f;
-            const float low = clip.y - content_y - kSlack;
-            const float high = clip.y + clip.height - content_y + kSlack;
+            // The index holds each row's extent in this node's own box space, scroll offset already
+            // subtracted (`subtree_paint_bounds`); `content_y` has it subtracted too, so a
+            // scrolling wide parent adds it back.
+            const float origin_y = content_y + node.scroll_y();
+            const float low = clip.y - origin_y - kSlack;
+            const float high = clip.y + clip.height - origin_y + kSlack;
             const std::size_t first = static_cast<std::size_t>(
                 std::upper_bound(wide.y_max.begin(), wide.y_max.end(), low) - wide.y_max.begin());
             std::size_t last = static_cast<std::size_t>(
@@ -306,6 +280,7 @@ Dormancy::Result Dormancy::update(Node& root, paint::StyleProvider& styles,
         return {};
     }
     ++pass_;
+    woken_.clear();
     // An entry nobody visited for a long time belongs to a node that is gone, or detached for good.
     // The walk that sweeps them visits every node (a wide parent's skipped rows would otherwise
     // look unvisited), and starts the wide parents' records over.
@@ -446,28 +421,6 @@ void Dormancy::stamp_wide() {
         }
     }
     wide_fresh_.clear();
-}
-
-void Dormancy::shape_style(const Node& node, style::ComputedStyle& style) {
-    float height = intrinsic_height(style);
-    const auto found = entries_.find(&node);
-    if (found != entries_.end() && found->second.serial == node.serial() &&
-        found->second.height > 0.0f) {
-        height = found->second.height;
-    }
-    const ShapeKey key{style.identity().get(), std::bit_cast<std::uint32_t>(height)};
-    if (const auto cached = shapes_.find(key); cached != shapes_.end()) {
-        style = cached->second;
-        return;
-    }
-    if (shapes_.size() >= 256) {
-        shapes_.clear();
-    }
-    style::ComputedStyle shaped = style;
-    shaped.set("box-sizing", "border-box");
-    shaped.set("height", std::to_string(static_cast<int>(std::lround(height))) + "px");
-    shapes_.emplace(key, shaped);
-    style = std::move(shaped);
 }
 
 } // namespace tessera::ui::frame

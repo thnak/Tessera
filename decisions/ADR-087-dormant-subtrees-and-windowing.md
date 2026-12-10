@@ -6,7 +6,7 @@
 - Date: 2026-12-02
 - Amends: [ADR-080](ADR-080-conditional-instance-keeps-state.md) (a kept-alive branch also keeps its
   retained caches, so showing it again is not a rebuild), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md)
-  (a node can be dormant: outside every pass until woken).
+  (a node can be dormant: outside every pass until woken). Slice 1 is amended by [ADR-125](ADR-125-born-parked-rows.md) (a row never laid out parks before it is styled; placeholder sizes; scroll anchoring on a wake).
 - Related: [UI virtualization v1](../docs/specs/virtualization-v1.md) (the data-source model this
   reuses), [ADR-089](ADR-089-structure-journal.md) (structural changes), [ADR-088](ADR-088-build-time-style-resolution.md),
   [ADR-085](ADR-085-typed-style-values.md), issues #735, #1285, PR #1281 (`samples/guibench`),

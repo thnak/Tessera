@@ -25,7 +25,11 @@ namespace tessera::ui::frame {
 //
 // A parked node is laid out as an empty box of the size it had when it was parked (its measured
 // height, applied as a border-box `height`), so the content after it does not move. A parked node
-// that was never measured takes the height of `contain-intrinsic-size`, else zero.
+// that was never measured (born parked, see `park_unplaced`) takes, in order, the height of
+// `contain-intrinsic-size`, a fixed `height` of its own, the height of the last row measured with
+// the same style, and the 32 px estimate of virtualization-v1 (`hidden` takes zero instead: size
+// containment). When a wake changes a row's size, `anchor_woken` keeps what the user looks at in
+// place.
 class Dormancy {
 public:
     struct Result {
@@ -79,12 +83,28 @@ public:
     // template still applies to them.
     void shape_style(const Node& node, style::ComputedStyle& style);
 
+    // Scroll anchoring for the wakes of the last `update` (ADR-087 Amendment 2): a row that woke
+    // above the scrollport of its scroller and came out a different height than its placeholder
+    // moves everything after it, so the scroller's offset moves by the same amount and the content
+    // in view stays where it was. Call it after the layout that followed the wake. A row that woke
+    // inside or below the viewport changes nothing here (it only shifts what is after it). Also
+    // records the measured heights as the estimate for rows of the same style. Returns how many
+    // scrollers moved.
+    std::size_t anchor_woken();
+
 private:
     struct Entry {
         std::uint32_t serial = 0;
         float height = 0.0f;
         std::uint64_t seen = 0; // the pass that last visited the node
     };
+    struct Woken {
+        Node* node = nullptr;
+        float height = 0.0f; // the placeholder height it had when it woke
+    };
+    // The height a never-measured `auto` row takes while parked.
+    float placeholder_height(const style::ComputedStyle& style) const;
+    void learn(const style::ComputedStyle& style, float height);
     struct ShapeKey {
         const void* base = nullptr;
         std::uint32_t height_bits = 0;
@@ -117,6 +137,10 @@ private:
     std::vector<const Node*> wide_fresh_; // parents recorded by the running pass
     bool full_walk_ = false;
     std::unordered_map<ShapeKey, style::ComputedStyle, ShapeHash> shapes_;
+    std::vector<Woken> woken_;
+    // The last measured height per style identity: the estimate for a row of that style that was
+    // never laid out. Bounded; cleared when full.
+    std::unordered_map<const void*, float> learned_;
 };
 
 } // namespace tessera::ui::frame

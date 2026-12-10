@@ -250,7 +250,16 @@ bool apply_wheel_scroll(Node& target, float wheel_x, float wheel_y) {
 
 bool scroll_into_view(Node& node) {
     bool changed = false;
-    for (Node* ancestor = node.parent(); ancestor != nullptr; ancestor = ancestor->parent()) {
+    // A node under a parked ancestor was never laid out (ADR-087): its own box is empty, so the
+    // outermost parked ancestor, which keeps a placeholder box in the flow, is what is revealed.
+    // The scroll brings that row into the scroller's window, where the dormancy pass wakes it.
+    const Node* target = &node;
+    for (const Node* at = node.parent(); at != nullptr; at = at->parent()) {
+        if (at->parked()) {
+            target = at;
+        }
+    }
+    for (Node* ancestor = target->parent(); ancestor != nullptr; ancestor = ancestor->parent()) {
         if (!ancestor->scrollable_x() && !ancestor->scrollable_y()) {
             continue;
         }
@@ -261,7 +270,7 @@ bool scroll_into_view(Node& node) {
         // World rect in the container's content space. A content point is visible when it is inside
         // the scrollport window [scroll + inset_start, scroll + extent - inset_end], where the
         // extent is the border box inset by both scrollport insets on that axis.
-        const rhi::Rect content = transformed_bounds(inverse, node.world_bounds());
+        const rhi::Rect content = transformed_bounds(inverse, target->world_bounds());
         const float left = ancestor->scrollport_left();
         const float top = ancestor->scrollport_top();
         const float extent_x = scrollport_width(*ancestor);
@@ -282,7 +291,10 @@ bool scroll_into_view(Node& node) {
             if (content.y < next_y + top) {
                 next_y = content.y - top;
             } else if (content.y + content.height > next_y + top + extent_y) {
-                next_y = content.y + content.height - top - extent_y;
+                // A placeholder that comes from below is aligned at the start edge: the row will
+                // be taller than its placeholder once it wakes, and grows into the view.
+                next_y =
+                    target != &node ? content.y - top : content.y + content.height - top - extent_y;
             }
         }
         if (scroll_to(*ancestor, next_x, next_y)) {

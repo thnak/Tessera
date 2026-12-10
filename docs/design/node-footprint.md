@@ -148,10 +148,9 @@ scroll 1.54 to 1.40, hover 0.46 to 0.47. This change moves memory, not instructi
 
 Ranked by bytes per node times nodes touched per frame, with the reason each was left.
 
-1. **Born-parked rows.** The peak is what costs: the first layout builds a Yoga node (416 B) and a retained
-   node (384 B) for all 48 391 nodes, then parking frees about 86 percent. Compaction recovers the arena, not the peak.
-   A row known to be outside the first viewport (an intrinsic size is declared) should never be realized. This is the
-   windowing work of ADR-087, not a footprint change.
+1. **Born-parked rows (done, [born-parked-rows.md](born-parked-rows.md), ADR-125).** The peak was what cost: the first
+   layout built a Yoga node (416 B) and a retained node (384 B) for all 48 391 nodes, then parking freed about 86 percent.
+   A row that was never laid out now parks before it is styled; the Yoga peak at 3 000 rows is 6 703 nodes, not 48 904.
 2. **The Yoga flex loop over 3 000 cached children**: done, third_party/yoga patch 14 ([ADR-096](../../decisions/ADR-096-yoga-maintained-fork.md), "Patch 14"; results in section 7). A dirty container whose dirty children are size-stable keeps its last pass and lays out only those children. What it does not cover (auto-height rows, wrap, a row-direction parent, percentages) still runs the full loop.
 3. **Yoga node size** (416): the style value pool (40) and the measurement cache (60 inline) are the candidates;
    each byte is multiplied by the peak count. A small patch, about 16 bytes, not worth the risk next to item 2.

@@ -4382,6 +4382,7 @@ function include/tessera/ui/layout/table_span.hpp tessera::ui::layout::apply_tab
 header include/tessera/ui/layout/yoga_counters.hpp
 struct include/tessera/ui/layout/yoga_counters.hpp tessera::ui::layout::YogaArenaStats
 function include/tessera/ui/layout/yoga_counters.hpp tessera::ui::layout::enable_yoga_event_counters
+function include/tessera/ui/layout/yoga_counters.hpp tessera::ui::layout::reset_yoga_arena_peak
 function include/tessera/ui/layout/yoga_counters.hpp tessera::ui::layout::yoga_arena_stats
 
 header include/tessera/ui/map/map_raster.hpp
