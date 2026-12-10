@@ -25,6 +25,18 @@ const char* live_status_name(LiveStatus status) noexcept {
     return "idle";
 }
 
+const char* live_polling_reason_name(LivePollingReason reason) noexcept {
+    switch (reason) {
+    case LivePollingReason::None:
+        return "";
+    case LivePollingReason::NeverConnected:
+        return "never_connected";
+    case LivePollingReason::Dropped:
+        return "dropped";
+    }
+    return "";
+}
+
 LiveService::LiveService(LiveTransport& transport, std::unique_ptr<LiveCodec> codec,
                          runtime::Clock& clock, runtime::TimerQueue& timers,
                          ui::UpdateScheduler& scheduler, LiveConfig config)

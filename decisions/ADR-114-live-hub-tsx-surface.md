@@ -75,6 +75,8 @@ members are the live connection.
 
 - Sugar `useLive("orders")` returning `{ status, message, count, publish }` over the hub.
 - Generated decoders and encoders for a declared record (with ADR-108).
-- The `Polling` status reason (ADR-112 owner decision 2), a real WebSocket `LiveTransport`, SignalR negotiation.
+- ~~The `Polling` status reason (ADR-112 owner decision 2)~~ done: the hub's `polling_reason` string cell
+  (`never_connected` or `dropped` while polling, empty otherwise).
+- A real WebSocket `LiveTransport`, SignalR negotiation.
 - A frame-level test of the layout/paint split for a custom property that feeds `width` versus `color` through
   `FramePipeline` (ADR-113 follow-up; the TestApp test covers the generated update path and bounds).

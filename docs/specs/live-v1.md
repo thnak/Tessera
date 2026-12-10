@@ -48,7 +48,10 @@ seconds later (defaults 0.5, 30, 2). `jitter_fraction` with an injected `random0
 `1 - fraction * random01()`; without a source there is no jitter. When `polling_after_failures`
 (default 3; 0 disables) is reached the status is `Polling`: all matchers are invalidated at once and
 `on_poll` runs, then again every `poll_interval_seconds`; reconnect attempts continue. A connection
-that becomes usable cancels polling. `server_timeout_seconds` (default 0 = off) is the silence
+that becomes usable cancels polling. `LiveService::polling_reason()` says why the status is `Polling`:
+`NeverConnected` (no connection has worked since `start()`, for example a proxy that blocks WebSocket) or
+`Dropped` (one worked and was lost); `None` otherwise. It is derived from the status, so it never disagrees
+with it. `server_timeout_seconds` (default 0 = off) is the silence
 watchdog; a drop it causes counts in `watchdog_drops`. A full timer queue is counted in
 `timer_refusals`.
 
@@ -92,6 +95,7 @@ outlive it); `FakeLiveHub` (`live_hub_fake.hpp`) is the component-test double.
 | `status` | string observable | `idle`, `connecting`, `connected`, `reconnecting`, `polling`, `closed` |
 | `connected` | bool observable | `status == "connected"` |
 | `failures` | int observable | consecutive failed attempts, 0 while connected |
+| `polling_reason` | string observable | `""` unless `status == "polling"`, then `never_connected` or `dropped` |
 | `error` | string observable | code of the last refused request, empty after an accepted one |
 | `topic("key")` | keyed string observable | latest payload of the topic (JSON text), empty before the first message |
 | `count("key")` | keyed int observable | messages seen on the topic |
@@ -109,7 +113,41 @@ destroyed. **Typed messages:** `LiveTypedTopic<T>` (`live_typed.hpp`) exposes a 
 `ui/services.json` as `"optional<Order>"` and TSX reads fields (`order?.name`). A payload the decoder rejects keeps the
 previous value and counts in `decode_failures()`.
 
-## 9. Tests
+## 9. WebSocket handshake and framing (`websocket_handshake.hpp`, `websocket_frame.hpp`)
+
+The wire protocol a `LiveTransport` back end speaks, as pure functions with no socket, clock or entropy source (the
+caller supplies the 16 key bytes and each frame's 4 mask bytes, so tests and reproductions are byte-exact). TLS and
+the socket itself stay in the back end (ADR-112 owner decisions 1 and 3); this part is what any back end, vendored
+library or browser shim aside, can share or be checked against.
+
+- `parse_websocket_url`: `ws`, `wss`, `http` (as ws) and `https` (as wss); default ports, bracketed IPv6, the query
+  kept in the request target; a fragment, user info, an empty host or a port outside 1..65535 is an error value.
+- `websocket_key` / `websocket_accept_for` (base64 of SHA-1 plus the RFC GUID; the RFC 6455 section 1.3 vector is a
+  test) / `websocket_upgrade_request` (refuses a header that is not wire-safe or that the handshake owns:
+  `Host`, `Upgrade`, `Connection`, `Sec-WebSocket-*`) / `check_websocket_upgrade` (`Accepted` with the head length,
+  `Incomplete`, `NotSwitching` for any status but 101 or a head over 16 KiB, `MissingUpgrade`, `BadAccept`).
+- `websocket_encode_frame` (masked, FIN, 7/16/64-bit lengths), `websocket_encode_close` (reason cut at a UTF-8
+  boundary to 123 bytes), `websocket_encode_pong`.
+- `WebSocketFrameDecoder::feed(bytes)`: incremental; a frame split across reads is held, fragments are reassembled, a
+  ping may sit between fragments. Events: `Text`, `Binary`, `Ping`, `Pong`, `Close` (code 1005 when none),
+  `Error` (with the close code to send: 1002 protocol, 1007 invalid data, 1009 too big). A server frame that is
+  masked, uses a reserved bit or opcode, fragments or oversizes a control frame, interleaves two messages, carries
+  invalid UTF-8 (strict: no overlongs, surrogates or values above U+10FFFF) or a forbidden close code, or announces
+  more than `max_message_bytes` (default 1 MiB, checked on the header so buffering is bounded) fails the decoder, which
+  then ignores further input until `reset()`.
+
+## 10. SignalR negotiation (`signalr_negotiate.hpp`)
+
+`signalr_negotiate_url(hub)` is `<hub>/negotiate?negotiateVersion=1` (the hub's own query is kept). The app POSTs it
+through its `NetClient` and gives the body to `parse_signalr_negotiate`: connection id and token, whether
+`WebSockets` is offered, and a redirect answer (`url` plus `accessToken`) surfaced as `redirected()`, not followed
+(the caller re-negotiates, at most `kMaxSignalRRedirects` times). An `error` member, a non-object body, no connection id,
+version 1 without a token, or no WebSockets transport is an error value. `signalr_connect_url(hub, negotiation,
+access_token)` swaps http to ws and https to wss, keeps the query and adds `id=<token or id>` and, for a browser that
+cannot set a header, `access_token=` (percent-encoded). Wiring these into a real `LiveTransport` (the socket and
+`wss` TLS) is the remaining slice of ADR-112.
+
+## 11. Tests
 
 `codegen_live_tsx_runtime` compiles two TSX components through the real front end and runs them under `TestApp` over a
 real `LiveService` on the app's clock and timer queue and a `FakeLiveTransport`: the status, connected and failure cells
@@ -117,9 +155,10 @@ through a drop, backoff reconnect and clear, topic payload and count, a typed to
 its encoder, a refused publish in the `error` cell, and unmount releasing every subscription. `appfw_live` covers the
 codec publish frames, `publish`, the hub cells, `FakeLiveHub` and `LiveTypedTopic`.
 
-## 10. Engine tests
+## 12. Engine tests
 
 `appfw_live` (`tests/unit/appfw_live_*.cpp`): codecs, handshake gating, subscription reference
 counting, backoff growth, cap and reset, jitter, polling entry and exit, polling interval, message and
 resync invalidation, watchdog, stop/restart, destruction cancelling timers, and the cookie jar and
-wrapper. All on `ManualClock`, `FakeNet` and `FakeLiveTransport`.
+wrapper, the polling reason, and `appfw_live_websocket_tests.cpp` for sections 9 and 10 (the RFC examples, byte-exact
+frames, 14 hostile-input cases). All on `ManualClock`, `FakeNet` and `FakeLiveTransport`.

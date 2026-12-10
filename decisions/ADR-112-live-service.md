@@ -68,10 +68,14 @@ which ADR-052 made opt-in rather than implicit.
 
 ## Remaining slices (not in this ADR's first commit)
 
-1. A real WebSocket `LiveTransport` per platform (WinHTTP WebSocket, libcurl ws or a vendored
-   library, browser `WebSocket`), the loopback contract lane, and the dependency rows.
-2. SignalR `/negotiate`, client-to-server invocations with completion results, stream items,
-   MessagePack protocol, access-token callback on reconnect.
+1. A real WebSocket `LiveTransport` per platform (a vendored library, browser `WebSocket`), the loopback
+   contract lane, and the dependency rows. **Partly done:** the protocol half is in-tree and tested
+   without a socket ([live-v1](../docs/specs/live-v1.md) section 9: URL, opening handshake, RFC 6455
+   frames, a strict incremental decoder); the socket, the vendored back end and `wss` TLS (owner
+   decisions 1 and 3) are not built.
+2. SignalR `/negotiate` (**done** as pure functions, [live-v1](../docs/specs/live-v1.md) section 10; the
+   HTTP round trip is the app's `NetClient`), client-to-server invocations with completion results,
+   stream items, MessagePack protocol, access-token callback on reconnect.
 3. TSX surface: `useLive`, the manifest declaration of an endpoint, `invalidateOn` on `useQuery`,
    Studio mock.
 4. Offline signal integration (reconnect on network return instead of backoff only).
@@ -87,8 +91,8 @@ which ADR-052 made opt-in rather than implicit.
 2. **Polling does not wait for a first success.** Failures count from the first attempt, so a server that
    never accepts a connection (for example a proxy that blocks WebSocket) still falls back to polling after
    `polling_after_failures` consecutive failures and its users do not see a stale screen. A client that was
-   connected and then dropped follows the same rule. Follow-up: the `Polling` status gains a reason
-   (`NeverConnected` or `Dropped`) so a UI can tell them apart; it is not built yet.
+   connected and then dropped follows the same rule. The `Polling` status has a reason
+   (`NeverConnected` or `Dropped`, `LiveService::polling_reason()`, the hub's `polling_reason` cell) so a UI can tell them apart.
 3. **TLS back end: mbedTLS** (Apache-2.0, statically linked) for `wss://` and `https://`, chosen over OpenSSL 3 (heavier to vendor
    and build statically) and per-OS stacks (a different TLS stack per platform). It needs its own ADR and the
    `dependencies.md` and `THIRD_PARTY_NOTICES.md` rows; until then `wss://` stays refused.

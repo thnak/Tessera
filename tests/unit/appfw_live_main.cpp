@@ -12,6 +12,7 @@ int run_codec_tests();
 int run_service_tests();
 int run_cookie_tests();
 int run_hub_tests();
+int run_websocket_tests();
 } // namespace live_test
 
 int main() {
@@ -19,6 +20,7 @@ int main() {
     (void)live_test::run_service_tests();
     (void)live_test::run_cookie_tests();
     (void)live_test::run_hub_tests();
+    (void)live_test::run_websocket_tests();
     if (net_test::g_failures != 0) {
         std::cerr << "appfw_live: " << net_test::g_failures << " failure(s)\n";
         return 1;

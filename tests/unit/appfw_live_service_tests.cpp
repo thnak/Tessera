@@ -209,6 +209,46 @@ void polling_repeats_on_the_interval() {
     expect(live.stack.harness.timers.size() == 0, "stop cancels reconnect and poll timers");
 }
 
+void polling_reason_tells_never_connected_from_dropped() {
+    {
+        appfw::LiveConfig config = default_config();
+        config.polling_after_failures = 2;
+        Live live(appfw::make_envelope_codec(), config);
+        expect(live.service.polling_reason() == appfw::LivePollingReason::None, "none while idle");
+        live.service.start();
+        live.transport.drop(); // the attempt ends without opening
+        live.advance(0.5);
+        live.transport.drop();
+        live.flush();
+        expect(live.status() == LiveStatus::Polling, "two failed attempts poll");
+        expect(live.service.polling_reason() == appfw::LivePollingReason::NeverConnected,
+               "a server that never accepted is never_connected");
+        live.advance(30.0);
+        live.transport.open();
+        live.flush();
+        expect(live.status() == LiveStatus::Connected &&
+                   live.service.polling_reason() == appfw::LivePollingReason::None,
+               "a connection ends the polling reason");
+    }
+    {
+        appfw::LiveConfig config = default_config();
+        config.polling_after_failures = 1;
+        Live live(appfw::make_envelope_codec(), config);
+        live.connect();
+        live.transport.drop();
+        live.flush();
+        expect(live.status() == LiveStatus::Polling &&
+                   live.service.polling_reason() == appfw::LivePollingReason::Dropped,
+               "a connection that worked and was lost is dropped");
+        expect(std::string(appfw::live_polling_reason_name(live.service.polling_reason())) ==
+                   "dropped",
+               "the name is a stable string");
+        live.service.stop();
+        expect(live.service.polling_reason() == appfw::LivePollingReason::None,
+               "stopped is not polling");
+    }
+}
+
 void messages_invalidate_queries() {
     Live live;
     for (int i = 0; i < 4; ++i) {
@@ -302,6 +342,7 @@ int run_service_tests() {
     jitter_uses_the_injected_source_only();
     polling_fallback_refreshes_queries_until_reconnected();
     polling_repeats_on_the_interval();
+    polling_reason_tells_never_connected_from_dropped();
     messages_invalidate_queries();
     watchdog_drops_a_silent_connection();
     malformed_frames_are_counted_not_fatal();

@@ -12,7 +12,8 @@ LiveServiceHub::LiveServiceHub(LiveService& service, ui::UpdateScheduler& schedu
       status_(scheduler, live_status_name(service.status().get())),
       connected_(scheduler, service.status().get() == LiveStatus::Connected),
       failures_(scheduler, static_cast<int>(service.failures().get())),
-      error_(scheduler, std::string{}) {
+      error_(scheduler, std::string{}),
+      polling_reason_(scheduler, live_polling_reason_name(service.polling_reason())) {
     status_subscription_ = service.status().subscribe(&LiveServiceHub::on_status, this);
     failures_subscription_ = service.failures().subscribe(&LiveServiceHub::on_failures, this);
 }
@@ -30,6 +31,8 @@ void LiveServiceHub::on_status(void* context, const LiveStatus& status) {
     auto* hub = static_cast<LiveServiceHub*>(context);
     hub->status_.set(std::string(live_status_name(status)));
     hub->connected_.set(status == LiveStatus::Connected);
+    hub->polling_reason_.set(
+        std::string(live_polling_reason_name(hub->service_->polling_reason())));
 }
 
 void LiveServiceHub::on_failures(void* context, const std::uint32_t& failures) {
