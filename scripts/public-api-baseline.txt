@@ -2286,6 +2286,89 @@ class include/tessera/runtime/worker_executor.hpp tessera::runtime::WorkerExecut
 header include/tessera/runtime/worker_io_executor.hpp
 class include/tessera/runtime/worker_io_executor.hpp tessera::runtime::WorkerIoExecutor
 
+header include/tessera/stage/builder.hpp
+struct include/tessera/stage/builder.hpp tessera::stage::BuildOptions
+struct include/tessera/stage/builder.hpp tessera::stage::BuildResult
+struct include/tessera/stage/builder.hpp tessera::stage::Diagnostic
+struct include/tessera/stage/builder.hpp tessera::stage::ElementNode
+struct include/tessera/stage/builder.hpp tessera::stage::ElementProp
+struct include/tessera/stage/builder.hpp tessera::stage::PropValue
+struct include/tessera/stage/builder.hpp tessera::stage::StageDeclaration
+function include/tessera/stage/builder.hpp tessera::stage::build_stage
+function include/tessera/stage/builder.hpp tessera::stage::srgb_to_working
+
+header include/tessera/stage/catalog.hpp
+struct include/tessera/stage/catalog.hpp tessera::stage::ElementSpec
+struct include/tessera/stage/catalog.hpp tessera::stage::PropSpec
+enum include/tessera/stage/catalog.hpp tessera::stage::ElementRole
+enum include/tessera/stage/catalog.hpp tessera::stage::PropType
+function include/tessera/stage/catalog.hpp tessera::stage::catalog_elements
+function include/tessera/stage/catalog.hpp tessera::stage::catalog_json
+function include/tessera/stage/catalog.hpp tessera::stage::child_allowed
+function include/tessera/stage/catalog.hpp tessera::stage::find_element
+function include/tessera/stage/catalog.hpp tessera::stage::find_prop
+constant include/tessera/stage/catalog.hpp tessera::stage::kCatalogVersion
+
+header include/tessera/stage/math.hpp
+struct include/tessera/stage/math.hpp tessera::stage::Aabb
+struct include/tessera/stage/math.hpp tessera::stage::Mat34
+struct include/tessera/stage/math.hpp tessera::stage::Mat4
+struct include/tessera/stage/math.hpp tessera::stage::Quat
+struct include/tessera/stage/math.hpp tessera::stage::Ray
+struct include/tessera/stage/math.hpp tessera::stage::Vec3
+function include/tessera/stage/math.hpp tessera::stage::compose
+function include/tessera/stage/math.hpp tessera::stage::cross
+function include/tessera/stage/math.hpp tessera::stage::dot
+function include/tessera/stage/math.hpp tessera::stage::invert
+function include/tessera/stage/math.hpp tessera::stage::look_at
+function include/tessera/stage/math.hpp tessera::stage::multiply
+function include/tessera/stage/math.hpp tessera::stage::normalized
+function include/tessera/stage/math.hpp tessera::stage::operator_minus
+function include/tessera/stage/math.hpp tessera::stage::operator_plus
+function include/tessera/stage/math.hpp tessera::stage::operator_star
+function include/tessera/stage/math.hpp tessera::stage::perspective
+function include/tessera/stage/math.hpp tessera::stage::quat_from_euler_xyz
+function include/tessera/stage/math.hpp tessera::stage::transform_aabb
+function include/tessera/stage/math.hpp tessera::stage::transform_point
+function include/tessera/stage/math.hpp tessera::stage::transform_vector
+
+header include/tessera/stage/scene.hpp
+class include/tessera/stage/scene.hpp tessera::stage::Handle
+class include/tessera/stage/scene.hpp tessera::stage::StageScene
+struct include/tessera/stage/scene.hpp tessera::stage::Camera
+struct include/tessera/stage/scene.hpp tessera::stage::FieldValue
+struct include/tessera/stage/scene.hpp tessera::stage::Frustum
+struct include/tessera/stage/scene.hpp tessera::stage::LightData
+struct include/tessera/stage/scene.hpp tessera::stage::MeshData
+struct include/tessera/stage/scene.hpp tessera::stage::RayHit
+struct include/tessera/stage/scene.hpp tessera::stage::UpdateStats
+enum include/tessera/stage/scene.hpp tessera::stage::Domain
+enum include/tessera/stage/scene.hpp tessera::stage::Field
+enum include/tessera/stage/scene.hpp tessera::stage::GeometryKind
+enum include/tessera/stage/scene.hpp tessera::stage::Kind
+enum include/tessera/stage/scene.hpp tessera::stage::LightKind
+enum include/tessera/stage/scene.hpp tessera::stage::MaterialKind
+
+header include/tessera/stage/tier.hpp
+class include/tessera/stage/tier.hpp tessera::stage::TierGovernor
+struct include/tessera/stage/tier.hpp tessera::stage::StageDeviceCaps
+struct include/tessera/stage/tier.hpp tessera::stage::TierBudget
+struct include/tessera/stage/tier.hpp tessera::stage::TierChoice
+struct include/tessera/stage/tier.hpp tessera::stage::TierInputs
+struct include/tessera/stage/tier.hpp tessera::stage::TierRequest
+enum include/tessera/stage/tier.hpp tessera::stage::Tier
+function include/tessera/stage/tier.hpp tessera::stage::choose_tier
+function include/tessera/stage/tier.hpp tessera::stage::parse_tier
+function include/tessera/stage/tier.hpp tessera::stage::tier_budget
+function include/tessera/stage/tier.hpp tessera::stage::tier_name
+
+header include/tessera/stage/tier0.hpp
+struct include/tessera/stage/tier0.hpp tessera::stage::Image
+struct include/tessera/stage/tier0.hpp tessera::stage::Tier0Stats
+enum include/tessera/stage/tier0.hpp tessera::stage::Tier0Status
+function include/tessera/stage/tier0.hpp tessera::stage::describe_scene
+function include/tessera/stage/tier0.hpp tessera::stage::render_tier0
+
 header include/tessera/testing/behavior_hook.hpp
 struct include/tessera/testing/behavior_hook.hpp tessera::testing::BehaviorHook
 function include/tessera/testing/behavior_hook.hpp tessera::testing::make_behavior_hook

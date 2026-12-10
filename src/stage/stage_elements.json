@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "elements": [
+    {
+      "id": "Stage",
+      "role": "root",
+      "children": "*object,TierGate",
+      "cost": "none",
+      "props": [
+        {"name": "alt", "type": "text", "min": 1, "max": 512, "default": "", "tier": "poster", "required": true},
+        {"name": "description", "type": "text", "min": 0, "max": 2048, "default": "", "tier": "poster", "required": false},
+        {"name": "minTier", "type": "tier", "min": 0, "max": 3, "default": "poster", "tier": "poster", "required": false},
+        {"name": "maxTier", "type": "tier", "min": 0, "max": 3, "default": "high", "tier": "poster", "required": false},
+        {"name": "preferredTier", "type": "tier", "min": 0, "max": 3, "default": "high", "tier": "poster", "required": false},
+        {"name": "background", "type": "color", "min": 0, "max": 0, "default": "#000000", "tier": "poster", "required": false}
+      ]
+    },
+    {
+      "id": "Group",
+      "role": "object",
+      "children": "*object,TierGate",
+      "cost": "node",
+      "props": [
+        {"name": "position", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "rotation", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "quaternion", "type": "quaternion", "min": -1, "max": 1, "default": "0,0,0,1", "tier": "poster", "required": false},
+        {"name": "scale", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "1,1,1", "tier": "poster", "required": false},
+        {"name": "visible", "type": "boolean", "min": 0, "max": 1, "default": "true", "tier": "poster", "required": false},
+        {"name": "name", "type": "text", "min": 0, "max": 64, "default": "", "tier": "poster", "required": false},
+        {"name": "label", "type": "text", "min": 0, "max": 128, "default": "", "tier": "poster", "required": false}
+      ]
+    },
+    {
+      "id": "Mesh",
+      "role": "object",
+      "children": "BoxGeometry,SphereGeometry,PlaneGeometry,BasicMaterial,LambertMaterial,StandardMaterial,TierGate",
+      "cost": "node",
+      "props": [
+        {"name": "position", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "rotation", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "quaternion", "type": "quaternion", "min": -1, "max": 1, "default": "0,0,0,1", "tier": "poster", "required": false},
+        {"name": "scale", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "1,1,1", "tier": "poster", "required": false},
+        {"name": "visible", "type": "boolean", "min": 0, "max": 1, "default": "true", "tier": "poster", "required": false},
+        {"name": "name", "type": "text", "min": 0, "max": 64, "default": "", "tier": "poster", "required": false},
+        {"name": "label", "type": "text", "min": 0, "max": 128, "default": "", "tier": "poster", "required": false}
+      ]
+    },
+    {
+      "id": "BoxGeometry",
+      "role": "geometry",
+      "children": "",
+      "cost": "triangles",
+      "props": [
+        {"name": "size", "type": "vec3", "min": 0.0001, "max": 10000, "default": "1,1,1", "tier": "poster", "required": false}
+      ]
+    },
+    {
+      "id": "SphereGeometry",
+      "role": "geometry",
+      "children": "",
+      "cost": "triangles",
+      "props": [
+        {"name": "radius", "type": "number", "min": 0.0001, "max": 10000, "default": "0.5", "tier": "poster", "required": false}
+      ]
+    },
+    {
+      "id": "PlaneGeometry",
+      "role": "geometry",
+      "children": "",
+      "cost": "triangles",
+      "props": [
+        {"name": "size", "type": "vec2", "min": 0.0001, "max": 10000, "default": "1,1", "tier": "poster", "required": false}
+      ]
+    },
+    {
+      "id": "BasicMaterial",
+      "role": "material",
+      "children": "",
+      "cost": "none",
+      "props": [
+        {"name": "color", "type": "color", "min": 0, "max": 0, "default": "#ffffff", "tier": "poster", "required": false}
+      ]
+    },
+    {
+      "id": "LambertMaterial",
+      "role": "material",
+      "children": "",
+      "cost": "none",
+      "props": [
+        {"name": "color", "type": "color", "min": 0, "max": 0, "default": "#ffffff", "tier": "poster", "required": false}
+      ]
+    },
+    {
+      "id": "StandardMaterial",
+      "role": "material",
+      "children": "",
+      "cost": "none",
+      "props": [
+        {"name": "color", "type": "color", "min": 0, "max": 0, "default": "#ffffff", "tier": "poster", "required": false},
+        {"name": "metalness", "type": "number", "min": 0, "max": 1, "default": "0", "tier": "standard", "required": false},
+        {"name": "roughness", "type": "number", "min": 0, "max": 1, "default": "1", "tier": "standard", "required": false}
+      ]
+    },
+    {
+      "id": "AmbientLight",
+      "role": "light",
+      "children": "",
+      "cost": "light",
+      "props": [
+        {"name": "position", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "rotation", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "quaternion", "type": "quaternion", "min": -1, "max": 1, "default": "0,0,0,1", "tier": "poster", "required": false},
+        {"name": "scale", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "1,1,1", "tier": "poster", "required": false},
+        {"name": "visible", "type": "boolean", "min": 0, "max": 1, "default": "true", "tier": "poster", "required": false},
+        {"name": "name", "type": "text", "min": 0, "max": 64, "default": "", "tier": "poster", "required": false},
+        {"name": "label", "type": "text", "min": 0, "max": 128, "default": "", "tier": "poster", "required": false},
+        {"name": "color", "type": "color", "min": 0, "max": 0, "default": "#ffffff", "tier": "low", "required": false},
+        {"name": "intensity", "type": "number", "min": 0, "max": 1000, "default": "1", "tier": "low", "required": false}
+      ]
+    },
+    {
+      "id": "HemisphereLight",
+      "role": "light",
+      "children": "",
+      "cost": "light",
+      "props": [
+        {"name": "position", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "rotation", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "quaternion", "type": "quaternion", "min": -1, "max": 1, "default": "0,0,0,1", "tier": "poster", "required": false},
+        {"name": "scale", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "1,1,1", "tier": "poster", "required": false},
+        {"name": "visible", "type": "boolean", "min": 0, "max": 1, "default": "true", "tier": "poster", "required": false},
+        {"name": "name", "type": "text", "min": 0, "max": 64, "default": "", "tier": "poster", "required": false},
+        {"name": "label", "type": "text", "min": 0, "max": 128, "default": "", "tier": "poster", "required": false},
+        {"name": "sky", "type": "color", "min": 0, "max": 0, "default": "#ffffff", "tier": "low", "required": false},
+        {"name": "ground", "type": "color", "min": 0, "max": 0, "default": "#000000", "tier": "low", "required": false},
+        {"name": "intensity", "type": "number", "min": 0, "max": 1000, "default": "1", "tier": "low", "required": false}
+      ]
+    },
+    {
+      "id": "DirectionalLight",
+      "role": "light",
+      "children": "",
+      "cost": "light",
+      "props": [
+        {"name": "position", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "rotation", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "quaternion", "type": "quaternion", "min": -1, "max": 1, "default": "0,0,0,1", "tier": "poster", "required": false},
+        {"name": "scale", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "1,1,1", "tier": "poster", "required": false},
+        {"name": "visible", "type": "boolean", "min": 0, "max": 1, "default": "true", "tier": "poster", "required": false},
+        {"name": "name", "type": "text", "min": 0, "max": 64, "default": "", "tier": "poster", "required": false},
+        {"name": "label", "type": "text", "min": 0, "max": 128, "default": "", "tier": "poster", "required": false},
+        {"name": "color", "type": "color", "min": 0, "max": 0, "default": "#ffffff", "tier": "low", "required": false},
+        {"name": "intensity", "type": "number", "min": 0, "max": 1000, "default": "1", "tier": "low", "required": false}
+      ]
+    },
+    {
+      "id": "PointLight",
+      "role": "light",
+      "children": "",
+      "cost": "light",
+      "props": [
+        {"name": "position", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "rotation", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "quaternion", "type": "quaternion", "min": -1, "max": 1, "default": "0,0,0,1", "tier": "poster", "required": false},
+        {"name": "scale", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "1,1,1", "tier": "poster", "required": false},
+        {"name": "visible", "type": "boolean", "min": 0, "max": 1, "default": "true", "tier": "poster", "required": false},
+        {"name": "name", "type": "text", "min": 0, "max": 64, "default": "", "tier": "poster", "required": false},
+        {"name": "label", "type": "text", "min": 0, "max": 128, "default": "", "tier": "poster", "required": false},
+        {"name": "color", "type": "color", "min": 0, "max": 0, "default": "#ffffff", "tier": "low", "required": false},
+        {"name": "intensity", "type": "number", "min": 0, "max": 1000, "default": "1", "tier": "low", "required": false}
+      ]
+    },
+    {
+      "id": "PerspectiveCamera",
+      "role": "camera",
+      "children": "",
+      "cost": "none",
+      "props": [
+        {"name": "position", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,5", "tier": "poster", "required": false},
+        {"name": "target", "type": "vec3", "min": -1e+06, "max": 1e+06, "default": "0,0,0", "tier": "poster", "required": false},
+        {"name": "fov", "type": "number", "min": 1, "max": 179, "default": "50", "tier": "poster", "required": false},
+        {"name": "near", "type": "number", "min": 0.0001, "max": 1e+06, "default": "0.1", "tier": "poster", "required": false},
+        {"name": "far", "type": "number", "min": 0.001, "max": 1e+06, "default": "100", "tier": "poster", "required": false}
+      ]
+    },
+    {
+      "id": "TierGate",
+      "role": "gate",
+      "children": "*object,TierGate,BoxGeometry,SphereGeometry,PlaneGeometry,BasicMaterial,LambertMaterial,StandardMaterial",
+      "cost": "none",
+      "props": [
+        {"name": "min", "type": "tier", "min": 0, "max": 3, "default": "poster", "tier": "poster", "required": false},
+        {"name": "max", "type": "tier", "min": 0, "max": 3, "default": "high", "tier": "poster", "required": false}
+      ]
+    }
+  ]
+}
