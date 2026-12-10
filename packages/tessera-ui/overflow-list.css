@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The OverflowList look (docs/specs/components/OverflowList.md): a clipped single-line row of items and
+   a small trailing "+N" chip. Theme tokens only. Part name `tol` is public API. */
+
+.tol {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  min-width: 0px;
+}
+
+.tol-items {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-width: 0px;
+  overflow: hidden;
+  gap: var(--space-2);
+}
+
+.tol-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: var(--space-2);
+  padding: 0px var(--space-2);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
+}
+
+.tol-more-label {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}

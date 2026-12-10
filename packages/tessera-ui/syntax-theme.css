@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The SyntaxTheme scope (docs/specs/components/SyntaxTheme.md): the public --syntax-* variables.
+   `auto` maps the roles onto the page tokens; `light` and `dark` pin a palette with its own code
+   surface. Part name `tsyn` is public API. */
+
+.tsyn {
+  display: flex;
+  flex-direction: column;
+}
+
+.tsyn-auto {
+  --syntax-surface: var(--surface-sunken);
+  --syntax-text: var(--on-surface);
+  --syntax-keyword: var(--accent);
+  --syntax-string: var(--success);
+  --syntax-number: var(--warning);
+  --syntax-comment: var(--on-surface-muted);
+  --syntax-function: var(--accent);
+  --syntax-type: var(--on-surface);
+  --syntax-punctuation: var(--on-surface-muted);
+}
+
+.tsyn-light {
+  --syntax-surface: #f6f8fa;
+  --syntax-text: #1f2328;
+  --syntax-keyword: #cf222e;
+  --syntax-string: #0a3069;
+  --syntax-number: #0550ae;
+  --syntax-comment: #57606a;
+  --syntax-function: #8250df;
+  --syntax-type: #953800;
+  --syntax-punctuation: #57606a;
+}
+
+.tsyn-dark {
+  --syntax-surface: #0d1117;
+  --syntax-text: #e6edf3;
+  --syntax-keyword: #ff7b72;
+  --syntax-string: #a5d6ff;
+  --syntax-number: #79c0ff;
+  --syntax-comment: #8b949e;
+  --syntax-function: #d2a8ff;
+  --syntax-type: #ffa657;
+  --syntax-punctuation: #8b949e;
+}

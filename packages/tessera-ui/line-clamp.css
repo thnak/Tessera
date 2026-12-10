@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The LineClamp look (docs/specs/components/LineClamp.md): one class per line count, since the
+   property takes an integer keyword. Theme tokens only. Part name `tlc` is public API. */
+
+.tlc {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  min-width: 0px;
+}
+
+.tlc-1 {
+  line-clamp: 1;
+}
+
+.tlc-2 {
+  line-clamp: 2;
+}
+
+.tlc-3 {
+  line-clamp: 3;
+}
+
+.tlc-4 {
+  line-clamp: 4;
+}
+
+.tlc-5 {
+  line-clamp: 5;
+}
+
+.tlc-6 {
+  line-clamp: 6;
+}
