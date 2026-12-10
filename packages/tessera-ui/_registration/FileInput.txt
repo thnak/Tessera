@@ -1,0 +1,12 @@
+FileInput
+(a) CSS: packages/tessera-ui/file-input.css AND spinner.css. Files: FileInput.tsx, Icon.tsx (icon tabler:upload must be imported with tessera icons add).
+(b) Gallery snippet:
+<FileInput label="Resume" description="PDF only" onBrowse={() => setPicked(true)} />
+<FileInput label="Chosen" fileName="resume.pdf" onClear={() => setPicked(false)} />
+<FileInput label="Busy" fileName="big.zip" loading={true} />
+<FileInput label="Bad" error="File is too large" />
+<FileInput label="Off" disabled={true} />
+(c) Headless expectations: one button named "Resume Browse"; a press (click, Enter, Space) calls onBrowse; fileName replaces the placeholder and shows a separate button "Clear file" that calls onClear; loading shows a progressbar and the zone does nothing; error text in the tree; disabled calls nothing.
+(d) Covered by tests/unit/library_forms_inputs_tests.cpp (ctest library_forms_inputs).
+(e) docs/README.md: docs/specs/components/FileInput.md.
+BLOCKED (not hacked around): no OS file picker (#1247) and no file-drop events, so the component is the shell only; see docs/specs/components/FileInput.md section 9.

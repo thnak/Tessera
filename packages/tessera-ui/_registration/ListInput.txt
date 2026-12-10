@@ -1,0 +1,10 @@
+ListInput
+(a) CSS: packages/tessera-ui/list-input.css. Files: ListInput.tsx, ListInputRow.tsx.
+(b) Gallery snippet:
+<ListInput label="Hosts" description="One per line" items={["a.example", "b.example"]} onAdd={() => setN(n + 1)} onRemove={(i: int) => setRemoved(i)} />
+<ListInput label="Empty" />
+<ListInput label="Capped" items={["x"]} max={1} />
+<ListInput label="Bad" items={["x"]} error="At least two are required" />
+(c) Headless expectations: a group named by label; one textbox per item named "Item n"; first row's "Move up Item 1" and last row's "Move down Item 2" are aria-disabled and call nothing; "Remove Item 2" calls onRemove(2); empty items show the status text "No items yet"; Add calls onAdd and is aria-disabled at max; error text is in the tree; disabled calls nothing.
+(d) Covered by tests/unit/library_forms_inputs_tests.cpp (ctest library_forms_inputs).
+(e) docs/README.md: docs/specs/components/ListInput.md.
