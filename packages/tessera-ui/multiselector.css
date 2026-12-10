@@ -1,0 +1,175 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The MultiSelector look (docs/specs/components/MultiSelector.md): Select's bordered trigger with an
+   optional clear button beside it, and a raised listbox whose rows carry a checkbox box. The popup is
+   mounted in the overlay layer, so its rules sit on its own classes. A chosen row is marked by the
+   filled box and a raised surface, never colour alone. Theme tokens only. */
+
+.tms {
+  display: flex;
+  flex-direction: row;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tms-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tms-trigger {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-width: 180px;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  cursor: pointer;
+}
+
+.tms-trigger:hover {
+  background-color: var(--surface-hover);
+}
+
+.tms-trigger:focus-visible,
+.tms-clear:focus-visible,
+.tms-opt:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tms-open .tms-trigger {
+  border-color: var(--accent);
+}
+
+.tms-value {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  min-width: 0px;
+}
+
+.tms-text {
+  white-space: nowrap;
+}
+
+.tms-placeholder {
+  color: var(--on-surface-muted);
+  white-space: nowrap;
+}
+
+.tms-chevron {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.tms-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  border-radius: var(--radius-md);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.tms-clear:hover {
+  background-color: var(--surface-hover);
+}
+
+.tms-disabled .tms-trigger {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tms-popup {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 180px;
+  padding: var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+/* A component host box sizes to its content: contents makes the row the popup's flex item. */
+MultiSelectorOption {
+  display: contents;
+}
+
+.tms-opt {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-height: var(--control-height-compact);
+  padding: 0px var(--control-padding-x-compact);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.tms-opt:hover {
+  background-color: var(--surface-hover);
+}
+
+.tms-opt:active {
+  background-color: var(--surface-pressed);
+}
+
+.tms-opt-label {
+  white-space: nowrap;
+}
+
+.tms-box {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-radius: var(--radius-sm);
+}
+
+.tms-box-off {
+  border-color: var(--border-strong);
+  background-color: transparent;
+}
+
+.tms-box-on {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+.tms-opt.tms-opt-on,
+.tms-opt.tms-opt-on:hover {
+  background-color: var(--surface-sunken);
+}
+
+.tms-opt.tms-opt-disabled {
+  opacity: 0.4;
+  cursor: default;
+}

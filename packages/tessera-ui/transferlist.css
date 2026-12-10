@@ -1,0 +1,162 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The TransferList look (docs/specs/components/TransferList.md): two bordered columns of rows with
+   the bulk buttons between them, a search box above and an optional Apply and Cancel footer. A
+   moved row is hidden in one column and shown in the other, never recoloured. The row action glyph
+   and the column heading say which way a row goes, so no state is colour alone. Theme tokens only. */
+
+.ttl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.ttl-search {
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+}
+
+.ttl-search:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.ttl-columns {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.ttl-col {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-basis: 0px;
+  gap: var(--space-1);
+}
+
+.ttl-col-head {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.ttl-list {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 120px;
+  padding: var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+
+.ttl-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.ttl-bulk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  cursor: pointer;
+}
+
+.ttl-bulk:hover {
+  background-color: var(--surface-hover);
+}
+
+.ttl-bulk:focus-visible,
+.ttl-row:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* A component host box sizes to its content: contents makes the row the list's flex item. */
+TransferListRow {
+  display: contents;
+}
+
+.ttl-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-height: var(--control-height-compact);
+  padding: 0px var(--control-padding-x-compact);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.ttl-row:hover {
+  background-color: var(--surface-hover);
+}
+
+.ttl-row:active {
+  background-color: var(--surface-pressed);
+}
+
+.ttl-row-label {
+  white-space: nowrap;
+}
+
+.ttl-row-action {
+  color: var(--on-surface-muted);
+}
+
+.ttl-row.ttl-row-hidden {
+  display: none;
+}
+
+.ttl-row.ttl-row-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ttl-status {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.ttl-footer {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.ttl-disabled .ttl-list {
+  opacity: 0.4;
+}

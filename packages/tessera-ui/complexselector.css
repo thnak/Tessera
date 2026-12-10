@@ -1,0 +1,154 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The ComplexSelector look (docs/specs/components/Selector.md): Select's trigger and listbox with a
+   two-line row (label over a muted description). The popup is mounted in the overlay layer, so its
+   rules sit on its own classes. The chosen row is marked by an accent leading edge and a raised
+   surface, never colour alone. Theme tokens only. */
+
+.tcs {
+  display: flex;
+  flex-direction: row;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tcs-trigger {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-width: 220px;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  cursor: pointer;
+}
+
+.tcs-trigger:hover {
+  background-color: var(--surface-hover);
+}
+
+.tcs-trigger:focus-visible,
+.tcs-opt:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tcs-open .tcs-trigger {
+  border-color: var(--accent);
+}
+
+.tcs-value {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  min-width: 0px;
+}
+
+.tcs-text {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.tcs-desc {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.tcs-placeholder {
+  color: var(--on-surface-muted);
+  white-space: nowrap;
+}
+
+.tcs-chevron {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.tcs-disabled .tcs-trigger {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tcs-popup {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 220px;
+  padding: var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+/* A component host box sizes to its content: contents makes the row the popup's flex item. */
+ComplexSelectorOption {
+  display: contents;
+}
+
+.tcs-opt {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--control-padding-x-compact);
+  border-inline-start-width: 3px;
+  border-inline-start-style: solid;
+  border-inline-start-color: transparent;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.tcs-opt:hover {
+  background-color: var(--surface-hover);
+}
+
+.tcs-opt:active {
+  background-color: var(--surface-pressed);
+}
+
+.tcs-opt-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.tcs-opt-label {
+  white-space: nowrap;
+}
+
+.tcs-opt-desc {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  white-space: nowrap;
+}
+
+.tcs-opt.tcs-opt-on,
+.tcs-opt.tcs-opt-on:hover {
+  background-color: var(--surface-sunken);
+  border-inline-start-color: var(--accent);
+}
+
+.tcs-opt.tcs-opt-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
