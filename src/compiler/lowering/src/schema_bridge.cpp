@@ -245,7 +245,7 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
                       element.tag_span);
             return std::nullopt;
         }
-        return ElementInfo{row, *kind, false, {}, {}, {}, {}, {}};
+        return ElementInfo{.row = row, .kind = *kind};
     }
     if (const schema::LibraryLowering* lowering = schema::find_library_lowering(
             element.tag, element.tag == "input" ? literal_input_type(element) : std::string_view());
@@ -305,9 +305,11 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
                       element.tag_span);
             return std::nullopt;
         }
-        return ElementInfo{
-            row,        *kind, false, {}, alias->inject, schema::alias_style_defaults(alias->tag),
-            alias->tag, {}};
+        return ElementInfo{.row = row,
+                           .kind = *kind,
+                           .inject = alias->inject,
+                           .style_defaults = schema::alias_style_defaults(alias->tag),
+                           .alias_tag = alias->tag};
     }
     for (const ComponentRef& reference : state.context.component_refs) {
         if (reference.name == element.tag) {
