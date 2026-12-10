@@ -66,6 +66,23 @@ std::string LoweredHooks::add_handler(std::vector<ir::Param> params,
     handler.actions = std::move(actions);
     handler.source = std::move(source);
     handler.captures = std::move(captures);
+    handler.async = ir::contains_async_step(handler.actions);
+    if (handler.async) {
+        // The implicit requirement of an async handler: the host its run is spawned through,
+        // declared like any `useService` requirement so startup validation names a missing one.
+        const bool declared = std::ranges::any_of(
+            services, [](const ir::Service& s) { return s.id == "svc::async_effect_host"; });
+        if (!declared) {
+            ir::Service host;
+            host.id = "svc::async_effect_host";
+            host.name = "async_effect_host";
+            host.type = "tessera::appfw::AsyncEffectHost";
+            host.header = "tessera/appfw/async_effect_host.hpp";
+            host.registry_id = "tessera.async_effects";
+            host.source = handler.source;
+            services.push_back(std::move(host));
+        }
+    }
     const std::string id = handler.id;
     handlers.push_back(std::move(handler));
     return id;

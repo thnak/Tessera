@@ -258,6 +258,16 @@ tick:
   2. layout/paint-critical data
   3. background prefetch
 - Cancellation is checked at await points and before committing results.
+- **Handler tasks ([ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md)).** An `async` handler arrow or a
+  `.then`/`.catch`/`.finally` chain over an async service method compiles to a member coroutine `handler_N_run` and a
+  starter `handler_N` with the ordinary handler signature. The starter takes the component's `AsyncEffectSlot`, calls
+  `AsyncEffectHost::begin` (which cancels the previous run, so latest wins) and spawns the coroutine under the lent
+  `TaskScope`; the handler returns before any step runs and the first step is a completion at the next drain. A
+  non-idempotent method (manifest `"idempotent"` absent) is not replaced: `busy` is true while its run is in flight and a
+  second start is ignored and counted (`ignored()`). The run ends with `finish(slot, generation)`, so a stale generation
+  never frees a newer run. A refused spawn is `refuse()`: the slot is freed and a `Budget` failure is counted. Unmount
+  cancels every handler slot. Several writes in one segment end with one `apply_state(); schedule_update();`. The
+  tests (`codegen_async_chain_tsx_runtime`) drive it on the manual clock with a fake service.
 - Shutdown cancels scopes, drains bounded queues, and waits with a timeout; no infinite join.
 
 ## 6. GPU waits and present

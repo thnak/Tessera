@@ -19,4 +19,22 @@ namespace tessera::compiler::rules::arrow_detail {
 [[nodiscard]] bool is_awaited_service_call(const Context& ctx, const jsx::Expr& expr);
 [[nodiscard]] bool is_try_statement(const Context& ctx, const jsx::Expr& statement);
 
+// ADR-124 (async_handler.cpp). The bounds are constants of the model: 8 steps in one chain or
+// async handler, 8 async call sites (slots) in one component.
+inline constexpr std::size_t kMaxAsyncSteps = 8;
+inline constexpr std::size_t kMaxAsyncSlots = 8;
+
+// `call.then(...).catch(...).finally(...)`: a call whose callee is a chain method.
+[[nodiscard]] bool chain_statement(const jsx::Expr& expr);
+// A statement of an `async` handler body: a handler statement, a chain, an await form or a `try`.
+[[nodiscard]] bool is_async_handler_statement(const Context& ctx, const jsx::Expr& statement);
+// Whether every statement of `arrow` is one an inline handler may hold: setter calls and chains,
+// plus the await forms when the arrow is `async`.
+[[nodiscard]] bool is_handler_body(const Context& ctx, const jsx::Expr& arrow);
+// Whether the handler is async or starts a chain, so it owns an async slot.
+[[nodiscard]] bool uses_async(const jsx::Expr& arrow);
+// Bounds, error route, step typing and chain shape of one async handler arrow.
+void check_async_handler(Context& ctx, const jsx::Expr& arrow);
+void report_error_route(Context& ctx, jsx::Span span);
+
 } // namespace tessera::compiler::rules::arrow_detail

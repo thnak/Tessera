@@ -133,7 +133,7 @@ What landed of decision 2, and where it deliberately narrows the text above:
 
 ## Follow-up
 
-Open and exact: (1) the rest of async effects, Decision 2 (`onError`; routing a host failure to the boundary; the
+Open and exact: (1) the rest of async effects, Decision 2 (`await` of `Task<T>` and `onError` are decided by [ADR-124](ADR-124-promise-style-handler-apis.md), whose async handlers also reuse the effect machinery; `onError`; routing a host failure to the boundary; the
 `void run(); async function run()` spelling; `await` of another `Task<T>`; providing `AsyncEffectHost` from
 `Application`/`Window` next to `TimerHost`; the service awaits and `try/catch` landed, see slice 2); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) providing
 `TimerHost` from `Application`/`Window`; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the

@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <string>
+#include <vector>
 
 namespace tessera::compiler::rules {
 
@@ -135,8 +136,9 @@ public:
         if (expr.kind == ExprKind::Unary && expr.text == "await" && expr.operands.size() == 1 &&
             expr.operands[0]) {
             // Issue #1524: the call under an `await` is the one place an async method is legal.
-            awaited_ = expr.operands[0].get();
+            awaited_.push_back(expr.operands[0].get());
         }
+        mark_chain(expr);
         if (const ServiceUseInfo* use = service_receiver(ctx_.out, expr); use != nullptr) {
             check_call(expr, *use, in_function);
             // The receiver is not a value use; only the arguments are scanned further.
@@ -186,16 +188,21 @@ private:
                        callee.span, "the manifest lists: " + method_names(*use.decl));
             return;
         }
-        const bool awaited = &call == awaited_;
-        if (method->async != awaited) {
+        // A sync method is legal only when it is not awaited; an async one when awaited or chained.
+        const bool awaited = std::ranges::find(awaited_, &call) != awaited_.end();
+        const bool chained = std::ranges::find(chained_, &call) != chained_.end();
+        if (method->async ? !(awaited || chained) : awaited) {
             ctx_.error(
                 kAsync,
                 method->async
-                    ? "`" + text + "` is an async method: await it in a `useAsyncEffect` body"
+                    ? "`" + text +
+                          "` is an async method: await it in an async handler or chain it with "
+                          "`.then`/`.catch`"
                     : "`" + text +
                           "` is not declared `async` in the manifest, so it cannot be awaited",
                 call.span,
-                method->async ? "write `await " + text + "(...)` inside `useAsyncEffect`"
+                method->async ? "write `await " + text + "(...)` inside an async handler, or `" +
+                                    text + "(...).then(...).catch(...)`"
                               : "remove the `await`, or mark the method `\"async\": true`");
             return;
         }
@@ -218,6 +225,29 @@ private:
                                "`, which this literal is not",
                            argument.span);
             }
+        }
+    }
+
+    // ADR-124: the base call of a `.then`/`.catch`/`.finally` chain, and the async call a `.then`
+    // arrow returns as its whole body, are consumed by the chain, which is the other place an async
+    // method is legal.
+    void mark_chain(const Expr& expr) {
+        const Expr* current = &expr;
+        while (current->kind == ExprKind::Call && !current->operands.empty() &&
+               current->operands[0] && current->operands[0]->kind == ExprKind::Member &&
+               (current->operands[0]->text == "then" || current->operands[0]->text == "catch" ||
+                current->operands[0]->text == "finally") &&
+               !current->operands[0]->operands.empty()) {
+            if (current->operands.size() == 2 && current->operands[1] &&
+                current->operands[1]->kind == ExprKind::Arrow &&
+                !current->operands[1]->arrow_block_body &&
+                current->operands[1]->operands.size() == 1) {
+                chained_.push_back(current->operands[1]->operands[0].get());
+            }
+            current = current->operands[0]->operands[0].get();
+        }
+        if (current != &expr) {
+            chained_.push_back(current);
         }
     }
 
@@ -256,7 +286,8 @@ private:
     }
 
     Context& ctx_;
-    const Expr* awaited_ = nullptr;
+    std::vector<const Expr*> awaited_;
+    std::vector<const Expr*> chained_;
 };
 
 // Records one accepted `useService` binding.

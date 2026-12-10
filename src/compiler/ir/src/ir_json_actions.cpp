@@ -113,6 +113,9 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
                     json.set("result", JsonValue::string(action.result));
                     json.set("resultType", JsonValue::string(action.result_type));
                 }
+                if (action.idempotent) {
+                    json.set("idempotent", JsonValue::boolean(true));
+                }
             } else {
                 json.set("delayMs", value_to_json(action.value.get()));
             }

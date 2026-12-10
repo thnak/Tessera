@@ -21,6 +21,8 @@ runtime::TaskContext AsyncEffectHost::begin(AsyncEffectSlot& slot) {
     const runtime::CancellationToken parent = scope_->context().token;
     slot.run = runtime::CancellationSource::linked(parent);
     slot.started = true;
+    slot.running = true;
+    ++slot.generation;
     runtime::TaskContext context = scope_->context();
     context.queue = completions_;
     context.token = slot.run.token();
@@ -52,7 +54,13 @@ void AsyncEffectHost::report_failure(std::string_view effect, std::string_view m
     }
 }
 
+void AsyncEffectHost::refuse(AsyncEffectSlot& slot, std::string_view site) noexcept {
+    cancel(slot);
+    report_failure(site, "Budget: the task scope refused the run");
+}
+
 void AsyncEffectHost::cancel(AsyncEffectSlot& slot) noexcept {
+    slot.running = false;
     if (!slot.started) {
         return;
     }

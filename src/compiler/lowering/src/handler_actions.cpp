@@ -182,6 +182,17 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
     for (const std::string& param : arrow.params) {
         names.add_local(param);
     }
+    // ADR-124: an `async` handler arrow may `await`, like an async effect body; a step arrow of a
+    // chain is not async, so the flag is off while its body is lowered.
+    const bool outer_async = state.in_async_effect;
+    state.in_async_effect = arrow.is_async;
+    struct RestoreAsync {
+        HookState& state;
+        bool value;
+        ~RestoreAsync() {
+            state.in_async_effect = value;
+        }
+    } restore_async{.state = state, .value = outer_async};
     for (std::size_t i = 0; i < count; ++i) {
         const jsx::Expr* statement_ptr = arrow.operands[i].get();
         if (statement_ptr == nullptr) {
@@ -243,6 +254,16 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
                 return actions;
             }
             break;
+        }
+        // ADR-124: `svc.m(a).then(...).catch(...)` as one `Try` over awaited steps.
+        if (is_chain_call(*statement_ptr)) {
+            std::optional<ir::Action> chain =
+                lower_chain_action(state, *statement_ptr, arrow, names);
+            if (state.error || !chain) {
+                return actions;
+            }
+            actions.push_back(std::move(*chain));
+            continue;
         }
         if (statement_ptr->kind == jsx::ExprKind::Try) {
             std::optional<ir::Action> attempt =
