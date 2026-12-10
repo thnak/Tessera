@@ -8,6 +8,7 @@
 
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
+import { AlertDialog } from "./AlertDialog";
 import { Popover } from "./Popover";
 import { Tooltip } from "./Tooltip";
 import { Menu } from "./Menu";
@@ -22,6 +23,9 @@ import { DatePicker } from "./DatePicker";
 
 export function WaveCPage() {
   const [dialogOpen, setDialogOpen] = useState<bool>(false);
+  const [alertOpen, setAlertOpen] = useState<bool>(false);
+  const [lockOpen, setLockOpen] = useState<bool>(false);
+  const [alertLog, setAlertLog] = useState<string>("none");
   const [picked, setPicked] = useState<string>("none");
   const [fruit, setFruit] = useState<int>(2);
   const [saved, setSaved] = useState<bool>(false);
@@ -101,6 +105,39 @@ export function WaveCPage() {
         defaultValue={0}
         onChange={(k: int) => setDay(k)}
       />
+      <Button label="Delete notebook" onPress={() => setAlertOpen(true)}>
+        <Text>Delete notebook</Text>
+      </Button>
+      <AlertDialog
+        open={alertOpen}
+        title="Delete notebook?"
+        description="The notes inside are removed."
+        variant="danger"
+        acknowledgeLabel="Delete"
+        cancelLabel="Keep"
+        onAcknowledge={() => {
+          setAlertLog("ack");
+          setAlertOpen(false);
+        }}
+        onCancel={() => {
+          setAlertLog("cancel");
+          setAlertOpen(false);
+        }}
+      >
+        <Text>This cannot be undone.</Text>
+      </AlertDialog>
+      <Button label="Session expired" onPress={() => setLockOpen(true)}>
+        <Text>Session expired</Text>
+      </Button>
+      <AlertDialog
+        open={lockOpen}
+        title="Session expired"
+        acknowledgeLabel="Sign in"
+        onAcknowledge={() => setLockOpen(false)}
+      >
+        <Text>Sign in again to continue.</Text>
+      </AlertDialog>
+      <Text>{alertLog}</Text>
     </View>
   );
 }

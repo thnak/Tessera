@@ -122,5 +122,5 @@ Implemented, and run headless (see the runtime run at the end of this section).
 ## 10. Decisions and open questions
 
 - DEC1: `onClose` rather than `onOpenChange(bool)`: the only report is "closed".
-- DEC2: the flags are props, not a second `AlertDialog` component, so one surface carries both.
+- DEC2: the flags are props, so a caller can build a non-dismissible Dialog; [AlertDialog](AlertDialog.md) (issue #1248) is the dedicated acknowledgement component with the stricter contract (no close button, the acknowledge action holds focus).
 - Open: named slots for the footer, and a width token set.

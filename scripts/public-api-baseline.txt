@@ -4272,6 +4272,9 @@ enum include/tessera/ui/data_grid/column_layout.hpp tessera::ui::data_grid::Pin
 header include/tessera/ui/data_grid/column_sizing.hpp
 class include/tessera/ui/data_grid/column_sizing.hpp tessera::ui::data_grid::ColumnSizing
 
+header include/tessera/ui/data_grid/column_visibility.hpp
+class include/tessera/ui/data_grid/column_visibility.hpp tessera::ui::data_grid::ColumnVisibility
+
 header include/tessera/ui/data_grid/page_model.hpp
 struct include/tessera/ui/data_grid/page_model.hpp tessera::ui::data_grid::PageWindow
 function include/tessera/ui/data_grid/page_model.hpp tessera::ui::data_grid::clamp_page
@@ -6312,6 +6315,17 @@ prop packages/tessera-ui/AgendaRow.tsx AgendaRow.row
 prop packages/tessera-ui/AgendaRow.tsx AgendaRow.today
 prop packages/tessera-ui/AgendaRow.tsx AgendaRow.value
 prop packages/tessera-ui/AgendaRow.tsx AgendaRow.year
+
+component packages/tessera-ui/AlertDialog.tsx AlertDialog
+prop packages/tessera-ui/AlertDialog.tsx AlertDialog.acknowledgeLabel
+prop packages/tessera-ui/AlertDialog.tsx AlertDialog.cancelLabel
+prop packages/tessera-ui/AlertDialog.tsx AlertDialog.children
+prop packages/tessera-ui/AlertDialog.tsx AlertDialog.description
+prop packages/tessera-ui/AlertDialog.tsx AlertDialog.onAcknowledge
+prop packages/tessera-ui/AlertDialog.tsx AlertDialog.onCancel
+prop packages/tessera-ui/AlertDialog.tsx AlertDialog.open
+prop packages/tessera-ui/AlertDialog.tsx AlertDialog.title
+prop packages/tessera-ui/AlertDialog.tsx AlertDialog.variant
 
 component packages/tessera-ui/AreaChart.tsx AreaChart
 prop packages/tessera-ui/AreaChart.tsx AreaChart.id

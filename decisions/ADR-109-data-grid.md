@@ -88,3 +88,11 @@ The cell-level work, reorder, pinning, editing and the fixed header landed. Choi
    look; Enter commits, Escape cancels, no commit on blur). There is no editor component: a callback prop carries only `int`, `float`
    or `bool`, so a component cannot hand the typed text up, and the row that owns the draft must own the `TextInput` (`DataGridEditRow`).
 7. **Large data** is checked at one million rows in the models (`data_grid_large`); the TSX body stays the engine's bounded window.
+
+## Update (2026-12-10): column visibility
+
+8. **Column visibility is a model, `ColumnVisibility`, with no new prop.** A column toggle ("Columns" menu) is the usual admin-list need.
+   Hidden columns keep their id, order and pin in `ColumnLayout`, so showing one returns it to its place; `visible_order(layout)` is
+   what the caller renders (head cells and cells in the same order, FR11) and `aria_col_index` states each `colIndex` among the
+   visible columns. At least one column always stays visible, so a grid never loses the header it would restore from. The size
+   of the model is a bit per column and it changes only on a user action.

@@ -9,7 +9,7 @@ family: Table and List
 tier: 4
 status: current
 implementation: partial (packages/tessera-ui/DataGrid*.tsx, datagrid.css; include/tessera/ui/data_grid, src/ui/data_grid)
-verified_by: [data_grid_page_model, data_grid_sort_state, data_grid_selection_model, data_grid_column_sizing, data_grid_row_cursor, data_grid_cell_cursor, data_grid_column_layout, data_grid_cell_edit, data_grid_large, focus_scope, library_data_grid, gallery_datagrid_runtime, gallery_golden_datagrid_light, gallery_golden_datagrid_dark]
+verified_by: [data_grid_page_model, data_grid_sort_state, data_grid_selection_model, data_grid_column_sizing, data_grid_row_cursor, data_grid_cell_cursor, data_grid_column_layout, data_grid_column_visibility, data_grid_cell_edit, data_grid_large, focus_scope, library_data_grid, gallery_datagrid_runtime, gallery_golden_datagrid_light, gallery_golden_datagrid_dark]
 ```
 
 ## 1. Contract at a glance
@@ -19,7 +19,7 @@ verified_by: [data_grid_page_model, data_grid_sort_state, data_grid_selection_mo
 | Props | Frame: `label`, `total`, `columnCount`, `density`, `scroll`, `selectable`, `loading`, `page`, `pageSize`, `onPageChange`; parts in section 3 | section 3 |
 | Behavior | Controlled, keyed by `rowId`; sort, select, resize, page, loading and empty overlay | FR1 to FR9 |
 | Accessibility | `grid` with counts, `row`, `columnheader`, `gridcell`, `rowgroup`; keyboard on rows or cells, sort button, handles and editor | AR1 to AR8 |
-| Models | C++ paging, sort, selection by id, column sizing, row and cell cursor, column order and pinning, edit session | section 4.2 |
+| Models | C++ paging, sort, selection by id, column sizing, row and cell cursor, column order and pinning, column visibility, edit session | section 4.2 |
 | Theming | Parts `tdg*` in `datagrid.css`, tokens only | section 6 |
 | Compatibility | The closed prop shapes and `rowId` as an `int` key are not removed in a minor release | AV1 |
 
@@ -102,6 +102,7 @@ component instance, #1219; see `samples/gallery/DataGridDemoRow.tsx`).
 | `row_cursor.hpp` | `move_row_cursor`: Up, Down, Home, End, PageUp, PageDown over the whole result, no wrap. |
 | `cell_cursor.hpp` | `move_cell_cursor`: the same over rows by columns (Left, Right, row Home and End, Ctrl+Home and Ctrl+End), no wrap. |
 | `column_layout.hpp` | `ColumnLayout`: stable column ids, `order()`, `move_by` and `move_to` inside a zone, `set_pin` (start, end, none; a pinned column joins the inner edge of its zone). |
+| `column_visibility.hpp` | `ColumnVisibility`: show or hide a column by stable id (the last visible column cannot be hidden), `visible_order(layout, out)` (the visible ids in layout order) and `aria_col_index(layout, id)` (the 1-based `aria-colindex` among the visible columns, 0 when hidden). A hidden column keeps its id, order and pin, so showing it returns it to its place. The caller renders only the cells `visible_order` lists and states each `colIndex` from `aria_col_index`; no TSX prop is added. |
 | `cell_edit.hpp` | `EditSession`: `begin` (one cell, by row id and column), `set_draft`, `commit(valid)` (Committed or Rejected), `cancel`. |
 
 ## 5. Accessibility rules
@@ -149,7 +150,7 @@ The models are for a developer-owned class or service; they feed the props.
 | FR5, FR6 | `data_grid_selection_model`; `gallery_datagrid_runtime` | single, multiple, range, across pages | wrong ids |
 | FR3, FR4 | `data_grid_column_sizing`; `gallery_datagrid_runtime` (key resize) | clamp, drag delta | wrong width |
 | AR3 | `data_grid_row_cursor` | ends, pages | wrong row |
-| FR10 to FR12, AR7, AR8 | `gallery_datagrid_runtime` (editable grid), `focus_scope` (grid group), `data_grid_cell_cursor`, `data_grid_column_layout`, `data_grid_cell_edit` | pinned, flipped, editing | wrong focus, order or edit |
+| FR10 to FR12, AR7, AR8 | `gallery_datagrid_runtime` (editable grid), `focus_scope` (grid group), `data_grid_cell_cursor`, `data_grid_column_layout`, `data_grid_column_visibility`, `data_grid_cell_edit` | pinned, flipped, editing | wrong focus, order or edit |
 | FR9 at scale | `data_grid_large` (one million rows) | page, range select, capacity, 200k sort | wrong window or ids |
 | FR7, FR8, FR9, AR1 to AR6 | `gallery_datagrid_runtime` | page 1 and 3, sorted, selected, empty, loading, virtual window | wrong role, name, count or rows |
 | compile | `library_data_grid` | lower, validate, generate | diagnostic |

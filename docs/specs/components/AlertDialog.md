@@ -9,9 +9,9 @@ does not repeat the rules that are identical.
 component: AlertDialog
 family: Overlay
 tier: 6
-status: draft
-implementation: none
-verified_by: []
+status: current
+implementation: complete, packages/tessera-ui/AlertDialog.tsx, alertdialog.css (variant icon not drawn, section 9)
+verified_by: [gallery_wavec_runtime]
 ```
 
 ## 1. Contract at a glance
@@ -74,7 +74,7 @@ AlertDialog's rule replaces a Dialog one it says so.
 
 | Id | Rule | Criterion |
 |---|---|---|
-| AR1 | The role MUST be `alertdialog`, not `dialog`, so a screen reader announces it as requiring attention. **The engine has no `alertdialog` role**: `a11y::Role` has no member and the schema's 29-token role table has no token, so `role_from_string` maps it to `Generic` (`tests/unit/a11y/a11y_atspi_mapping_tests.cpp`: "unknown is generic") and a TSX `role="alertdialog"` is not an accepted token. Until the role exists this is an evidence gap, and the component must not silently ship as `dialog`. | 4.1.2 |
+| AR1 | The role MUST be `alertdialog`, not `dialog`, so a screen reader announces it as requiring attention. The component's inner box carries `role="alertdialog"` and the title as its name; the host's modal root keeps its own `dialog` role around it (`overlay_host.cpp`, `role_of`). | 4.1.2 |
 | AR2 | The accessible name remains mandatory (`title`), as for Dialog AR2; an AlertDialog with no name is a compile error. | 4.1.2 |
 | AR3 | On open the name and description SHOULD be announced together (an assertive or dialog-scoped announcement), not only focused. Until the host can scope an announcement to a layer this is an evidence gap. | 4.1.3 |
 | AR4 | Initial focus MUST land on the acknowledge action; focus MUST NOT start on Cancel or on the box. | 2.4.3 |
@@ -108,34 +108,40 @@ MUST NOT be rendered: an AlertDialog has no X, only its named actions.
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 | Evidence gap: no AlertDialog | open, alerting | Escape closes it |
-| FR2 | Evidence gap: no AlertDialog | acknowledge, cancel | Two closes or a refused close ignored |
-| FR3 | Evidence gap: no AlertDialog | open, Escape with and without Cancel | Escape falls through to the page |
-| ORD1 | Evidence gap: no AlertDialog | closing | Second callback runs |
-| AR1 | Evidence gap: no `alertdialog` role in `a11y::Role` or the schema role table (`tests/unit/schema_tests.cpp` pins 29 tokens) | open | Announced as generic |
-| AR2 | Evidence gap: no AlertDialog; no compile-time name check | open | Nameless alert |
+| FR1 | `gallery_wavec_runtime` (`wavec_alert_tests.cpp`): an outside press and Escape without a cancel action close nothing | open | Escape or a press closes it |
+| FR2 | same: Delete runs `onAcknowledge` once and closes; Keep runs `onCancel` once and closes | acknowledge, cancel | Two closes or a missing callback |
+| FR3 | same: Escape with a cancel action runs `onCancel` and closes; without one it closes nothing | open | Escape falls through |
+| ORD1 | Evidence gap: no double-press test (a controlled `open` makes the second press target a closed entry) | closing | Second callback runs |
+| AR1 | same: an `alertdialog` named by the title is found in the modal layer | open | Announced as generic |
+| AR2 | `title` is a required prop of the component (lowering rejects a missing one); no separate test | open | Nameless alert |
 | AR3 | Evidence gap: no layer-scoped announcement | open | Name and body not announced |
-| AR4 | Evidence gap: no AlertDialog | open | Focus starts on Cancel |
+| AR4 | same: the acknowledge button holds focus on open, Tab stays inside | open | Focus starts on Cancel |
 | AV1 | Evidence gap: no theme golden for an AlertDialog | rest | Variant not themed |
 
 ## 9. Current state
 
-Nothing is implemented. The role it needs does not exist: `a11y::Role`
-(`include/tessera/ui/accessibility/a11y_tree.hpp`) has no `AlertDialog` member, `role_from_string`
-falls back to `Generic` for an unknown name, and the schema's 29-token role table
-(`src/schema/src/common.cpp`) does not list `alertdialog`. The `OverlayHost` modal layer sets
-`role="dialog"` on every modal content root, so an AlertDialog would today be announced as a plain
-dialog.
+Implemented (issue #1248): `packages/tessera-ui/AlertDialog.tsx` and `alertdialog.css` over the same declarative modal
+`<Overlay>` as [Dialog](Dialog.md). Props: `open`, `title`, `description`, `variant` (`info`, `warning`, `danger`),
+`acknowledgeLabel`, `onAcknowledge`, `cancelLabel`, `onCancel` and the body Children. Run headless over the gallery page
+`wavec` (`gallery_wavec_runtime`, `wavec_alert_tests.cpp`): closed means no modal entry; open mounts an `alertdialog`
+named by the title, described by the description, with the buttons Delete and Keep and no Close; the acknowledge action holds
+initial focus and Tab stays inside; an outside press closes nothing; Escape counts as Cancel when there is one; an alert with
+no Cancel ignores Escape and an outside press and closes only through its acknowledge action.
 
-Every Dialog gap applies: no TSX overlay lowering (#1059, #1052, ADR-081 Proposed), the scrim is
-host-owned and not a part, `data-*` and `aria-modal` are not writable, and `aria-describedby` is not
-resolved into the semantics tree.
+Where the component differs from the draft above:
 
-Additional gap specific to this component:
+- **No `dismissOnOutside`/`dismissOnEscape` props.** They are not props at all (a caller cannot write them, so the "compile
+  error when written" rule is met by the prop type); the component hands the host `dismissOnEscape={cancelLabel !== ""}` and
+  `dismissOnOutside={false}`.
+- **Initial focus by tree order.** The host focuses the first focusable node, so the footer lists the acknowledge action first
+  and `tald-footer` is a `row-reverse`, which draws Cancel on the left. A screen reader therefore reads the acknowledge action
+  before Cancel; `autoFocus` on a library `Button` would remove the trick (Button has no such prop yet).
+- **No variant icon.** `variant` is a class suffix (`tald-danger`) that colours the border; `danger` also draws the
+  acknowledge action in the danger look. The `icon` part and `--alert-dialog-icon-size` are not implemented.
+- **The role gap of the draft is closed:** `a11y::Role::AlertDialog` and the `alertdialog` token exist.
 
-- **No `alertdialog` role.** Needs a role-table entry (and a UIA/AT-SPI mapping) before the
-  component can be correct (AR1). No issue yet — file before implementation. AlertDialog shares
-  Dialog's `title`-as-name gap and scrim gap.
+Remaining Dialog gaps apply: the scrim is host-owned and not a part, `data-*` and `aria-modal` are not writable, and
+`aria-describedby` is stored on the node but not resolved into the semantics tree.
 
 ## 10. Decisions and open questions
 
@@ -147,8 +153,8 @@ Additional gap specific to this component:
   destructive-by-default dialog, and the caller chooses `danger` when it wants the caution.
 - **DEC4:** Escape counts as Cancel when Cancel exists and as nothing otherwise; this keeps WCAG
   2.1.2 (no keyboard trap) without letting an alert be dismissed blindly.
-- **DEC5:** The role gap is recorded, not worked around: shipping `role="dialog"` under the
-  AlertDialog name would hide the difference from every screen reader.
+- **DEC5:** The component uses the real `alertdialog` role; shipping `role="dialog"` under the AlertDialog name would hide
+  the difference from every screen reader.
 - **Open:** whether an AlertDialog may carry a third action; whether the `variant` and the icon are
   two props or one; whether the acknowledge action may be async/pending (a destructive action over the
   network), which would need the pending-state rule of ADR-064 item 9.
