@@ -497,5 +497,4 @@ inline const std::vector<Skip> kSkips = {
     {"TESSERA_REACT_SETTER_IN_RENDER", "analyzer (later slice)",
      "reserved: needs setter and call-site analysis; no stage emits it yet"},
 };
-
 } // namespace jsx_registry
