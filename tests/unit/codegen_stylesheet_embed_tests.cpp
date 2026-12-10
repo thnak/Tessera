@@ -5,9 +5,9 @@
 // and the CLI path that compiles CSS into the blobs and loads them back with load_stylesheet_blob.
 // Deterministic: hand-built IR, literal byte blobs, and a temp project under the system temp dir.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
 
@@ -37,7 +37,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

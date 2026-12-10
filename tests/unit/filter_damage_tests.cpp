@@ -14,8 +14,8 @@
 //  - the paint cull keeps a node whose halo is on screen and drops one whose halo is not;
 //  - the frame pipeline accounts the filter dependency separately from the glass one.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"

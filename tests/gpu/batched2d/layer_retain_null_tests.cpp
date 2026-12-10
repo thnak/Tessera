@@ -17,12 +17,12 @@
 //    the idle window give the memory back at every ring depth, and the stream stays free of
 //    recycling hazards.
 
-#include "tessera/testing/err_stream.hpp"
 #include "layer_hazard_device.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/gpu/layer_filter.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -454,7 +454,8 @@ int main() {
             return 1;
         }
     } catch (const std::exception& error) {
-        tessera::testing::err() << "layer_retain_null: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "layer_retain_null: unexpected exception: " << error.what()
+                                << "\n";
         return 2;
     }
     tessera::testing::out() << "layer_retain_null: ok\n";

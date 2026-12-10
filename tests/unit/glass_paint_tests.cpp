@@ -6,9 +6,9 @@
 // high-contrast suppression, paint-cache replay of a recorded backdrop, and the CPU reference
 // sink's documented "unsupported" fallback of section 9.
 
-#include "tessera/testing/err_stream.hpp"
 #include "cpu_paint_sink.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"

@@ -15,9 +15,9 @@
 // come from lavapipe only: regenerate with `--update-goldens` on the reference host. Without a
 // Vulkan device the test prints "scrollbar-golden: skipped".
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/scroll.hpp"

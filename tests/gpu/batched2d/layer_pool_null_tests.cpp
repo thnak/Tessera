@@ -15,11 +15,11 @@
 //  total;
 //  - a byte cap refuses a target the same way, and idle targets are trimmed.
 
-#include "tessera/testing/err_stream.hpp"
 #include "layer_hazard_device.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/gpu/layer_filter.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -395,7 +395,8 @@ int main() {
             return 1;
         }
     } catch (const std::exception& error) {
-        tessera::testing::err() << "layer_pool_null: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "layer_pool_null: unexpected exception: " << error.what()
+                                << "\n";
         return 2;
     }
     tessera::testing::out() << "layer_pool_null: ok\n";

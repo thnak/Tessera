@@ -8,10 +8,10 @@
 // The null backend samples nothing; `NullCommandStats::command_order` is the record these tests
 // assert. The pixel proof is tests/gpu/batched2d/glass_composite_gpu_tests.cpp.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>

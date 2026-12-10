@@ -8,8 +8,8 @@
 // sampling. The behavior is built once (that allocation is the slot the generated base owns), and
 // every attach/update/detach after it must be free.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/press_feedback.hpp"
 #include "tessera/ui/behavior/registry.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"

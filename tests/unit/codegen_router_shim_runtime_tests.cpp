@@ -8,7 +8,6 @@
 // and its Outlet shows the matching child, the location and the param follow the controller at the
 // frame boundary, the NavLink is active exactly on its path, and an unmounted tree is silent.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Dual.hpp"
 #include "Filters.hpp"
 #include "Guard.hpp"
@@ -19,6 +18,7 @@
 #include "tessera/appfw/navigation_stack.hpp"
 #include "tessera/appfw/router_service.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"

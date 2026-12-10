@@ -4,8 +4,8 @@
 // update(); it writes the child's prop, marks its bit and schedules the child's own ticket, and the
 // scheduler runs the child later in the same pass. Counted through UpdateFlushStats.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Top.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"

@@ -10,9 +10,9 @@
 //  - a 4x frame is presented through its resolved image (S8): the sampled bind is recorded outside
 //    a pass, between the present pipeline bind and the single-sample present pass.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cstdint>

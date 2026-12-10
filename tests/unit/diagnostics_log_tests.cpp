@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/log.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 

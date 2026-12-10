@@ -13,7 +13,6 @@
 // submission's readback) needs a Vulkan device; the null backend cannot express a query at all, so
 // its fallback is exactly the unusable-capability default proved below.
 
-#include "tessera/testing/err_stream.hpp"
 #include "adaptive_quality.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/rendering/rhi/timestamp.hpp"
@@ -22,6 +21,7 @@
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 

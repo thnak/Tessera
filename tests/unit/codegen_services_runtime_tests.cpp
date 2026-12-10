@@ -17,10 +17,10 @@
 // docs/design/service-resolve-benchmark.md (tools/poc/service_resolve), which this test does not
 // duplicate.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Inbox.hpp"
 #include "demo/services.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string_view>
 

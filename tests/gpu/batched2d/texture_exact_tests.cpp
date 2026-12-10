@@ -7,11 +7,11 @@
 // target, and at the 4K -> 1080p ratio the image path actually produces. Skips cleanly when no
 // Vulkan device is available.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <array>
@@ -200,9 +200,9 @@ bool run(rhi::Device& device) {
                     (label + ": pixels outside the quad were touched").c_str()) &&
              ok;
         if (result.inside_different != 0 || result.outside_not_clear != 0) {
-            tessera::testing::err() << "texture_exact: " << c.name << ": " << result.inside_different
-                      << " differing bytes inside, " << result.outside_not_clear
-                      << " touched outside\n";
+            tessera::testing::err()
+                << "texture_exact: " << c.name << ": " << result.inside_different
+                << " differing bytes inside, " << result.outside_not_clear << " touched outside\n";
         }
     }
     return ok;
@@ -217,7 +217,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "texture_exact: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "texture_exact: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!run(*device)) {

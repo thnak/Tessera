@@ -14,8 +14,8 @@
 //     chooser; set the variable only where that is acceptable.
 // `TESSERA_LIVE_PORTAL_EXPECT=refuse` pins the headless case when the caller knows no portal runs.
 
-#include "tessera/testing/err_stream.hpp"
 #include "portal_open_uri.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <chrono>
 #include <cstdlib>
@@ -37,13 +37,14 @@ int main() {
     const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                                 std::chrono::steady_clock::now() - begin)
                                 .count();
-    tessera::testing::out() << "appfw_shell_portal_live: accepted=" << accepted << " in " << elapsed_ms
-              << " ms\n";
+    tessera::testing::out() << "appfw_shell_portal_live: accepted=" << accepted << " in "
+                            << elapsed_ms << " ms\n";
 
     int failures = 0;
     // A refusal is a bus error reply, not silence: only the deadline would take the full timeout.
     if (!accepted && elapsed_ms >= kTimeoutMs) {
-        tessera::testing::err() << "appfw_shell_portal_live: the bus answered nothing before the deadline\n";
+        tessera::testing::err()
+            << "appfw_shell_portal_live: the bus answered nothing before the deadline\n";
         ++failures;
     }
     if (expect == "accept" && !accepted) {

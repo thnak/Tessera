@@ -23,7 +23,6 @@
 //
 // Skips cleanly when the machine has no Vulkan device.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/gpu/layer_filter.hpp"
@@ -32,6 +31,7 @@
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
@@ -103,9 +103,9 @@ bool near(const std::array<int, 3>& actual, const std::array<int, 3>& want, cons
         std::abs(actual[2] - want[2]) <= kTolerance) {
         return true;
     }
-    tessera::testing::err() << "layer_pool_gpu: " << what << " at (" << x << "," << y << "): got (" << actual[0]
-              << "," << actual[1] << "," << actual[2] << "), expected (" << want[0] << ","
-              << want[1] << "," << want[2] << ")\n";
+    tessera::testing::err() << "layer_pool_gpu: " << what << " at (" << x << "," << y << "): got ("
+                            << actual[0] << "," << actual[1] << "," << actual[2] << "), expected ("
+                            << want[0] << "," << want[1] << "," << want[2] << ")\n";
     return false;
 }
 
@@ -215,8 +215,8 @@ int main() {
     try {
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "layer_pool_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "layer_pool_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -247,7 +247,8 @@ int main() {
         tessera::rendering::vulkan::validation_message_count();
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
     if (!ok) {
-        tessera::testing::err() << "layer_pool_gpu: failed (validation=" << validation_messages << ")\n";
+        tessera::testing::err() << "layer_pool_gpu: failed (validation=" << validation_messages
+                                << ")\n";
         return 1;
     }
     tessera::testing::out() << "layer_pool_gpu: ok\n";

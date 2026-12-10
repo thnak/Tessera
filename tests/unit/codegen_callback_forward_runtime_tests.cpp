@@ -4,11 +4,11 @@
 // `onPress` and `onText` props to the Button click and the TextInput change, `ForwardOuter` binds
 // `onPress` to its own setter, and an unset callback is skipped. No GPU.
 
-#include "tessera/testing/err_stream.hpp"
 #include "ForwardCounter.hpp"
 #include "ForwardOuter.hpp"
 #include "ForwardWrap.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
@@ -217,9 +217,10 @@ void test_forwarded_event_does_not_allocate() {
     const std::size_t allocations = allocation_count - before;
     // Measurement, not an assertion: wall time is machine-dependent, so only the allocation count
     // gates.
-    tessera::testing::out() << "forwarded click: " << allocations << " allocations in " << kEvents << " events, "
-              << std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count() / kEvents
-              << " ns/event\n";
+    tessera::testing::out()
+        << "forwarded click: " << allocations << " allocations in " << kEvents << " events, "
+        << std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count() / kEvents
+        << " ns/event\n";
     check(outer.count() == kEvents + 1, "every gate event ran the caller's handler");
     check(allocations == 0, "forwarding allocates nothing per event: " +
                                 std::to_string(allocations) + " allocations");

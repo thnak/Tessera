@@ -7,10 +7,10 @@
 // generation change must drop the records instead of replaying the previous generation.
 // Deterministic: no GPU, wall clock, system font, network or real window.
 
-#include "tessera/testing/err_stream.hpp"
 #include "paint_cache_test_support.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/scene/node.hpp"

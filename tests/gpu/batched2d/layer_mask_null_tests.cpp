@@ -10,10 +10,10 @@
 //  - the mask pipeline is requested with `BlendMode::DestinationIn` by the production helper's
 //    contract, which the null recording of the pipeline makes assertable.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -330,7 +330,8 @@ int main() {
             return 1;
         }
     } catch (const std::exception& error) {
-        tessera::testing::err() << "layer_mask_null: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "layer_mask_null: unexpected exception: " << error.what()
+                                << "\n";
         return 2;
     }
     tessera::testing::out() << "layer_mask_null: ok\n";

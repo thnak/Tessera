@@ -9,10 +9,10 @@
 // mid-grey, not a golden. Skips cleanly when no Vulkan device is available or the device cannot
 // blit the format.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
@@ -111,8 +111,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "texture_mips_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "texture_mips_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!device->supports_texture_mipmaps(rhi::TextureFormat::R8G8B8A8Unorm)) {

@@ -5,9 +5,9 @@
 // TSX is compiled through the real front end into generated C++ (`Stepper`, `Host`), then a click
 // on the callee's Button reaches the parent. An unset callback is skipped.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Host.hpp"
 #include "Stepper.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 

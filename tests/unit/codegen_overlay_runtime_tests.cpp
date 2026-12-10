@@ -9,10 +9,10 @@
 // dismissal reaches `onDismiss` so the component sets its state, and unmounting the component
 // takes the content back and closes the entry.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Menu.hpp"
 #include "tessera/appfw/overlay_service.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/overlay/overlay.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"

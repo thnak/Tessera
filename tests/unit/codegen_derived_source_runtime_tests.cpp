@@ -12,8 +12,8 @@
 // never through a hand-written binding, and the scene is observed through the public node API.
 
 #define TESSERA_BINDING_TRACE
-#include "tessera/testing/err_stream.hpp"
 #include "Filtered.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/list_diagnostics.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -40,7 +40,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

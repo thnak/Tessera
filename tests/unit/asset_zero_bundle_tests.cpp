@@ -4,8 +4,8 @@
 // entries, zero payload bytes, and every lookup reports not_found (invalid names still report
 // invalid_name).
 
-#include "tessera/testing/err_stream.hpp"
 #include "asset_zero_bundle_tests_assets.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 
 namespace {

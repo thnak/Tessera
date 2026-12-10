@@ -34,8 +34,8 @@ bool is(const std::string& text, float r, float g, float b, float a = 1.0f,
                        std::abs(parsed.color.a - a) <= tolerance;
     if (!close) {
         tessera::testing::err() << "color_spaces: " << text << " parsed to ("
-                  << (parsed.ok ? parsed.color.r : -1.0f) << ", " << parsed.color.g << ", "
-                  << parsed.color.b << ", " << parsed.color.a << ")\n";
+                                << (parsed.ok ? parsed.color.r : -1.0f) << ", " << parsed.color.g
+                                << ", " << parsed.color.b << ", " << parsed.color.a << ")\n";
     }
     return close;
 }

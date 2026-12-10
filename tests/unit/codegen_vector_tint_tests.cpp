@@ -5,9 +5,9 @@
 // `currentColor` paint mixed with a literal color on one node is refused (a tint colors a whole
 // document).
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_vector_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

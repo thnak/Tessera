@@ -16,9 +16,9 @@
 // explicitly before any index is used, so a change in child order fails loudly instead of silently
 // testing the wrong nodes.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Page.hpp"
 #include "Row.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
@@ -44,7 +44,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

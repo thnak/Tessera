@@ -13,10 +13,10 @@
 //     `MessageWriter`, so a big-endian peer and an unknown namespace/key are both covered;
 //   * the GTK settings.ini fallback and the absent-portal default.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/dbus/wire.hpp"
 #include "tessera/hal/appearance.hpp"
 #include "tessera/hal/portal_appearance.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string>

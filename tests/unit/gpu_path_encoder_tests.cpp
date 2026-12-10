@@ -5,9 +5,9 @@
 // buffer / push block plan. No GPU is involved; tests/gpu/batched2d/path_raster_gpu_tests.cpp runs
 // the same encoding through the compute passes.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/path/gpu_path_document.hpp"
 #include "tessera/rendering/path/gpu_path_encoder.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cmath>

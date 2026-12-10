@@ -13,8 +13,8 @@
 // Every group is deterministic: explicit locale and message tables, `StubTextMeasurer` with
 // `StubFontMetricsProvider`, no wall clock, no OS locale, no font file and no file system.
 
-#include "tessera/testing/err_stream.hpp"
 #include "appfw_i18n_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace i18n_test {
 

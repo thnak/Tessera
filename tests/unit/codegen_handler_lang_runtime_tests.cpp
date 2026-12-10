@@ -5,8 +5,8 @@
 // test builds the component, clicks its views and checks the state each handler leaves, which
 // proves the generated loop, concat and unique helpers are valid C++ with the evaluator's meaning.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Picker.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

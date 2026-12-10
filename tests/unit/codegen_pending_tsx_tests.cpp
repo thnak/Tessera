@@ -7,12 +7,12 @@
 // second scenario starts the transition on a resource with no data yet: the boundary keeps its old
 // subtree (spec section 4.3) instead of entering its fallback.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Feed.hpp"
 #include "codegen_pending_tsx_fixture.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/eval/pending.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/pending/fake_resource.hpp"
 #include "tessera/ui/pending/resource_view.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -131,8 +131,9 @@ struct Pair {
         const Observation a = observe_evaluator(session, evaluator, scope);
         const Observation b = observe_generated(generated);
         if (describe(a) != describe(b)) {
-            tessera::testing::err() << "FAIL: " << label << ": the evaluator and the generated code disagree\n"
-                      << "  evaluator: " << describe(a) << "\n  generated: " << describe(b) << "\n";
+            tessera::testing::err()
+                << "FAIL: " << label << ": the evaluator and the generated code disagree\n"
+                << "  evaluator: " << describe(a) << "\n  generated: " << describe(b) << "\n";
             ++failures;
         }
     }

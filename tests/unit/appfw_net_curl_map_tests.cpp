@@ -5,8 +5,8 @@
 // asserts the constants against the real header, so a transcription mistake cannot survive a build
 // that has libcurl.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/net_curl_map.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string_view>
 

@@ -7,10 +7,10 @@
 // UNORM target, AA off (golden config), exact byte comparison. Runs on lavapipe in CI and on a real
 // GPU; the committed image golden for the same case is `batched2d_shadow_golden` (lavapipe).
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -123,7 +123,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "shadow_clip: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "shadow_clip: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 

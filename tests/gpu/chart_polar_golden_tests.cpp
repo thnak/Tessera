@@ -13,11 +13,11 @@
 //
 // With ThorVG compiled out the test prints "chart-polar-golden: skipped" and CTest skips it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "chart_fill_support.hpp"
 #include "chart_polar_golden_specs.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_text_font.hpp"
 #include "tessera/ui/chart/polar_chart.hpp"
 

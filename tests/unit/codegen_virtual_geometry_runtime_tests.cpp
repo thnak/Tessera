@@ -12,8 +12,8 @@
 // ItemGeometry` it owns and drives with the same inputs - the reference implementation, not the
 // component's private copy.
 
-#include "tessera/testing/err_stream.hpp"
 #include "VirtualDemo.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/virtual/item_geometry.hpp"
@@ -42,7 +42,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

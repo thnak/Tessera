@@ -6,11 +6,11 @@
 // created whole. The texture is drawn 1:1 with a Nearest filter, which the exactness measurement
 // (#687) showed is byte-exact at identity scale. Skips cleanly when no Vulkan device is available.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
@@ -218,8 +218,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "texture_write_region: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "texture_write_region: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!run(*device)) {

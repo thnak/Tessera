@@ -4,8 +4,8 @@
 // by component, everything else stays discrete, and every interpolated value is one the paint-time
 // parser reads. The keyframe test samples at fixed steps, so it needs no clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "../../src/ui/animation/clip_path_interpolation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/paint/clip_path.hpp"

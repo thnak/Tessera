@@ -19,12 +19,12 @@
 //   * `diagnostics::MetricsRegistry`'s hot counter array is dense: eight counters per line, not the
 //     1.33 an interleaved name+counter slot gave.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/detail/cache_line.hpp"
 #include "tessera/diagnostics/metrics.hpp"
 #include "tessera/rendering/gpu/vertex2d.hpp"
 #include "tessera/runtime/io_executor.hpp"
 #include "tessera/runtime/worker_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/uia_host.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/style/media_query.hpp"
@@ -139,11 +139,13 @@ int main() {
     // The assertions above are the test. Reaching here means every one of them held, so print the
     // measured sizes for the log: a reader comparing two runs sees the layout, not just a pass.
     tessera::testing::out() << "cache_line: ok"
-              << " line=" << detail::kCacheLine << " sharing_line=" << detail::kSharingLine
-              << " sizeof(Vertex2D)=" << sizeof(gpu::Vertex2D)
-              << " alignof(Vertex2D)=" << alignof(gpu::Vertex2D)
-              << " sizeof(InputQueue)=" << sizeof(ui::InputQueue)
-              << " sizeof(IoExecutor)=" << sizeof(runtime::IoExecutor)
-              << " sizeof(WorkerIoExecutor)=" << sizeof(runtime::WorkerIoExecutor) << "\n";
+                            << " line=" << detail::kCacheLine
+                            << " sharing_line=" << detail::kSharingLine
+                            << " sizeof(Vertex2D)=" << sizeof(gpu::Vertex2D)
+                            << " alignof(Vertex2D)=" << alignof(gpu::Vertex2D)
+                            << " sizeof(InputQueue)=" << sizeof(ui::InputQueue)
+                            << " sizeof(IoExecutor)=" << sizeof(runtime::IoExecutor)
+                            << " sizeof(WorkerIoExecutor)=" << sizeof(runtime::WorkerIoExecutor)
+                            << "\n";
     return 0;
 }

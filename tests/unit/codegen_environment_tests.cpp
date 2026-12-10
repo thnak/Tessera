@@ -5,10 +5,10 @@
 // the host calls, and an accessor the developer class reads. A component that reads none generates
 // no environment surface at all, so every existing golden stays byte-identical.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string>

@@ -7,9 +7,9 @@
 // when there is no session bus address, so a lane without a bus is not a failure; the ctest entry
 // wraps it in `dbus-run-session` where that tool exists.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/secret_store.hpp"
 #include "tessera/appfw/secret_store_secretservice.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdlib>
 
@@ -31,7 +31,8 @@ int main() {
     };
     if (backend.available()) {
         // A real keyring owns the name here; the no-service path is not what this lane can show.
-        tessera::testing::out() << "appfw_secret_service_bus: a Secret Service is present, skipped\n";
+        tessera::testing::out()
+            << "appfw_secret_service_bus: a Secret Service is present, skipped\n";
         return 77;
     }
     check(backend.get(key).error().code == SecretErrorCode::Unavailable, "get is Unavailable");

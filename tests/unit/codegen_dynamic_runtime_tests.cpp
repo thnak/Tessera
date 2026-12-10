@@ -10,8 +10,8 @@
 // codegen_dynamic_tests.cpp (the `.tsx` front end cannot author a list type yet). State is driven
 // through the generated setters and observed through the scene, never through generated fields.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Dynamic.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
@@ -38,7 +38,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

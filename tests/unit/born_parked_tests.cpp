@@ -6,10 +6,10 @@
 // real host (style tree, retained layout, dormancy rounds) over a scrolling list and read the Yoga
 // arena's peak, the rows' boxes, and where a row sits on screen while the rows above it wake.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/yoga_counters.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -142,7 +142,8 @@ bool first_layout_peak_is_the_shells() {
     Run* eager_run = nullptr;
     const std::size_t eager_peak = first_layout_peak(eager, kSheetWithout, eager_run);
     std::unique_ptr<Run> eager_owner(eager_run);
-    tessera::testing::err() << "born_parked: peak " << peak << " born parked, " << eager_peak << " eager\n";
+    tessera::testing::err() << "born_parked: peak " << peak << " born parked, " << eager_peak
+                            << " eager\n";
     const std::size_t all_nodes = static_cast<std::size_t>(kRows) * (kCells + 1);
     bool ok =
         expect(eager_peak >= all_nodes, "without content-visibility every node is laid out") &&
@@ -218,7 +219,7 @@ bool wake_above_the_viewport_does_not_jump() {
         const float screen_now = anchor->bounds().y - scroller.scroll_y();
         if (std::fabs(screen_now - (screen_before + scrolled)) > 1.0f) {
             tessera::testing::err() << "born_parked: step " << step << " anchor at " << screen_now
-                      << ", expected " << screen_before + scrolled << "\n";
+                                    << ", expected " << screen_before + scrolled << "\n";
             ok = false;
             break;
         }

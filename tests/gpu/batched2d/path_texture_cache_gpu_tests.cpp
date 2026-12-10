@@ -6,7 +6,6 @@
 // while its raster was still queued is submitted first and kept alive one more frame. Skips without
 // a Vulkan device, without compute, or without the ThorVG backend.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/path/gpu_path_rasterizer.hpp"
 #include "tessera/rendering/path/path_texture_cache.hpp"
@@ -14,6 +13,7 @@
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
@@ -230,12 +230,13 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "path_texture_cache_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "path_texture_cache_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!path::GpuPathRasterizer::supported(*device)) {
-        tessera::testing::out() << "path_texture_cache_gpu: skipped (no compute or buffer-to-texture copy)\n";
+        tessera::testing::out()
+            << "path_texture_cache_gpu: skipped (no compute or buffer-to-texture copy)\n";
         return 0;
     }
     const auto cpu = path::make_path_rasterizer(path::PathBackend::thorvg);
@@ -245,7 +246,8 @@ int main() {
             return 1;
         }
     } catch (const std::exception& error) {
-        tessera::testing::err() << "path_texture_cache_gpu: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "path_texture_cache_gpu: unexpected exception: " << error.what()
+                                << "\n";
         return 3;
     }
     tessera::testing::out() << "path_texture_cache_gpu: ok\n";

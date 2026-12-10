@@ -14,8 +14,8 @@
 // test in the suite opens a dialog, touches a real clipboard, reads a wall clock, sleeps, starts a
 // thread or touches the file system.
 
-#include "tessera/testing/err_stream.hpp"
 #include "appfw_shell_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace shell_test {
 

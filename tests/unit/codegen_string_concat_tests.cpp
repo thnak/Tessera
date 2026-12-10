@@ -10,11 +10,11 @@
 // `aria-*` metadata prop, and a component-level const), the numeric case that must stay arithmetic,
 // and — the differential half — that the evaluator and generated C++ produce the same text.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/expr.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string>

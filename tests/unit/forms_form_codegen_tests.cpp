@@ -6,9 +6,9 @@
 // unsupported rule, a nested Form, and a callback whose handler has the wrong shape. Every
 // diagnostic carries TESSERA_CODEGEN_UNSUPPORTED and names the Field/Form.
 
-#include "tessera/testing/err_stream.hpp"
 #include "forms_codegen_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string>
@@ -42,7 +42,7 @@ void check_rejected(const ir::IrModule& module, std::string_view expected, std::
     const std::string error = result.error().empty() ? std::string() : result.error().front();
     if (error.find(expected) == std::string::npos) {
         tessera::testing::err() << "FAIL: " << what << "\n  expected substring: " << expected
-                  << "\n  actual: " << error << "\n";
+                                << "\n  actual: " << error << "\n";
         ++failures;
     }
 }

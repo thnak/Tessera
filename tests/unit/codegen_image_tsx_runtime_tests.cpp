@@ -11,9 +11,9 @@
 // The scene is laid out by hand (the component builds a tree; the test assigns bounds and paints),
 // so the assertion is about the paint selection, not layout.
 
-#include "tessera/testing/err_stream.hpp"
 #include "GalleryImg.hpp"
 #include "ImageLoadProbe.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"

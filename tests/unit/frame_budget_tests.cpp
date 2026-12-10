@@ -13,10 +13,10 @@
 //    and omits the line entirely when no budget is configured (no ratio against zero);
 //  - the existing frame/damage/metric lines are unchanged when a budget is present.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/frame_budget.hpp"
 #include "tessera/diagnostics/metrics.hpp"
 #include "tessera/diagnostics/overlay.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <cstddef>

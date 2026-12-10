@@ -17,9 +17,9 @@
 // `update()` (`direct` is 0 in every scenario) and schedules a child only when it wrote one of the
 // child's props, so an owner change that feeds no child runs one ticket whatever `n` is.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Page.hpp"
 #include "Row.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
@@ -90,8 +90,8 @@ struct Fixture {
 };
 
 void report(std::string_view scenario, std::size_t n, const Measure& m) {
-    tessera::testing::out() << scenario << " n=" << n << ": ticket=" << m.ticket << " direct=" << m.direct
-              << " passes=" << m.passes << "\n";
+    tessera::testing::out() << scenario << " n=" << n << ": ticket=" << m.ticket
+                            << " direct=" << m.direct << " passes=" << m.passes << "\n";
 }
 
 std::string tag(std::string_view scenario, std::size_t n) {

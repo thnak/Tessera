@@ -6,8 +6,8 @@
 // (docs/specs/grid-v1.md section 3.2). The cursor pass itself is exercised directly, because a
 // clamped span never produces the unsatisfiable value a buggy clamp would loop on.
 
-#include "tessera/testing/err_stream.hpp"
 #include "grid_engine.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/style/grid_values.hpp"
 
@@ -73,9 +73,9 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     const bool matched = near(box->bounds.x, x) && near(box->bounds.y, y) &&
                          near(box->bounds.width, width) && near(box->bounds.height, height);
     if (!matched) {
-        tessera::testing::err() << "  box " << id << " expected " << x << "," << y << " " << width << "x"
-                  << height << " got " << box->bounds.x << "," << box->bounds.y << " "
-                  << box->bounds.width << "x" << box->bounds.height << "\n";
+        tessera::testing::err() << "  box " << id << " expected " << x << "," << y << " " << width
+                                << "x" << height << " got " << box->bounds.x << "," << box->bounds.y
+                                << " " << box->bounds.width << "x" << box->bounds.height << "\n";
     }
     return matched;
 }

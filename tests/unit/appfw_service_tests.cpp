@@ -4,8 +4,8 @@
 // machine (section 4). One executable per area, matching the repository's unit-test convention; the
 // two test groups live in `appfw_service_context_tests.cpp` and `appfw_service_runner_tests.cpp`.
 
-#include "tessera/testing/err_stream.hpp"
 #include "appfw_test_services.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace appfw_test {
 

@@ -11,7 +11,6 @@
 // host (counted, never thrown into the loop), unmount cancels the in-flight request, and nothing
 // stays scheduled afterwards.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Bare.hpp"
 #include "Loader.hpp"
 #include "demo/async_catalog.hpp"
@@ -19,6 +18,7 @@
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/task_scope.hpp"
 #include "tessera/runtime/task_time.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/test_app.hpp"
 
 #include <stdexcept>
@@ -38,8 +38,8 @@ void check(bool condition, std::string_view message) {
 
 void check_text(const std::string& actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        tessera::testing::err() << "FAIL: " << message << " (expected \"" << expected << "\", got \"" << actual
-                  << "\")\n";
+        tessera::testing::err() << "FAIL: " << message << " (expected \"" << expected
+                                << "\", got \"" << actual << "\")\n";
         ++failures;
     }
 }

@@ -6,11 +6,11 @@
 // content built from the loop variable. The generated sample is the committed
 // `instances/{Frame,Gate}.g.hpp`. No GPU.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Deck.hpp"
 #include "Frame.hpp"
 #include "Gate.hpp"
 #include "Panel.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 

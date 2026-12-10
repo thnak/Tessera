@@ -4,9 +4,9 @@
 // the accumulator must behave exactly like a freshly constructed one, so a whole-screen change
 // cannot leave the next frame latched to full redraw and an idle frame stays empty.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/damage.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <cstddef>

@@ -12,10 +12,10 @@
 //
 // With ThorVG compiled out the test prints "chart-sankey-golden: skipped" and CTest skips it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "chart_sankey_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_sankey_draw.hpp"
 
 #include <cstdint>
@@ -162,7 +162,8 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         {2 * kW, kH}, pixels,
         {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
     if (diff.mismatched != 0 || diff.size_mismatch) {
-        tessera::testing::err() << name << " differs from the baseline in " << diff.mismatched << " pixels\n";
+        tessera::testing::err() << name << " differs from the baseline in " << diff.mismatched
+                                << " pixels\n";
         return false;
     }
     return true;

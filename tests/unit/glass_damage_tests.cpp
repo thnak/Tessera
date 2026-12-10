@@ -6,9 +6,9 @@
 // glass screen settles to zero frames, a tree without a glass node keeps its old damage, and the
 // glass diagnostics counters are recorded.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"

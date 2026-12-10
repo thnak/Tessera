@@ -3,8 +3,8 @@
 // Pure rounded-clip math: radius clamping, conservative nesting intersection, containment, and the
 // degenerate cases (zero radius, radius >= half the box, empty intersections). No GPU/backend.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/clip.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 

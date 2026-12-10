@@ -7,9 +7,9 @@
 // The manual source is the deterministic one: no descriptor and no platform, so the sequencing is
 // exact. The platform source is exercised only for the properties every implementation must have.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/wake_source.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <atomic>
 #include <thread>

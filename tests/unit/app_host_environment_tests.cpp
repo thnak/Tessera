@@ -4,12 +4,12 @@
 // host is given, a sheet's `env()` follows them, and the cascade re-resolves only when a variable
 // the sheet reads has a new value. Headless: ManualClock, no GPU, no window.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/hal/fold_posture.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 

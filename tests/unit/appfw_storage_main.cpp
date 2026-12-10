@@ -16,8 +16,8 @@
 // and no thread. The one real-thread case is in `appfw_storage_executor_tests.cpp` and exists only
 // to prove the seam (`WorkerIoExecutor`) actually runs work off the calling thread.
 
-#include "tessera/testing/err_stream.hpp"
 #include "appfw_storage_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace storage_test {
 

@@ -7,8 +7,8 @@
 // `points` is scatter data, an omitted group keeps the C++ default, and a bad name is a
 // `TESSERA_CHART_RECORD_VALUE` diagnostic that leaves the default in place.
 
-#include "tessera/testing/err_stream.hpp"
 #include "ChartRecordPage.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_record.hpp"
 #include "tessera/ui/scene/node.hpp"
 

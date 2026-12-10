@@ -4,9 +4,9 @@
 // fades monotonically away from the box edge and vanishes beyond its reach, a sharp offset shadow
 // is exact, the box itself covers the shadow beneath it, and two renders are byte-identical.
 
-#include "tessera/testing/err_stream.hpp"
 #include "cpu_paint_sink.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 

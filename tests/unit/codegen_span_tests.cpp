@@ -5,8 +5,8 @@
 // are emitted as ordinary scene nodes so the style cascade and the accessibility tree see their
 // class/style/role/events.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_sample_module.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>
@@ -34,7 +34,8 @@ bool check(bool condition, std::string_view message) {
 std::string generate(const ir::IrModule& module) {
     const auto result = codegen::generate(module, {}, std::nullopt);
     if (!result) {
-        tessera::testing::err() << "FAIL: the spanned sample generates: " << result.error().front() << "\n";
+        tessera::testing::err() << "FAIL: the spanned sample generates: " << result.error().front()
+                                << "\n";
         ++failures;
         return {};
     }

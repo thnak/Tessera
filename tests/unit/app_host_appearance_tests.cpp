@@ -16,12 +16,12 @@
 // `reducedMotion` itself is asserted through the host's animation runtime, the spring runtime and
 // the media context, which are the three consumers the acceptance names.
 
-#include "tessera/testing/err_stream.hpp"
 #include "fake_hal.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/hal/appearance.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/media_query.hpp"

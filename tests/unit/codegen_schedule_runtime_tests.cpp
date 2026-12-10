@@ -4,9 +4,9 @@
 // scheduler's flush runs update() once, and nothing repaints without a flush. An async completion
 // that sets state repaints on the next frame with no manual update().
 
-#include "tessera/testing/err_stream.hpp"
 #include "Sample.hpp"
 #include "tessera/runtime/async.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"

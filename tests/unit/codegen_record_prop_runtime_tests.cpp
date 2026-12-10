@@ -11,8 +11,8 @@
 //   * the child is woken only when the value differs: a refresh that rebuilds an equal record
 //     runs the caller and nothing else, and a constant value is never rewritten.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Dash.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 

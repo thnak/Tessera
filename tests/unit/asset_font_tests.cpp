@@ -4,8 +4,8 @@
 // order, every failure is a value naming the asset, and the loaded stack drives FallbackShaper so
 // text one face lacks falls through to the next (the emoji face last).
 
-#include "tessera/testing/err_stream.hpp"
 #include "asset_font_fixtures_assets.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_font.hpp"
 #include "tessera/ui/text/fallback_shaper.hpp"
 

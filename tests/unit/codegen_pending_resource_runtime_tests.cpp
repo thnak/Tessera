@@ -6,12 +6,12 @@
 // update path allocates nothing after warm-up. The same component then reads the real data store
 // through `StoreResource`.
 
-#include "tessera/testing/err_stream.hpp"
 #include "ResourceFeed.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/data_store.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/pending/fake_resource.hpp"
 #include "tessera/ui/pending/resource_view.hpp"
 #include "tessera/ui/pending/store_resource.hpp"

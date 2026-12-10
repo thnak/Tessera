@@ -8,9 +8,9 @@
 // every non-supporting device takes. The array path itself is pinned by
 // `texture_array_gpu_tests` on a device that has the capability.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <memory>

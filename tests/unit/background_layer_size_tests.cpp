@@ -43,14 +43,15 @@ int main() {
     bool ok = true;
     const auto check = [&ok](const char* name, std::size_t actual, std::size_t budget) {
         if (actual != budget) {
-            tessera::testing::err() << "background_layer_size: " << name << "=" << actual << " budget=" << budget
-                      << "\n";
+            tessera::testing::err() << "background_layer_size: " << name << "=" << actual
+                                    << " budget=" << budget << "\n";
             ok = false;
         }
     };
     check("BackgroundLayerList", sizeof(style::BackgroundLayerList), kBackgroundLayerListBytes);
     check("GradientValue", sizeof(style::GradientValue), kGradientValueBytes);
-    tessera::testing::out() << "background_layer_size: BackgroundLayerList=" << sizeof(style::BackgroundLayerList)
-              << " GradientValue=" << sizeof(style::GradientValue) << "\n";
+    tessera::testing::out() << "background_layer_size: BackgroundLayerList="
+                            << sizeof(style::BackgroundLayerList)
+                            << " GradientValue=" << sizeof(style::GradientValue) << "\n";
     return ok ? 0 : 1;
 }

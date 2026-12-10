@@ -4,8 +4,8 @@
 // frame has to cover the reach the shadow had on the previous frame as well as the new one, or a
 // shrinking blur leaves stale shadow pixels behind.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"
 

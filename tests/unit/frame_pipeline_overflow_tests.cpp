@@ -9,8 +9,8 @@
 // geometry, the interpolation never asks for layout work, changing alpha alone never makes a frame
 // due, and the same scripted two-tick scene paints the same commands every run.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"

@@ -27,12 +27,12 @@
 // The test needs the validation layer: without it the hazard cannot be observed, so it skips with a
 // reason rather than passing vacuously. It also skips when no Vulkan device is available.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
@@ -75,12 +75,13 @@ int main() {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
         tessera::testing::out() << "layer_recycle_barrier_gpu: skipped (Vulkan device unavailable: "
-                  << error.what() << ")\n";
+                                << error.what() << ")\n";
         return 0;
     }
     if (!tessera::rendering::vulkan::validation_active()) {
-        tessera::testing::out() << "layer_recycle_barrier_gpu: skipped (validation layer unavailable; the "
-                     "hazard cannot be observed without it)\n";
+        tessera::testing::out()
+            << "layer_recycle_barrier_gpu: skipped (validation layer unavailable; the "
+               "hazard cannot be observed without it)\n";
         return 0;
     }
     tessera::rendering::vulkan::reset_validation_message_count();
@@ -144,7 +145,8 @@ int main() {
                "message (a barrier source scope that orders nothing after the read is a hazard)") &&
         ok;
     if (!ok) {
-        tessera::testing::err() << "layer_recycle_barrier_gpu: failed (validation=" << messages << ")\n";
+        tessera::testing::err() << "layer_recycle_barrier_gpu: failed (validation=" << messages
+                                << ")\n";
         return 1;
     }
     tessera::testing::out() << "layer_recycle_barrier_gpu: ok\n";

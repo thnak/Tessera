@@ -5,11 +5,11 @@
 // byte-identical repeat, and compares it against the checked-in baseline at tolerance 0. Skips
 // cleanly when the build has ThorVG OFF (the scene prints the documented skip line).
 
-#include "tessera/testing/err_stream.hpp"
 #include "cpu_vector_golden_tests_assets.hpp"
 #include "cpu_vector_scene.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <cstdlib>
@@ -34,7 +34,8 @@ using tessera::rendering::software::CpuCanvas;
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        tessera::testing::err() << "cpu-vector-golden: usage: cpu_vector_golden_tests <baseline.png>\n";
+        tessera::testing::err()
+            << "cpu-vector-golden: usage: cpu_vector_golden_tests <baseline.png>\n";
         return 2;
     }
     const std::string baseline_path = argv[1];
@@ -51,8 +52,9 @@ int main(int argc, char** argv) {
     }
 
     const std::vector<std::uint8_t> first_pixels(canvas.pixels().begin(), canvas.pixels().end());
-    tessera::testing::out() << "cpu-vector-golden: draws=" << first.draws << " raster_ms=" << first.raster_ms
-              << " blit_ms=" << first.blit_ms << "\n";
+    tessera::testing::out() << "cpu-vector-golden: draws=" << first.draws
+                            << " raster_ms=" << first.raster_ms << " blit_ms=" << first.blit_ms
+                            << "\n";
 
     // Deterministic repeat: a second full render must be byte-identical before comparing goldens.
     CpuCanvas repeat_canvas(kWidth, kHeight);
@@ -67,7 +69,8 @@ int main(int argc, char** argv) {
     int channels = 0;
     stbi_uc* decoded = stbi_load(baseline_path.c_str(), &width, &height, &channels, STBI_rgb_alpha);
     if (decoded == nullptr) {
-        tessera::testing::err() << "cpu-vector-golden: cannot read baseline: " << baseline_path << "\n";
+        tessera::testing::err() << "cpu-vector-golden: cannot read baseline: " << baseline_path
+                                << "\n";
         return 2;
     }
     const std::vector<std::uint8_t> expected(decoded, decoded + static_cast<std::size_t>(width) *
@@ -85,8 +88,8 @@ int main(int argc, char** argv) {
                                                   static_cast<std::uint32_t>(height)},
             expected, 0);
         if (diff.mismatched != 0) {
-            tessera::testing::err() << "cpu-vector-golden: baseline mismatch (" << diff.mismatched << "/"
-                      << (kWidth * kHeight) << " pixels)\n";
+            tessera::testing::err() << "cpu-vector-golden: baseline mismatch (" << diff.mismatched
+                                    << "/" << (kWidth * kHeight) << " pixels)\n";
         }
         ok =
             expect(diff.mismatched == 0, "CPU vector render matches the baseline at tolerance 0") &&

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "../../src/ui/animation/shadow_interpolation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/keyframes.hpp"

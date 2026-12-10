@@ -17,11 +17,11 @@
 //
 // With ThorVG compiled out the test prints "chart-line-golden: skipped" and CTest skips it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "chart_line_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_raster_upload.hpp"
 #include "tessera/ui/chart/chart_surface_host.hpp"
 #include "tessera/ui/chart/chart_surface_scene.hpp"
@@ -175,8 +175,8 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         {kPanelWidth, kPanelHeight}, pixels,
         {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
     if (diff.mismatched != 0) {
-        tessera::testing::err() << "chart-line-golden: " << name << " mismatches " << diff.mismatched
-                  << " pixels\n";
+        tessera::testing::err() << "chart-line-golden: " << name << " mismatches "
+                                << diff.mismatched << " pixels\n";
     }
     return expect(diff.mismatched == 0 && !diff.size_mismatch,
                   (name + " matches the baseline bit-exactly").c_str());
@@ -320,7 +320,8 @@ bool vulkan_scene_paint_matches_cpu(path::PathRasterizer& rasterizer,
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "chart-line-golden: Vulkan scene paint skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "chart-line-golden: Vulkan scene paint skipped (" << error.what()
+                                << ")\n";
         return true;
     }
     auto surface = chart::ChartSurface::make_line(*device, rasterizer, line_config(), 4096);

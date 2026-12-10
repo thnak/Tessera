@@ -8,8 +8,8 @@
 // tick sample captures, how two ticks blend at an alpha, and the guarantees that layout-feeding
 // state is never captured and that skewed transforms hold instead of wobbling.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"

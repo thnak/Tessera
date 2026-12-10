@@ -8,9 +8,9 @@
 //
 // With ThorVG compiled out the test prints "gantt-golden: skipped" and CTest skips it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/gantt_raster.hpp"
 #include "time_test_support.hpp"
 

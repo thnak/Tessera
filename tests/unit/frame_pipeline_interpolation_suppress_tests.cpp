@@ -5,8 +5,8 @@
 // `interpolation_epsilon_px` device pixels since the last frame that damaged it. The threshold is a
 // pixel distance, never an alpha fraction, and it never wakes the loop.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"
 

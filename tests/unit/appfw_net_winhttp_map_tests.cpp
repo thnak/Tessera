@@ -8,8 +8,8 @@
 // leave the Linux lane unable to notice a mapping regression, and the mapping is the part section 3
 // item 6 is about.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/net_winhttp_map.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

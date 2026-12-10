@@ -12,10 +12,10 @@
 // Deterministic UNORM target, exact arithmetic within one rounding step; the test skips cleanly
 // when no Vulkan device is available or the device cannot blend per channel (lavapipe can).
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <array>
@@ -111,7 +111,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "lcd_text_gpu: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "lcd_text_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!device->supports_dual_source_blend()) {

@@ -12,8 +12,8 @@
 // state, so the observable contract is the settled scroll offset, the realized nodes and their
 // absolute-index NodeIds, and whether `onEndReached` ran.
 
-#include "tessera/testing/err_stream.hpp"
 #include "VirtualDemo.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/virtual/item_geometry.hpp"
@@ -42,7 +42,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

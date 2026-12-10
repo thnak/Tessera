@@ -8,9 +8,9 @@
 // The IR is built directly rather than through the parser: the point here is the emitter, and a
 // hand-built IR states the shape under test without a source file in the way.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

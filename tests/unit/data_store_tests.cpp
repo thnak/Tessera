@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/data_store.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <atomic>
 #include <cstdlib>

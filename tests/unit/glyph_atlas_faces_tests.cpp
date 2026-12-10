@@ -44,7 +44,8 @@ bool has_ink(const GlyphAtlas& atlas, const GlyphAtlasEntry& entry) {
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        tessera::testing::err() << "glyph_atlas_faces: need the NotoSans and NotoSansHebrew paths\n";
+        tessera::testing::err()
+            << "glyph_atlas_faces: need the NotoSans and NotoSansHebrew paths\n";
         return 64;
     }
     const auto sans = FontFace::load_from_file(argv[1]);

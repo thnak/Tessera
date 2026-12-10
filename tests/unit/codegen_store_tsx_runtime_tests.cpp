@@ -8,9 +8,9 @@
 // applies, a set that changes nothing schedules nothing, `get()` and parameters are read, and an
 // unmounted component is no longer notified.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Badge.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 

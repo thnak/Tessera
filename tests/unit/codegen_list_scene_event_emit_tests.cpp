@@ -7,9 +7,9 @@
 // `bind_event` against it, and the per-item value refresh. A handler that reads a name no template
 // declares is still an error.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_list_scene_event_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

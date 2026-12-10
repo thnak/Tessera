@@ -29,8 +29,8 @@ void check(bool condition, const std::string& message) {
 
 void check_near(double actual, double expected, double tolerance, const std::string& message) {
     if (std::abs(actual - expected) > tolerance) {
-        tessera::testing::err() << "color_oklch: " << message << ": expected " << expected << ", got " << actual
-                  << "\n";
+        tessera::testing::err() << "color_oklch: " << message << ": expected " << expected
+                                << ", got " << actual << "\n";
         ++failures;
     }
 }

@@ -4,11 +4,11 @@
 // while a required service has no provider, and start once it has one. An application that never
 // called it is unchecked. Deterministic: a ManualClock, no wall clock, no threads.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/application.hpp"
 #include "tessera/appfw/service_requirements.hpp"
 #include "tessera/appfw/service_runner.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <string_view>

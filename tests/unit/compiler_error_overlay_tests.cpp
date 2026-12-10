@@ -7,11 +7,11 @@
 // The document parse and the rendered lines are covered by `compiler_error_overlay_document`; the
 // literals both files share live in compiler_error_overlay_docs.hpp.
 
-#include "tessera/testing/err_stream.hpp"
 #include "compiler_error_overlay_docs.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/boundary/report.hpp"
 #include "tessera/ui/devtools/compiler_error_overlay.hpp"
 #include "tessera/ui/overlay/overlay.hpp"

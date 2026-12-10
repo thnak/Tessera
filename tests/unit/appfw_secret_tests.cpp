@@ -4,11 +4,11 @@
 // manual executor. Covers the async round trip, typed failures, no-fallback, cancellation, key
 // validation and the redaction rules (no value in any error text, call record or log line).
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/secret_store.hpp"
 #include "tessera/appfw/secret_store_fake.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <expected>
 #include <string>

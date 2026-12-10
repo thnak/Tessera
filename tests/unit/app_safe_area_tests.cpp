@@ -5,9 +5,9 @@
 // inset eases per edge under the manual clock, reduced motion jumps, and a static window with
 // unchanged insets does no layout work.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>

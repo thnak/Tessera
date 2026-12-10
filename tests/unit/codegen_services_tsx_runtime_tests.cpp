@@ -7,10 +7,10 @@
 // Navigator saw "/compose". Resolution happens once, at mount; the click performs no registry
 // lookup.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Inbox.hpp"
 #include "demo/services.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string_view>
 

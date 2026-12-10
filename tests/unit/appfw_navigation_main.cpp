@@ -14,8 +14,8 @@
 // system, and an `UpdateScheduler` the test flushes by hand. No wall clock, no OS, no network, no
 // file.
 
-#include "tessera/testing/err_stream.hpp"
 #include "appfw_navigation_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace nav_test {
 

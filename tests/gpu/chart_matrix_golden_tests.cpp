@@ -12,9 +12,9 @@
 //
 // With ThorVG compiled out the test prints "chart-matrix-golden: skipped" and CTest skips it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_matrix_raster.hpp"
 #include "tessera/ui/chart/chart_text_font.hpp"
 
@@ -404,7 +404,8 @@ bool check_golden(const std::string& name, const Image& image) {
         {image.width, image.height}, image.pixels,
         {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
     if (diff.mismatched != 0 || diff.size_mismatch) {
-        tessera::testing::err() << name << " differs from the baseline in " << diff.mismatched << " pixels\n";
+        tessera::testing::err() << name << " differs from the baseline in " << diff.mismatched
+                                << " pixels\n";
         return false;
     }
     return true;

@@ -3,8 +3,8 @@
 // Crash-report metadata: canonical JSON, path redaction, grouping signature and the bounded caps
 // (docs/specs/crash-reporting-v1.md sections 4-6.1). Deterministic: no clock, no addresses.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/crash.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <string>
@@ -32,7 +32,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

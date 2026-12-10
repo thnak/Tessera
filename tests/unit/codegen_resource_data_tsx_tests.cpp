@@ -7,9 +7,9 @@
 // template over `mail.data`, a field of a record `.data`, an optional's coalesce, and a view bound
 // to the wrong type reading as absent.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Inbox.hpp"
 #include "demo/services.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/pending/fake_resource.hpp"
 #include "tessera/ui/pending/resource_view.hpp"
 #include "tessera/ui/scene/node.hpp"

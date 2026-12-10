@@ -3,9 +3,9 @@
 // The CPU twin of isolated layers and layer masks (issue #617): alpha recovered from the black and
 // white canvas pair, the composite, nesting, and the mask step, on exact RGBA8 bytes. No GPU.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/rendering/software/cpu_layer.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>

@@ -15,8 +15,8 @@
 // of the export (`wasm_canvas_query.cpp`), not of the serializer. What is testable here is the
 // exact bytes, so a page change that reads a field the serializer stopped writing is caught.
 
-#include "tessera/testing/err_stream.hpp"
 #include "canvas_overlay_report.hpp"
+#include "tessera/testing/err_stream.hpp"
 // The posture -> `FoldInfo` mapping the layout itself calls (`simulated_metrics`). Included so this
 // test builds its metrics the way the session does rather than restating a band calculation.
 #include "tessera/hal/fold_posture.hpp"

@@ -17,9 +17,9 @@
 // This is the headless half of the emulator check (docs/guides/android-lane.md section 3.19): the
 // host-shaped reproduction is deterministic and needs no device.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"

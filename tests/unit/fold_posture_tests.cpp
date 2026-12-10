@@ -9,9 +9,9 @@
 // posture is data exactly like a viewport size. That is what makes the studio reproducible and what
 // this test pins.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/fold_posture.hpp"
 #include "tessera/hal/safe_area.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <string_view>

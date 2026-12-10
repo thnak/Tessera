@@ -11,10 +11,10 @@
 //  - the paint pass packs adjacent colour functions three to an op, keeps order against blur() and
 //    drop-shadow(), converts hue-rotate to radians, and adds no halo.
 
-#include "tessera/testing/err_stream.hpp"
 #include "chromium_color_filter.hpp"
 #include "paint_filter.hpp"
 #include "tessera/rendering/gpu/color_filter.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 
 #include <cmath>

@@ -4,8 +4,8 @@
 // derives from `gen::SampleBase<Sample>`; the generated thunks reach its members through static
 // dispatch, the accessors read the generated state, and the contract concept holds.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Sample.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 

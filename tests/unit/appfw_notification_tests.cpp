@@ -4,11 +4,11 @@
 // notification and permission back ends, a manual clock, a hand-drained completion queue and a
 // route table: no OS, no wall clock, no network.
 
-#include "tessera/testing/err_stream.hpp"
 #include "appfw_navigation_test_support.hpp"
 #include "permissions_test_support.hpp"
 #include "tessera/appfw/notification_fake.hpp"
 #include "tessera/appfw/notification_service.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 

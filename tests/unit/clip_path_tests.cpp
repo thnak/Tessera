@@ -7,9 +7,9 @@
 // CPU golden and the shader's hard-test path both implement, so pinning its answers here is what
 // makes a shaped-clip golden a test rather than a tolerance argument.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/clip_shapes.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
 
 #include <cstdint>

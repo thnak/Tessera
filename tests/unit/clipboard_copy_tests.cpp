@@ -7,8 +7,8 @@
 // and the bounded feedback window that clears itself. The window is a deadline read from the
 // services' clock, so a test advances it explicitly rather than sleeping.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/clipboard.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/clipboard_copy.hpp"
 
 #include <array>

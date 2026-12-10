@@ -12,8 +12,8 @@
 // The client is a raw socket rather than a `NetTransport`: this file must not depend on the thing
 // it tests, or a back end bug would look like a server bug.
 
-#include "tessera/testing/err_stream.hpp"
 #include "support/loopback_server.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 

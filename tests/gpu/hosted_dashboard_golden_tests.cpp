@@ -14,10 +14,10 @@
 // Without ThorVG or a Vulkan device the test prints "hosted-dashboard-golden: skipped" and CTest
 // skips it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "hosted_dashboard.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #ifdef TESSERA_TEST_HAS_VULKAN
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
@@ -185,10 +185,10 @@ bool check_golden(std::uint64_t frame, const std::vector<std::uint8_t>& pixels) 
     if (!matches) {
         // A golden that only fails on another host is undebuggable without the numbers, so say how
         // far off it is and keep the rendered frame beside the test for the CI artifact upload.
-        tessera::testing::err() << "hosted-dashboard-golden: frame " << frame << " mismatched " << diff.mismatched
-                  << " of " << diff.pixels << " pixels, max channel delta "
-                  << diff.max_channel_delta << ", first mismatch at pixel " << diff.first_mismatch
-                  << "\n";
+        tessera::testing::err() << "hosted-dashboard-golden: frame " << frame << " mismatched "
+                                << diff.mismatched << " of " << diff.pixels
+                                << " pixels, max channel delta " << diff.max_channel_delta
+                                << ", first mismatch at pixel " << diff.first_mismatch << "\n";
         const std::string actual_path =
             "hosted_dashboard_actual_frame_" + std::to_string(frame) + ".png";
         stbi_write_png(actual_path.c_str(), static_cast<int>(stream::kWidth),

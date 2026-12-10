@@ -6,9 +6,9 @@
 // `apply_props()` pushes its provider value into the consuming instance. The rules/lowering half
 // is `lowering_context_tests`.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>
@@ -107,7 +107,8 @@ void test_consumer_surface_and_default() {
     const bool valid_ir = problems.empty();
     check(valid_ir, "the module validates");
     if (!valid_ir) {
-        tessera::testing::err() << "  " << problems.front().code << ": " << problems.front().message << "\n";
+        tessera::testing::err() << "  " << problems.front().code << ": " << problems.front().message
+                                << "\n";
     }
     const auto result = codegen::generate(module, {}, std::nullopt);
     check(result.has_value(), result ? std::string() : result.error().front());

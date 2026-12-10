@@ -16,9 +16,9 @@
 //   asset name and decodes it through load_asset_svg; a same-named manifest asset loses to the
 //   generated one in the documented order.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/path/svg_document_cache.hpp"
 #include "tessera/rendering/path/svg_loader.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/assets/asset_bundle_compose.hpp"
 #include "tessera/ui/assets/asset_svg.hpp"
@@ -48,7 +48,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

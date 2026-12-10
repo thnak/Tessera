@@ -7,8 +7,8 @@
 //
 // No GPU: the scene, the router and the behavior are all headless.
 
-#include "tessera/testing/err_stream.hpp"
 #include "TapHost.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 

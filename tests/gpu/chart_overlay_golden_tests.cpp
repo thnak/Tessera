@@ -14,10 +14,10 @@
 //
 // With ThorVG compiled out the test prints "chart-overlay-golden: skipped" and CTest skips it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "chart_fill_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_interaction.hpp"
 #include "tessera/ui/chart/chart_overlay.hpp"
 #include "tessera/ui/chart/chart_text_font.hpp"

@@ -5,10 +5,10 @@
 // scheme is allowed; every refusal is a stable outcome and a counter, never a throw. Deterministic:
 // the route table is data, the platform is `FakeShell`, and delivery is a hand-drained queue.
 
-#include "tessera/testing/err_stream.hpp"
 #include "appfw_navigation_test_support.hpp"
 #include "appfw_shell_test_support.hpp"
 #include "tessera/appfw/link_router.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 

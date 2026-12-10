@@ -12,8 +12,8 @@
 // `scripts/ci/preview_viewport_limits.mjs` against the same numbers: the two must not drift, and
 // the test below is the engine's copy of the contract.
 
-#include "tessera/testing/err_stream.hpp"
 #include "canvas_viewport_request.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -36,8 +36,8 @@ void expect(bool condition, std::string_view message) {
 
 void expect_near(float actual, float wanted, std::string_view message) {
     if (std::fabs(actual - wanted) > 1e-3F) {
-        tessera::testing::err() << "canvas_viewport_limit: " << message << " (got " << actual << ", wanted "
-                  << wanted << ")\n";
+        tessera::testing::err() << "canvas_viewport_limit: " << message << " (got " << actual
+                                << ", wanted " << wanted << ")\n";
         ++failures;
     }
 }

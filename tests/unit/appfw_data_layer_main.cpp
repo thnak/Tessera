@@ -3,8 +3,8 @@
 // ADR-108 typed data layer entry point (docs/specs/query-v1.md): queries, mutations and
 // interceptors, one TU per component, all on the net suite's deterministic stack.
 
-#include "tessera/testing/err_stream.hpp"
 #include "appfw_data_layer_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace data_test {
 int run_query_tests();

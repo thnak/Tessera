@@ -4,9 +4,9 @@
 // host-only: no NDK, no JNI and no device. The JNI launcher and the `ACTION_VIEW` intent itself are
 // not exercised here; they need an emulator (see docs/specs/platform-shell-v1.md section 1).
 
-#include "tessera/testing/err_stream.hpp"
 #include "shell_android.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <vector>

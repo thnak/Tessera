@@ -10,13 +10,13 @@
 // schedules nothing, a key the catalog lacks shows its visible key, and an unmounted component is
 // no longer notified.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Greeter.hpp"
 #include "Labelled.hpp"
 #include "tessera/appfw/i18n_catalog.hpp"
 #include "tessera/appfw/i18n_locale.hpp"
 #include "tessera/appfw/i18n_service.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"

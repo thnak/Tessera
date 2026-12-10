@@ -10,12 +10,12 @@
 // the wiring: which resource feeds which boundary slot, which resource the mark follows, and the
 // epoch a marked setter waits for.
 
-#include "tessera/testing/err_stream.hpp"
 #include "ResourceFeed.hpp"
 #include "codegen_pending_module.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/eval/pending.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/pending/fake_resource.hpp"
 #include "tessera/ui/pending/resource_view.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -197,9 +197,10 @@ int main() {
         const Observation preview = observe(session);
         const Observation native = observe(feed);
         if (describe(preview) != describe(native)) {
-            tessera::testing::err() << "FAIL: step " << index << " (" << step.label
-                      << "): the evaluator and the generated code disagree\n  evaluator: "
-                      << describe(preview) << "\n  generated: " << describe(native) << "\n";
+            tessera::testing::err()
+                << "FAIL: step " << index << " (" << step.label
+                << "): the evaluator and the generated code disagree\n  evaluator: "
+                << describe(preview) << "\n  generated: " << describe(native) << "\n";
             ++failures;
         }
         ++index;

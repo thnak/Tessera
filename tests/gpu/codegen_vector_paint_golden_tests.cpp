@@ -13,7 +13,6 @@
 // Skips cleanly when the build has no ThorVG (the paint chain prints the documented skip line).
 // Regenerate deliberately: `codegen_vector_paint_golden_tests --write <baseline.png>`.
 
-#include "tessera/testing/err_stream.hpp"
 #include "VectorIcon.hpp"
 #include "cpu_paint_sink.hpp"
 #include "cpu_scene_styles.hpp"
@@ -21,6 +20,7 @@
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/path/svg_document_cache.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -118,21 +118,24 @@ constexpr std::uint32_t pack(std::uint8_t r, std::uint8_t g, std::uint8_t b) {
 int main(int argc, char** argv) {
     const bool write = argc > 2 && std::string_view(argv[1]) == "--write";
     if (argc < 2 || (write && argc < 3)) {
-        tessera::testing::err() << "usage: codegen_vector_paint_golden_tests <baseline.png>\n"
-                     "       codegen_vector_paint_golden_tests --write <baseline.png>\n";
+        tessera::testing::err()
+            << "usage: codegen_vector_paint_golden_tests <baseline.png>\n"
+               "       codegen_vector_paint_golden_tests --write <baseline.png>\n";
         return 2;
     }
     const std::string baseline_path = write ? argv[2] : argv[1];
 
     if (!tessera::rendering::path::svg_backend_available()) {
-        tessera::testing::out() << "codegen-vector-paint-golden: skipped (ThorVG backend unavailable)\n";
+        tessera::testing::out()
+            << "codegen-vector-paint-golden: skipped (ThorVG backend unavailable)\n";
         return 0; // CTest SKIP_REGULAR_EXPRESSION treats this as a clean skip
     }
 
     CpuCanvas canvas(kWidth, kHeight);
     const RenderResult first = render(canvas);
     if (!first.built) {
-        tessera::testing::out() << "codegen-vector-paint-golden: skipped (no CPU path rasterizer)\n";
+        tessera::testing::out()
+            << "codegen-vector-paint-golden: skipped (no CPU path rasterizer)\n";
         return 0;
     }
     const std::vector<std::uint8_t> first_pixels(canvas.pixels().begin(), canvas.pixels().end());
@@ -166,7 +169,8 @@ int main(int argc, char** argv) {
                                            static_cast<int>(kHeight), 4, first_pixels.data(),
                                            static_cast<int>(kWidth) * 4);
         if (written == 0) {
-            tessera::testing::err() << "codegen-vector-paint-golden: cannot write " << baseline_path << "\n";
+            tessera::testing::err()
+                << "codegen-vector-paint-golden: cannot write " << baseline_path << "\n";
             return 2;
         }
         tessera::testing::out() << "codegen-vector-paint-golden: wrote " << baseline_path << "\n";
@@ -178,7 +182,8 @@ int main(int argc, char** argv) {
     int channels = 0;
     stbi_uc* decoded = stbi_load(baseline_path.c_str(), &width, &height, &channels, STBI_rgb_alpha);
     if (decoded == nullptr) {
-        tessera::testing::err() << "codegen-vector-paint-golden: cannot read baseline: " << baseline_path << "\n";
+        tessera::testing::err() << "codegen-vector-paint-golden: cannot read baseline: "
+                                << baseline_path << "\n";
         return 2;
     }
     const std::vector<std::uint8_t> expected(decoded, decoded + static_cast<std::size_t>(width) *
@@ -196,8 +201,8 @@ int main(int argc, char** argv) {
                                                   static_cast<std::uint32_t>(height)},
             expected, 0);
         if (diff.mismatched != 0) {
-            tessera::testing::err() << "codegen-vector-paint-golden: baseline mismatch (" << diff.mismatched
-                      << "/" << (kWidth * kHeight) << " pixels)\n";
+            tessera::testing::err() << "codegen-vector-paint-golden: baseline mismatch ("
+                                    << diff.mismatched << "/" << (kWidth * kHeight) << " pixels)\n";
         }
         ok = expect(diff.mismatched == 0, "the render matches the baseline at tolerance 0") && ok;
     }

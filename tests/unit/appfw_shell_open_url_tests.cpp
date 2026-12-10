@@ -4,10 +4,10 @@
 // and the opener are injected, `ManualIoExecutor` is drained by hand, and the only real process is
 // the POSIX `true`/`false`/`sleep` program in the spawn test.
 
-#include "tessera/testing/err_stream.hpp"
 #include "shell_web.hpp"
 #include "tessera/appfw/shell_url.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #ifdef TESSERA_TEST_LINUX_SHELL
 #include "shell_linux.hpp"

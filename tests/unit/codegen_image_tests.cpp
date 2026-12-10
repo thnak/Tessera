@@ -9,9 +9,9 @@
 // emitted), and the loud rejection of a missing/non-literal `src`, a URL `src` and a malformed
 // path.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_image_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <map>
 #include <string>

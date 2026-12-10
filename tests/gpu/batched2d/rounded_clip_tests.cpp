@@ -4,10 +4,10 @@
 // pixels outside the parent's rounded corner untouched (background), while the clipped interior is
 // painted. Deterministic: UNORM target, AA disabled (golden config), exact byte comparison.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
@@ -89,7 +89,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "rounded_clip: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "rounded_clip: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 

@@ -13,7 +13,6 @@
 // - a resource the host bound by hand is left alone;
 // - steady-state sync, flush and key sync allocate nothing.
 
-#include "tessera/testing/err_stream.hpp"
 #include "ProviderFeed.hpp"
 #include "demo/feed_api.hpp"
 #include "demo/services.hpp"
@@ -22,6 +21,7 @@
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/data_store.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/pending/fake_resource.hpp"
 #include "tessera/ui/pending/resource_provider.hpp"
 #include "tessera/ui/pending/store_resource.hpp"
@@ -56,7 +56,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

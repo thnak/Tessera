@@ -14,8 +14,8 @@
 // clipping is a per-call rect supplied by the sink. The sink-level approximations those force are
 // pinned by cpu_canvas_scene_corpus_tests.cpp.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>

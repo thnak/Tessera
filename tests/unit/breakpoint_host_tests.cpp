@@ -5,9 +5,9 @@
 // registered consumers after a size change, and a resize inside one class pushes nothing. Headless:
 // ManualClock, no GPU.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/responsive/environment_set.hpp"
 #include "tessera/ui/responsive/size_class.hpp"
 #include "tessera/ui/scene/node.hpp"

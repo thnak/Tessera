@@ -6,9 +6,9 @@
 // custom property reaches `set_inline_style` under its own name. The `Dynamic` fixture is shared
 // from `codegen_dynamic_module.hpp`.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_dynamic_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

@@ -5,8 +5,8 @@
 // pass (group opacity isolation, `mask-image`). Vulkan-free; exact bytes up to a tolerance of 2
 // where a float composite is involved.
 
-#include "tessera/testing/err_stream.hpp"
 #include "cpu_wide_scene_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdlib>
 
@@ -37,8 +37,8 @@ bool near(const CpuCanvas& canvas, std::uint32_t x, std::uint32_t y, int r, int 
         return true;
     }
     tessera::testing::err() << "cpu_layer_sink: " << what << " at (" << x << "," << y << "): got ("
-              << int{actual[0]} << "," << int{actual[1]} << "," << int{actual[2]} << "), expected ("
-              << r << "," << g << "," << b << ")\n";
+                            << int{actual[0]} << "," << int{actual[1]} << "," << int{actual[2]}
+                            << "), expected (" << r << "," << g << "," << b << ")\n";
     return false;
 }
 

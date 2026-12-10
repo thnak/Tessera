@@ -9,10 +9,10 @@
 // idle, the arcs keep their flow beads until reduced motion parks them, and the per-region text is
 // published on the box. No GPU, no wall clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "ChartMapsPage.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/chart/chart_map_record.hpp"
 #include "tessera/ui/chart/chart_surface_host.hpp"

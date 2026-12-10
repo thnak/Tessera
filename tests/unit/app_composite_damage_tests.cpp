@@ -4,8 +4,8 @@
 // written by a frame misses nothing, an image is full (copied whole) from the start of a
 // generation, after a frame that changed the whole target and when its list overflows.
 
-#include "tessera/testing/err_stream.hpp"
 #include "composite_damage.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <span>

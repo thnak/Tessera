@@ -8,9 +8,9 @@
 // the compiler over the mapped header and asserts the diagnostic location; this file owns the text
 // contract the map depends on.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_sample_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <string>

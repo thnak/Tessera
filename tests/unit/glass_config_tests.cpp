@@ -4,8 +4,8 @@
 // `glassMaxBlurRadius`, `glassMaxBlurTargets` and `glassMaxBackdropArea` parse, default and
 // validate with the same strict rules as every other field.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/config.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

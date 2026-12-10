@@ -5,11 +5,11 @@
 // wakes it once at the end of the hold, so only the 150 ms fade ticks frames. Deterministic: a
 // ManualClock, scripted wheel input, a counting paint sink.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"

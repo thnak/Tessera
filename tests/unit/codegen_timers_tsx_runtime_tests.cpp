@@ -6,12 +6,12 @@
 // checks what the TSX promised: the timers run on the injected clock, a changed dependency
 // restarts them, the cleanup and unmount cancel them, and nothing stays scheduled for a static UI.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Ticker.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/timer_host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string_view>
 

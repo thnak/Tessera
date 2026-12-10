@@ -6,8 +6,8 @@
 // full re-evaluation.
 
 #define TESSERA_BINDING_TRACE
-#include "tessera/testing/err_stream.hpp"
 #include "Probe.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"

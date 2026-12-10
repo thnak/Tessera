@@ -13,9 +13,9 @@
 //
 // With ThorVG compiled out the test prints "stock-chart-golden: skipped" and CTest skips it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/time/civil.hpp"
 #include "tessera/ui/chart/stock_chart.hpp"
 

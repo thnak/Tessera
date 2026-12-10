@@ -9,13 +9,13 @@
 // The standalone `FieldPage` keeps the pre-`Form` explicit-prop coverage: a scene click drives the
 // generated handler and the value prop refresh.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Field.hpp"
 #include "FieldPage.hpp"
 #include "Form.hpp"
 #include "FormPage.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/task.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/forms/form_model.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -44,7 +44,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

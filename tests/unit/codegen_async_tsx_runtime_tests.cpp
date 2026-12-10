@@ -7,13 +7,13 @@
 // runs inline, the sleeps run on the injected clock, a changed dependency replaces the run (the old
 // run never reaches its next setter), unmount cancels it, and nothing stays scheduled afterwards.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Sequence.hpp"
 #include "tessera/appfw/async_effect_host.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/task_scope.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string_view>
 

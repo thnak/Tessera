@@ -15,10 +15,10 @@
 //
 // With ThorVG compiled out the test prints "chart-options-fill-golden: skipped" and CTest skips it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "chart_line_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_surface_host.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 
@@ -284,7 +284,8 @@ bool vulkan_hosted(path::PathRasterizer& rasterizer, const Panel& panel,
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "chart-options-fill-golden: Vulkan skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "chart-options-fill-golden: Vulkan skipped (" << error.what()
+                                << ")\n";
         return true;
     }
     const std::uint32_t pw = panel.width();
@@ -363,7 +364,8 @@ int main(int argc, char** argv) {
         }
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        tessera::testing::out() << "chart-options-fill-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out()
+            << "chart-options-fill-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);

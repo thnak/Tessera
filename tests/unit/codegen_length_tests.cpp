@@ -12,11 +12,11 @@
 // the evaluator implements the same way, so the differential check compares the helper's answers
 // with the evaluator's for the same inputs.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/expr.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/list_ops.hpp"
 
 #include <cstdint>

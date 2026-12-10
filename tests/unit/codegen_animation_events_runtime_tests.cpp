@@ -6,9 +6,9 @@
 // case runs the real frame pipeline and animation runtime, so the event path is the production one
 // from a stylesheet-style animation to the generated handler. No GPU, no wall clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Fader.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/event.hpp"

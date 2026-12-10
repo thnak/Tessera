@@ -6,9 +6,9 @@
 // conditional (static) `Chip` forwards too. Each Chip paints its `pressed` output, so the scene
 // shows which one the pointer is on. No GPU.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Chip.hpp"
 #include "LiveList.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"

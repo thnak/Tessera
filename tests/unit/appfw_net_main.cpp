@@ -14,8 +14,8 @@
 // `TimerQueue` and a hand-drained `CompletionQueue`. No test in the suite opens a socket, reads a
 // wall clock, sleeps, starts a thread or touches the file system.
 
-#include "tessera/testing/err_stream.hpp"
 #include "appfw_net_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace net_test {
 

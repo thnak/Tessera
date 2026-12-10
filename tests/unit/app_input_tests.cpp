@@ -6,11 +6,11 @@
 // press -> :active, release -> generated Click handler -> state, focus + EditText -> generated
 // onChange -> controlled text.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Demo.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"

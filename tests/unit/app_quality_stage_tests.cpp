@@ -15,10 +15,10 @@
 // A full ladder walk (eight misses before a step) is the controller's own test; here the frame time
 // is deliberately extreme so a single observation moves it, keeping this file about the stage.
 
-#include "tessera/testing/err_stream.hpp"
 #include "quality_stage.hpp"
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <optional>
 

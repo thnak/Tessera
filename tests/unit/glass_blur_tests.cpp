@@ -5,8 +5,8 @@
 // half-resolution decision above `glassMaxBackdropArea`, the paint dependency region, and a
 // two-pass reference blur over a synthetic image that pins the shader's math.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cmath>

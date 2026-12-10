@@ -11,10 +11,10 @@
 //  split;
 //  - the damage-region replay binds per batch like the plain replay.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cstdint>

@@ -3,8 +3,8 @@
 // `clipboard_read` (ADR-110, issue #1527): a read on the rising edge of `active`, through the
 // `hal::Clipboard` seam, with failures as values.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/clipboard.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/clipboard_read.hpp"
 
 #include <array>

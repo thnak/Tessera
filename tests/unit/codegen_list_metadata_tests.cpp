@@ -6,11 +6,11 @@
 // `codegen_dynamic_tests` when that file reached the 500-line limit; the `Dynamic` fixture (with a
 // dynamic `className`) is shared from `codegen_dynamic_module.hpp`.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_dynamic_module.hpp"
 #include "codegen_dynamic_virtual_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

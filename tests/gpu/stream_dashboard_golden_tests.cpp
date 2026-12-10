@@ -19,13 +19,13 @@
 //    timings are the CLI's business (samples/stream_dashboard/main.cpp); a test never reads a
 //    clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "cpu_paint_sink.hpp"
 #include "stream_dashboard.hpp"
 #include "tessera/diagnostics/frame_budget.hpp"
 #include "tessera/diagnostics/metrics.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 
 #include <algorithm>
@@ -107,8 +107,8 @@ bool check_golden(std::uint64_t frame, const std::vector<std::uint8_t>& pixels) 
         {stream::kWidth, stream::kHeight}, pixels,
         {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
     if (diff.mismatched != 0) {
-        tessera::testing::err() << "stream-dashboard-golden: " << name << " mismatches " << diff.mismatched
-                  << " pixels\n";
+        tessera::testing::err() << "stream-dashboard-golden: " << name << " mismatches "
+                                << diff.mismatched << " pixels\n";
     }
     return expect(diff.mismatched == 0 && !diff.size_mismatch,
                   name + ": matches the baseline bit-exactly");
@@ -190,8 +190,9 @@ bool run() {
     ok =
         expect(tight.sample().overruns == kFrames, "an absurdly tight budget counts every frame") &&
         ok;
-    tessera::testing::out() << "stream-dashboard-golden: frames=" << kFrames << " partial=" << partial_frames
-              << " full=" << full_frames << " max_segments=" << max_segments << "\n";
+    tessera::testing::out() << "stream-dashboard-golden: frames=" << kFrames
+                            << " partial=" << partial_frames << " full=" << full_frames
+                            << " max_segments=" << max_segments << "\n";
     return ok;
 }
 

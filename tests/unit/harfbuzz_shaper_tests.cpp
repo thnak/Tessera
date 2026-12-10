@@ -37,7 +37,8 @@ int main(int argc, char** argv) {
 
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        tessera::testing::err() << "harfbuzz_shaper: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "harfbuzz_shaper: cannot load fixture: "
+                                << loaded.error().message << "\n";
         return 1;
     }
 

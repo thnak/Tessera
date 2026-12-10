@@ -4,8 +4,8 @@
 // (TESSERA_ENABLE_TRACING=ON, the dev/CI presets); the production build replaces the recorder with
 // a no-op and `tracing_strip_tests` covers that flavour.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/trace.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 
@@ -137,7 +137,8 @@ int main() {
         return 1;
     }
     if (to_chrome_trace_json(recorder) != "[]") {
-        tessera::testing::err() << "diagnostics_trace: a disabled recorder must answer the empty document\n";
+        tessera::testing::err()
+            << "diagnostics_trace: a disabled recorder must answer the empty document\n";
         return 2;
     }
     tessera::testing::out() << "diagnostics_trace: ok (tracing compiled out)\n";

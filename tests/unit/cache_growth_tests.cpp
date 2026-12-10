@@ -110,11 +110,11 @@ int main() {
     }
 
     const auto stats = cache.stats();
-    tessera::testing::out() << "cache_growth: " << kFrames << " frames, " << kRows << " rows, capacity "
-              << kCapacity << "\n";
+    tessera::testing::out() << "cache_growth: " << kFrames << " frames, " << kRows
+                            << " rows, capacity " << kCapacity << "\n";
     tessera::testing::out() << "cache_growth: entries=" << stats.entries << " max=" << max_entries
-              << " hits=" << stats.hits << " misses=" << stats.misses
-              << " evictions=" << stats.evictions << "\n";
+                            << " hits=" << stats.hits << " misses=" << stats.misses
+                            << " evictions=" << stats.evictions << "\n";
 
     // 1. Never past the bound.
     ok = expect(max_entries <= kCapacity, "the measure cache never exceeds its capacity") && ok;

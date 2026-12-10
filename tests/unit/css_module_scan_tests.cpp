@@ -4,8 +4,8 @@
 // the byte-preservation contract. The rewrite is the whole point of the slice, so most cases assert
 // on the exact rewritten text rather than on a normalized form.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/css_module/module_scan.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -47,8 +47,8 @@ std::string with_hash(std::string text, std::string_view hash) {
 bool scan_ok(std::string_view path, std::string_view text, ModuleScan& out) {
     auto scanned = scan_module_css(path, text);
     if (!scanned) {
-        tessera::testing::err() << "css_module_scan: unexpected error " << scanned.error().code << ": "
-                  << scanned.error().message << "\n";
+        tessera::testing::err() << "css_module_scan: unexpected error " << scanned.error().code
+                                << ": " << scanned.error().message << "\n";
         return false;
     }
     out = std::move(*scanned);
@@ -62,8 +62,8 @@ bool scan_fails(std::string_view path, std::string_view text, std::string_view c
         return false;
     }
     if (scanned.error().code != code) {
-        tessera::testing::err() << "css_module_scan: expected " << code << ", got " << scanned.error().code
-                  << "\n";
+        tessera::testing::err() << "css_module_scan: expected " << code << ", got "
+                                << scanned.error().code << "\n";
         return false;
     }
     return !scanned.error().message.empty() &&

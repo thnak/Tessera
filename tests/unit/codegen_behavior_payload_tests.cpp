@@ -5,8 +5,8 @@
 // arrow with the behavior's payload: `dispatch_behavior_accelerator` reads the `CallbackPayload`,
 // checks its kind and passes the chord to the generated handler, which writes its own state.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Chords.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"

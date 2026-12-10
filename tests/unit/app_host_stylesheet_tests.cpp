@@ -7,9 +7,9 @@
 // crashing or leaving the previous registration in place. Painting goes through a deterministic CPU
 // sink, so the assertions are exact RGBA bytes with no GPU, lavapipe, font or wall clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"

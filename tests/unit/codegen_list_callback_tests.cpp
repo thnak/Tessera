@@ -5,9 +5,9 @@
 // compiled through the real front end into generated C++, then a click on an item's node reaches
 // the handler with that item's values, including after the list changes under the same keys.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Host.hpp"
 #include "Picker.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 

@@ -3,9 +3,9 @@
 // End-to-end runtime proof of the first codegen slice: build the generated component and inspect
 // the node metadata, children, focusability and D9 text the generated `build()` attached. No GPU.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Sample.hpp"
 #include "tessera/app/caret_seam.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -32,7 +32,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

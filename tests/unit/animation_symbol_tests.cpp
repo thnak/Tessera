@@ -11,8 +11,8 @@
 #pragma GCC diagnostic ignored "-Wmismatched-new-delete"
 #endif
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/symbol.hpp"

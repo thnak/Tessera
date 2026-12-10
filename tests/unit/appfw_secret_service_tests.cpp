@@ -7,11 +7,11 @@
 // `Unavailable`, a silent peer ending in bounded work, binary and large values, and the async
 // `SecretStore` front end on top. Deterministic: no daemon, no socket, no clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "secret_service_fake.hpp"
 #include "tessera/appfw/secret_store.hpp"
 #include "tessera/appfw/secret_store_secretservice.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <memory>

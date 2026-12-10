@@ -3,8 +3,8 @@
 // ADR-112 live service entry point (docs/specs/live-v1.md): codecs, service, opt-in cookie jar, one
 // TU per component, all on the data-layer suite's deterministic stack.
 
-#include "tessera/testing/err_stream.hpp"
 #include "appfw_live_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace live_test {
 int run_codec_tests();

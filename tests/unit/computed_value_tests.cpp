@@ -107,12 +107,13 @@ bool initial_values_round_trip() {
         const std::string text = value_to_text(*value, tables);
         const auto again = parse_typed_value(id, text, tables);
         if (!expect(again && *again == *value, "an initial value survives the text round trip")) {
-            tessera::testing::err() << "  " << property_name(id) << ": '" << initial << "' -> '" << text << "'\n";
+            tessera::testing::err()
+                << "  " << property_name(id) << ": '" << initial << "' -> '" << text << "'\n";
             return false;
         }
     }
     tessera::testing::out() << "computed_value: " << typed << " of " << scalar_total
-              << " initial values type as scalars\n";
+                            << " initial values type as scalars\n";
     return expect(typed * 10 >= scalar_total * 8,
                   "at least 80 percent of initial values are scalars");
 }

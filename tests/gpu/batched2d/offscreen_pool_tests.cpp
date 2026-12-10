@@ -5,9 +5,9 @@
 // of an in-flight target, both caps, idle trimming, the counters, and that the steady state does
 // not allocate.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/offscreen_target_pool.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>

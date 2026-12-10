@@ -7,9 +7,9 @@
 // expected answers do not depend on how a platform rounds the crossing computation. A polygon that
 // does pass through pixel centres is the over-limit and tie cases the GPU test avoids on purpose.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/clip_shapes.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
 
 #include <cmath>

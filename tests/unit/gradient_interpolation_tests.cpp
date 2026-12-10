@@ -4,8 +4,8 @@
 // stop by stop and blend their geometry, a shape or repeating mismatch stays discrete, and a value
 // that is not a gradient is left to the caller's 50 % switch.
 
-#include "tessera/testing/err_stream.hpp"
 #include "../../src/ui/animation/gradient_interpolation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/gradient.hpp"
 
 #include <cmath>

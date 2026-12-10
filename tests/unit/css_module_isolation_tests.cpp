@@ -9,8 +9,8 @@
 // the same three sheets UNSCOPED and asserts they collide. If scoping were removed, the scoped case
 // would then see the same collision and fail.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/css_module/module_scan.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"

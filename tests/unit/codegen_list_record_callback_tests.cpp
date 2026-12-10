@@ -4,9 +4,9 @@
 // (`onOpen={() => open(n.id)}` over a `Note[]`). The capturing callback hashes the printable
 // fields of the record to rebind on change, instead of rejecting the record as unprintable.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_list_callback_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

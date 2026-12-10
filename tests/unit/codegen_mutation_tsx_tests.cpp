@@ -7,10 +7,10 @@
 // carries the code and runs `onError`, a component without the service fails closed, and a
 // completion after the component is gone is dropped.
 
-#include "tessera/testing/err_stream.hpp"
 #include "EditForm.hpp"
 #include "demo/mutation_api.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 

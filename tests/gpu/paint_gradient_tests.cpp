@@ -4,7 +4,6 @@
 // damage-clipped replay (no seam), and encoded-space ramp agreement with the deterministic CPU
 // sink. Skips cleanly without a Vulkan device; fails on any validation message.
 
-#include "tessera/testing/err_stream.hpp"
 #include "cpu_paint_sink.hpp"
 #include "tessera/rendering/damage.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
@@ -12,6 +11,7 @@
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -139,8 +139,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "paint_gradient_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "paint_gradient_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     auto pipeline = device->create_pipeline(

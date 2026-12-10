@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/bench_report.hpp"
 #include "tessera/app/frame_times.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <string>

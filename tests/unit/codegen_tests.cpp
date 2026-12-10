@@ -5,10 +5,10 @@
 // unsupported constructs. The golden of the base is owned by codegen_base_tests
 // (`codegen_base_tests --write`), so this file never writes a golden.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_sample_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
@@ -35,7 +35,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

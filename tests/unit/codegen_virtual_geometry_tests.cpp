@@ -16,9 +16,9 @@
 //   except a component prop reference (the prop-driven slice has its own
 //   `codegen_dynamic_virtual_options` test).
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_virtual_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>
@@ -49,7 +49,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

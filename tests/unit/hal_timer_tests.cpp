@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/system_clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <chrono>
 #include <cmath>

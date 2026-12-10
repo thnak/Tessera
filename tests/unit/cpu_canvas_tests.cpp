@@ -4,8 +4,8 @@
 // documented integer rounding (coverage 0/255/intermediate, alpha modulation, overlap, clipping,
 // off-canvas blits). No font/shaping here; text-specific tests live in the paint/text suites.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>

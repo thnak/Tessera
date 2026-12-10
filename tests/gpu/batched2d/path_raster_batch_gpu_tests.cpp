@@ -8,7 +8,6 @@
 // every bind), and that warm() and the batch bound behave. Skips without a Vulkan device or without
 // compute.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/path/gpu_path_document.hpp"
 #include "tessera/rendering/path/gpu_path_rasterizer.hpp"
@@ -17,6 +16,7 @@
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <array>
@@ -334,12 +334,13 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "path_raster_batch_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "path_raster_batch_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!path::GpuPathRasterizer::supported(*device)) {
-        tessera::testing::out() << "path_raster_batch_gpu: skipped (no compute or buffer-to-texture copy)\n";
+        tessera::testing::out()
+            << "path_raster_batch_gpu: skipped (no compute or buffer-to-texture copy)\n";
         return 0;
     }
     try {
@@ -348,7 +349,8 @@ int main() {
             return 1;
         }
     } catch (const std::exception& error) {
-        tessera::testing::err() << "path_raster_batch_gpu: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "path_raster_batch_gpu: unexpected exception: " << error.what()
+                                << "\n";
         return 3;
     }
     tessera::testing::out() << "path_raster_batch_gpu: ok\n";

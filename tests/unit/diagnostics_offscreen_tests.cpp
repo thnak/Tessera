@@ -3,10 +3,10 @@
 // The offscreen pool's observable fallback (docs/design/gpu/offscreen-layers.md section 5e): the
 // reporter turns a refused request into a counter, two gauges and ONE warning per run.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/diagnostics/metrics.hpp"
 #include "tessera/diagnostics/offscreen_pressure.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdio>
 #include <string>

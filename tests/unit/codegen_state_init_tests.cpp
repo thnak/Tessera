@@ -5,9 +5,9 @@
 // into generated C++ (`Counter`, `Host`); the parent passes `start={7}` to one instance and
 // nothing to the other, and the built scene shows what each instance's state started at.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Counter.hpp"
 #include "Host.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 

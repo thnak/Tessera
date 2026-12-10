@@ -6,10 +6,10 @@
 // codegen_store_tsx_runtime_tests covers the generated codec itself.
 // Deterministic: ManualIoExecutor, an in-memory file system, a manual scheduler flush.
 
-#include "tessera/testing/err_stream.hpp"
 #include "appfw_storage_test_support.hpp"
 #include "tessera/appfw/observable.hpp"
 #include "tessera/appfw/persist.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cstdint>

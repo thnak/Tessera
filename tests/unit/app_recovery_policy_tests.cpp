@@ -5,8 +5,8 @@
 // explicit budget and then reports GiveUp - the value the window driver turns into
 // WindowFrameStats::stalled. Deterministic: counters and enumerators only, no device and no clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/recovery_policy.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 
@@ -134,6 +134,7 @@ int main() {
         }
     }
 
-    tessera::testing::out() << "app_recovery_policy: ok (budget=" << kMaxDeviceRecoveryAttempts << ")\n";
+    tessera::testing::out() << "app_recovery_policy: ok (budget=" << kMaxDeviceRecoveryAttempts
+                            << ")\n";
     return 0;
 }

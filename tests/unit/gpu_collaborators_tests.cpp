@@ -9,11 +9,11 @@
 //    without losing earlier ranges.
 //  - GlassCompositor reports what it needs before it can run, and records nothing when it cannot.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/clip_state_table.hpp"
 #include "tessera/rendering/gpu/glass_compositor.hpp"
 #include "tessera/rendering/gpu/vertex_arena.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <memory>

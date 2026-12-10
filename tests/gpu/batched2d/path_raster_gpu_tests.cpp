@@ -8,13 +8,13 @@
 // land where the test looks. Opaque colors at interior pixels are exact. Skips without a Vulkan
 // device or without compute.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/path/gpu_path_encoder.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <array>
@@ -251,12 +251,13 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        tessera::testing::out() << "path_raster_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "path_raster_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!device->supports_compute() || !device->supports_buffer_texture_copy()) {
-        tessera::testing::out() << "path_raster_gpu: skipped (no compute or buffer-to-texture copy)\n";
+        tessera::testing::out()
+            << "path_raster_gpu: skipped (no compute or buffer-to-texture copy)\n";
         return 0;
     }
     try {
@@ -265,7 +266,8 @@ int main() {
             return 1;
         }
     } catch (const std::exception& error) {
-        tessera::testing::err() << "path_raster_gpu: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "path_raster_gpu: unexpected exception: " << error.what()
+                                << "\n";
         return 3;
     }
     tessera::testing::out() << "path_raster_gpu: ok\n";

@@ -9,9 +9,9 @@
 // global `operator new` counts, and the count must not move across a full transition cycle. A
 // wall-clock number cannot be a gate, so this is the assertion instead.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Feed.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 

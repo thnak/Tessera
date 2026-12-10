@@ -4,12 +4,12 @@
 // deadline, never sleep past it, and present only frames whose damage plan has regions. Deadlines
 // are driven through FramePacer's explicit `now`, so there is no wall clock and no sleep here.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/frame_pacer.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"

@@ -4,8 +4,8 @@
 // docs/specs/custom-elements-v1.md section 3): a valid manifest, one case per
 // `TESSERA_ELEMENT_MANIFEST_*` code, and the typings text.
 
-#include "tessera/testing/err_stream.hpp"
 #include "elements_manifest.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

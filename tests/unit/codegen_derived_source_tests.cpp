@@ -5,10 +5,10 @@
 // type comes from the innermost ref, and it is materialized into a cached member under the loop's
 // own dirty mask.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_dynamic_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

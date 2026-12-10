@@ -9,10 +9,10 @@
 // `sizeof(std::string)` and `sizeof(std::vector)` are library-specific, so the comparison only runs
 // on libstdc++ (the Linux lane); elsewhere the emission check still runs.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_record_module.hpp"
 #include "record_cost.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <optional>
 #include <string>
@@ -160,8 +160,8 @@ int main() {
 #if defined(__GLIBCXX__) && defined(__x86_64__)
         const auto cost = lowering::internal::estimate_record_cost(item.type, table);
         if (cost.bytes != item.real_size) {
-            tessera::testing::err() << "  " << name << ": estimate " << cost.bytes << " bytes, sizeof "
-                      << item.real_size << "\n";
+            tessera::testing::err() << "  " << name << ": estimate " << cost.bytes
+                                    << " bytes, sizeof " << item.real_size << "\n";
         }
         check(cost.bytes == item.real_size, name + ": the estimate equals sizeof");
 #endif

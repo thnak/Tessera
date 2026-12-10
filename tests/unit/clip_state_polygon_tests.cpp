@@ -3,8 +3,8 @@
 // ClipStateTable polygon pooling (ADR-068 slice 5, issue #673): the per-frame vertex pool, its
 // deduplication, and the over-limit fallback to the bounding box.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/clip_state_table.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cstdint>

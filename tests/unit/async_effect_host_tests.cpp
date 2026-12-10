@@ -7,11 +7,11 @@
 // `begin()` ends the previous run, and a closing scope ends every run. A `ManualClock` makes every
 // deadline exact; nothing reads a wall clock and nothing blocks.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/async_effect_host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/task_time.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string_view>
 

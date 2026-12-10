@@ -5,8 +5,8 @@
 // removed, an id reassigned, a subtree destroyed - makes the next lookup walk again, so a cached
 // node is never returned for an id it no longer has. Deterministic: hand-built scenes only.
 
-#include "tessera/testing/err_stream.hpp"
 #include "node_lookup.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <memory>

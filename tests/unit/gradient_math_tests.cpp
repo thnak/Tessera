@@ -11,8 +11,8 @@
 //  - packing refuses what cannot be drawn, and the table hands out sequential records, advances
 //    `first_stop`, stops at either capacity and resets.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/gradient_table.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 
 #include <array>
@@ -119,8 +119,8 @@ void ramp_matches_the_banded_sampler() {
     }
     expect(compared > 10000, "the sweep compared many points");
     expect(worst <= 1.0e-6f, "the shader-shaped ramp equals sample_gradient_stops");
-    tessera::testing::out() << "gradient_math: ramp vs banded sampler over " << compared << " points, worst "
-              << worst << "\n";
+    tessera::testing::out() << "gradient_math: ramp vs banded sampler over " << compared
+                            << " points, worst " << worst << "\n";
     expect(gradient::ramp(nullptr, nullptr, 0, 0.5f).a == 0.0f, "no stops is transparent");
 }
 

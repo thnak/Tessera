@@ -9,10 +9,10 @@
 // re-run, an effect listing an observable runs when its value changes, an item template reads the
 // live value, and an unmounted component is no longer notified.
 
-#include "tessera/testing/err_stream.hpp"
 #include "Header.hpp"
 #include "demo/observable_nav.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 

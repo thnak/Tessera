@@ -13,9 +13,9 @@
 //      `contains_unredacted` agrees, and that the uploaded payload - if anything is uploaded at
 //      all - does not carry it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/crash_report.hpp"
 #include "tessera/diagnostics/crash_upload.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>
@@ -115,7 +115,8 @@ void test_redaction_with_planted_marker() {
           "the raw report is detected as unredacted");
 
     const std::string redacted = tessera::diagnostics::redact_report(report);
-    tessera::testing::err() << "----- redacted begin -----\n" << redacted << "----- redacted end -----\n";
+    tessera::testing::err() << "----- redacted begin -----\n"
+                            << redacted << "----- redacted end -----\n";
     check(redacted.find(kMarker) == std::string::npos,
           "the planted marker is absent after redaction");
     check(redacted.find("<home>") != std::string::npos ||
