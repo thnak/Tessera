@@ -162,7 +162,9 @@ bool cut_one_undo_step() {
 bool paste_replaces_selection_one_step() {
     EditController controller;
     MemoryClipboard clipboard;
-    (void)clipboard.write_text("X");
+    if (!expect(clipboard.write_text("X").has_value(), "the clipboard accepts the text")) {
+        return false;
+    }
     type(controller, "abcd");
     controller.clear_history();
     controller.buffer().set_selection(1, 3);
@@ -182,7 +184,9 @@ bool paste_replaces_selection_one_step() {
     }
     // Empty clipboard: no edit, no history step, chord unconsumed.
     MemoryClipboard empty;
-    (void)clipboard.write_text("");
+    if (!expect(clipboard.write_text("").has_value(), "the clipboard accepts the text")) {
+        return false;
+    }
     const std::size_t steps_before_empty_paste = controller.history().undo_entries();
     const auto noop = controller.paste(empty);
     return expect(!noop.changed && controller.buffer().text() == "abcd",
@@ -194,7 +198,9 @@ bool paste_replaces_selection_one_step() {
 bool paste_bounds_and_crlf() {
     EditController controller(5);
     MemoryClipboard clipboard;
-    (void)clipboard.write_text("abcdef");
+    if (!expect(clipboard.write_text("abcdef").has_value(), "the clipboard accepts the text")) {
+        return false;
+    }
     const auto result = controller.paste(clipboard);
     if (!expect(result.changed && result.truncated, "paste reports truncation at the buffer cap") ||
         !expect(controller.buffer().text().size() == 5, "paste truncates at the byte cap") ||
@@ -205,7 +211,10 @@ bool paste_bounds_and_crlf() {
     EditController crlf;
     crlf.set_multiline(true);
     MemoryClipboard crlf_clipboard;
-    (void)crlf_clipboard.write_text("a\r\nb\rc");
+    if (!expect(crlf_clipboard.write_text("a\r\nb\rc").has_value(),
+                "the clipboard accepts the text")) {
+        return false;
+    }
     crlf.paste(crlf_clipboard);
     if (!expect(crlf.buffer().text() == "a\nb\nc",
                 "multi-line paste normalizes CRLF/CR through the buffer")) {
@@ -309,7 +318,12 @@ bool unicode_and_multiline() {
     feed(controller, key_event(key::kEnter));
     type(controller, "b");
     controller.buffer().set_caret(0);
-    (void)clipboard.write_text("\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x92\xBB\n\xF0\x9F\x98\x80");
+    if (!expect(
+            clipboard.write_text("\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x92\xBB\n\xF0\x9F\x98\x80")
+                .has_value(),
+            "the clipboard accepts the text")) {
+        return false;
+    }
     const auto result = controller.paste(clipboard);
     if (!expect(result.changed && !result.truncated, "unicode paste changed") ||
         !expect(controller.buffer().text() ==

@@ -36,7 +36,8 @@ void check(bool condition, std::string_view message) {
 
 void sync(pending::SuspenseBoundary& boundary, const pending::ResourceView& view) {
     const pending::ResourceState state = view.read();
-    (void)boundary.set_read(0, state.loading, state.has_data, state.epoch);
+    check(boundary.set_read(0, state.loading, state.has_data, state.epoch).has_value(),
+          "the read slot is registered");
 }
 
 void test_unbound_view_is_idle() {

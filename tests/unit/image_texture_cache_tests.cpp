@@ -225,9 +225,11 @@ bool resample_is_skipped_when_the_extent_matches() {
     ok = expect(scaled.has_value() && cache.stats().resamples == 1,
                 "a different extent resamples once") &&
          ok;
-    static_cast<void>(cache.acquire(decoded, smaller));
-    static_cast<void>(cache.acquire(decoded, same));
-    ok = expect(cache.stats().resamples == 1, "cache hits never resample") && ok;
+    const auto hit_smaller = cache.acquire(decoded, smaller);
+    const auto hit_same = cache.acquire(decoded, same);
+    ok = expect(hit_smaller.has_value() && hit_same.has_value() && cache.stats().resamples == 1,
+                "cache hits never resample") &&
+         ok;
 
     // One axis different is still a resample: the shortcut needs both extents equal.
     image::ImageTextureKey taller{decoded.content_hash, 6, 8, rhi::TextureFormat::R8G8B8A8Unorm};

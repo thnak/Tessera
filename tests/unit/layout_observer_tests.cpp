@@ -338,6 +338,8 @@ bool raii_and_moves() {
         LayoutObservation first(*scene.a, &deliver_cb, &probe);
         set.attach(first);
         LayoutObservation moved(std::move(first));
+        // The moved-from state is what this test checks.
+        // NOLINTNEXTLINE(bugprone-use-after-move)
         if (!expect(!first.attached() && moved.attached() && set.size() == 1,
                     "a move transfers the registration")) {
             return false;
