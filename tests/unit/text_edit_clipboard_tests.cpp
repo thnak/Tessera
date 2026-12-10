@@ -4,8 +4,8 @@
 // bounds, copy/cut/paste text+caret+selection outcomes, one undo step per cut/paste, read-only
 // rules, chords/consume-only-on-change, emoji/ZWJ/multi-line/CRLF, truncation and determinism.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/clipboard.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/text/edit_controller.hpp"
 #include "tessera/ui/text/edit_history.hpp"

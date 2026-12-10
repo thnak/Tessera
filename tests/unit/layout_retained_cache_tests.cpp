@@ -5,8 +5,8 @@
 // and dirty counters (perf_counters.hpp) say how many rows were laid out again and how many were
 // answered from Yoga's per-node cache, instead of inferring it from a profile.
 
-#include "tessera/testing/err_stream.hpp"
 #include "layout_retained.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/yoga_counters.hpp"
 #include "tessera/ui/perf_counters.hpp"
@@ -80,11 +80,14 @@ std::uint64_t count(const perf::CounterSnapshot& moved, perf::Counter counter) {
 
 void print(const char* label, const perf::CounterSnapshot& moved) {
     tessera::testing::out() << "retained cache: " << label
-              << " laid=" << count(moved, perf::Counter::LayoutYogaLaid)
-              << " measured=" << count(moved, perf::Counter::LayoutYogaMeasured)
-              << " cached_layout=" << count(moved, perf::Counter::LayoutYogaCachedLayout)
-              << " cached_measure=" << count(moved, perf::Counter::LayoutYogaCachedMeasure)
-              << " dirtied=" << count(moved, perf::Counter::LayoutNodesDirtied) << "\n";
+                            << " laid=" << count(moved, perf::Counter::LayoutYogaLaid)
+                            << " measured=" << count(moved, perf::Counter::LayoutYogaMeasured)
+                            << " cached_layout="
+                            << count(moved, perf::Counter::LayoutYogaCachedLayout)
+                            << " cached_measure="
+                            << count(moved, perf::Counter::LayoutYogaCachedMeasure)
+                            << " dirtied=" << count(moved, perf::Counter::LayoutNodesDirtied)
+                            << "\n";
 }
 
 struct Probe {

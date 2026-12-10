@@ -14,11 +14,11 @@
 // test handed the session, never against a constant, so an off-by-one anywhere along that path
 // fails.
 
-#include "tessera/testing/err_stream.hpp"
 #include "canvas_report.hpp"
 #include "scene_canvas_patch.hpp"
 #include "scene_canvas_session.hpp"
 #include "scene_canvas_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

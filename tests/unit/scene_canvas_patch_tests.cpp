@@ -10,8 +10,8 @@
 // replaces, rather than comparing against a hard-coded offset - an off-by-one that a constant would
 // happily agree with is exactly the failure this file exists to catch.
 
-#include "tessera/testing/err_stream.hpp"
 #include "scene_canvas_patch_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <expected>

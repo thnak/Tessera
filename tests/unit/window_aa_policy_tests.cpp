@@ -6,9 +6,9 @@
 // golden policy regardless of the display, and that the power preset and MSAA rules reach the
 // resolver. Pure CPU: no GPU, window or display.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
 #include "window_config.hpp"
 

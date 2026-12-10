@@ -122,10 +122,10 @@ bool same_scene(const Node& a, const Node& b, int& mismatches) {
         x.height != y.height || a.text_fits_box() != b.text_fits_box() ||
         a.children().size() != b.children().size()) {
         ++mismatches;
-        tessera::testing::err() << "node " << a.id() << " differs: (" << x.x << "," << x.y << "," << x.width
-                  << "," << x.height << ") fit " << a.text_fits_box() << " vs (" << y.x << ","
-                  << y.y << "," << y.width << "," << y.height << ") fit " << b.text_fits_box()
-                  << "\n";
+        tessera::testing::err() << "node " << a.id() << " differs: (" << x.x << "," << x.y << ","
+                                << x.width << "," << x.height << ") fit " << a.text_fits_box()
+                                << " vs (" << y.x << "," << y.y << "," << y.width << "," << y.height
+                                << ") fit " << b.text_fits_box() << "\n";
         return false;
     }
     for (std::size_t i = 0; i < a.children().size(); ++i) {
@@ -236,8 +236,8 @@ int main() {
                 ++partial_applies;
             }
             if (applied.applied != changed_count) {
-                tessera::testing::err() << "step " << step << ": applied " << applied.applied << " != changed "
-                          << changed_count << "\n";
+                tessera::testing::err() << "step " << step << ": applied " << applied.applied
+                                        << " != changed " << changed_count << "\n";
                 return 2;
             }
         }
@@ -253,21 +253,23 @@ int main() {
         int mismatches = 0;
         if (!same_scene(*scene, *expected, mismatches)) {
             tessera::testing::err() << "layout_incremental: step " << step << " op " << op
-                      << " diverged from the from-scratch layout\n";
+                                    << " diverged from the from-scratch layout\n";
             return 1;
         }
         if (result.boxes.size() != reference.boxes.size()) {
-            tessera::testing::err() << "layout_incremental: step " << step << " box count " << result.boxes.size()
-                      << " vs " << reference.boxes.size() << "\n";
+            tessera::testing::err()
+                << "layout_incremental: step " << step << " box count " << result.boxes.size()
+                << " vs " << reference.boxes.size() << "\n";
             return 3;
         }
     }
     if (incremental_steps < kSteps / 4 || partial_applies < kSteps / 8) {
-        tessera::testing::err() << "layout_incremental: the incremental path barely ran (" << incremental_steps
-                  << " incremental, " << partial_applies << " partial of " << kSteps << ")\n";
+        tessera::testing::err() << "layout_incremental: the incremental path barely ran ("
+                                << incremental_steps << " incremental, " << partial_applies
+                                << " partial of " << kSteps << ")\n";
         return 4;
     }
     tessera::testing::out() << "layout_incremental: ok (" << incremental_steps << " incremental, "
-              << partial_applies << " partial)\n";
+                            << partial_applies << " partial)\n";
     return 0;
 }

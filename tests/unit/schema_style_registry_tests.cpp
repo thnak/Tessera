@@ -23,8 +23,8 @@
 //
 // A failure names the property and the table to change, so the repair is mechanical.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/schema/style.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 
 #include <algorithm>
@@ -245,6 +245,6 @@ int main() {
         return 1;
     }
     tessera::testing::out() << "schema_style_registry: " << rows.size()
-              << " schema style rows agree with the registry\n";
+                            << " schema style rows agree with the registry\n";
     return 0;
 }

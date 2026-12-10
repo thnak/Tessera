@@ -194,9 +194,10 @@ bool test_random_trees_match_reference() {
             ++queries;
             hits += expected != nullptr ? 1 : 0;
             if (expected != actual) {
-                tessera::testing::err() << "scene_hit_test_prune: seed " << seed << " point (" << x << ", " << y
-                          << ") expected id " << (expected != nullptr ? expected->id() : 0)
-                          << " got id " << (actual != nullptr ? actual->id() : 0) << "\n";
+                tessera::testing::err()
+                    << "scene_hit_test_prune: seed " << seed << " point (" << x << ", " << y
+                    << ") expected id " << (expected != nullptr ? expected->id() : 0) << " got id "
+                    << (actual != nullptr ? actual->id() : 0) << "\n";
                 return false;
             }
         }
@@ -368,8 +369,8 @@ bool test_wide_parent_index_matches_reference() {
             Node* expected = reference_hit(root, x, y);
             Node* got = root.hit_test_deep(x, y);
             if (expected != got) {
-                tessera::testing::err() << "scene_hit_test_prune: wide parent differs at (" << x << ", " << y
-                          << ")\n";
+                tessera::testing::err()
+                    << "scene_hit_test_prune: wide parent differs at (" << x << ", " << y << ")\n";
                 ok = false;
             }
             ++checked;

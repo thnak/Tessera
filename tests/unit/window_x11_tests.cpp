@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <X11/Xlib.h>
 // X.h defines `CursorShape` as an object-like macro, which would rewrite the HAL enumerator names
@@ -425,9 +425,9 @@ int main() {
             }
         }
         std::sort(latency.begin(), latency.end());
-        tessera::testing::out() << "window_x11: wake-to-return latency median " << latency[kTrials / 2] * 1000.0
-                  << " ms, max " << latency.back() * 1000.0 << " ms over " << kTrials
-                  << " trials\n";
+        tessera::testing::out() << "window_x11: wake-to-return latency median "
+                                << latency[kTrials / 2] * 1000.0 << " ms, max "
+                                << latency.back() * 1000.0 << " ms over " << kTrials << " trials\n";
         // A generous bound: the point is "milliseconds, not the 250 ms clamp", and a loaded CI box
         // must not make it flaky.
         if (!expect(latency.back() < 0.1, "every wake lands within 100 ms")) {

@@ -34,7 +34,8 @@ void check_value(const style::ComputedStyle& computed, std::string_view property
     const auto value = computed.find(property);
     if (value == nullptr || *value != expected) {
         tessera::testing::err() << "style_delta: " << message << " (" << property << " = "
-                  << (value == nullptr ? "<absent>" : *value) << ", expected " << expected << ")\n";
+                                << (value == nullptr ? "<absent>" : *value) << ", expected "
+                                << expected << ")\n";
         ++failures;
     }
 }

@@ -5,9 +5,9 @@
 // caller releases -> one bounded recovery -> full frame, plus the one-shot failure latch and the
 // idle (no busy-wait) behaviour.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/device_recovery.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <expected>

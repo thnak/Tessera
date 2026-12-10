@@ -5,8 +5,8 @@
 // folding, size/scale passthrough, skip cases, damage-region replay, and the S8 sampling-filter
 // decision table (nearest at aligned 1:1, linear otherwise).
 
-#include "tessera/testing/err_stream.hpp"
 #include "image_filter.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/vector_raster.hpp"

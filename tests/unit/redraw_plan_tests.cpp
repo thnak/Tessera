@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 

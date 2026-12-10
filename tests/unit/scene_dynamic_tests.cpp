@@ -24,9 +24,9 @@
 // Deterministic, no device, no clock, no filesystem: the same source and state produce the same
 // tree.
 
-#include "tessera/testing/err_stream.hpp"
 #include "scene_dynamic_test_support.hpp"
 #include "scene_session.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string>

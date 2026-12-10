@@ -4,9 +4,9 @@
 // names, referential integrity between elements/props/events/types/aliases, the closed vocabularies
 // and a few rows of every spec table.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/schema/intrinsics.hpp"
 #include "tessera/schema/style.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <span>
@@ -30,7 +30,7 @@ void check(bool condition, std::string_view message) {
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

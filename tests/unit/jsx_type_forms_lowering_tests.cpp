@@ -4,8 +4,8 @@
 // plain forms they stand for, so the IR (irVersion 1) and both codegen targets, which read only the
 // IR, are unchanged. Each case lowers a component twice and compares the component text.
 
-#include "tessera/testing/err_stream.hpp"
 #include "lowering_module_test_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 

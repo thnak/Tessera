@@ -4,8 +4,8 @@
 // and a bit-exact golden against tests/golden/baseline/map/map_panels.png. Regenerate with
 // --update-goldens on the reference host (x86-64 Linux).
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/map/map_raster.hpp"
 #include "tessera/ui/map/procedural_tiles.hpp"
 

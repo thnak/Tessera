@@ -35,8 +35,8 @@ bool expect(bool condition, const char* message) {
 FontFace load(const char* path) {
     auto face = FontFace::load_from_file(path);
     if (!face) {
-        tessera::testing::err() << "weighted_shaper: cannot load " << path << ": " << face.error().message
-                  << "\n";
+        tessera::testing::err() << "weighted_shaper: cannot load " << path << ": "
+                                << face.error().message << "\n";
         return {};
     }
     return *face;

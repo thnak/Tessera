@@ -5,10 +5,10 @@
 // the same boundary behaviour: fallback, restore, a refresh that keeps the subtree, and a stale
 // epoch that is dropped.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/data_store.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/pending/fake_resource.hpp"
 #include "tessera/ui/pending/resource_provider.hpp"
 #include "tessera/ui/pending/resource_view.hpp"

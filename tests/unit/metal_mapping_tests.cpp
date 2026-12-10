@@ -4,8 +4,8 @@
 // pin the numeric Metal enumerator values the device half casts to, and the blend state that must
 // match the Vulkan backend exactly.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/metal/metal_mapping.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <stdexcept>

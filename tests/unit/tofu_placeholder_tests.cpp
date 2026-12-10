@@ -39,7 +39,8 @@ std::size_t ink(const GlyphBitmap& bitmap) {
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        tessera::testing::err() << "usage: tofu_placeholder_tests <NotoSans.ttf> <EmptyNotdef.ttf>\n";
+        tessera::testing::err()
+            << "usage: tofu_placeholder_tests <NotoSans.ttf> <EmptyNotdef.ttf>\n";
         return 2;
     }
     const auto sans = FontFace::load_from_file(argv[1]);

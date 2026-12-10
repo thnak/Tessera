@@ -43,8 +43,8 @@ void check_src(const ImageSourceCandidate* chosen, std::string_view expected,
         return;
     }
     if (chosen->src != expected) {
-        tessera::testing::err() << "FAIL: " << message << " (chose " << chosen->src << ", expected " << expected
-                  << ")\n";
+        tessera::testing::err() << "FAIL: " << message << " (chose " << chosen->src << ", expected "
+                                << expected << ")\n";
         ++failures;
     }
 }

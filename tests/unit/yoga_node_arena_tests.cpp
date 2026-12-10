@@ -144,8 +144,8 @@ int main() {
          ok;
     ok = expect(end.chunks <= base.chunks + 1, "empty chunks go back to the system") && ok;
     if (ok) {
-        tessera::testing::out() << "yoga_node_arena: ok (" << full.chunks << " chunks, " << full.hugeChunks
-                  << " huge at the peak)\n";
+        tessera::testing::out() << "yoga_node_arena: ok (" << full.chunks << " chunks, "
+                                << full.hugeChunks << " huge at the peak)\n";
     }
     return ok ? 0 : 1;
 }

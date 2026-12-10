@@ -5,7 +5,6 @@
 // folding, size/scale hints, damage-clipped replay, and the documented no-op behavior of
 // (the Batched2DSink no-op/scale/raster contracts live in paint_vector_sink_tests.cpp).
 
-#include "tessera/testing/err_stream.hpp"
 #include "path_texture_cache_test_fakes.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
@@ -14,6 +13,7 @@
 #include "tessera/rendering/path/svg_document_cache.hpp"
 #include "tessera/rendering/path/svg_loader.hpp"
 #include "tessera/rendering/path/svg_texture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/assets/asset_svg.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"

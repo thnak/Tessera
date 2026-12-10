@@ -42,7 +42,7 @@ bool near(float lhs, float rhs) {
 void check_near(float actual, float expected, const char* message) {
     if (!near(actual, expected)) {
         tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }

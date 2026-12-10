@@ -4,9 +4,9 @@
 // that fired during a pump() and runs the post-dispatch hook once per batch that consumed events,
 // with the router and the fired ids, before the loop is woken.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"

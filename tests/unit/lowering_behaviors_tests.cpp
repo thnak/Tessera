@@ -6,8 +6,8 @@
 // produces: the id, the targets, the outputs, and that a component without a behavior call writes
 // no `behaviors` field at all (which is what keeps every committed IR golden unchanged).
 
-#include "tessera/testing/err_stream.hpp"
 #include "lowering_hooks_test_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 

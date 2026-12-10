@@ -3,8 +3,8 @@
 // LiveCapsulePoster (issue #968, docs/specs/live-capsule-v1.md section 7): start, update and end
 // posted from another thread take effect only when the UI thread drains the completion queue.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/async.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/capsule/live_capsule_poster.hpp"
 
 #include <thread>

@@ -20,7 +20,6 @@
 // `NodeKind::Component` instances yet (see the note in scene_build.hpp): the *layout* path is what
 // this issue adds, and the component lowering is unchanged by it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "scene_layout.hpp"
 #include "scene_prepare.hpp"
 #include "scene_preview.hpp"
@@ -29,6 +28,7 @@
 #include "tessera/hal/fold_posture.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>

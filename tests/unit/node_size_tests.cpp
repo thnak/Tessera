@@ -5,8 +5,8 @@
 // bindings, paint data) allocates only when first used. Counting global operator new keeps the
 // report deterministic: no RSS, no wall clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
@@ -259,10 +259,12 @@ int main() {
         return 4;
     }
 
-    tessera::testing::out() << "node_size: sizeof(Node)=" << sizeof(ui::Node) << " budget=" << ui::kNodeSizeBudget
-              << " plain=" << plain_cost.bytes << "B aria_table=" << aria.bytes
-              << "B inline_style_table=" << style.bytes << "B event_table=" << binding.bytes
-              << "B paint_slot=" << paint.bytes << "B\n";
+    tessera::testing::out() << "node_size: sizeof(Node)=" << sizeof(ui::Node)
+                            << " budget=" << ui::kNodeSizeBudget << " plain=" << plain_cost.bytes
+                            << "B aria_table=" << aria.bytes
+                            << "B inline_style_table=" << style.bytes
+                            << "B event_table=" << binding.bytes << "B paint_slot=" << paint.bytes
+                            << "B\n";
     tessera::testing::out() << "node_size: ok\n";
     return 0;
 }

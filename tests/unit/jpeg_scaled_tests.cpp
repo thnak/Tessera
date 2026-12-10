@@ -5,10 +5,10 @@
 // size, be byte-identical across calls, and stay close to a full decode reduced by the box filter.
 // The JPEG is generated here with stb's encoder so no binary fixture is needed.
 
-#include "tessera/testing/err_stream.hpp"
 #include "jpeg_scaled.hpp"
 #include "tessera/rendering/image/image_loader.hpp"
 #include "tessera/rendering/image/image_resize.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <cstdlib>

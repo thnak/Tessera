@@ -142,7 +142,7 @@ bool test_matches_the_per_node_walk() {
             reference_clear(*slow_nodes[at], domain);
             if (!same_state(*fast, *slow)) {
                 tessera::testing::err() << "scene_dirty_clear: seed " << seed << " round " << round
-                          << " left a different state\n";
+                                        << " left a different state\n";
                 return false;
             }
         }

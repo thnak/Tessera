@@ -22,11 +22,11 @@
 //
 // No device, no window, no clock, no file: the test runs anywhere the null backend does.
 
-#include "tessera/testing/err_stream.hpp"
 #include "canvas_report.hpp"
 #include "scene_frame_test_support.hpp"
 #include "tessera/rendering/golden/parity.hpp"
 #include "tessera/rendering/gpu/vertex2d.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <cstring>
@@ -325,7 +325,8 @@ int main() {
     // `scene_frame_text_tests.cpp` (source-size split); they report through the shared counter.
     scene_frame_test::run_text_cases();
     if (scene_frame_test::failures() != 0) {
-        tessera::testing::err() << "scene_frame: " << scene_frame_test::failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_frame: " << scene_frame_test::failures()
+                                << " failure(s)\n";
         return 1;
     }
     tessera::testing::out() << "scene_frame: ok\n";

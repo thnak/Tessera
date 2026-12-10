@@ -2,8 +2,8 @@
 //
 // The CPU/GPU raster route policy (ADR-071): a pure function, no device involved.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/path/raster_route.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 

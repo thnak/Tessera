@@ -3,9 +3,9 @@
 // The MSL shader table (ADR-053 decision 2). API-free, so it runs on every host: the table is
 // either populated from the cross-compiled MSL or empty, and both states must behave predictably.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/shader_ids.hpp"
 #include "tessera/rendering/metal/metal_shader_registry.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string>

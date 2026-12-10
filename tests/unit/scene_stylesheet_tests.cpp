@@ -26,10 +26,10 @@
 // the computed style through `style::SceneStyleTree::compute()` over the sheet `prepare_scene()`
 // returned: the same cascade the native build runs, not a re-derivation.
 
-#include "tessera/testing/err_stream.hpp"
 #include "scene_prepare.hpp"
 #include "scene_stylesheet.hpp"
 #include "scene_stylesheet_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <string>

@@ -3,9 +3,9 @@
 // `services.d.ts` generation (docs/specs/services-manifest-v1.md section 3 item 4): the type
 // mapping and a golden over a two-service manifest.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/services/manifest.hpp"
 #include "tessera/compiler/services/typings.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

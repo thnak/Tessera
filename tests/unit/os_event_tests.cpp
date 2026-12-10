@@ -8,12 +8,12 @@
 // X11 window) and by the synthetic scripts in `os_event_display`. Every enumerator count here is a
 // compile-time assertion as well, so an enum grown without a table row cannot ship.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/event_reason.hpp"
 #include "tessera/hal/os_event.hpp"
 #include "tessera/hal/refresh_rate.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <cstring>

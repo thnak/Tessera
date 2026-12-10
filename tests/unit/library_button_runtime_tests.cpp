@@ -4,8 +4,8 @@
 // `ButtonDemo` instantiates `<Button>` three times (enabled, disabled, small danger), and keyboard
 // and pointer input through the real `InputRouter` reach the caller's `onPress`. No GPU, no clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "ButtonDemo.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"

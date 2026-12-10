@@ -64,9 +64,9 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     const bool matched = box != nullptr && near(box->bounds.x, x) && near(box->bounds.y, y) &&
                          near(box->bounds.width, width) && near(box->bounds.height, height);
     if (!matched && box != nullptr) {
-        tessera::testing::err() << "  box " << id << " expected " << x << "," << y << " " << width << "x"
-                  << height << " got " << box->bounds.x << "," << box->bounds.y << " "
-                  << box->bounds.width << "x" << box->bounds.height << "\n";
+        tessera::testing::err() << "  box " << id << " expected " << x << "," << y << " " << width
+                                << "x" << height << " got " << box->bounds.x << "," << box->bounds.y
+                                << " " << box->bounds.width << "x" << box->bounds.height << "\n";
     }
     return matched;
 }

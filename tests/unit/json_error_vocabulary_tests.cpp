@@ -12,9 +12,9 @@
 // include no project header, enforced by tests/unit/schema_layering_tests.cpp, so it keeps its own
 // enum. That is recorded in section 4.4 of the audit rather than papered over here.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/detail/json_error.hpp"
 #include "tessera/harness/json_parse.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>

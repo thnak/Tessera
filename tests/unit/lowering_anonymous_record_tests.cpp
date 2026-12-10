@@ -5,8 +5,8 @@
 // synthesized name, and a `.filter(...)`/`.slice(...)` chain lowers as a list loop source with the
 // predicate's item name visible to it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "lowering_module_test_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

@@ -5,9 +5,9 @@
 // wider of two facing borders is what shows, and the cells' own borders are not painted a second
 // time.
 
-#include "tessera/testing/err_stream.hpp"
 #include "cpu_paint_sink.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 

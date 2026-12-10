@@ -4,8 +4,8 @@
 // record is painted rather than culled, so its record is refreshed; a dirty node with no record is
 // culled like a clean one. Split from paint_cull_tests.cpp to keep that file under the size limit.
 
-#include "tessera/testing/err_stream.hpp"
 #include "paint_cache_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <memory>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/window_cutout_fold.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/media_query.hpp"
 
 #include <string_view>

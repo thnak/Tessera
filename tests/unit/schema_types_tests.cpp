@@ -3,9 +3,9 @@
 // Type records, DOM types and the style table of the shared schema (docs/specs/jsx-intrinsics-v1),
 // split from schema_tests.cpp.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/schema/intrinsics.hpp"
 #include "tessera/schema/style.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <string_view>

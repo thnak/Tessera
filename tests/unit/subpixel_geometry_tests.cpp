@@ -4,8 +4,8 @@
 // section 2). Pure and display-free: every enumerator of RandR `subpixel_order` and
 // `wl_output.subpixel`, every `Xft.rgba` spelling, and an out-of-range value mapping to `Unknown`.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/display.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string_view>

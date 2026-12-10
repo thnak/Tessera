@@ -4,9 +4,9 @@
 // file crossed the 500-line hard limit; the group is self-contained (it builds its own expressions
 // and needs nothing from the numeric or template groups).
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/expr.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string>

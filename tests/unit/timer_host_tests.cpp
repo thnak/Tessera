@@ -4,10 +4,10 @@
 // restart on re-arm, idempotent disarm, the interval clamp, and the queue's own pause. A
 // `ManualClock` makes every deadline exact; nothing reads a wall clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/timer_host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <limits>
 #include <string_view>

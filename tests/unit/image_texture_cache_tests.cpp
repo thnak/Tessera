@@ -4,9 +4,9 @@
 // deterministic nearest resample to the requested extent, stable handles, bounded LRU eviction,
 // entry-size guard, upload-failure value and D7 generation invalidation.
 
-#include "tessera/testing/err_stream.hpp"
 #include "path_texture_cache_test_fakes.hpp"
 #include "tessera/rendering/image/image_texture_cache.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>

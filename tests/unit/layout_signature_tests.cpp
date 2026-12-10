@@ -276,9 +276,10 @@ int main() {
                                  n.style.set(longhand.property, longhand.value);
                              }) != probe_signature;
         if (changed != longhand.included) {
-            tessera::testing::err() << "layout_signature: " << longhand.property
-                      << (longhand.included ? " is missing from the signature\n"
-                                            : " must be excluded from the signature\n");
+            tessera::testing::err()
+                << "layout_signature: " << longhand.property
+                << (longhand.included ? " is missing from the signature\n"
+                                      : " must be excluded from the signature\n");
             ++failures;
         }
     }

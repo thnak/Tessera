@@ -5,10 +5,10 @@
 // (harness/fake_wayland_compositor.hpp) on a private socket, so no seat, panel or wall clock is
 // involved beyond bounded socket polling.
 
-#include "tessera/testing/err_stream.hpp"
 #include "harness/fake_wayland_compositor.hpp"
 #include "tessera/hal/cursor.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 
 #include <array>

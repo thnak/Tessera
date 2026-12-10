@@ -11,8 +11,8 @@
 // Deterministic by construction: every deadline is an absolute instant on a `ManualClock`, the
 // queue is fired by hand, and nothing sleeps, spins or starts a thread.
 
-#include "tessera/testing/err_stream.hpp"
 #include "runtime_timer_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 int main() {
     const int failures =

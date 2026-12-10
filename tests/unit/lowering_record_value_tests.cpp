@@ -19,8 +19,8 @@
 //   * a missing, duplicate or out-of-order field is `TESSERA_IR_RECORD_VALUE` / `TESSERA_IR_ORDER`;
 //   * a record value in a position the spec forbids is rejected.
 
-#include "tessera/testing/err_stream.hpp"
 #include "lowering_module_test_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <string>

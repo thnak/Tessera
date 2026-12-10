@@ -6,9 +6,9 @@
 // (`tessera::ui::string_*`, list_ops.hpp) must agree with these values. Split out of
 // ir_eval_tests.cpp, which sits at the source-size limit.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/expr.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <utility>

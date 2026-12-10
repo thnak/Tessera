@@ -5,9 +5,9 @@
 // an outside marker, and flipping the position reflows it (the layout-unchanged gate must not
 // answer "unchanged" for a change of only list-style-position).
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"

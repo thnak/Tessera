@@ -65,7 +65,8 @@ int main() {
         }
         for (const Node* node : chain) {
             if (!close(node->world_transform(), reference(*node))) {
-                tessera::testing::err() << "scene_world_transform: mismatch at pattern " << pattern << "\n";
+                tessera::testing::err()
+                    << "scene_world_transform: mismatch at pattern " << pattern << "\n";
                 ok = false;
             }
         }

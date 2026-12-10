@@ -29,8 +29,8 @@ bool value_is(const style::ComputedStyle& computed, const char* property,
     const auto value = computed.find(property);
     if (value == nullptr || *value != expected) {
         tessera::testing::err() << "ua_stylesheet: " << property << " is "
-                  << (value == nullptr ? std::string("<unset>") : *value) << ", expected "
-                  << expected << "\n";
+                                << (value == nullptr ? std::string("<unset>") : *value)
+                                << ", expected " << expected << "\n";
         return false;
     }
     return true;

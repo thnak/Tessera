@@ -268,6 +268,14 @@ file crossed the limit), 8 `std::ostringstream`, 5 `std::cout` not at the start 
 per file, 6 files): the mean per-TU compile drops from 2.29 s to 1.81 s (0.48 s, 21%); five of the six
 files save 0.53 to 0.59 s each, the sixth includes other heavy headers and saves nothing.
 
+Batch 2 was split by path order over the 645 convertible files: part A took the first 320, part B the
+last 324 (`tests/unit/harfbuzz_shaper_tests.cpp` to `tests/unit/z_order_tests.cpp`). Part B converted 321 files and
+skip-listed 3 (`win32_ime_tests`, `window_wait_tests`, `window_win32_tests`): they are Windows-only, no Linux
+target compiles them, so a conversion could not be built or linted there. Part B was verified with a gcc 15
+`-O3` `-Werror` ci-preset build of every target (6510 steps, no warning) and the full ctest run (1355 tests: all pass
+or skip for lack of a display; `damage_equivalence` aborted once under `-j8` and passed on rerun, it is not a
+converted file) and clang-tidy plus pinned clang-format on every changed file.
+
 ## 13. Status
 
 - B1: unit + Vulkan smoke.

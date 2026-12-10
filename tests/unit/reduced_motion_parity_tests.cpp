@@ -14,10 +14,10 @@
 // Registered in `src/compiler/codegen/CMakeLists.txt` next to `scene_viewport_tests`, which also
 // links a real `AppHost`.
 
-#include "tessera/testing/err_stream.hpp"
 #include "scene_canvas_test_support.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/responsive/media_query_match.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 

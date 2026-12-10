@@ -7,13 +7,13 @@
 // doubles (what the Studio mock worker drives through `tessera_canvas_resource`). No browser, no
 // clock: every step is a control or a click.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_pending_tsx_fixture.hpp"
 #include "scene_interaction.hpp"
 #include "scene_pending.hpp"
 #include "scene_project.hpp"
 #include "scene_session.hpp"
 #include "scene_stylesheet.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"

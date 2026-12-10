@@ -6,10 +6,10 @@
 // reduce)`, the animation clamp and the hook read, and the registered consumers hear about a change
 // exactly once. Headless: ManualClock, no GPU.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/hal/appearance.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/responsive/environment_set.hpp"
 #include "tessera/ui/responsive/media_query_match.hpp"
 #include "tessera/ui/scene/node.hpp"

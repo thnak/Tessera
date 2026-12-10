@@ -5,10 +5,10 @@
 // reference errors, and the static-icon subset that keeps the converter from drawing something
 // different from the icon.
 
-#include "tessera/testing/err_stream.hpp"
 #include "icon_import.hpp"
 #include "icon_svg.hpp"
 #include "icons_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

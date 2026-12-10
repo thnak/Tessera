@@ -6,9 +6,9 @@
 // depend on: preorder emission with parent indices, the derived structural paths, the annotation
 // override, hiding, the two caps, and the exact bytes the canonical serializer writes.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/harness/json_value.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
 #include "tessera/ui/automation/snapshot.hpp"
 #include "tessera/ui/automation/snapshot_json.hpp"

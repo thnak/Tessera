@@ -161,10 +161,10 @@ bool compare_walks(const char* label, Scene& full, Scene& scoped,
     }
     for (std::size_t i = 0; i < full_state.size(); ++i) {
         if (!same_state(full_state[i], scoped_state[i])) {
-            tessera::testing::err() << "scoped_sync: " << label << ": node " << full_state[i].id << " differs (z "
-                      << full_state[i].z_index << " vs " << scoped_state[i].z_index
-                      << ", glass_subtree " << full_state[i].glass_subtree << " vs "
-                      << scoped_state[i].glass_subtree << ")\n";
+            tessera::testing::err()
+                << "scoped_sync: " << label << ": node " << full_state[i].id << " differs (z "
+                << full_state[i].z_index << " vs " << scoped_state[i].z_index << ", glass_subtree "
+                << full_state[i].glass_subtree << " vs " << scoped_state[i].glass_subtree << ")\n";
             return false;
         }
     }
@@ -172,7 +172,8 @@ bool compare_walks(const char* label, Scene& full, Scene& scoped,
     // all and this test proves nothing.
     if (!expect(scoped_result.nodes < full_result.nodes,
                 std::string(label) + ": the scoped walk visits fewer nodes than the full walk")) {
-        tessera::testing::err() << "  full=" << full_result.nodes << " scoped=" << scoped_result.nodes << "\n";
+        tessera::testing::err() << "  full=" << full_result.nodes
+                                << " scoped=" << scoped_result.nodes << "\n";
         return false;
     }
     full_tree.end_memo();

@@ -4,9 +4,9 @@
 // resolver (docs/specs/window-chrome-v1.md section 8.1 and section 13). Both are pure, so the
 // round-trip contract is checked without a display, a window manager or a GPU.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/caption.hpp"
 #include "tessera/hal/fullscreen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cmath>

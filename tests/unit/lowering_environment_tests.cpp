@@ -4,8 +4,8 @@
 // `useBreakpoint()`/`useTheme()` call becomes an IR `environment[]` entry with the provider, the
 // type and whether it is writable, and the component carries it.
 
-#include "tessera/testing/err_stream.hpp"
 #include "lowering_hooks_test_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

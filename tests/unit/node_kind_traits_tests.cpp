@@ -13,9 +13,9 @@
 // The IR wire format is untouched by the table: `ir_json` still writes the same keys for the same
 // kinds, which the existing ir_json tests continue to assert.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/ir/node.hpp"
 #include "tessera/compiler/ir/node_kind_traits.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string_view>
 

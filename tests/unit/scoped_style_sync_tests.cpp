@@ -7,8 +7,8 @@
 //
 // Deterministic: a manual clock, a map-backed style provider, no GPU.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/animation/style_bridge.hpp"
 #include "tessera/ui/frame_pipeline.hpp"

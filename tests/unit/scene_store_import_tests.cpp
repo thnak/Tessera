@@ -11,10 +11,10 @@
 //     hook, and a store hook the imported file does not declare is still refused;
 //   * an import cycle between two component files terminates and does not duplicate a unit.
 
-#include "tessera/testing/err_stream.hpp"
 #include "diagnose.hpp"
 #include "project_walk.hpp"
 #include "scene_project.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <string>

@@ -6,8 +6,8 @@
 // emitter copies into a string literal cannot close it, and a type or include path is held to its
 // grammar.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/spelling.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

@@ -6,9 +6,9 @@
 // 0.998^ms, a stale release does not fling, and a new press catches the fling. The paint of the
 // stretch is checked at the end. Deterministic: scripted timestamps and a fixed dt.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/gesture.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"

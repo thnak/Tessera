@@ -6,12 +6,12 @@
 // compiled through the real front end (the #656 fixture's compile helper) and previewed; no
 // browser, no clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "codegen_pending_tsx_fixture.hpp"
 #include "scene_interaction.hpp"
 #include "scene_project.hpp"
 #include "scene_session.hpp"
 #include "scene_stylesheet.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"

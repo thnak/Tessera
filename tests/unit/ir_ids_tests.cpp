@@ -4,13 +4,13 @@
 // determinism, dependence on the salt, the source path and the node path, explicit automation ids,
 // ids that are already present, and the error cases.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/ids/manifest.hpp"
 #include "tessera/compiler/ir/expr.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/compiler/ir/node.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <memory>
 #include <set>
@@ -103,7 +103,8 @@ int main() {
                               diagnostic.code == "TESSERA_IR_AUTOMATION_ID";
         if (identity && diagnostic.message.find("node `node::") != std::string::npos) {
             identity_clean = false;
-            tessera::testing::err() << "ir_ids: " << diagnostic.code << ": " << diagnostic.message << "\n";
+            tessera::testing::err()
+                << "ir_ids: " << diagnostic.code << ": " << diagnostic.message << "\n";
         }
     }
     ok = expect(identity_clean, "validation reports no missing, duplicate or mismatched node id") &&

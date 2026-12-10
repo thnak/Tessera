@@ -15,8 +15,8 @@
 // * A cache that cannot evict is still counted as asked. "Asked and had nothing" is different from
 //   "not asked", and the diagnostic needs to tell them apart.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/memory/memory_pressure.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string>

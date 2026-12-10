@@ -5,8 +5,8 @@
 // hook ticks the behaviors after the frame's layout, and teardown clears all of it. A host without
 // those capabilities (the Wasm driver) still binds, and the services stay null.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/behavior_binding.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/host_services.hpp"
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"

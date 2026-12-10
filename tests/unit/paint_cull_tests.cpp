@@ -12,9 +12,9 @@
 // container, a box shadow that reaches in from outside, wrapped text whose lines leave its own box,
 // and a transformed node.
 
-#include "tessera/testing/err_stream.hpp"
 #include "paint_cache_test_support.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 

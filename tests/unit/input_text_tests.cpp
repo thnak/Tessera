@@ -74,7 +74,7 @@ bool event_sizes() {
     static_assert(sizeof(Event) < sizeof(InputEvent),
                   "the scene event must stay smaller than the flat platform event");
     tessera::testing::out() << "input_text: sizeof(Event)=" << sizeof(Event)
-              << " sizeof(InputEvent)=" << sizeof(InputEvent) << "\n";
+                            << " sizeof(InputEvent)=" << sizeof(InputEvent) << "\n";
     // The invariant is not a magic number: the scene event must no longer be dominated by a
     // 256-byte text array, so it has to be far smaller than the platform event that still has one.
     return expect(sizeof(Event) * 2 <= sizeof(InputEvent),

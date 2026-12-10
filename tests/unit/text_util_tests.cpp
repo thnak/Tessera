@@ -4,8 +4,8 @@
 // `split_top_level`, so the properties asserted here are the ones the copies disagreed about:
 // locale independence, the CSS whitespace set, and how a malformed value splits.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <string>

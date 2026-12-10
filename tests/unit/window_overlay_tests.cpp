@@ -4,9 +4,9 @@
 // that folds frame, budget and layer cache into the lines the overlay prints. Pure, so no window or
 // device: the draw only places these lines.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/overlay.hpp"
 #include "tessera/runtime/config.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "window_overlay.hpp"
 
 #include <string>

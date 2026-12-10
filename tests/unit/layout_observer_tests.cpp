@@ -5,8 +5,8 @@
 // content box, position-only moves, a node with no layout box, detach and attach during delivery,
 // attach-order determinism, the depth floor, RAII lifetime, and zero allocation after reserve.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_observer.hpp"
 #include "tessera/ui/scene/node.hpp"
 

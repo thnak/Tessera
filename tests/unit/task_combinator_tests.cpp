@@ -5,12 +5,12 @@
 // Deterministic throughout: a `ManualClock` drives the timers and the queue is pumped by hand.
 // Roots wrap the combinator call so the awaited result lands in a reference the test can read.
 
-#include "tessera/testing/err_stream.hpp"
 #include "task_test_support.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/combinators.hpp"
 #include "tessera/runtime/task_time.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <expected>

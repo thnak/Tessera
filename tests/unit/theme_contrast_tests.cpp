@@ -28,8 +28,8 @@ void check(bool condition, const std::string& message) {
 
 void check_near(double actual, double expected, double tolerance, const std::string& message) {
     if (std::abs(actual - expected) > tolerance) {
-        tessera::testing::err() << "theme_contrast: " << message << ": expected " << expected << ", got "
-                  << actual << "\n";
+        tessera::testing::err() << "theme_contrast: " << message << ": expected " << expected
+                                << ", got " << actual << "\n";
         ++failures;
     }
 }

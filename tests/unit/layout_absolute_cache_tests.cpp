@@ -65,9 +65,9 @@ bool same_boxes(const LayoutResult& warm, const LayoutResult& fresh, int step) {
                std::abs(a.bounds.width - b.bounds.width) <= 0.01f &&
                std::abs(a.bounds.height - b.bounds.height) <= 0.01f;
         if (!same) {
-            tessera::testing::err() << "layout_absolute_cache: step " << step << " box id " << a.id << " warm "
-                      << a.bounds.x << "," << a.bounds.y << " fresh " << b.bounds.x << ","
-                      << b.bounds.y << "\n";
+            tessera::testing::err() << "layout_absolute_cache: step " << step << " box id " << a.id
+                                    << " warm " << a.bounds.x << "," << a.bounds.y << " fresh "
+                                    << b.bounds.x << "," << b.bounds.y << "\n";
         }
     }
     if (warm.boxes.size() != fresh.boxes.size()) {

@@ -7,10 +7,10 @@
 // advertises wl_output globals with the properties under test and re-sends or removes them on
 // command. Whether a real compositor reports the same for a real panel is a manual check.
 
-#include "tessera/testing/err_stream.hpp"
 #include "harness/fake_wayland_compositor.hpp"
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cmath>
@@ -187,7 +187,8 @@ int main() {
     char directory[] = "/tmp/tessera-wl-XXXXXX";
     if (runtime == nullptr || runtime[0] == '\0' || access(runtime, W_OK) != 0) {
         if (mkdtemp(directory) == nullptr) {
-            tessera::testing::out() << "window_wayland_displays: skipped (no writable XDG_RUNTIME_DIR)\n";
+            tessera::testing::out()
+                << "window_wayland_displays: skipped (no writable XDG_RUNTIME_DIR)\n";
             return 0;
         }
         setenv("XDG_RUNTIME_DIR", directory, 1);

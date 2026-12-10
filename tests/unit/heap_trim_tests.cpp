@@ -2,8 +2,8 @@
 //
 // The heap trim policy: when to give freed pages back, and when not to.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/heap_trim.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 

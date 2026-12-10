@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "../../src/ui/animation/transform_interpolation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 

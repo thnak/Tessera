@@ -4,7 +4,6 @@
 // absent resources (including ThorVG-OFF builds), the device-scale/size contract and the raster
 // request contract. Split from paint_vector_tests.cpp, which keeps the emission-order contract.
 
-#include "tessera/testing/err_stream.hpp"
 #include "path_texture_cache_test_fakes.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
@@ -13,6 +12,7 @@
 #include "tessera/rendering/path/svg_document_cache.hpp"
 #include "tessera/rendering/path/svg_loader.hpp"
 #include "tessera/rendering/path/svg_texture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/assets/asset_bundle_compose.hpp"
 #include "tessera/ui/assets/asset_svg.hpp"

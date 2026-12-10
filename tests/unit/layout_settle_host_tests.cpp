@@ -6,9 +6,9 @@
 // and a stylesheet without `@container` pays nothing. Headless: ManualClock, null paint sink, the
 // deterministic text stub.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_settle.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"

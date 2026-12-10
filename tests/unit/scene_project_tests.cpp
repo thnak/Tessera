@@ -14,9 +14,9 @@
 //   * a project with no entry, or a bad entry, or a broken import says so and names the file --
 //     there is no default file to fall back to.
 
-#include "tessera/testing/err_stream.hpp"
 #include "diagnose.hpp"
 #include "scene_evaluate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <string>

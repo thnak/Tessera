@@ -5,8 +5,8 @@
 // observation wakes the loop and is reported after kLoopReportTicks, the round budget ends a deep
 // chain, max_rounds = 1 is next-tick delivery, and an empty set costs nothing.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/log.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_observer_settle.hpp"
 #include "tessera/ui/scene/node.hpp"
 

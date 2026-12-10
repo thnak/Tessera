@@ -13,8 +13,8 @@
 //
 // Deterministic: a manual clock, no GPU, no wall clock.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/animation_style.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
 #include "tessera/ui/frame_pipeline.hpp"

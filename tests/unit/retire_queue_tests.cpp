@@ -4,8 +4,8 @@
 // was retired against is reached. These tests use a fake completion source, never a GPU and never
 // a sleep, so they run on every platform and prove the rule the Vulkan and Metal backends share.
 
-#include "tessera/testing/err_stream.hpp"
 #include "retire_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <memory>

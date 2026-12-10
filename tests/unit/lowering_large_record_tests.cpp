@@ -3,9 +3,9 @@
 // Issue #1392: TESSERA_IR_LARGE_RECORD. A record over 256 estimated bytes or 24 flattened fields is
 // a warning on the record's declaration; a small one is silent, and lowering still succeeds.
 
-#include "tessera/testing/err_stream.hpp"
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/lowering/cost_warnings.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

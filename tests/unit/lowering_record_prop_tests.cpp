@@ -15,11 +15,11 @@
 //     required field, an unknown key, a scalar prop given an object, an array given to a record);
 //   * the lowered module passes the IR validator, and lowering is byte-deterministic.
 
-#include "tessera/testing/err_stream.hpp"
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/ir/ir_json.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>

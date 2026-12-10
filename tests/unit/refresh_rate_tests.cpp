@@ -10,10 +10,10 @@
 // through window_adaptive_quality_policy, an unknown one leaves the cap at maxFps, and an explicit
 // option wins over the platform report. No window, display, GPU or clock is involved.
 
-#include "tessera/testing/err_stream.hpp"
 #include "present_cap.hpp"
 #include "tessera/hal/refresh_rate.hpp"
 #include "tessera/runtime/config.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "window_config.hpp"
 
 #include <cmath>

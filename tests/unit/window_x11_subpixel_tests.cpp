@@ -10,9 +10,9 @@
 //
 // Skips with a diagnostic when no X server is reachable.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>

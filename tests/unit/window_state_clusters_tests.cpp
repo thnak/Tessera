@@ -13,12 +13,12 @@
 // What cannot be tested here: the real Vulkan query pair. The null backend cannot express a
 // timestamp query at all, which is why the unusable-capability default below is the null path too.
 
-#include "tessera/testing/err_stream.hpp"
 #include "frame_time_probe.hpp"
 #include "scaled_targets.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <memory>

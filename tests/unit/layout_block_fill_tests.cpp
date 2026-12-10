@@ -56,9 +56,10 @@ bool check(float viewport_width, Declarations app, float x, float width, const c
     const LayoutBox* child = find(result, 2);
     if (box == nullptr || child == nullptr || !near(box->bounds.x, x) ||
         !near(box->bounds.width, width)) {
-        tessera::testing::err() << "layout_block_fill: " << name << ": got x=" << (box ? box->bounds.x : -1.0f)
-                  << " width=" << (box ? box->bounds.width : -1) << ", expected x=" << x
-                  << " width=" << width << "\n";
+        tessera::testing::err() << "layout_block_fill: " << name
+                                << ": got x=" << (box ? box->bounds.x : -1.0f)
+                                << " width=" << (box ? box->bounds.width : -1)
+                                << ", expected x=" << x << " width=" << width << "\n";
         return false;
     }
     return true;
@@ -104,8 +105,8 @@ int main() {
         const LayoutBox* box = find(result, 2);
         if (box == nullptr || !near(box->bounds.x, x) || !near(box->bounds.width, expected)) {
             tessera::testing::err() << "layout_block_fill: nested at " << width
-                      << ": got x=" << (box ? box->bounds.x : -1.0f)
-                      << " width=" << (box ? box->bounds.width : -1.0f) << '\n';
+                                    << ": got x=" << (box ? box->bounds.x : -1.0f)
+                                    << " width=" << (box ? box->bounds.width : -1.0f) << '\n';
             ok = false;
         }
     }
@@ -121,8 +122,9 @@ int main() {
         const auto result = LayoutEngine().layout(page, viewport);
         const LayoutBox* box = find(result, 1);
         if (box == nullptr || !near(box->bounds.height, expected)) {
-            tessera::testing::err() << "layout_block_fill: root height for content " << content << ": got "
-                      << (box ? box->bounds.height : -1.0f) << ", expected " << expected << '\n';
+            tessera::testing::err()
+                << "layout_block_fill: root height for content " << content << ": got "
+                << (box ? box->bounds.height : -1.0f) << ", expected " << expected << '\n';
             ok = false;
         }
     }
@@ -140,8 +142,9 @@ int main() {
         const auto result = LayoutEngine().layout(parent, viewport);
         const LayoutBox* box = find(result, 2);
         if (box == nullptr || !near(box->bounds.height, expected)) {
-            tessera::testing::err() << "layout_block_fill: " << display << " child height: got "
-                      << (box ? box->bounds.height : -1.0f) << ", expected " << expected << '\n';
+            tessera::testing::err()
+                << "layout_block_fill: " << display << " child height: got "
+                << (box ? box->bounds.height : -1.0f) << ", expected " << expected << '\n';
             ok = false;
         }
     }

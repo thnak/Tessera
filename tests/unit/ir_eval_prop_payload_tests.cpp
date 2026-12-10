@@ -4,10 +4,10 @@
 // sink; a guard that does not hold skips the call; a malformed argument is an error even without a
 // sink.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/action.hpp"
 #include "tessera/compiler/ir/expr.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string>

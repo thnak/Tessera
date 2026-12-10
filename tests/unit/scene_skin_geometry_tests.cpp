@@ -28,9 +28,9 @@
 // `build_scene()` does not splice `NodeKind::Component` instances yet, and the *layout* path is
 // what this slice adds.
 
-#include "tessera/testing/err_stream.hpp"
 #include "scene_canvas_session.hpp"
 #include "scene_layout.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "wasm_canvas_safe_area.hpp"
 
 #include <cmath>

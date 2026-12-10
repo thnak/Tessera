@@ -3,8 +3,8 @@
 // X11 window input under Xvfb: real core events (sent from a second connection with XSendEvent)
 // reach the window's ui::InputQueue as normalized pointer, wheel, key and text events.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
 

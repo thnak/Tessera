@@ -15,11 +15,11 @@
 //   * a picked preview locale formats with its own patterns and falls back to the default's text
 //     for a key it lacks (#1197).
 
-#include "tessera/testing/err_stream.hpp"
 #include "diagnose.hpp"
 #include "scene_dynamic_test_support.hpp"
 #include "scene_project.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "wasm_project_stage.hpp"
 
 #include <array>

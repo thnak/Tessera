@@ -15,9 +15,9 @@
 // The layout side (Fits / Overflows / Unknown and the content-box rule) is
 // `layout_text_fit_tests.cpp`. Deterministic: stub text metrics, hand-built styles, CPU canvas.
 
-#include "tessera/testing/err_stream.hpp"
 #include "paint_cache_test_support.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"

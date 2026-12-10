@@ -8,9 +8,9 @@
 // `--expect-forced` is the env-override case: ctest runs this binary a second time with
 // TESSERA_FORCE_PORTABLE=1 and the detected caps must say so.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/platform/capability_requirement.hpp"
 #include "tessera/platform/platform_caps.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/fake_platform_caps.hpp"
 
 #include <cstring>

@@ -168,8 +168,9 @@ bool expect_lines(std::string_view text, float max_width, WhiteSpace mode,
                   std::initializer_list<ExpectedLine> expected, const char* what) {
     const TextLayout layout = layout_mode(text, max_width, mode);
     if (layout.lines.size() != expected.size()) {
-        tessera::testing::err() << "text_layout: " << what << " line count in " << mode_name(mode) << ": got "
-                  << layout.lines.size() << " want " << expected.size() << "\n";
+        tessera::testing::err() << "text_layout: " << what << " line count in " << mode_name(mode)
+                                << ": got " << layout.lines.size() << " want " << expected.size()
+                                << "\n";
         return false;
     }
     bool ok = true;
@@ -177,9 +178,10 @@ bool expect_lines(std::string_view text, float max_width, WhiteSpace mode,
     for (const ExpectedLine& box : expected) {
         const tessera::ui::text::TextLine& line = layout.lines[index];
         if (line.begin != box.begin || line.end != box.end || !near(line.width, box.width)) {
-            tessera::testing::err() << "text_layout: " << what << " line " << index << " in " << mode_name(mode)
-                      << ": got (" << line.begin << "," << line.end << ")@" << line.width
-                      << " want (" << box.begin << "," << box.end << ")@" << box.width << "\n";
+            tessera::testing::err()
+                << "text_layout: " << what << " line " << index << " in " << mode_name(mode)
+                << ": got (" << line.begin << "," << line.end << ")@" << line.width << " want ("
+                << box.begin << "," << box.end << ")@" << box.width << "\n";
             ok = false;
         }
         ++index;

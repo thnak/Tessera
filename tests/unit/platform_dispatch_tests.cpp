@@ -5,9 +5,9 @@
 // produces the same bytes as the portable reference. `--expect-forced` is the env-override case
 // (ctest sets TESSERA_FORCE_PORTABLE=1): the process-wide detection alone must select portable.
 
-#include "tessera/testing/err_stream.hpp"
 #include "downscale_kernels.hpp"
 #include "tessera/platform/platform_caps.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/fake_platform_caps.hpp"
 
 #include <cstdint>

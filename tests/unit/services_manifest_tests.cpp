@@ -3,8 +3,8 @@
 // The `ui/services.json` reader (docs/specs/services-manifest-v1.md, issue #177): a valid file, and
 // one case per diagnostic of section 4 so a code cannot drift to another failure.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/services/manifest.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

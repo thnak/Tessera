@@ -174,7 +174,8 @@ bool fuzz() {
             !expect(list_covers(root), "the dirty list covers every dirty child") ||
             !expect(collect_matches(root, Dirty::Paint | Dirty::Render | Dirty::Layout),
                     "the dirty collect equals a full walk")) {
-            tessera::testing::err() << "  step " << step << ", children " << root.children().size() << "\n";
+            tessera::testing::err()
+                << "  step " << step << ", children " << root.children().size() << "\n";
             return false;
         }
     }

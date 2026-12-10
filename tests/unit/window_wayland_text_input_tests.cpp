@@ -9,9 +9,9 @@
 // in-process on a private socket and sends exactly the events a test commands. Real input-method
 // behaviour (IBus, fcitx5) is a manual check.
 
-#include "tessera/testing/err_stream.hpp"
 #include "harness/fake_wayland_compositor.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 
 #include <array>

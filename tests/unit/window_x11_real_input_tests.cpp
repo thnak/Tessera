@@ -7,8 +7,8 @@
 // the wheel go to it, and keys reach it through the real focus rules. It skips when there is no
 // DISPLAY or no XTEST extension.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
 
@@ -278,7 +278,8 @@ bool composition(const Server& server, tessera::hal::Window& window,
                  tessera::ui::InputQueue& queue) {
     const std::vector<KeyCode> spare = free_keycodes(server.display, 4);
     if (spare.size() < 4) {
-        tessera::testing::out() << "window_x11_real_input: compose checks skipped (no spare keycodes)\n";
+        tessera::testing::out()
+            << "window_x11_real_input: compose checks skipped (no spare keycodes)\n";
         return true;
     }
     const KeyCode dead_acute = spare[0];

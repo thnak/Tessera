@@ -4,12 +4,12 @@
 // wakeup a parked parent leans on. Split from task_combinator_tests.cpp so each file stays
 // under the source-size limit; the fixtures here are the ones these blocks drive.
 
-#include "tessera/testing/err_stream.hpp"
 #include "task_test_support.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/combinators.hpp"
 #include "tessera/runtime/task_time.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <expected>
 #include <span>

@@ -4,12 +4,12 @@
 // the interface, hands it a scale-independent document, falls back to the CPU raster on a refusal,
 // and never asks a renderer that says it is unavailable. A fake renderer, no GPU.
 
-#include "tessera/testing/err_stream.hpp"
 #include "path_texture_cache_test_fakes.hpp"
 #include "tessera/rendering/path/gpu_path_document.hpp"
 #include "tessera/rendering/path/path_renderer.hpp"
 #include "tessera/rendering/path/path_texture_cache.hpp"
 #include "tessera/rendering/path/path_texture_key.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <expected>

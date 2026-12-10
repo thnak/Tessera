@@ -1,2 +1,5 @@
 # Files convert_test_streams.py must not convert: converting them exposed a warning or lint finding in
 # the file itself that is not a small fix. Format: repo/relative/path.cpp | reason
+tests/unit/win32_ime_tests.cpp | Windows-only: no Linux target compiles it, so the conversion could not be built or linted
+tests/unit/window_wait_tests.cpp | Windows-only: no Linux target compiles it, so the conversion could not be built or linted
+tests/unit/window_win32_tests.cpp | Windows-only: no Linux target compiles it, so the conversion could not be built or linted

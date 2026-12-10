@@ -4,8 +4,8 @@
 // inside the active clip, style precedence, empty text, truncation/UTF-8 bound, dirty domains, and
 // damage-clipped text replay through the frame pipeline.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"

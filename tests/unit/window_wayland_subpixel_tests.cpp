@@ -13,10 +13,10 @@
 // libwayland-server is not thread-safe, so the compositor runs on its own thread and the test
 // thread talks to it through atomic command slots (see harness/fake_wayland_compositor.hpp).
 
-#include "tessera/testing/err_stream.hpp"
 #include "harness/fake_wayland_compositor.hpp"
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
@@ -131,7 +131,8 @@ int main() {
     char directory[] = "/tmp/tessera-wl-XXXXXX";
     if (runtime == nullptr || runtime[0] == '\0' || access(runtime, W_OK) != 0) {
         if (mkdtemp(directory) == nullptr) {
-            tessera::testing::out() << "window_wayland_subpixel: skipped (no writable XDG_RUNTIME_DIR)\n";
+            tessera::testing::out()
+                << "window_wayland_subpixel: skipped (no writable XDG_RUNTIME_DIR)\n";
             return 0;
         }
         setenv("XDG_RUNTIME_DIR", directory, 1);

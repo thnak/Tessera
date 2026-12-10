@@ -4,8 +4,8 @@
 // native `tessera-mcp` server and the Wasm module both judge files with, so the agent and the
 // browser cannot disagree about which paths are legal, which files count, and what is too much.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/schema/project_files.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

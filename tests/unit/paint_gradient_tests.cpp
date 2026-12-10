@@ -335,8 +335,8 @@ bool tiles_without_overlap(const std::vector<Band>& bands, const Rect& box, cons
         if (i + 1 < bands.size() && bands[i + 1].rect.y == bands[i].rect.y) {
             const float gap = bands[i + 1].rect.x - (bands[i].rect.x + bands[i].rect.width);
             if (std::abs(gap) > kEps) {
-                tessera::testing::err() << "paint_gradient: " << what << " cells " << i << " and " << i + 1
-                          << " are " << gap << " apart\n";
+                tessera::testing::err() << "paint_gradient: " << what << " cells " << i << " and "
+                                        << i + 1 << " are " << gap << " apart\n";
                 ok = false;
             }
         }

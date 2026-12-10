@@ -7,7 +7,6 @@
 // the scratch.
 
 #include "tessera/testing/err_stream.hpp"
-
 #include <tessera/detail/cache_line.hpp>
 
 #include <cstdint>

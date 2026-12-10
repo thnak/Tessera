@@ -4,9 +4,9 @@
 // of its own, every child is a literal-text span, nested spans and span attributes are rejected,
 // the metric-style rule holds, and the count/byte caps are TESSERA_IR_SPAN.
 
-#include "tessera/testing/err_stream.hpp"
 #include "ir_samples.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>

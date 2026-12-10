@@ -9,8 +9,8 @@
 // The order is the spec's, and it is deliberate: a failure in the state model makes every later
 // assertion meaningless, so it should be the first line of output, not buried after an edge case.
 
-#include "tessera/testing/err_stream.hpp"
 #include "permissions_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string_view>
 

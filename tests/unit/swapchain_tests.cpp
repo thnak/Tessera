@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/null/null_swapchain.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <memory>

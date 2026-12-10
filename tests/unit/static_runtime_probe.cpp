@@ -9,8 +9,8 @@
 // shipped app links — the scene graph, the fixed-step runtime and the stylesheet tokenizer — so the
 // static-link proof covers real framework code rather than a stub. It prints one line and exits 0.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/fixed_step.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/tokenizer.hpp"
 
@@ -39,6 +39,6 @@ int main() {
         return 1;
     }
     tessera::testing::out() << "static_runtime_probe: ok (" << tokens.size() << " tokens, " << steps
-              << " fixed steps)\n";
+                            << " fixed steps)\n";
     return 0;
 }

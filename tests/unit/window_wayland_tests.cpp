@@ -12,9 +12,9 @@
 // tests/gpu/vulkan/vulkan_swapchain_wayland_tests.cpp; this file is the window-only gate and needs
 // no GPU.
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
@@ -73,7 +73,8 @@ int main() {
     auto window = tessera::hal::create_window(desc);
     if (window == nullptr) {
         // create_window() already printed TESSERA_WINDOW_WAYLAND_UNSUPPORTED with the reason.
-        tessera::testing::out() << "window_wayland: skipped (no Wayland compositor: connection failed)\n";
+        tessera::testing::out()
+            << "window_wayland: skipped (no Wayland compositor: connection failed)\n";
         return 0;
     }
     if (!expect(window->window_system() == tessera::hal::WindowSystem::Wayland,
@@ -200,8 +201,10 @@ int main() {
         return 12;
     }
 
-    tessera::testing::out() << "window_wayland: ok (" << initial.logical_width << "x" << initial.logical_height
-              << " on " << (wayland_display != nullptr ? wayland_display : "?") << ", final "
-              << final_metrics.logical_width << "x" << final_metrics.logical_height << ")\n";
+    tessera::testing::out() << "window_wayland: ok (" << initial.logical_width << "x"
+                            << initial.logical_height << " on "
+                            << (wayland_display != nullptr ? wayland_display : "?") << ", final "
+                            << final_metrics.logical_width << "x" << final_metrics.logical_height
+                            << ")\n";
     return 0;
 }

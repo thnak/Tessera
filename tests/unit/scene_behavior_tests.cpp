@@ -20,10 +20,10 @@
 //
 // Deterministic: no device, no clock, no filesystem.
 
-#include "tessera/testing/err_stream.hpp"
 #include "scene_dynamic_test_support.hpp"
 #include "scene_prepare.hpp"
 #include "scene_session.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 
 #include <cstddef>

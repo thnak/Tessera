@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/worker_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <atomic>
 #include <latch>

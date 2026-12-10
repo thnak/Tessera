@@ -5,12 +5,12 @@
 // `with_fold` the app host calls. A posture change re-resolves the running tree's cascade in place
 // only when an answer flips, and a document built at a posture starts with its rules applied.
 
-#include "tessera/testing/err_stream.hpp"
 #include "scene_canvas_session.hpp"
 #include "scene_layout.hpp"
 #include "scene_prepare.hpp"
 #include "scene_stylesheet.hpp"
 #include "tessera/hal/fold_posture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/media_query.hpp"
 #include "tessera/ui/style/scene_style.hpp"

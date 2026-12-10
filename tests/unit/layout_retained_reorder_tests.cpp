@@ -8,10 +8,10 @@
 // not one per row), and the boxes must equal what a host laying out the final tree from nothing
 // produces, also when a row is edited in the same frame.
 
-#include "tessera/testing/err_stream.hpp"
 #include "layout_gate_scene.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/style/scene_style.hpp"

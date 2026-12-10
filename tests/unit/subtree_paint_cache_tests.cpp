@@ -6,8 +6,8 @@
 // anywhere under it (marked dirty) never replays a stale list, a different cull rect never replays
 // a list recorded under another, and a zero budget turns the store off without changing a draw.
 
-#include "tessera/testing/err_stream.hpp"
 #include "paint_cache_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/subtree_paint_cache.hpp"
 #include "tessera/ui/scene/node.hpp"

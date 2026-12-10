@@ -5,9 +5,9 @@
 // Every shape of change has to equal a from-scratch layout, box for box, like the randomized gate
 // in layout_retained_tests.cpp.
 
-#include "tessera/testing/err_stream.hpp"
 #include "layout_cold.hpp"
 #include "layout_retained.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
@@ -55,8 +55,8 @@ LayoutInput node(std::uint64_t id, ComputedStyle computed, std::vector<LayoutInp
 
 bool same_boxes(const LayoutResult& retained, const LayoutResult& cold, std::uint32_t step) {
     if (retained.boxes.size() != cold.boxes.size()) {
-        tessera::testing::err() << "  step " << step << ": box count " << retained.boxes.size() << " vs "
-                  << cold.boxes.size() << "\n";
+        tessera::testing::err() << "  step " << step << ": box count " << retained.boxes.size()
+                                << " vs " << cold.boxes.size() << "\n";
         return false;
     }
     for (std::size_t i = 0; i < retained.boxes.size(); ++i) {
@@ -67,8 +67,8 @@ bool same_boxes(const LayoutResult& retained, const LayoutResult& cold, std::uin
                           std::abs(lhs.bounds.width - rhs.bounds.width) <= 0.01f &&
                           std::abs(lhs.bounds.height - rhs.bounds.height) <= 0.01f;
         if (!same) {
-            tessera::testing::err() << "  step " << step << " box " << i << " id " << lhs.id << " vs " << rhs.id
-                      << "\n";
+            tessera::testing::err() << "  step " << step << " box " << i << " id " << lhs.id
+                                    << " vs " << rhs.id << "\n";
             return false;
         }
     }
