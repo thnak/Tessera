@@ -8,6 +8,7 @@ AgendaDay OK
 AgendaDot OK
 AgendaItem OK
 AgendaRow OK
+AlertDialog OK
 AreaChart OK
 AspectRatio OK
 Avatar OK
