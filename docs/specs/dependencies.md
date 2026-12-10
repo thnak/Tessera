@@ -269,8 +269,8 @@ no linked dependency. Diagnostics backends are optional build flags and stay beh
 - **A Vulkan-on-WebGPU shim** — design-time uses Dawn directly ([ADR-002](../../decisions/ADR-002-webgpu-dawn-for-wasm.md), WebGPU/Dawn for Wasm).
 - **A general 3D engine** — the renderer is 2D-first ([ADR-003](../../decisions/ADR-003-thin-rhi-and-batched-2d-renderer.md), thin RHI and batched 2D renderer).
 - **A browser layout engine** — Yoga and a small Grid subset cover V1 ([ADR-005](../../decisions/ADR-005-yoga-layout-adapter.md), Yoga layout adapter).
-- **GPL/LGPL libraries in the shipped core** — system-only access is allowed for the accessibility integration marked Deferred
-  in section 6.
+- **GPL/LGPL libraries in the shipped core** — system-only access is allowed for the accessibility integration marked Deferred in section 6.
+- **Design references** — Astryx (`2c21084c`, MIT) and ApexCharts (`10db4c71`, dual-licensed) are read at design time only; no code, prose or assets are copied or linked, and no package is a dependency. Provenance: [`component-catalogue/README.md`](../design/component-catalogue/README.md), [`chart-options-typed.md`](../reference/chart-options-typed.md), [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
 
 ## Dependency budget and risks
 

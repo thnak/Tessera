@@ -6,6 +6,9 @@ are authored as an ApexCharts-style options object, `<Chart type options series 
 unit that computes it. Existing chart behavior and goldens are unchanged; the units below sit beside
 [`chart-line-v1.md`](../specs/chart-line-v1.md), [`chart-series-v1.md`](../specs/chart-series-v1.md),
 [`chart-node-v1.md`](../specs/chart-node-v1.md) and [`chart-components-v1.md`](../specs/chart-components-v1.md).
+The **typed public surface** (each group as a Tessera record, closed value sets, defaults and
+diagnostics, and the rule that no option is a free-form object) is
+[`chart-options-typed.md`](../reference/chart-options-typed.md).
 
 ## 1. Shape
 
