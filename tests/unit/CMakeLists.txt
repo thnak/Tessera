@@ -2479,6 +2479,13 @@ add_executable(yoga_clean_children_tests
 target_link_libraries(yoga_clean_children_tests PRIVATE tessera_yoga)
 add_test(NAME yoga_clean_children COMMAND yoga_clean_children_tests)
 
+# The role types of a Yoga node (third_party/yoga patch 16): size gate and field round trips.
+add_executable(yoga_node_roles_tests
+    yoga_node_roles_tests.cpp)
+
+target_link_libraries(yoga_node_roles_tests PRIVATE tessera_yoga)
+add_test(NAME yoga_node_roles COMMAND yoga_node_roles_tests)
+
 add_executable(layout_tests
     layout_tests.cpp)
 

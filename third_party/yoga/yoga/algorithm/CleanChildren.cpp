@@ -54,7 +54,7 @@ bool usesPercentages(const Style& style) {
 
 bool sizeStable(const Node* owner, Node* child, bool performLayout) {
   if (child->getOwner() != owner || child->hasMeasureFunc() ||
-      child->styleChanged() || child->getLayout().sawInexactCall()) {
+      child->styleChanged() || child->sawInexactCall()) {
     return false;
   }
   const Style& style = child->style();
@@ -64,7 +64,7 @@ bool sizeStable(const Node* owner, Node* child, bool performLayout) {
   }
   if (performLayout) {
     // The layout call is repeated with the arguments of the last one: both axes exact and defined.
-    const CachedMeasurement& last = child->getLayout().cachedLayout;
+    const CachedMeasurement& last = child->getLayout().cachedLayout();
     if (last.widthSizingMode != SizingMode::StretchFit ||
         last.heightSizingMode != SizingMode::StretchFit ||
         !(last.availableWidth >= 0.0f) || !(last.availableHeight >= 0.0f)) {
@@ -136,7 +136,7 @@ DirtyStack& dirtyStack() {
 }
 
 void resetContentsNode(Node* node, bool clean) {
-  node->getLayout() = {};
+  node->resetLayout();
   node->setLayoutDimension(0, Dimension::Width);
   node->setLayoutDimension(0, Dimension::Height);
   node->setHasNewLayout(true);

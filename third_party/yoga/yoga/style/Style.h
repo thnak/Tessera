@@ -31,6 +31,10 @@
 #include <yoga/numeric/FloatOptional.h>
 #include <yoga/style/StyleLength.h>
 #include <yoga/style/StyleValuePool.h>
+#include <yoga/style/role/NodeStyleBox.h>
+#include <yoga/style/role/NodeStyleFlex.h>
+#include <yoga/style/role/NodeStyleInsets.h>
+#include <yoga/style/role/NodeStyleSize.h>
 
 namespace facebook::yoga {
 
@@ -43,150 +47,150 @@ class YG_EXPORT Style {
   static constexpr float WebDefaultFlexShrink = 1.0f;
 
   Direction direction() const {
-    return direction_;
+    return rFlex().direction;
   }
   void setDirection(Direction value) {
-    direction_ = value;
+    rFlex().direction = value;
   }
 
   FlexDirection flexDirection() const {
-    return flexDirection_;
+    return rFlex().flexDirection;
   }
   void setFlexDirection(FlexDirection value) {
-    flexDirection_ = value;
+    rFlex().flexDirection = value;
   }
 
   Justify justifyContent() const {
-    return justifyContent_;
+    return rFlex().justifyContent;
   }
   void setJustifyContent(Justify value) {
-    justifyContent_ = value;
+    rFlex().justifyContent = value;
   }
 
   Align alignContent() const {
-    return alignContent_;
+    return rFlex().alignContent;
   }
   void setAlignContent(Align value) {
-    alignContent_ = value;
+    rFlex().alignContent = value;
   }
 
   Align alignItems() const {
-    return alignItems_;
+    return rFlex().alignItems;
   }
   void setAlignItems(Align value) {
-    alignItems_ = value;
+    rFlex().alignItems = value;
   }
 
   Align alignSelf() const {
-    return alignSelf_;
+    return rFlex().alignSelf;
   }
   void setAlignSelf(Align value) {
-    alignSelf_ = value;
+    rFlex().alignSelf = value;
   }
 
   PositionType positionType() const {
-    return positionType_;
+    return rFlex().positionType;
   }
   void setPositionType(PositionType value) {
-    positionType_ = value;
+    rFlex().positionType = value;
   }
 
   Wrap flexWrap() const {
-    return flexWrap_;
+    return rFlex().flexWrap;
   }
   void setFlexWrap(Wrap value) {
-    flexWrap_ = value;
+    rFlex().flexWrap = value;
   }
 
   Overflow overflow() const {
-    return overflow_;
+    return rFlex().overflow;
   }
   void setOverflow(Overflow value) {
-    overflow_ = value;
+    rFlex().overflow = value;
   }
 
   Display display() const {
-    return display_;
+    return rFlex().display;
   }
   void setDisplay(Display value) {
-    display_ = value;
+    rFlex().display = value;
   }
 
   FloatOptional flex() const {
-    return pool_.getNumber(flex_);
+    return rPool().getNumber(rFlex().flex);
   }
   void setFlex(FloatOptional value) {
-    pool_.store(flex_, value);
+    rPool().store(rFlex().flex, value);
   }
 
   FloatOptional flexGrow() const {
-    return pool_.getNumber(flexGrow_);
+    return rPool().getNumber(rFlex().flexGrow);
   }
   void setFlexGrow(FloatOptional value) {
-    pool_.store(flexGrow_, value);
+    rPool().store(rFlex().flexGrow, value);
   }
 
   FloatOptional flexShrink() const {
-    return pool_.getNumber(flexShrink_);
+    return rPool().getNumber(rFlex().flexShrink);
   }
   void setFlexShrink(FloatOptional value) {
-    pool_.store(flexShrink_, value);
+    rPool().store(rFlex().flexShrink, value);
   }
 
   Style::Length flexBasis() const {
-    return pool_.getLength(flexBasis_);
+    return rPool().getLength(rFlex().flexBasis);
   }
   void setFlexBasis(Style::Length value) {
-    pool_.store(flexBasis_, value);
+    rPool().store(rFlex().flexBasis, value);
   }
 
   Style::Length margin(Edge edge) const {
-    return pool_.getLength(margin_[yoga::to_underlying(edge)]);
+    return rPool().getLength(rBox().margin[yoga::to_underlying(edge)]);
   }
   void setMargin(Edge edge, Style::Length value) {
-    pool_.store(margin_[yoga::to_underlying(edge)], value);
+    rPool().store(rBox().margin[yoga::to_underlying(edge)], value);
   }
 
   Style::Length position(Edge edge) const {
-    return pool_.getLength(position_[yoga::to_underlying(edge)]);
+    return rPool().getLength(rInsets().position[yoga::to_underlying(edge)]);
   }
   void setPosition(Edge edge, Style::Length value) {
-    pool_.store(position_[yoga::to_underlying(edge)], value);
+    rPool().store(rInsets().position[yoga::to_underlying(edge)], value);
   }
 
   Style::Length padding(Edge edge) const {
-    return pool_.getLength(padding_[yoga::to_underlying(edge)]);
+    return rPool().getLength(rBox().padding[yoga::to_underlying(edge)]);
   }
   void setPadding(Edge edge, Style::Length value) {
-    pool_.store(padding_[yoga::to_underlying(edge)], value);
+    rPool().store(rBox().padding[yoga::to_underlying(edge)], value);
   }
 
   Style::Length border(Edge edge) const {
-    return pool_.getLength(border_[yoga::to_underlying(edge)]);
+    return rPool().getLength(rBox().border[yoga::to_underlying(edge)]);
   }
   void setBorder(Edge edge, Style::Length value) {
-    pool_.store(border_[yoga::to_underlying(edge)], value);
+    rPool().store(rBox().border[yoga::to_underlying(edge)], value);
   }
 
   Style::Length gap(Gutter gutter) const {
-    return pool_.getLength(gap_[yoga::to_underlying(gutter)]);
+    return rPool().getLength(rInsets().gap[yoga::to_underlying(gutter)]);
   }
   void setGap(Gutter gutter, Style::Length value) {
-    pool_.store(gap_[yoga::to_underlying(gutter)], value);
+    rPool().store(rInsets().gap[yoga::to_underlying(gutter)], value);
   }
 
   Style::Length dimension(Dimension axis) const {
-    return pool_.getLength(dimensions_[yoga::to_underlying(axis)]);
+    return rPool().getLength(rSize().dimensions[yoga::to_underlying(axis)]);
   }
   void setDimension(Dimension axis, Style::Length value) {
-    pool_.store(dimensions_[yoga::to_underlying(axis)], value);
+    rPool().store(rSize().dimensions[yoga::to_underlying(axis)], value);
   }
 
   Style::Length minDimension(Dimension axis) const {
-    return pool_.getLength(minDimensions_[yoga::to_underlying(axis)]);
+    return rPool().getLength(rSize().minDimensions[yoga::to_underlying(axis)]);
   }
   void setMinDimension(Dimension axis, Style::Length value) {
-    pool_.store(minDimensions_[yoga::to_underlying(axis)], value);
+    rPool().store(rSize().minDimensions[yoga::to_underlying(axis)], value);
   }
 
   FloatOptional resolvedMinDimension(
@@ -213,10 +217,10 @@ class YG_EXPORT Style {
   }
 
   Style::Length maxDimension(Dimension axis) const {
-    return pool_.getLength(maxDimensions_[yoga::to_underlying(axis)]);
+    return rPool().getLength(rSize().maxDimensions[yoga::to_underlying(axis)]);
   }
   void setMaxDimension(Dimension axis, Style::Length value) {
-    pool_.store(maxDimensions_[yoga::to_underlying(axis)], value);
+    rPool().store(rSize().maxDimensions[yoga::to_underlying(axis)], value);
   }
 
   FloatOptional resolvedMaxDimension(
@@ -243,37 +247,37 @@ class YG_EXPORT Style {
   }
 
   FloatOptional aspectRatio() const {
-    return pool_.getNumber(aspectRatio_);
+    return rPool().getNumber(rSize().aspectRatio);
   }
   void setAspectRatio(FloatOptional value) {
     // degenerate aspect ratios act as auto.
     // see https://drafts.csswg.org/css-sizing-4/#valdef-aspect-ratio-ratio
-    pool_.store(
-        aspectRatio_,
+    rPool().store(
+        rSize().aspectRatio,
         value == 0.0f || std::isinf(value.unwrap()) ? FloatOptional{} : value);
   }
 
   BoxSizing boxSizing() const {
-    return boxSizing_;
+    return rFlex().boxSizing;
   }
   void setBoxSizing(BoxSizing value) {
-    boxSizing_ = value;
+    rFlex().boxSizing = value;
   }
 
   bool horizontalInsetsDefined() const {
-    return position_[yoga::to_underlying(Edge::Left)].isDefined() ||
-        position_[yoga::to_underlying(Edge::Right)].isDefined() ||
-        position_[yoga::to_underlying(Edge::All)].isDefined() ||
-        position_[yoga::to_underlying(Edge::Horizontal)].isDefined() ||
-        position_[yoga::to_underlying(Edge::Start)].isDefined() ||
-        position_[yoga::to_underlying(Edge::End)].isDefined();
+    return rInsets().position[yoga::to_underlying(Edge::Left)].isDefined() ||
+        rInsets().position[yoga::to_underlying(Edge::Right)].isDefined() ||
+        rInsets().position[yoga::to_underlying(Edge::All)].isDefined() ||
+        rInsets().position[yoga::to_underlying(Edge::Horizontal)].isDefined() ||
+        rInsets().position[yoga::to_underlying(Edge::Start)].isDefined() ||
+        rInsets().position[yoga::to_underlying(Edge::End)].isDefined();
   }
 
   bool verticalInsetsDefined() const {
-    return position_[yoga::to_underlying(Edge::Top)].isDefined() ||
-        position_[yoga::to_underlying(Edge::Bottom)].isDefined() ||
-        position_[yoga::to_underlying(Edge::All)].isDefined() ||
-        position_[yoga::to_underlying(Edge::Vertical)].isDefined();
+    return rInsets().position[yoga::to_underlying(Edge::Top)].isDefined() ||
+        rInsets().position[yoga::to_underlying(Edge::Bottom)].isDefined() ||
+        rInsets().position[yoga::to_underlying(Edge::All)].isDefined() ||
+        rInsets().position[yoga::to_underlying(Edge::Vertical)].isDefined();
   }
 
   bool isFlexStartPositionDefined(FlexDirection axis, Direction direction)
@@ -532,28 +536,28 @@ class YG_EXPORT Style {
   }
 
   bool operator==(const Style& other) const {
-    return direction_ == other.direction_ &&
-        flexDirection_ == other.flexDirection_ &&
-        justifyContent_ == other.justifyContent_ &&
-        alignContent_ == other.alignContent_ &&
-        alignItems_ == other.alignItems_ && alignSelf_ == other.alignSelf_ &&
-        positionType_ == other.positionType_ && flexWrap_ == other.flexWrap_ &&
-        overflow_ == other.overflow_ && display_ == other.display_ &&
-        numbersEqual(flex_, pool_, other.flex_, other.pool_) &&
-        numbersEqual(flexGrow_, pool_, other.flexGrow_, other.pool_) &&
-        numbersEqual(flexShrink_, pool_, other.flexShrink_, other.pool_) &&
-        lengthsEqual(flexBasis_, pool_, other.flexBasis_, other.pool_) &&
-        lengthsEqual(margin_, pool_, other.margin_, other.pool_) &&
-        lengthsEqual(position_, pool_, other.position_, other.pool_) &&
-        lengthsEqual(padding_, pool_, other.padding_, other.pool_) &&
-        lengthsEqual(border_, pool_, other.border_, other.pool_) &&
-        lengthsEqual(gap_, pool_, other.gap_, other.pool_) &&
-        lengthsEqual(dimensions_, pool_, other.dimensions_, other.pool_) &&
+    return rFlex().direction == other.rFlex().direction &&
+        rFlex().flexDirection == other.rFlex().flexDirection &&
+        rFlex().justifyContent == other.rFlex().justifyContent &&
+        rFlex().alignContent == other.rFlex().alignContent &&
+        rFlex().alignItems == other.rFlex().alignItems && rFlex().alignSelf == other.rFlex().alignSelf &&
+        rFlex().positionType == other.rFlex().positionType && rFlex().flexWrap == other.rFlex().flexWrap &&
+        rFlex().overflow == other.rFlex().overflow && rFlex().display == other.rFlex().display &&
+        numbersEqual(rFlex().flex, rPool(), other.rFlex().flex, other.rPool()) &&
+        numbersEqual(rFlex().flexGrow, rPool(), other.rFlex().flexGrow, other.rPool()) &&
+        numbersEqual(rFlex().flexShrink, rPool(), other.rFlex().flexShrink, other.rPool()) &&
+        lengthsEqual(rFlex().flexBasis, rPool(), other.rFlex().flexBasis, other.rPool()) &&
+        lengthsEqual(rBox().margin, rPool(), other.rBox().margin, other.rPool()) &&
+        lengthsEqual(rInsets().position, rPool(), other.rInsets().position, other.rPool()) &&
+        lengthsEqual(rBox().padding, rPool(), other.rBox().padding, other.rPool()) &&
+        lengthsEqual(rBox().border, rPool(), other.rBox().border, other.rPool()) &&
+        lengthsEqual(rInsets().gap, rPool(), other.rInsets().gap, other.rPool()) &&
+        lengthsEqual(rSize().dimensions, rPool(), other.rSize().dimensions, other.rPool()) &&
         lengthsEqual(
-               minDimensions_, pool_, other.minDimensions_, other.pool_) &&
+               rSize().minDimensions, rPool(), other.rSize().minDimensions, other.rPool()) &&
         lengthsEqual(
-               maxDimensions_, pool_, other.maxDimensions_, other.pool_) &&
-        numbersEqual(aspectRatio_, pool_, other.aspectRatio_, other.pool_);
+               rSize().maxDimensions, rPool(), other.rSize().maxDimensions, other.rPool()) &&
+        numbersEqual(rSize().aspectRatio, rPool(), other.rSize().aspectRatio, other.rPool());
   }
 
   bool operator!=(const Style& other) const {
@@ -561,9 +565,9 @@ class YG_EXPORT Style {
   }
 
  private:
-  using Dimensions = std::array<StyleValueHandle, ordinalCount<Dimension>()>;
-  using Edges = std::array<StyleValueHandle, ordinalCount<Edge>()>;
-  using Gutters = std::array<StyleValueHandle, ordinalCount<Gutter>()>;
+  using Dimensions = StyleDimensions;
+  using Edges = StyleEdges;
+  using Gutters = StyleGutters;
 
   static inline bool numbersEqual(
       const StyleValueHandle& lhsHandle,
@@ -600,18 +604,18 @@ class YG_EXPORT Style {
   }
 
   Style::Length computeColumnGap() const {
-    if (gap_[yoga::to_underlying(Gutter::Column)].isDefined()) {
-      return pool_.getLength(gap_[yoga::to_underlying(Gutter::Column)]);
+    if (rInsets().gap[yoga::to_underlying(Gutter::Column)].isDefined()) {
+      return rPool().getLength(rInsets().gap[yoga::to_underlying(Gutter::Column)]);
     } else {
-      return pool_.getLength(gap_[yoga::to_underlying(Gutter::All)]);
+      return rPool().getLength(rInsets().gap[yoga::to_underlying(Gutter::All)]);
     }
   }
 
   Style::Length computeRowGap() const {
-    if (gap_[yoga::to_underlying(Gutter::Row)].isDefined()) {
-      return pool_.getLength(gap_[yoga::to_underlying(Gutter::Row)]);
+    if (rInsets().gap[yoga::to_underlying(Gutter::Row)].isDefined()) {
+      return rPool().getLength(rInsets().gap[yoga::to_underlying(Gutter::Row)]);
     } else {
-      return pool_.getLength(gap_[yoga::to_underlying(Gutter::All)]);
+      return rPool().getLength(rInsets().gap[yoga::to_underlying(Gutter::All)]);
     }
   }
 
@@ -619,27 +623,27 @@ class YG_EXPORT Style {
       const {
     if (layoutDirection == Direction::LTR &&
         edges[yoga::to_underlying(Edge::Start)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::Start)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::Start)]);
     } else if (
         layoutDirection == Direction::RTL &&
         edges[yoga::to_underlying(Edge::End)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::End)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::End)]);
     } else if (edges[yoga::to_underlying(Edge::Left)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::Left)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::Left)]);
     } else if (edges[yoga::to_underlying(Edge::Horizontal)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::Horizontal)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::Horizontal)]);
     } else {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::All)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::All)]);
     }
   }
 
   Style::Length computeTopEdge(const Edges& edges) const {
     if (edges[yoga::to_underlying(Edge::Top)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::Top)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::Top)]);
     } else if (edges[yoga::to_underlying(Edge::Vertical)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::Vertical)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::Vertical)]);
     } else {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::All)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::All)]);
     }
   }
 
@@ -647,40 +651,40 @@ class YG_EXPORT Style {
       const {
     if (layoutDirection == Direction::LTR &&
         edges[yoga::to_underlying(Edge::End)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::End)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::End)]);
     } else if (
         layoutDirection == Direction::RTL &&
         edges[yoga::to_underlying(Edge::Start)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::Start)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::Start)]);
     } else if (edges[yoga::to_underlying(Edge::Right)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::Right)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::Right)]);
     } else if (edges[yoga::to_underlying(Edge::Horizontal)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::Horizontal)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::Horizontal)]);
     } else {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::All)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::All)]);
     }
   }
 
   Style::Length computeBottomEdge(const Edges& edges) const {
     if (edges[yoga::to_underlying(Edge::Bottom)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::Bottom)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::Bottom)]);
     } else if (edges[yoga::to_underlying(Edge::Vertical)].isDefined()) {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::Vertical)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::Vertical)]);
     } else {
-      return pool_.getLength(edges[yoga::to_underlying(Edge::All)]);
+      return rPool().getLength(edges[yoga::to_underlying(Edge::All)]);
     }
   }
 
   Style::Length computePosition(PhysicalEdge edge, Direction direction) const {
     switch (edge) {
       case PhysicalEdge::Left:
-        return computeLeftEdge(position_, direction);
+        return computeLeftEdge(rInsets().position, direction);
       case PhysicalEdge::Top:
-        return computeTopEdge(position_);
+        return computeTopEdge(rInsets().position);
       case PhysicalEdge::Right:
-        return computeRightEdge(position_, direction);
+        return computeRightEdge(rInsets().position, direction);
       case PhysicalEdge::Bottom:
-        return computeBottomEdge(position_);
+        return computeBottomEdge(rInsets().position);
     }
 
     fatalWithMessage("Invalid physical edge");
@@ -689,13 +693,13 @@ class YG_EXPORT Style {
   Style::Length computeMargin(PhysicalEdge edge, Direction direction) const {
     switch (edge) {
       case PhysicalEdge::Left:
-        return computeLeftEdge(margin_, direction);
+        return computeLeftEdge(rBox().margin, direction);
       case PhysicalEdge::Top:
-        return computeTopEdge(margin_);
+        return computeTopEdge(rBox().margin);
       case PhysicalEdge::Right:
-        return computeRightEdge(margin_, direction);
+        return computeRightEdge(rBox().margin, direction);
       case PhysicalEdge::Bottom:
-        return computeBottomEdge(margin_);
+        return computeBottomEdge(rBox().margin);
     }
 
     fatalWithMessage("Invalid physical edge");
@@ -704,13 +708,13 @@ class YG_EXPORT Style {
   Style::Length computePadding(PhysicalEdge edge, Direction direction) const {
     switch (edge) {
       case PhysicalEdge::Left:
-        return computeLeftEdge(padding_, direction);
+        return computeLeftEdge(rBox().padding, direction);
       case PhysicalEdge::Top:
-        return computeTopEdge(padding_);
+        return computeTopEdge(rBox().padding);
       case PhysicalEdge::Right:
-        return computeRightEdge(padding_, direction);
+        return computeRightEdge(rBox().padding, direction);
       case PhysicalEdge::Bottom:
-        return computeBottomEdge(padding_);
+        return computeBottomEdge(rBox().padding);
     }
 
     fatalWithMessage("Invalid physical edge");
@@ -719,48 +723,55 @@ class YG_EXPORT Style {
   Style::Length computeBorder(PhysicalEdge edge, Direction direction) const {
     switch (edge) {
       case PhysicalEdge::Left:
-        return computeLeftEdge(border_, direction);
+        return computeLeftEdge(rBox().border, direction);
       case PhysicalEdge::Top:
-        return computeTopEdge(border_);
+        return computeTopEdge(rBox().border);
       case PhysicalEdge::Right:
-        return computeRightEdge(border_, direction);
+        return computeRightEdge(rBox().border, direction);
       case PhysicalEdge::Bottom:
-        return computeBottomEdge(border_);
+        return computeBottomEdge(rBox().border);
     }
 
     fatalWithMessage("Invalid physical edge");
   }
 
-  Direction direction_ : bitCount<Direction>() = Direction::Inherit;
-  FlexDirection flexDirection_
-      : bitCount<FlexDirection>() = FlexDirection::Column;
-  Justify justifyContent_ : bitCount<Justify>() = Justify::FlexStart;
-  Align alignContent_ : bitCount<Align>() = Align::FlexStart;
-  Align alignItems_ : bitCount<Align>() = Align::Stretch;
-  Align alignSelf_ : bitCount<Align>() = Align::Auto;
-  PositionType positionType_
-      : bitCount<PositionType>() = PositionType::Relative;
-  Wrap flexWrap_ : bitCount<Wrap>() = Wrap::NoWrap;
-  Overflow overflow_ : bitCount<Overflow>() = Overflow::Visible;
-  Display display_ : bitCount<Display>() = Display::Flex;
-  BoxSizing boxSizing_ : bitCount<BoxSizing>() = BoxSizing::BorderBox;
+  // Role members (patch 16): each is one responsibility and at most one cache line. The accessors are
+  // the only way the methods above reach them, so where a role lives is decided in one place.
+  NodeStyleFlex& rFlex() {
+    return flex_;
+  }
+  const NodeStyleFlex& rFlex() const {
+    return flex_;
+  }
+  NodeStyleSize& rSize() {
+    return size_;
+  }
+  const NodeStyleSize& rSize() const {
+    return size_;
+  }
+  NodeStyleBox& rBox() {
+    return box_;
+  }
+  const NodeStyleBox& rBox() const {
+    return box_;
+  }
+  NodeStyleInsets& rInsets() {
+    return insets_;
+  }
+  const NodeStyleInsets& rInsets() const {
+    return insets_;
+  }
+  StyleValuePool& rPool() {
+    return pool_;
+  }
+  const StyleValuePool& rPool() const {
+    return pool_;
+  }
 
-  StyleValueHandle flex_{};
-  StyleValueHandle flexGrow_{};
-  StyleValueHandle flexShrink_{};
-  StyleValueHandle flexBasis_{StyleValueHandle::ofAuto()};
-  Edges margin_{};
-  Edges position_{};
-  Edges padding_{};
-  Edges border_{};
-  Gutters gap_{};
-  Dimensions dimensions_{
-      StyleValueHandle::ofAuto(),
-      StyleValueHandle::ofAuto()};
-  Dimensions minDimensions_{};
-  Dimensions maxDimensions_{};
-  StyleValueHandle aspectRatio_{};
-
+  NodeStyleFlex flex_;
+  NodeStyleSize size_;
+  NodeStyleBox box_;
+  NodeStyleInsets insets_;
   StyleValuePool pool_;
 };
 

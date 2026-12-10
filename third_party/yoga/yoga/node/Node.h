@@ -24,6 +24,11 @@
 #include <yoga/enums/NodeType.h>
 #include <yoga/enums/PhysicalEdge.h>
 #include <yoga/node/LayoutResults.h>
+#include <yoga/node/role/NodeCallbacks.h>
+#include <yoga/node/role/NodeContext.h>
+#include <yoga/node/role/NodeDirtyState.h>
+#include <yoga/node/role/NodeResolvedSize.h>
+#include <yoga/node/role/NodeTreeLinks.h>
 #include <yoga/style/Style.h>
 
 // Tag struct used to form the opaque YGNodeRef for the public C API
@@ -57,23 +62,23 @@ class YG_EXPORT Node : public ::YGNode {
 
   // Getters
   void* getContext() const {
-    return context_;
+    return ctx().context;
   }
 
   bool alwaysFormsContainingBlock() const {
-    return alwaysFormsContainingBlock_;
+    return dirtyState().alwaysFormsContainingBlock;
   }
 
   bool getHasNewLayout() const {
-    return hasNewLayout_;
+    return dirtyState().hasNewLayout;
   }
 
   NodeType getNodeType() const {
-    return nodeType_;
+    return ctx().nodeType;
   }
 
   bool hasMeasureFunc() const noexcept {
-    return measureFunc_ != nullptr;
+    return callbacks().measureFunc != nullptr;
   }
 
   YGSize measure(
@@ -83,7 +88,7 @@ class YG_EXPORT Node : public ::YGNode {
       MeasureMode heightMode);
 
   bool hasBaselineFunc() const noexcept {
-    return baselineFunc_ != nullptr;
+    return callbacks().baselineFunc != nullptr;
   }
 
   float baseline(float width, float height) const;
@@ -102,11 +107,11 @@ class YG_EXPORT Node : public ::YGNode {
   }
 
   bool hasErrata(Errata errata) const {
-    return config_->hasErrata(errata);
+    return ctx().config->hasErrata(errata);
   }
 
   YGDirtiedFunc getDirtiedFunc() const {
-    return dirtiedFunc_;
+    return callbacks().dirtiedFunc;
   }
 
   // For Performance reasons passing as reference.
@@ -128,11 +133,11 @@ class YG_EXPORT Node : public ::YGNode {
   }
 
   size_t getLineIndex() const {
-    return lineIndex_;
+    return layout_.lineIndex();
   }
 
   bool isReferenceBaseline() const {
-    return isReferenceBaseline_;
+    return dirtyState().isReferenceBaseline;
   }
 
   // returns the Node that owns this Node. An owner is used to identify
@@ -140,19 +145,19 @@ class YG_EXPORT Node : public ::YGNode {
   // of the Node when a Node only belongs to one YogaTree or nullptr when
   // the Node is shared between two or more YogaTrees.
   Node* getOwner() const {
-    return owner_;
+    return links().owner;
   }
 
   const std::vector<Node*>& getChildren() const {
-    return children_;
+    return links().children;
   }
 
   Node* getChild(size_t index) const {
-    return children_.at(index);
+    return links().children.at(index);
   }
 
   size_t getChildCount() const {
-    return children_.size();
+    return links().children.size();
   }
 
   LayoutableChildren getLayoutChildren() const {
@@ -160,8 +165,8 @@ class YG_EXPORT Node : public ::YGNode {
   }
 
   size_t getLayoutChildCount() const {
-    if (contentsChildrenCount_ == 0) {
-      return children_.size();
+    if (ctx().contentsChildrenCount == 0) {
+      return links().children.size();
     } else {
       size_t count = 0;
       for (auto iter = getLayoutChildren().begin();
@@ -174,15 +179,15 @@ class YG_EXPORT Node : public ::YGNode {
   }
 
   const Config* getConfig() const {
-    return config_;
+    return ctx().config;
   }
 
   bool isDirty() const {
-    return isDirty_;
+    return dirtyState().isDirty;
   }
 
   Style::Length getProcessedDimension(Dimension dimension) const {
-    return processedDimensions_[static_cast<size_t>(dimension)];
+    return resolvedSize().dimensions[static_cast<size_t>(dimension)];
   }
 
   FloatOptional getResolvedDimension(
@@ -208,15 +213,15 @@ class YG_EXPORT Node : public ::YGNode {
   // Setters
 
   void setContext(void* context) {
-    context_ = context;
+    ctx().context = context;
   }
 
   void setAlwaysFormsContainingBlock(bool alwaysFormsContainingBlock) {
-    alwaysFormsContainingBlock_ = alwaysFormsContainingBlock;
+    dirtyState().alwaysFormsContainingBlock = alwaysFormsContainingBlock;
   }
 
   void setHasNewLayout(bool hasNewLayout) {
-    hasNewLayout_ = hasNewLayout;
+    dirtyState().hasNewLayout = hasNewLayout;
     if (hasNewLayout) {
       markOwnersTouched();
     }
@@ -229,29 +234,29 @@ class YG_EXPORT Node : public ::YGNode {
   // then clears this flag - can skip every subtree whose flag is clear instead of visiting each node
   // to find nothing: 12 000 nodes of a one-text frame. A new node starts marked.
   bool descendantTouched() const {
-    return descendantTouched_;
+    return dirtyState().descendantTouched;
   }
   void clearDescendantTouched() {
-    descendantTouched_ = false;
+    dirtyState().descendantTouched = false;
   }
   void markOwnersTouched() {
-    for (Node* up = owner_; up != nullptr && !up->descendantTouched_; up = up->owner_) {
-      up->descendantTouched_ = true;
+    for (Node* up = links().owner; up != nullptr && !up->dirtyState().descendantTouched; up = up->links().owner) {
+      up->dirtyState().descendantTouched = true;
     }
   }
 
   void setNodeType(NodeType nodeType) {
-    nodeType_ = nodeType;
+    ctx().nodeType = nodeType;
   }
 
   void setMeasureFunc(YGMeasureFunc measureFunc);
 
   void setBaselineFunc(YGBaselineFunc baseLineFunc) {
-    baselineFunc_ = baseLineFunc;
+    callbacks().baselineFunc = baseLineFunc;
   }
 
   void setDirtiedFunc(YGDirtiedFunc dirtiedFunc) {
-    dirtiedFunc_ = dirtiedFunc;
+    callbacks().dirtiedFunc = dirtiedFunc;
   }
 
   void setStyle(const Style& style) {
@@ -263,37 +268,50 @@ class YG_EXPORT Node : public ::YGNode {
   // display changes in place (it was only maintained when a child was inserted or removed), so the
   // count can stand in for reading every child's display. Called after the new display is known.
   void noteDisplayChange(Display before, Display after) {
-    if (owner_ != nullptr && (before == Display::Contents) != (after == Display::Contents)) {
+    if (links().owner != nullptr && (before == Display::Contents) != (after == Display::Contents)) {
       if (after == Display::Contents) {
-        owner_->contentsChildrenCount_++;
+        links().owner->ctx().contentsChildrenCount++;
       } else {
-        owner_->contentsChildrenCount_--;
+        links().owner->ctx().contentsChildrenCount--;
       }
     }
   }
 
   uint32_t getContentsChildrenCount() const {
-    return contentsChildrenCount_;
+    return ctx().contentsChildrenCount;
   }
 
-  void setLayout(const LayoutResults& layout) {
-    layout_ = layout;
+  // Forgets every computed result (what `setLayout({})` did): position, size, flex basis, caches and
+  // the inexact-call mark. The flex line index is scratch of the parent's pass, not a result, and
+  // stays.
+  void resetLayout() {
+    const auto lineIndex = layout_.lineIndex();
+    layout_ = LayoutResults{};
+    layout_.setLineIndex(lineIndex);
+    dirtyState().sawInexactCall = false;
+  }
+
+  bool sawInexactCall() const {
+    return dirtyState().sawInexactCall;
+  }
+  void setSawInexactCall(bool value) {
+    dirtyState().sawInexactCall = value;
   }
 
   void setLineIndex(size_t lineIndex) {
-    lineIndex_ = static_cast<uint32_t>(lineIndex);
+    layout_.setLineIndex(static_cast<uint32_t>(lineIndex));
   }
 
   void setIsReferenceBaseline(bool isReferenceBaseline) {
-    isReferenceBaseline_ = isReferenceBaseline;
+    dirtyState().isReferenceBaseline = isReferenceBaseline;
   }
 
   void setOwner(Node* owner) {
-    owner_ = owner;
+    links().owner = owner;
   }
 
   void setChildren(const std::vector<Node*>& children) {
-    children_ = children;
+    links().children = children;
   }
 
   // Tessera patch (YGNodeSpliceChildren): replaces the child list with `count` nodes, reusing the
@@ -304,8 +322,8 @@ class YG_EXPORT Node : public ::YGNode {
       size_t count,
       uint32_t contentsDropped,
       uint32_t contentsAdded) {
-    children_.assign(children, children + count);
-    contentsChildrenCount_ = contentsChildrenCount_ - contentsDropped + contentsAdded;
+    links().children.assign(children, children + count);
+    ctx().contentsChildrenCount = ctx().contentsChildrenCount - contentsDropped + contentsAdded;
   }
 
   // TODO: rvalue override for setChildren
@@ -320,10 +338,10 @@ class YG_EXPORT Node : public ::YGNode {
   // node (a clean node has a clean subtree, the invariant Yoga's own layout cache rests on) and
   // `setDirty(true)` clears it, so any style or child edit below the node drops it.
   bool noAbsoluteBelow() const {
-    return noAbsoluteBelow_;
+    return dirtyState().noAbsoluteBelow;
   }
   void setNoAbsoluteBelow(bool value) {
-    noAbsoluteBelow_ = value;
+    dirtyState().noAbsoluteBelow = value;
   }
   void setLayoutLastOwnerDirection(Direction direction);
   void setLayoutComputedFlexBasis(FloatOptional computedFlexBasis);
@@ -358,16 +376,16 @@ class YG_EXPORT Node : public ::YGNode {
   void removeChild(size_t index);
 
   void cloneChildrenIfNeeded();
-  // Own style, config or forced mark changed (sets `styleChanged_`).
+  // Own style, config or forced mark changed (sets `dirtyState().styleChanged`).
   void markDirtyAndPropagate();
-  // The child list changed (sets `childListChanged_`).
+  // The child list changed (sets `dirtyState().childListChanged`).
   void markChildListChangedAndPropagate();
   // Tessera patch (fourteenth): see CleanChildren.h.
   bool styleChanged() const {
-    return styleChanged_;
+    return dirtyState().styleChanged;
   }
   bool childListChanged() const {
-    return childListChanged_;
+    return dirtyState().childListChanged;
   }
   float resolveFlexGrow() const;
   float resolveFlexShrink() const;
@@ -390,35 +408,46 @@ class YG_EXPORT Node : public ::YGNode {
     style_.setAlignContent(Align::Stretch);
   }
 
-  bool hasNewLayout_ : 1 = true;
-  bool isReferenceBaseline_ : 1 = false;
-  bool isDirty_ : 1 = true;
-  bool alwaysFormsContainingBlock_ : 1 = false;
-  bool noAbsoluteBelow_ : 1 = false;
-  bool descendantTouched_ : 1 = true;
-  // Tessera patch (fourteenth): why the node is dirty. `styleChanged_`: its own style, config, or a
-  // forced mark (what a flex item's owner reads about it); `childListChanged_`: a child was
-  // inserted, removed or replaced. A node dirty only because a descendant changed has both clear.
-  // Both are cleared when the node is laid out clean, and a new node starts with both set.
-  bool styleChanged_ : 1 = true;
-  bool childListChanged_ : 1 = true;
-  NodeType nodeType_ : bitCount<NodeType>() = NodeType::Default;
-  // Local patch: 32-bit (were size_t) and placed in the bitfield word's padding, so the two cost
-  // no bytes of their own beyond one more 4-byte slot at the tail. A flex line index or a count of
-  // display:contents children does not need 64 bits.
-  uint32_t lineIndex_ = 0;
-  void* context_ = nullptr;
-  YGMeasureFunc measureFunc_ = nullptr;
-  YGBaselineFunc baselineFunc_ = nullptr;
-  YGDirtiedFunc dirtiedFunc_ = nullptr;
+  // Role accessors (patch 16): the only way this class reaches its roles. A role is one
+  // responsibility of at most one cache line (docs/design/node-cache-line-groups.md).
+  NodeTreeLinks& links() {
+    return links_;
+  }
+  const NodeTreeLinks& links() const {
+    return links_;
+  }
+  NodeDirtyState& dirtyState() {
+    return dirtyState_;
+  }
+  const NodeDirtyState& dirtyState() const {
+    return dirtyState_;
+  }
+  NodeContext& ctx() {
+    return ctx_;
+  }
+  const NodeContext& ctx() const {
+    return ctx_;
+  }
+  NodeCallbacks& callbacks() {
+    return callbacks_;
+  }
+  const NodeCallbacks& callbacks() const {
+    return callbacks_;
+  }
+  NodeResolvedSize& resolvedSize() {
+    return resolvedSize_;
+  }
+  const NodeResolvedSize& resolvedSize() const {
+    return resolvedSize_;
+  }
+
+  NodeTreeLinks links_;
+  NodeDirtyState dirtyState_;
+  NodeContext ctx_;
+  NodeCallbacks callbacks_;
+  NodeResolvedSize resolvedSize_;
   Style style_;
   LayoutResults layout_;
-  Node* owner_ = nullptr;
-  std::vector<Node*> children_;
-  const Config* config_;
-  std::array<Style::Length, 2> processedDimensions_{
-      {StyleLength::undefined(), StyleLength::undefined()}};
-  uint32_t contentsChildrenCount_ = 0;
 };
 
 inline Node* resolveRef(const YGNodeRef ref) {

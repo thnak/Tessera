@@ -123,7 +123,8 @@ int main() {
     row("scene_style_memo_bytes", sizeof(style::ComputedStyle) + 1);
 
     // Still over a line, each with the ceiling it has now (section 4 of the note).
-    over_line("yoga_node", sizeof(facebook::yoga::Node), 416);
+    // Patch 16 slice 1: 416 plus 8 bytes of padding between the role members (yoga-node-roles.md).
+    over_line("yoga_node", sizeof(facebook::yoga::Node), 424);
     over_line("retained_aux", sizeof(detail::RetainedAux), 320);
     over_line("paint_data_rare_block", sizeof(ui::PaintDataRareBlock), 256);
     over_line("paint_image_style", sizeof(ui::PaintImageStyle), 72);

@@ -19,7 +19,8 @@ namespace facebook::yoga {
 
 Node::Node() : Node{&Config::getDefault()} {}
 
-Node::Node(const yoga::Config* config) : config_{config} {
+Node::Node(const yoga::Config* config) {
+  ctx().config = config;
   yoga::assertFatal(
       config != nullptr, "Attempting to construct Node with null config");
 
@@ -29,26 +30,14 @@ Node::Node(const yoga::Config* config) : config_{config} {
 }
 
 Node::Node(Node&& node) noexcept
-    : hasNewLayout_(node.hasNewLayout_),
-      isReferenceBaseline_(node.isReferenceBaseline_),
-      isDirty_(node.isDirty_),
-      alwaysFormsContainingBlock_(node.alwaysFormsContainingBlock_),
-      styleChanged_(node.styleChanged_),
-      childListChanged_(node.childListChanged_),
-      nodeType_(node.nodeType_),
-      lineIndex_(node.lineIndex_),
-      context_(node.context_),
-      measureFunc_(node.measureFunc_),
-      baselineFunc_(node.baselineFunc_),
-      dirtiedFunc_(node.dirtiedFunc_),
+    : links_(std::move(node.links_)),
+      dirtyState_(node.dirtyState_),
+      ctx_(node.ctx_),
+      callbacks_(node.callbacks_),
+      resolvedSize_(node.resolvedSize_),
       style_(std::move(node.style_)),
-      layout_(node.layout_),
-      owner_(node.owner_),
-      children_(std::move(node.children_)),
-      config_(node.config_),
-      processedDimensions_(node.processedDimensions_),
-      contentsChildrenCount_(node.contentsChildrenCount_) {
-  for (auto c : children_) {
+      layout_(node.layout_) {
+  for (auto c : links().children) {
     c->setOwner(this);
   }
 }
@@ -58,7 +47,7 @@ YGSize Node::measure(
     MeasureMode widthMode,
     float availableHeight,
     MeasureMode heightMode) {
-  const auto size = measureFunc_(
+  const auto size = callbacks().measureFunc(
       this,
       availableWidth,
       unscopedEnum(widthMode),
@@ -82,7 +71,7 @@ YGSize Node::measure(
 }
 
 float Node::baseline(float width, float height) const {
-  return baselineFunc_(this, width, height);
+  return callbacks().baselineFunc(this, width, height);
 }
 
 float Node::dimensionWithMargin(
@@ -107,7 +96,7 @@ void Node::setMeasureFunc(YGMeasureFunc measureFunc) {
   } else {
     yoga::assertFatalWithNode(
         this,
-        children_.empty(),
+        links().children.empty(),
         "Cannot set measure function: Nodes with measure functions cannot have "
         "children.");
     // TODO: t18095186 Move nodeType to opt-in function and mark appropriate
@@ -115,42 +104,42 @@ void Node::setMeasureFunc(YGMeasureFunc measureFunc) {
     setNodeType(NodeType::Text);
   }
 
-  measureFunc_ = measureFunc;
+  callbacks().measureFunc = measureFunc;
 }
 
 void Node::replaceChild(Node* child, size_t index) {
-  auto previousChild = children_[index];
+  auto previousChild = links().children[index];
   if (previousChild->style().display() == Display::Contents &&
       child->style().display() != Display::Contents) {
-    contentsChildrenCount_--;
+    ctx().contentsChildrenCount--;
   } else if (
       previousChild->style().display() != Display::Contents &&
       child->style().display() == Display::Contents) {
-    contentsChildrenCount_++;
+    ctx().contentsChildrenCount++;
   }
 
-  children_[index] = child;
+  links().children[index] = child;
 }
 
 void Node::replaceChild(Node* oldChild, Node* newChild) {
   if (oldChild->style().display() == Display::Contents &&
       newChild->style().display() != Display::Contents) {
-    contentsChildrenCount_--;
+    ctx().contentsChildrenCount--;
   } else if (
       oldChild->style().display() != Display::Contents &&
       newChild->style().display() == Display::Contents) {
-    contentsChildrenCount_++;
+    ctx().contentsChildrenCount++;
   }
 
-  std::replace(children_.begin(), children_.end(), oldChild, newChild);
+  std::replace(links().children.begin(), links().children.end(), oldChild, newChild);
 }
 
 void Node::insertChild(Node* child, size_t index) {
   if (child->style().display() == Display::Contents) {
-    contentsChildrenCount_++;
+    ctx().contentsChildrenCount++;
   }
 
-  children_.insert(children_.begin() + static_cast<ptrdiff_t>(index), child);
+  links().children.insert(links().children.begin() + static_cast<ptrdiff_t>(index), child);
 }
 
 void Node::setConfig(yoga::Config* config) {
@@ -158,57 +147,57 @@ void Node::setConfig(yoga::Config* config) {
       config != nullptr, "Attempting to set a null config on a Node");
   yoga::assertFatalWithConfig(
       config,
-      config->useWebDefaults() == config_->useWebDefaults(),
+      config->useWebDefaults() == ctx().config->useWebDefaults(),
       "UseWebDefaults may not be changed after constructing a Node");
 
-  if (yoga::configUpdateInvalidatesLayout(*config_, *config)) {
+  if (yoga::configUpdateInvalidatesLayout(*ctx().config, *config)) {
     markDirtyAndPropagate();
-    layout_.configVersion = 0;
+    layout_.setConfigVersion(0);
   } else {
     // If the config is functionally the same, then align the configVersion so
     // that we can reuse the layout cache
-    layout_.configVersion = config->getVersion();
+    layout_.setConfigVersion(config->getVersion());
   }
 
-  config_ = config;
+  ctx().config = config;
 }
 
 void Node::setDirty(bool isDirty) {
-  if (static_cast<int>(isDirty) == isDirty_) {
+  if (static_cast<int>(isDirty) == dirtyState().isDirty) {
     return;
   }
-  isDirty_ = isDirty;
+  dirtyState().isDirty = isDirty;
   if (isDirty) {
-    noAbsoluteBelow_ = false;
+    dirtyState().noAbsoluteBelow = false;
   } else {
     // Tessera patch (fourteenth): a clean node has nothing pending.
-    styleChanged_ = false;
-    childListChanged_ = false;
+    dirtyState().styleChanged = false;
+    dirtyState().childListChanged = false;
   }
-  if (isDirty && (dirtiedFunc_ != nullptr)) {
-    dirtiedFunc_(this);
+  if (isDirty && (callbacks().dirtiedFunc != nullptr)) {
+    callbacks().dirtiedFunc(this);
   }
 }
 
 bool Node::removeChild(Node* child) {
-  auto p = std::find(children_.begin(), children_.end(), child);
-  if (p != children_.end()) {
+  auto p = std::find(links().children.begin(), links().children.end(), child);
+  if (p != links().children.end()) {
     if (child->style().display() == Display::Contents) {
-      contentsChildrenCount_--;
+      ctx().contentsChildrenCount--;
     }
 
-    children_.erase(p);
+    links().children.erase(p);
     return true;
   }
   return false;
 }
 
 void Node::removeChild(size_t index) {
-  if (children_[index]->style().display() == Display::Contents) {
-    contentsChildrenCount_--;
+  if (links().children[index]->style().display() == Display::Contents) {
+    ctx().contentsChildrenCount--;
   }
 
-  children_.erase(children_.begin() + static_cast<ptrdiff_t>(index));
+  links().children.erase(links().children.begin() + static_cast<ptrdiff_t>(index));
 }
 
 void Node::setLayoutDirection(Direction direction) {
@@ -228,11 +217,11 @@ void Node::setLayoutPadding(float padding, PhysicalEdge edge) {
 }
 
 void Node::setLayoutLastOwnerDirection(Direction direction) {
-  layout_.lastOwnerDirection = direction;
+  layout_.setLastOwnerDirection(direction);
 }
 
 void Node::setLayoutComputedFlexBasis(const FloatOptional computedFlexBasis) {
-  layout_.computedFlexBasis = computedFlexBasis;
+  layout_.setComputedFlexBasis(computedFlexBasis);
 }
 
 void Node::setLayoutPosition(float position, PhysicalEdge edge) {
@@ -241,7 +230,7 @@ void Node::setLayoutPosition(float position, PhysicalEdge edge) {
 
 void Node::setLayoutComputedFlexBasisGeneration(
     uint32_t computedFlexBasisGeneration) {
-  layout_.computedFlexBasisGeneration = computedFlexBasisGeneration;
+  layout_.setComputedFlexBasisGeneration(computedFlexBasisGeneration);
 }
 
 void Node::setLayoutMeasuredDimension(
@@ -283,7 +272,7 @@ void Node::setPosition(
   /* Root nodes should be always layouted as LTR, so we don't return negative
    * values. */
   const Direction directionRespectingRoot =
-      owner_ != nullptr ? direction : Direction::LTR;
+      links().owner != nullptr ? direction : Direction::LTR;
   const FlexDirection mainAxis =
       yoga::resolveDirection(style_.flexDirection(), directionRespectingRoot);
   const FlexDirection crossAxis =
@@ -329,7 +318,7 @@ Style::Length Node::processFlexBasis() const {
     return flexBasis;
   }
   if (style_.flex().isDefined() && style_.flex().unwrap() > 0.0f) {
-    return config_->useWebDefaults() ? StyleLength::ofAuto()
+    return ctx().config->useWebDefaults() ? StyleLength::ofAuto()
                                      : StyleLength::points(0);
   }
   return StyleLength::ofAuto();
@@ -359,9 +348,9 @@ void Node::processDimensions() {
     if (style_.maxDimension(dim).isDefined() &&
         yoga::inexactEquals(
             style_.maxDimension(dim), style_.minDimension(dim))) {
-      processedDimensions_[yoga::to_underlying(dim)] = style_.maxDimension(dim);
+      resolvedSize().dimensions[yoga::to_underlying(dim)] = style_.maxDimension(dim);
     } else {
-      processedDimensions_[yoga::to_underlying(dim)] = style_.dimension(dim);
+      resolvedSize().dimensions[yoga::to_underlying(dim)] = style_.dimension(dim);
     }
   }
 }
@@ -376,17 +365,17 @@ Direction Node::resolveDirection(const Direction ownerDirection) {
 }
 
 void Node::clearChildren() {
-  children_.clear();
-  children_.shrink_to_fit();
+  links().children.clear();
+  links().children.shrink_to_fit();
 }
 
 // Other Methods
 
 void Node::cloneChildrenIfNeeded() {
   size_t i = 0;
-  for (Node*& child : children_) {
+  for (Node*& child : links().children) {
     if (child->getOwner() != this) {
-      child = resolveRef(config_->cloneNode(child, this, i));
+      child = resolveRef(ctx().config->cloneNode(child, this, i));
       child->setOwner(this);
     }
     i += 1;
@@ -394,29 +383,29 @@ void Node::cloneChildrenIfNeeded() {
 }
 
 void Node::markDirtyAndPropagate() {
-  styleChanged_ = true;
+  dirtyState().styleChanged = true;
   propagateDirty();
 }
 
 void Node::markChildListChangedAndPropagate() {
-  childListChanged_ = true;
+  dirtyState().childListChanged = true;
   propagateDirty();
 }
 
 // An owner is dirty because a descendant is, which sets neither of its own reasons.
 void Node::propagateDirty() {
-  if (!isDirty_) {
+  if (!dirtyState().isDirty) {
     setDirty(true);
     setLayoutComputedFlexBasis(FloatOptional());
-    if (owner_ != nullptr) {
-      owner_->propagateDirty();
+    if (links().owner != nullptr) {
+      links().owner->propagateDirty();
     }
   }
 }
 
 float Node::resolveFlexGrow() const {
   // Root nodes flexGrow should always be 0
-  if (owner_ == nullptr) {
+  if (links().owner == nullptr) {
     return 0.0;
   }
   if (style_.flexGrow().isDefined()) {
@@ -429,17 +418,17 @@ float Node::resolveFlexGrow() const {
 }
 
 float Node::resolveFlexShrink() const {
-  if (owner_ == nullptr) {
+  if (links().owner == nullptr) {
     return 0.0;
   }
   if (style_.flexShrink().isDefined()) {
     return style_.flexShrink().unwrap();
   }
-  if (!config_->useWebDefaults() && style_.flex().isDefined() &&
+  if (!ctx().config->useWebDefaults() && style_.flex().isDefined() &&
       style_.flex().unwrap() < 0.0f) {
     return -style_.flex().unwrap();
   }
-  return config_->useWebDefaults() ? Style::WebDefaultFlexShrink
+  return ctx().config->useWebDefaults() ? Style::WebDefaultFlexShrink
                                    : Style::DefaultFlexShrink;
 }
 
@@ -452,10 +441,10 @@ bool Node::isNodeFlexible() {
 void Node::reset() {
   yoga::assertFatalWithNode(
       this,
-      children_.empty(),
+      links().children.empty(),
       "Cannot reset a node which still has children attached");
   yoga::assertFatalWithNode(
-      this, owner_ == nullptr, "Cannot reset a node still attached to a owner");
+      this, links().owner == nullptr, "Cannot reset a node still attached to a owner");
 
   *this = Node{getConfig()};
 }
