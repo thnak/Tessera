@@ -76,7 +76,6 @@ target_link_libraries(tessera_lowering_core PUBLIC
     tessera_schema
     tessera_css_module)
 target_compile_features(tessera_lowering_core PUBLIC cxx_std_23)
-tessera_precompile_std_headers(tessera_lowering_core)
 
 # Layering rule of docs/design/jsx-ir-lowering.md section 6: lowering is the only layer that sees
 # the AST, the analysis, the shared schema and the IR. Keep the core dependency list closed.

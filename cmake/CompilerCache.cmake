@@ -31,19 +31,29 @@ elseif (CMAKE_CXX_COMPILER_LAUNCHER MATCHES "sccache$|ccache$")
 endif()
 
 if (TESSERA_COMPILER_CACHE AND _tessera_owns_launcher)
-    set(_tessera_c_launcher "${TESSERA_COMPILER_CACHE}")
-    set(_tessera_cxx_launcher "${TESSERA_COMPILER_CACHE}")
+    set(_tessera_launcher_env "")
     if (TESSERA_SHARE_COMPILER_CACHE_ACROSS_CHECKOUTS AND TESSERA_COMPILER_CACHE MATCHES "ccache$")
         # Both `<root>/src/...` and `<root>/build/...` (the two -fdebug-prefix-map roots) collapse
         # to a path with no checkout name. The env var reaches every ccache invocation, including
         # the C launcher; a launcher list would have to carry an env assignment, whose quoting Ninja
         # renders differently per platform.
-        set(_tessera_c_launcher
-            "${CMAKE_COMMAND}" -E env "CCACHE_BASEDIR=${PROJECT_SOURCE_DIR}"
-            "${TESSERA_COMPILER_CACHE}")
-        set(_tessera_cxx_launcher
-            "${CMAKE_COMMAND}" -E env "CCACHE_BASEDIR=${PROJECT_SOURCE_DIR}"
-            "${TESSERA_COMPILER_CACHE}")
+        list(APPEND _tessera_launcher_env "CCACHE_BASEDIR=${PROJECT_SOURCE_DIR}")
+    endif()
+    if (TESSERA_PRECOMPILE_STD_HEADERS AND TESSERA_COMPILER_CACHE MATCHES "ccache$")
+        # ccache refuses to cache a compile that uses a PCH unless it may ignore the PCH defines and
+        # the __TIME__ macros a PCH build embeds; without this every such compile is a miss
+        # (docs/design/build-time-analysis.md, B2). A sloppiness the user already exported is kept.
+        set(_tessera_sloppy "pch_defines,time_macros")
+        if (DEFINED ENV{CCACHE_SLOPPINESS} AND NOT "$ENV{CCACHE_SLOPPINESS}" STREQUAL "")
+            string(APPEND _tessera_sloppy ",$ENV{CCACHE_SLOPPINESS}")
+        endif()
+        list(APPEND _tessera_launcher_env "CCACHE_SLOPPINESS=${_tessera_sloppy}")
+    endif()
+    set(_tessera_c_launcher "${TESSERA_COMPILER_CACHE}")
+    set(_tessera_cxx_launcher "${TESSERA_COMPILER_CACHE}")
+    if (_tessera_launcher_env)
+        set(_tessera_c_launcher "${CMAKE_COMMAND}" -E env ${_tessera_launcher_env} "${TESSERA_COMPILER_CACHE}")
+        set(_tessera_cxx_launcher "${CMAKE_COMMAND}" -E env ${_tessera_launcher_env} "${TESSERA_COMPILER_CACHE}")
     endif()
     set(CMAKE_CXX_COMPILER_LAUNCHER
         "${_tessera_cxx_launcher}"

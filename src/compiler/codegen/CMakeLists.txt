@@ -109,7 +109,6 @@ target_include_directories(tessera_codegen
 
 target_link_libraries(tessera_codegen PUBLIC tessera_ir)
 target_compile_features(tessera_codegen PUBLIC cxx_std_23)
-tessera_precompile_std_headers(tessera_codegen REUSE_FROM tessera_lowering_core)
 
 # Layering rule: codegen sees the IR and its own headers, never the parser, lowering or the UI.
 get_target_property(_tessera_codegen_links tessera_codegen LINK_LIBRARIES)

@@ -25,7 +25,8 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "TESSERA_ENABLE_TRACING": "ON",
-        "TESSERA_PARSE_COUNTERS": "ON"
+        "TESSERA_PARSE_COUNTERS": "ON",
+        "TESSERA_PRECOMPILE_STD_HEADERS": "ON"
       }
     },
     {
@@ -44,7 +45,8 @@
       "cacheVariables": {
         "TESSERA_BUILD_TESTS": "ON",
         "TESSERA_ENABLE_TRACING": "ON",
-        "TESSERA_PARSE_COUNTERS": "ON"
+        "TESSERA_PARSE_COUNTERS": "ON",
+        "TESSERA_PRECOMPILE_STD_HEADERS": "ON"
       }
     },
     {
