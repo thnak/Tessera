@@ -6737,6 +6737,10 @@ prop packages/tessera-ui/Citation.tsx Citation.disabled
 prop packages/tessera-ui/Citation.tsx Citation.label
 prop packages/tessera-ui/Citation.tsx Citation.number
 prop packages/tessera-ui/Citation.tsx Citation.onFollow
+component packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator
+prop packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator.checked
+prop packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator.label
+prop packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator.size
 
 component packages/tessera-ui/Code.tsx Code
 prop packages/tessera-ui/Code.tsx Code.label
@@ -7015,6 +7019,21 @@ prop packages/tessera-ui/FieldSet.tsx FieldSet.description
 prop packages/tessera-ui/FieldSet.tsx FieldSet.disabled
 prop packages/tessera-ui/FieldSet.tsx FieldSet.label
 
+component packages/tessera-ui/FileInput.tsx FileInput
+prop packages/tessera-ui/FileInput.tsx FileInput.browseLabel
+prop packages/tessera-ui/FileInput.tsx FileInput.clearLabel
+prop packages/tessera-ui/FileInput.tsx FileInput.description
+prop packages/tessera-ui/FileInput.tsx FileInput.disabled
+prop packages/tessera-ui/FileInput.tsx FileInput.error
+prop packages/tessera-ui/FileInput.tsx FileInput.fileName
+prop packages/tessera-ui/FileInput.tsx FileInput.label
+prop packages/tessera-ui/FileInput.tsx FileInput.loading
+prop packages/tessera-ui/FileInput.tsx FileInput.onBrowse
+prop packages/tessera-ui/FileInput.tsx FileInput.onClear
+prop packages/tessera-ui/FileInput.tsx FileInput.placeholder
+part packages/tessera-ui/FileInput.tsx FileInput::field-label
+part packages/tessera-ui/FileInput.tsx FileInput::field-status
+
 component packages/tessera-ui/Form.tsx Form
 prop packages/tessera-ui/Form.tsx Form.children
 prop packages/tessera-ui/Form.tsx Form.initial
@@ -7093,6 +7112,22 @@ component packages/tessera-ui/Indicator.tsx Indicator
 prop packages/tessera-ui/Indicator.tsx Indicator.on
 prop packages/tessera-ui/Indicator.tsx Indicator.shape
 
+component packages/tessera-ui/InputGroup.tsx InputGroup
+prop packages/tessera-ui/InputGroup.tsx InputGroup.defaultValue
+prop packages/tessera-ui/InputGroup.tsx InputGroup.disabled
+prop packages/tessera-ui/InputGroup.tsx InputGroup.error
+prop packages/tessera-ui/InputGroup.tsx InputGroup.helper
+prop packages/tessera-ui/InputGroup.tsx InputGroup.label
+prop packages/tessera-ui/InputGroup.tsx InputGroup.onChange
+prop packages/tessera-ui/InputGroup.tsx InputGroup.onSubmit
+prop packages/tessera-ui/InputGroup.tsx InputGroup.placeholder
+prop packages/tessera-ui/InputGroup.tsx InputGroup.prefixText
+prop packages/tessera-ui/InputGroup.tsx InputGroup.readOnly
+prop packages/tessera-ui/InputGroup.tsx InputGroup.required
+prop packages/tessera-ui/InputGroup.tsx InputGroup.suffixText
+part packages/tessera-ui/InputGroup.tsx InputGroup::field-label
+part packages/tessera-ui/InputGroup.tsx InputGroup::field-status
+
 component packages/tessera-ui/Item.tsx Item
 prop packages/tessera-ui/Item.tsx Item.children
 prop packages/tessera-ui/Item.tsx Item.disabled
@@ -7124,6 +7159,38 @@ prop packages/tessera-ui/Link.tsx Link.onFollow
 component packages/tessera-ui/List.tsx List
 prop packages/tessera-ui/List.tsx List.children
 prop packages/tessera-ui/List.tsx List.label
+
+component packages/tessera-ui/ListInput.tsx ListInput
+prop packages/tessera-ui/ListInput.tsx ListInput.addLabel
+prop packages/tessera-ui/ListInput.tsx ListInput.description
+prop packages/tessera-ui/ListInput.tsx ListInput.disabled
+prop packages/tessera-ui/ListInput.tsx ListInput.emptyText
+prop packages/tessera-ui/ListInput.tsx ListInput.error
+prop packages/tessera-ui/ListInput.tsx ListInput.itemLabel
+prop packages/tessera-ui/ListInput.tsx ListInput.items
+prop packages/tessera-ui/ListInput.tsx ListInput.label
+prop packages/tessera-ui/ListInput.tsx ListInput.max
+prop packages/tessera-ui/ListInput.tsx ListInput.onAdd
+prop packages/tessera-ui/ListInput.tsx ListInput.onEdit
+prop packages/tessera-ui/ListInput.tsx ListInput.onMoveDown
+prop packages/tessera-ui/ListInput.tsx ListInput.onMoveUp
+prop packages/tessera-ui/ListInput.tsx ListInput.onRemove
+part packages/tessera-ui/ListInput.tsx ListInput::field-label
+part packages/tessera-ui/ListInput.tsx ListInput::field-status
+
+component packages/tessera-ui/ListInputRow.tsx ListInputRow
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.disabled
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.first
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.label
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.last
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.moveDownLabel
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.moveUpLabel
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.onEdit
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.onMoveDown
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.onMoveUp
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.onRemove
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.removeLabel
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.value
 
 component packages/tessera-ui/ListItem.tsx ListItem
 prop packages/tessera-ui/ListItem.tsx ListItem.children
@@ -7819,6 +7886,26 @@ prop packages/tessera-ui/ToggleButton.tsx ToggleButton.pressed
 prop packages/tessera-ui/ToggleButton.tsx ToggleButton.size
 prop packages/tessera-ui/ToggleButton.tsx ToggleButton.variant
 
+component packages/tessera-ui/Tokenizer.tsx Tokenizer
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.clearLabel
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.disabled
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.label
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.loading
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.onAdd
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.onClear
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.onRemove
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.placeholder
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.removeLabel
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.suggestions
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.tokens
+part packages/tessera-ui/Tokenizer.tsx Tokenizer::field-label
+
+component packages/tessera-ui/TokenizerToken.tsx TokenizerToken
+prop packages/tessera-ui/TokenizerToken.tsx TokenizerToken.disabled
+prop packages/tessera-ui/TokenizerToken.tsx TokenizerToken.label
+prop packages/tessera-ui/TokenizerToken.tsx TokenizerToken.onRemove
+prop packages/tessera-ui/TokenizerToken.tsx TokenizerToken.removeLabel
+
 component packages/tessera-ui/Toolbar.tsx Toolbar
 prop packages/tessera-ui/Toolbar.tsx Toolbar.children
 prop packages/tessera-ui/Toolbar.tsx Toolbar.label
@@ -7852,6 +7939,20 @@ prop packages/tessera-ui/TreeLeaf.tsx TreeLeaf.disabled
 prop packages/tessera-ui/TreeLeaf.tsx TreeLeaf.label
 prop packages/tessera-ui/TreeLeaf.tsx TreeLeaf.onSelect
 prop packages/tessera-ui/TreeLeaf.tsx TreeLeaf.selected
+
+component packages/tessera-ui/Typeahead.tsx Typeahead
+prop packages/tessera-ui/Typeahead.tsx Typeahead.clearLabel
+prop packages/tessera-ui/Typeahead.tsx Typeahead.defaultText
+prop packages/tessera-ui/Typeahead.tsx Typeahead.disabled
+prop packages/tessera-ui/Typeahead.tsx Typeahead.disabledOptions
+prop packages/tessera-ui/Typeahead.tsx Typeahead.emptyText
+prop packages/tessera-ui/Typeahead.tsx Typeahead.label
+prop packages/tessera-ui/Typeahead.tsx Typeahead.loading
+prop packages/tessera-ui/Typeahead.tsx Typeahead.onChange
+prop packages/tessera-ui/Typeahead.tsx Typeahead.onClear
+prop packages/tessera-ui/Typeahead.tsx Typeahead.options
+prop packages/tessera-ui/Typeahead.tsx Typeahead.placeholder
+part packages/tessera-ui/Typeahead.tsx Typeahead::field-label
 
 component packages/tessera-ui/ValidationSummary.tsx ValidationSummary
 prop packages/tessera-ui/ValidationSummary.tsx ValidationSummary.errors

@@ -1,0 +1,9 @@
+Tokenizer
+(a) CSS: packages/tessera-ui/tokenizer.css AND select.css AND spinner.css. Files: Tokenizer.tsx, TokenizerToken.tsx, SelectOption.tsx, Spinner.tsx. Needs the window's OverlayService.
+(b) Gallery snippet (state: useState<string[]> tokens is NOT possible with dynamic values; use a literal list or a developer-class member):
+<Tokenizer label="Tags" tokens={["Bug", "UI"]} suggestions={["Bug", "Docs", "Perf"]} onAdd={() => setAdded(true)} onRemove={() => setRemoved(true)} onClear={() => setCleared(true)} />
+<Tokenizer label="Empty" suggestions={["A", "B"]} />
+<Tokenizer label="Locked" tokens={["x"]} disabled={true} />
+(c) Headless expectations: a group named by label holds one chip per token; each remove is a button named "Remove Bug" and calls onRemove(1); clear-all shows only with tokens; ArrowDown opens a listbox; typing "do" hides rows not containing it; choosing "Docs" calls onAdd(2), clears the text and closes; disabled never opens and calls nothing.
+(d) Covered by tests/unit/library_forms_inputs_tests.cpp (ctest library_forms_inputs).
+(e) docs/README.md: docs/specs/components/Tokenizer.md.

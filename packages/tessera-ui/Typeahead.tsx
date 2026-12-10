@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: MIT
+
+// `Typeahead`, the search-as-you-type picker of the Instrument library (docs/specs/components/
+// Typeahead.md, ADR-064 tier 5, ADR-081). It is the `ComboBox` engine contract (text input plus a
+// popup `listbox` of `SelectOption`s on the overlay host, filtered by `includes`, ADR-100) with the
+// parts a result picker adds: a `loading` Spinner, a clear button, an empty state when nothing
+// matches, and a chosen state that shows the picked result as a token in the field.
+//
+// Choosing a row writes its label into the input, reports its 1-based position through
+// `onChange(index: int)` (a string is not a callback payload in V1, #1091) and closes the popup;
+// editing the text clears the choice. The clear button empties the text and the choice and calls
+// `onClear`. ArrowDown in the input or a click on the field's toggle opens the popup and focus moves
+// into the listbox (`focusGroup="vertical"` with `typeahead`: arrows rove, Home and End jump, a typed
+// letter jumps to the next row starting with it). The popup does not open while typing, because an
+// `Overlay` with `focus="content"` takes focus from the input; opening without stealing it needs a
+// non-focus-taking overlay policy (the spec, section 9).
+//
+// Parts: `ttyp`, `ttyp-label`, `ttyp-field`, `ttyp-input`, `ttyp-token`, `ttyp-clear`, `ttyp-empty`
+// from `typeahead.css`; the popup and rows reuse `tsel-popup` and `tsel-opt` from `select.css`, which
+// must be registered too.
+//
+// Accessibility: a `textbox` named by `label`; the clear control is a `button` named `clearLabel`; the
+// popup is a `listbox` named by `label`; the empty state is a `status` text; the Spinner is a
+// `progressbar` named "Loading".
+
+import { KeyEvent, length, TextChangeEvent, useRef, useState } from "tessera";
+import { SelectOption } from "./SelectOption";
+import { Spinner } from "./Spinner";
+
+export type TypeaheadProps = {
+  label: string;
+  options?: string[];
+  disabledOptions?: int[];
+  defaultText?: string;
+  placeholder?: string;
+  emptyText?: string;
+  clearLabel?: string;
+  loading?: boolean;
+  disabled?: boolean;
+  onChange?: (index: int) => void;
+  onClear?: () => void;
+};
+
+export function Typeahead({
+  label,
+  options = [],
+  disabledOptions = [],
+  defaultText = "",
+  placeholder = "",
+  emptyText = "No results",
+  clearLabel = "Clear",
+  loading = false,
+  disabled = false,
+  onChange,
+  onClear,
+}: TypeaheadProps) {
+  const [open, setOpen] = useState<bool>(false);
+  const [text, setText] = useState<string>(defaultText);
+  const [chosen, setChosen] = useState<int>(0);
+  const fieldRef = useRef<View>(null);
+  return (
+    <View className={`ttyp ${open ? "ttyp-open" : "ttyp-closed"} ${chosen > 0 ? "ttyp-chosen" : "ttyp-free"} ${disabled ? "ttyp-disabled" : "ttyp-enabled"}`}>
+      <Text part="field-label" className="ttyp-label">{label}</Text>
+      <View ref={fieldRef} className="ttyp-field">
+        <TextInput
+          className="ttyp-input"
+          aria-label={label}
+          aria-haspopup="listbox"
+          aria-expanded={open ? "true" : "false"}
+          value={text}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-disabled={disabled}
+          onChange={(e: TextChangeEvent) => {
+            setText(e.value);
+            setChosen(0);
+          }}
+          onKeyDown={(e: KeyEvent) => e.key === "ArrowDown" && !disabled && setOpen(true)}
+        />
+        {loading && <Spinner label="Loading" size="sm" />}
+        {text !== "" && !disabled && (
+          <View
+            role="button"
+            tabIndex={0}
+            aria-label={clearLabel}
+            className="ttyp-clear"
+            onClick={() => {
+              setText("");
+              setChosen(0);
+              setOpen(false);
+              onClear();
+            }}
+          >
+            <Text aria-hidden={true}>×</Text>
+          </View>
+        )}
+      </View>
+      <Overlay
+        open={open && !disabled}
+        anchor={fieldRef}
+        layer="overlay"
+        side="bottom"
+        align="start"
+        gap={4}
+        focus="content"
+        id="listbox"
+        onDismiss={() => setOpen(false)}
+      >
+        <View
+          role="listbox"
+          aria-label={label}
+          focusGroup="vertical"
+          typeahead
+          className="tsel-popup"
+        >
+          {options.map((option, i) => (
+            <SelectOption
+              key={i}
+              label={option}
+              selected={i + 1 === chosen}
+              hidden={chosen === 0 && !option.toLowerCase().includes(text.toLowerCase())}
+              disabled={length(disabledOptions.filter((d) => d === i + 1)) > 0}
+              onSelect={() => {
+                setText(option);
+                setChosen(i + 1);
+                onChange(i + 1);
+                setOpen(false);
+              }}
+            />
+          ))}
+          {chosen === 0 &&
+            length(options.filter((o) => o.toLowerCase().includes(text.toLowerCase()))) === 0 && (
+              <Text role="status" className="ttyp-empty">{emptyText}</Text>
+            )}
+        </View>
+      </Overlay>
+    </View>
+  );
+}
