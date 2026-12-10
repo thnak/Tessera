@@ -178,8 +178,17 @@ struct OverlaySite {
     const ir::Node* node = nullptr; // the IR node, for its props and events
 };
 
+// One `<Stage>` element (ADR-126). Like an Overlay it owns no scene node for its 3D subtree; its box is
+// an ordinary node and the Stage3D descendants are data the generated base turns into a scene.
+struct StageSite {
+    unsigned ordinal = 0;           // the Stage node's pre-order ordinal
+    unsigned index = 0;             // 0-based among the component's Stage nodes (member names)
+    const ir::Node* node = nullptr; // the IR node, for its props and its Stage3D subtree
+};
+
 struct DynamicPlan {
     std::vector<OverlaySite> overlays;   // ascending ordinal
+    std::vector<StageSite> stages;       // ascending ordinal
     std::vector<DynamicGroup> groups;    // ascending parent ordinal (IR walk order)
     std::vector<ListTemplate> lists;     // ascending template ordinal
     std::vector<SuspenseSite> suspenses; // ascending boundary ordinal

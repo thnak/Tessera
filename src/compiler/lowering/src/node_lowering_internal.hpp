@@ -74,7 +74,8 @@ void fail_node(NodeState& state, std::string_view code, std::string_view message
 [[nodiscard]] std::string next_node_id(NodeState& state);
 
 // Lowers one pure expression with the component's names (slice 5 + the analysis symbol table).
-[[nodiscard]] ir::ExprPtr lower_node_expression(NodeState& state, const jsx::Expr& expr);
+[[nodiscard]] ir::ExprPtr lower_node_expression(NodeState& state, const jsx::Expr& expr,
+                                                bool frame_functions = false);
 
 // The intrinsic row and IR kind of a JSX element, or null after reporting why it cannot be lowered
 // in this slice (component reference, custom element, no alias mapping, unknown tag).
@@ -185,6 +186,17 @@ struct AttributeInfo {
     const schema::PropRow* prop = nullptr; // CommonProp and ElementProp
 };
 [[nodiscard]] AttributeInfo resolve_attribute(const ElementInfo& element, std::string_view name);
+
+// ADR-126 (node_stage.cpp): `<Stage>` and the catalog elements inside it. `is_stage_element` is true
+// for a `Stage` tag that no component of the file shadows; `lower_stage_node` builds the whole
+// subtree (a `Stage` node with `Stage3D` children), or reports and returns nothing.
+[[nodiscard]] bool is_stage_element(const NodeState& state, const jsx::JsxNode& element);
+[[nodiscard]] std::optional<ir::Node> lower_stage_node(NodeState& state,
+                                                       const jsx::JsxNode& element);
+// One attribute of a box element lowered by the generic rules (className, style, id, aria-*, ...);
+// the 2D half of a `Stage`.
+[[nodiscard]] bool lower_box_attribute(NodeState& state, const ElementInfo& element,
+                                       const jsx::JsxAttribute& attribute, ir::Node& node);
 
 // Builds one element (and its subtree) with the next `node::N` id. Null after reporting an error.
 [[nodiscard]] std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element);

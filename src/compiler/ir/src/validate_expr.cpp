@@ -118,6 +118,22 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
         }
         break;
     case ExprKind::Ref:
+        if (starts_with(expr->id, "stage::")) {
+            // ADR-126: the Stage clock, readable only in the props of a Stage3D node.
+            const bool field = expr->id == "stage::clock.elapsed" || expr->id == "stage::clock.delta" ||
+                               expr->id == "stage::clock.frame";
+            if (!context.stage_props) {
+                context.report("TESSERA_IR_STAGE_CLOCK",
+                               "`" + expr->id + "` is only readable in the props of a Stage3D node",
+                               where);
+            } else if (!field) {
+                context.report("TESSERA_IR_STAGE_CLOCK",
+                               "unknown Stage clock field `" + expr->id +
+                                   "`; the clock has elapsed, delta and frame",
+                               where);
+            }
+            break;
+        }
         if (!reference_resolves(scope, locals, expr->id)) {
             context.report("TESSERA_IR_UNRESOLVED", "unresolved reference `" + expr->id + "`",
                            where);
@@ -151,7 +167,7 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
         }
         break;
     case ExprKind::Call:
-        if (!contains(kFunctions, expr->id)) {
+        if (!contains(kFunctions, expr->id) && !(context.stage_props && is_frame_function(expr->id))) {
             context.report("TESSERA_IR_UNSUPPORTED", "unsupported function `" + expr->id + "`",
                            where);
         }

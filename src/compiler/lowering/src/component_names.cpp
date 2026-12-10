@@ -87,6 +87,13 @@ ComponentNames::ComponentNames(const rules::ComponentAnalysis& analysis) {
             entries_.push_back({symbol.name + ".isError", "state::mut_" + symbol.name + "_failed"});
             entries_.push_back({symbol.name + ".error", "state::mut_" + symbol.name + "_error"});
             break;
+        case rules::SymbolKind::StageClock:
+            // ADR-126: `clock.elapsed`, `.delta` and `.frame` are the Stage clock. The bare
+            // `clock` is not a value; the validator allows the refs in Stage element props only.
+            for (const char* field : {"elapsed", "delta", "frame"}) {
+                entries_.push_back({symbol.name + "." + field, std::string("stage::clock.") + field});
+            }
+            break;
         case rules::SymbolKind::TransitionStart:
         case rules::SymbolKind::StateSetter:
         case rules::SymbolKind::Dispatch:

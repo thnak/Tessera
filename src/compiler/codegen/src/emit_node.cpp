@@ -34,6 +34,7 @@
 #include "emit_node_groups.hpp"
 #include "emit_overlay.hpp"
 #include "emit_props.hpp"
+#include "emit_stage.hpp"
 #include "emit_suspense.hpp"
 
 #include <algorithm>
@@ -100,6 +101,19 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
         if (!emit_suspense_children(context)) {
             return false;
         }
+        emit_span_paint_data(context);
+        emit_virtual_item_template_skip(context);
+        return true;
+    }
+    // ADR-126: a Stage's descendants are data (Stage3D nodes), not scene nodes; the generated base
+    // builds the scene from them in apply_state(). The pre-order counters still advance past them so
+    // every later ordinal stays aligned with the other collectors.
+    if (node.kind == ir::NodeKind::Stage) {
+        const unsigned skipped = descendant_count(node);
+        writer.line("// " + node.id + " (a Stage: its " + std::to_string(skipped) +
+                    " 3D element(s) are built into a scene by apply_state())");
+        state.next_id += skipped;
+        state.next_var += skipped;
         emit_span_paint_data(context);
         emit_virtual_item_template_skip(context);
         return true;

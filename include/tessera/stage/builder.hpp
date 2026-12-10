@@ -38,6 +38,8 @@ struct PropValue {
     [[nodiscard]] static PropValue str(std::string s) {
         return {{}, std::move(s), true};
     }
+
+    friend bool operator==(const PropValue&, const PropValue&) = default;
 };
 
 struct ElementProp {
@@ -49,12 +51,16 @@ struct ElementProp {
     // runtime keeps the field up to date. Only transform, visibility, light intensity and the
     // material scalars can be clock driven.
     std::vector<FrameProgram> frame = {};
+
+    friend bool operator==(const ElementProp&, const ElementProp&) = default;
 };
 
 struct ElementNode {
     std::string element;
     std::vector<ElementProp> props;
     std::vector<ElementNode> children;
+
+    friend bool operator==(const ElementNode&, const ElementNode&) = default;
 };
 
 struct Diagnostic {

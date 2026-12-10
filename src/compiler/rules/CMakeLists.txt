@@ -18,6 +18,7 @@ add_library(tessera_react_rules STATIC
     src/reducer.cpp
     src/network.cpp
     src/observable.cpp
+    src/stage_clock.cpp
     src/resource.cpp
     src/mutation.cpp
     src/service.cpp)

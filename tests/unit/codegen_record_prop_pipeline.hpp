@@ -16,6 +16,7 @@
 #include "tessera/compiler/rules/analyze.hpp"
 
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -50,8 +51,11 @@ inline std::string read_text(const std::filesystem::path& path) {
     return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 }
 
-// `argv`: `<out-dir> [--check|--write <golden-dir>]`. Returns the process exit code.
-inline int emit_project(std::vector<SourceFile> files, int argc, char** argv) {
+// `argv`: `<out-dir> [--check|--write <golden-dir>]`. Returns the process exit code. `after_lower`,
+// when set, sees the lowered module before code generation (a non-zero result ends the run): the
+// Stage differential test uses it to build the evaluated side from the same IR.
+inline int emit_project(std::vector<SourceFile> files, int argc, char** argv,
+                        const std::function<int(const ir::IrModule&)>& after_lower = {}) {
     if (argc != 2 && argc != 4) {
         std::cerr << "usage: <out-dir> [--check|--write <golden-dir>]\n";
         return 2;
@@ -99,6 +103,11 @@ inline int emit_project(std::vector<SourceFile> files, int argc, char** argv) {
     module.stylesheets = std::move(lowered->stylesheets);
     module.types = std::move(lowered->types);
     module.stores = std::move(lowered->stores);
+    if (after_lower) {
+        if (const int status = after_lower(module); status != 0) {
+            return status;
+        }
+    }
     const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
     if (!generated) {
         std::cerr << "codegen: " << generated.error().front() << "\n";

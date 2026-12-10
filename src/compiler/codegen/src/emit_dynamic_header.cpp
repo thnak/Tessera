@@ -5,6 +5,7 @@
 // declarations (docs/design/compiler.md section 11).
 
 #include "emit_dynamic.hpp"
+#include "emit_stage.hpp"
 #include "emit_item_captures.hpp"
 #include "emit_overlay.hpp"
 #include "emit_props.hpp"
@@ -143,6 +144,7 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
 
 void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
     emit_overlay_fields(writer, plan); // ADR-081: the `<Overlay>` ownership slots
+    emit_stage_fields(writer, plan);   // ADR-126: the `<Stage>` scenes
     for (const DynamicGroup& group : plan.groups) {
         if (group.in_template()) {
             continue; // the item record owns a template's branch slots and group parents

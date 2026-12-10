@@ -30,10 +30,21 @@ constexpr std::string_view kFunctions[] = {"min", "max", "clamp", "abs", "floor"
 constexpr std::string_view kStringMethods[] = {
     "trim", "toUpperCase", "toLowerCase", "startsWith", "endsWith", "includes", "slice", "toFixed"};
 
-bool is_pure_function(std::string_view name) {
+// ADR-126: the functions a Stage frame expression adds to the pure set.
+constexpr std::string_view kFrameFunctions[] = {"sin", "cos", "tan", "sqrt", "pow",
+                                                "mix", "smoothstep", "mod"};
+
+bool is_pure_function(std::string_view name, bool frame_functions = false) {
     for (const std::string_view function : kFunctions) {
         if (function == name) {
             return true;
+        }
+    }
+    if (frame_functions) {
+        for (const std::string_view function : kFrameFunctions) {
+            if (function == name) {
+                return true;
+            }
         }
     }
     return false;
@@ -199,6 +210,22 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
             return nullptr;
         }
         const jsx::Expr& receiver = *callee.operands[0];
+        // ADR-126: `Math.sin(x)` in a Stage frame expression is the frame function `sin`.
+        if (state.context.frame_functions && receiver.kind == jsx::ExprKind::Identifier &&
+            receiver.text == "Math" && is_pure_function(callee.text, true)) {
+            std::vector<ir::ExprPtr> args;
+            for (std::size_t i = 1; i < expr.operands.size(); ++i) {
+                ir::ExprPtr arg = expr.operands[i] ? lower_expr(state, *expr.operands[i]) : nullptr;
+                if (!arg) {
+                    if (!expr.operands[i]) {
+                        fail(state, kMalformed, "a call argument is missing", expr.span);
+                    }
+                    return nullptr;
+                }
+                args.push_back(std::move(arg));
+            }
+            return ir::make_call(std::string(callee.text), std::move(args));
+        }
         if (callee.text == "filter") {
             return lower_filter(state, expr, receiver);
         }
@@ -264,7 +291,7 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
     if (callee.text == "tesseraMessage") {
         return lower_message(state, expr);
     }
-    if (!is_pure_function(callee.text)) {
+    if (!is_pure_function(callee.text, state.context.frame_functions)) {
         fail(state, kUnsupported,
              "`" + callee.text + "` is not a pure function of ir-v1.md section 4.2", callee.span,
              "call only min, max, clamp, abs, floor, ceil, round, toInt, toFloat, length or "

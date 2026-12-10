@@ -142,6 +142,10 @@ void apply_alias_defaults(const ElementInfo& info, ir::Node& node) {
 } // namespace
 
 std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element) {
+    // ADR-126: `<Stage>` owns its whole subtree of catalog elements.
+    if (is_stage_element(state, element)) {
+        return lower_stage_node(state, element);
+    }
     std::optional<ElementInfo> info = resolve_element(state, element);
     if (!info) {
         return std::nullopt;

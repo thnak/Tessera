@@ -74,12 +74,12 @@ Each slice is behavior plus tests plus docs and lands green on its own. Slices 3
 ### 15.1 Status of the implementation
 
 Library `tessera_stage` (`include/tessera/stage/`, `src/stage/`), CPU only, no RHI. Tests: `stage_scene`, `stage_catalog`,
-`stage_tier`, `stage_tier0`.
+`stage_tier`, `stage_tier0`, `stage_frame`, `lowering_stage`, `codegen_stage_golden`, `codegen_stage_runtime`.
 
 | Slice | Done | Not done (and why) |
 |---|---|---|
 | 0 | handles (20 bit index, 12 bit generation, stale rejection, free list reuse), SoA storage in 64-byte-friendly groups (hierarchy 16 B, local 48 B, world 48 B, bounds 24 B), linear parent-first transform sweep that recomputes only dirty subtrees, six dirty domains and the scene summary, visibility inheritance, world boxes of meshes, frustum culling, ray picking (linear reference and a BVH over world boxes, ties to the lower slot), canonical scene dump, tests against brute force on seeded random scenes | BVH is rebuilt lazily, not refit (a refit is an optimization once `stage_bench` shows the rebuild matters); group bounds; `stage_bench` and its ratchet entry (the targets of 14.3 are unmeasured) |
-| 1 | catalog as a constexpr table with canonical JSON export (`src/stage/stage_elements.json`, kept equal by a test; the ADR names `ui/stage_elements.json`, a top-level `ui/` directory does not exist and the file lives beside the table it mirrors), element builder over the `StageScene` command API with the front-end diagnostics (missing alt, unknown element or prop, bad range or value, bad child, rotation conflict, tier range, mesh without geometry, duplicate camera, node and triangle budgets), `TierGate` evaluated at build, an all-or-nothing build (a rejected tree builds nothing), a test that the builder output equals the command-API output | IR kinds `Stage` and `Stage3D`, the TSX front end and lowering, generated C++ and the evaluator hookup (the builder is the runtime they will drive: its input tree is what the evaluator walks), `useStageClock` and frame expressions and the ADR-090 note, the differential test of compiled against evaluated code. These need the IR spec minor-version bump and touch every consumer of the closed IR kind list, so they are a slice of their own |
+| 1 | catalog as a constexpr table with canonical JSON export (`src/stage/stage_elements.json`, kept equal by a test; the ADR names `ui/stage_elements.json`, a top-level `ui/` directory does not exist and the file lives beside the table it mirrors), element builder over the `StageScene` command API with the front-end diagnostics (missing alt, unknown element or prop, bad range or value, bad child, rotation conflict, tier range, mesh without geometry, duplicate camera, node and triangle budgets), `TierGate` evaluated at build, an all-or-nothing build (a rejected tree builds nothing), a test that the builder output equals the command-API output | IR kinds `Stage` and `Stage3D`, the TSX front end and lowering, generated C++, the evaluator hookup, `useStageClock` and frame expressions and the compiled-versus-evaluated differential test: see 15.3. Left for the Stage host (slice 4): events, refs, conditional and list children of 3D elements, per-handle incremental writes from generated code |
 | 2 | `choose_tier` (table 6.2) over a registry snapshot plus device capability flags, clamping and the minTier fallback, the governor (demotion with hysteresis, no automatic promotion), tier budgets, Tier 0 CPU projection with exact goldens, the text alternative (`describe_scene`) | the accessibility tree node and reduced-motion wiring (they live in the 2D scene, slice 4), the poster as a 2D image node, the labelled placeholder drawing (the projection reports `over_budget` and the host draws the placeholder), reading the device flags from the RHI (the RHI 1.27 fields do not exist yet, so `StageDeviceCaps` is a plain struct tests inject) |
 | 3 onward | not started | they need the RHI 1.27 extension of ADR-099 |
 
@@ -94,6 +94,29 @@ stored in a working space that is the sRGB value squared and encoded back with a
 and a `pow`-based curve is not); `srgb_to_working` is the single place to switch to the exact curve when the GPU tiers land.
 Goldens are the FNV-1a fingerprint of the RGBA bytes plus probe pixels, not PNG files; they depend on `sin`, `cos` and `tan`
 results only through the scene's camera and Euler fields, and the pinned scenes avoid Euler angles.
+
+### 15.3 TSX front end, IR and generated code (slice 1 remainder)
+
+- **TSX.** `<Stage alt=...>` takes the box props of a `View` plus the catalog props of the Stage root; its children are catalog
+  elements written by id (`<Group>`, `<Mesh>`, `<BoxGeometry>`, ...), with vectors as array literals (`position={[0, 1, 0]}`). The
+  one table is `stage_elements.json`; the front end links the catalog and reports `TESSERA_STAGE_ALT`, `_UNKNOWN_ELEMENT`,
+  `_UNKNOWN_PROP`, `_BAD_CHILD`, `_NESTED`, `_BAD_RANGE`, `_PROP_TYPE`, `_MISSING_PROP`, `_ROTATION_CONFLICT`, `_FRAME_EXPR`,
+  and the deferred forms `_DYNAMIC_CHILD` (conditional or list children) and `_UNSUPPORTED` (events, `key`, `ref` on a 3D element).
+- **Clock.** `const clock = useStageClock();` is a core hook (no argument, no re-render): `clock.elapsed`, `clock.delta` and
+  `clock.frame` lower to `stage::clock.*` references (ir-v1.md section 3.8). `useFrame` stays rejected (ADR-090). A prop that reads
+  the clock is compiled once, by `ir::compile_frame_expr`, into a `FrameProgram` (a bounded stack program, at most 64 ops, every op
+  total: a zero divisor, a negative root or a non-finite result is 0); clock-free subtrees are evaluated by the host and enter the
+  program as one constant, so the IR int and float rules hold. `FrameRuntime::step` writes only changed values through
+  `StageScene::set` and takes an op budget, so a slow frame skips the later bindings deterministically.
+- **Both paths, one runtime.** The evaluator hookup (`tessera_stage_eval`, `element_tree_from_ir`) and the generated base build the
+  same `stage::ElementNode` tree and call `stage::build_stage`; the differential test (`codegen_stage_emit` plus
+  `codegen_stage_runtime`) compiles one TSX sample, then compares the canonical scene dump of the evaluated and the compiled side
+  after the build and at three clocks, for two state values.
+- **Generated code.** A component with a `<Stage>` gets `stage_scene_<k>()`, `stage_frames_<k>()`, `stage_declaration_<k>()` and
+  `stage_diagnostics_<k>()` on its base. `apply_state()` rebuilds the tree and, when it differs from the last one, builds a fresh
+  scene (a rejected tree keeps the previous scene and fills the diagnostics). The 2D box is a `View` with role `img`; a literal
+  `alt` is mirrored to `aria-label`. Limit: a state change rebuilds the whole scene rather than writing one field of one handle
+  (ADR-126 asks for the latter); the per-handle path needs the Stage host and is slice 4.
 
 ### 15.2 Findings on the three unverified backend details
 

@@ -21,6 +21,7 @@
 #include "emit_props.hpp"
 #include "emit_schedule.hpp"
 #include "emit_services.hpp"
+#include "emit_stage.hpp"
 #include "emit_snapshot.hpp"
 #include "emit_static_names.hpp"
 #include "emit_suspense.hpp"
@@ -120,6 +121,12 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     }
     for (const std::string& include : includes) {
         writer.line("#include \"" + include + ".hpp\"");
+    }
+    // ADR-126: a component with a `<Stage>` builds its scene through the Stage builder.
+    if (!plan.stages.empty()) {
+        writer.line("#include \"tessera/stage/builder.hpp\"");
+        writer.line("#include <string>");
+        writer.line("#include <vector>");
     }
     // ADR-051 slice 4: a component naming a declared record includes the module's aggregate struct
     // header; a module without records emits no such file.
@@ -469,6 +476,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     if (!plan.groups.empty() || !plan.lists.empty()) {
         emit_dynamic_declarations(writer, plan);
     }
+    emit_stage_declarations(writer, plan);
     emit_pending_declarations(writer, component, plan, module.types);
     for (const ir::Handler& handler : component.handlers) {
         // ADR-104 decision 2: the body of an async effect is a coroutine, spawned by the effect

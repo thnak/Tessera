@@ -128,9 +128,9 @@ std::string next_node_id(NodeState& state) {
     return "node::" + std::to_string(state.next_node_id++);
 }
 
-ir::ExprPtr lower_node_expression(NodeState& state, const jsx::Expr& expr) {
+ir::ExprPtr lower_node_expression(NodeState& state, const jsx::Expr& expr, bool frame_functions) {
     const ExpressionLoweringContext context{state.context.source_map, state.context.file,
-                                            &state.names};
+                                            &state.names, frame_functions};
     ExpressionLoweringResult lowered = lower_expression(expr, context);
     if (!lowered) {
         if (!state.error && !lowered.error().empty()) {

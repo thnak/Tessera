@@ -112,13 +112,17 @@ void NodeWalker::check_shape(const Node& node) {
     // a kind added to the enum cannot leave a check behind and a missing row is a compile error.
     const NodeKindTraits& traits = node_kind_traits(node.kind);
     const bool custom = traits.has_element;
+    const bool stage3d = node.kind == NodeKind::Stage3D;
     const bool component = traits.has_component;
     if (custom && node.element.empty()) {
-        context.report("TESSERA_IR_UNRESOLVED", "a CustomElement needs a literal `element`",
+        context.report("TESSERA_IR_UNRESOLVED",
+                       std::string(stage3d ? "a Stage3D" : "a CustomElement") +
+                           " needs a literal `element`",
                        node.source);
     }
     if (!custom && !node.element.empty()) {
-        context.report("TESSERA_IR_MALFORMED", "only a CustomElement has `element`", node.source);
+        context.report("TESSERA_IR_MALFORMED", "only a CustomElement or a Stage3D has `element`",
+                       node.source);
     }
     if (component && context.component_ids.count(node.component) == 0) {
         context.report("TESSERA_IR_UNRESOLVED", "unresolved component `" + node.component + "`",
@@ -438,6 +442,8 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
     if (node.kind == NodeKind::Slot) {
         check_slot(node, loop_depth, in_slot_content, is_root);
     }
+    validate_stage_children(context, node);
+    validate_stage_node(context, node);
 
     LocalNames locals = outer;
     if (node.loop) {
@@ -461,8 +467,11 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
             validate_component_record_prop(context, scope, locals, node, name, *value)) {
             continue;
         }
+        // ADR-126: only the props of a Stage3D may read the Stage clock.
+        context.stage_props = node.kind == NodeKind::Stage3D;
         require_expr(context, scope, locals, value.get(), node.source, "prop `" + name + "`",
                      node.kind == NodeKind::Image && name == "sources");
+        context.stage_props = false;
     }
     for (const auto& [name, value] : node.style) {
         require_expr(context, scope, locals, value.get(), node.source, "style `" + name + "`");

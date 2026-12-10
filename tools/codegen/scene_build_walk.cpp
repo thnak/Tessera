@@ -176,6 +176,9 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
     case ir::NodeKind::Slot:
         // The position is replaced by the instance's children, so it owns no scene node.
         return build_slot(node, parent, depth);
+    case ir::NodeKind::Stage3D:
+        // A 3D element is data of its Stage, never a scene node (ADR-126).
+        return unsupported("a Stage3D node (`" + node.id + "`) is built by its Stage");
     default:
         break;
     }
@@ -185,7 +188,10 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
     // An instance's host node is a plain `View`, as in generated code: the callee's own root is its
     // child, and the instance's events are callback props, not scene events.
     const bool instance = node.kind == ir::NodeKind::Component;
-    scene.set_element_kind(instance ? "View" : ir::node_kind_name(node.kind));
+    // A Stage is an ordinary box in the 2D scene (ADR-126), like a View with an accessible name.
+    scene.set_element_kind(instance || node.kind == ir::NodeKind::Stage
+                               ? "View"
+                               : ir::node_kind_name(node.kind));
 
     // The IR span of the JSX element this node came from (issue #171's `source.patch` slice). It is
     // recorded here because this is the last point that holds the `ir::Node`: the scene node
@@ -355,6 +361,12 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
         return unsupported("an inline-span `Text` (`" + node.id + "`) is not previewed yet");
     }
 
+    if (node.kind == ir::NodeKind::Stage) {
+        // The 3D subtree is data. Previewing the scene waits for the Stage host (the evaluator
+        // hookup, `tessera_stage_eval`, builds it for the tests and the generative UI); the box is
+        // laid out and named like a View, with no scene children.
+        return true;
+    }
     return build_children(node, scene, depth);
 }
 
