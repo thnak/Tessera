@@ -231,6 +231,9 @@ JsonValue to_json(const Node& node) {
     if (!node.mount.empty()) {
         json.set("mount", JsonValue::string(node.mount));
     }
+    if (node.lazy) {
+        json.set("lazy", JsonValue::boolean(true));
+    }
     if (node.key) {
         json.set("key", value_to_json(node.key.get()));
     }

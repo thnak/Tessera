@@ -408,7 +408,9 @@ bool emit_component(const ir::Component& component, const ir::IrModule& module,
     if (!collect_dynamic_plan(component, module.types, plan, error)) {
         return false;
     }
-    mark_lazy_branches(module, plan, instances);
+    if (!mark_lazy_branches(module, plan, instances, error)) {
+        return false;
+    }
     plan.dirty = make_dirty_plan(component, module.types);
     // The collection-level events of every virtual collection in the plan (onScroll/onEndReached):
     // resolved here so a failing form reports one deterministic error before any file is emitted.

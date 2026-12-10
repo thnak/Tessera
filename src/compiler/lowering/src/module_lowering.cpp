@@ -314,8 +314,8 @@ bool resolve_imports(ProjectState& state, std::size_t index, std::span<const Pac
             const jsx::ModuleItem* declaration = find_declaration(target_module, name.name);
             if (declaration != nullptr && declaration->kind == jsx::ItemKind::Component) {
                 // A renamed import binds the local tag to the target's component id.
-                entry.component_refs.push_back(
-                    ComponentRef{std::string(name.local()), "comp::" + name.name, true});
+                entry.component_refs.push_back(ComponentRef{
+                    std::string(name.local()), "comp::" + name.name, true, item.lazy_import});
             }
             // A missing name may still be exported by a re-export of the target file: the name
             // resolution of `build_type_names` reports it if it is not, so a re-export chain works.

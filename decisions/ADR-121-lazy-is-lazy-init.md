@@ -1,6 +1,7 @@
 # ADR-121: `lazy` is lazy initialization, never code loading
 
-- Status: **Accepted** (owner, 2026-12-09; issue #1563). Implementation follows in a later PR.
+- Status: **Accepted** (owner, 2026-12-09; issue #1563). Decisions 1 and 2 are implemented (the `lazy` mark on the IR
+  node and `TESSERA_LAZY_INELIGIBLE`); 3 to 9 are open, and decision 5's layout-slot case is reported, not built late.
 - Date: 2026-12-09
 - Related: [ADR-118](ADR-118-persisted-state-use-storage.md) (`useIntersection`), [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md) item 6, [ADR-087](ADR-087-dormant-subtrees-and-windowing.md)
   slice 6, [ADR-080](ADR-080-conditional-instance-keeps-state.md), [ADR-120](ADR-120-build-time-names-and-style-tables.md),

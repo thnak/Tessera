@@ -59,6 +59,7 @@
             "component": "comp::Chart",
             "id": "node::3",
             "kind": "Component",
+            "lazy": true,
             "source": {
               "column": 7,
               "endColumn": 16,

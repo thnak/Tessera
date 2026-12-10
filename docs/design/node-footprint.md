@@ -1,6 +1,6 @@
 # Node footprint: the per-node byte ledger and the working set at 3 000 rows
 
-Per-record cache-line groups (the 64-byte rule, its gate and what is still above a line): [node-cache-line-groups.md](node-cache-line-groups.md).
+Per-record cache-line groups (the 64-byte rule, its gate and what is still above a line): [node-cache-line-groups.md](node-cache-line-groups.md). The per-node total across every owner, fixed and heap, is section 8.
 
 Status: measured and partly fixed, 2026-12-09 (`perf-node-footprint`). Owner rule: judge cache footprint (bytes per
 node, cache lines touched per frame), not only milliseconds, and do not be a greedy cup. The benchmark scene
@@ -230,3 +230,77 @@ nodes in 5 chunks (2 huge), heap in use 147.37 MiB, resident 240.6 to 241.0 MiB 
 rows 2 658 live Yoga nodes, 100.34 MiB, 179.9 to 180.3 MiB. The Yoga node stays 416 bytes (`node_ledger`): the two dirty-reason
 flags and the inexact-call flag are bits in existing words. The peak at the first layout (a Yoga and a retained node for
 all 48 391 nodes) is item 1 and is untouched.
+
+## 8. The per-node total across every owner (issue #1581)
+
+One table that adds every owner of a scene node, split into the **fixed part** (the records, `sizeof`, ratcheted by
+`node_ledger_probe`) and the **heap part** (live bytes behind pointers, measured with the heap profiler), and marks
+which owners exist only for a realized node. Measured 2026-12-10 on the Linux box, GCC 15 Release,
+`-g -fno-omit-frame-pointer`, guibench at 1 000 and 3 000 rows through `tools/bench/linux_heap` (the recipe in
+section 2), snapshot at rest.
+
+### 8.1 Realized and parked
+
+Rows are born parked since ADR-125 (`born-parked-rows.md`), so a node of the scene is not a node of the layout:
+
+| Rows | Scene nodes | Realized (live) nodes | Share realized | Yoga nodes live |
+|---|---|---|---|---|
+| 1 000 | 16 391 | 2 657 | 16.2 percent | 2 703 |
+| 3 000 | 48 391 | 6 657 | 13.8 percent | 6 703 |
+| added by 2 000 rows | 32 000 | 4 000 | 12.5 percent | 4 000 |
+
+Every fixed number below is per node *that has the owner*. A per-scene-node slope divides by 32 000, a per-realized-node
+slope by 4 000.
+
+### 8.2 The table
+
+Fixed part from `node_ledger_probe` (the new `node_*` rows, ceilings in the probe). Heap part: live bytes at rest
+by the first `tessera::`/Yoga frame of the allocating stack, difference between the two snapshots, divided as stated.
+
+| Owner | Fixed record (bytes) | Exists for | Live heap slope per added scene node | Per added realized node |
+|---|---|---|---|---|
+| `ui::Node` | 64 | every node | 64 of the 196 under `(none)`; the rest is the benchmark app's own state (`OrderLine::apply_state`, `OverviewPage::apply_state`), not the engine | |
+| `NodeParts` slots | identity slot 64, each lazy slot 64 (`node_lazy_slot`) | every node (identity), others on first write | 156 (`NodeParts::store`: the identity slot plus 92 bytes of lazy slots per node) | |
+| Style tree | `StyleNode` 64 + `ComputedStyle` 16 + flag 1 + slot table 53 = 134 | realized only | 44 (`build_node` 14, `add_slot` 11, other `style::` 15, `SlotTable::find` 4) | 352 |
+| Read model | `LayoutBox` 48 + subtree count 4 = 52 | every placed node | 10 to 22 (`layout_frame`, `update_retained_boxes`) | 80 to 180 |
+| Yoga node | 448 (seven groups) | realized only | 66 (`allocateNode`; 448 x 12.5 percent = 56, the rest is chunk slack) | 525 |
+| Retained layout | core 64 + aux 320 = 384 | realized only | 48 (`RetainedNodePool::acquire`; 384 x 12.5 percent = 48 exactly) | 385 |
+| Retained heap | child lists, box ranges | realized only | 25 (`layout::detail::`) | 200 |
+| `PaintData` and paint tables | 56 (+ 64 text block) | text and image nodes | 43 (`set_paint_data` 20, `paint::` 23) | 340 |
+| Child list heap | 16 inline in `Node` | every node with children | 9 (`ChildList::push_back`) | |
+| **Total tracked** | | | **641** | |
+
+Fixed totals the probe now ratchets (`budgeted` rows, ceilings equal to today's values):
+
+| Row | Bytes | Meaning |
+|---|---|---|
+| `node_scene_fixed` | 128 | `Node` 64 + identity slot 64: a plain node, two allocations |
+| `node_style_tree_fixed` | 134 | `StyleNode` + `ComputedStyle` and flag + slot table arrays |
+| `node_read_model_fixed` | 52 | `LayoutBox` + subtree count |
+| **`node_fixed_every_node`** | **314** | what a node holds before it is realized |
+| `node_fixed_realized_extra` | 832 | Yoga 448 + retained 384: freed when a subtree parks, absent for a born-parked row |
+| **`node_fixed_realized_total`** | **1 146** | a realized leaf, fixed part only |
+
+### 8.3 Reading it
+
+- A realized node costs about 1 146 fixed bytes plus its heap share; a parked node costs the 128 of the scene
+  at least, and up to the 314 of `node_fixed_every_node` if it still holds a style slot. With 12.5 percent of added nodes realized, the layout owners (Yoga,
+  retained: 114 bytes per scene node) are the same order as the scene owners (Node and parts: 220), and the style tree is
+  the third.
+- The slope 641 bytes per scene node is below the fixed total of a realized node because most nodes never get the layout
+  owners: **born-parked rows are the largest single saving of the ledger**, and the ratchet is what keeps the node and
+  parts side from growing back (a regression in `ui::Node` or the identity slot is paid by all 48 391 nodes, one in the
+  Yoga node by only 6 657).
+- The fixed part reproduces the heap part where both are known: retained 384 x 12.5 percent = 48 measured 48; Yoga
+  448 x 12.5 percent = 56 measured 66 (arena slack: 5 chunks, 2 huge, for 6 703 live nodes). The style tree is measured
+  above its fixed part (44 per scene node against 134 x 12.5 percent = 17), which says its heap (slot arrays growing by
+  doubling, `StyleLinks`) is larger than its records; that is the next owner worth a look.
+- Not in the table: the benchmark app's own state (about 130 bytes per node under `(none)`), the glyph atlas, the
+  Vulkan pipelines and the tens of MB that exist before a node does (section 3.2).
+
+### 8.4 Not measured
+
+- Heap by owner of a *parked* subtree after it was realized once (the first layout builds every row, parking frees it);
+  the snapshots are at rest with rows born parked, so the transient is not in the table.
+- Per-owner slopes below 4 bytes per scene node, and stacks whose first frames are the app's own code (they are grouped under `(none)`).
+- A single-owner split of the `style::` rows: the grouping is by first frame and the list above is the dominant five.

@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "note": "Hook cost ledger (issue #1559; docs/design/hook-cost-ledger.md). Checked by scripts/check_hook_cost.py: --coverage (no build) requires a row here for every hook the front end accepts, so a new hook cannot land without a declared cost or a written reason it has none yet; --check runs tests/benchmarks/memory/hook_cost_probe and compares. A probe is a component that adds exactly one hook and the one binding that reads it to the baseline `Plain` (no hook). bytes = sizeof(generated base) minus the baseline; allocs = operator new calls of constructing and building it minus the baseline. Two-sided like memory_budget.json: a rise fails, and so does a fall that left the pin stale (lower it with --update, which refuses to raise a pin). GCC 15 x86-64 Release (libstdc++); sizeof depends on the standard library, so the CTest is not registered on Apple (libc++).",
+  "baseline": {
+    "probe": "Plain",
+    "bytes": 96,
+    "allocs": 8
+  },
+  "probes": {
+    "StateInt": {
+      "hook": "useState",
+      "bytes": 64,
+      "allocs": 0
+    },
+    "StateString": {
+      "hook": "useState",
+      "bytes": 88,
+      "allocs": 0
+    },
+    "StateBool": {
+      "hook": "useState",
+      "bytes": 48,
+      "allocs": -1
+    },
+    "Ref": {
+      "hook": "useRef",
+      "bytes": 8,
+      "allocs": 0
+    },
+    "Animated": {
+      "hook": "useAnimatedValue",
+      "bytes": 192,
+      "allocs": 2
+    },
+    "Id": {
+      "hook": "useId",
+      "bytes": 88,
+      "allocs": 0
+    }
+  },
+  "hooks": {
+    "useAnimatedValue": {
+      "status": "measured",
+      "probes": [
+        "Animated"
+      ],
+      "note": "the animated cell, its dirty bit and the style binding that reads it"
+    },
+    "useAnnounce": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useBreakpoint": {
+      "status": "unmeasured",
+      "reason": "environment hook: reads a host provider through the generated base; needs a host environment in the probe. Next slice."
+    },
+    "useClipboard": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useClipboardRead": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useDeferredValue": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useDocumentTitle": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useEffect": {
+      "status": "unmeasured",
+      "reason": "an effect needs a developer-class member (bind::) to compile; the probe needs a scaffolded developer class per fixture. Next slice."
+    },
+    "useElementSize": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useFocusTrap": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useHotkeys": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useId": {
+      "status": "measured",
+      "probes": [
+        "Id"
+      ],
+      "note": "the id string and the text binding that reads it"
+    },
+    "useInteractiveRole": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useIntersection": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useLayoutEffect": {
+      "status": "unmeasured",
+      "reason": "same as useEffect: needs a bind:: member in a developer class. Next slice."
+    },
+    "useListFocus": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useMediaQuery": {
+      "status": "unmeasured",
+      "reason": "environment hook: reads a host provider through the generated base; needs a host environment in the probe. Next slice."
+    },
+    "useOverflow": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "usePressFeedback": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useReducedMotion": {
+      "status": "unmeasured",
+      "reason": "environment hook: reads a host provider through the generated base; needs a host environment in the probe. Next slice."
+    },
+    "useReducer": {
+      "status": "unmeasured",
+      "reason": "needs a reducer declaration beside the component; fixture not written yet. Next slice."
+    },
+    "useRef": {
+      "status": "measured",
+      "probes": [
+        "Ref"
+      ],
+      "note": "the pointer the ref fills at build"
+    },
+    "useResource": {
+      "status": "unmeasured",
+      "reason": "environment hook: reads a host provider through the generated base; needs a host environment in the probe. Next slice."
+    },
+    "useScrollLock": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useState": {
+      "status": "measured",
+      "probes": [
+        "StateInt",
+        "StateString",
+        "StateBool"
+      ],
+      "note": "a state cell, its dirty bit and the one binding that reads it; the cost is the minimum useful use, not the cell alone"
+    },
+    "useTheme": {
+      "status": "unmeasured",
+      "reason": "environment hook: reads a host provider through the generated base; needs a host environment in the probe. Next slice."
+    },
+    "useThemeState": {
+      "status": "unmeasured",
+      "reason": "environment hook: reads a host provider through the generated base; needs a host environment in the probe. Next slice."
+    },
+    "useTransition": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    },
+    "useWindowEvent": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use; needs a manifest-driven fixture with a target ref. Next slice."
+    }
+  }
+}
