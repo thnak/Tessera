@@ -1,9 +1,10 @@
 # Build-time analysis
 
-Status: measurement note. Phase A (include graph, no build) and Phase B (time trace, PCH trial, third-party
-flags; results below) are **done**. The one product change is the opt-in CMake option
-`TESSERA_PRECOMPILE_STD_HEADERS` (default **OFF**, [`cmake/PrecompileStdHeaders.cmake`](../../cmake/PrecompileStdHeaders.cmake));
-with it OFF the build is byte-for-byte what it was. Turning it on in the CI presets is proposed, not done.
+Status: measurement note. Phase A (include graph, no build), Phase B (time trace, PCH trial, third-party
+flags) and Phase C (the shared PCH on every first-party target, whole-build numbers; below) are **done**. The
+product change is the CMake option `TESSERA_PRECOMPILE_STD_HEADERS`
+([`cmake/PrecompileStdHeaders.cmake`](../../cmake/PrecompileStdHeaders.cmake)): default **OFF**, **ON** in the `dev` and
+`ci` presets (not `release`, `asan`, `tsan`, `minimal`, wasm, mobile). With it OFF the build is what it was.
 
 ## Why
 
@@ -236,10 +237,9 @@ groups, compiled with the same std PCH or none; PCH builds not counted, they are
 option) sum to 756.4, 761.0, 760.2 s without PCH and 626.8, 626.0, 651.8 s with: **-17.1%, -17.7%,
 -14.3%**, about 0.58 s per TU. Applied to the 3506 s of the guibench compile CPU that is on the order of
 **500 to 600 s**, well over the 5% bar, **provided every target shares one PCH through `REUSE_FROM`**
-(about 1 s per owner, not per test executable: the repo has about 1500 test TUs in many executables). Today only the two
-compiler libraries opt in, which is 31% of their 341 s, about 100 s (3%) of a guibench build. The rest is
-a follow-up that opts the other libraries and the test executables in with `REUSE_FROM`, one measured
-group at a time.
+(about 1 s per owner, not per test executable: the repo has about 1500 test TUs in many executables). When this was measured only the two
+compiler libraries opted in, which is 31% of their 341 s, about 100 s (3%) of a guibench build. Phase C below opts every first-party target in
+automatically and measures the whole build.
 
 **ccache** (4.12.3, a private cache directory, the same two targets, objects deleted and rebuilt):
 
@@ -278,8 +278,121 @@ the third-party sources were not touched.
 | B1 top headers / instantiations | headers 1.1-2.2 s per TU (`<ios>`, ranges, `<variant>`, string); instantiation led by `std::string` 1.8 s, `std::vector` 1.5 s over 10 TUs; `std::format`/streams 0 |
 | B2 cold CPU s, two libraries, with and without PCH | 340.6 without; 228.7 / 235.0 with (-33% / -31%); GCC 404.8 / 338.5 (-16%) |
 | B2 sample of 215 ordinary TUs | -17.1%, -17.7%, -14.3% |
+| C whole libs build, CPU s best of 3, PCH off vs on | GCC 3322 vs 2720 (-18.1%); Clang 3717 vs 2462 (-33.8%); MSVC 5503 vs 4420 (-19.7%) |
+| C incremental edit of `cache_line.hpp` | GCC 1270 vs 1018-1133 CPU s; second PCH tier with project headers rebuilds 1550 of 1998 steps, not kept |
 | B2 second-run ccache effect | 3.0-3.3 s with `pch_defines,time_macros`; no hit without; 1.2-1.3 s with no PCH |
 | B3 harfbuzz.cc CPU s | 38.7 at `-O3`, 36.6 at `-O2`, 31.8 at `-O1` (0.2% of compile CPU), no override added |
+
+## Phase C: one shared PCH per flag group on every target
+
+`tessera_apply_std_precompiled_headers()` runs once at the end of the root `CMakeLists.txt`. It walks every
+first-party target (library or executable, `third_party/` excluded), computes a flag identity (compile
+options, the definitions the standard library reads, `CXX_STANDARD`, PIC, runtime, plus what the target inherits
+through `target_link_libraries`), builds **one** PCH per identity in a small OBJECT library that holds an
+empty source (`cmake/tessera_std_pch.cpp`), and makes every target of that identity reuse it with
+`REUSE_FROM`. A new target needs no line. Skipped: a target with its own PCH, `UNITY_BUILD`, no C++ source, or
+a C/Objective-C/assembly source (CMake would want that language's PCH from the owner too), and a target with
+the `TESSERA_NO_STD_PCH` property.
+
+How many groups: GCC and Clang accept a PCH under extra `-D` options as long as the PCH does not use them, so
+only the definitions the standard library itself reads (leading underscore, `NDEBUG`, `NOMINMAX`,
+`UNICODE`, `WIN32*`) count. That makes **1 group, 1545 targets** on Linux, **3 groups, 130 targets** for the wasm
+preset, and 126 groups on MSVC, which rejects a PCH under differing `/D` and so keys on every definition (most
+groups there hold a few test executables each; a group still builds its PCH only once).
+
+### Whole-build measurements
+
+Linux box (28 threads, shared with other agents; the build is pinned to 8 threads of it, `nice 19`, `-j8`).
+Target set "libs": every static library of the tree, 1996 steps (1998 with the PCH owner), the size of a
+guibench build. CPU seconds are user plus sys of the whole `ninja` process tree, cold (`ninja -t clean` first), no
+compiler cache. The box load average was 8 to 27 during the runs and the pinned threads are SMT siblings of
+threads other agents used, so a run can be inflated by contention (its wall time shows it); **the lowest run is
+the best estimate, every run is listed**.
+
+| Compiler | Variant | Run 1 | Run 2 | Run 3 | Best | vs OFF (best) |
+|---|---|---|---|---|---|---|
+| GCC 15.2 | PCH OFF | 3456.7 | 3322.4 | 3323.8 | 3322.4 | |
+| GCC 15.2 | PCH ON | 2719.8 | 2720.1 | 4161.8 (wall 798 s: contended) | 2719.8 | **-18.1%** |
+| Clang 21.1 | PCH OFF | 3716.9 | 5083.3 (wall 911 s: contended) | | 3716.9 | |
+| Clang 21.1 | PCH ON | 2462.0 | 3260.5 (wall 637 s) | 3715.1 (wall 483 s) | 2462.0 | **-33.8%** |
+| MSVC 19.52 (Windows, `-j6`, Ninja) | PCH OFF | 5502.6 | 5949.2 | 5828.0 | 5502.6 | |
+| MSVC 19.52 | PCH ON | 4420.0 | 4474.2 | 4868.8 | 4420.0 | **-19.7%** (means 5759.9 and 4587.7: -20.4%) |
+
+The MSVC build compiled on 6 threads with a job-object CPU counter (user+sys of every process in the build);
+two targets fail identically with and without PCH on current main (`vulkan_texture.cpp`, `telemetry.cpp`; the
+build ran with `-k 0`, so the sets are equal). The clang trees were built with `-Wno-invalid-offsetof` and
+`TESSERA_WARNINGS_AS_ERRORS=OFF`: main currently has clang-only warnings (`layout_retained_groups.hpp`,
+`stock_chart_scene.cpp`); the GCC builds ran with `-Werror`. GCC's saving is about half of Clang's, as in B2.
+Object files, PCH off against on, all 1829 objects of the GCC ccache trees: 1821 are byte-identical and the other 8
+have the same section sizes and differ only in the order the compiler emitted inline (COMDAT) functions. So the PCH
+changes no code, but not every object byte, which is why the `release` preset (reproducible shipping binaries, ADR-009)
+stays OFF.
+
+**Incremental edit** of the most included header (`touch include/tessera/detail/cache_line.hpp`, 581 steps
+rebuilt in the libs set):
+
+| Compiler | PCH OFF | PCH ON (std only) | Std plus project-header PCH |
+|---|---|---|---|
+| GCC 15.2 (runs 2, 3, CPU s) | 1270.2, 1272.2 | 1018.4, 1133.0 | |
+| Clang 21.1 (runs 1, 2, CPU s) | | 1149.2, 1670.6 | 2030.9, 2644.5 (1550 steps) |
+
+**Second PCH tier, project headers: not kept.** A PCH holding the std set plus `detail/cache_line.hpp`,
+`rhi/types.hpp`, `style/symbol.hpp`, `style/cascade.hpp` and `scene/node.hpp` (Clang, libs set, one cold run)
+cost 2308 CPU s against 2462 for the std-only PCH, about 6% less, inside the noise of this box. But every
+translation unit then depends on the PCH, so touching `cache_line.hpp` rebuilt 1550 of 1998 steps instead of
+581 and cost 1.6 to 1.8 times the CPU of the std-only variant. The project headers parse much faster than the standard library, which is why the gain is small, and a tier whose every
+edit rebuilds the whole tree is the wrong trade. The PCH stays standard-headers-only
+(`cmake/tessera_std_pch.hpp`), as [code-style.md](../guides/code-style.md) already asks.
+
+### ccache
+
+ccache 4.12.3 with a private cache directory, GCC 15, the libs set, configured with
+`TESSERA_USE_COMPILER_CACHE=ON`: the CMake launcher now sets `CCACHE_SLOPPINESS=pch_defines,time_macros` itself
+(`cmake/CompilerCache.cmake`; the CI ccache action exports it as well), so nothing has to be configured by hand.
+
+| Build (CPU s, user+sys) | PCH OFF | PCH ON |
+|---|---|---|
+| Cold cache (every compile a miss; both runs on a loaded box) | 4918.3 (wall 622 s) | 4109.0 (wall 520 s), -16.5% |
+| Warm cache (every compile a hit) | 26.5 (wall 3.8 s), 1829 of 1829 hits | 56.8 (wall 7.5 s), 1831 of 1831 hits |
+
+With the PCH on the warm build still hits every compile; it costs about 30 s more CPU because ccache hashes the
+PCH for each PCH-using compile. That is 1% of the cold build and far below what a single changed header costs.
+Without sloppiness no PCH compile would hit (B2), which is why the launcher sets it.
+
+### Verification
+
+- Linux, GCC 15, `-Werror`, Release, `TESSERA_PRECOMPILE_STD_HEADERS=ON`, the whole tree (7689 steps, tests, samples,
+  tools, PoCs): builds with no failure; `ctest -j8` (lavapipe): **100% passed, 0 failed of 1467** tests (the
+  gallery, CPU and GPU goldens included, so the goldens are unchanged).
+- Windows, MSVC 19.52, Ninja, option ON, compiler cache OFF: the libs set builds (the two targets that fail on
+  current main fail the same way without the PCH); the CI contract targets (six golden executables and
+  `static_runtime_probe`) build and pass `ctest` 7 of 7.
+- Wasm: the `wasm-webgpu` preset configures with the option ON (130 targets, 3 flag groups) and a library
+  built with it (`tessera_css_module`). macOS, iOS and Android were not run: their presets keep the option OFF,
+  Objective-C++ targets are skipped by the language rule, and the Clang path is the one measured on Linux.
+- Linux Clang 21: the libs set builds with the option ON (the clang trees ran with warnings not fatal, see above).
+
+### Missing-include hygiene
+
+A PCH hides a missing standard include. Three guards: (1) the new job `header-self-containment` in
+`linux.yml` compiles each of the 745 headers under `include/` alone, with no PCH
+([`scripts/check_header_self_contained.py`](../../scripts/check_header_self_contained.py)): it found no missing standard
+include, only five headers that are not standalone by design (the four `node_*_api_inl.hpp` halves that
+`node.hpp` includes after `Node` is complete, and `node_metadata_api.hpp`, which relies on `node.hpp`'s forward
+declarations); they are listed in `scripts/header_self_containment_skip.txt`. (2) The Windows lane keeps
+building without a PCH: with MSVC and a compiler cache the option turns itself off (see below), so that lane
+compiles every source against MSVC's own standard library with nothing pre-included. (3) `release`, `asan`,
+`tsan`, `msan`, `minimal` and the nightly sanitizer lanes keep the option OFF.
+
+### Why MSVC with a compiler cache keeps the PCH off
+
+`sccache` reports every MSVC compile that uses a PCH as non-cacheable (`/Fp` 216 of 261 requests, `/Yc` 2): the
+second run of a 2-library build hit the cache for only the 43 compiles that do not use the PCH. A PCH that
+saves 20% of a cold build but defeats a warm cache is a loss for the lane that lives on the cache, so
+`tessera_apply_std_precompiled_headers()` returns early, with a status line, when the compiler is MSVC, a launcher
+is set and the generator is not Visual Studio (those ignore launchers). Configure with
+`-DTESSERA_USE_COMPILER_CACHE=OFF` to keep the PCH on MSVC (the numbers above). The Windows CI lane uses ccache
+and therefore builds without it.
 
 ## Ranked recommendation
 
@@ -287,7 +400,7 @@ Percentages are of 3506 s compile CPU. "Measured" marks Phase B numbers; the res
 
 | # | Change | Saving | Risk |
 |---|---|---|---|
-| 1 | Shared std PCH (`TESSERA_PRECOMPILE_STD_HEADERS`, merged OFF) | **Measured**: -31% to -33% of the two compiler libraries on Clang (-16% GCC), -14% to -18% on a sample of 215 ordinary TUs, about 0.58 s CPU per TU, about 500-600 s of a guibench build once the other targets opt in with `REUSE_FROM`. Proposal: turn it on in the CI presets (not done in this change) once more targets opt in | Low: no source change; needs ccache sloppiness; MSVC path unrun; one PCH per distinct flag set |
+| 1 | Shared std PCH (`TESSERA_PRECOMPILE_STD_HEADERS`, one PCH per flag group, every first-party target, ON in `dev` and `ci`) | **Measured, whole libs build (1996 steps)**: GCC 15 -18.1%, Clang 21 -33.8%, MSVC -19.7% CPU, cold; incremental edit of `cache_line.hpp` about -15% (GCC); 1821 of 1829 GCC objects byte-identical, the rest differ in function order only. A project-header second tier was measured and dropped (rebuilds 1550 of 1998 steps per edit) | Low: no source change; ccache needs sloppiness (set by the CMake launcher and the CI action); MSVC with a compiler cache stays OFF (sccache cannot cache MSVC PCH compiles) |
 | 2 | Stop including heavy std headers from headers: `<functional>` (105 headers), `<map>` (42), `<unordered_map>` (38), `<iostream>` (51, mainly test support) | `<iostream>` costs about 0.68 s CPU per TU and 1084 test files include it directly (about 735 s of CPU); the fix is a light test output header (test-err-stream work) or adding `<iostream>` to a test-only PCH. Overlaps with 1: a PCH that holds `<iostream>` hides most of that cost | Low-medium |
 | 3 | Cut the widest project headers (`rhi/types.hpp`, `style/cascade.hpp`, `scene/node_identity.hpp`) | Fewer TUs rebuilt per edit; in time a few percent; project headers did not appear among the leaders in the traces | Medium: public-API churn |
 | 4 | Fix the slow TU bodies | **Measured: not worth it.** The ten TUs are 38 s CPU in total (about 1%), 2.6-7.1 s each, and neither `std::format` nor streams appear in them. Only splitting the backend-heavy emitters (`emit_window`, `emit_forms`) would shorten the critical path, a few seconds | Low |
@@ -296,8 +409,7 @@ Percentages are of 3506 s compile CPU. "Measured" marks Phase B numbers; the res
 | 7 | Faster linker (`-fuse-ld=lld` or `mold`) | Link is 108 s of 3614 s total; at best 3%, but faster inner loop for test executables | Low |
 | 8 | Unity build for src libraries (batches of 4-8) | Row 1 already takes most of the repeated parse; unity adds little on top and hides ODR clashes | Medium-high; not recommended |
 
-Suggested order: opt the rest of the libraries and the test executables into the PCH with `REUSE_FROM`
-(measure each group), enable the option in the CI presets, then 2 (the test `<iostream>` part may
+Suggested order: row 1 is done (Phase C); next 2 (the test `<iostream>` part may
 collapse into the PCH), 6, then 3 as steady refactoring. Rows 4, 5 and 8 are dropped by the measurements.
 
 ## How to refresh

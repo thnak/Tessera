@@ -46,8 +46,8 @@ if (TESSERA_STATIC_RUNTIME AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-include(cmake/CompilerCache.cmake)
 include(cmake/PrecompileStdHeaders.cmake)
+include(cmake/CompilerCache.cmake)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -557,6 +557,10 @@ endif()
 if (TESSERA_SHADER_CROSS)
     add_subdirectory(tools/shaders/cross)
 endif()
+
+# One shared precompiled std-header set per compile-flag group, applied to every first-party target
+# created above (cmake/PrecompileStdHeaders.cmake). No-op unless TESSERA_PRECOMPILE_STD_HEADERS is ON.
+tessera_apply_std_precompiled_headers()
 
 # The build's variant manifest (ADR-119): which backends, ISA tiers and features this build carries.
 include(cmake/tessera_variant.cmake)

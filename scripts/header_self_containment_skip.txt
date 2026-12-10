@@ -1,0 +1,8 @@
+# Headers that are not standalone by design (scripts/check_header_self_contained.py).
+# The `*_inl.hpp` halves are included only by node.hpp, after `Node` is complete; node_metadata_api.hpp
+# relies on the forward declarations node.hpp provides (it must not include the style headers).
+include/tessera/ui/scene/node_geometry_api_inl.hpp
+include/tessera/ui/scene/node_interaction_api_inl.hpp
+include/tessera/ui/scene/node_metadata_api.hpp
+include/tessera/ui/scene/node_metadata_api_inl.hpp
+include/tessera/ui/scene/node_scroll_api_inl.hpp

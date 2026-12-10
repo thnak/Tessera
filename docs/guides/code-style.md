@@ -165,8 +165,11 @@ The build must be fast to rerun after a small edit.
 1. **Small translation units.** Prefer many small `.cpp` files over one large one.
 2. **Stable headers.** Public headers are small and change rarely. Heavy third-party headers
    live in `.cpp` or `detail/`.
-3. **No PCH (precompiled header) by default.** If a PCH is introduced, it must contain only stable system/third-party
-   headers, and it must be documented and measured.
+3. **Precompiled headers: standard library only.** `TESSERA_PRECOMPILE_STD_HEADERS` (ON in the `dev` and `ci`
+   presets) pre-includes a fixed set of standard headers (`cmake/tessera_std_pch.hpp`) in every first-party
+   translation unit. Never put a project header in it (a project edit would rebuild every translation unit;
+   measured in [build-time-analysis.md](../design/build-time-analysis.md)). Because the PCH hides a missing standard
+   include, keep including what you use: `scripts/check_header_self_contained.py` checks every public header.
 4. **No unity builds by default.** Unity reduces first-build time but destroys incremental
    caching and hides missing includes.
 5. **Compiler cache.** `TESSERA_USE_COMPILER_CACHE=ON` auto-detects `sccache`/`ccache` and sets

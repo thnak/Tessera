@@ -45,6 +45,9 @@ runs:
         echo "CCACHE_KEY_DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
         echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
         echo "CCACHE_MAXSIZE=${{ inputs.max-size }}" >> "$GITHUB_ENV"
+        # A compile that uses a precompiled header (TESSERA_PRECOMPILE_STD_HEADERS) is uncacheable
+        # without these two; the CMake launcher sets them too, this covers a hand-run ccache.
+        echo "CCACHE_SLOPPINESS=pch_defines,time_macros" >> "$GITHUB_ENV"
         # CMakeLists already launches C++ through ccache when it finds it; C (FreeType) needs this.
         echo "CMAKE_C_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
         echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
