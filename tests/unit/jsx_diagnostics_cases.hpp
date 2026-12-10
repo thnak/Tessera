@@ -470,6 +470,11 @@ inline const std::vector<Skip> kSkips = {
     {"TESSERA_JSX_HTML_DOCUMENT_TAG", "lowering",
      "reported by lowering for html, head, body, meta, link and base (issue #1209); lowering is "
      "outside this registry's source scan and fixtures"},
+    // ADR-104 follow-up 5: reported by lowering for a literal `setInterval` delay under the clamp;
+    // pinned in lowering_timer_tests.cpp.
+    {"TESSERA_JSX_TIMER_INTERVAL_CLAMPED", "lowering",
+     "reported by lowering for a literal setInterval delay below 50 ms (ADR-104); lowering is "
+     "outside this registry's source scan and fixtures"},
     {"TESSERA_JSX_SUBSET_ANIMATED_READ", "analyzer (later slice)",
      "reading an animated value needs the hook/type state of the later analysis slice"},
     // Issue #592 / ADR-039: the parser accepts every lowercase tag, so this code is now reported by

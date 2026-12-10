@@ -171,6 +171,9 @@ struct LoweredHooks {
     std::vector<ir::Ref> refs; // `target` stays empty until the node lowering of slice 7
     std::vector<ir::AnimatedValue> animated_values;
     std::vector<ir::Binding> bindings; // event, effect and `_cleanup` bindings, sorted by id
+    // Non-fatal findings of the hooks (ADR-104: a literal timer delay below the interval clamp).
+    // The node lowering carries them into the component's warnings.
+    std::vector<jsx::Diagnostic> warnings;
 
     // Seams for the node lowering of slice 7 (attributes `ref`, `onX` and `handler::N` numbering).
     std::vector<NamedRef> ref_index;         // `useRef` names

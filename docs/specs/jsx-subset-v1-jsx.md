@@ -288,6 +288,8 @@ useEffect(() => { setInterval(tick, 1000); }, []); // `tick` is a declared inlin
   `useDebouncedValue` requires its type argument, as `useState` does. Any other shape (a bound result for the two
   statement hooks, a compound argument, a missing delay) is `TESSERA_SHIM_FORM`. A project hook of the same name
   keeps its meaning. Bare names, no import: there is no package to import them from.
+- **Clamp warning.** A literal `setInterval` delay below 50 ms (the `TimerHost` clamp) lowers with the warning
+  `TESSERA_JSX_TIMER_INTERVAL_CLAMPED`; an expression delay is clamped silently.
 - **Not yet** (ADR-104 follow-up): the occlusion pause and its `keepAlive` opt-out.
 
 ### 12.2 Async effects (ADR-104)
