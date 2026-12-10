@@ -11,8 +11,6 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/stage/builder.hpp"
-#include <string>
-#include <vector>
 
 #include <cstdint>
 #include <memory>
@@ -109,6 +107,7 @@ namespace demo {
       void set_lift(int value);
       // Every state and animated cell by IR id, in declaration order (tests, parity).
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
+      // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
       tessera::stage::ElementNode stage_tree_0() const;
       void update_stage_0();
       void handler_1(const tessera::ui::Event& event);
