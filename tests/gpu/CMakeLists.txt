@@ -1348,6 +1348,16 @@ if (TARGET tessera_app_window)
     set_tests_properties(app_window_smoke PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # The P1 chrome sequence (ADR-044): custom title bar mounted before the first frame, or degraded.
+    add_executable(app_window_chrome_tests
+        app_window_chrome_tests.cpp)
+    target_compile_definitions(app_window_chrome_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_chrome_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_chrome COMMAND app_window_chrome_tests)
+    set_tests_properties(app_window_chrome PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # A resized window repaints in full on the recreated swapchain and idles once settled.
     add_executable(app_window_resize_tests
         app_window_resize_tests.cpp)

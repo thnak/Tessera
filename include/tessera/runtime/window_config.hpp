@@ -2,10 +2,11 @@
 
 #pragma once
 
-// The chrome-relevant part of the `window` object of `tessera.json` (docs/specs/project-config-v1.md
-// section `window`, validation rules 22 and 23; docs/specs/window-chrome-v1.md section 3.2): the
-// title, `appearance` and `titleBar`. The other `window` keys (size, scale, resizable) belong to
-// the window driver and are not read here, so an unrelated key is not an error in this reader.
+// The chrome-relevant part of the `window` object of `tessera.json`
+// (docs/specs/project-config-v1.md section `window`, validation rules 22 and 23;
+// docs/specs/window-chrome-v1.md section 3.2): the title, `appearance` and `titleBar`. The other
+// `window` keys (size, scale, resizable) belong to the window driver and are not read here, so an
+// unrelated key is not an error in this reader.
 
 #include <cstddef>
 #include <cstdint>
@@ -18,7 +19,8 @@ namespace tessera {
 // `window.appearance`: which light/dark chrome. `Auto` derives it from `--window-background`.
 enum class WindowAppearance : std::uint8_t { Auto, Light, Dark };
 
-// `window.titleBar`: who draws the title bar. `Custom` is the framework `WindowChrome` (Windows V1).
+// `window.titleBar`: who draws the title bar. `Custom` is the framework `WindowChrome` (Windows
+// V1).
 enum class TitleBarMode : std::uint8_t { System, Custom };
 
 struct WindowChromeConfig {

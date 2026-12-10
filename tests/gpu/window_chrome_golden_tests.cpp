@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 //
-// WindowChrome goldens (docs/specs/window-chrome-v1.md section 8.1, ADR-044): the framework title bar
-// drawn by the engine over its own content area, in the light and dark scheme, at rest, maximized
-// (restore glyph), with the close and minimise controls hot, with a blurred window, and with the
-// title blank (the critical font not ready at P2). Each image is compared with a committed lavapipe
-// baseline in tests/golden/baseline/window_chrome/; a machine without lavapipe (or without Vulkan)
-// prints a skip line. Regenerate on a software device only (ADR-009):
+// WindowChrome goldens (docs/specs/window-chrome-v1.md section 8.1, ADR-044): the framework title
+// bar drawn by the engine over its own content area, in the light and dark scheme, at rest,
+// maximized (restore glyph), with the close and minimise controls hot, with a blurred window, and
+// with the title blank (the critical font not ready at P2). Each image is compared with a committed
+// lavapipe baseline in tests/golden/baseline/window_chrome/; a machine without lavapipe (or without
+// Vulkan) prints a skip line. Regenerate on a software device only (ADR-009):
 //
 //     window_chrome_golden_tests --update-goldens
 
@@ -79,7 +79,8 @@ struct Case {
     bool title_ready = true;
 };
 
-constexpr std::uint8_t kHotMinimize = static_cast<std::uint8_t>(hal::CaptionRegionKind::Minimize) + 1U;
+constexpr std::uint8_t kHotMinimize =
+    static_cast<std::uint8_t>(hal::CaptionRegionKind::Minimize) + 1U;
 constexpr std::uint8_t kHotClose = static_cast<std::uint8_t>(hal::CaptionRegionKind::Close) + 1U;
 
 const Case kCases[] = {
@@ -114,8 +115,10 @@ void run_case(const Case& test) {
     options.configure_host = [&test](app::AppHost& host) {
         app::WindowChromeOptions bar;
         bar.title = "Tessera Notes";
-        bar.record.background = test.dark ? hal::ChromeColor{16, 20, 24} : hal::ChromeColor{255, 255, 255};
-        bar.record.foreground = test.dark ? hal::ChromeColor{230, 230, 230} : hal::ChromeColor{17, 17, 17};
+        bar.record.background =
+            test.dark ? hal::ChromeColor{16, 20, 24} : hal::ChromeColor{255, 255, 255};
+        bar.record.foreground =
+            test.dark ? hal::ChromeColor{230, 230, 230} : hal::ChromeColor{17, 17, 17};
         bar.record.scheme = test.dark ? hal::ChromeScheme::Dark : hal::ChromeScheme::Light;
         bar.title_ready = test.title_ready;
         (void)host.mount_window_chrome(std::move(bar));

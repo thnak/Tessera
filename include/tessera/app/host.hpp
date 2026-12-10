@@ -193,11 +193,11 @@ public:
     // previous rectangle. A snapshot with no usable extent (insets only) moves the safe area alone.
     void set_window_metrics(const hal::WindowMetrics& metrics);
 
-    // Mounts the framework `WindowChrome` title bar as the first child of the root (window-chrome-v1.md
-    // section 8.1), so the content area starts below it. Call before the first frame: the driver does
-    // it right after construction, so no frame is ever visible without the bar. Idempotent: a second
-    // call returns the mounted bar and ignores the options. The metrics keep its maximize glyph, hot
-    // control and focus state current.
+    // Mounts the framework `WindowChrome` title bar as the first child of the root
+    // (window-chrome-v1.md section 8.1), so the content area starts below it. Call before the first
+    // frame: the driver does it right after construction, so no frame is ever visible without the
+    // bar. Idempotent: a second call returns the mounted bar and ignores the options. The metrics
+    // keep its maximize glyph, hot control and focus state current.
     WindowChrome* mount_window_chrome(WindowChromeOptions options);
     [[nodiscard]] WindowChrome* window_chrome() const noexcept;
 

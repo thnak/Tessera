@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 //
 // The framework WindowChrome title bar mounted in a real AppHost (docs/specs/window-chrome-v1.md
-// section 8.1): the bar is the first child and the content starts below it (C1, C5), it is on top of
-// the app tree's own ids (C3), its three controls are named buttons in the accessibility snapshot
-// with the right action, the maximize glyph and label follow the window state, the hot control is
-// mirrored from the metrics, the title stays blank until the font is ready, and the bar leaves the
-// scene with the host. Deterministic: ManualClock, no window, no font.
+// section 8.1): the bar is the first child and the content starts below it (C1, C5), it is on top
+// of the app tree's own ids (C3), its three controls are named buttons in the accessibility
+// snapshot with the right action, the maximize glyph and label follow the window state, the hot
+// control is mirrored from the metrics, the title stays blank until the font is ready, and the bar
+// leaves the scene with the host. Deterministic: ManualClock, no window, no font.
 
 #include "fake_hal.hpp"
 #include "tessera/app/host.hpp"
@@ -114,7 +114,8 @@ int main() {
 
     (void)host.begin_frame(0.0);
     const auto bar_box = chrome->bar().bounds();
-    expect(bar_box.x == 0.0F && bar_box.y == 0.0F && bar_box.width == 400.0F && bar_box.height == 32.0F,
+    expect(bar_box.x == 0.0F && bar_box.y == 0.0F && bar_box.width == 400.0F &&
+               bar_box.height == 32.0F,
            "the bar fills the top 32 logical pixels at the window width");
     expect(content.bounds().y == 32.0F && content.bounds().height == 100.0F,
            "the app content area starts below the bar");
@@ -174,7 +175,8 @@ int main() {
 
         metrics.caption_hot = static_cast<std::uint8_t>(CaptionRegionKind::Close) + 1U;
         host.set_window_metrics(metrics);
-        expect(inline_value(*chrome->control(CaptionRegionKind::Close), "background-color") == "#e81123",
+        expect(inline_value(*chrome->control(CaptionRegionKind::Close), "background-color") ==
+                   "#e81123",
                "a hot close button turns the platform red");
         expect(inline_value(*chrome->control(CaptionRegionKind::Minimize), "background-color") ==
                    "transparent",
@@ -182,7 +184,7 @@ int main() {
         metrics.caption_hot = static_cast<std::uint8_t>(CaptionRegionKind::Minimize) + 1U;
         host.set_window_metrics(metrics);
         expect(inline_value(*chrome->control(CaptionRegionKind::Minimize), "background-color")
-                       .starts_with("rgba(230, 230, 230"),
+                   .starts_with("rgba(230, 230, 230"),
                "a hot minimise button gets the foreground overlay");
         expect(inline_value(*chrome->control(CaptionRegionKind::Close), "background-color") ==
                    "transparent",

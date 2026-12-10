@@ -3,15 +3,14 @@
 // The framework `WindowChrome` title bar (docs/specs/window-chrome-v1.md section 8.1): a bar of
 // `kChromeHeight` logical pixels with a mark slot, the title and the three window controls. It is
 // plain scene nodes with inline geometry and glyphs drawn from boxes, so it needs no stylesheet, no
-// icon font and no system font; the title uses whatever UI font the host already has and stays blank
-// until `set_title_ready(true)` when that font is not ready (section 8.1, "Text and fonts").
+// icon font and no system font; the title uses whatever UI font the host already has and stays
+// blank until `set_title_ready(true)` when that font is not ready (section 8.1, "Text and fonts").
 //
 // The OS owns the mouse on the controls (they are non-client regions, so the pointer never reaches
 // the scene there); this file only draws them, mirrors the hot state the HAL reports, and exposes
 // each control as a named button node for the accessibility bridge.
 
 #include "tessera/app/window_chrome.hpp"
-
 #include "tessera/ui/scene/event_type.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -42,11 +41,12 @@ std::string rgba(hal::ChromeColor color, const char* alpha) {
 }
 
 constexpr std::size_t control_index(CaptionRegionKind kind) noexcept {
-    return kind == CaptionRegionKind::Minimize ? 0U : (kind == CaptionRegionKind::Maximize ? 1U : 2U);
+    return kind == CaptionRegionKind::Minimize ? 0U
+                                               : (kind == CaptionRegionKind::Maximize ? 1U : 2U);
 }
 
-constexpr CaptionRegionKind kControls[3] = {CaptionRegionKind::Minimize, CaptionRegionKind::Maximize,
-                                            CaptionRegionKind::Close};
+constexpr CaptionRegionKind kControls[3] = {CaptionRegionKind::Minimize,
+                                            CaptionRegionKind::Maximize, CaptionRegionKind::Close};
 
 // A box of the glyph and the properties that carry its colour, so a hot state can recolour it.
 struct GlyphPart {

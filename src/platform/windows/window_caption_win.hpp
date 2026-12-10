@@ -80,10 +80,11 @@ void win32_set_title(HWND window, DWORD owner_thread, std::string_view title);
                                                 WPARAM wparam, LPARAM lparam, int dpi,
                                                 LRESULT& answer, bool& hot_changed) noexcept;
 
-// Installs the custom frame on a hidden window: extends the DWM frame by one pixel so the borderless
-// window keeps its shadow and (Windows 11) rounded corners, then applies SWP_FRAMECHANGED so
-// WM_NCCALCSIZE runs before the first show. Returns false when DWM is unavailable (no shadow; the
-// window still works). `translucent` skips the extension: the backdrop code owns the margins then.
+// Installs the custom frame on a hidden window: extends the DWM frame by one pixel so the
+// borderless window keeps its shadow and (Windows 11) rounded corners, then applies
+// SWP_FRAMECHANGED so WM_NCCALCSIZE runs before the first show. Returns false when DWM is
+// unavailable (no shadow; the window still works). `translucent` skips the extension: the backdrop
+// code owns the margins then.
 bool win32_install_custom_frame(HWND window, bool translucent) noexcept;
 
 // The WM_NCCALCSIZE rectangle of a custom caption window: the whole window, except a maximized one,
@@ -93,8 +94,8 @@ bool win32_install_custom_frame(HWND window, bool translucent) noexcept;
                                             bool autohide_taskbar_bottom) noexcept;
 
 // The hot button index for a screen point, or 0: a CaptionRegionKind + 1 of a button region.
-[[nodiscard]] std::uint8_t win32_caption_hot_at(HWND window, const Win32CaptionState& state, int dpi,
-                                                POINT screen_point) noexcept;
+[[nodiscard]] std::uint8_t win32_caption_hot_at(HWND window, const Win32CaptionState& state,
+                                                int dpi, POINT screen_point) noexcept;
 
 // The pure core of the hit test, for a point in physical client pixels (origin at the client
 // top-left) of a `width` x `height` client: the resize border first (none when maximized), then the

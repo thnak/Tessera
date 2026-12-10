@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// The window driver's half of docs/specs/window-chrome-v1.md: the P1 sequence (decide the title bar,
-// apply the chrome record on the hidden window, mount the framework title bar, show) and the caption
-// regions republished with the client width. Split out of window.cpp (file-size limit).
+// The window driver's half of docs/specs/window-chrome-v1.md: the P1 sequence (decide the title
+// bar, apply the chrome record on the hidden window, mount the framework title bar, show) and the
+// caption regions republished with the client width. Split out of window.cpp (file-size limit).
 
 #include "window_impl.hpp"
 
@@ -17,8 +17,8 @@ void WindowHost::Impl::configure_chrome_desc(hal::WindowDesc& desc) {
     desc.custom_title_bar = decision.effective == TitleBarMode::Custom;
     if (decision.unsupported) {
         // One line per window, never a failure: the system chrome stays (section 9, C7).
-        const std::string line = chrome_unsupported_message(hal::chrome_platform_name(),
-                                                            "window.titleBar \"custom\"");
+        const std::string line =
+            chrome_unsupported_message(hal::chrome_platform_name(), "window.titleBar \"custom\"");
         std::fprintf(stderr, "%s\n", line.c_str());
     }
     // DWM must see the chrome before the first show (C1): where the platform can apply it, the

@@ -1,10 +1,11 @@
 # Window chrome and system bars v1
 
-Status: proposed. Windows is V1 scope including the opt-in `custom` title bar; Linux keeps the
-system chrome in V1; the Android entry is Big Step F and the macOS entry is deferred by
+Status: Windows V1 implemented (section 14 lists what is built, what is verified and what is
+deferred); the rest is proposed. Windows is V1 scope including the opt-in `custom` title bar; Linux
+keeps the system chrome in V1; the Android entry is Big Step F and the macOS entry is deferred by
 [ADR-010](../../decisions/ADR-010-macos-via-moltenvk-deferred.md).
-Decision: [ADR-044](../../decisions/ADR-044-system-window-chrome-in-v1.md) (system-owned chrome in
-V1, no client-side title bar).
+Decision: [ADR-044](../../decisions/ADR-044-system-window-chrome-in-v1.md) (system chrome by default,
+the framework-owned Windows client-side title bar opt-in).
 Companion to [startup-api-v1.md](startup-api-v1.md) (phases, first frame, loading screen),
 [os-events-v1.md](os-events-v1.md) (normalized events, insets, lifecycle),
 [responsive.md](../design/responsive.md) (safe areas),
@@ -354,8 +355,8 @@ issue #191). This subsection is the normative home of the V1 cursor grammar and 
 | `window.appearance` has an unknown value | Config validation error (project-config rule 22); build fails |
 | Reserved token is not a plain opaque colour | `TESSERA_CHROME_THEME_VALUE` (build error) |
 | Only one token of the pair is defined | `TESSERA_THEME_TOKEN_MISSING` (warning); the other uses the built-in value |
-| Platform cannot tint chrome | `TESSERA_CHROME_UNSUPPORTED` (warning, once per platform and attribute); OS default chrome stays |
-| `window.titleBar: "custom"` on Linux/macOS | `TESSERA_CHROME_UNSUPPORTED` (warning); system chrome stays, one project source still runs |
+| Platform cannot tint chrome | `TESSERA_CHROME_UNSUPPORTED` (warning, once per window); OS default chrome stays |
+| `window.titleBar: "custom"` on Linux/macOS | `TESSERA_CHROME_UNSUPPORTED` (warning, once per window); system chrome stays, one project source still runs |
 | Custom decoration cannot be installed | Platform falls back to the system title bar with `TESSERA_CHROME_UNSUPPORTED`; no startup failure, no retry |
 | No app font at P2 in `custom` mode | Title text is blank until P4; the bar, mark and window controls are still drawn |
 | Insets not published at P2 | Zero; no wait and no retry |
@@ -490,3 +491,50 @@ Open questions (no decision yet):
    whether V1 normalizes them or accepts device defaults.
 8. Whether `chromeApplyMs` should have a budget (it is expected to be well under 1 ms) and whether a
    miss is a warning like the startup budgets.
+
+## 14. Implementation status (Windows V1)
+
+Built (the code is the source of truth; this table only maps the sections to it):
+
+| Section | What exists | Where |
+|---|---|---|
+| 3.1, 3.2 | Reserved token parsing (plain opaque literals only), the `auto` luminance rule (WCAG relative luminance below 0.179), the single-token warning | `app::resolve_chrome_record`, `include/tessera/app/window_chrome.hpp` |
+| 3.3 | The `{background, foreground, scheme}` record plus `titleBar` and `title` as the startup manifest chrome record, its canonical JSON, and the `window` config reader (rules 22, 23) | `app::resolve_startup_chrome`, `app::serialize_startup_chrome`, `tessera::parse_window_chrome_config` |
+| 5, 8.1 | The P1 sequence in the window driver: decide the title bar, create the window hidden where DWM must see the chrome first, apply the record, mount the bar, publish the caption regions, then `show()` | `src/app/window_chrome_wire.cpp` |
+| 8.1 | `WindowChrome`: mark slot, title, minimise/maximise-or-restore/close controls as plain scene nodes (glyphs are boxes, no font and no icon font), the maximize/restore swap, hot and focus state mirrored from `WindowMetrics` | `app::WindowChrome`, `AppHost::mount_window_chrome` |
+| 8.1 | Win32: the frame is client area from the first message (`WindowDesc::custom_title_bar`), `WM_NCCALCSIZE` insets a maximized window by the invisible frame (and one pixel at an auto-hide taskbar), a one-pixel DWM frame extension keeps the shadow, `WM_NCHITTEST` (resize border, `HTCAPTION`, `HTSYSMENU`, `HTMINBUTTON`, `HTMAXBUTTON`, `HTCLOSE`), non-client hover tracking, DWM dark-mode and caption/text colours | `src/platform/windows/window_caption_win.*`, `window_chrome_win.*` |
+| 8.1 | Accessibility: the three controls are `button` nodes named Minimise, Maximise/Restore and Close with the Press action; a Press reaches `hal::Window::perform_caption_action` | `WindowChrome`, `WindowChromeOptions::on_command` |
+| 8.2 | `AppBar` as an Instrument library component imported from `"tessera"` | `packages/tessera-ui/AppBar.tsx`, [`AppBar.md`](components/AppBar.md) |
+| 9 | `TESSERA_CHROME_UNSUPPORTED` once per window for `custom` where the platform cannot do it, and for a partially applied record; the system chrome stays | `app::decide_title_bar` |
+
+Decisions taken in this slice (they refine, they do not contradict, the text above):
+
+- The controls are focusable but `tabIndex=-1`, so an app's own Tab order never starts on a caption
+  button; they are reached by the platform (Alt+Space, the accessibility tree). This resolves "keyboard
+  reachable ... not part of the app focus order" in section 8.1.
+- The bar is the first child of the host root, with ids at the top of the 64-bit id space
+  (`kChromeNodeIdBase`). It is scene content, not a second tree, so the host root's column flex
+  layout puts the app content below it with no other change.
+- The OS owns the mouse on the controls (they are non-client regions, so the scene never receives a
+  pointer event there); hover is therefore mirrored from `WindowMetrics::caption_hot`, which the HAL
+  reports through the existing Resize event.
+- A Close/Minimise/Maximise press from the mouse is performed on `WM_NCLBUTTONDOWN`, not on button-up.
+  Snap Layouts opens on hover over `HTMAXBUTTON` and does not need the click path.
+
+Verified by script: the hit-test table, the maximized `WM_NCCALCSIZE` rectangle, a real hidden Win32
+window with no frame from its first message, the token/manifest/config/decision/geometry tables, the
+bar mounted in a real `AppHost` (layout, glyph state, accessibility names, command path, removal),
+the P1 sequence through a real window on Windows and Linux, and the bar goldens on lavapipe
+(`tests/golden/baseline/window_chrome/`).
+
+Not verified (needs a person at a Windows desktop): real DWM shadow and rounded corners, the Snap
+Layouts flyout, drag-to-snap and double-click maximize through `HTCAPTION`, the system menu, Windows
+10 versus Windows 11 behaviour, per-monitor DPI changes on a second monitor, high-DPI monitors,
+UI Automation with a real screen reader (Narrator, NVDA), and the auto-hide taskbar case.
+
+Deferred: the `chrome.apply` span and the `chromeApplyMs` metric (section 10), the generated
+`tessera_codegen` entry that writes the record into `<Entry>.startup.g.h` (startup slice S3; the
+record, its serialization and its check string exist), the Studio preview of both modes (the page
+derives the geometry mode but always passes `system`, and the preview session does not draw the bar
+yet; section 12), an app mark/icon in the mark slot (the slot is reserved and reports as the
+system-menu region), and the gallery page for `AppBar`.

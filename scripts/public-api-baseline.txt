@@ -40,11 +40,13 @@ constant include/tessera/app/frame_times.hpp tessera::app::kBenchWarmupFrames
 
 header include/tessera/app/host.hpp
 class include/tessera/app/host.hpp tessera::app::AppHost
+class include/tessera/app/host.hpp tessera::app::WindowChrome
 class include/tessera/app/host.hpp tessera::ui::InputRouter
 class include/tessera/app/host.hpp tessera::ui::text::TextMeasurer
 struct include/tessera/app/host.hpp tessera::app::AdaptiveQualityPolicy
 struct include/tessera/app/host.hpp tessera::app::HostConfig
 struct include/tessera/app/host.hpp tessera::app::HostFrame
+struct include/tessera/app/host.hpp tessera::app::WindowChromeOptions
 enum include/tessera/app/host.hpp tessera::app::BackDispatch
 alias include/tessera/app/host.hpp tessera::app::BackHandler
 
@@ -99,6 +101,37 @@ class include/tessera/app/window_capture.hpp tessera::ui::text::TextMeasurer
 struct include/tessera/app/window_capture.hpp tessera::app::CaptureOptions
 struct include/tessera/app/window_capture.hpp tessera::app::CapturedFrame
 function include/tessera/app/window_capture.hpp tessera::app::capture_frame
+
+header include/tessera/app/window_chrome.hpp
+class include/tessera/app/window_chrome.hpp tessera::app::WindowChrome
+class include/tessera/app/window_chrome.hpp tessera::ui::Node
+struct include/tessera/app/window_chrome.hpp tessera::app::ChromeDiagnostic
+struct include/tessera/app/window_chrome.hpp tessera::app::ChromeRecord
+struct include/tessera/app/window_chrome.hpp tessera::app::ChromeRegions
+struct include/tessera/app/window_chrome.hpp tessera::app::ChromeResolution
+struct include/tessera/app/window_chrome.hpp tessera::app::ChromeVisualState
+struct include/tessera/app/window_chrome.hpp tessera::app::StartupChromeManifest
+struct include/tessera/app/window_chrome.hpp tessera::app::StartupChromeResult
+struct include/tessera/app/window_chrome.hpp tessera::app::TitleBarDecision
+struct include/tessera/app/window_chrome.hpp tessera::app::WindowChromeOptions
+alias include/tessera/app/window_chrome.hpp tessera::app::ChromeCommandHandler
+function include/tessera/app/window_chrome.hpp tessera::app::chrome_background_is_dark
+function include/tessera/app/window_chrome.hpp tessera::app::chrome_caption_regions
+function include/tessera/app/window_chrome.hpp tessera::app::chrome_unsupported_message
+function include/tessera/app/window_chrome.hpp tessera::app::chrome_visual_state
+function include/tessera/app/window_chrome.hpp tessera::app::decide_title_bar
+function include/tessera/app/window_chrome.hpp tessera::app::parse_chrome_color
+function include/tessera/app/window_chrome.hpp tessera::app::resolve_chrome_record
+function include/tessera/app/window_chrome.hpp tessera::app::resolve_startup_chrome
+function include/tessera/app/window_chrome.hpp tessera::app::serialize_startup_chrome
+function include/tessera/app/window_chrome.hpp tessera::app::to_chrome_request
+constant include/tessera/app/window_chrome.hpp tessera::app::kChromeButtonWidth
+constant include/tessera/app/window_chrome.hpp tessera::app::kChromeHeight
+constant include/tessera/app/window_chrome.hpp tessera::app::kChromeMarkWidth
+constant include/tessera/app/window_chrome.hpp tessera::app::kChromeNodeIdBase
+constant include/tessera/app/window_chrome.hpp tessera::app::kChromeThemeValueCode
+constant include/tessera/app/window_chrome.hpp tessera::app::kChromeUnsupportedCode
+constant include/tessera/app/window_chrome.hpp tessera::app::kThemeTokenMissingCode
 
 header include/tessera/app/window_device.hpp
 class include/tessera/app/window_device.hpp tessera::app::WindowDevice
@@ -1133,6 +1166,16 @@ function include/tessera/hal/caption.hpp tessera::hal::caption_region_kind_name
 function include/tessera/hal/caption.hpp tessera::hal::is_caption_button
 function include/tessera/hal/caption.hpp tessera::hal::make_caption_regions
 constant include/tessera/hal/caption.hpp tessera::hal::kMaxCaptionRegions
+
+header include/tessera/hal/chrome.hpp
+struct include/tessera/hal/chrome.hpp tessera::hal::ChromeColor
+struct include/tessera/hal/chrome.hpp tessera::hal::ChromeRequest
+enum include/tessera/hal/chrome.hpp tessera::hal::ChromeResult
+enum include/tessera/hal/chrome.hpp tessera::hal::ChromeScheme
+function include/tessera/hal/chrome.hpp tessera::hal::chrome_platform_name
+function include/tessera/hal/chrome.hpp tessera::hal::chrome_result_name
+function include/tessera/hal/chrome.hpp tessera::hal::chrome_scheme_name
+function include/tessera/hal/chrome.hpp tessera::hal::platform_supports_custom_title_bar
 
 header include/tessera/hal/clipboard.hpp
 class include/tessera/hal/clipboard.hpp tessera::hal::Clipboard
@@ -2310,6 +2353,15 @@ header include/tessera/runtime/timer_queue.hpp
 class include/tessera/runtime/timer_queue.hpp tessera::runtime::TimerQueue
 struct include/tessera/runtime/timer_queue.hpp tessera::runtime::TimerId
 constant include/tessera/runtime/timer_queue.hpp tessera::runtime::kNoDeadline
+
+header include/tessera/runtime/window_config.hpp
+struct include/tessera/runtime/window_config.hpp tessera::WindowChromeConfig
+struct include/tessera/runtime/window_config.hpp tessera::WindowChromeConfigError
+enum include/tessera/runtime/window_config.hpp tessera::TitleBarMode
+enum include/tessera/runtime/window_config.hpp tessera::WindowAppearance
+function include/tessera/runtime/window_config.hpp tessera::parse_window_chrome_config
+function include/tessera/runtime/window_config.hpp tessera::title_bar_mode_name
+function include/tessera/runtime/window_config.hpp tessera::window_appearance_name
 
 header include/tessera/runtime/worker_executor.hpp
 class include/tessera/runtime/worker_executor.hpp tessera::runtime::WorkerExecutor
@@ -6326,6 +6378,14 @@ prop packages/tessera-ui/AlertDialog.tsx AlertDialog.onCancel
 prop packages/tessera-ui/AlertDialog.tsx AlertDialog.open
 prop packages/tessera-ui/AlertDialog.tsx AlertDialog.title
 prop packages/tessera-ui/AlertDialog.tsx AlertDialog.variant
+
+component packages/tessera-ui/AppBar.tsx AppBar
+prop packages/tessera-ui/AppBar.tsx AppBar.backLabel
+prop packages/tessera-ui/AppBar.tsx AppBar.children
+prop packages/tessera-ui/AppBar.tsx AppBar.label
+prop packages/tessera-ui/AppBar.tsx AppBar.onBack
+prop packages/tessera-ui/AppBar.tsx AppBar.showBack
+prop packages/tessera-ui/AppBar.tsx AppBar.title
 
 component packages/tessera-ui/AreaChart.tsx AreaChart
 prop packages/tessera-ui/AreaChart.tsx AreaChart.id

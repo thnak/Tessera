@@ -24,9 +24,9 @@ namespace {
 using tessera::hal::CaptionRegion;
 using tessera::hal::CaptionRegionKind;
 using tessera::hal::WindowRect;
-using tessera::hal::detail::Win32CaptionState;
 using tessera::hal::detail::win32_custom_client_rect;
 using tessera::hal::detail::win32_resolve_hit;
+using tessera::hal::detail::Win32CaptionState;
 
 int failures = 0;
 
@@ -129,7 +129,8 @@ int main() {
         const RECT autohide = win32_custom_client_rect(proposed, true, 8, 8, true);
         expect(autohide.bottom == 1079 && autohide.right == 1920,
                "an auto-hide taskbar leaves one pixel at the bottom edge");
-        const RECT dpi_scaled = win32_custom_client_rect(RECT{-12, -12, 2892, 1632}, true, 12, 12, false);
+        const RECT dpi_scaled =
+            win32_custom_client_rect(RECT{-12, -12, 2892, 1632}, true, 12, 12, false);
         expect(dpi_scaled.left == 0 && dpi_scaled.right == 2880 && dpi_scaled.bottom == 1620,
                "the frame inset follows the per-monitor DPI value");
     }

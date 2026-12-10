@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/runtime/window_config.hpp"
-
 #include "config_json.hpp"
+#include "tessera/runtime/window_config.hpp"
 
 #include <string_view>
 #include <utility>

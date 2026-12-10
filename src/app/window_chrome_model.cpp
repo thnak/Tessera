@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
 //
-// The platform-neutral half of docs/specs/window-chrome-v1.md: the reserved-token resolution (section
-// 3), the startup manifest record (section 3.3), the platform decision for `window.titleBar`
-// (section 9) and the caption geometry of the framework title bar (section 8.1).
+// The platform-neutral half of docs/specs/window-chrome-v1.md: the reserved-token resolution
+// (section 3), the startup manifest record (section 3.3), the platform decision for
+// `window.titleBar` (section 9) and the caption geometry of the framework title bar (section 8.1).
 
 #include "tessera/app/window_chrome.hpp"
-
 #include "tessera/ui/style/color.hpp"
 
 #include <algorithm>
@@ -71,7 +70,8 @@ void resolve_token(std::optional<std::string_view> value, std::string_view name,
     }
     diagnostics.push_back(
         {std::string(kChromeThemeValueCode),
-         std::string(name) + " must be a plain opaque colour literal (named, #hex, rgb(), hsl()); `" +
+         std::string(name) +
+             " must be a plain opaque colour literal (named, #hex, rgb(), hsl()); `" +
              std::string(trim(*value)) + "` is not",
          true});
 }
@@ -141,8 +141,8 @@ std::optional<hal::ChromeColor> parse_chrome_color(std::string_view text) {
 }
 
 bool chrome_background_is_dark(hal::ChromeColor background) noexcept {
-    const float luminance =
-        0.2126F * linear(background.r) + 0.7152F * linear(background.g) + 0.0722F * linear(background.b);
+    const float luminance = 0.2126F * linear(background.r) + 0.7152F * linear(background.g) +
+                            0.0722F * linear(background.b);
     return luminance < 0.179F;
 }
 
@@ -156,14 +156,14 @@ ChromeResolution resolve_chrome_record(std::optional<std::string_view> backgroun
                   result.record.foreground, result.diagnostics);
     if (background.has_value() != foreground.has_value()) {
         const std::string_view defined = background.has_value() ? ui::style::kChromeBackgroundToken
-                                                                 : ui::style::kChromeForegroundToken;
+                                                                : ui::style::kChromeForegroundToken;
         const std::string_view missing = background.has_value() ? ui::style::kChromeForegroundToken
-                                                                 : ui::style::kChromeBackgroundToken;
-        result.diagnostics.push_back(
-            {std::string(kThemeTokenMissingCode),
-             "the theme defines " + std::string(defined) + " but not " + std::string(missing) +
-                 "; the built-in value is used for it",
-             false});
+                                                                : ui::style::kChromeBackgroundToken;
+        result.diagnostics.push_back({std::string(kThemeTokenMissingCode),
+                                      "the theme defines " + std::string(defined) + " but not " +
+                                          std::string(missing) +
+                                          "; the built-in value is used for it",
+                                      false});
     }
     switch (appearance) {
     case WindowAppearance::Light:
@@ -210,7 +210,8 @@ StartupChromeResult resolve_startup_chrome(const WindowChromeConfig& config,
 std::string serialize_startup_chrome(const StartupChromeManifest& manifest) {
     std::string out = "{\"background\":\"" + hex(manifest.chrome.background) +
                       "\",\"foreground\":\"" + hex(manifest.chrome.foreground) +
-                      "\",\"scheme\":\"" + std::string(hal::chrome_scheme_name(manifest.chrome.scheme)) +
+                      "\",\"scheme\":\"" +
+                      std::string(hal::chrome_scheme_name(manifest.chrome.scheme)) +
                       "\",\"titleBar\":\"" + std::string(title_bar_mode_name(manifest.title_bar)) +
                       "\",\"title\":\"" + json_escape(manifest.title) + "\"}";
     return out;

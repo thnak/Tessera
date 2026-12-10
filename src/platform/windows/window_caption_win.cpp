@@ -219,7 +219,7 @@ bool win32_custom_caption_message(HWND window, Win32CaptionState& state, UINT me
 }
 
 LRESULT win32_resolve_hit(std::span<const CaptionRegion> regions, POINT local, LONG width,
-                        LONG height, bool maximized, int dpi) noexcept {
+                          LONG height, bool maximized, int dpi) noexcept {
     if (const LRESULT border = border_hit(maximized, local, width, height, dpi); border != 0) {
         return border;
     }

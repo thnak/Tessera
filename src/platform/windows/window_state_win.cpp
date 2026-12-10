@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-#include "window_state_win.hpp"
-
 #include "window_display_win.hpp"
 #include "window_fullscreen_win.hpp"
+#include "window_state_win.hpp"
 
 #include <algorithm>
 #include <cstdint>

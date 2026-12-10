@@ -24,9 +24,10 @@ COLORREF to_colorref(ChromeColor color) noexcept {
 
 bool set_dark_mode(HWND window, bool dark) noexcept {
     const BOOL value = dark ? TRUE : FALSE;
-    return SUCCEEDED(DwmSetWindowAttribute(window, kDwmUseImmersiveDarkMode, &value, sizeof(value))) ||
-           SUCCEEDED(
-               DwmSetWindowAttribute(window, kDwmUseImmersiveDarkModeBefore, &value, sizeof(value)));
+    return SUCCEEDED(
+               DwmSetWindowAttribute(window, kDwmUseImmersiveDarkMode, &value, sizeof(value))) ||
+           SUCCEEDED(DwmSetWindowAttribute(window, kDwmUseImmersiveDarkModeBefore, &value,
+                                           sizeof(value)));
 }
 
 } // namespace
