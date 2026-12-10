@@ -6826,7 +6826,6 @@ prop packages/tessera-ui/CommandPalette.tsx CommandPalette.onClose
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.onSelect
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.open
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.placeholder
-prop packages/tessera-ui/CommandPalette.tsx CommandPalette.shortcuts
 
 component packages/tessera-ui/ComplexSelector.tsx ComplexSelector
 prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.controlled
