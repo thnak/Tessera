@@ -21,10 +21,10 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `EmojiPicker` | lab | Search; Groups; Emoji; Preview | Planned |
 | `Field` | core | Container; Label; Ordinary description; Horizontal-label description; Control slot; Status message; Input status icon; Input clear button; Input clear icon; Optional/Required indicator; Label tooltip trigger; Label tooltip surface | Built — Field |
 | `FieldStatus` | core | Message box; Detached icon; Message text | Built — Field parts |
-| `FileInput` | core | Label; Description; Drop zone; Upload icon; Placeholder; File name display; Clear button; Spinner; Status message | Spec — FileInput (shell; picker blocked, #1247) |
+| `FileInput` | core | Label; Description; Drop zone; Upload icon; Placeholder; File name display; Clear button; Spinner; Status message | Built (partial) — FileInput (shell; picker blocked, #1247) |
 | `Indicator` | core | Chrome (checkbox, radio); State mark | Built — Indicator |
 | `InputGroup` | core | Label; Prefix addon; Input; Suffix addon; Status message | Built — InputGroup |
-| `ListInput` | lab | Label and description; First-record field labels; Record fields; Remove action; Reorder handle; Reorder-mode hint; Empty state; Add action; Validation messages | Spec — ListInput (single-field records) |
+| `ListInput` | lab | Label and description; First-record field labels; Record fields; Remove action; Reorder handle; Reorder-mode hint; Empty state; Add action; Validation messages | Built (partial) — ListInput (single-field records) |
 | `MultiSelector` | core | Field; Trigger; Icon-rendered start icon; Caller-rendered start content; Trigger clear button; Status icon; Indicator icon; Search row; Search icon; Search clear button; Option row; Option checkbox indicator; Option divider; Section heading; Empty state; Pointer popup; Touch sheet heading; Touch sheet | Built (partial) — MultiSelector |
 | `NumberInput` | core | Label; Description; Icon; Placeholder; Number steppers | Built — NumberInput |
 | `PowerSearch` | core | Label; Filter tokens; Search input; Filter editor; Clear all; End content; Sheet trigger and sheets | Built (partial) — PowerSearch |
@@ -37,7 +37,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `TextArea` | core | Label; Description; Input container; Text area; Placeholder; Start icon; Custom start content; Spinner; Status icon; Character counter; Field status message; Tooltip status message | Built — TextAreaField |
 | `TextInput` | core | Label; Description; Start icon; Placeholder; Clear button; Spinner; Status icon | Built — TextField |
 | `TimeInput` | core | Clock icon; Time control; Clear button; Status icon; Spinner | Built — TimePicker |
-| `Tokenizer` | core | Label; Token chips; Search input; Dropdown menu; Spinner; End content; Clear button; Status icon | Spec — Tokenizer (suggestion tokens) |
+| `Tokenizer` | core | Label; Token chips; Search input; Dropdown menu; Spinner; End content; Clear button; Status icon | Built (partial) — Tokenizer (suggestion tokens) |
 | `TransferList` | core | Search; Selected and available sections; Row actions; Reorder hint; Bulk actions; Live announcements | Built (partial) — TransferList |
 | `TransferListSelector` | core | Field label and description; Selector trigger; Transfer list; Apply and Cancel footer | Built — TransferListSelector |
-| `Typeahead` | core | Field; Input surface; Icon-rendered start icon; Caller-rendered start content; Selected token; Spinner; Clear button; Status icon; Popup surface; Dropdown; Empty state; Result row; Default item content; Caller-rendered item content; Result group heading; Selected result state | Spec — Typeahead (useListFocus typeahead) |
+| `Typeahead` | core | Field; Input surface; Icon-rendered start icon; Caller-rendered start content; Selected token; Spinner; Clear button; Status icon; Popup surface; Dropdown; Empty state; Result row; Default item content; Caller-rendered item content; Result group heading; Selected result state | Built (partial) — Typeahead (opens on ArrowDown; no group headings) |
