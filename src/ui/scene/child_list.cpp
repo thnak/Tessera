@@ -5,11 +5,54 @@
 
 #include <algorithm>
 #include <new>
+#include <vector>
 
 namespace tessera::ui {
 
+namespace {
+
+// Tearing a scene down is a chain of destructors: a node's `ChildList` destroys its children, each
+// of which destroys its own. Left alone that holds a few C++ frames per level of depth, so a chain
+// a few hundred thousand deep exhausts the stack (issue #1487). Past `kInlineDestroyDepth` nested
+// levels a list hands its children to a per-thread work list instead, and the outermost list
+// drains it in a loop, so the stack stays bounded by the constant whatever the scene's depth.
+// Real scenes never reach the cap, so they destroy as before and allocate nothing.
+constexpr std::uint32_t kInlineDestroyDepth = 64;
+
+// Trivially destructible thread-locals only: a node may be destroyed while a thread exits, after a
+// non-trivial thread-local would be gone. The work list exists only while a deep teardown runs.
+thread_local std::uint32_t t_depth = 0;
+thread_local bool t_draining = false;
+thread_local std::vector<ChildList::value_type>* t_deferred = nullptr;
+
+} // namespace
+
 ChildList::~ChildList() {
-    std::destroy_n(data_, size_);
+    if (size_ != 0) {
+        if (t_depth >= kInlineDestroyDepth) {
+            if (t_deferred == nullptr) {
+                t_deferred = new std::vector<value_type>();
+            }
+            for (std::size_t i = 0; i < size_; ++i) {
+                t_deferred->push_back(std::move(data_[i]));
+            }
+        } else {
+            ++t_depth;
+            std::destroy_n(data_, size_);
+            --t_depth;
+        }
+        if (t_depth == 0 && !t_draining && t_deferred != nullptr) {
+            t_draining = true;
+            while (!t_deferred->empty()) {
+                value_type next = std::move(t_deferred->back());
+                t_deferred->pop_back();
+                next.reset(); // may defer its own children again, at most kInlineDestroyDepth deep
+            }
+            delete t_deferred;
+            t_deferred = nullptr;
+            t_draining = false;
+        }
+    }
     ::operator delete(data_);
 }
 

@@ -430,6 +430,14 @@ target_link_libraries(scene_graph_tests PRIVATE tessera_scene)
 
 add_test(NAME scene_graph COMMAND scene_graph_tests)
 
+# Issue #1487: tearing down a scene hundreds of thousands deep must not recurse once per level.
+add_executable(scene_deep_teardown_tests
+    scene_deep_teardown_tests.cpp)
+
+target_link_libraries(scene_deep_teardown_tests PRIVATE tessera_scene)
+
+add_test(NAME scene_deep_teardown COMMAND scene_deep_teardown_tests)
+
 # hit_test_deep maps the point one level at a time and prunes by the cached subtree paint box. A
 # differential test against the unpruned algorithm over random trees, plus the cases pruning could
 # get wrong (children outside the parent, shadows, unbounded text, transforms, a stale cache).

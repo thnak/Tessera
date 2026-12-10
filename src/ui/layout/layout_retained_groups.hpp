@@ -163,11 +163,9 @@ TESSERA_CACHE_LINE_SLAB_GROUP(RetainedStyle);
 TESSERA_CACHE_LINE_SLAB_GROUP(RetainedLists);
 static_assert(sizeof(RetainedAux) == 5 * ::tessera::detail::kCacheLine,
               "the auxiliary block is the five groups and nothing else");
-static_assert(offsetof(RetainedAux, walk) == 0 * ::tessera::detail::kCacheLine &&
-                  offsetof(RetainedAux, box) == 1 * ::tessera::detail::kCacheLine &&
-                  offsetof(RetainedAux, text) == 2 * ::tessera::detail::kCacheLine &&
-                  offsetof(RetainedAux, style) == 3 * ::tessera::detail::kCacheLine &&
-                  offsetof(RetainedAux, lists) == 4 * ::tessera::detail::kCacheLine,
-              "one group per line, in the documented order");
+// No `offsetof` pin: the block is not standard-layout (a group holds vectors and a unique_ptr), so
+// clang rejects it (-Winvalid-offsetof) and the warning stays on. The size pin above is the same
+// fact: members are laid out in declaration order, each is aligned to and exactly one line, and the
+// total is five lines, so the offsets can only be 0, 1, 2, 3 and 4 lines.
 
 } // namespace tessera::ui::layout::detail

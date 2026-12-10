@@ -60,13 +60,13 @@ public:
     // Composition root only: registers `implementation` under `T::kServiceId`. Rejects a frozen or
     // full context, and an id that is already taken (including by a different type).
     template<ProvidedService T, std::derived_from<T> Impl>
-    std::expected<void, ServiceError> provide(Impl& implementation) {
+    [[nodiscard]] std::expected<void, ServiceError> provide(Impl& implementation) {
         return add(T::kServiceId, service_type_tag<T>(),
                    static_cast<void*>(static_cast<T*>(&implementation)));
     }
 
     // Sorts the entries so lookups are a binary search. Idempotent.
-    std::expected<void, ServiceError> freeze();
+    [[nodiscard]] std::expected<void, ServiceError> freeze();
 
     // A required service. A miss is a startup-validation bug, so it is recorded and terminates
     // instead of returning a reference to nothing; `find` is the nullable form.
