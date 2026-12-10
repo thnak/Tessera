@@ -3,6 +3,7 @@
 // `transition-behavior` (issue #1313): a keyword-to-keyword change transitions only with
 // `allow-discrete`; everything the interpolator handles is unaffected.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/animation_style.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
@@ -10,7 +11,6 @@
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -25,7 +25,7 @@ int failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "transition_behavior: " << message << "\n";
+        tessera::testing::err() << "transition_behavior: " << message << "\n";
         ++failures;
     }
 }

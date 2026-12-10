@@ -5,9 +5,9 @@
 
 #include "style_coverage.hpp"
 #include "tessera/compiler/ir/module.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -22,7 +22,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -113,9 +113,9 @@ int main() {
     test_classes();
     test_report();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "style_coverage tests passed\n";
+    tessera::testing::out() << "style_coverage tests passed\n";
     return 0;
 }

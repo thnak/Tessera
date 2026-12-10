@@ -6,6 +6,7 @@
 // answered from Yoga's per-node cache, instead of inferring it from a profile.
 
 #include "layout_retained.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/yoga_counters.hpp"
 #include "tessera/ui/perf_counters.hpp"
@@ -14,7 +15,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -69,7 +69,7 @@ LayoutInput list(const std::vector<std::uint64_t>& order, std::uint64_t edited_f
 
 bool expect(bool condition, const char* message, std::uint64_t value) {
     if (!condition) {
-        std::cerr << "retained cache: " << message << " (" << value << ")\n";
+        tessera::testing::err() << "retained cache: " << message << " (" << value << ")\n";
     }
     return condition;
 }
@@ -79,12 +79,15 @@ std::uint64_t count(const perf::CounterSnapshot& moved, perf::Counter counter) {
 }
 
 void print(const char* label, const perf::CounterSnapshot& moved) {
-    std::cout << "retained cache: " << label
-              << " laid=" << count(moved, perf::Counter::LayoutYogaLaid)
-              << " measured=" << count(moved, perf::Counter::LayoutYogaMeasured)
-              << " cached_layout=" << count(moved, perf::Counter::LayoutYogaCachedLayout)
-              << " cached_measure=" << count(moved, perf::Counter::LayoutYogaCachedMeasure)
-              << " dirtied=" << count(moved, perf::Counter::LayoutNodesDirtied) << "\n";
+    tessera::testing::out() << "retained cache: " << label
+                            << " laid=" << count(moved, perf::Counter::LayoutYogaLaid)
+                            << " measured=" << count(moved, perf::Counter::LayoutYogaMeasured)
+                            << " cached_layout="
+                            << count(moved, perf::Counter::LayoutYogaCachedLayout)
+                            << " cached_measure="
+                            << count(moved, perf::Counter::LayoutYogaCachedMeasure)
+                            << " dirtied=" << count(moved, perf::Counter::LayoutNodesDirtied)
+                            << "\n";
 }
 
 struct Probe {

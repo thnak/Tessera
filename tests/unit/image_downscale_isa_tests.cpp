@@ -5,12 +5,12 @@
 // the kernels are held to, independent of the code under test. `--bench` prints per-set timings.
 
 #include "downscale_kernels.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -134,8 +134,8 @@ bool check_all() {
     for (const image::DownscaleIsa isa : {image::DownscaleIsa::portable, image::DownscaleIsa::sse2,
                                           image::DownscaleIsa::avx2, image::DownscaleIsa::avx512}) {
         if (!image::isa_supported(isa)) {
-            std::cout << "image_downscale_isa: " << image::isa_name(isa)
-                      << " not supported here, skipped\n";
+            tessera::testing::out() << "image_downscale_isa: " << image::isa_name(isa)
+                                    << " not supported here, skipped\n";
             continue;
         }
         std::size_t cases = 0;
@@ -146,15 +146,16 @@ bool check_all() {
                 const image::DecodedImage got = image::downscale_box_with(isa, src, s.dw, s.dh);
                 ++cases;
                 if (got.width != s.dw || got.height != s.dh || got.rgba != want.rgba) {
-                    std::cerr << "image_downscale_isa: " << image::isa_name(isa) << " differs on "
-                              << s.sw << "x" << s.sh << " -> " << s.dw << "x" << s.dh << " fill "
-                              << static_cast<int>(fill) << "\n";
+                    tessera::testing::err()
+                        << "image_downscale_isa: " << image::isa_name(isa) << " differs on " << s.sw
+                        << "x" << s.sh << " -> " << s.dw << "x" << s.dh << " fill "
+                        << static_cast<int>(fill) << "\n";
                     ok = false;
                 }
             }
         }
-        std::cout << "image_downscale_isa: " << image::isa_name(isa) << " " << cases
-                  << " cases byte-exact\n";
+        tessera::testing::out() << "image_downscale_isa: " << image::isa_name(isa) << " " << cases
+                                << " cases byte-exact\n";
     }
     // The public entry point runs the best set and matches too.
     const image::DecodedImage src = make_source(64, 48, Fill::mixed_alpha);
@@ -170,13 +171,14 @@ bool check_all() {
     for (const image::DownscaleIsa isa :
          {image::DownscaleIsa::sse2, image::DownscaleIsa::avx2, image::DownscaleIsa::avx512}) {
         if (image::isa_supported(isa)) {
-            std::cerr << "image_downscale_isa: " << image::isa_name(isa)
-                      << " reported supported in a build without it\n";
+            tessera::testing::err() << "image_downscale_isa: " << image::isa_name(isa)
+                                    << " reported supported in a build without it\n";
             ok = false;
         }
     }
     if (image::best_isa() != image::DownscaleIsa::portable) {
-        std::cerr << "image_downscale_isa: best_isa is not portable in a build without SIMD\n";
+        tessera::testing::err()
+            << "image_downscale_isa: best_isa is not portable in a build without SIMD\n";
         ok = false;
     }
 #endif
@@ -185,7 +187,7 @@ bool check_all() {
 
 void bench() {
     for (const Fill fill : {Fill::mixed_alpha, Fill::opaque, Fill::all_transparent}) {
-        std::cout << "fill " << static_cast<int>(fill) << "\n";
+        tessera::testing::out() << "fill " << static_cast<int>(fill) << "\n";
         const image::DecodedImage src = make_source(3840, 2160, fill);
         for (const image::DownscaleIsa isa :
              {image::DownscaleIsa::portable, image::DownscaleIsa::sse2, image::DownscaleIsa::avx2,
@@ -205,8 +207,8 @@ void bench() {
                     best =
                         std::min(best, std::chrono::duration<double, std::milli>(t1 - t0).count());
                 }
-                std::cout << image::isa_name(isa) << " 4K -> " << w << "x" << h << ": " << best
-                          << " ms\n";
+                tessera::testing::out() << image::isa_name(isa) << " 4K -> " << w << "x" << h
+                                        << ": " << best << " ms\n";
             }
         }
     }
@@ -249,8 +251,9 @@ void bench_kernels() {
         for (const std::uint32_t v : planes) {
             checksum = checksum * 31U + v;
         }
-        std::cout << "kernel " << image::isa_name(e.isa) << ": " << ns / kRepeats / kPixels
-                  << " ns/pixel (L1-resident, checksum " << checksum << ")\n";
+        tessera::testing::out() << "kernel " << image::isa_name(e.isa) << ": "
+                                << ns / kRepeats / kPixels << " ns/pixel (L1-resident, checksum "
+                                << checksum << ")\n";
         std::fill(planes.begin(), planes.end(), 0U);
     }
 }
@@ -269,6 +272,6 @@ int main(int argc, char** argv) {
     if (!check_all()) {
         return 1;
     }
-    std::cout << "image_downscale_isa: ok\n";
+    tessera::testing::out() << "image_downscale_isa: ok\n";
     return 0;
 }

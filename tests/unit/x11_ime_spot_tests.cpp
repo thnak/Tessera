@@ -3,10 +3,10 @@
 // IME spot anchoring (issue #55): logical caret rect -> XNSpotLocation pixels, clamping, rejection
 // of unusable input and change tracking. Pure, no X server.
 
+#include "tessera/testing/err_stream.hpp"
 #include "x11_ime_spot.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -16,7 +16,7 @@ using namespace tessera::hal::x11;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "x11_ime_spot: " << message << "\n";
+        tessera::testing::err() << "x11_ime_spot: " << message << "\n";
     }
     return condition;
 }

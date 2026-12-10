@@ -7,8 +7,8 @@
 // grammar.
 
 #include "tessera/compiler/spelling.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -20,7 +20,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -98,9 +98,9 @@ int main() {
     include_paths();
     escaping();
     if (failures != 0) {
-        std::cerr << "spelling: " << failures << " failure(s)\n";
+        tessera::testing::err() << "spelling: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "spelling: ok\n";
+    tessera::testing::out() << "spelling: ok\n";
     return 0;
 }

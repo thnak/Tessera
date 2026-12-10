@@ -8,10 +8,10 @@
 
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
 #include "window_config.hpp"
 
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -30,7 +30,7 @@ using tessera::ui::scale::TextHinting;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_aa_policy: " << message << "\n";
+        tessera::testing::err() << "window_aa_policy: " << message << "\n";
     }
     return condition;
 }
@@ -152,9 +152,9 @@ int main() {
          ok;
 
     if (!ok) {
-        std::cerr << "window_aa_policy: FAILED\n";
+        tessera::testing::err() << "window_aa_policy: FAILED\n";
         return 1;
     }
-    std::cout << "window_aa_policy: ok\n";
+    tessera::testing::out() << "window_aa_policy: ok\n";
     return 0;
 }

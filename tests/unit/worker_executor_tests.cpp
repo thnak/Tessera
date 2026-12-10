@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/runtime/worker_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <atomic>
-#include <iostream>
 #include <latch>
 #include <thread>
 
@@ -16,7 +16,7 @@ using tessera::runtime::WorkerExecutor;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "worker_executor: " << message << "\n";
+        tessera::testing::err() << "worker_executor: " << message << "\n";
     }
     return condition;
 }
@@ -136,6 +136,6 @@ int main() {
         executor.shutdown();
     }
 
-    std::cout << "worker_executor: ok\n";
+    tessera::testing::out() << "worker_executor: ok\n";
     return 0;
 }

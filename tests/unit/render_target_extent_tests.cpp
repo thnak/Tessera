@@ -13,11 +13,11 @@
 // The device (ladder) scale is asserted separately: glyph rasterization is keyed by the quantized
 // device scale and never by the adaptive multiplier, so no table row can change it.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/render_scale.hpp"
 #include "tessera/ui/scale/render_target_extent.hpp"
 
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -31,7 +31,7 @@ using tessera::ui::scale::quantize_render_scale;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "render_target_extent: " << message << "\n";
+        tessera::testing::err() << "render_target_extent: " << message << "\n";
     }
     return condition;
 }
@@ -41,8 +41,9 @@ bool expect_extent(Extent2D actual, std::uint32_t width, std::uint32_t height,
     if (actual.width == width && actual.height == height) {
         return true;
     }
-    std::cerr << "render_target_extent: " << message << " (got " << actual.width << "x"
-              << actual.height << ", expected " << width << "x" << height << ")\n";
+    tessera::testing::err() << "render_target_extent: " << message << " (got " << actual.width
+                            << "x" << actual.height << ", expected " << width << "x" << height
+                            << ")\n";
     return false;
 }
 
@@ -104,8 +105,9 @@ bool scale_one_is_identity() {
             const auto target = adaptive_target_extent(Extent2D{presented, presented}, 1.0f);
             if (target.extent.width != presented || target.extent.height != presented ||
                 target.scaled || target.content_scale_x != 1.0f || target.content_scale_y != 1.0f) {
-                std::cerr << "render_target_extent: scale 1.0 is not identity at present "
-                          << presented << " device " << device << "\n";
+                tessera::testing::err()
+                    << "render_target_extent: scale 1.0 is not identity at present " << presented
+                    << " device " << device << "\n";
                 ok = false;
             }
         }
@@ -204,7 +206,8 @@ bool device_ladder_keys_glyphs_not_the_adaptive_scale() {
     for (const float device : reported) {
         const float glyph_scale = glyph_raster_scale(device);
         if (glyph_scale != quantize_render_scale(device)) {
-            std::cerr << "render_target_extent: glyph scale is not the device ladder\n";
+            tessera::testing::err()
+                << "render_target_extent: glyph scale is not the device ladder\n";
             ok = false;
         }
         for (const float adaptive : {1.0f, 0.875f, 0.75f, 0.625f, 0.5f, 0.25f}) {
@@ -215,7 +218,8 @@ bool device_ladder_keys_glyphs_not_the_adaptive_scale() {
                                                 presented_extent_pixels(200.0f, device)},
                                        adaptive);
             if (glyph_raster_scale(device) != glyph_scale || target.extent.width == 0) {
-                std::cerr << "render_target_extent: the adaptive scale disturbed rasterization\n";
+                tessera::testing::err()
+                    << "render_target_extent: the adaptive scale disturbed rasterization\n";
                 ok = false;
             }
         }
@@ -240,6 +244,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "render_target_extent: ok\n";
+    tessera::testing::out() << "render_target_extent: ok\n";
     return 0;
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -18,7 +18,7 @@ using tessera::ui::animation::TransitionSpec;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "transition_lifecycle: " << message << "\n";
+        tessera::testing::err() << "transition_lifecycle: " << message << "\n";
     }
     return condition;
 }
@@ -101,6 +101,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "transition_lifecycle: ok\n";
+    tessera::testing::out() << "transition_lifecycle: ok\n";
     return 0;
 }

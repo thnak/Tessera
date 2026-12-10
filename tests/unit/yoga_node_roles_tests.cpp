@@ -6,10 +6,10 @@
 // the arena) can change without changing what a node answers. A reset forgets the results but not
 // the scratch.
 
+#include "tessera/testing/err_stream.hpp"
 #include <tessera/detail/cache_line.hpp>
 
 #include <cstdint>
-#include <iostream>
 
 #include <yoga/Yoga.h>
 #include <yoga/node/Node.h>
@@ -39,7 +39,7 @@ bool g_ok = true;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "yoga_node_roles: " << message << "\n";
+        tessera::testing::err() << "yoga_node_roles: " << message << "\n";
         g_ok = false;
     }
 }

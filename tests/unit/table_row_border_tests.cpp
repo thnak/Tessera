@@ -4,12 +4,12 @@
 // issue #1093, docs/design/table-layout.md section 4). Boxes are worked out by hand; cells have
 // explicit sizes, so nothing depends on a text measurer.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <utility>
 #include <vector>
 
@@ -25,7 +25,7 @@ using Props = std::initializer_list<std::pair<const char*, const char*>>;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "table_row_border: " << message << "\n";
+        tessera::testing::err() << "table_row_border: " << message << "\n";
     }
     return condition;
 }
@@ -59,13 +59,14 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
             const bool matched = near(box.bounds.x, x) && near(box.bounds.y, y) &&
                                  near(box.bounds.width, width) && near(box.bounds.height, height);
             if (!matched) {
-                std::cerr << "  box " << id << " got " << box.bounds.x << "," << box.bounds.y << " "
-                          << box.bounds.width << "x" << box.bounds.height << "\n";
+                tessera::testing::err()
+                    << "  box " << id << " got " << box.bounds.x << "," << box.bounds.y << " "
+                    << box.bounds.width << "x" << box.bounds.height << "\n";
             }
             return matched;
         }
     }
-    std::cerr << "  box " << id << " missing\n";
+    tessera::testing::err() << "  box " << id << " missing\n";
     return false;
 }
 

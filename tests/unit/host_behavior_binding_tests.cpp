@@ -6,11 +6,11 @@
 // those capabilities (the Wasm driver) still binds, and the services stay null.
 
 #include "tessera/app/behavior_binding.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/host_services.hpp"
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
-#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }

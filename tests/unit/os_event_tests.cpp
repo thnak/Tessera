@@ -13,10 +13,10 @@
 #include "tessera/hal/os_event.hpp"
 #include "tessera/hal/refresh_rate.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <cstring>
-#include <iostream>
 #include <limits>
 #include <string>
 
@@ -28,7 +28,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "os_event: " << message << "\n";
+        tessera::testing::err() << "os_event: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -441,9 +441,9 @@ int main() {
     check_clear_type_geometry();
 
     if (failures != 0) {
-        std::cerr << "os_event: " << failures << " check(s) failed\n";
+        tessera::testing::err() << "os_event: " << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "os_event: ok\n";
+    tessera::testing::out() << "os_event: ok\n";
     return 0;
 }

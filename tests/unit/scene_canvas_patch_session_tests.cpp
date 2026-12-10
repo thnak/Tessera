@@ -18,8 +18,8 @@
 #include "scene_canvas_patch.hpp"
 #include "scene_canvas_session.hpp"
 #include "scene_canvas_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -40,7 +40,7 @@ int& failures() {
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_canvas_patch_session: " << message << "\n";
+        tessera::testing::err() << "scene_canvas_patch_session: " << message << "\n";
         ++failures();
     }
 }
@@ -158,9 +158,9 @@ int main() {
     test_session_patch_uses_the_span();
     test_patch_before_a_run_is_no_such_node();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_patch_session: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_patch_session: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_patch_session: ok\n";
+    tessera::testing::out() << "scene_canvas_patch_session: ok\n";
     return 0;
 }

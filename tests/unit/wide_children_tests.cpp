@@ -6,12 +6,12 @@
 // that nothing observable changes, so each step of a random mutation sequence is checked against a
 // brute-force walk of the whole tree.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/dirty_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -26,7 +26,7 @@ using tessera::ui::WideChildren;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "wide_children: " << message << "\n";
+        tessera::testing::err() << "wide_children: " << message << "\n";
     }
     return condition;
 }
@@ -174,7 +174,8 @@ bool fuzz() {
             !expect(list_covers(root), "the dirty list covers every dirty child") ||
             !expect(collect_matches(root, Dirty::Paint | Dirty::Render | Dirty::Layout),
                     "the dirty collect equals a full walk")) {
-            std::cerr << "  step " << step << ", children " << root.children().size() << "\n";
+            tessera::testing::err()
+                << "  step " << step << ", children " << root.children().size() << "\n";
             return false;
         }
     }

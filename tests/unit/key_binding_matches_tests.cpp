@@ -3,10 +3,10 @@
 // `KeyBindingRegistry::matches` predicts `dispatch` without firing (issue #1200): the web page asks
 // it synchronously, from the DOM key handler, to decide whether to cancel the browser default.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input/key_bindings.hpp"
 
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -21,7 +21,7 @@ int g_failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "key_binding_matches: " << message << "\n";
+        tessera::testing::err() << "key_binding_matches: " << message << "\n";
         ++g_failures;
     }
 }
@@ -69,7 +69,7 @@ int main() {
            "dispatch agrees with matches");
 
     if (g_failures == 0) {
-        std::cout << "key_binding_matches: ok\n";
+        tessera::testing::out() << "key_binding_matches: ok\n";
     }
     return g_failures == 0 ? 0 : 1;
 }

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/rendering/golden/image_diff.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <span>
 #include <string>
 
@@ -16,7 +16,7 @@ using tessera::rendering::golden::within_tolerance;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "image_diff: " << message << "\n";
+        tessera::testing::err() << "image_diff: " << message << "\n";
     }
     return condition;
 }
@@ -93,6 +93,6 @@ int main() {
         return 5;
     }
 
-    std::cout << "image_diff: ok\n";
+    tessera::testing::out() << "image_diff: ok\n";
     return 0;
 }

@@ -12,6 +12,7 @@
 
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
@@ -26,7 +27,6 @@
 #include <array>
 #include <cstdlib>
 #include <cstring>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -37,7 +37,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "window_x11_subpixel: " << message << "\n";
+        tessera::testing::err() << "window_x11_subpixel: " << message << "\n";
         ++failures;
     }
 }
@@ -88,13 +88,13 @@ void check_case(Display* control, const std::string& resources, PixelGeometry ex
 int main() {
     const char* display_name = std::getenv("DISPLAY");
     if (display_name == nullptr || display_name[0] == '\0') {
-        std::cout << "window_x11_subpixel: skipped (DISPLAY is not set)\n";
+        tessera::testing::out() << "window_x11_subpixel: skipped (DISPLAY is not set)\n";
         return 0;
     }
     setenv("TESSERA_WINDOW_BACKEND", "x11", 1);
     Display* control = XOpenDisplay(nullptr);
     if (control == nullptr) {
-        std::cout << "window_x11_subpixel: skipped (cannot open DISPLAY)\n";
+        tessera::testing::out() << "window_x11_subpixel: skipped (cannot open DISPLAY)\n";
         return 0;
     }
 
@@ -110,7 +110,7 @@ int main() {
     publish_resources(control, "");
     XCloseDisplay(control);
     if (failures == 0) {
-        std::cout << "window_x11_subpixel: ok\n";
+        tessera::testing::out() << "window_x11_subpixel: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

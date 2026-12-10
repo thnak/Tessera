@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/keyframes.hpp"
-
-#include <iostream>
 
 namespace {
 
@@ -11,7 +10,7 @@ using tessera::ui::style::parse_keyframes;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "keyframes: " << message << "\n";
+        tessera::testing::err() << "keyframes: " << message << "\n";
     }
     return condition;
 }
@@ -62,6 +61,6 @@ int main() {
         return 4;
     }
 
-    std::cout << "keyframes: ok\n";
+    tessera::testing::out() << "keyframes: ok\n";
     return 0;
 }

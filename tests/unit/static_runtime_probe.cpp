@@ -10,11 +10,11 @@
 // static-link proof covers real framework code rather than a stub. It prints one line and exits 0.
 
 #include "tessera/runtime/fixed_step.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/tokenizer.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -35,10 +35,10 @@ int main() {
     tessera::ui::style::Tokenizer tokenizer(css);
     const std::vector<tessera::ui::style::Token> tokens = tokenizer.tokenize();
     if (root.children().size() != 1 || steps != 10 || tokens.empty()) {
-        std::cerr << "static_runtime_probe: unexpected result\n";
+        tessera::testing::err() << "static_runtime_probe: unexpected result\n";
         return 1;
     }
-    std::cout << "static_runtime_probe: ok (" << tokens.size() << " tokens, " << steps
-              << " fixed steps)\n";
+    tessera::testing::out() << "static_runtime_probe: ok (" << tokens.size() << " tokens, " << steps
+                            << " fixed steps)\n";
     return 0;
 }

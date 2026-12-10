@@ -4,6 +4,7 @@
 // 3.1): each owns its values and reports "changed" from its setters, with no dirty policy of its
 // own.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node_hints.hpp"
 #include "tessera/ui/scene/node_input_policy.hpp"
 #include "tessera/ui/scene/node_paint_extent.hpp"
@@ -12,7 +13,6 @@
 
 #include <cmath>
 #include <cstdlib>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -21,7 +21,7 @@ int g_failures = 0;
 
 void check(bool ok, const char* what) {
     if (!ok) {
-        std::cerr << "node_parts_tests: FAILED " << what << "\n";
+        tessera::testing::err() << "node_parts_tests: FAILED " << what << "\n";
         ++g_failures;
     }
 }

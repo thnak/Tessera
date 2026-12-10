@@ -8,6 +8,7 @@
 
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_settle.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -15,7 +16,6 @@
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -31,7 +31,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layout_settle_host: " << message << "\n";
+        tessera::testing::err() << "layout_settle_host: " << message << "\n";
     }
     return condition;
 }
@@ -243,6 +243,6 @@ int main() {
     if (const int rc = round_budget_clamps(); rc != 0) {
         return rc;
     }
-    std::cout << "layout_settle_host: ok\n";
+    tessera::testing::out() << "layout_settle_host: ok\n";
     return 0;
 }

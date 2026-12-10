@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_scheduler.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
@@ -7,7 +8,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <utility>
 
 namespace {
@@ -36,7 +36,7 @@ std::uint64_t built_signature(const LayoutInput& root, const LayoutViewport& vie
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layout_signature: " << message << "\n";
+        tessera::testing::err() << "layout_signature: " << message << "\n";
     }
     return condition;
 }
@@ -276,9 +276,10 @@ int main() {
                                  n.style.set(longhand.property, longhand.value);
                              }) != probe_signature;
         if (changed != longhand.included) {
-            std::cerr << "layout_signature: " << longhand.property
-                      << (longhand.included ? " is missing from the signature\n"
-                                            : " must be excluded from the signature\n");
+            tessera::testing::err()
+                << "layout_signature: " << longhand.property
+                << (longhand.included ? " is missing from the signature\n"
+                                      : " must be excluded from the signature\n");
             ++failures;
         }
     }
@@ -429,9 +430,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "layout_signature: " << failures << " failure(s)\n";
+        tessera::testing::err() << "layout_signature: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "layout_signature: ok\n";
+    tessera::testing::out() << "layout_signature: ok\n";
     return 0;
 }

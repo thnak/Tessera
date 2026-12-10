@@ -5,11 +5,11 @@
 // inline declaration resolves against cascade and inline custom properties, falling back to
 // `unset` semantics when a reference cannot resolve.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "style_var: " << message << "\n";
+        tessera::testing::err() << "style_var: " << message << "\n";
         ++failures;
     }
 }
@@ -32,8 +32,9 @@ void check_value(const style::ComputedStyle& computed, std::string_view property
                  std::string_view expected, std::string_view message) {
     const auto value = computed.find(property);
     if (value == nullptr || *value != expected) {
-        std::cerr << "style_var: " << message << " (" << property << " = "
-                  << (value == nullptr ? "<absent>" : *value) << ", expected " << expected << ")\n";
+        tessera::testing::err() << "style_var: " << message << " (" << property << " = "
+                                << (value == nullptr ? "<absent>" : *value) << ", expected "
+                                << expected << ")\n";
         ++failures;
     }
 }
@@ -305,9 +306,9 @@ int main() {
     test_copy_on_write();
     test_many_invalid_custom_properties();
     if (failures != 0) {
-        std::cerr << "style_var: " << failures << " failure(s)\n";
+        tessera::testing::err() << "style_var: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "style_var: ok\n";
+    tessera::testing::out() << "style_var: ok\n";
     return 0;
 }

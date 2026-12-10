@@ -7,6 +7,7 @@
 // registry, and removing exactly what it registered. These tests drive the real registry through
 // the real router, so a rule about a chord firing is proved by dispatching a key event.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/hotkeys.hpp"
 #include "tessera/ui/input/key_bindings.hpp"
 #include "tessera/ui/key_code.hpp"
@@ -14,7 +15,6 @@
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -36,7 +36,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "hotkeys: " << message << "\n";
+        tessera::testing::err() << "hotkeys: " << message << "\n";
         ++failures;
     }
 }
@@ -308,7 +308,7 @@ int main() {
     test_text_input_suppresses_by_default();
     test_destructor_removes();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

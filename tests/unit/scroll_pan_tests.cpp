@@ -7,6 +7,7 @@
 
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/gesture.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -15,7 +16,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -36,7 +36,7 @@ using tessera::ui::PointerKind;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scroll_pan: " << message << "\n";
+        tessera::testing::err() << "scroll_pan: " << message << "\n";
     }
     return condition;
 }
@@ -352,6 +352,6 @@ int main() {
         return 6;
     }
 
-    std::cout << "scroll_pan: ok\n";
+    tessera::testing::out() << "scroll_pan: ok\n";
     return 0;
 }

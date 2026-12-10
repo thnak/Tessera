@@ -4,13 +4,13 @@
 // prevent_default suppression, read-only behavior, composition commit/cancel, and the bounded
 // length semantics.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/text/edit_controller.hpp"
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -24,7 +24,7 @@ using tessera::ui::text::EditStatus;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_edit_controller: " << message << "\n";
+        tessera::testing::err() << "text_edit_controller: " << message << "\n";
     }
     return condition;
 }
@@ -414,6 +414,6 @@ int main() {
         return 12;
     }
 
-    std::cout << "text_edit_controller: ok\n";
+    tessera::testing::out() << "text_edit_controller: ok\n";
     return 0;
 }

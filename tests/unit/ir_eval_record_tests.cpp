@@ -6,9 +6,9 @@
 
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/expr.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -20,7 +20,7 @@ namespace eval = tessera::compiler::eval;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "ir_eval_record: " << message << "\n";
+        tessera::testing::err() << "ir_eval_record: " << message << "\n";
     }
     return condition;
 }
@@ -111,6 +111,6 @@ int main() {
     if (!records()) {
         return 1;
     }
-    std::cout << "ir_eval_record: ok\n";
+    tessera::testing::out() << "ir_eval_record: ok\n";
     return 0;
 }

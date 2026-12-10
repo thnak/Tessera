@@ -4,6 +4,7 @@
 // reach the window's ui::InputQueue as normalized pointer, wheel, key and text events.
 
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
 
@@ -11,7 +12,6 @@
 #include <X11/keysym.h>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <unistd.h>
@@ -28,7 +28,7 @@ constexpr unsigned long kEventTime = 1000;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_x11_input: " << message << "\n";
+        tessera::testing::err() << "window_x11_input: " << message << "\n";
     }
     return condition;
 }
@@ -222,14 +222,14 @@ bool keyboard(Sender& sender, tessera::hal::Window& window, tessera::ui::InputQu
 int main() {
     const char* display_name = std::getenv("DISPLAY");
     if (display_name == nullptr || display_name[0] == '\0') {
-        std::cout << "window_x11_input: skipped (DISPLAY is not set)\n";
+        tessera::testing::out() << "window_x11_input: skipped (DISPLAY is not set)\n";
         return 0;
     }
     // Pin the X11 backend so a Wayland desktop still exercises the X11 input path (issue #155).
     setenv("TESSERA_WINDOW_BACKEND", "x11", 1);
     Display* display = XOpenDisplay(nullptr);
     if (display == nullptr) {
-        std::cout << "window_x11_input: skipped (cannot open DISPLAY)\n";
+        tessera::testing::out() << "window_x11_input: skipped (cannot open DISPLAY)\n";
         return 0;
     }
 
@@ -263,6 +263,6 @@ int main() {
     if (!ok) {
         return 3;
     }
-    std::cout << "window_x11_input: ok\n";
+    tessera::testing::out() << "window_x11_input: ok\n";
     return 0;
 }

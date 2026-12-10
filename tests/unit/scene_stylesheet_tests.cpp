@@ -29,9 +29,9 @@
 #include "scene_prepare.hpp"
 #include "scene_stylesheet.hpp"
 #include "scene_stylesheet_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -445,9 +445,9 @@ int main() {
     // counter.
     scene_stylesheet_test::run_module_cases();
     if (failures() != 0) {
-        std::cerr << "scene_stylesheet: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_stylesheet: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_stylesheet: ok\n";
+    tessera::testing::out() << "scene_stylesheet: ok\n";
     return 0;
 }

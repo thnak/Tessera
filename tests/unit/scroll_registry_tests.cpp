@@ -4,6 +4,7 @@
 // visits the scroll containers of the scene, not every node, and steps them exactly as the
 // whole-tree walks did.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
@@ -11,7 +12,6 @@
 #include "tessera/ui/scene/scrollbar.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -22,7 +22,7 @@ namespace registry = tessera::ui::scroll_registry;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scroll_registry: " << message << "\n";
+        tessera::testing::err() << "scroll_registry: " << message << "\n";
     }
     return condition;
 }
@@ -129,6 +129,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "scroll_registry: ok\n";
+    tessera::testing::out() << "scroll_registry: ok\n";
     return 0;
 }

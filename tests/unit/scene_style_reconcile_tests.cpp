@@ -4,10 +4,10 @@
 // capturing the scene again, and the result equals a tree captured from scratch. Also pins that the
 // captured views carry their children, which sibling selectors (`+`, :first-child) read.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -22,7 +22,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }

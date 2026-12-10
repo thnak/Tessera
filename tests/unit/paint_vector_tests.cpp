@@ -13,6 +13,7 @@
 #include "tessera/rendering/path/svg_document_cache.hpp"
 #include "tessera/rendering/path/svg_loader.hpp"
 #include "tessera/rendering/path/svg_texture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/assets/asset_svg.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
@@ -26,7 +27,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -61,7 +61,7 @@ using tessera::ui::style::ComputedStyle;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_vector: " << message << "\n";
+        tessera::testing::err() << "paint_vector: " << message << "\n";
     }
     return condition;
 }
@@ -379,9 +379,9 @@ int main() {
     ok = clipping_and_skips() && ok;
     ok = damage_replay() && ok;
     if (!ok) {
-        std::cerr << "paint_vector: FAILED\n";
+        tessera::testing::err() << "paint_vector: FAILED\n";
         return 1;
     }
-    std::cout << "paint_vector: ok\n";
+    tessera::testing::out() << "paint_vector: ok\n";
     return 0;
 }

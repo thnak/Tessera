@@ -3,10 +3,10 @@
 // Overlay placement math (issue #302, docs/specs/overlays-and-layers-v1.md section 3): sides,
 // alignment, flip, shift, RTL, a window anchor, and hostile inputs. Pure: no scene.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/overlay/placement.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -24,7 +24,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "overlay_placement: " << message << "\n";
+        tessera::testing::err() << "overlay_placement: " << message << "\n";
         ++failures;
     }
     return condition;

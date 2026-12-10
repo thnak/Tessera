@@ -4,13 +4,13 @@
 // local frame (push_transform / local rects / pop_transform), nested transforms compose, scroll and
 // overflow clips map through the frame, and sinks without matrix support keep the AABB fallback.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -33,7 +33,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_transform: " << message << "\n";
+        tessera::testing::err() << "paint_transform: " << message << "\n";
     }
     return condition;
 }
@@ -327,9 +327,9 @@ int main() {
     ok = clips_map_through_the_frame() && ok;
     ok = damage_clipping_keeps_the_real_transform() && ok;
     if (!ok) {
-        std::cerr << "paint_transform: FAILED\n";
+        tessera::testing::err() << "paint_transform: FAILED\n";
         return 1;
     }
-    std::cout << "paint_transform: ok\n";
+    tessera::testing::out() << "paint_transform: ok\n";
     return 0;
 }

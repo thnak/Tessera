@@ -3,6 +3,7 @@
 // Point-to-caret hit testing: LTR/RTL/mixed visual runs, line selection/clamping, grapheme
 // snapping, join affinity, and the controller's place/extend selection helpers.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/edit_controller.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/hit_test.hpp"
@@ -11,7 +12,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -30,7 +30,7 @@ using tessera::ui::text::WhiteSpace;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_hit_test: " << message << "\n";
+        tessera::testing::err() << "text_hit_test: " << message << "\n";
     }
     return condition;
 }
@@ -136,9 +136,9 @@ int main() {
     ok = test_grapheme_snapping() && ok;
     ok = test_controller_place_and_extend() && ok;
     if (!ok) {
-        std::cerr << "text_hit_test: failed\n";
+        tessera::testing::err() << "text_hit_test: failed\n";
         return 1;
     }
-    std::cout << "text_hit_test: ok\n";
+    tessera::testing::out() << "text_hit_test: ok\n";
     return 0;
 }

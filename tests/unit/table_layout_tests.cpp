@@ -5,13 +5,13 @@
 // alignment and nesting. Every expected box is worked out by hand from docs/design/table-layout.md;
 // cells have explicit sizes, so nothing here depends on a text measurer.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -29,7 +29,7 @@ using Props = std::initializer_list<std::pair<const char*, const char*>>;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "table: " << message << "\n";
+        tessera::testing::err() << "table: " << message << "\n";
     }
     return condition;
 }
@@ -106,13 +106,13 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     const bool matched = box != nullptr && near(box->bounds.x, x) && near(box->bounds.y, y) &&
                          near(box->bounds.width, width) && near(box->bounds.height, height);
     if (!matched) {
-        std::cerr << "  box " << id << " expected " << x << "," << y << " " << width << "x"
-                  << height;
+        tessera::testing::err() << "  box " << id << " expected " << x << "," << y << " " << width
+                                << "x" << height;
         if (box == nullptr) {
-            std::cerr << " got none\n";
+            tessera::testing::err() << " got none\n";
         } else {
-            std::cerr << " got " << box->bounds.x << "," << box->bounds.y << " "
-                      << box->bounds.width << "x" << box->bounds.height << "\n";
+            tessera::testing::err() << " got " << box->bounds.x << "," << box->bounds.y << " "
+                                    << box->bounds.width << "x" << box->bounds.height << "\n";
         }
     }
     return matched;
@@ -437,7 +437,7 @@ bool anonymous_table_wrapper() {
     const LayoutEngine engine;
     const LayoutViewport viewport{400.0f, 300.0f};
     const auto check = [](const LayoutResult& result, const char* path) {
-        std::cerr << "  path " << path << "\n";
+        tessera::testing::err() << "  path " << path << "\n";
         return expect(result.boxes.size() == 9, "one box per node, wrappers dropped") &&
                expect(box_is(result, kHigh | 10, 0, 0, 80, 10), "row of the first wrapper") &&
                expect(box_is(result, kHigh | 14, 0, 10, 50, 20), "cell in the second row") &&

@@ -3,8 +3,7 @@
 // The heap trim policy: when to give freed pages back, and when not to.
 
 #include "tessera/runtime/heap_trim.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 
@@ -14,7 +13,7 @@ constexpr std::size_t kMiB = 1024U * 1024U;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "heap_trim: " << message << "\n";
+        tessera::testing::err() << "heap_trim: " << message << "\n";
     }
     return condition;
 }
@@ -93,6 +92,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "heap_trim: ok\n";
+    tessera::testing::out() << "heap_trim: ok\n";
     return 0;
 }

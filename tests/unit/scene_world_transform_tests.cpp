@@ -5,10 +5,10 @@
 // translation(-parent scroll) * translation(bounds) * own transform, for chains that mix plain
 // nodes, transforms, scrolled ancestors and the root.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -65,13 +65,14 @@ int main() {
         }
         for (const Node* node : chain) {
             if (!close(node->world_transform(), reference(*node))) {
-                std::cerr << "scene_world_transform: mismatch at pattern " << pattern << "\n";
+                tessera::testing::err()
+                    << "scene_world_transform: mismatch at pattern " << pattern << "\n";
                 ok = false;
             }
         }
     }
     if (ok) {
-        std::cout << "scene_world_transform: ok\n";
+        tessera::testing::out() << "scene_world_transform: ok\n";
     }
     return ok ? 0 : 1;
 }

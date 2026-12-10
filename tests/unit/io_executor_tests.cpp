@@ -2,11 +2,11 @@
 
 #include "tessera/runtime/io_executor.hpp"
 #include "tessera/runtime/worker_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <atomic>
 #include <chrono>
 #include <future>
-#include <iostream>
 #include <utility>
 
 namespace {
@@ -19,7 +19,7 @@ using tessera::runtime::WorkerExecutor;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "io_executor: " << message << "\n";
+        tessera::testing::err() << "io_executor: " << message << "\n";
     }
     return condition;
 }
@@ -146,6 +146,6 @@ int main() {
         }
     }
 
-    std::cout << "io_executor: ok\n";
+    tessera::testing::out() << "io_executor: ok\n";
     return 0;
 }

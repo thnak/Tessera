@@ -5,8 +5,8 @@
 
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/lowering/cost_warnings.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -232,7 +232,7 @@ int main() {
     test_lowering_itself_reports_no_cost_warning();
     test_limits_move_and_switch_off();
     if (failures == 0) {
-        std::cout << "lowering large record tests passed\n";
+        tessera::testing::out() << "lowering large record tests passed\n";
     }
     return failures == 0 ? 0 : 1;
 }

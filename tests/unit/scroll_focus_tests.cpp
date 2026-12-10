@@ -5,6 +5,7 @@
 // innermost to outermost, using each ancestor's scrollport (padding-box insets when set). Already
 // visible nodes change no offset and repeating the request is idempotent.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
@@ -13,7 +14,6 @@
 #include "tessera/ui/scene/scroll.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <utility>
 
@@ -28,7 +28,7 @@ using tessera::ui::Node;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scroll_focus: " << message << "\n";
+        tessera::testing::err() << "scroll_focus: " << message << "\n";
     }
     return condition;
 }
@@ -221,6 +221,6 @@ int main() {
         return 5;
     }
 
-    std::cout << "scroll_focus: ok\n";
+    tessera::testing::out() << "scroll_focus: ok\n";
     return 0;
 }

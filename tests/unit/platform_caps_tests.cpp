@@ -10,10 +10,10 @@
 
 #include "tessera/platform/capability_requirement.hpp"
 #include "tessera/platform/platform_caps.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/fake_platform_caps.hpp"
 
 #include <cstring>
-#include <iostream>
 
 namespace {
 
@@ -24,7 +24,7 @@ int g_failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "platform_caps: " << message << "\n";
+        tessera::testing::err() << "platform_caps: " << message << "\n";
         ++g_failures;
     }
 }
@@ -225,7 +225,7 @@ int main(int argc, char** argv) {
         gpu_publication_is_one_shot();
     }
     if (g_failures == 0) {
-        std::cout << "platform_caps: ok\n";
+        tessera::testing::out() << "platform_caps: ok\n";
     }
     return g_failures == 0 ? 0 : 1;
 }

@@ -7,13 +7,13 @@
 
 #include "cpu_paint_sink.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -39,7 +39,7 @@ constexpr std::uint32_t kHeight = 30;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "table_collapsed_border_paint: " << message << "\n";
+        tessera::testing::err() << "table_collapsed_border_paint: " << message << "\n";
     }
     return condition;
 }

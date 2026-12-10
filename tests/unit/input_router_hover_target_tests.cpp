@@ -5,10 +5,10 @@
 // (the lookup by id walks every node of the scene, which is what made a pointer move cost more with
 // every row); after a change it is found by id, and not at all once it is gone.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -22,7 +22,7 @@ using tessera::ui::style::PseudoState;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "input_router_hover_target: " << message << "\n";
+        tessera::testing::err() << "input_router_hover_target: " << message << "\n";
     }
     return condition;
 }
@@ -85,6 +85,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "input_router_hover_target: ok\n";
+    tessera::testing::out() << "input_router_hover_target: ok\n";
     return 0;
 }

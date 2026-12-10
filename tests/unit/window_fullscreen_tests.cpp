@@ -6,10 +6,10 @@
 
 #include "tessera/hal/caption.hpp"
 #include "tessera/hal/fullscreen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <string_view>
 
@@ -21,7 +21,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_fullscreen: " << message << "\n";
+        tessera::testing::err() << "window_fullscreen: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -191,7 +191,7 @@ int main() {
     }
 
     if (failures == 0) {
-        std::cout << "window_fullscreen: ok\n";
+        tessera::testing::out() << "window_fullscreen: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

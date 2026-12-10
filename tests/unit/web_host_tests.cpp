@@ -3,9 +3,9 @@
 // Issue #290: DOM event to queued InputEvent to requested frame, through WebHost with fake page
 // imports. The acceptance "a static page idles with zero frame callbacks" is counted here.
 
+#include "tessera/testing/err_stream.hpp"
 #include "web_host.hpp"
 
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -17,7 +17,7 @@ int g_failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "web_host: " << message << "\n";
+        tessera::testing::err() << "web_host: " << message << "\n";
         ++g_failures;
     }
 }

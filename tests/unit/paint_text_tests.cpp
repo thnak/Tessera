@@ -5,6 +5,7 @@
 // damage-clipped text replay through the frame pipeline.
 
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
@@ -13,7 +14,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -55,7 +55,7 @@ namespace text = tessera::ui::text;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_text: " << message << "\n";
+        tessera::testing::err() << "paint_text: " << message << "\n";
     }
     return condition;
 }
@@ -466,9 +466,9 @@ int main() {
     ok = test_single_line_baseline_follows_line_height() && ok;
 
     if (!ok) {
-        std::cerr << "paint_text: failed\n";
+        tessera::testing::err() << "paint_text: failed\n";
         return 1;
     }
-    std::cout << "paint_text: ok\n";
+    tessera::testing::out() << "paint_text: ok\n";
     return 0;
 }

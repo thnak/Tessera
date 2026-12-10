@@ -6,12 +6,12 @@
 // value must survive each later insertion, absent slots must read as defaults, and the block must
 // be as large as its mask says.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node_parts.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -23,7 +23,7 @@ using tessera::ui::NodeScroll;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "node_parts_block: " << message << "\n";
+        tessera::testing::err() << "node_parts_block: " << message << "\n";
     }
     return condition;
 }

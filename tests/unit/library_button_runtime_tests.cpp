@@ -5,13 +5,13 @@
 // and pointer input through the real `InputRouter` reach the caller's `onPress`. No GPU, no clock.
 
 #include "ButtonDemo.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -187,9 +187,9 @@ int main() {
               std::string(danger.class_name()));
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "library_button_runtime: ok\n";
+    tessera::testing::out() << "library_button_runtime: ok\n";
     return 0;
 }

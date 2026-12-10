@@ -4,8 +4,9 @@
 // aligned, freed slots are reused, a chunk with no live node is returned (the last one is kept), a
 // large tree gets huge chunks, and the nodes still behave as nodes (a layout through them).
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <set>
 #include <vector>
@@ -19,7 +20,7 @@ using facebook::yoga::detail::nodeArenaStats;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "yoga_node_arena: " << message << "\n";
+        tessera::testing::err() << "yoga_node_arena: " << message << "\n";
     }
     return condition;
 }
@@ -143,8 +144,8 @@ int main() {
          ok;
     ok = expect(end.chunks <= base.chunks + 1, "empty chunks go back to the system") && ok;
     if (ok) {
-        std::cout << "yoga_node_arena: ok (" << full.chunks << " chunks, " << full.hugeChunks
-                  << " huge at the peak)\n";
+        tessera::testing::out() << "yoga_node_arena: ok (" << full.chunks << " chunks, "
+                                << full.hugeChunks << " huge at the peak)\n";
     }
     return ok ? 0 : 1;
 }

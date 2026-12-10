@@ -6,8 +6,8 @@
 // predicate's item name visible to it.
 
 #include "lowering_module_test_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -144,7 +144,7 @@ int main() {
     test_unknown_member_type_lowering_is_permissive();
     test_loop_source_chain_lowers_and_key_sees_item();
     if (failures == 0) {
-        std::cout << "lowering anonymous record tests passed\n";
+        tessera::testing::out() << "lowering anonymous record tests passed\n";
     }
     return failures == 0 ? 0 : 1;
 }

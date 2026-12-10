@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -14,7 +14,7 @@ using tessera::ui::Node;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scene_dirty: " << message << "\n";
+        tessera::testing::err() << "scene_dirty: " << message << "\n";
     }
     return condition;
 }
@@ -104,7 +104,7 @@ int main() {
         return 11;
     }
 
-    std::cout << "scene_dirty: ok\n";
+    tessera::testing::out() << "scene_dirty: ok\n";
     // Children marks the parent whose child list changed, reaches the ancestors' summaries, and is
     // not carried by a node that only changed its own state.
     {

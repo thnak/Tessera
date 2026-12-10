@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -27,7 +27,7 @@ using tessera::ui::style::PseudoState;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "input_hover: " << message << "\n";
+        tessera::testing::err() << "input_hover: " << message << "\n";
     }
     return condition;
 }
@@ -320,6 +320,6 @@ int main() {
         return 1;
     }
 
-    std::cout << "input_hover: ok\n";
+    tessera::testing::out() << "input_hover: ok\n";
     return 0;
 }

@@ -5,6 +5,7 @@
 //
 // Deterministic: no clock, no GPU, no font.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/class_list.hpp"
 #include "tessera/ui/style/static_names.hpp"
@@ -12,7 +13,6 @@
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -25,7 +25,7 @@ int failures = 0;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
-        std::cerr << "static_names: " << what << '\n';
+        tessera::testing::err() << "static_names: " << what << '\n';
         ++failures;
     }
 }

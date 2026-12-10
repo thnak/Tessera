@@ -8,10 +8,10 @@
 #include "jpeg_scaled.hpp"
 #include "tessera/rendering/image/image_loader.hpp"
 #include "tessera/rendering/image/image_resize.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <vector>
 
 #include <stb_image_write.h>
@@ -22,7 +22,7 @@ namespace image = tessera::rendering::image;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "jpeg_scaled: " << message << "\n";
+        tessera::testing::err() << "jpeg_scaled: " << message << "\n";
     }
     return condition;
 }
@@ -140,6 +140,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "jpeg_scaled: ok\n";
+    tessera::testing::out() << "jpeg_scaled: ok\n";
     return 0;
 }

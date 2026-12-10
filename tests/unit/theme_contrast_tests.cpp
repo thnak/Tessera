@@ -4,11 +4,11 @@
 // WCAG reference values, the floor each contrast role takes, the Instrument pair table, and the
 // checker's own behaviour on a token set that is deliberately broken.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/contrast.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -21,15 +21,15 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "theme_contrast: " << message << "\n";
+        tessera::testing::err() << "theme_contrast: " << message << "\n";
         ++failures;
     }
 }
 
 void check_near(double actual, double expected, double tolerance, const std::string& message) {
     if (std::abs(actual - expected) > tolerance) {
-        std::cerr << "theme_contrast: " << message << ": expected " << expected << ", got "
-                  << actual << "\n";
+        tessera::testing::err() << "theme_contrast: " << message << ": expected " << expected
+                                << ", got " << actual << "\n";
         ++failures;
     }
 }
@@ -247,9 +247,9 @@ int main() {
           "a light-only asset takes the normal floors");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "theme_contrast: ok\n";
+    tessera::testing::out() << "theme_contrast: ok\n";
     return 0;
 }

@@ -5,9 +5,9 @@
 // locale independence, the CSS whitespace set, and how a malformed value splits.
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -20,7 +20,7 @@ int g_failures = 0;
 
 void check(bool condition, const char* what) {
     if (!condition) {
-        std::cerr << "text_util: FAIL " << what << "\n";
+        tessera::testing::err() << "text_util: FAIL " << what << "\n";
         ++g_failures;
     }
 }
@@ -109,9 +109,9 @@ int main() {
     test_split_commas();
     test_parse_number();
     if (g_failures != 0) {
-        std::cerr << "text_util: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "text_util: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "text_util: ok\n";
+    tessera::testing::out() << "text_util: ok\n";
     return 0;
 }

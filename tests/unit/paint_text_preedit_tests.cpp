@@ -6,6 +6,7 @@
 // metrics keep the geometry deterministic; no new PNG golden (a RecordingSink byte-exact op record
 // is the assertion mechanism, and the CPU text path needs a real font for pixels).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
@@ -18,7 +19,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -52,7 +52,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_text_preedit: " << message << "\n";
+        tessera::testing::err() << "paint_text_preedit: " << message << "\n";
     }
     return condition;
 }
@@ -450,6 +450,6 @@ int main() {
         return 10;
     }
 
-    std::cout << "paint_text_preedit: ok\n";
+    tessera::testing::out() << "paint_text_preedit: ok\n";
     return 0;
 }

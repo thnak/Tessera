@@ -5,9 +5,9 @@
 
 #include "tessera/rendering/gpu/shader_ids.hpp"
 #include "tessera/rendering/metal/metal_shader_registry.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -18,7 +18,7 @@ using namespace tessera::rendering;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "metal_shader_registry: " << message << "\n";
+        tessera::testing::err() << "metal_shader_registry: " << message << "\n";
     }
     return condition;
 }

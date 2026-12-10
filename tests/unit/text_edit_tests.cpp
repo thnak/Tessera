@@ -4,9 +4,9 @@
 // simplified grapheme-cluster rule, CRLF normalization, word/line movement, clamping, and the
 // bounded-length truncation rules.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/edit_buffer.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -20,7 +20,7 @@ using tessera::ui::text::kMaxEditTextBytes;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_edit: " << message << "\n";
+        tessera::testing::err() << "text_edit: " << message << "\n";
     }
     return condition;
 }
@@ -326,6 +326,6 @@ int main() {
         return 11;
     }
 
-    std::cout << "text_edit: ok\n";
+    tessera::testing::out() << "text_edit: ok\n";
     return 0;
 }

@@ -7,11 +7,11 @@
 // evaluation (same engine path, no second evaluator)". These tests prove that directly: the matcher
 // and the cascade are asked the same question about the same context and must agree.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/responsive/media_query_match.hpp"
 #include "tessera/ui/responsive/size_class.hpp"
 #include "tessera/ui/style/media_query.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -26,7 +26,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "media_query_match: " << message << "\n";
+        tessera::testing::err() << "media_query_match: " << message << "\n";
         ++failures;
     }
 }
@@ -154,7 +154,7 @@ int main() {
     test_reduced_motion_query();
     test_query_list_is_a_disjunction();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

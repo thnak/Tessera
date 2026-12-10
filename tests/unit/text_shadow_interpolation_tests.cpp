@@ -6,13 +6,13 @@
 // what the round-trip check below pins.
 
 #include "../../src/ui/animation/shadow_interpolation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/keyframes.hpp"
 
 #include <cmath>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -21,7 +21,7 @@ using tessera::ui::animation::interpolate_text_shadow;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_shadow_interpolation: " << message << "\n";
+        tessera::testing::err() << "text_shadow_interpolation: " << message << "\n";
     }
     return condition;
 }
@@ -76,16 +76,16 @@ int main() {
     }
     const Parsed m = read_one(*mid);
     if (!expect(m.ok && m.lengths == 3, "the result is a three-length text-shadow")) {
-        std::cerr << "got: " << *mid << "\n";
+        tessera::testing::err() << "got: " << *mid << "\n";
         return 1;
     }
     if (!expect(std::fabs(m.y - 4.0f) < 0.01f && std::fabs(m.blur - 8.0f) < 0.01f,
                 "offsets and blur interpolate")) {
-        std::cerr << "got: " << *mid << "\n";
+        tessera::testing::err() << "got: " << *mid << "\n";
         return 1;
     }
     if (!expect(std::fabs(m.color.a - 0.2f) < 0.01f, "the colour interpolates")) {
-        std::cerr << "got: " << *mid << "\n";
+        tessera::testing::err() << "got: " << *mid << "\n";
         return 1;
     }
 
@@ -98,7 +98,7 @@ int main() {
     if (!expect(f.ok && std::fabs(f.y - 1.0f) < 0.01f && std::fabs(f.blur - 2.0f) < 0.01f &&
                     std::fabs(f.color.a - 0.125f) < 0.01f,
                 "a quarter of the way is a quarter of the shadow")) {
-        std::cerr << "got: " << *fade << "\n";
+        tessera::testing::err() << "got: " << *fade << "\n";
         return 2;
     }
 
@@ -109,7 +109,7 @@ int main() {
         return 3;
     }
     if (!expect(list->find(", ") != std::string::npos, "the result keeps both layers")) {
-        std::cerr << "got: " << *list << "\n";
+        tessera::testing::err() << "got: " << *list << "\n";
         return 3;
     }
 
@@ -148,7 +148,7 @@ int main() {
     const Parsed s = read_one(sampled[0].value);
     if (!expect(s.ok && s.y > 0.0f && s.y < 4.0f && s.color.a > 0.0f && s.color.a < 0.4f,
                 "a quarter of the way is neither end")) {
-        std::cerr << "got: " << sampled[0].value << "\n";
+        tessera::testing::err() << "got: " << sampled[0].value << "\n";
         return 5;
     }
     return 0;

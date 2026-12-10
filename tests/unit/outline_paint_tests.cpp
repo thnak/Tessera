@@ -4,6 +4,7 @@
 // by `outline-offset`, painted over the node's children, and its reach feeds the paint outsets so
 // damage covers it; `caret-color` colours the editing caret.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -11,7 +12,6 @@
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -31,7 +31,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -214,6 +214,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "outline_paint: ok\n";
+    tessera::testing::out() << "outline_paint: ok\n";
     return 0;
 }

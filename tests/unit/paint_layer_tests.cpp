@@ -5,11 +5,11 @@
 // replay a layer per damage region says so; a recorder captures a layer as a push op plus a flag (a
 // per-node record) or as push and pop ops (the subtree draw list), and a replay reproduces it.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -22,7 +22,7 @@ using namespace tessera::ui::paint;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_layer: " << message << "\n";
+        tessera::testing::err() << "paint_layer: " << message << "\n";
     }
     return condition;
 }
@@ -154,6 +154,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "paint_layer: ok\n";
+    tessera::testing::out() << "paint_layer: ok\n";
     return 0;
 }

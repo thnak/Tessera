@@ -10,6 +10,7 @@
 // a full `apply_layout`, and the patched result must have the reference's boxes in the reference's
 // order.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_scheduler.hpp"
@@ -18,7 +19,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -145,10 +145,10 @@ bool same_scene(const Node& a, const Node& b, int& mismatches) {
         x.height != y.height || a.text_fits_box() != b.text_fits_box() ||
         a.children().size() != b.children().size()) {
         ++mismatches;
-        std::cerr << "node " << a.id() << " differs: (" << x.x << "," << x.y << "," << x.width
-                  << "," << x.height << ") fit " << a.text_fits_box() << " vs (" << y.x << ","
-                  << y.y << "," << y.width << "," << y.height << ") fit " << b.text_fits_box()
-                  << "\n";
+        tessera::testing::err() << "node " << a.id() << " differs: (" << x.x << "," << x.y << ","
+                                << x.width << "," << x.height << ") fit " << a.text_fits_box()
+                                << " vs (" << y.x << "," << y.y << "," << y.width << "," << y.height
+                                << ") fit " << b.text_fits_box() << "\n";
         return false;
     }
     for (std::size_t i = 0; i < a.children().size(); ++i) {
@@ -334,8 +334,8 @@ int main() {
                 ++partial_applies;
             }
             if (applied.applied != changed_count) {
-                std::cerr << "step " << step << ": applied " << applied.applied << " != changed "
-                          << changed_count << "\n";
+                tessera::testing::err() << "step " << step << ": applied " << applied.applied
+                                        << " != changed " << changed_count << "\n";
                 return 2;
             }
         }
@@ -351,12 +351,13 @@ int main() {
         int mismatches = 0;
         if (!same_scene(*scene, *expected, mismatches)) {
             std::string chain;
-            std::cerr << "layout_splice: step " << step << " op " << op
-                      << " diverged from the from-scratch layout\n";
-            std::cerr << "target " << target->id << " displays "
-                      << (path_displays(root, target->id, chain) ? chain : "?")
-                      << " incremental=" << !all_changed << " base_valid=" << base_valid
-                      << " moved=" << structure_moved << "\n";
+            tessera::testing::err() << "layout_splice: step " << step << " op " << op
+                                    << " diverged from the from-scratch layout\n";
+            tessera::testing::err()
+                << "target " << target->id << " displays "
+                << (path_displays(root, target->id, chain) ? chain : "?")
+                << " incremental=" << !all_changed << " base_valid=" << base_valid
+                << " moved=" << structure_moved << "\n";
             return 1;
         }
         bool same_boxes = result.boxes.size() == reference.boxes.size();
@@ -373,35 +374,38 @@ int main() {
             ++i;
         }
         if (!same_boxes) {
-            std::cerr << "layout_splice: step " << step << " op " << op
-                      << " boxes differ from the from-scratch result\n";
+            tessera::testing::err() << "layout_splice: step " << step << " op " << op
+                                    << " boxes differ from the from-scratch result\n";
             return 6;
         }
         if (result.boxes.size() != reference.boxes.size()) {
-            std::cerr << "layout_splice: step " << step << " box count " << result.boxes.size()
-                      << " vs " << reference.boxes.size() << "\n";
+            tessera::testing::err()
+                << "layout_splice: step " << step << " box count " << result.boxes.size() << " vs "
+                << reference.boxes.size() << "\n";
             return 3;
         }
     }
     for (int i = 0; i < 16; ++i) {
         if (by_op_patched[i] + by_op_fallback[i] != 0) {
-            std::cout << "op " << i << ": " << by_op_patched[i] << " incremental, "
-                      << by_op_fallback[i] << " full\n";
+            tessera::testing::out() << "op " << i << ": " << by_op_patched[i] << " incremental, "
+                                    << by_op_fallback[i] << " full\n";
         }
     }
     if (spliced_steps < kSteps / 15 || fallback_after_structure == 0) {
-        std::cerr << "layout_splice: the splice path barely ran (" << spliced_steps
-                  << " incremental applies after a structural change, " << fallback_after_structure
-                  << " fallbacks)\n";
+        tessera::testing::err() << "layout_splice: the splice path barely ran (" << spliced_steps
+                                << " incremental applies after a structural change, "
+                                << fallback_after_structure << " fallbacks)\n";
         return 5;
     }
     if (incremental_steps < kSteps / 4 || partial_applies < kSteps / 8) {
-        std::cerr << "layout_splice: the incremental path barely ran (" << incremental_steps
-                  << " incremental, " << partial_applies << " partial of " << kSteps << ")\n";
+        tessera::testing::err() << "layout_splice: the incremental path barely ran ("
+                                << incremental_steps << " incremental, " << partial_applies
+                                << " partial of " << kSteps << ")\n";
         return 4;
     }
-    std::cout << "layout_splice: ok (" << incremental_steps << " incremental, " << partial_applies
-              << " partial, " << spliced_steps << " after a structural change, "
-              << fallback_after_structure << " fallbacks)\n";
+    tessera::testing::out() << "layout_splice: ok (" << incremental_steps << " incremental, "
+                            << partial_applies << " partial, " << spliced_steps
+                            << " after a structural change, " << fallback_after_structure
+                            << " fallbacks)\n";
     return 0;
 }

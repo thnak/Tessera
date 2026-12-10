@@ -2,9 +2,9 @@
 
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/null/null_swapchain.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 
@@ -19,7 +19,7 @@ using tessera::rendering::rhi::TextureFormat;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "swapchain: " << message << "\n";
+        tessera::testing::err() << "swapchain: " << message << "\n";
     }
     return condition;
 }
@@ -232,6 +232,6 @@ int main() {
         }
     }
 
-    std::cout << "swapchain: ok\n";
+    tessera::testing::out() << "swapchain: ok\n";
     return 0;
 }

@@ -10,10 +10,10 @@
 #include "tessera/runtime/combinators.hpp"
 #include "tessera/runtime/task_time.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <expected>
-#include <iostream>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -439,6 +439,6 @@ int main() {
             return 10;
         }
     }
-    std::cout << "task_combinators: ok\n";
+    tessera::testing::out() << "task_combinators: ok\n";
     return 0;
 }

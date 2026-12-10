@@ -11,6 +11,7 @@
 // The contrast check runs through the shipped checker, not a local copy, so a role cannot be
 // solved against one floor and asserted against another.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color_oklch.hpp"
 #include "tessera/ui/style/contrast.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
@@ -18,7 +19,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -31,7 +31,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "theme_generate: " << message << "\n";
+        tessera::testing::err() << "theme_generate: " << message << "\n";
         ++failures;
     }
 }
@@ -324,9 +324,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "theme_generate: ok (" << seeds.size() << " seeds)\n";
+    tessera::testing::out() << "theme_generate: ok (" << seeds.size() << " seeds)\n";
     return 0;
 }

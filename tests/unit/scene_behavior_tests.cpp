@@ -23,10 +23,10 @@
 #include "scene_dynamic_test_support.hpp"
 #include "scene_prepare.hpp"
 #include "scene_session.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -40,7 +40,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_behavior: " << message << "\n";
+        tessera::testing::err() << "scene_behavior: " << message << "\n";
         ++g_failures;
     }
 }
@@ -100,7 +100,7 @@ inline constexpr std::string_view kNoBehavior = R"(export function Plain(): Node
 // the session (the session borrows the IR's strings), so the caller owns it.
 std::unique_ptr<cli::PreviewSession> session_for(const cli::PreparedScene& scene) {
     if (scene.root == nullptr || !scene.sheet.has_value() || scene.module.components.empty()) {
-        std::cerr << "scene_behavior: prepare produced no usable tree\n";
+        tessera::testing::err() << "scene_behavior: prepare produced no usable tree\n";
         ++g_failures;
         return nullptr;
     }
@@ -160,7 +160,7 @@ void test_press_reaches_the_behavior() {
     // IR's `automationId` (7 in the fixture).
     const ui::Node* target = session->find_by_automation_id(7);
     if (target == nullptr) {
-        std::cerr << "scene_behavior: no node with automation id 7\n";
+        tessera::testing::err() << "scene_behavior: no node with automation id 7\n";
         ++g_failures;
         return;
     }
@@ -437,9 +437,9 @@ int main() {
     test_no_behavior_means_no_instance();
     test_output_reaches_the_tree();
     if (g_failures != 0) {
-        std::cerr << "scene_behavior: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "scene_behavior: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_behavior: ok\n";
+    tessera::testing::out() << "scene_behavior: ok\n";
     return 0;
 }

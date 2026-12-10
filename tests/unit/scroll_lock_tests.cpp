@@ -8,11 +8,11 @@
 // nested layers lock the same page without unlocking each other, and the restore of the axes the
 // node had before the first lock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/scroll_lock.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -30,7 +30,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "scroll_lock: " << message << "\n";
+        tessera::testing::err() << "scroll_lock: " << message << "\n";
         ++failures;
     }
 }
@@ -187,7 +187,7 @@ int main() {
     test_missing_target_attaches_nothing();
     test_destructor_releases_the_lock();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

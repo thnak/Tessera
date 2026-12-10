@@ -7,9 +7,9 @@
 // without noticing: a backward drag, a drag that leaves the node, and a drag that stays inside one
 // cluster.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/selection_controller.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -25,7 +25,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -250,9 +250,9 @@ int main() {
     test_copy_excludes_none_text();
     test_a_shrunken_text_is_clamped();
     if (failures != 0) {
-        std::cerr << "selection_controller: " << failures << " failure(s)\n";
+        tessera::testing::err() << "selection_controller: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "selection_controller: ok\n";
+    tessera::testing::out() << "selection_controller: ok\n";
     return 0;
 }

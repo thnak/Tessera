@@ -4,11 +4,11 @@
 // them as in a browser (`[role="list"]`, `[aria-level="2"]`). The user-agent sheet relies on it to
 // tell `h1` from `h6` (issue #606).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string_view>
 
@@ -19,7 +19,7 @@ using tessera::ui::Node;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scene_style_attributes: " << message << "\n";
+        tessera::testing::err() << "scene_style_attributes: " << message << "\n";
     }
     return condition;
 }

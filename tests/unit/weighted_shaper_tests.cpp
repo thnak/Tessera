@@ -6,13 +6,13 @@
 // label is as wide as the bold glyphs drawn. argv[1] is Plex Sans Regular, argv[2] Bold, argv[3]
 // SemiBold.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/font_text_measurer.hpp"
 #include "tessera/ui/text/weighted_shaper.hpp"
 
 #include <array>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -27,7 +27,7 @@ using tessera::ui::text::WeightedShaper;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "weighted_shaper: " << message << "\n";
+        tessera::testing::err() << "weighted_shaper: " << message << "\n";
     }
     return condition;
 }
@@ -35,8 +35,8 @@ bool expect(bool condition, const char* message) {
 FontFace load(const char* path) {
     auto face = FontFace::load_from_file(path);
     if (!face) {
-        std::cerr << "weighted_shaper: cannot load " << path << ": " << face.error().message
-                  << "\n";
+        tessera::testing::err() << "weighted_shaper: cannot load " << path << ": "
+                                << face.error().message << "\n";
         return {};
     }
     return *face;
@@ -194,7 +194,7 @@ bool paint_cache_matches_cold(const FontFace& regular, const FontFace& bold) {
 
 int main(int argc, char** argv) {
     if (argc < 4) {
-        std::cerr << "usage: weighted_shaper_tests <regular> <bold> <semibold>\n";
+        tessera::testing::err() << "usage: weighted_shaper_tests <regular> <bold> <semibold>\n";
         return 2;
     }
     const FontFace regular = load(argv[1]);
@@ -209,7 +209,7 @@ int main(int argc, char** argv) {
     ok = measurers_follow_the_face(regular, bold) && ok;
     ok = paint_cache_matches_cold(regular, bold) && ok;
     if (ok) {
-        std::cout << "weighted_shaper: ok\n";
+        tessera::testing::out() << "weighted_shaper: ok\n";
     }
     return ok ? 0 : 1;
 }

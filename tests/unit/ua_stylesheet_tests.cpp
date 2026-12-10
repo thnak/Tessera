@@ -3,11 +3,11 @@
 // The user-agent stylesheet (issue #602, ADR-063): an unstyled control behaves the way a browser's
 // does, and any author declaration beats it regardless of specificity or order.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/ua_stylesheet.hpp"
 
 #include <array>
-#include <iostream>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -19,7 +19,7 @@ namespace style = tessera::ui::style;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "ua_stylesheet: " << message << "\n";
+        tessera::testing::err() << "ua_stylesheet: " << message << "\n";
     }
     return condition;
 }
@@ -28,9 +28,9 @@ bool value_is(const style::ComputedStyle& computed, const char* property,
               std::string_view expected) {
     const auto value = computed.find(property);
     if (value == nullptr || *value != expected) {
-        std::cerr << "ua_stylesheet: " << property << " is "
-                  << (value == nullptr ? std::string("<unset>") : *value) << ", expected "
-                  << expected << "\n";
+        tessera::testing::err() << "ua_stylesheet: " << property << " is "
+                                << (value == nullptr ? std::string("<unset>") : *value)
+                                << ", expected " << expected << "\n";
         return false;
     }
     return true;

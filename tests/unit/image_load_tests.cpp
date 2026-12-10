@@ -3,11 +3,11 @@
 // ImageLoadTracker (#1358): one onLoad/onError per resolved selection, a changed selection restarts
 // the chain, and repeated paint reports do not re-fire.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/image_load.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -19,7 +19,7 @@ using tessera::ui::paint::ImageSourceCandidate;
 
 bool expect(bool ok, const char* what) {
     if (!ok) {
-        std::cerr << "FAILED: " << what << "\n";
+        tessera::testing::err() << "FAILED: " << what << "\n";
     }
     return ok;
 }

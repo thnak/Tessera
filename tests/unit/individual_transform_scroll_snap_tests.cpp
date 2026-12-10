@@ -4,12 +4,12 @@
 // grammar, 3D rejection) and the CSS Scroll Snap properties (grammar, shorthand expansion,
 // initial values, `@supports`). The scroll-snap family is validated and computed only.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/supports.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -23,7 +23,7 @@ using tessera::ui::style::PropertyRegistry;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "individual_transform_scroll_snap: " << message << "\n";
+        tessera::testing::err() << "individual_transform_scroll_snap: " << message << "\n";
     }
     return condition;
 }
@@ -166,9 +166,9 @@ int main() {
     ok = registry_rows() && ok;
     ok = supports() && ok;
     if (!ok) {
-        std::cerr << "individual_transform_scroll_snap: FAILED\n";
+        tessera::testing::err() << "individual_transform_scroll_snap: FAILED\n";
         return 1;
     }
-    std::cout << "individual_transform_scroll_snap: ok\n";
+    tessera::testing::out() << "individual_transform_scroll_snap: ok\n";
     return 0;
 }

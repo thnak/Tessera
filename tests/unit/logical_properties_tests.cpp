@@ -5,6 +5,7 @@
 // resolution of `border-inline-*` and `text-align: start/end` against `direction` (stylesheet-v1
 // section 11.1, issue #230).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -14,7 +15,6 @@
 #include <cmath>
 #include <cstddef>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <string>
 #include <string_view>
@@ -46,7 +46,7 @@ using tessera::ui::style::StyleNode;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "logical_properties: " << message << "\n";
+        tessera::testing::err() << "logical_properties: " << message << "\n";
     }
     return condition;
 }
@@ -406,9 +406,9 @@ int main() {
     ok = test_physical_border_does_not_mirror() && ok;
     ok = test_text_align_mirrors() && ok;
     if (!ok) {
-        std::cerr << "logical_properties: failed\n";
+        tessera::testing::err() << "logical_properties: failed\n";
         return 1;
     }
-    std::cout << "logical_properties: ok\n";
+    tessera::testing::out() << "logical_properties: ok\n";
     return 0;
 }

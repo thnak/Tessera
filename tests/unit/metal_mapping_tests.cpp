@@ -5,9 +5,9 @@
 // match the Vulkan backend exactly.
 
 #include "tessera/rendering/metal/metal_mapping.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <stdexcept>
 #include <string_view>
 
@@ -18,7 +18,7 @@ using namespace tessera::rendering::metal;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "metal_mapping: " << message << "\n";
+        tessera::testing::err() << "metal_mapping: " << message << "\n";
     }
     return condition;
 }

@@ -6,9 +6,9 @@
 #include "task_test_support.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -258,6 +258,6 @@ int main() {
         pump(queue);
     }
 
-    std::cout << "task_cancellation: ok\n";
+    tessera::testing::out() << "task_cancellation: ok\n";
     return 0;
 }

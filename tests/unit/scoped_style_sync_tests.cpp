@@ -8,13 +8,13 @@
 // Deterministic: a manual clock, a map-backed style provider, no GPU.
 
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/animation/style_bridge.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 
-#include <iostream>
 #include <memory>
 #include <span>
 #include <string>
@@ -39,7 +39,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scoped_style_sync: " << message << "\n";
+        tessera::testing::err() << "scoped_style_sync: " << message << "\n";
     }
     return condition;
 }
@@ -187,9 +187,9 @@ int main() {
     ok = test_the_bridge_scoped_walk_keeps_every_snapshot() && ok;
     ok = test_visibility_epoch_moves_only_on_a_real_flip() && ok;
     if (!ok) {
-        std::cerr << "scoped_style_sync: failed\n";
+        tessera::testing::err() << "scoped_style_sync: failed\n";
         return 1;
     }
-    std::cout << "scoped_style_sync: ok\n";
+    tessera::testing::out() << "scoped_style_sync: ok\n";
     return 0;
 }

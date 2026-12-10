@@ -6,11 +6,11 @@
 // the cleared subtree and on its ancestors. The reference below is that old walk, written against
 // the public API.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/dirty_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -23,7 +23,7 @@ using tessera::ui::NodeId;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scene_dirty_clear: " << message << "\n";
+        tessera::testing::err() << "scene_dirty_clear: " << message << "\n";
     }
     return condition;
 }
@@ -141,8 +141,8 @@ bool test_matches_the_per_node_walk() {
             fast_nodes[at]->clear_subtree_dirty(domain);
             reference_clear(*slow_nodes[at], domain);
             if (!same_state(*fast, *slow)) {
-                std::cerr << "scene_dirty_clear: seed " << seed << " round " << round
-                          << " left a different state\n";
+                tessera::testing::err() << "scene_dirty_clear: seed " << seed << " round " << round
+                                        << " left a different state\n";
                 return false;
             }
         }

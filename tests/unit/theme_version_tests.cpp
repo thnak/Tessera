@@ -4,9 +4,9 @@
 // `assets.themePins`): the `themeVersions` parse, the SemVer pin rule, TESSERA_THEME_VERSION_PIN,
 // and the version surviving the blob round trip. Deterministic: no files, clock or environment.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -19,7 +19,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "theme_version: " << message << "\n";
+        tessera::testing::err() << "theme_version: " << message << "\n";
         ++failures;
     }
 }
@@ -157,9 +157,9 @@ int main() {
     test_check_pins();
     test_blob_keeps_versions();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "theme_version: ok\n";
+    tessera::testing::out() << "theme_version: ok\n";
     return 0;
 }

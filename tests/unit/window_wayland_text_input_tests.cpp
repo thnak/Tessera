@@ -11,12 +11,12 @@
 
 #include "harness/fake_wayland_compositor.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 
 #include <array>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <unistd.h>
@@ -41,7 +41,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "window_wayland_text_input: " << message << "\n";
+        tessera::testing::err() << "window_wayland_text_input: " << message << "\n";
         ++failures;
     }
 }
@@ -401,7 +401,7 @@ int main() {
     check_leave_ends_composition();
     check_no_queue_is_safe();
     if (failures == 0) {
-        std::cout << "window_wayland_text_input: ok\n";
+        tessera::testing::out() << "window_wayland_text_input: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

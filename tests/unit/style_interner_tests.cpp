@@ -4,11 +4,11 @@
 // different ones do not, a shared style stays copy-on-write, and the table does not grow with
 // styles nobody holds any more.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/style_interner.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -20,7 +20,7 @@ using tessera::ui::style::StyleInterner;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "style_interner: " << message << "\n";
+        tessera::testing::err() << "style_interner: " << message << "\n";
     }
     return condition;
 }
@@ -91,6 +91,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "style_interner: ok\n";
+    tessera::testing::out() << "style_interner: ok\n";
     return 0;
 }

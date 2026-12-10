@@ -17,6 +17,7 @@
 
 #include "paint_cache_test_support.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
@@ -24,7 +25,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <utility>
@@ -55,7 +55,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_cull_text_fit: " << message << "\n";
+        tessera::testing::err() << "paint_cull_text_fit: " << message << "\n";
     }
     return condition;
 }
@@ -386,9 +386,9 @@ int main() {
     ok = paint_cull_text_fit_test::test_an_interpolated_rect_is_not_trusted() && ok;
     ok = paint_cull_text_fit_test::test_text_pixels_inside_the_rect_are_unchanged() && ok;
     if (!ok) {
-        std::cerr << "paint_cull_text_fit: failed\n";
+        tessera::testing::err() << "paint_cull_text_fit: failed\n";
         return 1;
     }
-    std::cout << "paint_cull_text_fit: ok\n";
+    tessera::testing::out() << "paint_cull_text_fit: ok\n";
     return 0;
 }

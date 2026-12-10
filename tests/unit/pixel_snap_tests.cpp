@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/pixel_snap.hpp"
 
 #include <cmath>
-#include <iostream>
 
 namespace {
 
@@ -14,7 +14,7 @@ using tessera::ui::layout::snap_scalar;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "pixel_snap: " << message << "\n";
+        tessera::testing::err() << "pixel_snap: " << message << "\n";
     }
     return condition;
 }
@@ -78,6 +78,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "pixel_snap: ok\n";
+    tessera::testing::out() << "pixel_snap: ok\n";
     return 0;
 }

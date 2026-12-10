@@ -5,11 +5,11 @@
 // real empty glyph (a space) stays empty. argv[1] is NotoSans, argv[2] is EmptyNotdef.ttf
 // (ColorTest.ttf with the .notdef outline removed).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/fallback_shaper.hpp"
 #include "tessera/ui/text/glyph_raster.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -22,7 +22,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "tofu_placeholder: " << message << "\n";
+        tessera::testing::err() << "tofu_placeholder: " << message << "\n";
     }
     return condition;
 }
@@ -39,13 +39,14 @@ std::size_t ink(const GlyphBitmap& bitmap) {
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        std::cerr << "usage: tofu_placeholder_tests <NotoSans.ttf> <EmptyNotdef.ttf>\n";
+        tessera::testing::err()
+            << "usage: tofu_placeholder_tests <NotoSans.ttf> <EmptyNotdef.ttf>\n";
         return 2;
     }
     const auto sans = FontFace::load_from_file(argv[1]);
     const auto empty = FontFace::load_from_file(argv[2]);
     if (!sans || !empty) {
-        std::cerr << "tofu_placeholder: fixture fonts failed to load\n";
+        tessera::testing::err() << "tofu_placeholder: fixture fonts failed to load\n";
         return 2;
     }
 
@@ -92,6 +93,6 @@ int main(int argc, char** argv) {
     if (!ok) {
         return 1;
     }
-    std::cout << "tofu_placeholder: ok\n";
+    tessera::testing::out() << "tofu_placeholder: ok\n";
     return 0;
 }

@@ -8,6 +8,7 @@
 // get wrong: children outside the parent's box, transforms, shadows, z-index, scroll containers,
 // hidden nodes, `pointer-events: none`, and text whose paint is not bounded.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/z_order.hpp"
@@ -15,7 +16,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -31,7 +31,7 @@ using tessera::ui::PaintKind;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scene_hit_test_prune: " << message << "\n";
+        tessera::testing::err() << "scene_hit_test_prune: " << message << "\n";
     }
     return condition;
 }
@@ -194,9 +194,10 @@ bool test_random_trees_match_reference() {
             ++queries;
             hits += expected != nullptr ? 1 : 0;
             if (expected != actual) {
-                std::cerr << "scene_hit_test_prune: seed " << seed << " point (" << x << ", " << y
-                          << ") expected id " << (expected != nullptr ? expected->id() : 0)
-                          << " got id " << (actual != nullptr ? actual->id() : 0) << "\n";
+                tessera::testing::err()
+                    << "scene_hit_test_prune: seed " << seed << " point (" << x << ", " << y
+                    << ") expected id " << (expected != nullptr ? expected->id() : 0) << " got id "
+                    << (actual != nullptr ? actual->id() : 0) << "\n";
                 return false;
             }
         }
@@ -368,8 +369,8 @@ bool test_wide_parent_index_matches_reference() {
             Node* expected = reference_hit(root, x, y);
             Node* got = root.hit_test_deep(x, y);
             if (expected != got) {
-                std::cerr << "scene_hit_test_prune: wide parent differs at (" << x << ", " << y
-                          << ")\n";
+                tessera::testing::err()
+                    << "scene_hit_test_prune: wide parent differs at (" << x << ", " << y << ")\n";
                 ok = false;
             }
             ++checked;

@@ -5,10 +5,10 @@
 //
 // Deterministic: no clock, no GPU, no font.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/class_list.hpp"
 #include "tessera/ui/style/symbol.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -22,7 +22,7 @@ int failures = 0;
 
 void expect(bool condition, const char* what) {
     if (!condition) {
-        std::cerr << "symbol_table: " << what << '\n';
+        tessera::testing::err() << "symbol_table: " << what << '\n';
         ++failures;
     }
 }
@@ -88,7 +88,7 @@ int main() {
     expect(lists.intern("flex row") != row, "a different order is a different value");
 
     if (failures == 0) {
-        std::cout << "symbol_table: ok\n";
+        tessera::testing::out() << "symbol_table: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

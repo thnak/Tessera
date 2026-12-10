@@ -6,16 +6,16 @@
 
 #include "tessera/diagnostics/overlay.hpp"
 #include "tessera/runtime/config.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "window_overlay.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
 
 bool expect(bool ok, const char* what) {
     if (!ok) {
-        std::cerr << "window_overlay: FAIL " << what << "\n";
+        tessera::testing::err() << "window_overlay: FAIL " << what << "\n";
     }
     return ok;
 }
@@ -73,7 +73,7 @@ int main() {
         !expect(lines[4] == "layers 2  4KiB  hit 9  rec 0  refused 0  evicted 0  promoted 1",
                 "layer line")) {
         for (const std::string& line : lines) {
-            std::cerr << "  " << line << "\n";
+            tessera::testing::err() << "  " << line << "\n";
         }
         return 6;
     }
@@ -87,6 +87,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "window_overlay: ok\n";
+    tessera::testing::out() << "window_overlay: ok\n";
     return 0;
 }

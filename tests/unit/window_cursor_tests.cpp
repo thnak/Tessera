@@ -6,6 +6,7 @@
 // validator reports exactly one `UnsupportedValue` for an unsupported form while keeping the
 // declaration. Display-free: no window, no HAL, no platform.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/cursor_value.hpp"
 #include "tessera/ui/style/property_registry.hpp"
@@ -13,7 +14,6 @@
 
 #include <array>
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -36,7 +36,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_cursor: " << message << "\n";
+        tessera::testing::err() << "window_cursor: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -105,7 +105,7 @@ int test_grammar() {
                     "every supported keyword is a single identifier") ||
             !expect(cursor_kind_name(entry.kind) == entry.keyword,
                     "the kind name round-trips to the CSS keyword")) {
-            std::cerr << "  keyword: " << entry.keyword << "\n";
+            tessera::testing::err() << "  keyword: " << entry.keyword << "\n";
             return 1;
         }
     }
@@ -230,6 +230,6 @@ int main() {
             return code;
         }
     }
-    std::cout << "window_cursor: ok\n";
+    tessera::testing::out() << "window_cursor: ok\n";
     return 0;
 }

@@ -4,6 +4,7 @@
 // docs/specs/interaction-defaults-v1.md section 7.4): the stylesheet reaches the node through the
 // scene style sync, the geometry follows it, and the paint pass uses the chosen colours.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -13,7 +14,6 @@
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -31,7 +31,7 @@ using tessera::ui::style::SceneStyleTree;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scrollbar_look: " << message << "\n";
+        tessera::testing::err() << "scrollbar_look: " << message << "\n";
     }
     return condition;
 }
@@ -207,6 +207,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "scrollbar_look: ok\n";
+    tessera::testing::out() << "scrollbar_look: ok\n";
     return 0;
 }

@@ -9,10 +9,10 @@
 #include "tessera/rendering/path/path_renderer.hpp"
 #include "tessera/rendering/path/path_texture_cache.hpp"
 #include "tessera/rendering/path/path_texture_key.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <expected>
-#include <iostream>
 #include <memory>
 #include <span>
 
@@ -117,9 +117,9 @@ bool renderer_seam() {
 
 int main() {
     if (!renderer_seam()) {
-        std::cerr << "path_renderer_seam: FAILED\n";
+        tessera::testing::err() << "path_renderer_seam: FAILED\n";
         return 1;
     }
-    std::cout << "path_renderer_seam: ok\n";
+    tessera::testing::out() << "path_renderer_seam: ok\n";
     return 0;
 }

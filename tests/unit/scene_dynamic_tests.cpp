@@ -26,9 +26,9 @@
 
 #include "scene_dynamic_test_support.hpp"
 #include "scene_session.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,7 +43,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_dynamic: " << message << "\n";
+        tessera::testing::err() << "scene_dynamic: " << message << "\n";
         ++g_failures;
     }
 }
@@ -345,9 +345,9 @@ int main() {
     test_hidden_branch_does_not_fail();
     test_determinism();
     if (g_failures != 0) {
-        std::cerr << "scene_dynamic: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "scene_dynamic: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_dynamic: all checks passed\n";
+    tessera::testing::out() << "scene_dynamic: all checks passed\n";
     return 0;
 }

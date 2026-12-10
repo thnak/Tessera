@@ -5,6 +5,7 @@
 // bounds and text-fit facts a fresh engine and a full `apply_layout` give, after every edit of a
 // random sequence (text, sizes, padding, display, added and removed nodes, reordering, viewport).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_scheduler.hpp"
@@ -12,7 +13,6 @@
 #include "tessera/ui/scene/structure_epoch.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -122,10 +122,10 @@ bool same_scene(const Node& a, const Node& b, int& mismatches) {
         x.height != y.height || a.text_fits_box() != b.text_fits_box() ||
         a.children().size() != b.children().size()) {
         ++mismatches;
-        std::cerr << "node " << a.id() << " differs: (" << x.x << "," << x.y << "," << x.width
-                  << "," << x.height << ") fit " << a.text_fits_box() << " vs (" << y.x << ","
-                  << y.y << "," << y.width << "," << y.height << ") fit " << b.text_fits_box()
-                  << "\n";
+        tessera::testing::err() << "node " << a.id() << " differs: (" << x.x << "," << x.y << ","
+                                << x.width << "," << x.height << ") fit " << a.text_fits_box()
+                                << " vs (" << y.x << "," << y.y << "," << y.width << "," << y.height
+                                << ") fit " << b.text_fits_box() << "\n";
         return false;
     }
     for (std::size_t i = 0; i < a.children().size(); ++i) {
@@ -236,8 +236,8 @@ int main() {
                 ++partial_applies;
             }
             if (applied.applied != changed_count) {
-                std::cerr << "step " << step << ": applied " << applied.applied << " != changed "
-                          << changed_count << "\n";
+                tessera::testing::err() << "step " << step << ": applied " << applied.applied
+                                        << " != changed " << changed_count << "\n";
                 return 2;
             }
         }
@@ -252,22 +252,24 @@ int main() {
         applied_epoch = scene_structure_epoch();
         int mismatches = 0;
         if (!same_scene(*scene, *expected, mismatches)) {
-            std::cerr << "layout_incremental: step " << step << " op " << op
-                      << " diverged from the from-scratch layout\n";
+            tessera::testing::err() << "layout_incremental: step " << step << " op " << op
+                                    << " diverged from the from-scratch layout\n";
             return 1;
         }
         if (result.boxes.size() != reference.boxes.size()) {
-            std::cerr << "layout_incremental: step " << step << " box count " << result.boxes.size()
-                      << " vs " << reference.boxes.size() << "\n";
+            tessera::testing::err()
+                << "layout_incremental: step " << step << " box count " << result.boxes.size()
+                << " vs " << reference.boxes.size() << "\n";
             return 3;
         }
     }
     if (incremental_steps < kSteps / 4 || partial_applies < kSteps / 8) {
-        std::cerr << "layout_incremental: the incremental path barely ran (" << incremental_steps
-                  << " incremental, " << partial_applies << " partial of " << kSteps << ")\n";
+        tessera::testing::err() << "layout_incremental: the incremental path barely ran ("
+                                << incremental_steps << " incremental, " << partial_applies
+                                << " partial of " << kSteps << ")\n";
         return 4;
     }
-    std::cout << "layout_incremental: ok (" << incremental_steps << " incremental, "
-              << partial_applies << " partial)\n";
+    tessera::testing::out() << "layout_incremental: ok (" << incremental_steps << " incremental, "
+                            << partial_applies << " partial)\n";
     return 0;
 }

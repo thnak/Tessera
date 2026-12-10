@@ -2,10 +2,9 @@
 
 // Issue #290: DOM event flattening to normalized InputEvents (ADR-046 item 3). Pure; no browser.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "web_input_translation.hpp"
-
-#include <iostream>
 
 namespace {
 
@@ -16,7 +15,7 @@ int g_failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "web_input_translation: " << message << "\n";
+        tessera::testing::err() << "web_input_translation: " << message << "\n";
         ++g_failures;
     }
 }

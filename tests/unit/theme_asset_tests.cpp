@@ -4,12 +4,12 @@
 // asset, the spec's typed errors and the TESSERA_THEME_TOKEN_MISSING warning list, and the
 // versioned deterministic blob round-trip. Deterministic: no files, clock or environment.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -23,15 +23,15 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "theme_asset: " << message << "\n";
+        tessera::testing::err() << "theme_asset: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "theme_asset: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "theme_asset: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
@@ -317,9 +317,9 @@ int main() {
     test_token_missing_warning();
     test_blob_round_trip();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "theme_asset: ok\n";
+    tessera::testing::out() << "theme_asset: ok\n";
     return 0;
 }

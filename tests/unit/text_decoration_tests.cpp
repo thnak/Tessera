@@ -4,6 +4,7 @@
 // the registry/shorthand expansion and `@supports`, the computed-value mapping, and the painted
 // rects and baseline shift for plain, wrapped and spanned text. Deterministic stub metrics only.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/cascade.hpp"
@@ -15,7 +16,6 @@
 
 #include <cmath>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -43,7 +43,7 @@ namespace style = tessera::ui::style;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "text_decoration: " << message << "\n";
+        tessera::testing::err() << "text_decoration: " << message << "\n";
     }
     return condition;
 }
@@ -420,9 +420,9 @@ int main() {
     ok = paint_shift() && ok;
     ok = paint_spans() && ok;
     if (!ok) {
-        std::cerr << "text_decoration: failed\n";
+        tessera::testing::err() << "text_decoration: failed\n";
         return 1;
     }
-    std::cout << "text_decoration: ok\n";
+    tessera::testing::out() << "text_decoration: ok\n";
     return 0;
 }

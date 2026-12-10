@@ -8,13 +8,13 @@
 // Deterministic: no clock, no network, no random ids. The fake resource is driven by explicit
 // epochs, which is exactly what the data store's per-key epoch counter is.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/pending/deferred.hpp"
 #include "tessera/ui/pending/fake_resource.hpp"
 #include "tessera/ui/pending/suspense.hpp"
 #include "tessera/ui/pending/transition.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -26,14 +26,16 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 // The boundary's read slot 0 mirrors the resource, which is what a `useResource` subscription does.
 void sync(pending::SuspenseBoundary& boundary, const pending::FakeResource& resource) {
-    (void)boundary.set_read(0, resource.loading(), resource.has_data(), resource.epoch());
+    check(
+        boundary.set_read(0, resource.loading(), resource.has_data(), resource.epoch()).has_value(),
+        "the read slot is registered");
 }
 
 void test_fallback_while_loading_with_no_data() {
@@ -188,10 +190,12 @@ void test_read_slot_errors() {
 void test_multiple_reads() {
     pending::SuspenseBoundary boundary;
     boundary.reset_reads(2);
-    (void)boundary.set_read(0, false, true, 1); // settled
-    (void)boundary.set_read(1, true, false, 2); // suspending
+    check(boundary.set_read(0, false, true, 1).has_value(),
+          "the read slot is registered"); // settled
+    check(boundary.set_read(1, true, false, 2).has_value(),
+          "the read slot is registered"); // suspending
     check(boundary.suspends(), "one suspending read is enough to show the fallback");
-    (void)boundary.set_read(1, false, true, 2);
+    check(boundary.set_read(1, false, true, 2).has_value(), "the read slot is registered");
     check(!boundary.suspends(), "every read settled restores the content");
 }
 
@@ -200,7 +204,8 @@ void test_hold_keeps_the_live_content() {
     pending::SuspenseBoundary boundary;
     boundary.reset_reads(1);
     boundary.set_hold(true); // the transition is pending before the read starts suspending
-    (void)boundary.set_read(0, true, false, 1); // Loading with no data
+    check(boundary.set_read(0, true, false, 1).has_value(),
+          "the read slot is registered"); // Loading with no data
     check(boundary.suspends(), "the read still suspends");
     check(boundary.phase() == pending::SuspensePhase::Content,
           "a held boundary keeps its content instead of entering the fallback");
@@ -209,7 +214,7 @@ void test_hold_keeps_the_live_content() {
     // UI.
     pending::SuspenseBoundary shown;
     shown.reset_reads(1);
-    (void)shown.set_read(0, true, false, 1);
+    check(shown.set_read(0, true, false, 1).has_value(), "the read slot is registered");
     check(shown.fallback_live(), "without a hold the suspending read shows the fallback");
     shown.set_hold(true);
     check(shown.fallback_live(), "a hold set later does not pull the content back");
@@ -219,7 +224,7 @@ void test_hold_keeps_the_live_content() {
     check(boundary.phase() == pending::SuspensePhase::Fallback,
           "releasing the hold while the read still suspends shows the fallback");
     // The data settles it.
-    (void)boundary.set_read(0, false, true, 1);
+    check(boundary.set_read(0, false, true, 1).has_value(), "the read slot is registered");
     check(boundary.phase() == pending::SuspensePhase::Content, "data restores the content");
 
     // reset_reads clears the hold with the reads.
@@ -263,9 +268,9 @@ int main() {
     test_read_slot_errors();
     test_multiple_reads();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "pending_model: ok\n";
+    tessera::testing::out() << "pending_model: ok\n";
     return 0;
 }

@@ -7,13 +7,13 @@
 // input into `hovered()`/`active()`, and `FocusManager` owns keyboard focus. These tests therefore
 // prove the attach/update/detach seam and the output contract, not a new event mechanism.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/press_feedback.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -32,7 +32,7 @@ using tessera::ui::behavior::Targets;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "press_feedback: " << message << "\n";
+        tessera::testing::err() << "press_feedback: " << message << "\n";
     }
     return condition;
 }
@@ -326,9 +326,9 @@ int main() {
     ok = test_null_dispatch_is_a_no_op() && ok;
     ok = test_update_with_no_options_keeps_the_state() && ok;
     if (!ok) {
-        std::cerr << "press_feedback: FAILED\n";
+        tessera::testing::err() << "press_feedback: FAILED\n";
         return 1;
     }
-    std::cout << "press_feedback: ok\n";
+    tessera::testing::out() << "press_feedback: ok\n";
     return 0;
 }

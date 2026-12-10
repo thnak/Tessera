@@ -5,13 +5,13 @@
 // staying byte-identical. Structural RecordingSink only; pixel/progress parity lives in the GPU
 // test.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -46,7 +46,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_gradient: " << message << "\n";
+        tessera::testing::err() << "paint_gradient: " << message << "\n";
     }
     return condition;
 }
@@ -335,8 +335,8 @@ bool tiles_without_overlap(const std::vector<Band>& bands, const Rect& box, cons
         if (i + 1 < bands.size() && bands[i + 1].rect.y == bands[i].rect.y) {
             const float gap = bands[i + 1].rect.x - (bands[i].rect.x + bands[i].rect.width);
             if (std::abs(gap) > kEps) {
-                std::cerr << "paint_gradient: " << what << " cells " << i << " and " << i + 1
-                          << " are " << gap << " apart\n";
+                tessera::testing::err() << "paint_gradient: " << what << " cells " << i << " and "
+                                        << i + 1 << " are " << gap << " apart\n";
                 ok = false;
             }
         }
@@ -399,9 +399,9 @@ int main() {
     ok = test_radial_wins_over_linear() && ok;
     ok = test_conic_gradient() && ok;
     if (!ok) {
-        std::cerr << "paint_gradient: failed\n";
+        tessera::testing::err() << "paint_gradient: failed\n";
         return 1;
     }
-    std::cout << "paint_gradient: ok\n";
+    tessera::testing::out() << "paint_gradient: ok\n";
     return 0;
 }

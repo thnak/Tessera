@@ -5,9 +5,8 @@
 // but painted on one). The Notes editor's body area is the TextArea case: it holds markdown that
 // ran off the right edge because the carrier did not wrap (issue #1276 follow-up).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
-
-#include <iostream>
 
 int main() {
     using tessera::ui::paint_wraps;
@@ -23,7 +22,7 @@ int main() {
     data.wrap = PaintWrap::Wrap;
     ok &= paint_wraps(tessera::ui::ElementKind::named("TextInput"), data);
     if (!ok) {
-        std::cerr << "paint_wrap_policy: unexpected wrap decision\n";
+        tessera::testing::err() << "paint_wrap_policy: unexpected wrap decision\n";
     }
     return ok ? 0 : 1;
 }

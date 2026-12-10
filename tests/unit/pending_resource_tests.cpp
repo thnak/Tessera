@@ -8,6 +8,7 @@
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/data_store.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/pending/fake_resource.hpp"
 #include "tessera/ui/pending/resource_provider.hpp"
 #include "tessera/ui/pending/resource_view.hpp"
@@ -15,7 +16,6 @@
 #include "tessera/ui/pending/suspense.hpp"
 #include "tessera/ui/pending/transition.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -29,14 +29,15 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void sync(pending::SuspenseBoundary& boundary, const pending::ResourceView& view) {
     const pending::ResourceState state = view.read();
-    (void)boundary.set_read(0, state.loading, state.has_data, state.epoch);
+    check(boundary.set_read(0, state.loading, state.has_data, state.epoch).has_value(),
+          "the read slot is registered");
 }
 
 void test_unbound_view_is_idle() {
@@ -212,9 +213,9 @@ int main() {
     test_fake_resource_view();
     test_store_resource_view();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "pending resource: ok\n";
+    tessera::testing::out() << "pending resource: ok\n";
     return 0;
 }

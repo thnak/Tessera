@@ -4,12 +4,12 @@
 // against a reference map, including the backward-shift deletion that keeps probe runs intact and
 // the "erase only while it still maps to this slot" rule that guards a reused address.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -21,7 +21,7 @@ using tessera::ui::style::SlotIndex;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "slot_index: " << message << "\n";
+        tessera::testing::err() << "slot_index: " << message << "\n";
     }
     return condition;
 }
@@ -122,6 +122,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "slot_index: ok\n";
+    tessera::testing::out() << "slot_index: ok\n";
     return 0;
 }

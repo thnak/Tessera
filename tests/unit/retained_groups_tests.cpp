@@ -11,6 +11,7 @@
 
 #include "layout_cold.hpp"
 #include "layout_retained.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
@@ -18,7 +19,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <type_traits>
@@ -33,7 +33,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "retained_groups: " << message << "\n";
+        tessera::testing::err() << "retained_groups: " << message << "\n";
     }
     return condition;
 }
@@ -169,7 +169,7 @@ LayoutInput random_tree(std::uint64_t& id, int depth) {
 
 bool same_boxes(const LayoutResult& a, const LayoutResult& b, const char* what) {
     if (a.boxes.size() != b.boxes.size()) {
-        std::cerr << "retained_groups: " << what << ": box count\n";
+        tessera::testing::err() << "retained_groups: " << what << ": box count\n";
         return false;
     }
     for (std::size_t i = 0; i < a.boxes.size(); ++i) {
@@ -179,7 +179,8 @@ bool same_boxes(const LayoutResult& a, const LayoutResult& b, const char* what) 
             std::abs(l.bounds.y - r.bounds.y) > 0.01f ||
             std::abs(l.bounds.width - r.bounds.width) > 0.01f ||
             std::abs(l.bounds.height - r.bounds.height) > 0.01f) {
-            std::cerr << "retained_groups: " << what << ": box " << i << " id " << l.id << "\n";
+            tessera::testing::err()
+                << "retained_groups: " << what << ": box " << i << " id " << l.id << "\n";
             return false;
         }
     }
@@ -217,10 +218,11 @@ int main() {
     bool ok = pool_round_trip();
     ok = randomized_trees() && ok;
     if (ok) {
-        std::cout << "retained_groups: ok (walk " << sizeof(RetainedWalk) << ", box "
-                  << sizeof(RetainedBox) << ", text " << sizeof(RetainedText) << ", style "
-                  << sizeof(RetainedStyle) << ", lists " << sizeof(RetainedLists) << ", aux "
-                  << sizeof(RetainedAux) << ")\n";
+        tessera::testing::out() << "retained_groups: ok (walk " << sizeof(RetainedWalk) << ", box "
+                                << sizeof(RetainedBox) << ", text " << sizeof(RetainedText)
+                                << ", style " << sizeof(RetainedStyle) << ", lists "
+                                << sizeof(RetainedLists) << ", aux " << sizeof(RetainedAux)
+                                << ")\n";
     }
     return ok ? 0 : 1;
 }

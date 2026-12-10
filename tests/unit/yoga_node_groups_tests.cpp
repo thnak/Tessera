@@ -7,11 +7,11 @@
 // reused after a free starts from defaults in every group, and that a node outside the arena is
 // refused.
 
+#include "tessera/testing/err_stream.hpp"
 #include <tessera/detail/cache_line.hpp>
 
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <set>
 #include <stdexcept>
 #include <vector>
@@ -39,7 +39,7 @@ bool g_ok = true;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "yoga_node_groups: " << message << "\n";
+        tessera::testing::err() << "yoga_node_groups: " << message << "\n";
         g_ok = false;
     }
 }
@@ -128,7 +128,7 @@ bool is_default(Node* node, YGNodeRef reference) {
     bool ok = true;
     const auto check = [&ok](bool condition, const char* what) {
         if (!condition) {
-            std::cerr << "yoga_node_groups: not default: " << what << "\n";
+            tessera::testing::err() << "yoga_node_groups: not default: " << what << "\n";
             ok = false;
         }
     };

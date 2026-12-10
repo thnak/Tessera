@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/spring_runtime.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <utility>
 
@@ -18,7 +18,7 @@ using tessera::ui::animation::SpringRuntime;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "spring_runtime: " << message << "\n";
+        tessera::testing::err() << "spring_runtime: " << message << "\n";
     }
     return condition;
 }
@@ -136,6 +136,6 @@ int main() {
         return 10;
     }
 
-    std::cout << "spring_runtime: ok\n";
+    tessera::testing::out() << "spring_runtime: ok\n";
     return 0;
 }

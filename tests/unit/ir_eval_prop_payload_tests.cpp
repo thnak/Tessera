@@ -7,9 +7,9 @@
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/action.hpp"
 #include "tessera/compiler/ir/expr.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -45,7 +45,7 @@ ir::Action call_prop(ir::ExprPtr value, ir::ExprPtr guard = nullptr) {
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "ir_eval_prop_payload: " << message << "\n";
+        tessera::testing::err() << "ir_eval_prop_payload: " << message << "\n";
     }
     return condition;
 }
@@ -83,6 +83,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "ir_eval_prop_payload: ok\n";
+    tessera::testing::out() << "ir_eval_prop_payload: ok\n";
     return 0;
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -21,7 +21,7 @@ using tessera::ui::style::StyleNode;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "property_registry: " << message << "\n";
+        tessera::testing::err() << "property_registry: " << message << "\n";
     }
     return condition;
 }
@@ -350,6 +350,6 @@ int main() {
         }
     }
 
-    std::cout << "property_registry: ok\n";
+    tessera::testing::out() << "property_registry: ok\n";
     return 0;
 }

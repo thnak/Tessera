@@ -3,11 +3,11 @@
 // Stacking order (CSS z-index): paint order is ascending z-index with child order as the tie-break,
 // hit testing is the exact reverse, and the shared walker never reorders equal-z children.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/z_order.hpp"
 
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -27,7 +27,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "z_order: " << message << "\n";
+        tessera::testing::err() << "z_order: " << message << "\n";
     }
     return condition;
 }
@@ -162,9 +162,9 @@ int main() {
     ok = ties_use_child_order_within_a_level() && ok;
     ok = z_index_change_dirties_paint_not_layout() && ok;
     if (!ok) {
-        std::cerr << "z_order: FAILED\n";
+        tessera::testing::err() << "z_order: FAILED\n";
         return 1;
     }
-    std::cout << "z_order: ok\n";
+    tessera::testing::out() << "z_order: ok\n";
     return 0;
 }

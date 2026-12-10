@@ -8,8 +8,8 @@
 
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/expr.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -23,7 +23,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "ir_eval_string: " << message << "\n";
+        tessera::testing::err() << "ir_eval_string: " << message << "\n";
         ++failures;
     }
 }

@@ -6,12 +6,12 @@
 // primitives to the layer; every other case keeps the non-isolated rule. The per-node cache replays
 // the same stream, and the layer flags are part of its key.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -30,7 +30,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_layer_pass: " << message << "\n";
+        tessera::testing::err() << "paint_layer_pass: " << message << "\n";
     }
     return condition;
 }
@@ -128,9 +128,9 @@ bool layer_wraps_the_group() {
     const Log want{"fill(100)", "push(50)", "fill(100)", "fill(100)", "fill(100)", "pop"};
     if (!expect(sink.log == want, "a faded group paints as one layer at the node's opacity")) {
         for (const auto& entry : sink.log) {
-            std::cerr << "  " << entry;
+            tessera::testing::err() << "  " << entry;
         }
-        std::cerr << "\n";
+        tessera::testing::err() << "\n";
         return false;
     }
     return true;
@@ -250,6 +250,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "paint_layer_pass: ok\n";
+    tessera::testing::out() << "paint_layer_pass: ok\n";
     return 0;
 }

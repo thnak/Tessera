@@ -5,8 +5,8 @@
 #include "tessera/rendering/webgpu/path_raster_pipeline.hpp"
 #include "tessera/rendering/webgpu/shader_registry.hpp"
 #include "tessera/rendering/webgpu/webgpu_mapping.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -20,7 +20,7 @@ int g_failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "webgpu_mapping: " << message << "\n";
+        tessera::testing::err() << "webgpu_mapping: " << message << "\n";
         ++g_failures;
     }
 }
@@ -379,7 +379,7 @@ int main() {
     test_builtin_wgsl();
     test_path_raster_programs();
     if (g_failures != 0) {
-        std::cerr << "webgpu_mapping: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "webgpu_mapping: " << g_failures << " failure(s)\n";
         return 1;
     }
     return 0;

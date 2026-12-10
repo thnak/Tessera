@@ -2,8 +2,7 @@
 
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 
@@ -16,7 +15,7 @@ using tessera::runtime::RuntimeLoopConfig;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "runtime_loop_async: " << message << "\n";
+        tessera::testing::err() << "runtime_loop_async: " << message << "\n";
     }
     return condition;
 }
@@ -103,6 +102,6 @@ int main() {
         return 6;
     }
 
-    std::cout << "runtime_loop_async: ok\n";
+    tessera::testing::out() << "runtime_loop_async: ok\n";
     return 0;
 }

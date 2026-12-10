@@ -26,10 +26,10 @@
 #include "scene_frame_test_support.hpp"
 #include "tessera/rendering/golden/parity.hpp"
 #include "tessera/rendering/gpu/vertex2d.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -325,9 +325,10 @@ int main() {
     // `scene_frame_text_tests.cpp` (source-size split); they report through the shared counter.
     scene_frame_test::run_text_cases();
     if (scene_frame_test::failures() != 0) {
-        std::cerr << "scene_frame: " << scene_frame_test::failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_frame: " << scene_frame_test::failures()
+                                << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_frame: ok\n";
+    tessera::testing::out() << "scene_frame: ok\n";
     return 0;
 }

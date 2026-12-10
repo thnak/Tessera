@@ -6,10 +6,10 @@
 // that sharing and everything that must not change with it: lookup, enumeration order, copy on
 // write, equality, interning and `var()` resolution.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/style_interner.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "style_custom_block: " << message << "\n";
+        tessera::testing::err() << "style_custom_block: " << message << "\n";
         ++failures;
     }
 }

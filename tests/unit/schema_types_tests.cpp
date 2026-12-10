@@ -5,9 +5,9 @@
 
 #include "tessera/schema/intrinsics.hpp"
 #include "tessera/schema/style.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -18,7 +18,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -79,9 +79,9 @@ int main() {
     test_types_and_dom_types();
     test_style_table();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "schema types tests passed\n";
+    tessera::testing::out() << "schema types tests passed\n";
     return 0;
 }

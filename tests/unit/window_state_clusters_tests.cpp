@@ -18,9 +18,9 @@
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <optional>
 
@@ -35,7 +35,7 @@ using tessera::runtime::FrameTimeSource;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_state_clusters: " << message << "\n";
+        tessera::testing::err() << "window_state_clusters: " << message << "\n";
     }
     return condition;
 }
@@ -240,9 +240,9 @@ int main() {
     ok = check_scaled_reset_releases_every_generation_target() && ok;
     ok = check_scaled_rejects_an_empty_or_out_of_range_request() && ok;
     if (!ok) {
-        std::cerr << "window_state_clusters: FAILED\n";
+        tessera::testing::err() << "window_state_clusters: FAILED\n";
         return 1;
     }
-    std::cout << "window_state_clusters: all checks passed\n";
+    tessera::testing::out() << "window_state_clusters: all checks passed\n";
     return 0;
 }

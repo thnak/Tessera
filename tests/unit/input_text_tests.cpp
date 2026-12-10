@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -26,7 +26,7 @@ using tessera::ui::Node;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "input_text: " << message << "\n";
+        tessera::testing::err() << "input_text: " << message << "\n";
     }
     return condition;
 }
@@ -73,8 +73,8 @@ bool carries(const Event& event, std::string_view expected) {
 bool event_sizes() {
     static_assert(sizeof(Event) < sizeof(InputEvent),
                   "the scene event must stay smaller than the flat platform event");
-    std::cout << "input_text: sizeof(Event)=" << sizeof(Event)
-              << " sizeof(InputEvent)=" << sizeof(InputEvent) << "\n";
+    tessera::testing::out() << "input_text: sizeof(Event)=" << sizeof(Event)
+                            << " sizeof(InputEvent)=" << sizeof(InputEvent) << "\n";
     // The invariant is not a magic number: the scene event must no longer be dominated by a
     // 256-byte text array, so it has to be far smaller than the platform event that still has one.
     return expect(sizeof(Event) * 2 <= sizeof(InputEvent),

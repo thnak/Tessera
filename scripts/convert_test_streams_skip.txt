@@ -15,3 +15,6 @@ tests/unit/appfw_secret_wincred_tests.cpp | compiled only on Windows (or a windo
 tests/unit/appfw_shell_win32_tests.cpp | compiled only on Windows (or a windowing lane the Linux box does not build); not verified by the Linux build
 tests/unit/appfw_sql_vfs_tests.cpp | target not built on the Linux box; not verified
 tests/unit/breakpoint_parity_tests.cpp | not part of any CMake target (orphan); not verified
+tests/unit/win32_ime_tests.cpp | Windows-only: no Linux target compiles it, so the conversion could not be built or linted
+tests/unit/window_wait_tests.cpp | Windows-only: no Linux target compiles it, so the conversion could not be built or linted
+tests/unit/window_win32_tests.cpp | Windows-only: no Linux target compiles it, so the conversion could not be built or linted

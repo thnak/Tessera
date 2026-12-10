@@ -284,6 +284,15 @@ the shared PCH, CPU user+sys, minimum of 3 interleaved runs per file, every seco
 files): 584.7 s before, 526.9 s after, 57.7 s or 9.9% less, a median of 0.53 s per file, about 115 s
 for the 307 files. `<iostream>` is not in the shared PCH, so the saving survives it.
 
+Batch 2 was split by path order over the 645 convertible files: part A took the first 320, part B the
+last 324 (`tests/unit/harfbuzz_shaper_tests.cpp`, which part A also converts and so is left to it, to
+`tests/unit/z_order_tests.cpp`). Part B converted 320 files and
+skip-listed 3 (`win32_ime_tests`, `window_wait_tests`, `window_win32_tests`): they are Windows-only, no Linux
+target compiles them, so a conversion could not be built or linted there. Part B was verified with a gcc 15
+`-O3` `-Werror` ci-preset build of every target (6510 steps, no warning) and the full ctest run (1355 tests: all pass
+or skip for lack of a display; `damage_equivalence` aborted once under `-j8` and passed on rerun, it is not a
+converted file) and clang-tidy plus pinned clang-format on every changed file.
+
 ## 13. Status
 
 - B1: unit + Vulkan smoke.

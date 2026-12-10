@@ -3,10 +3,10 @@
 // CSS transform / transform-origin resolution: function semantics (left-to-right composition,
 // origin handling, percentages, angle units) and rejection of invalid values.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <optional>
 #include <string_view>
 
@@ -17,7 +17,7 @@ using tessera::ui::style::compute_transform;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "transform: " << message << "\n";
+        tessera::testing::err() << "transform: " << message << "\n";
     }
     return condition;
 }
@@ -115,9 +115,9 @@ int main() {
     ok = rotate_and_skew() && ok;
     ok = composition_is_left_to_right() && ok;
     if (!ok) {
-        std::cerr << "transform: FAILED\n";
+        tessera::testing::err() << "transform: FAILED\n";
         return 1;
     }
-    std::cout << "transform: ok\n";
+    tessera::testing::out() << "transform: ok\n";
     return 0;
 }

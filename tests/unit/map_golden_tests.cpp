@@ -5,6 +5,7 @@
 // --update-goldens on the reference host (x86-64 Linux).
 
 #include "tessera/rendering/golden/image_diff.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/map/map_raster.hpp"
 #include "tessera/ui/map/procedural_tiles.hpp"
 
@@ -12,7 +13,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -157,7 +157,7 @@ bool check_golden(const MapImage& image) {
         std::filesystem::create_directories(baseline.parent_path(), error);
         const int wrote = stbi_write_png(baseline.string().c_str(), image.width, image.height, 4,
                                          image.rgba.data(), image.width * 4);
-        std::cout << "map-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "map-golden: wrote " << baseline.string() << "\n";
         return wrote != 0;
     }
     int width = 0, height = 0, channels = 0;

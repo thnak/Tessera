@@ -9,12 +9,12 @@
 #include "tessera/app/host.hpp"
 #include "tessera/hal/appearance.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/responsive/environment_set.hpp"
 #include "tessera/ui/responsive/media_query_match.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -28,7 +28,7 @@ using tessera::ui::responsive::MediaQueryMatcher;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "reduced_motion_host: " << message << "\n";
+        tessera::testing::err() << "reduced_motion_host: " << message << "\n";
     }
     return condition;
 }
@@ -169,6 +169,6 @@ int main() {
             return rc;
         }
     }
-    std::cout << "reduced_motion_host: ok\n";
+    tessera::testing::out() << "reduced_motion_host: ok\n";
     return 0;
 }

@@ -4,12 +4,12 @@
 // previous border-box behaviour byte-identical; the paint clip and hit-test viewport use the same
 // inset box so a bordered container no longer under-reveals at the far edge.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <map>
 #include <memory>
@@ -34,7 +34,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scroll_insets: " << message << "\n";
+        tessera::testing::err() << "scroll_insets: " << message << "\n";
     }
     return condition;
 }
@@ -263,6 +263,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "scroll_insets: ok\n";
+    tessera::testing::out() << "scroll_insets: ok\n";
     return 0;
 }

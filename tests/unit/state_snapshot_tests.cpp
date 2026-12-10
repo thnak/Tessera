@@ -3,9 +3,9 @@
 // StateCell helpers used by generated snapshot_state() (issue #7): each C++ type a state cell can
 // have maps to the right scalar alternative, and lists keep their elements in order.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
 
-#include <iostream>
 #include <string>
 #include <variant>
 #include <vector>
@@ -16,7 +16,7 @@ namespace ui = tessera::ui;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "state_snapshot: " << message << "\n";
+        tessera::testing::err() << "state_snapshot: " << message << "\n";
     }
     return condition;
 }
@@ -62,6 +62,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "state_snapshot: ok\n";
+    tessera::testing::out() << "state_snapshot: ok\n";
     return 0;
 }

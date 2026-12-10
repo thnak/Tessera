@@ -7,11 +7,10 @@
 // a list recorded under another, and a zero budget turns the store off without changing a draw.
 
 #include "paint_cache_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/subtree_paint_cache.hpp"
 #include "tessera/ui/scene/node.hpp"
-
-#include <iostream>
 
 namespace {
 
@@ -178,9 +177,9 @@ int main() {
     ok = test_cull_rect_is_part_of_the_key() && ok;
     ok = test_zero_budget_is_off_and_identical() && ok;
     if (!ok) {
-        std::cerr << "subtree_paint_cache: failed\n";
+        tessera::testing::err() << "subtree_paint_cache: failed\n";
         return 1;
     }
-    std::cout << "subtree_paint_cache: ok\n";
+    tessera::testing::out() << "subtree_paint_cache: ok\n";
     return 0;
 }

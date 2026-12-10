@@ -4,6 +4,7 @@
 // source range of a laid-out line maps to a pinned painted segment sequence, and the sum of the
 // segment advances equals the laid-out line width. Deterministic stub metrics only.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 #include "tessera/ui/text/text_measure.hpp"
@@ -12,7 +13,6 @@
 #include <cmath>
 #include <cstddef>
 #include <initializer_list>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -56,7 +56,7 @@ bool near(float lhs, float rhs) {
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "text_paint: " << message << "\n";
+        tessera::testing::err() << "text_paint: " << message << "\n";
     }
     return condition;
 }
@@ -331,9 +331,9 @@ int main() {
     ok = deterministic() && ok;
 
     if (!ok) {
-        std::cerr << "text_paint: failed\n";
+        tessera::testing::err() << "text_paint: failed\n";
         return 1;
     }
-    std::cout << "text_paint: ok\n";
+    tessera::testing::out() << "text_paint: ok\n";
     return 0;
 }

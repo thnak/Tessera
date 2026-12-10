@@ -11,6 +11,7 @@
 // out with `direction: rtl` is therefore exactly the layout that pseudo-locale produces; the
 // resolver's own ar-XB -> ar -> RTL step is covered by the ICU-gated locale_resolver test.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -19,7 +20,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -42,7 +42,7 @@ using tessera::ui::style::StyleNode;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "logical_layout: " << message << "\n";
+        tessera::testing::err() << "logical_layout: " << message << "\n";
     }
     return condition;
 }
@@ -66,9 +66,9 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     const bool matched = box != nullptr && near(box->bounds.x, x) && near(box->bounds.y, y) &&
                          near(box->bounds.width, width) && near(box->bounds.height, height);
     if (!matched && box != nullptr) {
-        std::cerr << "  box " << id << " expected " << x << "," << y << " " << width << "x"
-                  << height << " got " << box->bounds.x << "," << box->bounds.y << " "
-                  << box->bounds.width << "x" << box->bounds.height << "\n";
+        tessera::testing::err() << "  box " << id << " expected " << x << "," << y << " " << width
+                                << "x" << height << " got " << box->bounds.x << "," << box->bounds.y
+                                << " " << box->bounds.width << "x" << box->bounds.height << "\n";
     }
     return matched;
 }
@@ -257,9 +257,9 @@ int main() {
     ok = test_physical_longhands_do_not_mirror() && ok;
     ok = test_layout_signature_includes_logical_properties() && ok;
     if (!ok) {
-        std::cerr << "logical_layout: failed\n";
+        tessera::testing::err() << "logical_layout: failed\n";
         return 1;
     }
-    std::cout << "logical_layout: ok\n";
+    tessera::testing::out() << "logical_layout: ok\n";
     return 0;
 }

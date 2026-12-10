@@ -5,10 +5,10 @@
 // promises the callers rely on: an `InlineList` is one contiguous range whether or not it spilled,
 // and a `StableVector` element never moves once appended.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/inline_list.hpp"
 #include "tessera/ui/style/stable_vector.hpp"
 
-#include <iostream>
 #include <string_view>
 #include <vector>
 
@@ -21,7 +21,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "style_small_containers: " << message << "\n";
+        tessera::testing::err() << "style_small_containers: " << message << "\n";
         ++failures;
     }
 }

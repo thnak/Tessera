@@ -14,12 +14,12 @@
 
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <unistd.h>
@@ -28,7 +28,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_wayland: " << message << "\n";
+        tessera::testing::err() << "window_wayland: " << message << "\n";
     }
     return condition;
 }
@@ -54,7 +54,7 @@ int main() {
     // all, which is the "no compositor" skip, not a failure.
     const char* wayland_display = std::getenv("WAYLAND_DISPLAY");
     if (wayland_display == nullptr || wayland_display[0] == '\0') {
-        std::cout
+        tessera::testing::out()
             << "window_wayland: skipped (no Wayland compositor: WAYLAND_DISPLAY is not set)\n";
         return 0;
     }
@@ -73,7 +73,8 @@ int main() {
     auto window = tessera::hal::create_window(desc);
     if (window == nullptr) {
         // create_window() already printed TESSERA_WINDOW_WAYLAND_UNSUPPORTED with the reason.
-        std::cout << "window_wayland: skipped (no Wayland compositor: connection failed)\n";
+        tessera::testing::out()
+            << "window_wayland: skipped (no Wayland compositor: connection failed)\n";
         return 0;
     }
     if (!expect(window->window_system() == tessera::hal::WindowSystem::Wayland,
@@ -200,8 +201,10 @@ int main() {
         return 12;
     }
 
-    std::cout << "window_wayland: ok (" << initial.logical_width << "x" << initial.logical_height
-              << " on " << (wayland_display != nullptr ? wayland_display : "?") << ", final "
-              << final_metrics.logical_width << "x" << final_metrics.logical_height << ")\n";
+    tessera::testing::out() << "window_wayland: ok (" << initial.logical_width << "x"
+                            << initial.logical_height << " on "
+                            << (wayland_display != nullptr ? wayland_display : "?") << ", final "
+                            << final_metrics.logical_width << "x" << final_metrics.logical_height
+                            << ")\n";
     return 0;
 }

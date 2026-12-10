@@ -4,6 +4,7 @@
 // `list-style` shorthand, and the marker image painted outside and inside, with the fallback to the
 // type when the context reports the asset unavailable.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/list_marker_inside.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -11,7 +12,6 @@
 #include "tessera/ui/style/property_registry.hpp"
 
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -37,7 +37,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "list_style_image: " << message << "\n";
+        tessera::testing::err() << "list_style_image: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -269,7 +269,7 @@ int main() {
     test_outside();
     test_inside();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

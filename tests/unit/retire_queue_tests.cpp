@@ -5,9 +5,9 @@
 // a sleep, so they run on every platform and prove the rule the Vulkan and Metal backends share.
 
 #include "retire_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -19,7 +19,7 @@ using tessera::rendering::rhi::RetireQueue;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "retire_queue: " << message << "\n";
+        tessera::testing::err() << "retire_queue: " << message << "\n";
     }
     return condition;
 }

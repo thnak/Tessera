@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -38,7 +38,7 @@ struct Recorder : tessera::ui::Node {
 
 bool check(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         return false;
     }
     return true;
@@ -116,6 +116,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "scene_graph: ok\n";
+    tessera::testing::out() << "scene_graph: ok\n";
     return 0;
 }

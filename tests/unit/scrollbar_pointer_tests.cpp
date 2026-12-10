@@ -5,6 +5,7 @@
 // captured, a press on the track moves one page, and none of it reaches the content. Deterministic:
 // scripted pointer events, a fixed dt, no clock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
@@ -14,7 +15,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -34,7 +34,7 @@ constexpr double kStep = 1.0 / 60.0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scrollbar_pointer: " << message << "\n";
+        tessera::testing::err() << "scrollbar_pointer: " << message << "\n";
     }
     return condition;
 }
@@ -249,6 +249,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "scrollbar_pointer: ok\n";
+    tessera::testing::out() << "scrollbar_pointer: ok\n";
     return 0;
 }

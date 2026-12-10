@@ -4,13 +4,13 @@
 // wrap measuring a shrunk run at its own size (stub advance = font size / 2 per code point), and a
 // run changing where a line breaks. Deterministic: the stub advance only.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/size_runs.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <array>
 #include <cmath>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -21,7 +21,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "text_size_runs: " << message << "\n";
+        tessera::testing::err() << "text_size_runs: " << message << "\n";
         ++failures;
     }
 }

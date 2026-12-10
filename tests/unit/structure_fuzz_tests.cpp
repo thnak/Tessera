@@ -12,13 +12,13 @@
 
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -261,8 +261,9 @@ int main() {
             }
             const std::string problem = run(css, seed, 60);
             if (!problem.empty()) {
-                std::cerr << "structure_fuzz [" << (css == kLocalCss ? "local" : "sibling")
-                          << " sheet] " << problem << "\n";
+                tessera::testing::err()
+                    << "structure_fuzz [" << (css == kLocalCss ? "local" : "sibling") << " sheet] "
+                    << problem << "\n";
                 ++failures;
             }
         }

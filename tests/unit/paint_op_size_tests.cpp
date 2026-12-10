@@ -10,10 +10,10 @@
 // tests/golden/perf/memory_budget.json, which catches a change on a lane that does not compile this
 // test.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <vector>
 
 namespace paint = tessera::ui::paint;
@@ -60,17 +60,19 @@ static_assert(sizeof(paint::FillBoxShadowOp) <= kPaintOpSizeBudget,
 int main() {
     bool ok = true;
     if (sizeof(paint::PaintOp) > kPaintOpSizeBudget) {
-        std::cerr << "paint_op_size: sizeof(PaintOp)=" << sizeof(paint::PaintOp)
-                  << " budget=" << kPaintOpSizeBudget << "\n";
+        tessera::testing::err() << "paint_op_size: sizeof(PaintOp)=" << sizeof(paint::PaintOp)
+                                << " budget=" << kPaintOpSizeBudget << "\n";
         ok = false;
     }
     if (sizeof(paint::PaintRecord) > kPaintRecordSizeLimit) {
-        std::cerr << "paint_op_size: sizeof(PaintRecord)=" << sizeof(paint::PaintRecord)
-                  << " limit=" << kPaintRecordSizeLimit << "\n";
+        tessera::testing::err() << "paint_op_size: sizeof(PaintRecord)="
+                                << sizeof(paint::PaintRecord) << " limit=" << kPaintRecordSizeLimit
+                                << "\n";
         ok = false;
     }
-    std::cout << "paint_op_size: sizeof(PaintOp)=" << sizeof(paint::PaintOp)
-              << " sizeof(PaintRecord)=" << sizeof(paint::PaintRecord)
-              << " sizeof(GradientPayload)=" << sizeof(paint::GradientPayload) << "\n";
+    tessera::testing::out() << "paint_op_size: sizeof(PaintOp)=" << sizeof(paint::PaintOp)
+                            << " sizeof(PaintRecord)=" << sizeof(paint::PaintRecord)
+                            << " sizeof(GradientPayload)=" << sizeof(paint::GradientPayload)
+                            << "\n";
     return ok ? 0 : 1;
 }

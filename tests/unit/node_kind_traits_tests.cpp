@@ -15,8 +15,8 @@
 
 #include "tessera/compiler/ir/node.hpp"
 #include "tessera/compiler/ir/node_kind_traits.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -29,7 +29,7 @@ using tessera::compiler::ir::NodeKind;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "node_kind_traits: " << message << "\n";
+        tessera::testing::err() << "node_kind_traits: " << message << "\n";
     }
     return condition;
 }
@@ -127,9 +127,9 @@ int main() {
     ok = check_collections_are_the_two_virtual_kinds() && ok;
     ok = check_a_corrupt_kind_reads_the_first_row() && ok;
     if (!ok) {
-        std::cerr << "node_kind_traits: FAILED\n";
+        tessera::testing::err() << "node_kind_traits: FAILED\n";
         return 1;
     }
-    std::cout << "node_kind_traits: all checks passed\n";
+    tessera::testing::out() << "node_kind_traits: all checks passed\n";
     return 0;
 }

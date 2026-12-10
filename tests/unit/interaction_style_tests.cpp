@@ -5,13 +5,13 @@
 // drives. The scene nodes get both values through `style::sync_interaction_style`, exactly as
 // `FramePipeline::sync_style` does it in a frame.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/interaction_style.hpp"
 #include "tessera/ui/style/supports.hpp"
 
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -38,7 +38,7 @@ using tessera::ui::style::sync_interaction_style;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "interaction_style: " << message << "\n";
+        tessera::testing::err() << "interaction_style: " << message << "\n";
     }
     return condition;
 }
@@ -414,6 +414,6 @@ int main() {
             return code;
         }
     }
-    std::cout << "interaction_style: ok\n";
+    tessera::testing::out() << "interaction_style: ok\n";
     return 0;
 }

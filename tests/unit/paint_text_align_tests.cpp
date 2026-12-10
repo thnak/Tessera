@@ -8,6 +8,7 @@
 // and `auto` (the initial value) leaves the last line with the paragraph alignment. Alignment never
 // changes line breaking, so every alignment paints the same number of lines.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
@@ -16,7 +17,6 @@
 
 #include <cstddef>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <optional>
 #include <string>
@@ -45,7 +45,7 @@ constexpr std::string_view kParagraph = "one two three four five six seven eight
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_text_align: " << message << "\n";
+        tessera::testing::err() << "paint_text_align: " << message << "\n";
     }
     return condition;
 }
@@ -160,6 +160,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "paint_text_align: ok\n";
+    tessera::testing::out() << "paint_text_align: ok\n";
     return 0;
 }

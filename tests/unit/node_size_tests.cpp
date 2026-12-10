@@ -6,12 +6,12 @@
 // report deterministic: no RSS, no wall clock.
 
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cstddef>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <new>
 #include <vector>
@@ -60,7 +60,7 @@ namespace ui = tessera::ui;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "node_size: " << message << "\n";
+        tessera::testing::err() << "node_size: " << message << "\n";
     }
     return condition;
 }
@@ -259,10 +259,12 @@ int main() {
         return 4;
     }
 
-    std::cout << "node_size: sizeof(Node)=" << sizeof(ui::Node) << " budget=" << ui::kNodeSizeBudget
-              << " plain=" << plain_cost.bytes << "B aria_table=" << aria.bytes
-              << "B inline_style_table=" << style.bytes << "B event_table=" << binding.bytes
-              << "B paint_slot=" << paint.bytes << "B\n";
-    std::cout << "node_size: ok\n";
+    tessera::testing::out() << "node_size: sizeof(Node)=" << sizeof(ui::Node)
+                            << " budget=" << ui::kNodeSizeBudget << " plain=" << plain_cost.bytes
+                            << "B aria_table=" << aria.bytes
+                            << "B inline_style_table=" << style.bytes
+                            << "B event_table=" << binding.bytes << "B paint_slot=" << paint.bytes
+                            << "B\n";
+    tessera::testing::out() << "node_size: ok\n";
     return 0;
 }

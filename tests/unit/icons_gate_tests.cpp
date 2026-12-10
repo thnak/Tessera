@@ -8,8 +8,8 @@
 #include "icon_import.hpp"
 #include "icon_svg.hpp"
 #include "icons_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -140,6 +140,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "icons_gate: ok\n";
+    tessera::testing::out() << "icons_gate: ok\n";
     return 0;
 }

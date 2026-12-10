@@ -10,13 +10,13 @@
 // every node. A scoped walk that skipped a node it should have visited shows up as a node whose
 // state differs.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 #include "tessera/ui/style/sync_memo.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -35,7 +35,7 @@ using tessera::ui::style::SyncMemo;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "scoped_sync: " << message << "\n";
+        tessera::testing::err() << "scoped_sync: " << message << "\n";
     }
     return condition;
 }
@@ -161,10 +161,10 @@ bool compare_walks(const char* label, Scene& full, Scene& scoped,
     }
     for (std::size_t i = 0; i < full_state.size(); ++i) {
         if (!same_state(full_state[i], scoped_state[i])) {
-            std::cerr << "scoped_sync: " << label << ": node " << full_state[i].id << " differs (z "
-                      << full_state[i].z_index << " vs " << scoped_state[i].z_index
-                      << ", glass_subtree " << full_state[i].glass_subtree << " vs "
-                      << scoped_state[i].glass_subtree << ")\n";
+            tessera::testing::err()
+                << "scoped_sync: " << label << ": node " << full_state[i].id << " differs (z "
+                << full_state[i].z_index << " vs " << scoped_state[i].z_index << ", glass_subtree "
+                << full_state[i].glass_subtree << " vs " << scoped_state[i].glass_subtree << ")\n";
             return false;
         }
     }
@@ -172,7 +172,8 @@ bool compare_walks(const char* label, Scene& full, Scene& scoped,
     // all and this test proves nothing.
     if (!expect(scoped_result.nodes < full_result.nodes,
                 std::string(label) + ": the scoped walk visits fewer nodes than the full walk")) {
-        std::cerr << "  full=" << full_result.nodes << " scoped=" << scoped_result.nodes << "\n";
+        tessera::testing::err() << "  full=" << full_result.nodes
+                                << " scoped=" << scoped_result.nodes << "\n";
         return false;
     }
     full_tree.end_memo();
@@ -266,7 +267,7 @@ int main() {
         }
         if (!scoped.cards[2]->filter_subtree() || scoped.cards[2]->glass_subtree() ||
             !scoped.root->filter_subtree() || scoped.root->glass_subtree()) {
-            std::cerr << "filter gain sets only the filter flags\n";
+            tessera::testing::err() << "filter gain sets only the filter flags\n";
             return 32;
         }
     }
@@ -301,6 +302,6 @@ int main() {
         }
     }
 
-    std::cout << "scoped_sync: ok\n";
+    tessera::testing::out() << "scoped_sync: ok\n";
     return 0;
 }

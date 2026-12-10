@@ -20,9 +20,9 @@
 //   * a record value in a position the spec forbids is rejected.
 
 #include "lowering_module_test_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -39,7 +39,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "lowering_record_value: " << message << "\n";
+        tessera::testing::err() << "lowering_record_value: " << message << "\n";
         ++g_failures;
     }
 }
@@ -313,9 +313,9 @@ int main() {
     test_list_of_records_field();
     test_record_update();
     if (g_failures != 0) {
-        std::cerr << "lowering_record_value: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "lowering_record_value: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "lowering_record_value: ok\n";
+    tessera::testing::out() << "lowering_record_value: ok\n";
     return 0;
 }
