@@ -7,6 +7,7 @@
 // doubles (what the Studio mock worker drives through `tessera_canvas_resource`). No browser, no
 // clock: every step is a control or a click.
 
+#include "tessera/testing/err_stream.hpp"
 #include "codegen_pending_tsx_fixture.hpp"
 #include "scene_interaction.hpp"
 #include "scene_pending.hpp"
@@ -19,7 +20,6 @@
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -35,7 +35,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_pending: " << message << "\n";
+        tessera::testing::err() << "scene_pending: " << message << "\n";
         ++g_failures;
     }
 }
@@ -244,9 +244,9 @@ int main() {
     run();
     run_script();
     if (g_failures != 0) {
-        std::cerr << "scene_pending: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "scene_pending: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_pending: ok\n";
+    tessera::testing::out() << "scene_pending: ok\n";
     return 0;
 }

@@ -2,9 +2,9 @@
 //
 // The CPU/GPU raster route policy (ADR-071): a pure function, no device involved.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/path/raster_route.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -15,7 +15,7 @@ bool g_ok = true;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "raster_route: " << message << "\n";
+        tessera::testing::err() << "raster_route: " << message << "\n";
         g_ok = false;
     }
 }
@@ -90,6 +90,6 @@ int main() {
     if (!g_ok) {
         return 1;
     }
-    std::cout << "raster_route: ok\n";
+    tessera::testing::out() << "raster_route: ok\n";
     return 0;
 }

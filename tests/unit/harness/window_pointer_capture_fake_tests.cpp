@@ -5,10 +5,10 @@
 // caller reads from the metrics. A real platform maps the mode onto ClipCursor, XGrabPointer or
 // zwp_pointer_constraints_v1; the fake resolves it synchronously. Pure CPU: no OS window.
 
+#include "tessera/testing/err_stream.hpp"
 #include "fake_hal.hpp"
 #include "tessera/hal/pointer_capture.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -20,7 +20,7 @@ int failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_pointer_capture_fake: " << message << "\n";
+        tessera::testing::err() << "window_pointer_capture_fake: " << message << "\n";
         ++failures;
     }
 }

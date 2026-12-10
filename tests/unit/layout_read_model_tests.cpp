@@ -4,6 +4,7 @@
 // node missing from the committed layout, content insets from Yoga padding and border, and the
 // visual bounds read from the live node.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_read_model.hpp"
@@ -11,7 +12,6 @@
 
 #include <cmath>
 #include <initializer_list>
-#include <iostream>
 #include <memory>
 #include <utility>
 
@@ -27,7 +27,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layout_read_model: " << message << "\n";
+        tessera::testing::err() << "layout_read_model: " << message << "\n";
     }
     return condition;
 }
@@ -187,6 +187,6 @@ int main() {
     if (!visual_bounds_follow_the_node()) {
         return 3;
     }
-    std::cout << "layout_read_model: ok\n";
+    tessera::testing::out() << "layout_read_model: ok\n";
     return 0;
 }

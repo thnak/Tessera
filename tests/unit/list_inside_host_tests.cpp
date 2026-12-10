@@ -5,6 +5,7 @@
 // an outside marker, and flipping the position reflows it (the layout-unchanged gate must not
 // answer "unchanged" for a change of only list-style-position).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
@@ -12,7 +13,6 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -26,7 +26,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "list_inside_host: " << message << "\n";
+        tessera::testing::err() << "list_inside_host: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -117,7 +117,7 @@ int main() {
     expect(again == inside, "flipping back reflows to the inside height");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

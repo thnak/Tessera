@@ -5,11 +5,11 @@
 // what the unculled pass emitted, minus the ops that were outside the cull rect - and that the
 // cache never survives a mutation that moves a painted pixel.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -34,7 +34,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_subtree_cull: " << message << "\n";
+        tessera::testing::err() << "paint_subtree_cull: " << message << "\n";
     }
     return condition;
 }
@@ -345,6 +345,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "paint_subtree_cull: ok\n";
+    tessera::testing::out() << "paint_subtree_cull: ok\n";
     return 0;
 }

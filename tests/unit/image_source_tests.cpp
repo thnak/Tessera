@@ -6,9 +6,9 @@
 // default, the no-covering fallback to the largest), the media skip, and the fallback-chain order
 // that ends in `count` (the caller's `onError` trigger).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -32,12 +32,12 @@ void check(bool condition, std::string_view message) {
 void check_src(const ImageSourceCandidate* chosen, std::string_view expected,
                std::string_view message) {
     if (chosen == nullptr) {
-        std::cerr << "FAIL: " << message << " (no candidate chosen)\n";
+        tessera::testing::err() << "FAIL: " << message << " (no candidate chosen)\n";
         ++failures;
         return;
     }
     if (chosen->src != expected) {
-        std::cerr << "FAIL: " << message << " (chose " << chosen->src << ", expected " << expected
+        tessera::testing::err() << "FAIL: " << message << " (chose " << chosen->src << ", expected " << expected
                   << ")\n";
         ++failures;
     }
@@ -236,9 +236,9 @@ int main() {
     test_unresolved_media_does_not_match();
     test_empty_media_always_matches();
     if (failures != 0) {
-        std::cerr << failures << " failure(s)\n";
+        tessera::testing::err() << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "image source selection tests passed\n";
+    tessera::testing::out() << "image source selection tests passed\n";
     return 0;
 }

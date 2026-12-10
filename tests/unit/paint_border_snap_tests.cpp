@@ -4,13 +4,13 @@
 // px border is one crisp device row at 1.25x and 1.5x, a sub-pixel width rises to one device px, a
 // fractional device width floors, and scale 1 and 2 keep integral widths unchanged.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scale/render_target_extent.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -30,7 +30,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_border_snap: " << message << "\n";
+        tessera::testing::err() << "paint_border_snap: " << message << "\n";
     }
     return condition;
 }

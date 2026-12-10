@@ -5,6 +5,7 @@
 // deterministic stub advance (font-size / 2 per code point), the validator and `@supports`, and the
 // painted ellipsis of a clamped last line.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/property_registry.hpp"
@@ -14,7 +15,6 @@
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <string>
 #include <string_view>
@@ -55,7 +55,7 @@ constexpr float kLineHeight = 19.2f;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_flow: " << message << "\n";
+        tessera::testing::err() << "text_flow: " << message << "\n";
     }
     return condition;
 }
@@ -331,9 +331,9 @@ int main() {
     ok = validation_rules() && ok;
     ok = clamp_paint() && ok;
     if (!ok) {
-        std::cerr << "text_flow: failed\n";
+        tessera::testing::err() << "text_flow: failed\n";
         return 1;
     }
-    std::cout << "text_flow: ok\n";
+    tessera::testing::out() << "text_flow: ok\n";
     return 0;
 }

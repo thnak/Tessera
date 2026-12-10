@@ -8,10 +8,10 @@
 // is. Second, the media features `aspect-ratio`, `hover`, `pointer` and the range syntax parse and
 // evaluate, including the two-sided form and the feature-on-the-right form.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/media_query.hpp"
 #include "tessera/ui/style/viewport_units.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -30,7 +30,7 @@ using tessera::ui::style::ViewportUnits;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "viewport_units: " << message << "\n";
+        tessera::testing::err() << "viewport_units: " << message << "\n";
     }
     return condition;
 }
@@ -230,6 +230,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "viewport_units: all checks passed\n";
+    tessera::testing::out() << "viewport_units: all checks passed\n";
     return 0;
 }

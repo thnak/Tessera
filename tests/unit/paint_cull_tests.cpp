@@ -12,6 +12,7 @@
 // container, a box shadow that reaches in from outside, wrapped text whose lines leave its own box,
 // and a transformed node.
 
+#include "tessera/testing/err_stream.hpp"
 #include "paint_cache_test_support.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
@@ -20,7 +21,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -57,7 +57,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_cull: " << message << "\n";
+        tessera::testing::err() << "paint_cull: " << message << "\n";
     }
     return condition;
 }
@@ -427,9 +427,9 @@ int main() {
     ok = paint_cull_test::test_transformed_node_is_never_culled() && ok;
     ok = paint_cull_test::test_covering_rect_is_byte_identical() && ok;
     if (!ok) {
-        std::cerr << "paint_cull: failed\n";
+        tessera::testing::err() << "paint_cull: failed\n";
         return 1;
     }
-    std::cout << "paint_cull: ok\n";
+    tessera::testing::out() << "paint_cull: ok\n";
     return 0;
 }

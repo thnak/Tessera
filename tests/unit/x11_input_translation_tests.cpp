@@ -2,12 +2,12 @@
 //
 // Pure X11 input mapping rules (keysym, button, modifier state): platform independent, no display.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "x11_input_translation.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string_view>
 #include <vector>
 
@@ -18,7 +18,7 @@ namespace ui = tessera::ui;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "x11_input_translation: " << message << "\n";
+        tessera::testing::err() << "x11_input_translation: " << message << "\n";
     }
     return condition;
 }
@@ -161,6 +161,6 @@ int main() {
     if (!utf8()) {
         return 5;
     }
-    std::cout << "x11_input_translation: ok\n";
+    tessera::testing::out() << "x11_input_translation: ok\n";
     return 0;
 }

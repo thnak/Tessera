@@ -12,6 +12,7 @@
 // two sources the shell uses) because the pure `LayoutInput` path takes longhands that are already
 // expanded and cannot catch a stylesheet mistake.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
@@ -21,7 +22,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -39,7 +39,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layout_percent_content_box: " << message << "\n";
+        tessera::testing::err() << "layout_percent_content_box: " << message << "\n";
     }
     return condition;
 }
@@ -116,7 +116,7 @@ int main() {
     // the viewport and its content box is 400 - 48 = 352.
     if (!expect(near(root_bounds.width, 400.0f),
                 "the root's border box is the viewport, not the viewport plus padding")) {
-        std::cerr << "  root x=" << root_bounds.x << " y=" << root_bounds.y
+        tessera::testing::err() << "  root x=" << root_bounds.x << " y=" << root_bounds.y
                   << " width=" << root_bounds.width << " height=" << root_bounds.height << "\n";
         return 1;
     }
@@ -125,7 +125,7 @@ int main() {
     if (!expect(near(card_bounds.x, 24.0f), "the card starts at the root's left padding") ||
         !expect(near(card_bounds.width, 352.0f),
                 "the card is the root's content box, not its border box")) {
-        std::cerr << "  card x=" << card_bounds.x << " width=" << card_bounds.width << "\n";
+        tessera::testing::err() << "  card x=" << card_bounds.x << " width=" << card_bounds.width << "\n";
         return 2;
     }
     // The field is the card's 100% child. With `box-sizing: border-box` on both, the field's
@@ -133,10 +133,10 @@ int main() {
     // 12px padding comes out of that rather than being added to it.
     if (!expect(near(field_bounds.width, 304.0f),
                 "the field is the card's content box, not its border box")) {
-        std::cerr << "  field x=" << field_bounds.x << " width=" << field_bounds.width << "\n";
-        std::cerr << "  card x=" << card_bounds.x << " width=" << card_bounds.width
+        tessera::testing::err() << "  field x=" << field_bounds.x << " width=" << field_bounds.width << "\n";
+        tessera::testing::err() << "  card x=" << card_bounds.x << " width=" << card_bounds.width
                   << " height=" << card_bounds.height << "\n";
-        std::cerr << "  root x=" << root_bounds.x << " width=" << root_bounds.width << "\n";
+        tessera::testing::err() << "  root x=" << root_bounds.x << " width=" << root_bounds.width << "\n";
         return 3;
     }
     // The decisive assertion, and the one the user saw: nothing reaches past the viewport. Before
@@ -144,19 +144,19 @@ int main() {
     // the right edge.
     if (!expect(field_bounds.x + field_bounds.width <= 400.0f + 0.01f,
                 "the field stays inside the viewport")) {
-        std::cerr << "  field right=" << (field_bounds.x + field_bounds.width) << "\n";
+        tessera::testing::err() << "  field right=" << (field_bounds.x + field_bounds.width) << "\n";
         return 4;
     }
     // And it stays inside the card's content box, which is what the right padding is for.
     const float card_content_right = card_bounds.x + card_bounds.width - 24.0f;
     if (!expect(field_bounds.x + field_bounds.width <= card_content_right + 0.01f,
                 "the field does not overflow the card's right padding")) {
-        std::cerr << "  field right=" << (field_bounds.x + field_bounds.width)
+        tessera::testing::err() << "  field right=" << (field_bounds.x + field_bounds.width)
                   << " card content right=" << card_content_right << "\n";
         return 5;
     }
 
-    std::cout << "layout_percent_content_box: ok (card=" << card_bounds.width
+    tessera::testing::out() << "layout_percent_content_box: ok (card=" << card_bounds.width
               << " field=" << field_bounds.width << ")\n";
     return 0;
 }

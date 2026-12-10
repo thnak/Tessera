@@ -5,6 +5,7 @@
 // a text selection at paint time. Without such a rule the engine's default fill (the text color at
 // 0.35 alpha) is unchanged.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -12,7 +13,6 @@
 #include "tessera/ui/style/selector.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -33,7 +33,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -148,6 +148,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "selection_style: ok\n";
+    tessera::testing::out() << "selection_style: ok\n";
     return 0;
 }

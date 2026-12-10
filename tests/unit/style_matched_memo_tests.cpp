@@ -5,11 +5,11 @@
 // a different parent, an appended sheet or a different rule set all produce what a sheet with no
 // memo history produces.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/matched_style_memo.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -23,7 +23,7 @@ using tessera::ui::style::StyleNode;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "style_matched_memo: " << message << "\n";
+        tessera::testing::err() << "style_matched_memo: " << message << "\n";
     }
     return condition;
 }
@@ -108,6 +108,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "style_matched_memo: ok\n";
+    tessera::testing::out() << "style_matched_memo: ok\n";
     return 0;
 }

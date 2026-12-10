@@ -7,6 +7,7 @@
 // in the lowest chunks so the higher ones are returned, and the boxes must stay exactly what a
 // from-scratch layout gives, before and after the move and through later edits.
 
+#include "tessera/testing/err_stream.hpp"
 #include "layout_cold.hpp"
 #include "layout_retained.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
@@ -15,7 +16,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -38,7 +38,7 @@ constexpr std::size_t kKids = 14;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "retained_compact: " << message << "\n";
+        tessera::testing::err() << "retained_compact: " << message << "\n";
     }
     return condition;
 }
@@ -76,7 +76,7 @@ LayoutInput build(const std::vector<std::size_t>& kids) {
 
 bool same_boxes(const LayoutResult& retained, const LayoutResult& cold, const char* what) {
     if (retained.boxes.size() != cold.boxes.size()) {
-        std::cerr << "retained_compact: " << what << ": box count " << retained.boxes.size()
+        tessera::testing::err() << "retained_compact: " << what << ": box count " << retained.boxes.size()
                   << " vs " << cold.boxes.size() << "\n";
         return false;
     }
@@ -87,7 +87,7 @@ bool same_boxes(const LayoutResult& retained, const LayoutResult& cold, const ch
             std::abs(lhs.bounds.y - rhs.bounds.y) > 0.01f ||
             std::abs(lhs.bounds.width - rhs.bounds.width) > 0.01f ||
             std::abs(lhs.bounds.height - rhs.bounds.height) > 0.01f) {
-            std::cerr << "retained_compact: " << what << ": box " << i << " id " << lhs.id << "\n";
+            tessera::testing::err() << "retained_compact: " << what << ": box " << i << " id " << lhs.id << "\n";
             return false;
         }
     }
@@ -145,7 +145,7 @@ int main() {
     ok = expect(tree.compacted_nodes() == moved, "a steady tree moves nothing") && ok;
 
     if (ok) {
-        std::cout << "retained_compact: ok (" << full.chunks << " chunks at the peak, "
+        tessera::testing::out() << "retained_compact: ok (" << full.chunks << " chunks at the peak, "
                   << packed.chunks << " after, " << moved << " nodes moved)\n";
     }
     return ok ? 0 : 1;

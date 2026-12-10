@@ -4,9 +4,9 @@
 // plain forms they stand for, so the IR (irVersion 1) and both codegen targets, which read only the
 // IR, are unchanged. Each case lowers a component twice and compares the component text.
 
+#include "tessera/testing/err_stream.hpp"
 #include "lowering_module_test_util.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -18,7 +18,7 @@ std::string lowered(const std::string& source) {
     const auto result = lowering::lower_module(fixture->module_source(), "demo");
     check(result.has_value(), "the component lowers");
     if (!result) {
-        std::cerr << "  error: " << first_message(result) << "\n";
+        tessera::testing::err() << "  error: " << first_message(result) << "\n";
         return {};
     }
     const ir::Component* page = find_component(*result, "Page");

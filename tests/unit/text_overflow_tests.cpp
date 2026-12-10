@@ -4,6 +4,7 @@
 // paint-side truncation rules at the text layer, the end-to-end paint path, and the layout
 // invariance that keeps every `clip` line box byte-identical. Deterministic stub metrics only.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/property_registry.hpp"
@@ -16,7 +17,6 @@
 #include <cmath>
 #include <cstddef>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <optional>
 #include <string>
@@ -86,7 +86,7 @@ TextStyle style_for(WhiteSpace mode, TextOverflow overflow = TextOverflow::Clip)
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "text_overflow: " << message << "\n";
+        tessera::testing::err() << "text_overflow: " << message << "\n";
     }
     return condition;
 }
@@ -467,9 +467,9 @@ int main() {
     ok = paint_bidi() && ok;
 
     if (!ok) {
-        std::cerr << "text_overflow: failed\n";
+        tessera::testing::err() << "text_overflow: failed\n";
         return 1;
     }
-    std::cout << "text_overflow: ok\n";
+    tessera::testing::out() << "text_overflow: ok\n";
     return 0;
 }

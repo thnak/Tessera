@@ -13,6 +13,7 @@
 //
 // Deterministic: a manual clock, no GPU, no wall clock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/animation/animation_style.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
@@ -22,7 +23,6 @@
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -53,7 +53,7 @@ using tessera::ui::style::SceneStyleTree;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "transition_wiring: " << message << "\n";
+        tessera::testing::err() << "transition_wiring: " << message << "\n";
     }
     return condition;
 }
@@ -455,6 +455,6 @@ int main() {
         }
     }
 
-    std::cout << "transition_wiring: ok\n";
+    tessera::testing::out() << "transition_wiring: ok\n";
     return 0;
 }

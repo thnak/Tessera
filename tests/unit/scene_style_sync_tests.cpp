@@ -3,13 +3,13 @@
 // Style -> scene sync: z-index, transform and box-shadow reach are copied from computed style onto
 // nodes, only dirty what changed, skip invisible subtrees, and drive hit testing and damage.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -26,7 +26,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scene_style_sync: " << message << "\n";
+        tessera::testing::err() << "scene_style_sync: " << message << "\n";
     }
     return condition;
 }
@@ -193,9 +193,9 @@ int main() {
     ok = shadow_outsets_reach_damage() && ok;
     ok = only_changes_dirty_and_invisible_skipped() && ok;
     if (!ok) {
-        std::cerr << "scene_style_sync: FAILED\n";
+        tessera::testing::err() << "scene_style_sync: FAILED\n";
         return 1;
     }
-    std::cout << "scene_style_sync: ok\n";
+    tessera::testing::out() << "scene_style_sync: ok\n";
     return 0;
 }

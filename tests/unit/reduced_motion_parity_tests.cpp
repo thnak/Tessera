@@ -14,13 +14,13 @@
 // Registered in `src/compiler/codegen/CMakeLists.txt` next to `scene_viewport_tests`, which also
 // links a real `AppHost`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "scene_canvas_test_support.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/ui/responsive/media_query_match.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -133,9 +133,9 @@ int main() {
     test_the_flag_survives_a_reevaluation_and_a_resize();
     test_the_canvas_and_the_host_agree();
     if (failures() != 0) {
-        std::cerr << "reduced_motion_parity: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "reduced_motion_parity: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "reduced_motion_parity: ok\n";
+    tessera::testing::out() << "reduced_motion_parity: ok\n";
     return 0;
 }

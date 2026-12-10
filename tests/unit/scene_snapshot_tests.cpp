@@ -6,6 +6,7 @@
 // depend on: preorder emission with parent indices, the derived structural paths, the annotation
 // override, hiding, the two caps, and the exact bytes the canonical serializer writes.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/harness/json_value.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
@@ -15,7 +16,6 @@
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -29,7 +29,7 @@ int failures = 0;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_snapshot: " << message << "\n";
+        tessera::testing::err() << "scene_snapshot: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -248,9 +248,9 @@ int main() {
     test_caps();
     test_document_bytes();
     if (failures != 0) {
-        std::cerr << "scene_snapshot: " << failures << " failure(s)\n";
+        tessera::testing::err() << "scene_snapshot: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_snapshot: ok\n";
+    tessera::testing::out() << "scene_snapshot: ok\n";
     return 0;
 }

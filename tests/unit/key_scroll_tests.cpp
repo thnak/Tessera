@@ -5,6 +5,7 @@
 // is the focused node's, else the hovered one; a consumed key, a modifier, a non-scrolling axis and
 // a `contain` edge all leave the offset alone. Deterministic: scripted events, a fixed dt.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/event.hpp"
@@ -13,7 +14,6 @@
 #include "tessera/ui/scene/scroll.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -29,7 +29,7 @@ constexpr double kStep = 1.0 / 60.0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "key_scroll: " << message << "\n";
+        tessera::testing::err() << "key_scroll: " << message << "\n";
     }
     return condition;
 }
@@ -249,6 +249,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "key_scroll: ok\n";
+    tessera::testing::out() << "key_scroll: ok\n";
     return 0;
 }

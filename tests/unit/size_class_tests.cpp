@@ -4,9 +4,9 @@
 // docs/specs/jsx-subset-v1.md section 7.1 (issue #692): the boundaries the hook, the preview's
 // `viewport.set` report and an app's own `@media` rules must all agree on.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/responsive/size_class.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -17,7 +17,7 @@ using tessera::ui::responsive::SizeClass;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "size_class: " << message << "\n";
+        tessera::testing::err() << "size_class: " << message << "\n";
     }
     return condition;
 }
@@ -98,6 +98,6 @@ int main() {
     if (const int rc = names_round_trip(); rc != 0) {
         return rc;
     }
-    std::cout << "size_class: ok\n";
+    tessera::testing::out() << "size_class: ok\n";
     return 0;
 }

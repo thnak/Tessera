@@ -6,6 +6,7 @@
 // 0.998^ms, a stale release does not fling, and a new press catches the fling. The paint of the
 // stretch is checked at the end. Deterministic: scripted timestamps and a fixed dt.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/gesture.hpp"
@@ -20,7 +21,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -38,7 +38,7 @@ bool near_zero(float value) {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scroll_fling: " << message << "\n";
+        tessera::testing::err() << "scroll_fling: " << message << "\n";
     }
     return condition;
 }
@@ -323,6 +323,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "scroll_fling: ok\n";
+    tessera::testing::out() << "scroll_fling: ok\n";
     return 0;
 }

@@ -6,6 +6,7 @@
 // compiled through the real front end (the #656 fixture's compile helper) and previewed; no
 // browser, no clock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "codegen_pending_tsx_fixture.hpp"
 #include "scene_interaction.hpp"
 #include "scene_project.hpp"
@@ -16,7 +17,6 @@
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -32,7 +32,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_overlay: " << message << "\n";
+        tessera::testing::err() << "scene_overlay: " << message << "\n";
         ++g_failures;
     }
 }

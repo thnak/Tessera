@@ -3,9 +3,9 @@
 // ListKeyIndex hands out slots exactly as a scan of the previous table in slot order would: the
 // lowest unclaimed slot with an equal key, duplicates included.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/list_reconcile.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -16,7 +16,7 @@ using tessera::ui::ListKeySet;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "list_reconcile: " << message << "\n";
+        tessera::testing::err() << "list_reconcile: " << message << "\n";
     }
     return condition;
 }

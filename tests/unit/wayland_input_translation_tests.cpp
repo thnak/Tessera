@@ -3,11 +3,11 @@
 // Pure Wayland seat input rules: evdev button/key codes, the xkb modifier mask and the axis unit.
 // No compositor or Wayland header, so this runs on every platform.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "window_wayland_input_translation.hpp"
 
 #include <cmath>
-#include <iostream>
 
 namespace {
 
@@ -18,7 +18,7 @@ int failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "wayland_input_translation: " << message << "\n";
+        tessera::testing::err() << "wayland_input_translation: " << message << "\n";
         ++failures;
     }
 }
@@ -68,7 +68,7 @@ int main() {
     expect(std::fabs(wl::notches_from_axis(-2.5) + 0.25F) < 1e-6F, "smooth scroll is fractional");
 
     if (failures == 0) {
-        std::cout << "wayland_input_translation: ok\n";
+        tessera::testing::out() << "wayland_input_translation: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

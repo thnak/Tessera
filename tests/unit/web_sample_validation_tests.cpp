@@ -5,9 +5,9 @@
 // canvas could have is dropped rather than forwarded into hit-testing, the wheel accumulator or
 // `AppHost::resize`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "web_sample_validation.hpp"
 
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -18,7 +18,7 @@ int g_failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "web_sample_validation: " << message << "\n";
+        tessera::testing::err() << "web_sample_validation: " << message << "\n";
         ++g_failures;
     }
 }
@@ -125,7 +125,7 @@ int main() {
     expect(!valid_timestamp(-0.5), "a timestamp just below zero is invalid");
 
     if (g_failures == 0) {
-        std::cout << "web_sample_validation: ok\n";
+        tessera::testing::out() << "web_sample_validation: ok\n";
     }
     return g_failures == 0 ? 0 : 1;
 }

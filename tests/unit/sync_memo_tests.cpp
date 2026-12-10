@@ -3,11 +3,11 @@
 // SyncMemo's walk bracket: `sweep` drops exactly the entries the walk did not touch, and a walk
 // that touched every entry skips the scan without keeping anything stale.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 #include "tessera/ui/style/sync_memo.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -19,7 +19,7 @@ using tessera::ui::style::SyncMemo;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "sync_memo: " << message << "\n";
+        tessera::testing::err() << "sync_memo: " << message << "\n";
     }
     return condition;
 }

@@ -11,13 +11,13 @@
 //    a missing policy are all left flat;
 //  - the table is bounded and counts its resets.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/layer_promotion.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/subtree_paint_cache.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -35,7 +35,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_layer_promotion: " << message << "\n";
+        tessera::testing::err() << "paint_layer_promotion: " << message << "\n";
     }
     return condition;
 }
@@ -367,6 +367,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "paint_layer_promotion: ok\n";
+    tessera::testing::out() << "paint_layer_promotion: ok\n";
     return 0;
 }

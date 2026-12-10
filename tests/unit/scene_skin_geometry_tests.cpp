@@ -28,13 +28,13 @@
 // `build_scene()` does not splice `NodeKind::Component` instances yet, and the *layout* path is
 // what this slice adds.
 
+#include "tessera/testing/err_stream.hpp"
 #include "scene_canvas_session.hpp"
 #include "scene_layout.hpp"
 #include "wasm_canvas_safe_area.hpp"
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -48,7 +48,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_skin_geometry: " << message << "\n";
+        tessera::testing::err() << "scene_skin_geometry: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -249,7 +249,7 @@ int main() {
     test_skin_change_is_one_pass();
     test_the_abi_refuses_a_bad_skin();
     if (failures == 0) {
-        std::cout << "scene_skin_geometry: ok\n";
+        tessera::testing::out() << "scene_skin_geometry: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

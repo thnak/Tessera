@@ -5,13 +5,13 @@
 // produces the same bytes as the portable reference. `--expect-forced` is the env-override case
 // (ctest sets TESSERA_FORCE_PORTABLE=1): the process-wide detection alone must select portable.
 
+#include "tessera/testing/err_stream.hpp"
 #include "downscale_kernels.hpp"
 #include "tessera/platform/platform_caps.hpp"
 #include "tessera/testing/fake_platform_caps.hpp"
 
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 
 namespace {
 
@@ -23,7 +23,7 @@ int g_failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "platform_dispatch: " << message << "\n";
+        tessera::testing::err() << "platform_dispatch: " << message << "\n";
         ++g_failures;
     }
 }
@@ -114,7 +114,7 @@ int main(int argc, char** argv) {
         dispatch_follows_caps_and_output_never_changes();
     }
     if (g_failures == 0) {
-        std::cout << "platform_dispatch: ok\n";
+        tessera::testing::out() << "platform_dispatch: ok\n";
     }
     return g_failures == 0 ? 0 : 1;
 }

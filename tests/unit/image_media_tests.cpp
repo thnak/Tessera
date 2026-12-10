@@ -7,11 +7,11 @@
 // re-selects; a colour-scheme switch re-selects), the parse-failure rule, and the cache's
 // hit/miss accounting.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -30,7 +30,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -38,12 +38,12 @@ void check(bool condition, std::string_view message) {
 void check_src(const ImageSourceCandidate* chosen, std::string_view expected,
                std::string_view message) {
     if (chosen == nullptr) {
-        std::cerr << "FAIL: " << message << " (nothing chosen)\n";
+        tessera::testing::err() << "FAIL: " << message << " (nothing chosen)\n";
         ++failures;
         return;
     }
     if (chosen->src != expected) {
-        std::cerr << "FAIL: " << message << " (chose " << chosen->src << ", expected " << expected
+        tessera::testing::err() << "FAIL: " << message << " (chose " << chosen->src << ", expected " << expected
                   << ")\n";
         ++failures;
     }
@@ -258,9 +258,9 @@ int main() {
     test_sizes_picks_the_first_matching_condition();
     test_sizes_changes_w_selection();
     if (failures != 0) {
-        std::cerr << failures << " failure(s)\n";
+        tessera::testing::err() << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "image media tests passed\n";
+    tessera::testing::out() << "image media tests passed\n";
     return 0;
 }

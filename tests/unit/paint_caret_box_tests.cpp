@@ -12,11 +12,11 @@
 // The rules are pure over a laid-out `TextLayout`, so they run on every lane with no GPU and no
 // device.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -28,7 +28,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -127,9 +127,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "paint_caret_box: " << failures << " failure(s)\n";
+        tessera::testing::err() << "paint_caret_box: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "paint_caret_box: ok\n";
+    tessera::testing::out() << "paint_caret_box: ok\n";
     return 0;
 }

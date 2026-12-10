@@ -3,12 +3,12 @@
 // Scene node element metadata (docs/design/scene-graph.md section 5): get/set/clear, dirty-style
 // coupling, no-op-on-unchanged, borrowed view length caps and the accessibility pair cap. No GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/virtual/inline_px.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -21,14 +21,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
                   << "\n  actual:   " << actual << "\n";
         ++failures;
     }
@@ -216,9 +216,9 @@ int main() {
     test_automation_and_role();
     test_aria_pairs();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "node metadata tests passed\n";
+    tessera::testing::out() << "node metadata tests passed\n";
     return 0;
 }

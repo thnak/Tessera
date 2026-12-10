@@ -5,12 +5,12 @@
 // through `onChange(value: int)`, a controlled slider shows the caller's `value` and moves only
 // when the caller writes it back, and a disabled slider reports `aria-disabled`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Host.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -22,7 +22,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -111,7 +111,7 @@ int main() {
     check(aria(*free_slider, "aria-valuenow") == "100", "a key that changes nothing stays put");
 
     if (failures == 0) {
-        std::cout << "library_range_controlled: ok\n";
+        tessera::testing::out() << "library_range_controlled: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

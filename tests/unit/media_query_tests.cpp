@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/window_cutout_fold.hpp"
 #include "tessera/ui/style/media_query.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -15,7 +15,7 @@ using tessera::ui::style::parse_media_query_list;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "media_query: " << message << "\n";
+        tessera::testing::err() << "media_query: " << message << "\n";
     }
     return condition;
 }
@@ -227,6 +227,6 @@ int main() {
         }
     }
 
-    std::cout << "media_query: ok\n";
+    tessera::testing::out() << "media_query: ok\n";
     return 0;
 }

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -19,7 +19,7 @@ constexpr std::size_t kHeaderBytes = 24;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "stylesheet_blob: " << message << "\n";
+        tessera::testing::err() << "stylesheet_blob: " << message << "\n";
         g_ok = false;
     }
 }

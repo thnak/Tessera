@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
-
-#include <iostream>
 
 namespace {
 
@@ -18,7 +17,7 @@ using tessera::rendering::rhi::Scissor;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "redraw_plan: " << message << "\n";
+        tessera::testing::err() << "redraw_plan: " << message << "\n";
     }
     return condition;
 }
@@ -109,6 +108,6 @@ int main() {
         return 9;
     }
 
-    std::cout << "redraw_plan: ok\n";
+    tessera::testing::out() << "redraw_plan: ok\n";
     return 0;
 }

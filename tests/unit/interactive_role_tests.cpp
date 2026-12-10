@@ -8,11 +8,11 @@
 // on the node, because the descendant that needs the answer is a different component and the scene
 // is the only thing they share.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/interactive_role.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -30,7 +30,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "interactive_role: " << message << "\n";
+        tessera::testing::err() << "interactive_role: " << message << "\n";
         ++failures;
     }
 }
@@ -175,7 +175,7 @@ int main() {
     test_nested_surface_reports_nested();
     test_missing_target_attaches_nothing();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

@@ -4,6 +4,7 @@
 // absent resources (including ThorVG-OFF builds), the device-scale/size contract and the raster
 // request contract. Split from paint_vector_tests.cpp, which keeps the emission-order contract.
 
+#include "tessera/testing/err_stream.hpp"
 #include "path_texture_cache_test_fakes.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
@@ -26,7 +27,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -61,7 +61,7 @@ using tessera::ui::style::ComputedStyle;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_vector_sink: " << message << "\n";
+        tessera::testing::err() << "paint_vector_sink: " << message << "\n";
     }
     return condition;
 }
@@ -344,9 +344,9 @@ int main() {
     ok = sink_composed_bundle_contract() && ok;
     ok = raster_request_contract() && ok;
     if (!ok) {
-        std::cerr << "paint_vector_sink: FAILED\n";
+        tessera::testing::err() << "paint_vector_sink: FAILED\n";
         return 1;
     }
-    std::cout << "paint_vector_sink: ok\n";
+    tessera::testing::out() << "paint_vector_sink: ok\n";
     return 0;
 }

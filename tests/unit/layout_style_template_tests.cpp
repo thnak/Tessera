@@ -6,6 +6,7 @@
 // layout box for box, including after a viewport change, where a result baked from the old viewport
 // (`vw`, `vh`) must not be reused.
 
+#include "tessera/testing/err_stream.hpp"
 #include "layout_cold.hpp"
 #include "layout_retained.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
@@ -17,7 +18,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -73,7 +73,7 @@ bool same_boxes(const LayoutResult& retained, const LayoutResult& cold, const ch
                std::abs(a.bounds.height - b.bounds.height) <= 0.01f && a.text_fit == b.text_fit;
     }
     if (!same) {
-        std::cerr << "layout_style_template: " << label << ": retained and cold boxes differ\n";
+        tessera::testing::err() << "layout_style_template: " << label << ": retained and cold boxes differ\n";
     }
     return same;
 }
@@ -134,7 +134,7 @@ int main() {
         const std::size_t expected_hits = first_pass ? 100 : 39;
         first_pass = false;
         if (retained.style_template_hits() - hits_before < expected_hits) {
-            std::cerr << "layout_style_template: siblings did not reuse the applied style ("
+            tessera::testing::err() << "layout_style_template: siblings did not reuse the applied style ("
                       << (retained.style_template_hits() - hits_before) << " hits)\n";
             return 2;
         }
@@ -152,6 +152,6 @@ int main() {
             return 3;
         }
     }
-    std::cout << "layout_style_template: ok\n";
+    tessera::testing::out() << "layout_style_template: ok\n";
     return 0;
 }

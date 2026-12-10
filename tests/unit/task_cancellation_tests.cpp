@@ -3,12 +3,12 @@
 // #843 (a task resume is never dropped), #845 (cancellation reasons, linked sources, deadlines) and
 // #842 (one wake per empty -> non-empty edge). The base `Task` contract is in `task_tests.cpp`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "task_test_support.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/timer_queue.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -258,6 +258,6 @@ int main() {
         pump(queue);
     }
 
-    std::cout << "task_cancellation: ok\n";
+    tessera::testing::out() << "task_cancellation: ok\n";
     return 0;
 }

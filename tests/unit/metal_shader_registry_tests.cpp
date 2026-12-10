@@ -3,11 +3,11 @@
 // The MSL shader table (ADR-053 decision 2). API-free, so it runs on every host: the table is
 // either populated from the cross-compiled MSL or empty, and both states must behave predictably.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/shader_ids.hpp"
 #include "tessera/rendering/metal/metal_shader_registry.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -18,7 +18,7 @@ using namespace tessera::rendering;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "metal_shader_registry: " << message << "\n";
+        tessera::testing::err() << "metal_shader_registry: " << message << "\n";
     }
     return condition;
 }

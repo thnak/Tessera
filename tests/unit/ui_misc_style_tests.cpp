@@ -5,12 +5,12 @@
 // `resize`, `appearance`, `object-fit`, `object-position`, `touch-action`, `anchor-name` and
 // `position-anchor`. Grammar, expansion, inheritance and `@supports` all answer from one validator.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/outline_values.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/supports.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -21,7 +21,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -183,6 +183,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "ui_misc_style: ok\n";
+    tessera::testing::out() << "ui_misc_style: ok\n";
     return 0;
 }

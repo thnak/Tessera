@@ -15,6 +15,7 @@
 //   * a picked preview locale formats with its own patterns and falls back to the default's text
 //     for a key it lacks (#1197).
 
+#include "tessera/testing/err_stream.hpp"
 #include "diagnose.hpp"
 #include "scene_dynamic_test_support.hpp"
 #include "scene_project.hpp"
@@ -22,7 +23,6 @@
 #include "wasm_project_stage.hpp"
 
 #include <array>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -36,7 +36,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_catalog: " << message << "\n";
+        tessera::testing::err() << "scene_catalog: " << message << "\n";
         ++g_failures;
     }
 }

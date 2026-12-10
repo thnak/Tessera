@@ -4,9 +4,9 @@
 // 3.1): one case per license class, plus the rejection message contract (it must name the set, the
 // license as recorded and the reason).
 
+#include "tessera/testing/err_stream.hpp"
 #include "icon_license.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -17,7 +17,7 @@ using tessera::icons::LicenseGate;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "icons_license: " << message << "\n";
+        tessera::testing::err() << "icons_license: " << message << "\n";
     }
     return condition;
 }
@@ -31,16 +31,16 @@ using tessera::icons::LicenseGate;
                            bool allow_share_alike = false) {
     const LicenseGate gate = tessera::icons::check_license("set", identifier, allow_share_alike);
     if (!gate.accepted) {
-        std::cerr << "icons_license: \"" << identifier
+        tessera::testing::err() << "icons_license: \"" << identifier
                   << "\" should be accepted, reason: " << gate.reason << "\n";
         return false;
     }
     if (gate.license.license_class != license_class) {
-        std::cerr << "icons_license: \"" << identifier << "\" classified differently\n";
+        tessera::testing::err() << "icons_license: \"" << identifier << "\" classified differently\n";
         return false;
     }
     if (!gate.reason.empty()) {
-        std::cerr << "icons_license: \"" << identifier << "\" accepted with a reason set\n";
+        tessera::testing::err() << "icons_license: \"" << identifier << "\" accepted with a reason set\n";
         return false;
     }
     return true;
@@ -53,22 +53,22 @@ using tessera::icons::LicenseGate;
                            bool allow_share_alike = false) {
     const LicenseGate gate = tessera::icons::check_license(set, identifier, allow_share_alike);
     if (gate.accepted) {
-        std::cerr << "icons_license: \"" << identifier << "\" should be rejected\n";
+        tessera::testing::err() << "icons_license: \"" << identifier << "\" should be rejected\n";
         return false;
     }
     if (gate.license.license_class != license_class) {
-        std::cerr << "icons_license: \"" << identifier << "\" rejected with the wrong class\n";
+        tessera::testing::err() << "icons_license: \"" << identifier << "\" rejected with the wrong class\n";
         return false;
     }
     if (!contains(gate.reason, reason_fragment)) {
-        std::cerr << "icons_license: \"" << identifier << "\" reason is missing \""
+        tessera::testing::err() << "icons_license: \"" << identifier << "\" reason is missing \""
                   << reason_fragment << "\": " << gate.reason << "\n";
         return false;
     }
     const std::string message = tessera::icons::license_rejection_message(set, identifier, gate);
     if (!contains(message, set) || !contains(message, identifier) ||
         !contains(message, reason_fragment)) {
-        std::cerr << "icons_license: rejection message is incomplete: " << message << "\n";
+        tessera::testing::err() << "icons_license: rejection message is incomplete: " << message << "\n";
         return false;
     }
     return true;
@@ -131,6 +131,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "icons_license: ok\n";
+    tessera::testing::out() << "icons_license: ok\n";
     return 0;
 }

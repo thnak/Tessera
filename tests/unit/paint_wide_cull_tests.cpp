@@ -6,11 +6,11 @@
 // indistinguishable from the full walk: the reference here is the same scene with the window
 // switched off (a parent that carries a paint payload is always walked in full).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <map>
 #include <memory>
 #include <vector>
@@ -32,7 +32,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_wide_cull: " << message << "\n";
+        tessera::testing::err() << "paint_wide_cull: " << message << "\n";
     }
     return condition;
 }

@@ -10,6 +10,7 @@
 // several changes in one frame, an insert at index 0). Seeds are fixed, so a failure names a seed
 // and a step and reproduces exactly. Headless: ManualClock and a paint sink that counts.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
@@ -18,7 +19,6 @@
 
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -261,7 +261,7 @@ int main() {
             }
             const std::string problem = run(css, seed, 60);
             if (!problem.empty()) {
-                std::cerr << "structure_fuzz [" << (css == kLocalCss ? "local" : "sibling")
+                tessera::testing::err() << "structure_fuzz [" << (css == kLocalCss ? "local" : "sibling")
                           << " sheet] " << problem << "\n";
                 ++failures;
             }

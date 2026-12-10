@@ -5,6 +5,7 @@
 // offsets through the right-biased bidi affinity. Structural (RecordingSink) with stub metrics so
 // no font is needed; pixel proof lives in paint_bidi_gpu.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/text/text_measure.hpp"
@@ -12,7 +13,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -37,7 +37,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_bidi: " << message << "\n";
+        tessera::testing::err() << "paint_bidi: " << message << "\n";
     }
     return condition;
 }
@@ -228,9 +228,9 @@ int main() {
     ok = test_mixed_ltr_rtl_runs() && ok;
     ok = test_determinism_and_wrap() && ok;
     if (!ok) {
-        std::cerr << "paint_bidi: failed\n";
+        tessera::testing::err() << "paint_bidi: failed\n";
         return 1;
     }
-    std::cout << "paint_bidi: ok\n";
+    tessera::testing::out() << "paint_bidi: ok\n";
     return 0;
 }

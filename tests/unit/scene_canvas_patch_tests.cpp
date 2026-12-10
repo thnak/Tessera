@@ -10,11 +10,11 @@
 // replaces, rather than comparing against a hard-coded offset - an off-by-one that a constant would
 // happily agree with is exactly the failure this file exists to catch.
 
+#include "tessera/testing/err_stream.hpp"
 #include "scene_canvas_patch_support.hpp"
 
 #include <cstdint>
 #include <expected>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -34,7 +34,7 @@ int& failures() {
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_canvas_patch: " << message << "\n";
+        tessera::testing::err() << "scene_canvas_patch: " << message << "\n";
         ++failures();
     }
 }
@@ -392,9 +392,9 @@ int main() {
     test_descending_order_is_application_order_independent();
     test_base_versions_cover_every_affected_file();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_patch: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_patch: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_patch: ok\n";
+    tessera::testing::out() << "scene_canvas_patch: ok\n";
     return 0;
 }

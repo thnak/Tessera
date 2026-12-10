@@ -6,12 +6,12 @@
 // caller's `checked` and moves only when the caller writes it back; a disabled control reports
 // `aria-disabled` and never fires a callback or flips.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Host.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -118,7 +118,7 @@ int main() {
     check(aria(*terms, "aria-checked") == "false", "the controlled checkbox follows the caller");
 
     if (failures == 0) {
-        std::cout << "library_toggle_uncontrolled: ok\n";
+        tessera::testing::out() << "library_toggle_uncontrolled: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

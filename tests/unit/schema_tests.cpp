@@ -4,11 +4,11 @@
 // names, referential integrity between elements/props/events/types/aliases, the closed vocabularies
 // and a few rows of every spec table.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/schema/intrinsics.hpp"
 #include "tessera/schema/style.hpp"
 
 #include <algorithm>
-#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -22,14 +22,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
                   << "\n  actual:   " << actual << "\n";
         ++failures;
     }
@@ -452,9 +452,9 @@ int main() {
     test_common_props_and_roles();
     test_aliases();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "schema tests passed\n";
+    tessera::testing::out() << "schema tests passed\n";
     return 0;
 }

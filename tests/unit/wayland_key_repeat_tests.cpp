@@ -2,10 +2,10 @@
 //
 // Client-side key repeat schedule (issue #1075). Time is an argument, so every case is exact.
 
+#include "tessera/testing/err_stream.hpp"
 #include "window_wayland_key_repeat.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <string>
 
@@ -17,7 +17,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "wayland_key_repeat: " << message << "\n";
+        tessera::testing::err() << "wayland_key_repeat: " << message << "\n";
         ++failures;
     }
 }
@@ -91,9 +91,9 @@ int main() {
     check_disabled();
     check_burst_cap();
     if (failures != 0) {
-        std::cerr << "wayland_key_repeat: " << failures << " failure(s)\n";
+        tessera::testing::err() << "wayland_key_repeat: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "wayland_key_repeat: ok\n";
+    tessera::testing::out() << "wayland_key_repeat: ok\n";
     return 0;
 }

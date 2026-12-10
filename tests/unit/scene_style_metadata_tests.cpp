@@ -5,11 +5,11 @@
 // tree exposed tree structure and pseudo-state only, so a compiled stylesheet could not style a
 // generated component at all.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -27,7 +27,7 @@ using tessera::ui::style::symbols;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scene_style_metadata: " << message << "\n";
+        tessera::testing::err() << "scene_style_metadata: " << message << "\n";
     }
     return condition;
 }
@@ -178,6 +178,6 @@ Text { font-size: 14px; }
         }
     }
 
-    std::cout << "scene_style_metadata: ok\n";
+    tessera::testing::out() << "scene_style_metadata: ok\n";
     return 0;
 }

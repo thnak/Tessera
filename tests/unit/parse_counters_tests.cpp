@@ -4,10 +4,9 @@
 // colour function nests, and a reset returns every kind to zero. Without the counters compiled in
 // (TESSERA_PARSE_COUNTERS=OFF) the reads are 0 and the test checks only that.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
-
-#include <iostream>
 
 namespace {
 
@@ -19,7 +18,7 @@ using tessera::ui::style::reset_parse_counts;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "parse_counters: " << message << "\n";
+        tessera::testing::err() << "parse_counters: " << message << "\n";
     }
     return condition;
 }

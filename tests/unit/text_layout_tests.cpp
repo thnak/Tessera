@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <initializer_list>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -21,7 +21,7 @@ using tessera::ui::text::WhiteSpace;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_layout: " << message << "\n";
+        tessera::testing::err() << "text_layout: " << message << "\n";
     }
     return condition;
 }
@@ -168,7 +168,7 @@ bool expect_lines(std::string_view text, float max_width, WhiteSpace mode,
                   std::initializer_list<ExpectedLine> expected, const char* what) {
     const TextLayout layout = layout_mode(text, max_width, mode);
     if (layout.lines.size() != expected.size()) {
-        std::cerr << "text_layout: " << what << " line count in " << mode_name(mode) << ": got "
+        tessera::testing::err() << "text_layout: " << what << " line count in " << mode_name(mode) << ": got "
                   << layout.lines.size() << " want " << expected.size() << "\n";
         return false;
     }
@@ -177,7 +177,7 @@ bool expect_lines(std::string_view text, float max_width, WhiteSpace mode,
     for (const ExpectedLine& box : expected) {
         const tessera::ui::text::TextLine& line = layout.lines[index];
         if (line.begin != box.begin || line.end != box.end || !near(line.width, box.width)) {
-            std::cerr << "text_layout: " << what << " line " << index << " in " << mode_name(mode)
+            tessera::testing::err() << "text_layout: " << what << " line " << index << " in " << mode_name(mode)
                       << ": got (" << line.begin << "," << line.end << ")@" << line.width
                       << " want (" << box.begin << "," << box.end << ")@" << box.width << "\n";
             ok = false;
@@ -392,6 +392,6 @@ int main() {
         return 6;
     }
 
-    std::cout << "text_layout: ok\n";
+    tessera::testing::out() << "text_layout: ok\n";
     return 0;
 }

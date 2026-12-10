@@ -8,12 +8,12 @@
 // These tests publish a layout by hand, so a rule about the cut index is proved by arithmetic
 // rather than by running Yoga.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/overflow.hpp"
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -34,7 +34,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "overflow: " << message << "\n";
+        tessera::testing::err() << "overflow: " << message << "\n";
         ++failures;
     }
 }
@@ -213,7 +213,7 @@ int main() {
     test_detach_resets();
     test_missing_target_attaches_nothing();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

@@ -6,9 +6,9 @@
 // produces: the id, the targets, the outputs, and that a component without a behavior call writes
 // no `behaviors` field at all (which is what keeps every committed IR golden unchanged).
 
+#include "tessera/testing/err_stream.hpp"
 #include "lowering_hooks_test_util.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -221,9 +221,9 @@ int main() {
     test_unknown_hook_is_rejected();
     test_options_must_be_an_object();
     if (failures != 0) {
-        std::cerr << "lowering_behaviors: FAILED\n";
+        tessera::testing::err() << "lowering_behaviors: FAILED\n";
         return 1;
     }
-    std::cout << "lowering_behaviors: ok\n";
+    tessera::testing::out() << "lowering_behaviors: ok\n";
     return 0;
 }

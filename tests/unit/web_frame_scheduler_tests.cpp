@@ -2,9 +2,8 @@
 
 // Issue #290: the rAF policy (ADR-046 item 5). A parked page holds no frame callback.
 
+#include "tessera/testing/err_stream.hpp"
 #include "web_frame_scheduler.hpp"
-
-#include <iostream>
 
 namespace {
 
@@ -15,7 +14,7 @@ int g_failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "web_frame_scheduler: " << message << "\n";
+        tessera::testing::err() << "web_frame_scheduler: " << message << "\n";
         ++g_failures;
     }
 }

@@ -3,9 +3,9 @@
 // The `ui/services.json` reader (docs/specs/services-manifest-v1.md, issue #177): a valid file, and
 // one case per diagnostic of section 4 so a code cannot drift to another failure.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/services/manifest.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -17,7 +17,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -303,7 +303,7 @@ int main() {
     types_and_duplicates();
     cpp_spelling_is_validated();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

@@ -11,17 +11,16 @@
 // Deterministic by construction: every deadline is an absolute instant on a `ManualClock`, the
 // queue is fired by hand, and nothing sleeps, spins or starts a thread.
 
+#include "tessera/testing/err_stream.hpp"
 #include "runtime_timer_test_support.hpp"
-
-#include <iostream>
 
 int main() {
     const int failures =
         runtime_timer_test::run_ordering_tests() + runtime_timer_test::run_park_tests();
     if (failures != 0) {
-        std::cerr << "runtime_timer: " << failures << " failure(s)\n";
+        tessera::testing::err() << "runtime_timer: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "runtime_timer: ok\n";
+    tessera::testing::out() << "runtime_timer: ok\n";
     return 0;
 }

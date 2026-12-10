@@ -3,10 +3,10 @@
 // `window_event` (ADR-110, issue #1527): answers the dispatch of the one window event it listens
 // to.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/window_event.hpp"
 
 #include <array>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -23,7 +23,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "window_event: " << message << "\n";
+        tessera::testing::err() << "window_event: " << message << "\n";
         ++failures;
     }
 }

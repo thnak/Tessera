@@ -6,6 +6,7 @@
 // are untouched, and the style's reach lands in the node's paint outsets so culling and damage stay
 // correct.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
@@ -14,7 +15,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -40,7 +40,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_text_shadow: " << message << "\n";
+        tessera::testing::err() << "paint_text_shadow: " << message << "\n";
     }
     return condition;
 }
@@ -391,9 +391,9 @@ int main() {
     ok = test_stats_count_copies() && ok;
 
     if (!ok) {
-        std::cerr << "paint_text_shadow: failed\n";
+        tessera::testing::err() << "paint_text_shadow: failed\n";
         return 1;
     }
-    std::cout << "paint_text_shadow: ok\n";
+    tessera::testing::out() << "paint_text_shadow: ok\n";
     return 0;
 }

@@ -5,6 +5,7 @@
 // caret mapping with the documented right-biased run-join affinity. Structural only: the
 // deterministic fixture font has no Hebrew/Arabic glyphs, so pixel proof is deferred (documented).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/bidi.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/text_layout.hpp"
@@ -14,7 +15,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -36,7 +36,7 @@ using tessera::ui::text::WhiteSpace;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_bidi: " << message << "\n";
+        tessera::testing::err() << "text_bidi: " << message << "\n";
     }
     return condition;
 }
@@ -249,9 +249,9 @@ int main() {
     ok = test_lines_across_direction_changes() && ok;
     ok = test_each_paragraph_resolved_separately() && ok;
     if (!ok) {
-        std::cerr << "text_bidi: failed\n";
+        tessera::testing::err() << "text_bidi: failed\n";
         return 1;
     }
-    std::cout << "text_bidi: ok\n";
+    tessera::testing::out() << "text_bidi: ok\n";
     return 0;
 }

@@ -5,6 +5,7 @@
 // Deterministic throughout: a `ManualClock` drives the timers and the queue is pumped by hand.
 // Roots wrap the combinator call so the awaited result lands in a reference the test can read.
 
+#include "tessera/testing/err_stream.hpp"
 #include "task_test_support.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/combinators.hpp"
@@ -13,7 +14,6 @@
 
 #include <cstddef>
 #include <expected>
-#include <iostream>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -439,6 +439,6 @@ int main() {
             return 10;
         }
     }
-    std::cout << "task_combinators: ok\n";
+    tessera::testing::out() << "task_combinators: ok\n";
     return 0;
 }

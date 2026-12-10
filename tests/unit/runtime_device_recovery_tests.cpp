@@ -5,12 +5,12 @@
 // caller releases -> one bounded recovery -> full frame, plus the one-shot failure latch and the
 // idle (no busy-wait) behaviour.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/device_recovery.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 
 #include <cstdint>
 #include <expected>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -37,7 +37,7 @@ using tessera::runtime::RuntimeTick;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "runtime_device_recovery: " << message << "\n";
+        tessera::testing::err() << "runtime_device_recovery: " << message << "\n";
     }
     return condition;
 }
@@ -241,9 +241,9 @@ int main() {
          ok;
 
     if (!ok) {
-        std::cerr << "runtime_device_recovery: failed\n";
+        tessera::testing::err() << "runtime_device_recovery: failed\n";
         return 1;
     }
-    std::cout << "runtime_device_recovery: ok\n";
+    tessera::testing::out() << "runtime_device_recovery: ok\n";
     return 0;
 }

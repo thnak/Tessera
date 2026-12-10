@@ -4,6 +4,7 @@
 // counter, the deterministic and measured wrap paths, both cache keys, the paint advance sum, and
 // determinism. The 8 px stub advance (font-size / 2 per code point) keeps every width exact.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/style/cascade.hpp"
@@ -16,7 +17,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -54,7 +54,7 @@ constexpr std::string_view kIdeographicSpaceText = "a\xE3\x80\x80"
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "word_spacing: " << message << "\n";
+        tessera::testing::err() << "word_spacing: " << message << "\n";
     }
     return condition;
 }
@@ -436,9 +436,9 @@ int main() {
     ok = determinism() && ok;
 
     if (!ok) {
-        std::cerr << "word_spacing: failed\n";
+        tessera::testing::err() << "word_spacing: failed\n";
         return 1;
     }
-    std::cout << "word_spacing: ok\n";
+    tessera::testing::out() << "word_spacing: ok\n";
     return 0;
 }

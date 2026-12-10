@@ -7,6 +7,7 @@
 // the wheel go to it, and keys reach it through the real focus rules. It skips when there is no
 // DISPLAY or no XTEST extension.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
@@ -18,7 +19,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <unistd.h>
@@ -33,7 +33,7 @@ using tessera::ui::PointerButton;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_x11_real_input: " << message << "\n";
+        tessera::testing::err() << "window_x11_real_input: " << message << "\n";
     }
     return condition;
 }
@@ -278,7 +278,7 @@ bool composition(const Server& server, tessera::hal::Window& window,
                  tessera::ui::InputQueue& queue) {
     const std::vector<KeyCode> spare = free_keycodes(server.display, 4);
     if (spare.size() < 4) {
-        std::cout << "window_x11_real_input: compose checks skipped (no spare keycodes)\n";
+        tessera::testing::out() << "window_x11_real_input: compose checks skipped (no spare keycodes)\n";
         return true;
     }
     const KeyCode dead_acute = spare[0];
@@ -350,12 +350,12 @@ bool composition(const Server& server, tessera::hal::Window& window,
 int main() {
     const char* display_name = std::getenv("DISPLAY");
     if (display_name == nullptr || display_name[0] == '\0') {
-        std::cout << "window_x11_real_input: skipped (DISPLAY is not set)\n";
+        tessera::testing::out() << "window_x11_real_input: skipped (DISPLAY is not set)\n";
         return 0;
     }
     Display* display = XOpenDisplay(nullptr);
     if (display == nullptr) {
-        std::cout << "window_x11_real_input: skipped (cannot open DISPLAY)\n";
+        tessera::testing::out() << "window_x11_real_input: skipped (cannot open DISPLAY)\n";
         return 0;
     }
     // Pin the X11 backend so a Wayland desktop still exercises the X11 input path (issue #155).
@@ -365,7 +365,7 @@ int main() {
     int major = 0;
     int minor = 0;
     if (XTestQueryExtension(display, &event_base, &error_base, &major, &minor) == 0) {
-        std::cout << "window_x11_real_input: skipped (no XTEST extension)\n";
+        tessera::testing::out() << "window_x11_real_input: skipped (no XTEST extension)\n";
         XCloseDisplay(display);
         return 0;
     }
@@ -406,6 +406,6 @@ int main() {
     if (!ok) {
         return 3;
     }
-    std::cout << "window_x11_real_input: ok\n";
+    tessera::testing::out() << "window_x11_real_input: ok\n";
     return 0;
 }

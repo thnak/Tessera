@@ -3,6 +3,7 @@
 // `list-style-position: inside` (docs/design/list-style-inside.md): the first-line box in the wrap,
 // the item-to-first-Text resolver and the marker painted into the box.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/list_marker_inside.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -10,7 +11,6 @@
 #include "tessera/ui/text/text_layout.hpp"
 
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -36,7 +36,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "list_style_inside: " << message << "\n";
+        tessera::testing::err() << "list_style_inside: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -238,7 +238,7 @@ int main() {
     test_inside_marker();
     test_first_line_indent_wrap();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

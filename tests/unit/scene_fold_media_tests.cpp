@@ -5,6 +5,7 @@
 // `with_fold` the app host calls. A posture change re-resolves the running tree's cascade in place
 // only when an answer flips, and a document built at a posture starts with its rules applied.
 
+#include "tessera/testing/err_stream.hpp"
 #include "scene_canvas_session.hpp"
 #include "scene_layout.hpp"
 #include "scene_prepare.hpp"
@@ -14,7 +15,6 @@
 #include "tessera/ui/style/media_query.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -29,7 +29,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_fold_media: " << message << "\n";
+        tessera::testing::err() << "scene_fold_media: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -176,7 +176,7 @@ int main() {
     test_start_at_a_posture();
     test_set_posture_re_resolves_in_place();
     if (failures == 0) {
-        std::cout << "scene_fold_media: ok\n";
+        tessera::testing::out() << "scene_fold_media: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

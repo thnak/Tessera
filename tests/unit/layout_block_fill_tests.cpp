@@ -3,12 +3,12 @@
 // A block child with `width: auto` and `margin: 0 auto` fills its container up to `max-width` and
 // is centred, as in a browser (issue #611). Expected values are Chromium's for the same markup.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <tuple>
 #include <utility>
 
@@ -56,7 +56,7 @@ bool check(float viewport_width, Declarations app, float x, float width, const c
     const LayoutBox* child = find(result, 2);
     if (box == nullptr || child == nullptr || !near(box->bounds.x, x) ||
         !near(box->bounds.width, width)) {
-        std::cerr << "layout_block_fill: " << name << ": got x=" << (box ? box->bounds.x : -1.0f)
+        tessera::testing::err() << "layout_block_fill: " << name << ": got x=" << (box ? box->bounds.x : -1.0f)
                   << " width=" << (box ? box->bounds.width : -1) << ", expected x=" << x
                   << " width=" << width << "\n";
         return false;
@@ -103,7 +103,7 @@ int main() {
         const auto result = LayoutEngine().layout(parent, viewport);
         const LayoutBox* box = find(result, 2);
         if (box == nullptr || !near(box->bounds.x, x) || !near(box->bounds.width, expected)) {
-            std::cerr << "layout_block_fill: nested at " << width
+            tessera::testing::err() << "layout_block_fill: nested at " << width
                       << ": got x=" << (box ? box->bounds.x : -1.0f)
                       << " width=" << (box ? box->bounds.width : -1.0f) << '\n';
             ok = false;
@@ -121,7 +121,7 @@ int main() {
         const auto result = LayoutEngine().layout(page, viewport);
         const LayoutBox* box = find(result, 1);
         if (box == nullptr || !near(box->bounds.height, expected)) {
-            std::cerr << "layout_block_fill: root height for content " << content << ": got "
+            tessera::testing::err() << "layout_block_fill: root height for content " << content << ": got "
                       << (box ? box->bounds.height : -1.0f) << ", expected " << expected << '\n';
             ok = false;
         }
@@ -140,7 +140,7 @@ int main() {
         const auto result = LayoutEngine().layout(parent, viewport);
         const LayoutBox* box = find(result, 2);
         if (box == nullptr || !near(box->bounds.height, expected)) {
-            std::cerr << "layout_block_fill: " << display << " child height: got "
+            tessera::testing::err() << "layout_block_fill: " << display << " child height: got "
                       << (box ? box->bounds.height : -1.0f) << ", expected " << expected << '\n';
             ok = false;
         }

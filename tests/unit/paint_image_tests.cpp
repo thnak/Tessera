@@ -5,6 +5,7 @@
 // folding, size/scale passthrough, skip cases, damage-region replay, and the S8 sampling-filter
 // decision table (nearest at aligned 1:1, linear otherwise).
 
+#include "tessera/testing/err_stream.hpp"
 #include "image_filter.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -12,7 +13,6 @@
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <map>
 #include <memory>
@@ -38,7 +38,7 @@ using tessera::ui::style::ComputedStyle;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_image: " << message << "\n";
+        tessera::testing::err() << "paint_image: " << message << "\n";
     }
     return condition;
 }
@@ -470,9 +470,9 @@ int main() {
     ok = mip_level_selection_table() && ok;
     ok = decode_target_follows_the_draw() && ok;
     if (!ok) {
-        std::cerr << "paint_image: FAILED\n";
+        tessera::testing::err() << "paint_image: FAILED\n";
         return 1;
     }
-    std::cout << "paint_image: ok\n";
+    tessera::testing::out() << "paint_image: ok\n";
     return 0;
 }

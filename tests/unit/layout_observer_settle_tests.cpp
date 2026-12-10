@@ -5,12 +5,12 @@
 // observation wakes the loop and is reported after kLoopReportTicks, the round budget ends a deep
 // chain, max_rounds = 1 is next-tick delivery, and an empty set costs nothing.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/ui/layout/layout_observer_settle.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <memory>
 #include <string>
@@ -33,7 +33,7 @@ using tessera::ui::layout::SizeChange;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layout_observer_settle: " << message << "\n";
+        tessera::testing::err() << "layout_observer_settle: " << message << "\n";
     }
     return condition;
 }
@@ -290,6 +290,6 @@ int main() {
     if (!rounds_are_clamped()) {
         return 7;
     }
-    std::cout << "layout_observer_settle: ok\n";
+    tessera::testing::out() << "layout_observer_settle: ok\n";
     return 0;
 }

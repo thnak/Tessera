@@ -7,6 +7,7 @@
 // (retained tree, caches warm) is compared box for box with a fresh engine's first pass over the
 // same input.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 
@@ -14,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <utility>
 #include <vector>
 
@@ -65,13 +65,13 @@ bool same_boxes(const LayoutResult& warm, const LayoutResult& fresh, int step) {
                std::abs(a.bounds.width - b.bounds.width) <= 0.01f &&
                std::abs(a.bounds.height - b.bounds.height) <= 0.01f;
         if (!same) {
-            std::cerr << "layout_absolute_cache: step " << step << " box id " << a.id << " warm "
+            tessera::testing::err() << "layout_absolute_cache: step " << step << " box id " << a.id << " warm "
                       << a.bounds.x << "," << a.bounds.y << " fresh " << b.bounds.x << ","
                       << b.bounds.y << "\n";
         }
     }
     if (warm.boxes.size() != fresh.boxes.size()) {
-        std::cerr << "layout_absolute_cache: step " << step << " box count differs\n";
+        tessera::testing::err() << "layout_absolute_cache: step " << step << " box count differs\n";
     }
     return same;
 }
@@ -122,6 +122,6 @@ int main() {
         !check(page("absolute", true)) || !check(page("static", false))) {
         return 1;
     }
-    std::cout << "layout_absolute_cache: ok\n";
+    tessera::testing::out() << "layout_absolute_cache: ok\n";
     return 0;
 }

@@ -4,10 +4,10 @@
 // which part of the texture is sampled, for each of contain/cover/fill/none. A pure function, so it
 // is checked against the box and source extent directly, no GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/image_fit.hpp"
 
 #include <cmath>
-#include <iostream>
 
 namespace {
 
@@ -25,7 +25,7 @@ bool near(float lhs, float rhs) {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "image_fit: " << message << "\n";
+        tessera::testing::err() << "image_fit: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -128,7 +128,7 @@ int main() {
     }
 
     if (failures == 0) {
-        std::cout << "image_fit: ok\n";
+        tessera::testing::out() << "image_fit: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

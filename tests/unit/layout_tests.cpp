@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <cmath>
 #include <initializer_list>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -20,7 +20,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layout: " << message << "\n";
+        tessera::testing::err() << "layout: " << message << "\n";
     }
     return condition;
 }
@@ -64,7 +64,7 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     const bool matched = box != nullptr && near(box->bounds.x, x) && near(box->bounds.y, y) &&
                          near(box->bounds.width, width) && near(box->bounds.height, height);
     if (!matched && box != nullptr) {
-        std::cerr << "  box " << id << " expected " << x << "," << y << " " << width << "x"
+        tessera::testing::err() << "  box " << id << " expected " << x << "," << y << " " << width << "x"
                   << height << " got " << box->bounds.x << "," << box->bounds.y << " "
                   << box->bounds.width << "x" << box->bounds.height << "\n";
     }
@@ -409,6 +409,6 @@ int main() {
         return 19;
     }
 
-    std::cout << "layout: ok\n";
+    tessera::testing::out() << "layout: ok\n";
     return 0;
 }

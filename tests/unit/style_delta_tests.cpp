@@ -6,12 +6,12 @@
 // sees only what the style holds itself, `properties()` still enumerates the full sorted effective
 // style, and `identity`/`cached_digest` keep their meaning across the change.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/layout_digest.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "style_delta: " << message << "\n";
+        tessera::testing::err() << "style_delta: " << message << "\n";
         ++failures;
     }
 }
@@ -33,7 +33,7 @@ void check_value(const style::ComputedStyle& computed, std::string_view property
                  std::string_view expected, std::string_view message) {
     const auto value = computed.find(property);
     if (value == nullptr || *value != expected) {
-        std::cerr << "style_delta: " << message << " (" << property << " = "
+        tessera::testing::err() << "style_delta: " << message << " (" << property << " = "
                   << (value == nullptr ? "<absent>" : *value) << ", expected " << expected << ")\n";
         ++failures;
     }
@@ -254,9 +254,9 @@ int main() {
     test_ids_are_stable();
     test_bare_style_holds_everything();
     if (failures != 0) {
-        std::cerr << "style_delta: " << failures << " failure(s)\n";
+        tessera::testing::err() << "style_delta: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "style_delta: ok\n";
+    tessera::testing::out() << "style_delta: ok\n";
     return 0;
 }

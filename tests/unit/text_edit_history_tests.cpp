@@ -3,11 +3,11 @@
 // EditHistory unit tests (task-69): bounded undo/redo snapshots, the deterministic coalescing
 // window and kinds, entry/byte eviction, redo truncation, monotonic ticking and validation.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/edit_history.hpp"
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -23,7 +23,7 @@ using tessera::ui::text::EditSnapshot;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_edit_history: " << message << "\n";
+        tessera::testing::err() << "text_edit_history: " << message << "\n";
     }
     return condition;
 }
@@ -212,6 +212,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "text_edit_history: ok\n";
+    tessera::testing::out() << "text_edit_history: ok\n";
     return 0;
 }

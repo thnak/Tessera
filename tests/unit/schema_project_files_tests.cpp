@@ -4,9 +4,9 @@
 // native `tessera-mcp` server and the Wasm module both judge files with, so the agent and the
 // browser cannot disagree about which paths are legal, which files count, and what is too much.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/schema/project_files.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -20,7 +20,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "schema_project_files: " << message << "\n";
+        tessera::testing::err() << "schema_project_files: " << message << "\n";
         ++failures;
     }
 }

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -18,7 +18,7 @@ using tessera::ui::layout::LayoutResult;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layout_apply: " << message << "\n";
+        tessera::testing::err() << "layout_apply: " << message << "\n";
     }
     return condition;
 }
@@ -198,6 +198,6 @@ int main() {
         }
     }
 
-    std::cout << "layout_apply: ok\n";
+    tessera::testing::out() << "layout_apply: ok\n";
     return 0;
 }

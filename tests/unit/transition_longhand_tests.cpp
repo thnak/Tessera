@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/transition.hpp"
 
 #include <cmath>
-#include <iostream>
 
 namespace {
 
@@ -13,7 +13,7 @@ using tessera::ui::animation::TransitionParseResult;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "transition_longhand: " << message << "\n";
+        tessera::testing::err() << "transition_longhand: " << message << "\n";
     }
     return condition;
 }
@@ -95,6 +95,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "transition_longhand: ok\n";
+    tessera::testing::out() << "transition_longhand: ok\n";
     return 0;
 }

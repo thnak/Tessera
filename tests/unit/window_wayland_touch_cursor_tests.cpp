@@ -5,6 +5,7 @@
 // (harness/fake_wayland_compositor.hpp) on a private socket, so no seat, panel or wall clock is
 // involved beyond bounded socket polling.
 
+#include "tessera/testing/err_stream.hpp"
 #include "harness/fake_wayland_compositor.hpp"
 #include "tessera/hal/cursor.hpp"
 #include "tessera/hal/window.hpp"
@@ -14,7 +15,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <unistd.h>
@@ -33,7 +33,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "window_wayland_touch_cursor: " << message << "\n";
+        tessera::testing::err() << "window_wayland_touch_cursor: " << message << "\n";
         ++failures;
     }
 }
@@ -248,9 +248,9 @@ int main() {
     check_cursor_shape();
 #endif
     if (failures != 0) {
-        std::cerr << failures << " failure(s)\n";
+        tessera::testing::err() << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "window_wayland_touch_cursor: all checks passed\n";
+    tessera::testing::out() << "window_wayland_touch_cursor: all checks passed\n";
     return 0;
 }

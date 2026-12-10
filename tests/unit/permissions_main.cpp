@@ -9,9 +9,9 @@
 // The order is the spec's, and it is deliberate: a failure in the state model makes every later
 // assertion meaningless, so it should be the first line of output, not buried after an edge case.
 
+#include "tessera/testing/err_stream.hpp"
 #include "permissions_test_support.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace permissions_test {
@@ -23,7 +23,7 @@ void run_permissions_edge_cases();
 namespace {
 
 void note(std::string_view name) {
-    std::cerr << "== " << name << "\n";
+    tessera::testing::err() << "== " << name << "\n";
 }
 
 } // namespace
@@ -36,9 +36,9 @@ int main() {
     permissions_test::run_permissions_edge_cases();
 
     if (permissions_test::failures != 0) {
-        std::cerr << "permissions: " << permissions_test::failures << " failure(s)\n";
+        tessera::testing::err() << "permissions: " << permissions_test::failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "permissions: ok\n";
+    tessera::testing::out() << "permissions: ok\n";
     return 0;
 }

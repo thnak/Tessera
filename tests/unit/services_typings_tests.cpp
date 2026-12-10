@@ -3,10 +3,10 @@
 // `services.d.ts` generation (docs/specs/services-manifest-v1.md section 3 item 4): the type
 // mapping and a golden over a two-service manifest.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/services/manifest.hpp"
 #include "tessera/compiler/services/typings.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -18,7 +18,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -92,7 +92,7 @@ void golden_output() {
     const std::string text = svc::write_services_typings(*parsed);
     check(text == kGolden, "the typings match the golden");
     if (text != kGolden) {
-        std::cerr << text;
+        tessera::testing::err() << text;
     }
     check(svc::write_services_typings(*parsed) == text, "generation is deterministic");
 }
@@ -130,7 +130,7 @@ void observables_output() {
     const std::string text = svc::write_services_typings(*parsed);
     check(text == expected, "observables are typed readonly and useObservable is declared");
     if (text != expected) {
-        std::cerr << text;
+        tessera::testing::err() << text;
     }
     // A manifest without observables does not declare the hook (the golden above pins that).
 }

@@ -4,12 +4,12 @@
 // offset it reports, the list's origin in that scroller's content space, the column test, and the
 // fallback counters.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/windowing_probe.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <utility>
 
@@ -21,7 +21,7 @@ using tessera::ui::perf::Counter;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "windowing_probe: " << message << "\n";
+        tessera::testing::err() << "windowing_probe: " << message << "\n";
     }
     return condition;
 }

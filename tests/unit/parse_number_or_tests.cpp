@@ -4,10 +4,10 @@
 // ir-v1-expr.md section 4.2): the runtime rule the generated C++ calls. These pins are the C++
 // half of what `ir_eval_tests` pins for the evaluator, so the two cannot drift apart.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/list_ops.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <string>
 
@@ -17,7 +17,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -61,9 +61,9 @@ int main() {
     test_int_parse();
     test_float_parse();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "parse_number_or tests passed\n";
+    tessera::testing::out() << "parse_number_or tests passed\n";
     return 0;
 }

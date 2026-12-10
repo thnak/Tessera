@@ -8,8 +8,9 @@
 // one with it flipped on an attached child, and requires the same boxes both ways and after the
 // flip back.
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cmath>
-#include <iostream>
 #include <vector>
 
 #include <yoga/Yoga.h>
@@ -69,7 +70,7 @@ bool same_boxes(const Tree& left, const Tree& right) {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "yoga_contents_count: " << message << "\n";
+        tessera::testing::err() << "yoga_contents_count: " << message << "\n";
     }
     return condition;
 }
@@ -114,7 +115,7 @@ int main() {
     YGNodeFreeRecursive(plain.root);
     YGNodeFreeRecursive(again.root);
     if (ok) {
-        std::cout << "yoga_contents_count: ok\n";
+        tessera::testing::out() << "yoga_contents_count: ok\n";
     }
     return ok ? 0 : 1;
 }

@@ -5,11 +5,11 @@
 // painted. The first frame of a scene (everything dirty) and the next one alike. A dirty
 // off-screen retained owner is still visited so it can drop its layer: see paint_layer_retain.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -44,7 +44,7 @@ public:
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_retain_cull: " << message << "\n";
+        tessera::testing::err() << "paint_retain_cull: " << message << "\n";
     }
     return condition;
 }
@@ -84,6 +84,6 @@ int main() {
     if (!dirty_offscreen_subtree_stays_culled()) {
         return 1;
     }
-    std::cout << "paint_retain_cull: ok\n";
+    tessera::testing::out() << "paint_retain_cull: ok\n";
     return 0;
 }

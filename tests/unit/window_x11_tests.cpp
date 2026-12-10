@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window.hpp"
@@ -16,7 +17,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -26,7 +26,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_x11: " << message << "\n";
+        tessera::testing::err() << "window_x11: " << message << "\n";
     }
     return condition;
 }
@@ -110,7 +110,7 @@ int main() {
 
     const char* display_name = std::getenv("DISPLAY");
     if (display_name == nullptr || display_name[0] == '\0') {
-        std::cout << "window_x11: skipped (DISPLAY is not set)\n";
+        tessera::testing::out() << "window_x11: skipped (DISPLAY is not set)\n";
         return 0;
     }
     // Pin the X11 backend: on a Wayland desktop the Linux selector would create a Wayland window
@@ -118,7 +118,7 @@ int main() {
     setenv("TESSERA_WINDOW_BACKEND", "x11", 1);
     Display* display = XOpenDisplay(nullptr);
     if (display == nullptr) {
-        std::cout << "window_x11: skipped (cannot open DISPLAY)\n";
+        tessera::testing::out() << "window_x11: skipped (cannot open DISPLAY)\n";
         return 0;
     }
 
@@ -174,7 +174,7 @@ int main() {
         XCloseDisplay(display);
         return 15;
     }
-    std::cout << "window_x11: display refresh " << refresh_hz << " Hz\n";
+    tessera::testing::out() << "window_x11: display refresh " << refresh_hz << " Hz\n";
 
     // Resizing the hidden window from an external client produces a ConfigureNotify that the HAL
     // normalizes into one coalesced Resize event carrying the new metrics.
@@ -425,7 +425,7 @@ int main() {
             }
         }
         std::sort(latency.begin(), latency.end());
-        std::cout << "window_x11: wake-to-return latency median " << latency[kTrials / 2] * 1000.0
+        tessera::testing::out() << "window_x11: wake-to-return latency median " << latency[kTrials / 2] * 1000.0
                   << " ms, max " << latency.back() * 1000.0 << " ms over " << kTrials
                   << " trials\n";
         // A generous bound: the point is "milliseconds, not the 250 ms clamp", and a loaded CI box
@@ -446,6 +446,6 @@ int main() {
     }
 
     XCloseDisplay(display);
-    std::cout << "window_x11: ok\n";
+    tessera::testing::out() << "window_x11: ok\n";
     return 0;
 }

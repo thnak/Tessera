@@ -7,10 +7,10 @@
 //
 // Deterministic: no clock, no GPU, no font.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/selector_match.hpp"
 
 #include <algorithm>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -27,7 +27,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& what) {
     if (!condition) {
-        std::cerr << "symbol_match: " << what << '\n';
+        tessera::testing::err() << "symbol_match: " << what << '\n';
         ++failures;
     }
 }
@@ -126,7 +126,7 @@ int main() {
     }
 
     if (failures == 0) {
-        std::cout << "symbol_match: ok\n";
+        tessera::testing::out() << "symbol_match: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

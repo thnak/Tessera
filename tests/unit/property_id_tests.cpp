@@ -4,6 +4,7 @@
 // `property_list.def`, `StyleDefaults` ids are `PropertyId` values, initial values and inheritance
 // match the table, and the name to id lookup works at compile time.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/property_registry.hpp"
@@ -11,7 +12,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -23,7 +23,7 @@ using namespace tessera::ui::style;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "property_id: " << message << "\n";
+        tessera::testing::err() << "property_id: " << message << "\n";
     }
     return condition;
 }
@@ -45,7 +45,7 @@ bool registry_matches_table() {
                 "the registry holds exactly the table's longhands")) {
         for (std::string_view name : names) {
             if (property_id(name) == PropertyId::Count) {
-                std::cerr << "  not in the table: " << name << "\n";
+                tessera::testing::err() << "  not in the table: " << name << "\n";
             }
         }
         return false;
@@ -64,7 +64,7 @@ bool registry_matches_table() {
                         info->inherited == kPropertyTable[i].inherited,
                     "initial value and inheritance come from the table") ||
             !expect(property_id(name) == id, "name to id round trips")) {
-            std::cerr << "  at " << name << "\n";
+            tessera::testing::err() << "  at " << name << "\n";
             return false;
         }
     }
@@ -84,7 +84,7 @@ bool find_by_id_matches_find_by_name() {
         const auto by_name = style.find(property_name(id));
         if (!expect((!by_id && !by_name) || (by_id && by_name && *by_id == *by_name),
                     "find by id equals find by name")) {
-            std::cerr << "  at " << property_name(id) << "\n";
+            tessera::testing::err() << "  at " << property_name(id) << "\n";
             return false;
         }
     }
@@ -132,6 +132,6 @@ int main() {
     if (!registry_matches_table()) {
         return 1;
     }
-    std::cout << "property_id: ok\n";
+    tessera::testing::out() << "property_id: ok\n";
     return 0;
 }

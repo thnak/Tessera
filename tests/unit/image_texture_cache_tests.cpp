@@ -4,12 +4,12 @@
 // deterministic nearest resample to the requested extent, stable handles, bounded LRU eviction,
 // entry-size guard, upload-failure value and D7 generation invalidation.
 
+#include "tessera/testing/err_stream.hpp"
 #include "path_texture_cache_test_fakes.hpp"
 #include "tessera/rendering/image/image_texture_cache.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -22,7 +22,7 @@ using tessera::test::path_texture::FakeTexture;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "image_texture_cache: " << message << "\n";
+        tessera::testing::err() << "image_texture_cache: " << message << "\n";
     }
     return condition;
 }
@@ -425,9 +425,9 @@ int main() {
     ok = evict_idle_releases_everything() && ok;
     ok = evicted_texture_outlives_the_frame() && ok;
     if (!ok) {
-        std::cerr << "image_texture_cache: FAILED\n";
+        tessera::testing::err() << "image_texture_cache: FAILED\n";
         return 1;
     }
-    std::cout << "image_texture_cache: ok\n";
+    tessera::testing::out() << "image_texture_cache: ok\n";
     return 0;
 }

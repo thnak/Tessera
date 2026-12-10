@@ -4,6 +4,7 @@
 // geometry from the logical content length, the show / hold / fade timeline, the pointer hold, the
 // reduced-motion hide, and the thumb the paint pass emits. Deterministic: a fixed dt, no clock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -14,7 +15,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -39,7 +39,7 @@ constexpr double kStep = 1.0 / 60.0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scrollbar: " << message << "\n";
+        tessera::testing::err() << "scrollbar: " << message << "\n";
     }
     return condition;
 }
@@ -276,6 +276,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "scrollbar: ok\n";
+    tessera::testing::out() << "scrollbar: ok\n";
     return 0;
 }

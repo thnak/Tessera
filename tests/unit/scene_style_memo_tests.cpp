@@ -20,6 +20,7 @@
 //
 // Deterministic: no clock, no GPU, no font.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/style_mark_log.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -27,7 +28,6 @@
 #include "tessera/ui/style/layout_digest.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -46,7 +46,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_style_memo: " << message << "\n";
+        tessera::testing::err() << "scene_style_memo: " << message << "\n";
         ++failures;
     }
 }
@@ -362,9 +362,9 @@ int main() {
     test_outside_tree();
     test_container_source_bypasses_memo();
     if (failures != 0) {
-        std::cerr << "scene_style_memo: " << failures << " failure(s)\n";
+        tessera::testing::err() << "scene_style_memo: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_style_memo: ok\n";
+    tessera::testing::out() << "scene_style_memo: ok\n";
     return 0;
 }

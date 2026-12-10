@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <list>
 #include <memory>
 #include <stdexcept>
@@ -22,7 +22,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_measure_cache: " << message << "\n";
+        tessera::testing::err() << "text_measure_cache: " << message << "\n";
     }
     return condition;
 }
@@ -186,6 +186,6 @@ int main() {
         }
     }
 
-    std::cout << "text_measure_cache: ok\n";
+    tessera::testing::out() << "text_measure_cache: ok\n";
     return 0;
 }

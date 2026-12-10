@@ -13,6 +13,7 @@
 // libwayland-server is not thread-safe, so the compositor runs on its own thread and the test
 // thread talks to it through atomic command slots (see harness/fake_wayland_compositor.hpp).
 
+#include "tessera/testing/err_stream.hpp"
 #include "harness/fake_wayland_compositor.hpp"
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/window.hpp"
@@ -20,7 +21,6 @@
 #include <array>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <unistd.h>
@@ -37,7 +37,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "window_wayland_subpixel: " << message << "\n";
+        tessera::testing::err() << "window_wayland_subpixel: " << message << "\n";
         ++failures;
     }
 }
@@ -131,7 +131,7 @@ int main() {
     char directory[] = "/tmp/tessera-wl-XXXXXX";
     if (runtime == nullptr || runtime[0] == '\0' || access(runtime, W_OK) != 0) {
         if (mkdtemp(directory) == nullptr) {
-            std::cout << "window_wayland_subpixel: skipped (no writable XDG_RUNTIME_DIR)\n";
+            tessera::testing::out() << "window_wayland_subpixel: skipped (no writable XDG_RUNTIME_DIR)\n";
             return 0;
         }
         setenv("XDG_RUNTIME_DIR", directory, 1);
@@ -151,7 +151,7 @@ int main() {
     check_ambiguous();
 
     if (failures == 0) {
-        std::cout << "window_wayland_subpixel: ok\n";
+        tessera::testing::out() << "window_wayland_subpixel: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

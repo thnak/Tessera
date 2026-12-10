@@ -4,13 +4,13 @@
 // the resistance curve, unwinding, the spring return, the trackpad release after 90 ms, the
 // release velocity window, the decay curve and the edge hand-off. Deterministic: fixed dt.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
 
 #include <array>
 #include <cmath>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -21,7 +21,7 @@ constexpr double kStep = 1.0 / 60.0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scroll_motion: " << message << "\n";
+        tessera::testing::err() << "scroll_motion: " << message << "\n";
     }
     return condition;
 }
@@ -328,6 +328,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "scroll_motion: ok\n";
+    tessera::testing::out() << "scroll_motion: ok\n";
     return 0;
 }

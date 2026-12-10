@@ -4,11 +4,11 @@
 // its parent, child and index; the structure epoch is the journal's head; a cursor that fell out of
 // the window or never existed is refused so the caller rebuilds; concurrent writers lose nothing.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/scene/structure_journal.hpp"
 
-#include <iostream>
 #include <memory>
 #include <thread>
 #include <vector>
@@ -24,7 +24,7 @@ using tessera::ui::StructureOp;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "structure_journal: " << message << "\n";
+        tessera::testing::err() << "structure_journal: " << message << "\n";
     }
     return condition;
 }

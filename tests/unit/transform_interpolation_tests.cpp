@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "../../src/ui/animation/transform_interpolation.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -11,7 +11,7 @@ using tessera::ui::animation::interpolate_transform;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "transform_interpolation: " << message << "\n";
+        tessera::testing::err() << "transform_interpolation: " << message << "\n";
     }
     return condition;
 }
@@ -57,6 +57,6 @@ int main() {
         !expect(!interpolate_transform("rotate(", "rotate(1deg)", 0.5), "malformed")) {
         return 4;
     }
-    std::cout << "transform_interpolation: ok\n";
+    tessera::testing::out() << "transform_interpolation: ok\n";
     return 0;
 }

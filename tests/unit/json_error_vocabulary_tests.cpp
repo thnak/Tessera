@@ -12,12 +12,12 @@
 // include no project header, enforced by tests/unit/schema_layering_tests.cpp, so it keeps its own
 // enum. That is recorded in section 4.4 of the audit rather than papered over here.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/detail/json_error.hpp"
 #include "tessera/harness/json_parse.hpp"
 
 #include <array>
 #include <cstddef>
-#include <iostream>
 #include <string_view>
 #include <type_traits>
 
@@ -28,7 +28,7 @@ using tessera::detail::json::to_string;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "json_error_vocabulary: " << message << "\n";
+        tessera::testing::err() << "json_error_vocabulary: " << message << "\n";
     }
     return condition;
 }
@@ -88,9 +88,9 @@ int main() {
                 "the canonical UTF-8 message is stable") &&
          ok;
     if (!ok) {
-        std::cerr << "json_error_vocabulary: FAILED\n";
+        tessera::testing::err() << "json_error_vocabulary: FAILED\n";
         return 1;
     }
-    std::cout << "json_error_vocabulary: all checks passed\n";
+    tessera::testing::out() << "json_error_vocabulary: all checks passed\n";
     return 0;
 }

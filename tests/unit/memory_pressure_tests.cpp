@@ -15,10 +15,10 @@
 // * A cache that cannot evict is still counted as asked. "Asked and had nothing" is different from
 //   "not asked", and the diagnostic needs to tell them apart.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/memory/memory_pressure.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -30,7 +30,7 @@ using tessera::rendering::memory::MemoryPressure;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "memory_pressure: " << message << "\n";
+        tessera::testing::err() << "memory_pressure: " << message << "\n";
     }
     return condition;
 }
@@ -165,6 +165,6 @@ int main() {
     if (!check_live_bytes()) {
         return 5;
     }
-    std::cout << "memory_pressure: ok\n";
+    tessera::testing::out() << "memory_pressure: ok\n";
     return 0;
 }

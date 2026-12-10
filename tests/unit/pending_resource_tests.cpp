@@ -5,6 +5,7 @@
 // the same boundary behaviour: fallback, restore, a refresh that keeps the subtree, and a stale
 // epoch that is dropped.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/data_store.hpp"
@@ -15,7 +16,6 @@
 #include "tessera/ui/pending/suspense.hpp"
 #include "tessera/ui/pending/transition.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -29,7 +29,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -212,9 +212,9 @@ int main() {
     test_fake_resource_view();
     test_store_resource_view();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "pending resource: ok\n";
+    tessera::testing::out() << "pending resource: ok\n";
     return 0;
 }

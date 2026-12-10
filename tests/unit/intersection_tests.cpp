@@ -3,12 +3,12 @@
 // `intersection` (ADR-110, issue #1527): how much of the target is inside every scrolling
 // ancestor's viewport.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/intersection.hpp"
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -30,7 +30,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "intersection: " << message << "\n";
+        tessera::testing::err() << "intersection: " << message << "\n";
         ++failures;
     }
 }
@@ -129,6 +129,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "intersection tests passed\n";
+    tessera::testing::out() << "intersection tests passed\n";
     return 0;
 }

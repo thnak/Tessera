@@ -7,6 +7,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window.hpp"
@@ -16,7 +17,6 @@
 #include <array>
 #include <chrono>
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -26,7 +26,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_wait: " << message << "\n";
+        tessera::testing::err() << "window_wait: " << message << "\n";
     }
     return condition;
 }
@@ -121,7 +121,7 @@ int main() {
     const double fastest_wait = frame_waits.front();
     if (!expect(fastest_wait >= kFrameWait * 0.9, "frame-sized wait does not return early") ||
         !expect(fastest_wait < 0.040, "frame-sized wait lands near its deadline")) {
-        std::cerr << "window_wait: fastest frame-sized wait " << fastest_wait * 1000.0
+        tessera::testing::err() << "window_wait: fastest frame-sized wait " << fastest_wait * 1000.0
                   << " ms, median " << frame_waits[kFrameWaitSamples / 2] * 1000.0 << " ms, worst "
                   << frame_waits.back() * 1000.0 << " ms\n";
         return 12;
@@ -248,7 +248,7 @@ int main() {
         }
     }
     std::sort(latency.begin(), latency.end());
-    std::cout << "window_wait: wake-to-return latency median " << latency[kTrials / 2] * 1000.0
+    tessera::testing::out() << "window_wait: wake-to-return latency median " << latency[kTrials / 2] * 1000.0
               << " ms, max " << latency.back() * 1000.0 << " ms over " << kTrials << " trials\n";
     if (!expect(latency.back() < 0.1, "every wake lands within 100 ms")) {
         return 17;
@@ -256,6 +256,6 @@ int main() {
     wake_window->set_wake_source(nullptr);
     wake_window.reset();
 
-    std::cout << "window_wait: ok\n";
+    tessera::testing::out() << "window_wait: ok\n";
     return 0;
 }

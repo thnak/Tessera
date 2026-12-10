@@ -3,6 +3,7 @@
 // Pure XInput2 mapping rules (smooth-scroll valuators, touch contacts, pen samples) and the XIM
 // pre-edit composition state machine: platform independent, no display, no input method, no clock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "x11_ime_composition.hpp"
 #include "x11_xi2_test_support.hpp"
 #include "x11_xi2_translation.hpp"
@@ -11,7 +12,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -437,6 +437,6 @@ int main() {
     if (!determinism()) {
         return 5;
     }
-    std::cout << "x11_xi2_translation: ok\n";
+    tessera::testing::out() << "x11_xi2_translation: ok\n";
     return 0;
 }

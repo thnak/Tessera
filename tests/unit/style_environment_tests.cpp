@@ -3,12 +3,12 @@
 // `env()` (ADR-074 section 2): fallback and invalid-at-computed-value-time rules, the closed list
 // of standard variables, and the "re-resolve only when a name this sheet reads changed" answer.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/style_environment.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -19,7 +19,7 @@ using namespace tessera::ui::style;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "style_environment: " << message << "\n";
+        tessera::testing::err() << "style_environment: " << message << "\n";
     }
     return condition;
 }

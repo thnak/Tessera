@@ -6,12 +6,12 @@
 // grid item still fills its area, and a control's inline-block shrink applies to a block parent
 // only (a flex item of a flex container stretches).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -29,7 +29,7 @@ int failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layout_intrinsic: " << message << "\n";
+        tessera::testing::err() << "layout_intrinsic: " << message << "\n";
         ++failures;
     }
 }
@@ -77,7 +77,7 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     const bool matched = box != nullptr && near(box->bounds.x, x) && near(box->bounds.y, y) &&
                          near(box->bounds.width, width) && near(box->bounds.height, height);
     if (!matched && box != nullptr) {
-        std::cerr << "  box " << id << " expected " << x << "," << y << " " << width << "x"
+        tessera::testing::err() << "  box " << id << " expected " << x << "," << y << " " << width << "x"
                   << height << " got " << box->bounds.x << "," << box->bounds.y << " "
                   << box->bounds.width << "x" << box->bounds.height << "\n";
     }
@@ -205,7 +205,7 @@ int main() {
     size_contained_flex_column_child_fills_unless_shrink_to_fit();
     control_stretches_in_a_flex_column_and_shrinks_in_a_block();
     if (failures == 0) {
-        std::cout << "layout_intrinsic: ok\n";
+        tessera::testing::out() << "layout_intrinsic: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

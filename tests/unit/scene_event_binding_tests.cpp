@@ -4,13 +4,13 @@
 // field mapping, the per-node binding cap, Target-phase ordering, read-only bindings and route-log
 // equality when no binding is installed. No GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -24,14 +24,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
                   << "\n  actual:   " << actual << "\n";
         ++failures;
     }
@@ -269,9 +269,9 @@ int main() {
     test_binding_capacity();
     test_dispatch_contract();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "scene event binding tests passed\n";
+    tessera::testing::out() << "scene event binding tests passed\n";
     return 0;
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_scheduler.hpp"
 
 #include <initializer_list>
-#include <iostream>
 #include <utility>
 
 namespace {
@@ -16,7 +16,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layout_scheduler: " << message << "\n";
+        tessera::testing::err() << "layout_scheduler: " << message << "\n";
     }
     return condition;
 }
@@ -115,6 +115,6 @@ int main() {
         return 9;
     }
 
-    std::cout << "layout_scheduler: ok\n";
+    tessera::testing::out() << "layout_scheduler: ok\n";
     return 0;
 }

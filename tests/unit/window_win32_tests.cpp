@@ -7,12 +7,12 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/window.hpp"
 
 #include <array>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <windows.h>
@@ -21,7 +21,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_win32: " << message << "\n";
+        tessera::testing::err() << "window_win32: " << message << "\n";
     }
     return condition;
 }
@@ -122,7 +122,7 @@ int main() {
                 "display refresh is unknown or a sane rate")) {
         return 12;
     }
-    std::cout << "window_win32: display refresh " << refresh_hz << " Hz\n";
+    tessera::testing::out() << "window_win32: display refresh " << refresh_hz << " Hz\n";
 
     // Resizing the hidden window must produce one coalesced Resize carrying the new metrics.
     if (!expect(resize_client(hwnd, 480, 320), "SetWindowPos resize succeeds")) {
@@ -286,6 +286,6 @@ int main() {
         return 11;
     }
 
-    std::cout << "window_win32: ok\n";
+    tessera::testing::out() << "window_win32: ok\n";
     return 0;
 }

@@ -13,6 +13,7 @@
 // Everything this file cannot prove stays `Unknown`, which paint reads as "not cullable".
 // Deterministic: the stub measurer, hand-built style trees, no clock, font, network or GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -20,7 +21,6 @@
 #include "tessera/ui/text/text_measure_cache.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -42,7 +42,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layout_text_fit: " << message << "\n";
+        tessera::testing::err() << "layout_text_fit: " << message << "\n";
     }
     return condition;
 }
@@ -348,9 +348,9 @@ int main() {
     ok = layout_text_fit_test::test_clearing_the_cache_makes_the_next_pass_measure_again() && ok;
     ok = layout_text_fit_test::test_apply_layout_copies_and_clears_the_hint() && ok;
     if (!ok) {
-        std::cerr << "layout_text_fit: failed\n";
+        tessera::testing::err() << "layout_text_fit: failed\n";
         return 1;
     }
-    std::cout << "layout_text_fit: ok\n";
+    tessera::testing::out() << "layout_text_fit: ok\n";
     return 0;
 }

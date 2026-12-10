@@ -4,6 +4,7 @@
 // #541): the value grammar, the cascade (inheritance, shorthand reset, rejected forms, @supports),
 // the invalidation domain, the user-agent defaults of `ul`/`ol` and the painted markers.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -14,7 +15,6 @@
 
 #include <array>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <span>
@@ -41,7 +41,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "list_style: " << message << "\n";
+        tessera::testing::err() << "list_style: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -447,7 +447,7 @@ int main() {
     test_paint_markers();
     test_numbering_attributes();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

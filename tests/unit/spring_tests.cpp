@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/spring.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <stdexcept>
 
 namespace {
@@ -13,7 +13,7 @@ using tessera::ui::animation::SpringConfig;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "spring: " << message << "\n";
+        tessera::testing::err() << "spring: " << message << "\n";
     }
     return condition;
 }
@@ -117,6 +117,6 @@ int main() {
         }
     }
 
-    std::cout << "spring: ok\n";
+    tessera::testing::out() << "spring: ok\n";
     return 0;
 }

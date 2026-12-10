@@ -3,10 +3,10 @@
 // LiveCapsulePoster (issue #968, docs/specs/live-capsule-v1.md section 7): start, update and end
 // posted from another thread take effect only when the UI thread drains the completion queue.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/ui/capsule/live_capsule_poster.hpp"
 
-#include <iostream>
 #include <thread>
 
 namespace {
@@ -18,7 +18,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "live_capsule_poster: " << message << "\n";
+        tessera::testing::err() << "live_capsule_poster: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -79,9 +79,9 @@ int main() {
     test_cross_thread_calls_apply_on_drain();
     test_unknown_ids_and_full_queue();
     if (failures != 0) {
-        std::cerr << "live_capsule_poster: " << failures << " failure(s)\n";
+        tessera::testing::err() << "live_capsule_poster: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "live_capsule_poster: ok\n";
+    tessera::testing::out() << "live_capsule_poster: ok\n";
     return 0;
 }

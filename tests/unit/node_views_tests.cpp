@@ -12,11 +12,11 @@
 //     scrollport arithmetic is testable with no scene at all.
 // No GPU, no wall clock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <limits>
 #include <memory>
 #include <string>
@@ -31,7 +31,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -221,9 +221,9 @@ int main() {
     test_node_forwarders_keep_dirty_marks();
 
     if (failures != 0) {
-        std::cerr << "node_views: " << failures << " failure(s)\n";
+        tessera::testing::err() << "node_views: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "node_views: ok\n";
+    tessera::testing::out() << "node_views: ok\n";
     return 0;
 }

@@ -4,13 +4,13 @@
 // caret moves, non-mergeable kinds, the set_text boundary, selection/caret restore, chord
 // semantics/read-only, grapheme cases and determinism.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/text/edit_controller.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -26,7 +26,7 @@ namespace key = tessera::ui::key;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_undo: " << message << "\n";
+        tessera::testing::err() << "text_undo: " << message << "\n";
     }
     return condition;
 }
@@ -364,6 +364,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "text_undo: ok\n";
+    tessera::testing::out() << "text_undo: ok\n";
     return 0;
 }

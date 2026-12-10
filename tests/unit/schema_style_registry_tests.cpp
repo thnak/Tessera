@@ -23,12 +23,12 @@
 //
 // A failure names the property and the table to change, so the repair is mechanical.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/schema/style.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 
 #include <algorithm>
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -45,7 +45,7 @@ using tessera::ui::style::PropertyRegistry;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "schema_style_registry: " << message << "\n";
+        tessera::testing::err() << "schema_style_registry: " << message << "\n";
     }
     return condition;
 }
@@ -244,7 +244,7 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "schema_style_registry: " << rows.size()
+    tessera::testing::out() << "schema_style_registry: " << rows.size()
               << " schema style rows agree with the registry\n";
     return 0;
 }

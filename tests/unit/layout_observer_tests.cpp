@@ -5,13 +5,13 @@
 // content box, position-only moves, a node with no layout box, detach and attach during delivery,
 // attach-order determinism, the depth floor, RAII lifetime, and zero allocation after reserve.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
 #include "tessera/ui/layout/layout_observer.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstddef>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <new>
 #include <string>
@@ -73,7 +73,7 @@ using tessera::ui::layout::SizeChange;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layout_observer: " << message << "\n";
+        tessera::testing::err() << "layout_observer: " << message << "\n";
     }
     return condition;
 }
@@ -417,6 +417,6 @@ int main() {
         return 6;
     }
     (void)kNoDepth;
-    std::cout << "layout_observer: ok\n";
+    tessera::testing::out() << "layout_observer: ok\n";
     return 0;
 }

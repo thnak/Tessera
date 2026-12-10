@@ -6,10 +6,10 @@
 // (`tessera::ui::string_*`, list_ops.hpp) must agree with these values. Split out of
 // ir_eval_tests.cpp, which sits at the source-size limit.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/expr.hpp"
 
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -23,7 +23,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "ir_eval_string: " << message << "\n";
+        tessera::testing::err() << "ir_eval_string: " << message << "\n";
         ++failures;
     }
 }

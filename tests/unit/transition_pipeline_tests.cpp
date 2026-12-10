@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/color.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -21,7 +21,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "transition_pipeline: " << message << "\n";
+        tessera::testing::err() << "transition_pipeline: " << message << "\n";
     }
     return condition;
 }
@@ -134,6 +134,6 @@ int main() {
         return 8;
     }
 
-    std::cout << "transition_pipeline: ok\n";
+    tessera::testing::out() << "transition_pipeline: ok\n";
     return 0;
 }

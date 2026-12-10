@@ -5,12 +5,12 @@
 // run, rewrite a box) and checks every id against a reference after each publish, including ids
 // that are gone, and that a publish of an unchanged tree changes no answer.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <random>
@@ -26,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, const char* message) {
     if (!condition && failures++ < 10) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
     }
 }
 
@@ -139,7 +139,7 @@ int main() {
     random_edits(99, 0, 40);     // from an empty tree
     random_edits(100, 2000, 20); // runs far larger than the patch limit appear after a shuffle
     if (failures != 0) {
-        std::cerr << failures << " failure(s)\n";
+        tessera::testing::err() << failures << " failure(s)\n";
         return 1;
     }
     return 0;

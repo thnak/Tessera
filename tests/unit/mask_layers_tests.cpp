@@ -5,11 +5,11 @@
 // repeats cyclically, an invalid list drops its declaration with a diagnostic, and `mask` expands
 // every longhand per layer.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/mask_layers.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -18,7 +18,7 @@ using namespace tessera::ui::style;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "mask_layers: " << message << "\n";
+        tessera::testing::err() << "mask_layers: " << message << "\n";
     }
     return condition;
 }

@@ -6,11 +6,11 @@
 // (`@scope (<start>) [to (<end>)]` applies only inside the region), and their composition with
 // `@layer` and source order.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/selector_match.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -29,7 +29,7 @@ using tessera::ui::style::StyleNode;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "theme_scoping: " << message << "\n";
+        tessera::testing::err() << "theme_scoping: " << message << "\n";
     }
     return condition;
 }
@@ -263,9 +263,9 @@ int main() {
     ok = scope_with_layer() && ok;
     ok = scope_rejects_a_bad_prelude() && ok;
     if (!ok) {
-        std::cerr << "theme_scoping: FAILED\n";
+        tessera::testing::err() << "theme_scoping: FAILED\n";
         return 1;
     }
-    std::cout << "theme_scoping: ok\n";
+    tessera::testing::out() << "theme_scoping: ok\n";
     return 0;
 }

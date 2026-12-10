@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
 #include "tessera/ui/style/cascade.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -23,7 +23,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "transition_runtime: " << message << "\n";
+        tessera::testing::err() << "transition_runtime: " << message << "\n";
     }
     return condition;
 }
@@ -200,6 +200,6 @@ int main() {
         return 14;
     }
 
-    std::cout << "transition_runtime: ok\n";
+    tessera::testing::out() << "transition_runtime: ok\n";
     return 0;
 }

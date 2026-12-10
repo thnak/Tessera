@@ -6,13 +6,13 @@
 // `currentColor` vector paths, a tint that follows the node color), the mirror flag (directional
 // icons only) and that an icon inside a Button does not swallow the press. No GPU, no clock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "IconDemo.hpp"
 #include "a11y_test_helpers.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -137,9 +137,9 @@ int main() {
     check(demo.count() == 1, "a click on the icon inside a Button presses the Button");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "library_icon_runtime: ok\n";
+    tessera::testing::out() << "library_icon_runtime: ok\n";
     return 0;
 }

@@ -6,11 +6,11 @@
 // the style domain only when the value really changed, and the new value reaches a descendant (any
 // depth, through inheritance) at computed-value time.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "style_custom_dynamic: " << message << "\n";
+        tessera::testing::err() << "style_custom_dynamic: " << message << "\n";
         ++failures;
     }
 }
@@ -33,7 +33,7 @@ void check_value(const style::ComputedStyle& computed, std::string_view property
                  std::string_view expected, std::string_view message) {
     const auto value = computed.find(property);
     if (value == nullptr || *value != expected) {
-        std::cerr << "style_custom_dynamic: " << message << " (" << property << " = "
+        tessera::testing::err() << "style_custom_dynamic: " << message << " (" << property << " = "
                   << (value == nullptr ? "<absent>" : *value) << ", expected " << expected << ")\n";
         ++failures;
     }
@@ -133,9 +133,9 @@ int main() {
     test_change_and_shadowing();
     test_dirty_marks();
     if (failures != 0) {
-        std::cerr << failures << " style_custom_dynamic checks failed\n";
+        tessera::testing::err() << failures << " style_custom_dynamic checks failed\n";
         return 1;
     }
-    std::cout << "style_custom_dynamic tests passed\n";
+    tessera::testing::out() << "style_custom_dynamic tests passed\n";
     return 0;
 }

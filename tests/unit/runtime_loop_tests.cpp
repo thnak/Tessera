@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 
 #include <cmath>
-#include <iostream>
 
 namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "runtime_loop: " << message << "\n";
+        tessera::testing::err() << "runtime_loop: " << message << "\n";
     }
     return condition;
 }
@@ -100,6 +100,6 @@ int main() {
         return 12;
     }
 
-    std::cout << "runtime_loop: ok\n";
+    tessera::testing::out() << "runtime_loop: ok\n";
     return 0;
 }

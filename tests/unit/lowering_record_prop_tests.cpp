@@ -15,6 +15,7 @@
 //     required field, an unknown key, a scalar prop given an object, an array given to a record);
 //   * the lowered module passes the IR validator, and lowering is byte-deterministic.
 
+#include "tessera/testing/err_stream.hpp"
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/ir/ir_json.hpp"
@@ -22,7 +23,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -40,7 +40,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "lowering_record_prop: " << message << "\n";
+        tessera::testing::err() << "lowering_record_prop: " << message << "\n";
         ++g_failures;
     }
 }
@@ -311,7 +311,7 @@ int main() {
     test_deterministic();
     test_validator_rejects_wrong_record();
     if (g_failures != 0) {
-        std::cerr << "lowering_record_prop: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "lowering_record_prop: " << g_failures << " failure(s)\n";
         return 1;
     }
     return 0;

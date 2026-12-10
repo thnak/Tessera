@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/parser.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -12,7 +12,7 @@ using tessera::ui::style::parse_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "parser: " << message << "\n";
+        tessera::testing::err() << "parser: " << message << "\n";
     }
     return condition;
 }
@@ -105,6 +105,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "parser: ok\n";
+    tessera::testing::out() << "parser: ok\n";
     return 0;
 }

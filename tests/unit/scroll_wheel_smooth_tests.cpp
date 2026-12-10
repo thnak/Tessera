@@ -5,6 +5,7 @@
 // reduced-motion jump, chaining against the target, and the router switch that keeps a headless
 // dispatcher immediate. Deterministic: a fixed dt, no clock, no GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -12,7 +13,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -33,7 +33,7 @@ constexpr double kStep = 1.0 / 60.0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scroll_wheel_smooth: " << message << "\n";
+        tessera::testing::err() << "scroll_wheel_smooth: " << message << "\n";
     }
     return condition;
 }
@@ -259,6 +259,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "scroll_wheel_smooth: ok\n";
+    tessera::testing::out() << "scroll_wheel_smooth: ok\n";
     return 0;
 }

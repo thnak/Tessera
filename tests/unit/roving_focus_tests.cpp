@@ -8,6 +8,7 @@
 // `activeIndex` output. These tests drive the real `FocusManager`, so a rule about arrow keys is
 // proved by pressing arrow keys.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/roving_focus.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
@@ -15,7 +16,6 @@
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -35,7 +35,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "roving_focus: " << message << "\n";
+        tessera::testing::err() << "roving_focus: " << message << "\n";
         ++failures;
     }
 }
@@ -246,7 +246,7 @@ int main() {
     test_axis_is_respected();
     test_active_index_tracks_focus();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

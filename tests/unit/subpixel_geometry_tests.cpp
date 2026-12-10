@@ -4,10 +4,10 @@
 // section 2). Pure and display-free: every enumerator of RandR `subpixel_order` and
 // `wl_output.subpixel`, every `Xft.rgba` spelling, and an out-of-range value mapping to `Unknown`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/display.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -18,7 +18,7 @@ int failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "subpixel_geometry: " << message << "\n";
+        tessera::testing::err() << "subpixel_geometry: " << message << "\n";
         ++failures;
     }
 }
@@ -89,7 +89,7 @@ int main() {
     check_xft();
     check_resolve();
     if (failures == 0) {
-        std::cout << "subpixel_geometry: ok\n";
+        tessera::testing::out() << "subpixel_geometry: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

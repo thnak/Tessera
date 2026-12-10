@@ -4,11 +4,11 @@
 // it marks nothing above it, parking and unparking are journalled as removals and insertions, and
 // the whole subtree is dirty again after unparking.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -17,7 +17,7 @@ using namespace tessera::ui;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "node_park: " << message << "\n";
+        tessera::testing::err() << "node_park: " << message << "\n";
     }
     return condition;
 }
@@ -107,6 +107,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "node_park: ok\n";
+    tessera::testing::out() << "node_park: ok\n";
     return 0;
 }

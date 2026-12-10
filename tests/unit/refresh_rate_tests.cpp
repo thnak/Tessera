@@ -10,6 +10,7 @@
 // through window_adaptive_quality_policy, an unknown one leaves the cap at maxFps, and an explicit
 // option wins over the platform report. No window, display, GPU or clock is involved.
 
+#include "tessera/testing/err_stream.hpp"
 #include "present_cap.hpp"
 #include "tessera/hal/refresh_rate.hpp"
 #include "tessera/runtime/config.hpp"
@@ -17,7 +18,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -33,7 +33,7 @@ using tessera::runtime::adaptive_present_cap_hz;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "refresh_rate: " << message << "\n";
+        tessera::testing::err() << "refresh_rate: " << message << "\n";
     }
     return condition;
 }
@@ -228,6 +228,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "refresh_rate: ok\n";
+    tessera::testing::out() << "refresh_rate: ok\n";
     return 0;
 }

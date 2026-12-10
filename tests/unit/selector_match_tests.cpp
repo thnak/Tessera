@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
 #include "tessera/ui/style/selector_match.hpp"
 
 #include <cstddef>
 #include <cstdlib>
-#include <iostream>
 #include <new>
 #include <string>
 #include <string_view>
@@ -60,7 +60,7 @@ using tessera::ui::style::StyleNode;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "selector_match: " << message << "\n";
+        tessera::testing::err() << "selector_match: " << message << "\n";
     }
     return condition;
 }
@@ -359,6 +359,6 @@ int main() {
         }
     }
 
-    std::cout << "selector_match: ok\n";
+    tessera::testing::out() << "selector_match: ok\n";
     return 0;
 }

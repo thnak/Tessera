@@ -4,12 +4,12 @@
 // section 3). Text is measured by the engine's deterministic stub, so the expected positions are
 // relative to a probe cell laid out the same way.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -27,7 +27,7 @@ using Props = std::initializer_list<std::pair<const char*, const char*>>;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "table_gaps: " << message << "\n";
+        tessera::testing::err() << "table_gaps: " << message << "\n";
     }
     return condition;
 }

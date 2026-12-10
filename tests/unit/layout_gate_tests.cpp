@@ -29,6 +29,7 @@
 //
 // The scene and edit machinery live in `layout_gate_scene.{hpp,cpp}`; this file is the driver.
 
+#include "tessera/testing/err_stream.hpp"
 #include "layout_gate_scene.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -37,7 +38,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -59,7 +59,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "layout_gate: " << message << "\n";
+        tessera::testing::err() << "layout_gate: " << message << "\n";
     }
     return condition;
 }
@@ -127,14 +127,14 @@ int main() {
                 if (!moves_a_box(edit)) {
                     if (!expect(skipped, std::string("a paint-only edit (") + name_of(edit) +
                                              ") must be accepted by the gate")) {
-                        std::cerr << "  declined because: " << host.layout_gate_reason() << "\n";
+                        tessera::testing::err() << "  declined because: " << host.layout_gate_reason() << "\n";
                         return 4;
                     }
                     ++accepted_paint_edits;
                 } else {
                     if (!expect(!skipped, std::string("a layout edit (") + name_of(edit) +
                                               ") must be declined by the gate")) {
-                        std::cerr << "  frame " << frame << " accepted a layout edit\n";
+                        tessera::testing::err() << "  frame " << frame << " accepted a layout edit\n";
                         return 5;
                     }
                     ++declined_layout_edits;
@@ -180,21 +180,21 @@ int main() {
             collect_boxes(*cold_root, cold_boxes);
             const Boxes& warm = warm_boxes[static_cast<std::size_t>(frame)];
             if (warm.size() != cold_boxes.size()) {
-                std::cerr << "layout_gate: frame " << frame << " (" << name_of(edit)
+                tessera::testing::err() << "layout_gate: frame " << frame << " (" << name_of(edit)
                           << ") box count " << warm.size() << " but a cold layout gives "
                           << cold_boxes.size() << "\n";
                 return 1;
             }
             for (std::size_t i = 0; i < warm.size(); ++i) {
                 if (warm[i].first != cold_boxes[i].first) {
-                    std::cerr << "layout_gate: frame " << frame << " (" << name_of(edit)
+                    tessera::testing::err() << "layout_gate: frame " << frame << " (" << name_of(edit)
                               << ") node order differs at " << i << ": " << warm[i].first << " vs "
                               << cold_boxes[i].first << "\n";
                     return 1;
                 }
                 for (std::size_t c = 0; c < 4; ++c) {
                     if (std::fabs(warm[i].second[c] - cold_boxes[i].second[c]) > 0.001f) {
-                        std::cerr << "layout_gate: frame " << frame << " (" << name_of(edit)
+                        tessera::testing::err() << "layout_gate: frame " << frame << " (" << name_of(edit)
                                   << ", gate "
                                   << (gate_accepted[static_cast<std::size_t>(frame)] ? "accepted"
                                                                                      : "declined")
@@ -215,7 +215,7 @@ int main() {
         !expect(declined_layout_edits > 0, "at least one layout edit was declined")) {
         return 2;
     }
-    std::cout << "layout_gate: " << kFrames << " frames, gate accepted " << gate_hits << " ("
+    tessera::testing::out() << "layout_gate: " << kFrames << " frames, gate accepted " << gate_hits << " ("
               << accepted_paint_edits << " paint-only edits) and declined " << gate_declines << " ("
               << declined_layout_edits << " layout edits), every box matched a cold layout\n";
     return 0;

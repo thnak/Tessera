@@ -4,6 +4,7 @@
 // bounds, copy/cut/paste text+caret+selection outcomes, one undo step per cut/paste, read-only
 // rules, chords/consume-only-on-change, emoji/ZWJ/multi-line/CRLF, truncation and determinism.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/text/edit_controller.hpp"
@@ -12,7 +13,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -36,7 +36,7 @@ namespace key = tessera::ui::key;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_edit_clipboard: " << message << "\n";
+        tessera::testing::err() << "text_edit_clipboard: " << message << "\n";
     }
     return condition;
 }
@@ -402,6 +402,6 @@ int main() {
         return 10;
     }
 
-    std::cout << "text_edit_clipboard: ok\n";
+    tessera::testing::out() << "text_edit_clipboard: ok\n";
     return 0;
 }

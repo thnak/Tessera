@@ -15,11 +15,11 @@
 // single-value path and be accepted as an invalid *image*. The alias therefore maps `-webkit-mask`
 // to `mask` and the shorthand is expanded from the canonical name, not from the alias.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 
 #include <algorithm>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -32,7 +32,7 @@ int failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "webkit_mask_alias: " << message << "\n";
+        tessera::testing::err() << "webkit_mask_alias: " << message << "\n";
         ++failures;
     }
 }
@@ -120,7 +120,7 @@ int run() {
     the_shorthand_uses_the_canonical_parser();
     an_unknown_prefixed_name_is_still_unknown();
     if (failures == 0) {
-        std::cout << "webkit_mask_alias: all checks passed\n";
+        tessera::testing::out() << "webkit_mask_alias: all checks passed\n";
     }
     return failures == 0 ? 0 : 1;
 }

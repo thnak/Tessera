@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 
-#include <iostream>
 #include <stdexcept>
 
 namespace {
@@ -18,7 +18,7 @@ using tessera::ui::PointerKind;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "input: " << message << "\n";
+        tessera::testing::err() << "input: " << message << "\n";
     }
     return condition;
 }
@@ -156,6 +156,6 @@ int main() {
         return 9;
     }
 
-    std::cout << "input: ok\n";
+    tessera::testing::out() << "input: ok\n";
     return 0;
 }

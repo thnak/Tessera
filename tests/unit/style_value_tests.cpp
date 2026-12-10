@@ -4,10 +4,10 @@
 // it replaced. These pin the one distinction callers rely on (absent is not empty) and the
 // pointer-like surface the call sites use.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/style_value.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -19,7 +19,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "style_value: " << message << "\n";
+        tessera::testing::err() << "style_value: " << message << "\n";
         ++failures;
     }
 }

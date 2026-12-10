@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/window.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <iterator>
 #include <type_traits>
 
@@ -11,7 +11,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_metrics: " << message << "\n";
+        tessera::testing::err() << "window_metrics: " << message << "\n";
     }
     return condition;
 }
@@ -145,6 +145,6 @@ int main() {
         }
     }
 
-    std::cout << "window_metrics: ok\n";
+    tessera::testing::out() << "window_metrics: ok\n";
     return 0;
 }

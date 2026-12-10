@@ -4,6 +4,7 @@
 // the interface, hands it a scale-independent document, falls back to the CPU raster on a refusal,
 // and never asks a renderer that says it is unavailable. A fake renderer, no GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "path_texture_cache_test_fakes.hpp"
 #include "tessera/rendering/path/gpu_path_document.hpp"
 #include "tessera/rendering/path/path_renderer.hpp"
@@ -12,7 +13,6 @@
 
 #include <cstdint>
 #include <expected>
-#include <iostream>
 #include <memory>
 #include <span>
 
@@ -117,9 +117,9 @@ bool renderer_seam() {
 
 int main() {
     if (!renderer_seam()) {
-        std::cerr << "path_renderer_seam: FAILED\n";
+        tessera::testing::err() << "path_renderer_seam: FAILED\n";
         return 1;
     }
-    std::cout << "path_renderer_seam: ok\n";
+    tessera::testing::out() << "path_renderer_seam: ok\n";
     return 0;
 }

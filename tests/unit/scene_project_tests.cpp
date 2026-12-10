@@ -14,11 +14,11 @@
 //   * a project with no entry, or a bad entry, or a broken import says so and names the file --
 //     there is no default file to fall back to.
 
+#include "tessera/testing/err_stream.hpp"
 #include "diagnose.hpp"
 #include "scene_evaluate.hpp"
 
 #include <array>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -30,7 +30,7 @@ int failures = 0;
 
 void expect(bool condition, std::string_view what) {
     if (!condition) {
-        std::cerr << "FAIL: " << what << '\n';
+        tessera::testing::err() << "FAIL: " << what << '\n';
         ++failures;
     }
 }
@@ -252,9 +252,9 @@ int main() {
     test_a_missing_stylesheet_names_the_importer();
     test_a_windows_path_is_the_same_file();
     if (failures != 0) {
-        std::cerr << "scene_project: " << failures << " failure(s)\n";
+        tessera::testing::err() << "scene_project: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_project: ok\n";
+    tessera::testing::out() << "scene_project: ok\n";
     return 0;
 }

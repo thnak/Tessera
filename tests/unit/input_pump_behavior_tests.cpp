@@ -4,6 +4,7 @@
 // that fired during a pump() and runs the post-dispatch hook once per batch that consumed events,
 // with the router and the fired ids, before the loop is woken.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/input_pump.hpp"
@@ -11,7 +12,6 @@
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <span>
 #include <vector>
 
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -123,9 +123,9 @@ int main() {
     check(log.hook_calls == before, "a cleared hook is not called");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "input_pump_behavior: ok\n";
+    tessera::testing::out() << "input_pump_behavior: ok\n";
     return 0;
 }

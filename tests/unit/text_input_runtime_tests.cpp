@@ -4,6 +4,7 @@
 // events, the typed handler adapter, focus/read-only gating, route ordering, route-log equality
 // when no handler is bound, the borrowed full-value view, and determinism.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -14,7 +15,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -37,7 +37,7 @@ using tessera::ui::text::TextInputRuntime;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_input_runtime: " << message << "\n";
+        tessera::testing::err() << "text_input_runtime: " << message << "\n";
     }
     return condition;
 }
@@ -463,6 +463,6 @@ int main() {
         return 11;
     }
 
-    std::cout << "text_input_runtime: ok\n";
+    tessera::testing::out() << "text_input_runtime: ok\n";
     return 0;
 }

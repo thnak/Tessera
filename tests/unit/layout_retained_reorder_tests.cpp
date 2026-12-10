@@ -8,6 +8,7 @@
 // not one per row), and the boxes must equal what a host laying out the final tree from nothing
 // produces, also when a row is edited in the same frame.
 
+#include "tessera/testing/err_stream.hpp"
 #include "layout_gate_scene.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -18,7 +19,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -159,7 +159,7 @@ private:
 
 bool expect(bool condition, const char* what, std::uint64_t value) {
     if (!condition) {
-        std::cerr << "layout_retained_reorder: " << what << " (" << value << ")\n";
+        tessera::testing::err() << "layout_retained_reorder: " << what << " (" << value << ")\n";
     }
     return condition;
 }
@@ -227,6 +227,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "layout_retained_reorder: ok\n";
+    tessera::testing::out() << "layout_retained_reorder: ok\n";
     return 0;
 }

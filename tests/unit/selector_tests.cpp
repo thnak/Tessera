@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/selector.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -18,7 +18,7 @@ using tessera::ui::style::symbols;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "selector: " << message << "\n";
+        tessera::testing::err() << "selector: " << message << "\n";
     }
     return condition;
 }
@@ -214,6 +214,6 @@ int main() {
         return 20;
     }
 
-    std::cout << "selector: ok\n";
+    tessera::testing::out() << "selector: ok\n";
     return 0;
 }

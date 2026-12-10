@@ -8,6 +8,7 @@
 // container again applies the move without re-emitting. The wheel path is driven through
 // `InputRouter` with synthetic input, like the other scene tests: no wall clock, no real device.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
@@ -17,7 +18,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -30,7 +30,7 @@ int failures = 0;
 
 void check(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -41,7 +41,7 @@ bool near(float lhs, float rhs) {
 
 void check_near(float actual, float expected, const char* message) {
     if (!near(actual, expected)) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
                   << "\n  actual:   " << actual << "\n";
         ++failures;
     }
@@ -284,9 +284,9 @@ int main() {
     scroll_into_view_emits_only_when_it_moves();
     self_scrolling_handler_is_bounded();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "scene scroll event tests passed\n";
+    tessera::testing::out() << "scene scroll event tests passed\n";
     return 0;
 }

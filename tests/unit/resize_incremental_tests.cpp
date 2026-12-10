@@ -14,6 +14,7 @@
 // A second scene reads the root's size with `height: inherit`, which a root-only restyle cannot
 // serve; the host must notice and fall back to the full restyle, and the boxes must still match.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
@@ -26,7 +27,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -158,7 +158,7 @@ bool run(const char* sheet_text, bool with_inherit, bool expect_no_whole_tree_wo
         // verify_incremental() rebuilds a selector tree, which is whole-tree work of its own, so it
         // runs once after the counted frames.
         if (const auto stale = host.verify_incremental(); stale.has_value()) {
-            std::cerr << "resize_incremental: verify_incremental: " << *stale << "\n";
+            tessera::testing::err() << "resize_incremental: verify_incremental: " << *stale << "\n";
             return false;
         }
     }
@@ -179,13 +179,13 @@ bool run(const char* sheet_text, bool with_inherit, bool expect_no_whole_tree_wo
         collect(*cold_root, cold_boxes);
 
         if (warm_boxes[i].size() != cold_boxes.size()) {
-            std::cerr << "resize_incremental: size " << i << " box count differs\n";
+            tessera::testing::err() << "resize_incremental: size " << i << " box count differs\n";
             return false;
         }
         for (std::size_t n = 0; n < cold_boxes.size(); ++n) {
             for (std::size_t c = 0; c < 5; ++c) {
                 if (std::fabs(warm_boxes[i][n][c] - cold_boxes[n][c]) > 0.01f) {
-                    std::cerr << "resize_incremental: " << sizes[i][0] << "x" << sizes[i][1]
+                    tessera::testing::err() << "resize_incremental: " << sizes[i][0] << "x" << sizes[i][1]
                               << " node " << warm_boxes[i][n][0] << " component " << c << " is "
                               << warm_boxes[i][n][c] << ", a cold host at that size gives "
                               << cold_boxes[n][c] << "\n";
@@ -194,7 +194,7 @@ bool run(const char* sheet_text, bool with_inherit, bool expect_no_whole_tree_wo
             }
         }
         if (warm_commands[i] != cold_sink.commands) {
-            std::cerr << "resize_incremental: " << sizes[i][0] << "x" << sizes[i][1] << " painted "
+            tessera::testing::err() << "resize_incremental: " << sizes[i][0] << "x" << sizes[i][1] << " painted "
                       << warm_commands[i].size() << " commands, a cold host paints "
                       << cold_sink.commands.size() << " (or they differ)\n";
             return false;
@@ -207,19 +207,19 @@ bool run(const char* sheet_text, bool with_inherit, bool expect_no_whole_tree_wo
     if (expect_no_whole_tree_work) {
         if (count(perf::Counter::StyleTreeRebuild) != 0 ||
             count(perf::Counter::LayoutInputForceAll) != 0) {
-            std::cerr << "resize_incremental: resizes rebuilt the style tree ("
+            tessera::testing::err() << "resize_incremental: resizes rebuilt the style tree ("
                       << count(perf::Counter::StyleTreeRebuild) << ") or the whole layout input ("
                       << count(perf::Counter::LayoutInputForceAll) << ")\n";
             return false;
         }
         if (count(perf::Counter::StyleNodesResolved) > (sizes.size() - 1) * 3) {
-            std::cerr << "resize_incremental: resizes resolved "
+            tessera::testing::err() << "resize_incremental: resizes resolved "
                       << count(perf::Counter::StyleNodesResolved)
                       << " nodes; the root alone was owed\n";
             return false;
         }
     } else if (count(perf::Counter::StyleTreeRebuild) == 0) {
-        std::cerr << "resize_incremental: a height:inherit scene must fall back to the full "
+        tessera::testing::err() << "resize_incremental: a height:inherit scene must fall back to the full "
                      "restyle, but the tree was never rebuilt\n";
         return false;
     }
@@ -238,7 +238,7 @@ int main() {
     if (!run(kSheetVh, true, false)) {
         return 2;
     }
-    std::cout << "resize_incremental: every resize matched a cold host (boxes and paint), and the "
+    tessera::testing::out() << "resize_incremental: every resize matched a cold host (boxes and paint), and the "
                  "plain scene restyled only the root\n";
     return 0;
 }

@@ -2,10 +2,10 @@
 
 // Issue #1013: the canvas backing-store size rule shared by the surface and the host glue.
 
+#include "tessera/testing/err_stream.hpp"
 #include "web_surface_extent.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -16,7 +16,7 @@ int g_failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "web_surface_extent: " << message << "\n";
+        tessera::testing::err() << "web_surface_extent: " << message << "\n";
         ++g_failures;
     }
 }
@@ -48,7 +48,7 @@ int main() {
            "huge sizes do not overflow");
 
     if (g_failures == 0) {
-        std::cout << "web_surface_extent: ok\n";
+        tessera::testing::out() << "web_surface_extent: ok\n";
     }
     return g_failures == 0 ? 0 : 1;
 }

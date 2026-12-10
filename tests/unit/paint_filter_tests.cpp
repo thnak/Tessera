@@ -10,13 +10,13 @@
 //  - the style sync widens the node's paint outsets and sets its own filter reach (never the
 //    backdrop sigma), so damage and culling cover the halo.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -36,7 +36,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_filter: " << message << "\n";
+        tessera::testing::err() << "paint_filter: " << message << "\n";
     }
     return condition;
 }
@@ -142,9 +142,9 @@ struct Scene {
 
 bool dump(const Log& log) {
     for (const auto& entry : log) {
-        std::cerr << "  " << entry;
+        tessera::testing::err() << "  " << entry;
     }
-    std::cerr << "\n";
+    tessera::testing::err() << "\n";
     return false;
 }
 
@@ -319,6 +319,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "paint_filter: ok\n";
+    tessera::testing::out() << "paint_filter: ok\n";
     return 0;
 }

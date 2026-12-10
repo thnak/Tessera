@@ -8,13 +8,13 @@
 // Deterministic: no clock, no network, no random ids. The fake resource is driven by explicit
 // epochs, which is exactly what the data store's per-key epoch counter is.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/pending/deferred.hpp"
 #include "tessera/ui/pending/fake_resource.hpp"
 #include "tessera/ui/pending/suspense.hpp"
 #include "tessera/ui/pending/transition.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -26,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -263,9 +263,9 @@ int main() {
     test_read_slot_errors();
     test_multiple_reads();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "pending_model: ok\n";
+    tessera::testing::out() << "pending_model: ok\n";
     return 0;
 }

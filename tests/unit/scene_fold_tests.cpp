@@ -20,6 +20,7 @@
 // `NodeKind::Component` instances yet (see the note in scene_build.hpp): the *layout* path is what
 // this issue adds, and the component lowering is unchanged by it.
 
+#include "tessera/testing/err_stream.hpp"
 #include "scene_layout.hpp"
 #include "scene_prepare.hpp"
 #include "scene_preview.hpp"
@@ -31,7 +32,6 @@
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -47,7 +47,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_fold: " << message << "\n";
+        tessera::testing::err() << "scene_fold: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -391,7 +391,7 @@ int main() {
     test_preview_matches_a_native_host();
     test_posture_change_is_one_pass();
     if (failures == 0) {
-        std::cout << "scene_fold: ok\n";
+        tessera::testing::out() << "scene_fold: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

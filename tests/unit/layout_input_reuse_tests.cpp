@@ -10,6 +10,7 @@
 // The check is the same as layout_gate's: the warm host's boxes against a host that lays out the
 // final tree cold. A reused subtree that kept the old text shows up as a label with the old width.
 
+#include "tessera/testing/err_stream.hpp"
 #include "flat_id_index.hpp"
 #include "layout_gate_scene.hpp"
 #include "layout_input_reuse.hpp"
@@ -21,7 +22,6 @@
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -134,12 +134,12 @@ bool run(bool restyle, const char* name) {
     const Boxes cold_short = cold_layout(*scene.root);
     scene.labels[0]->set_paint_data(long_text);
     if (same(cold_short, cold)) {
-        std::cerr << "layout_input_reuse: " << name
+        tessera::testing::err() << "layout_input_reuse: " << name
                   << ": the text does not reach any box, so this test would prove nothing\n";
         return false;
     }
     if (!same(warm, cold)) {
-        std::cerr << "layout_input_reuse: " << name
+        tessera::testing::err() << "layout_input_reuse: " << name
                   << ": the layout after an unseen text change differs from a cold layout\n";
         return false;
     }
@@ -176,7 +176,7 @@ bool node_set_works() {
     }
     ok = index.find(7) == tessera::app::FlatIdIndex::kNone && ok;
     if (!ok) {
-        std::cerr << "layout_input_reuse: NodePtrSet or FlatIdIndex misbehaves\n";
+        tessera::testing::err() << "layout_input_reuse: NodePtrSet or FlatIdIndex misbehaves\n";
     }
     return ok;
 }
@@ -190,6 +190,6 @@ int main() {
     if (!plain || !gated) {
         return 1;
     }
-    std::cout << "layout_input_reuse: ok\n";
+    tessera::testing::out() << "layout_input_reuse: ok\n";
     return 0;
 }

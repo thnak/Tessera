@@ -3,9 +3,8 @@
 // The whole-tree work counters (perf_counters.hpp): a bump is visible in a snapshot, a delta is
 // what moved between two snapshots, and reset clears them.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/perf_counters.hpp"
-
-#include <iostream>
 
 namespace {
 
@@ -13,7 +12,7 @@ int failures = 0;
 
 void check(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }

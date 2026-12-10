@@ -4,10 +4,10 @@
 // record is painted rather than culled, so its record is refreshed; a dirty node with no record is
 // culled like a clean one. Split from paint_cull_tests.cpp to keep that file under the size limit.
 
+#include "tessera/testing/err_stream.hpp"
 #include "paint_cache_test_support.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -33,7 +33,7 @@ constexpr Rect kView{0.0f, 0.0f, 100.0f, 100.0f};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_cull_records: " << message << "\n";
+        tessera::testing::err() << "paint_cull_records: " << message << "\n";
     }
     return condition;
 }
@@ -151,9 +151,9 @@ int main() {
              test_cold_dirty_node_is_culled_and_a_dirty_descendant_blocks_the_subtree_skip() &&
          ok;
     if (!ok) {
-        std::cerr << "paint_cull_records: failed\n";
+        tessera::testing::err() << "paint_cull_records: failed\n";
         return 1;
     }
-    std::cout << "paint_cull_records: ok\n";
+    tessera::testing::out() << "paint_cull_records: ok\n";
     return 0;
 }

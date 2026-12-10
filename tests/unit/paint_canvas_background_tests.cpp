@@ -7,10 +7,10 @@
 //
 // Deterministic: no clock, fonts, network or GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -30,7 +30,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_canvas_background: " << message << "\n";
+        tessera::testing::err() << "paint_canvas_background: " << message << "\n";
     }
     return condition;
 }

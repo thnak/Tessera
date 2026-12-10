@@ -8,6 +8,7 @@
 // X11 window) and by the synthetic scripts in `os_event_display`. Every enumerator count here is a
 // compile-time assertion as well, so an enum grown without a table row cannot ship.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/event_reason.hpp"
 #include "tessera/hal/os_event.hpp"
@@ -16,7 +17,6 @@
 
 #include <cmath>
 #include <cstring>
-#include <iostream>
 #include <limits>
 #include <string>
 
@@ -28,7 +28,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "os_event: " << message << "\n";
+        tessera::testing::err() << "os_event: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -441,9 +441,9 @@ int main() {
     check_clear_type_geometry();
 
     if (failures != 0) {
-        std::cerr << "os_event: " << failures << " check(s) failed\n";
+        tessera::testing::err() << "os_event: " << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "os_event: ok\n";
+    tessera::testing::out() << "os_event: ok\n";
     return 0;
 }

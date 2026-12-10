@@ -11,12 +11,12 @@
 //     hook, and a store hook the imported file does not declare is still refused;
 //   * an import cycle between two component files terminates and does not duplicate a unit.
 
+#include "tessera/testing/err_stream.hpp"
 #include "diagnose.hpp"
 #include "project_walk.hpp"
 #include "scene_project.hpp"
 
 #include <array>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -28,7 +28,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_store_import: " << message << "\n";
+        tessera::testing::err() << "scene_store_import: " << message << "\n";
         ++g_failures;
     }
 }
@@ -141,9 +141,9 @@ int main() {
     test_an_undeclared_store_hook_is_still_refused();
     test_an_import_cycle_terminates();
     if (g_failures != 0) {
-        std::cerr << "scene_store_import: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "scene_store_import: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_store_import: ok\n";
+    tessera::testing::out() << "scene_store_import: ok\n";
     return 0;
 }

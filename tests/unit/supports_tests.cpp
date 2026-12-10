@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/supports.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -13,7 +13,7 @@ using tessera::ui::style::PropertyRegistry;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "supports: " << message << "\n";
+        tessera::testing::err() << "supports: " << message << "\n";
     }
     return condition;
 }
@@ -136,6 +136,6 @@ int main() {
         }
     }
 
-    std::cout << "supports: ok\n";
+    tessera::testing::out() << "supports: ok\n";
     return 0;
 }
