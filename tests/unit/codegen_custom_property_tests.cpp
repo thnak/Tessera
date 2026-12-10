@@ -8,8 +8,8 @@
 
 #include "codegen_dynamic_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -22,7 +22,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -38,7 +38,7 @@ void test_distinct_members() {
     check(result.has_value(), "dynamic custom properties generate");
     if (!result) {
         for (const std::string& error : result.error()) {
-            std::cerr << "  error: " << error << "\n";
+            tessera::testing::err() << "  error: " << error << "\n";
         }
         return;
     }
@@ -61,9 +61,9 @@ void test_distinct_members() {
 int main() {
     test_distinct_members();
     if (failures != 0) {
-        std::cerr << failures << " codegen_custom_property checks failed\n";
+        tessera::testing::err() << failures << " codegen_custom_property checks failed\n";
         return 1;
     }
-    std::cout << "codegen custom property tests passed\n";
+    tessera::testing::out() << "codegen custom property tests passed\n";
     return 0;
 }

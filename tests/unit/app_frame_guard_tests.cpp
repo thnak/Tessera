@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/app/frame_guard.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_guard: " << message << "\n";
+        tessera::testing::err() << "frame_guard: " << message << "\n";
     }
     return condition;
 }

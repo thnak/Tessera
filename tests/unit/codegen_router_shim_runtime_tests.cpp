@@ -18,12 +18,12 @@
 #include "tessera/appfw/navigation_stack.hpp"
 #include "tessera/appfw/router_service.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -36,7 +36,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -94,7 +94,7 @@ RouteTable make_table() {
     config.max_params = 16;
     auto table = RouteTable::create(std::move(config));
     if (!table) {
-        std::cerr << "fixture: the route table is invalid\n";
+        tessera::testing::err() << "fixture: the route table is invalid\n";
         std::exit(1);
     }
     return std::move(*table);
@@ -120,7 +120,7 @@ void counted_blockers_and_typed_query_checks() {
     ServiceContext services;
     check(services.provide<RouterService>(router).has_value(), "the router service is provided");
     check(services.freeze().has_value(), "the registry freezes");
-    (void)controller.push("/");
+    check(controller.push("/").has_value(), "the route opens");
     (void)controller.commit();
 
     demo::Dual dual;
@@ -200,7 +200,7 @@ void guard_and_navigate_checks() {
     ServiceContext services;
     check(services.provide<RouterService>(router).has_value(), "the router service is provided");
     check(services.freeze().has_value(), "the registry freezes");
-    (void)controller.push("/");
+    check(controller.push("/").has_value(), "the route opens");
     (void)controller.commit();
 
     demo::Guard guard;
@@ -317,9 +317,9 @@ int main() {
           "an unmounted tree is not updated");
     shell.detach_scheduler(scheduler);
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen router shim runtime tests passed\n";
+    tessera::testing::out() << "codegen router shim runtime tests passed\n";
     return 0;
 }

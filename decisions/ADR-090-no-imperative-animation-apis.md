@@ -43,6 +43,10 @@ the web host, where one callback runs one `RuntimeLoop` step ([ADR-046](ADR-046-
    ([ADR-035](ADR-035-view-transitions.md), the only animation call whose update function the
    compiler accepts); `onSizeChange` instead of `ResizeObserver`
    ([ADR-041](ADR-041-layout-observation.md)); `@media` and `@container` instead of `matchMedia`.
+   A declarative per-frame **signal** is not a callback: `useStageClock()` ([ADR-126](ADR-126-stage-3d-scene-component.md))
+   returns `elapsed`, `delta` and `frame` that only a bounded, pure prop expression of a `Stage` element may read (at most
+   64 ops, no closures, no app code on the frame path). The runtime owns the loop, so pause, reduced motion and idle still hold.
+   `useFrame` stays rejected.
 3. **Per-frame drawing** that CSS cannot express (a game view, a custom chart) is a custom native
    element ([ADR-028](ADR-028-custom-native-elements.md)): C++ the developer owns, driven by the same
    fixed-step loop, with the same idle and reduced-motion rules.

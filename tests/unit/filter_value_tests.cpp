@@ -5,12 +5,12 @@
 // invalidates the whole declaration, and the registry reports it once while `@supports` agrees with
 // it.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/supports.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -19,7 +19,7 @@ using namespace tessera::ui::style;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "filter_value: " << message << "\n";
+        tessera::testing::err() << "filter_value: " << message << "\n";
     }
     return condition;
 }
@@ -191,6 +191,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "filter_value: ok\n";
+    tessera::testing::out() << "filter_value: ok\n";
     return 0;
 }

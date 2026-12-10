@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 
 #include "../../src/ui/animation/shadow_interpolation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/keyframes.hpp"
 
 #include <cmath>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -16,7 +16,7 @@ using tessera::ui::animation::interpolate_box_shadow;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "box_shadow_interpolation: " << message << "\n";
+        tessera::testing::err() << "box_shadow_interpolation: " << message << "\n";
     }
     return condition;
 }
@@ -75,7 +75,7 @@ int main() {
     if (!expect(a.ok && near(a.x, 0) && near(a.y, 4) && near(a.blur, 8) && near(a.spread, 2),
                 "midpoint lengths") ||
         !expect(near(a.color.a, 0.2f), "midpoint alpha")) {
-        std::cerr << "got: " << *mid << "\n";
+        tessera::testing::err() << "got: " << *mid << "\n";
         return 2;
     }
 
@@ -87,7 +87,7 @@ int main() {
     const Parsed b = read_one(*fade);
     if (!expect(b.ok && near(b.y, 1) && near(b.blur, 2) && near(b.color.a, 0.125f),
                 "none -> shadow at a quarter")) {
-        std::cerr << "got: " << *fade << "\n";
+        tessera::testing::err() << "got: " << *fade << "\n";
         return 3;
     }
 
@@ -131,7 +131,7 @@ int main() {
     const Parsed c = read_one(sampled[0].value);
     if (!expect(c.ok && c.y > 0.0f && c.y < 8.0f && c.color.a > 0.0f && c.color.a < 0.4f,
                 "a quarter of the way is neither end")) {
-        std::cerr << "got: " << sampled[0].value << "\n";
+        tessera::testing::err() << "got: " << sampled[0].value << "\n";
         return 6;
     }
     return 0;

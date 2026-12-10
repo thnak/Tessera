@@ -17,6 +17,7 @@
 #include "chart_polar_golden_specs.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_text_font.hpp"
 #include "tessera/ui/chart/polar_chart.hpp"
 
@@ -26,7 +27,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -183,7 +183,7 @@ bool check_golden(const std::string& name, const Image& image) {
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(image.width),
                                          static_cast<int>(image.height), 4, image.rgba.data(),
                                          static_cast<int>(image.width) * 4);
-        std::cout << "chart-polar-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "chart-polar-golden: wrote " << baseline.string() << "\n";
         expect(wrote != 0, "baseline written");
         return wrote != 0;
     }
@@ -300,13 +300,13 @@ int main(int argc, char** argv) {
     }
     const auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);
     if (rasterizer == nullptr) {
-        std::cout << "chart-polar-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "chart-polar-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     const auto second = path::make_path_rasterizer(path::PathBackend::thorvg);
     auto face = tessera::ui::text::FontFace::load_from_file(TESSERA_CHART_TEXT_FONT);
     if (!face.has_value()) {
-        std::cerr << "chart-polar-golden: cannot load the test font\n";
+        tessera::testing::err() << "chart-polar-golden: cannot load the test font\n";
         return 1;
     }
     g_font = std::make_unique<chart::FontChartTextBackend>(*face);
@@ -420,7 +420,7 @@ int main(int argc, char** argv) {
                "the finished animation equals the never-animated render, byte for byte");
     }
     if (g_failures == 0) {
-        std::cout << "chart-polar-golden: ok\n";
+        tessera::testing::out() << "chart-polar-golden: ok\n";
     }
     return g_failures == 0 ? 0 : 1;
 }

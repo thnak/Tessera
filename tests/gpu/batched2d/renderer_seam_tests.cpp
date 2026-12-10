@@ -12,11 +12,11 @@
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -29,7 +29,7 @@ constexpr std::uint32_t kQuadVertices = 6;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "renderer_seam: " << message << "\n";
+        tessera::testing::err() << "renderer_seam: " << message << "\n";
     }
     return condition;
 }
@@ -411,6 +411,6 @@ int main() {
     if (!check_present_target_through_the_resolved_image()) {
         return 8;
     }
-    std::cout << "renderer_seam: ok\n";
+    tessera::testing::out() << "renderer_seam: ok\n";
     return 0;
 }

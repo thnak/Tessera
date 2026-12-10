@@ -15,11 +15,11 @@
 #include "chart_sankey_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_sankey_draw.hpp"
 
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -143,7 +143,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         const int wrote =
             stbi_write_png(baseline.string().c_str(), static_cast<int>(2 * kW),
                            static_cast<int>(kH), 4, pixels.data(), static_cast<int>(2 * kW) * 4);
-        std::cout << "chart-sankey-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "chart-sankey-golden: wrote " << baseline.string() << "\n";
         return wrote != 0;
     }
     int width = 0;
@@ -152,7 +152,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
     stbi_uc* decoded =
         stbi_load(baseline.string().c_str(), &width, &height, &channels, STBI_rgb_alpha);
     if (decoded == nullptr) {
-        std::cerr << "cannot read baseline " << baseline.string() << "\n";
+        tessera::testing::err() << "cannot read baseline " << baseline.string() << "\n";
         return false;
     }
     const std::vector<std::uint8_t> expected(
@@ -162,7 +162,8 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         {2 * kW, kH}, pixels,
         {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
     if (diff.mismatched != 0 || diff.size_mismatch) {
-        std::cerr << name << " differs from the baseline in " << diff.mismatched << " pixels\n";
+        tessera::testing::err() << name << " differs from the baseline in " << diff.mismatched
+                                << " pixels\n";
         return false;
     }
     return true;
@@ -177,13 +178,13 @@ int main(int argc, char** argv) {
         }
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "chart-sankey-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "chart-sankey-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);
     auto second = path::make_path_rasterizer(path::PathBackend::thorvg);
     if (rasterizer == nullptr || second == nullptr) {
-        std::cerr << "ThorVG rasterizers are missing\n";
+        tessera::testing::err() << "ThorVG rasterizers are missing\n";
         return 1;
     }
     bool ok = analytic(*rasterizer);

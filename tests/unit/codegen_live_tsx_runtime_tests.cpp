@@ -18,11 +18,11 @@
 #include "tessera/appfw/live_hub.hpp"
 #include "tessera/appfw/live_hub_fake.hpp"
 #include "tessera/appfw/live_service.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -45,7 +45,7 @@ std::string inline_of(const tessera::ui::Node& node, std::string_view name) {
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -159,9 +159,9 @@ int main() {
           "unmount released every cell subscription");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen live tsx runtime tests passed\n";
+    tessera::testing::out() << "codegen live tsx runtime tests passed\n";
     return 0;
 }

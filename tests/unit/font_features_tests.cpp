@@ -4,6 +4,7 @@
 // the computed-style mapping, the measure and layout cache keys, and the real shaper (NotoSans has
 // `tnum`, `pnum` and `zero`). Deterministic: only the fixture font, no system fonts.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/style/cascade.hpp"
@@ -15,7 +16,6 @@
 #include "tessera/ui/text/text_measure_cache.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -28,7 +28,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "font_features: " << message << "\n";
+        tessera::testing::err() << "font_features: " << message << "\n";
         ++failures;
     }
 }
@@ -404,9 +404,9 @@ int main(int argc, char** argv) {
     test_interning();
     test_intern_overflow_counter();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "font_features: ok\n";
+    tessera::testing::out() << "font_features: ok\n";
     return 0;
 }

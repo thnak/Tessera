@@ -17,6 +17,7 @@
 #include "hosted_dashboard.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #ifdef TESSERA_TEST_HAS_VULKAN
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
@@ -30,7 +31,6 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -55,7 +55,7 @@ bool update_goldens = false;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "hosted-dashboard-golden: " << message << "\n";
+        tessera::testing::err() << "hosted-dashboard-golden: " << message << "\n";
     }
     return condition;
 }
@@ -160,7 +160,7 @@ bool check_golden(std::uint64_t frame, const std::vector<std::uint8_t>& pixels) 
             stbi_write_png(baseline.string().c_str(), static_cast<int>(stream::kWidth),
                            static_cast<int>(stream::kHeight), 4, pixels.data(),
                            static_cast<int>(stream::kWidth) * 4);
-        std::cout << "hosted-dashboard-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "hosted-dashboard-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
     int width = 0;
@@ -185,10 +185,10 @@ bool check_golden(std::uint64_t frame, const std::vector<std::uint8_t>& pixels) 
     if (!matches) {
         // A golden that only fails on another host is undebuggable without the numbers, so say how
         // far off it is and keep the rendered frame beside the test for the CI artifact upload.
-        std::cerr << "hosted-dashboard-golden: frame " << frame << " mismatched " << diff.mismatched
-                  << " of " << diff.pixels << " pixels, max channel delta "
-                  << diff.max_channel_delta << ", first mismatch at pixel " << diff.first_mismatch
-                  << "\n";
+        tessera::testing::err() << "hosted-dashboard-golden: frame " << frame << " mismatched "
+                                << diff.mismatched << " of " << diff.pixels
+                                << " pixels, max channel delta " << diff.max_channel_delta
+                                << ", first mismatch at pixel " << diff.first_mismatch << "\n";
         const std::string actual_path =
             "hosted_dashboard_actual_frame_" + std::to_string(frame) + ".png";
         stbi_write_png(actual_path.c_str(), static_cast<int>(stream::kWidth),
@@ -210,14 +210,14 @@ int main(int argc, char** argv) {
         }
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "hosted-dashboard-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "hosted-dashboard-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     std::unique_ptr<Rig> rig;
     try {
         rig = std::make_unique<Rig>();
     } catch (const std::exception& error) {
-        std::cout << "hosted-dashboard-golden: skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "hosted-dashboard-golden: skipped (" << error.what() << ")\n";
         return 0;
     }
     auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);
@@ -242,7 +242,7 @@ int main(int argc, char** argv) {
 #else
     (void)argc;
     (void)argv;
-    std::cout << "hosted-dashboard-golden: skipped (no Vulkan)\n";
+    tessera::testing::out() << "hosted-dashboard-golden: skipped (no Vulkan)\n";
     return 0;
 #endif
 }

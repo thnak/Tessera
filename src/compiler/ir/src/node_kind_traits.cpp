@@ -11,8 +11,8 @@
 namespace tessera::compiler::ir {
 namespace {
 
-// One row per kind, and `Slot` last: the table cannot be short or long without failing here.
-static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::Slot) + 1,
+// One row per kind, and `Stage3D` last: the table cannot be short or long without failing here.
+static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::Stage3D) + 1,
               "kNodeKindTraits needs exactly one row per NodeKind, in declaration order");
 
 // The names must match `node_kind_name`, which is what the validators print in diagnostics. A
@@ -34,7 +34,13 @@ static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::CustomElement)]
               "row 13 is CustomElement");
 static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Slot)].name ==
                   std::string_view("Slot"),
-              "the last row is Slot");
+              "row 15 is Slot");
+static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Stage)].name ==
+                  std::string_view("Stage"),
+              "row 16 is Stage");
+static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Stage3D)].name ==
+                  std::string_view("Stage3D"),
+              "the last row is Stage3D");
 
 // The field-group columns are the questions the validators ask, so a misaligned column is a silent
 // behavioural change. These spot-check the kinds whose answers are load-bearing.
@@ -91,7 +97,7 @@ constexpr int kIsTextInput = 10;
 static_assert(count_flag(kIsCollection) == 2, "two virtual collections");
 static_assert(count_flag(kIsTextInput) == 2, "two text inputs");
 static_assert(count_flag(kHasComponent) == 1, "one component kind");
-static_assert(count_flag(kHasElement) == 1, "one custom-element kind");
+static_assert(count_flag(kHasElement) == 2, "two element-id kinds (CustomElement, Stage3D)");
 static_assert(count_flag(kHasFallback) == 2, "two boundary kinds (ErrorBoundary, Suspense)");
 static_assert(count_flag(kHasItemTemplate) == 2, "one template per collection");
 static_assert(count_flag(kIsInlineSpan) == 1, "one inline-span kind");

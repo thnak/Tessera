@@ -7,13 +7,13 @@
 
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
 
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <optional>
 #include <span>
 #include <string>
@@ -29,25 +29,25 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
 
 int finish(std::string_view name) {
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << name << " passed\n";
+    tessera::testing::out() << name << " passed\n";
     return 0;
 }
 

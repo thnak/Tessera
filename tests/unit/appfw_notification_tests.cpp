@@ -8,8 +8,7 @@
 #include "permissions_test_support.hpp"
 #include "tessera/appfw/notification_fake.hpp"
 #include "tessera/appfw/notification_service.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 
@@ -161,7 +160,7 @@ void cold_tap_routes_to_a_deep_link() {
 void hot_tap_routes_to_a_deep_link() {
     NotifFixture f;
     nav_test::Harness harness;
-    (void)harness.controller.push("/settings");
+    expect(harness.controller.push("/settings").has_value(), "the settings route opens");
     std::vector<appfw::NotificationActivation> seen;
     f.service->set_activation_handler(
         [&](const appfw::NotificationActivation& a) { seen.push_back(a); });
@@ -240,9 +239,9 @@ int main() {
     held_activations_are_bounded();
     const int failures = nav_test::g_failures + permissions_test::failures;
     if (failures != 0) {
-        std::cerr << "notification: " << failures << " failure(s)\n";
+        tessera::testing::err() << "notification: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "notification: ok\n";
+    tessera::testing::out() << "notification: ok\n";
     return 0;
 }

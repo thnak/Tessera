@@ -70,6 +70,35 @@ private:
         return prop_value_problem(spec, v);
     }
 
+    void check_frame(const ElementSpec& spec, const PropSpec& ps, const ElementNode& node,
+                     const ElementProp& p, const std::string& path) {
+        const std::string why = frame_prop_problem(spec, ps, p);
+        if (!why.empty()) {
+            diag(why.starts_with("shape:")    ? "stage.frame_shape"
+                 : why.starts_with("target:") ? "stage.frame_target"
+                                              : "stage.frame_expr",
+                 "prop '" + p.name + "' of <" + node.element +
+                     ">: " + why.substr(why.find(':') + 1),
+                 path);
+        }
+    }
+
+    void bind_frame(const ElementSpec& spec, const ElementNode& node, Handle h,
+                    const std::string& path) {
+        if (scene_ == nullptr) {
+            return;
+        }
+        for (const ElementProp& p : node.props) {
+            const PropSpec* ps = find_prop(spec, p.name);
+            if (!p.frame.empty() && ps != nullptr) {
+                FrameBinding b;
+                if (make_frame_binding(spec, *ps, p, h, path, b)) {
+                    result_.frame_bindings.push_back(std::move(b));
+                }
+            }
+        }
+    }
+
     void check_props(const ElementSpec& spec, const ElementNode& node, const std::string& path) {
         for (std::size_t i = 0; i < node.props.size(); ++i) {
             const ElementProp& p = node.props[i];
@@ -78,6 +107,9 @@ private:
                 diag("stage.unknown_prop", "<" + node.element + "> has no prop '" + p.name + "'",
                      path);
                 continue;
+            }
+            if (!p.frame.empty()) {
+                check_frame(spec, *ps, node, p, path);
             }
             for (std::size_t j = 0; j < i; ++j) {
                 if (node.props[j].name == p.name) {
@@ -286,6 +318,7 @@ private:
             h = scene_->create(spec.id == "Mesh" ? Kind::mesh : Kind::group, ctx.handle);
         }
         common(node, h);
+        bind_frame(spec, node, h, path);
         MeshState mesh;
         Ctx inner{&spec, h, path, spec.id == "Mesh" ? &mesh : nullptr};
         children(node.children, inner);
@@ -356,6 +389,9 @@ private:
         if (scene_ == nullptr) {
             return;
         }
+        if (const ElementSpec* spec = find_element(node.element)) {
+            bind_frame(*spec, node, ctx.handle, path);
+        }
         const MaterialKind kind = node.element == "BasicMaterial"     ? MaterialKind::basic
                                   : node.element == "LambertMaterial" ? MaterialKind::lambert
                                                                       : MaterialKind::standard;
@@ -391,6 +427,7 @@ private:
                         FieldValue::integer(static_cast<std::uint32_t>(kind)));
         }
         common(node, h);
+        bind_frame(spec, node, h, path);
         if (scene_ == nullptr) {
             return;
         }
@@ -448,13 +485,14 @@ private:
 } // namespace
 
 BuildResult build_stage(const ElementNode& root, StageScene& scene, const BuildOptions& options) {
+    const ElementNode resolved = with_initial_values(root);
     BuildResult dry;
-    Walker(nullptr, options, dry).run(root);
+    Walker(nullptr, options, dry).run(resolved);
     if (!dry.diagnostics.empty()) {
         return dry;
     }
     BuildResult result;
-    Walker(&scene, options, result).run(root);
+    Walker(&scene, options, result).run(resolved);
     result.ok = result.diagnostics.empty();
     return result;
 }

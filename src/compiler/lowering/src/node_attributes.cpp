@@ -421,6 +421,11 @@ bool lower_attribute(NodeState& state, const ElementInfo& element,
 
 } // namespace
 
+bool lower_box_attribute(NodeState& state, const ElementInfo& element,
+                         const jsx::JsxAttribute& attribute, ir::Node& node) {
+    return lower_attribute(state, element, attribute, node);
+}
+
 bool lower_attributes(NodeState& state, const jsx::JsxNode& element, const ElementInfo& info,
                       ir::Node& node) {
     if (!check_button_click_owner(state, element, info)) {

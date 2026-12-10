@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/runtime/frame_wait.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <span>
 
 namespace {
@@ -46,7 +46,7 @@ private:
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_wait: " << message << "\n";
+        tessera::testing::err() << "frame_wait: " << message << "\n";
     }
     return condition;
 }
@@ -84,6 +84,6 @@ int main() {
         return 3;
     }
 
-    std::cout << "frame_wait: ok\n";
+    tessera::testing::out() << "frame_wait: ok\n";
     return 0;
 }

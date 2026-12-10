@@ -11,6 +11,7 @@
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -20,7 +21,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -54,7 +54,7 @@ constexpr std::uint32_t kNodeH = 120;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_gradient_gpu: " << message << "\n";
+        tessera::testing::err() << "paint_gradient_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -139,8 +139,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "paint_gradient_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "paint_gradient_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     auto pipeline = device->create_pipeline(
@@ -290,9 +290,9 @@ int main() {
          ok;
 
     if (!ok) {
-        std::cerr << "paint_gradient_gpu: failed\n";
+        tessera::testing::err() << "paint_gradient_gpu: failed\n";
         return 1;
     }
-    std::cout << "paint_gradient_gpu: ok\n";
+    tessera::testing::out() << "paint_gradient_gpu: ok\n";
     return 0;
 }

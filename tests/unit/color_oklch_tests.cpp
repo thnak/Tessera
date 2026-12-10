@@ -5,12 +5,12 @@
 // generator measures. The vectors are Björn Ottosson's published OKLab values for the sRGB
 // primaries, so a matrix typo cannot pass unnoticed.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color_oklch.hpp"
 #include "tessera/ui/style/contrast.hpp"
 
 #include <cmath>
 #include <cstdio>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -22,15 +22,15 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "color_oklch: " << message << "\n";
+        tessera::testing::err() << "color_oklch: " << message << "\n";
         ++failures;
     }
 }
 
 void check_near(double actual, double expected, double tolerance, const std::string& message) {
     if (std::abs(actual - expected) > tolerance) {
-        std::cerr << "color_oklch: " << message << ": expected " << expected << ", got " << actual
-                  << "\n";
+        tessera::testing::err() << "color_oklch: " << message << ": expected " << expected
+                                << ", got " << actual << "\n";
         ++failures;
     }
 }
@@ -154,7 +154,7 @@ int main() {
           "hex round trip through OKLCH");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     std::printf("color_oklch: ok\n");

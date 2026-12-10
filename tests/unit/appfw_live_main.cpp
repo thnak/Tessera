@@ -4,8 +4,7 @@
 // TU per component, all on the data-layer suite's deterministic stack.
 
 #include "appfw_live_support.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace live_test {
 int run_codec_tests();
@@ -22,9 +21,9 @@ int main() {
     (void)live_test::run_hub_tests();
     (void)live_test::run_websocket_tests();
     if (net_test::g_failures != 0) {
-        std::cerr << "appfw_live: " << net_test::g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_live: " << net_test::g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_live: ok\n";
+    tessera::testing::out() << "appfw_live: ok\n";
     return 0;
 }

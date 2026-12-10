@@ -90,11 +90,14 @@ int main() {
             const bool ir = starts_with(include, "tessera/compiler/ir/");
             // Issue #463: the CSS module scan is scene-free, so lowering may read its class map.
             const bool css_module = starts_with(include, "tessera/compiler/css_module/");
+            // ADR-126: the Stage element catalog is a leaf table (`tessera_stage_catalog`) the TSX
+            // front end validates element and prop names against.
+            const bool stage_catalog = starts_with(include, "tessera/stage/");
             check(
-                own || jsx || rules || schema || ir || css_module ||
+                own || jsx || rules || schema || ir || css_module || stage_catalog ||
                     include.find('/') == std::string::npos,
                 "lowering includes only the AST, the analysis, the schema, the IR, the CSS module "
-                "scan or its own headers: " +
+                "scan, the Stage catalog or its own headers: " +
                     include);
             saw_jsx = saw_jsx || jsx;
             saw_rules = saw_rules || rules;
@@ -111,7 +114,7 @@ int main() {
     const std::string cmake = read_file((lowering / "CMakeLists.txt").string());
     check(cmake.find("target_link_libraries(tessera_lowering_core PUBLIC") != std::string::npos &&
               cmake.find("tessera_react_rules") != std::string::npos &&
-              cmake.find("tessera_css_module)") != std::string::npos,
+              cmake.find("tessera_stage_catalog)") != std::string::npos,
           "tessera_lowering_core links the front end, the IR, the analysis, the schema and the CSS "
           "module scan");
     check(cmake.find("target_link_libraries(tessera_lowering INTERFACE") != std::string::npos &&

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/easing.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,7 +23,7 @@ using tessera::ui::style::KeyframeStep;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "easing: " << message << "\n";
+        tessera::testing::err() << "easing: " << message << "\n";
     }
     return condition;
 }
@@ -130,6 +130,6 @@ int main() {
         return 9;
     }
 
-    std::cout << "easing: ok\n";
+    tessera::testing::out() << "easing: ok\n";
     return 0;
 }

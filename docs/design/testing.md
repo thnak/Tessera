@@ -268,6 +268,22 @@ file crossed the limit), 8 `std::ostringstream`, 5 `std::cout` not at the start 
 per file, 6 files): the mean per-TU compile drops from 2.29 s to 1.81 s (0.48 s, 21%); five of the six
 files save 0.53 to 0.59 s each, the sixth includes other heavy headers and saves nothing.
 
+Batch 2 (first half of the remaining files by path order, `tests/gpu` through `tests/unit/harfbuzz_*`): 307
+files converted. Of the 322 selected, 15 are compiled only on Windows, macOS, with libcurl or by no
+CMake target on the Linux verification box, so they could not be built there; they went on the skip list
+with that reason instead of being converted unverified (Windows UIA/wincred/shell tests, the Vulkan
+swapchain tests, the Metal texture-array test, the loopback net test, the SQL VFS test and one orphan
+file). Verification: every converted object compiled with gcc 15 `-O3 -Werror` (the `ci` preset, PCH
+on, no compiler cache), clang-format 22.1.3, and the promoted clang-tidy checks on every changed file,
+which flagged ten pre-existing findings in seven of the files (three `bugprone-use-after-move` in tests
+that assert the moved-from state, now `NOLINTNEXTLINE` with the reason; `(void)` casts of
+`[[nodiscard]]` results, which the check still reports, now asserted; one `std::copy_n(text.data(), n, ...)`
+on a `string_view`, now iterator based). One target (`canvas_viewport_limit_tests`) had never needed
+`include/` on its path and gained it. Measured on a loaded box (gcc 15 `-O3`, the targets' own flags with
+the shared PCH, CPU user+sys, minimum of 3 interleaved runs per file, every second converted file, 154
+files): 584.7 s before, 526.9 s after, 57.7 s or 9.9% less, a median of 0.53 s per file, about 115 s
+for the 307 files. `<iostream>` is not in the shared PCH, so the saving survives it.
+
 ## 13. Status
 
 - B1: unit + Vulkan smoke.

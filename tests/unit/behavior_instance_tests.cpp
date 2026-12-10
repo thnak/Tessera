@@ -12,6 +12,7 @@
 //     update pass over an unchanged component free;
 //   * detach is idempotent and returns the outputs to their defaults.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/instance.hpp"
 #include "tessera/ui/behavior/press_feedback.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
@@ -19,7 +20,6 @@
 
 #include <array>
 #include <cstddef>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -36,7 +36,7 @@ using tessera::ui::behavior::Targets;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "behavior_instance: " << message << "\n";
+        tessera::testing::err() << "behavior_instance: " << message << "\n";
     }
     return condition;
 }
@@ -260,9 +260,9 @@ int main() {
     ok = test_reattach_replaces() && ok;
     ok = test_untargeted_attach() && ok;
     if (!ok) {
-        std::cerr << "behavior_instance: FAILED\n";
+        tessera::testing::err() << "behavior_instance: FAILED\n";
         return 1;
     }
-    std::cout << "behavior_instance: ok\n";
+    tessera::testing::out() << "behavior_instance: ok\n";
     return 0;
 }

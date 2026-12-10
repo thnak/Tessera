@@ -18,6 +18,7 @@
 
 #include "tessera/rendering/path/svg_document_cache.hpp"
 #include "tessera/rendering/path/svg_loader.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/assets/asset_bundle_compose.hpp"
 #include "tessera/ui/assets/asset_svg.hpp"
@@ -26,7 +27,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -40,15 +40,15 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
@@ -319,7 +319,7 @@ void test_end_to_end_vector_decode() {
           "end to end: the manifest bundle is visible through the composition");
 
     if (!tessera::rendering::path::svg_backend_available()) {
-        std::cout << "vector decode check skipped: no SVG backend in this build\n";
+        tessera::testing::out() << "vector decode check skipped: no SVG backend in this build\n";
         return;
     }
 
@@ -371,9 +371,9 @@ int main() {
     test_winning_bytes_are_compared();
     test_end_to_end_vector_decode();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "asset bundle composition tests passed\n";
+    tessera::testing::out() << "asset bundle composition tests passed\n";
     return 0;
 }

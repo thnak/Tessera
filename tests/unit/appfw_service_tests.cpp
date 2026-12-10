@@ -5,8 +5,7 @@
 // two test groups live in `appfw_service_context_tests.cpp` and `appfw_service_runner_tests.cpp`.
 
 #include "appfw_test_services.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace appfw_test {
 
@@ -22,9 +21,9 @@ int main() {
     (void)state_machine;
 
     if (appfw_test::g_failures != 0) {
-        std::cerr << "appfw_service: " << appfw_test::g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_service: " << appfw_test::g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_service: ok\n";
+    tessera::testing::out() << "appfw_service: ok\n";
     return 0;
 }

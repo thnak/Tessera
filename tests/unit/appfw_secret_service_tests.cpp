@@ -11,9 +11,9 @@
 #include "tessera/appfw/secret_store.hpp"
 #include "tessera/appfw/secret_store_secretservice.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -27,7 +27,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_secret_service: " << message << "\n";
+        tessera::testing::err() << "appfw_secret_service: " << message << "\n";
         ++g_failures;
     }
 }
@@ -310,6 +310,6 @@ int main() {
     if (g_failures != 0) {
         return 1;
     }
-    std::cout << "appfw_secret_service: ok\n";
+    tessera::testing::out() << "appfw_secret_service: ok\n";
     return 0;
 }

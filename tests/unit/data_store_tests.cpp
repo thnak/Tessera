@@ -3,10 +3,10 @@
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/data_store.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <atomic>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <new>
 #include <string>
@@ -49,7 +49,7 @@ using tessera::runtime::ManualClock;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "data_store: " << message << "\n";
+        tessera::testing::err() << "data_store: " << message << "\n";
     }
     return condition;
 }
@@ -412,12 +412,13 @@ int main() {
 
         // A moved-from store has no core: the read reports "nothing read" instead of crashing.
         DataStore moved(std::move(store));
+        // NOLINTNEXTLINE(bugprone-use-after-move): the test asserts the moved-from state
         if (!expect(!store.try_published(k, state), "a moved-from store reports no read") ||
             !expect(moved.try_published(k, state), "the moved-to store still reads")) {
             return 86;
         }
     }
 
-    std::cout << "data_store: ok\n";
+    tessera::testing::out() << "data_store: ok\n";
     return 0;
 }

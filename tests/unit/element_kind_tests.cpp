@@ -4,12 +4,12 @@
 // constants, every other name is interned once, the empty name is "no kind", an over-long name is
 // cut, the table is bounded, and concurrent interning agrees on one id per name. No GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <atomic>
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -116,9 +116,9 @@ int main() {
     test_concurrent_interning();
     test_table_is_bounded();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "element_kind tests passed\n";
+    tessera::testing::out() << "element_kind tests passed\n";
     return 0;
 }

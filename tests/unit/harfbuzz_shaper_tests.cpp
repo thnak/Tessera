@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/freetype_metrics.hpp"
 #include "tessera/ui/text/harfbuzz_shaper.hpp"
 #include "tessera/ui/text/text_shaper.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -18,7 +18,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harfbuzz_shaper: " << message << "\n";
+        tessera::testing::err() << "harfbuzz_shaper: " << message << "\n";
     }
     return condition;
 }
@@ -31,13 +31,14 @@ bool near(float lhs, float rhs, float tolerance = 0.001f) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "harfbuzz_shaper: missing font path\n";
+        tessera::testing::err() << "harfbuzz_shaper: missing font path\n";
         return 1;
     }
 
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "harfbuzz_shaper: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "harfbuzz_shaper: cannot load fixture: "
+                                << loaded.error().message << "\n";
         return 1;
     }
 
@@ -108,6 +109,6 @@ int main(int argc, char** argv) {
         return 10;
     }
 
-    std::cout << "harfbuzz_shaper: ok\n";
+    tessera::testing::out() << "harfbuzz_shaper: ok\n";
     return 0;
 }

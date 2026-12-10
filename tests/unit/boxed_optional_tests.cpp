@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/boxed_optional.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <optional>
 #include <string>
 
@@ -11,7 +11,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "boxed_optional: FAIL: " << message << "\n";
+        tessera::testing::err() << "boxed_optional: FAIL: " << message << "\n";
     }
     return condition;
 }
@@ -87,6 +87,6 @@ int main() {
         return 9;
     }
 
-    std::cout << "boxed_optional: ok\n";
+    tessera::testing::out() << "boxed_optional: ok\n";
     return 0;
 }

@@ -8,13 +8,13 @@
 // leaving a trap behind for a component that no longer exists. These tests drive the real
 // `FocusManager` headlessly, so a rule about Tab traversal is proved by Tab traversal.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/focus_trap.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -34,7 +34,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "focus_trap: " << message << "\n";
+        tessera::testing::err() << "focus_trap: " << message << "\n";
         ++failures;
     }
 }
@@ -220,7 +220,7 @@ int main() {
     test_tab_traversal_stays_inside();
     test_release_restores_focus();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

@@ -3,10 +3,10 @@
 // DoubleClick synthesis (issue #1328): the second pointer click on one node within the time and
 // slop window dispatches EventType::DoubleClick right after that click, bubbling through bindings.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -21,7 +21,7 @@ using tessera::ui::PointerButton;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "double_click: " << message << "\n";
+        tessera::testing::err() << "double_click: " << message << "\n";
     }
     return condition;
 }
@@ -123,6 +123,6 @@ int main() {
     if (!double_click_rules()) {
         return 1;
     }
-    std::cout << "double_click: ok\n";
+    tessera::testing::out() << "double_click: ok\n";
     return 0;
 }

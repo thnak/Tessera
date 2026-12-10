@@ -5,10 +5,10 @@
 // dispatch, the accessors read the generated state, and the contract concept holds.
 
 #include "Sample.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <string_view>
 #include <type_traits>
 
@@ -18,7 +18,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -60,9 +60,9 @@ int main() {
     check(sample.cleanups == 2, "unmount() runs the cleanup through its thunk");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen base runtime tests passed\n";
+    tessera::testing::out() << "codegen base runtime tests passed\n";
     return 0;
 }

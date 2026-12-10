@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -29,7 +29,7 @@ using tessera::ui::style::SceneStyleTree;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "focus_style: " << message << "\n";
+        tessera::testing::err() << "focus_style: " << message << "\n";
     }
     return condition;
 }
@@ -178,6 +178,6 @@ int main() {
         return 9;
     }
 
-    std::cout << "focus_style: ok\n";
+    tessera::testing::out() << "focus_style: ok\n";
     return 0;
 }
