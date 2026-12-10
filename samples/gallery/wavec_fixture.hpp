@@ -144,6 +144,7 @@ private:
 
 // The test groups: overlays (wavec_overlay_tests.cpp), forms and dates (wavec_runtime_tests.cpp).
 void test_dialog();
+void test_alert_dialog();
 void test_popover();
 void test_tooltip();
 void test_menu();

@@ -1,0 +1,20 @@
+AlertDialog
+(a) CSS: packages/tessera-ui/alertdialog.css (files: AlertDialog.tsx; imports ./Button)
+(b) Gallery page "WaveC" (page component with state):
+  import { AlertDialog } from "tessera-ui/AlertDialog";
+  const [open, setOpen] = useState<bool>(false);
+  <Button label="Delete notebook" onPress={() => setOpen(true)}><Text>Delete notebook</Text></Button>
+  <AlertDialog open={open} title="Delete notebook?" description="The notes inside are removed."
+               variant="danger" acknowledgeLabel="Delete" cancelLabel="Keep"
+               onAcknowledge={() => setOpen(false)} onCancel={() => setOpen(false)}>
+    <Text>This cannot be undone.</Text>
+  </AlertDialog>
+  Variants: variant="info" | "warning" (default) | "danger".
+(c) Headless expectations (samples/gallery/wavec_overlay_tests.cpp, ctest gallery_wavec_runtime):
+  - closed: no modal entry. Open: a modal-layer entry with an alertdialog named by title, buttons Delete then Keep in tree order, no Close button.
+  - initial focus is the acknowledge action; Tab stays inside.
+  - Escape with a cancel label counts as cancel (onCancel runs, closes); a press outside never dismisses.
+  - Delete runs onAcknowledge once and closes; Keep runs onCancel and closes.
+  - an AlertDialog with no cancelLabel: Escape closes nothing.
+(d) Verified: see docs/specs/components/AlertDialog.md section 9.
+(e) Docs: docs/specs/components/AlertDialog.md.

@@ -63,6 +63,7 @@ std::optional<Resources> load_resources() {
                              "table.css",
                              "tree.css",
                              "dialog.css",
+                             "alertdialog.css",
                              "popover.css",
                              "tooltip.css",
                              "menu.css",

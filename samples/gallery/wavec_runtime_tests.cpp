@@ -197,6 +197,7 @@ void test_datepicker() {
 
 int main() {
     wavec::test_dialog();
+    wavec::test_alert_dialog();
     wavec::test_popover();
     wavec::test_tooltip();
     wavec::test_menu();
