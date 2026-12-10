@@ -165,7 +165,9 @@ ExprPtr Parser::parse_parenthesized_or_arrow() {
     if (allow_array && at_punct("[")) {
         if (parse_array_pattern(signature.array_pattern)) {
             signature.params = signature.array_pattern;
-            signature.types.assign(signature.params.size(), nullptr);
+            for (std::size_t i = 0; i < signature.params.size(); ++i) {
+                signature.types.emplace_back(nullptr);
+            }
         } else {
             params_ok = false;
         }
