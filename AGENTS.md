@@ -81,6 +81,13 @@ A cross-platform C++ UI framework:
     boundary; never throw across threads/FFI. No silent catch; fatal/OOM/cancellation/platform
     errors go to the root handler. See
     [`docs/specs/error-boundaries-v1.md`](docs/specs/error-boundaries-v1.md).
+17. **Safety profile** ([ADR-127](decisions/ADR-127-safety-profile.md), proposed). Recursion and
+    loops on any path that touches untrusted input (TSX/IR, SVG, CSS and imports, selectors,
+    manifests, scene depth) carry a named cap, a named error and a test with pathological input;
+    public functions returning `std::expected` are `[[nodiscard]]` (`scripts/check_nodiscard.py`);
+    a red nightly sanitizer lane is a broken main. Function size is an advisory warning above
+    100 lines; the "no allocation after start-up" and "two assertions per function" rules are not
+    adopted.
 
 ## V1 platform scope and CI policy
 

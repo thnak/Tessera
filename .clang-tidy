@@ -48,3 +48,8 @@ CheckOptions:
     value: UPPER_CASE
   - key: readability-identifier-naming.TypeAliasCase
     value: CamelCase
+  # Safety profile rule 4 (ADR-127): warn on a function longer than 100 lines. Advisory, never
+  # promoted in scripts/ci/lint_changed.sh, so it reports on changed files only. Ratchet rule in
+  # the ADR (100, then 80, then 60).
+  - key: readability-function-size.LineThreshold
+    value: 100
