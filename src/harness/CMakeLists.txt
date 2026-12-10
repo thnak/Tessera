@@ -49,6 +49,10 @@ add_library(tessera_generator STATIC
 target_include_directories(tessera_generator PUBLIC
     ${PROJECT_SOURCE_DIR}/tools/codegen)
 
+# The default display name, icon and JSON escape of the app identity (ADR-127): text and string
+# rules only, so the scaffolder still links no engine target and no rasterizer.
+target_link_libraries(tessera_generator PUBLIC tessera_app_identity_core)
+
 target_compile_features(tessera_generator PUBLIC cxx_std_23)
 
 # The engine side of the lane: the concrete AutomationHost over a live AppHost scene, the

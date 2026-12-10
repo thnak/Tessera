@@ -11,7 +11,9 @@
 // Everything here runs in-process against `generator::run_new` and the real filesystem under the
 // build tree (never %TEMP%: a confined sandbox denies a child process writing there).
 
+#include "app_identity.hpp"
 #include "new_project.hpp"
+#include "tessera/harness/json_parse.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -120,6 +122,7 @@ void check_layout(const fs::path& project, std::string_view label) {
     check(has_file(paths, "src/main.cpp"), where + "src/main.cpp");
     check(has_file(paths, "src/App.hpp"), where + "src/App.hpp");
     check(has_file(paths, "src/App.cpp"), where + "src/App.cpp");
+    check(has_file(paths, "assets/icon.svg"), where + "assets/icon.svg");
     check(has_file(paths, "ui/App.tsx"), where + "ui/App.tsx");
     check(has_file(paths, "ui/app.css"), where + "ui/app.css");
     check(has_file(paths, "ui/elements.json"), where + "ui/elements.json");
@@ -316,6 +319,61 @@ void check_settings_template() {
     check(!contains(read_file(settings / "ui/app.css"), "#"), "app.css names no color literal");
 }
 
+// docs/specs/app-identity-v1.md: every template ships a display name, the default icon and a valid
+// placeholder id; the window title follows the display name through the generated header.
+void check_identity() {
+    const fs::path root = scratch("identity/hello-world");
+    check(run({root.string()}).code == 0, "identity scaffold");
+    const std::string json = read_file(root / "tessera.json");
+    check(contains(json, "\"displayName\": \"Hello World\""), "tessera.json: the title-cased display name");
+    check(contains(json, "\"icon\": \"assets/icon.svg\""), "tessera.json: the icon path");
+    check(contains(json, "\"id\": \"com.example.hello_world\""), "tessera.json: a valid placeholder id");
+    check(!contains(json, "\"title\""), "tessera.json: window.title is left to default to displayName");
+    check(read_file(root / "assets/icon.svg") == std::string(tessera::identity::default_icon_svg()),
+          "assets/icon.svg is the default mark");
+    check(read_file(root / "assets/icon.svg").size() < 2048, "the default mark is under 2 KB");
+
+    const auto parsed = tessera::harness::parse_json(json);
+    check(parsed.has_value(), "the scaffolded tessera.json parses");
+    if (parsed) {
+        tessera::identity::ParseResult identity = tessera::identity::read_app_identity(*parsed);
+        tessera::identity::check_icon_files(identity.identity, root, identity.diagnostics);
+        check(identity.ok() && identity.diagnostics.empty(),
+              "the scaffolded identity validates, icon file included, with no warning");
+        check(identity.identity.window_title == "Hello World", "the window title defaults to the display name");
+    }
+
+    const std::string main_cpp = read_file(root / "src/main.cpp");
+    check(contains(main_cpp, "#include \"app_identity.g.hpp\"") &&
+              contains(main_cpp, "hello_world::identity::kWindowTitle"),
+          "main.cpp reads the window title from the generated identity header");
+    check(!contains(main_cpp, "options.title = \"Hello"), "main.cpp holds no title literal");
+    const std::string cmake = read_file(root / "CMakeLists.txt");
+    check(contains(cmake, "tessera_identity_cli") && contains(cmake, "enable_language(RC)") &&
+              contains(cmake, "/MANIFEST:NO") && contains(cmake, "app_identity.g.hpp"),
+          "CMakeLists.txt generates the identity, embeds the Windows resources and drops the "
+          "linker's own manifest");
+    check(contains(cmake, "install(DIRECTORY ${IDENTITY_DIR}/linux/icons/"),
+          "CMakeLists.txt installs the Linux icon theme entries");
+
+    // A free-text title with an accent and a quote survives into valid JSON.
+    const fs::path titled = scratch("identity-title/demo");
+    const Outcome made = run({titled.string(), "--title", "H\xC3\xA9llo \"Q\" & Co"});
+    check(made.code == 0, "an accented, quoted --title is accepted: " + made.err);
+    const auto titled_json = tessera::harness::parse_json(read_file(titled / "tessera.json"));
+    check(titled_json.has_value(), "tessera.json stays valid JSON");
+    if (titled_json) {
+        check(tessera::identity::read_app_identity(*titled_json).identity.display_name ==
+                  "H\xC3\xA9llo \"Q\" & Co",
+              "--title becomes app.displayName verbatim");
+    }
+    const fs::path refused = scratch("identity-bad/demo");
+    const Outcome bad = run({refused.string(), "--title", std::string(65, 'x')});
+    check(bad.code == 2 && contains(bad.err, "TESSERA_APP_DISPLAY_NAME_INVALID") &&
+              !fs::exists(refused / "tessera.json"),
+          "an over-long --title is refused before anything is written");
+}
+
 void check_usage() {
     check(run({}).code == 2, "no directory is a usage error");
     check(run({"x-app", "--template", "nope"}).code == 2, "an unknown template is a usage error");
@@ -348,6 +406,7 @@ int main(int argc, char** argv) {
     check_templates_differ();
     check_settings_template();
     check_usage();
+    check_identity();
 
     const fs::path blank = work_root() / "one" / "hello-world";
     check_layout(blank, "blank layout");

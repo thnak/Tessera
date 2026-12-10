@@ -73,6 +73,7 @@ std::string main_source(const Options& options, bool library) {
         "//   " + options.app_name + " [--frames N]      the window; N > 0 stops after N frames\n";
     text += "\n";
     text += "#include \"App.hpp\"\n";
+    text += "#include \"app_identity.g.hpp\"\n";
     text += "\n";
     // A module with `Path` nodes gets `<ns>_vector_assets.hpp` from the generator; one without it
     // has no such file, so the include is conditional and the app builds either way.
@@ -222,7 +223,9 @@ std::string main_source(const Options& options, bool library) {
     text += "    app.attach_scheduler(scheduler);\n";
     text += "\n";
     text += "    tessera::app::WindowOptions options;\n";
-    text += "    options.title = \"" + options.title + "\";\n";
+    // The window title is the generated identity header's, so editing `app.displayName` (or
+    // `window.title`) in tessera.json changes it without touching this file.
+    text += "    options.title = std::string(" + options.ns + "::identity::kWindowTitle);\n";
     text += "    options.width = 900;\n";
     text += "    options.height = 620;\n";
     text += "    options.font_path = font;\n";
