@@ -133,7 +133,20 @@ ContainerQuery read_container(Reader& in) {
     const std::size_t conditions = in.count();
     for (std::size_t i = 0; i < conditions && !in.failed(); ++i) {
         ContainerCondition condition;
-        condition.axis = static_cast<ContainerAxis>(in.enumeration(kMaxContainerAxis));
+        const std::uint8_t axis_byte = in.u8();
+        if (i == 0) {
+            const std::uint8_t join = axis_byte >> 4; // see write_container
+            if (join > static_cast<std::uint8_t>(ContainerJoin::Not)) {
+                in.fail();
+                return query;
+            }
+            query.join = static_cast<ContainerJoin>(join);
+        }
+        condition.axis = static_cast<ContainerAxis>(axis_byte & 0x0F);
+        if ((axis_byte & 0x0F) > kMaxContainerAxis) {
+            in.fail();
+            return query;
+        }
         condition.op = static_cast<ContainerOp>(in.enumeration(kMaxContainerOp));
         condition.value = in.f64();
         query.conditions.push_back(condition);

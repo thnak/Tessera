@@ -79,11 +79,50 @@ int parse_and_evaluate() {
         return 2;
     }
     for (const char* bad :
-         {"", "(min-width: 10)", "(color: 1)", "not (width > 1px)",
-          "(width > 1px) or (height > 1px)", "style(--x: 1)", "(width >", "(width > 1px) and"}) {
+         {"", "(min-width: 10)", "(color: 1)", "not", "not (width > 1px) and (height > 1px)",
+          "(width > 1px) or (height > 1px) and (width < 9px)",
+          "(width > 1px) and (height > 1px) or (x)", "style(--x: 1)", "scroll-state(stuck: top)",
+          "(width >", "(width > 1px) and", "(width > 1px) or", "or (width > 1px)",
+          "not not (width > 1px)", "sidebar not"}) {
         if (!expect(!parse_container_query(bad).ok, bad)) {
             return 3;
         }
+    }
+    return 0;
+}
+
+// `or` and `not` (issue #1307): the join of one list, never mixed with `and`.
+int join_forms() {
+    using tessera::ui::style::ContainerJoin;
+    const auto any = parse_container_query("(width < 300px) or (width >= 800px)");
+    const auto negated = parse_container_query("sidebar not (min-width: 400px)");
+    const auto bare_not = parse_container_query("not (width >= 400px)");
+    if (!expect(any.ok && any.query.join == ContainerJoin::Any && any.query.conditions.size() == 2,
+                "or joins as any") ||
+        !expect(negated.ok && negated.query.join == ContainerJoin::Not &&
+                    negated.query.name == "sidebar" && negated.query.conditions.size() == 1,
+                "a name, then not, then one condition") ||
+        !expect(bare_not.ok && bare_not.query.join == ContainerJoin::Not &&
+                    bare_not.query.name.empty(),
+                "not with no container name") ||
+        !expect(parse_container_query("(width < 1px) and (height < 1px)").query.join ==
+                    ContainerJoin::All,
+                "and stays the default")) {
+        return 6;
+    }
+    if (!expect(holds("(width < 300px) or (width >= 800px)", 200, 0), "or: the first holds") ||
+        !expect(holds("(width < 300px) or (width >= 800px)", 900, 0), "or: the second holds") ||
+        !expect(!holds("(width < 300px) or (width >= 800px)", 500, 0), "or: neither holds") ||
+        !expect(holds("(width < 300px) OR (height > 100px)", 500, 200), "or across the two axes") ||
+        !expect(holds("not (min-width: 400px)", 399, 0), "not: the condition fails, so it holds") ||
+        !expect(!holds("not (min-width: 400px)", 400, 0),
+                "not: the condition holds, so it fails") ||
+        !expect(holds("card NOT (width = 10px)", 11, 0), "a name before not, any case") ||
+        !expect(!holds("not (height >= 0)", 10, 10, false),
+                "not of a height condition on an inline-size container is unknown, hence false") ||
+        !expect(!holds("(height >= 0) or (height < 0)", 10, 10, false),
+                "or of two unknown conditions is false")) {
+        return 7;
     }
     return 0;
 }
@@ -138,6 +177,9 @@ int stylesheet_rules() {
 
 int main() {
     if (const int rc = parse_and_evaluate(); rc != 0) {
+        return rc;
+    }
+    if (const int rc = join_forms(); rc != 0) {
         return rc;
     }
     if (const int rc = stylesheet_rules(); rc != 0) {

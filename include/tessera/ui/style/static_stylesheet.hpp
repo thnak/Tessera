@@ -98,6 +98,7 @@ struct StaticContainerCondition {
 struct StaticContainerQuery {
     std::string_view name;
     StaticRange conditions; // into `container_conditions`
+    std::uint8_t join = 0;  // a `ContainerJoin`: all (0), any (1) or not (2)
 };
 
 struct StaticScope {

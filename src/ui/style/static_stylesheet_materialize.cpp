@@ -114,6 +114,7 @@ private:
         const StaticContainerQuery& row = view_.container_queries[index];
         ContainerQuery query;
         query.name = std::string(row.name);
+        query.join = static_cast<ContainerJoin>(row.join);
         for (const StaticContainerCondition& condition :
              slice(view_.container_conditions, row.conditions)) {
             query.conditions.push_back(
