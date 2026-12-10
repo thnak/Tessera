@@ -44,7 +44,8 @@ std::set<FileId> ProjectIndex::import_closure(FileId root) const {
             continue;
         }
         const auto visit = [&](std::string_view specifier) {
-            if (const auto target = resolve_path(id, specifier); target && seen.insert(*target).second) {
+            if (const auto target = resolve_path(id, specifier);
+                target && seen.insert(*target).second) {
                 pending.push_back(*target);
             }
         };

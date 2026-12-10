@@ -214,7 +214,7 @@ The rest of the page is TypeScript:
 | `page-workspace.ts` | the workspace's state: the project, the open tabs, the active file, the selection, the dirty set, and the per-file buffer map |
 | `lib/project.ts` | the seeded project, `ProjectFile`/`TreeRow`, `treeRows`, `compileTarget`; every path goes through `project-paths.js` |
 | `lib/preferences.ts` | the toolbar's persistence (DOM-free) |
-| `lib/sample-folder.ts` | a picked folder's sample entries, the library files its imports need, the missing-file advice (DOM-free) |
+| `lib/sample-folder.ts` | a picked folder's sample entries, the library files its imports need, the missing-library message, the package-root check and the library mount behind Add Library Folder (DOM-free) |
 | `lib/views.ts` | the `ViewSession`/`ProjectReader` contract, the view table, `?view=` routing |
 | `lib/wasm-call.ts` | the one C-ABI marshalling helper: allocate, call, `tessera_free`, free |
 | `lib/module-url.ts` | resolves a Wasm loader against the document's base, so a hashed asset dir cannot break it |
