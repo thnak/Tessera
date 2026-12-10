@@ -9,6 +9,7 @@
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/runtime/device_recovery.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #if defined(TESSERA_VULKAN_TEST_HOOKS)
 #include "vulkan_internal.hpp"
@@ -18,7 +19,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -28,7 +28,7 @@ constexpr tessera::rendering::rhi::Extent2D kExtent{4, 4};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "vulkan_device_recovery_loop: " << message << "\n";
+        tessera::testing::err() << "vulkan_device_recovery_loop: " << message << "\n";
     }
     return condition;
 }
@@ -95,7 +95,8 @@ bool render_probe(tessera::rendering::vulkan::VulkanDevice& device) {
 
 int main() {
 #if !defined(TESSERA_VULKAN_TEST_HOOKS)
-    std::cout << "vulkan_device_recovery_loop: skipped (TESSERA_VULKAN_TEST_HOOKS disabled)\n";
+    tessera::testing::out()
+        << "vulkan_device_recovery_loop: skipped (TESSERA_VULKAN_TEST_HOOKS disabled)\n";
     return 0;
 #else
     using tessera::rendering::rhi::Backend;
@@ -118,8 +119,9 @@ int main() {
     try {
         device = std::make_unique<VulkanDevice>(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan_device_recovery_loop: skipped (Vulkan device unavailable: "
-                  << error.what() << ")\n";
+        tessera::testing::out()
+            << "vulkan_device_recovery_loop: skipped (Vulkan device unavailable: " << error.what()
+            << ")\n";
         return 0;
     }
 
@@ -158,10 +160,10 @@ int main() {
     ok = render_probe(*device) && ok;
 
     if (!ok) {
-        std::cerr << "vulkan_device_recovery_loop: failed\n";
+        tessera::testing::err() << "vulkan_device_recovery_loop: failed\n";
         return 1;
     }
-    std::cout << "vulkan_device_recovery_loop: ok\n";
+    tessera::testing::out() << "vulkan_device_recovery_loop: ok\n";
     return 0;
 #endif
 }

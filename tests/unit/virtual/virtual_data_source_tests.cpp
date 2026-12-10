@@ -4,13 +4,13 @@
 // count/keys/measure, and `build` receives a clean node and writes item data into it.
 // Recycler-driven cleaning is covered by `virtual_pool`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/virtual/virtual_data_source.hpp"
 
 #include <array>
 #include <cstddef>
-#include <iostream>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -25,7 +25,7 @@ using tessera::ui::virtualization::VirtualItemMeasure;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_data_source: " << message << "\n";
+        tessera::testing::err() << "virtual_data_source: " << message << "\n";
     }
     return condition;
 }

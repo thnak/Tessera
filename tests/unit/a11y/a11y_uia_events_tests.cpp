@@ -4,12 +4,12 @@
 // StructureChanged, PropertyChanged and focus events. Platform independent: no COM, no client.
 
 #include "a11y_uia_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/uia_events.hpp"
 #include "tessera/ui/accessibility/uia_mapping.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -42,7 +42,7 @@ using tessera::ui::a11y::UiaEventQueue;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "a11y uia events: " << message << "\n";
+        tessera::testing::err() << "a11y uia events: " << message << "\n";
     }
     return condition;
 }
@@ -51,8 +51,8 @@ bool expect_eq(std::int64_t actual, std::int64_t expected, const char* message) 
     if (actual == expected) {
         return true;
     }
-    std::cerr << "a11y uia events: " << message << " (actual=" << actual
-              << ", expected=" << expected << ")\n";
+    tessera::testing::err() << "a11y uia events: " << message << " (actual=" << actual
+                            << ", expected=" << expected << ")\n";
     return false;
 }
 
@@ -60,8 +60,8 @@ bool expect_text(std::string_view actual, std::string_view expected, const char*
     if (actual == expected) {
         return true;
     }
-    std::cerr << "a11y uia events: " << message << " (actual=\"" << actual << "\", expected=\""
-              << expected << "\")\n";
+    tessera::testing::err() << "a11y uia events: " << message << " (actual=\"" << actual
+                            << "\", expected=\"" << expected << "\")\n";
     return false;
 }
 
@@ -348,6 +348,6 @@ int main() {
     if (!diff_is_deterministic()) {
         return 9;
     }
-    std::cout << "a11y_uia_events: ok\n";
+    tessera::testing::out() << "a11y_uia_events: ok\n";
     return 0;
 }

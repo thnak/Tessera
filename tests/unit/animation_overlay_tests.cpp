@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
 
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,7 +21,7 @@ using tessera::ui::style::Declaration;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "animation_overlay: " << message << "\n";
+        tessera::testing::err() << "animation_overlay: " << message << "\n";
     }
     return condition;
 }
@@ -98,6 +98,6 @@ int main() {
         return 5;
     }
 
-    std::cout << "animation_overlay: ok\n";
+    tessera::testing::out() << "animation_overlay: ok\n";
     return 0;
 }

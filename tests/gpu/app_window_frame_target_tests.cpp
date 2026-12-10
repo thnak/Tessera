@@ -25,6 +25,7 @@
 #include "tessera/app/window.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
 #include "tessera/runtime/config.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -33,7 +34,6 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
@@ -61,7 +61,7 @@ constexpr std::uint8_t kRetentionVerified = 1;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_frame_target: " << message << "\n";
+        tessera::testing::err() << "app_window_frame_target: " << message << "\n";
     }
     return condition;
 }
@@ -145,9 +145,9 @@ bool run_hybrid(Node& root, Node& label, const tessera::app::WindowOptions& base
                 "hybrid: the run stayed healthy") &&
          ok;
     if (ok) {
-        std::cout << "app_window_frame_target: hybrid ok (frames=" << stats.frames
-                  << " through_target=" << stats.frame_target_frames
-                  << " partial=" << stats.frame_target_partial_frames << ")\n";
+        tessera::testing::out() << "app_window_frame_target: hybrid ok (frames=" << stats.frames
+                                << " through_target=" << stats.frame_target_frames
+                                << " partial=" << stats.frame_target_partial_frames << ")\n";
     }
     return ok;
 }
@@ -200,9 +200,10 @@ bool run_scaled_partial(Node& root, Node& label, const tessera::app::WindowOptio
                 "lowered scale: partial plans kept replaying only their damage") &&
          ok;
     if (!ok) {
-        std::cerr << "app_window_frame_target: lowered scale: scaled="
-                  << stats.scaled_frames - scaled_before
-                  << " partial=" << stats.frame_target_partial_frames - partial_before << "\n";
+        tessera::testing::err() << "app_window_frame_target: lowered scale: scaled="
+                                << stats.scaled_frames - scaled_before
+                                << " partial=" << stats.frame_target_partial_frames - partial_before
+                                << "\n";
     }
     return ok;
 }
@@ -265,19 +266,22 @@ int main() {
                 "background-color: #3060c0; }"),
             options);
         if (!host.available()) {
-            std::cout << "app_window_frame_target: skipped (no window backend or presentation "
-                         "surface)\n";
+            tessera::testing::out()
+                << "app_window_frame_target: skipped (no window backend or presentation "
+                   "surface)\n";
             return 0;
         }
         if (!tessera::rendering::vulkan::validation_active()) {
-            std::cout << "app_window_frame_target: skipped (validation layer unavailable)\n";
+            tessera::testing::out()
+                << "app_window_frame_target: skipped (validation layer unavailable)\n";
             return 0;
         }
         std::uint32_t iteration = 0;
         const WindowFrameStats& stats = host.stats();
         (void)pump_until_presented(host, 0, label, iteration);
         if (stats.frame_target_frames == 0 && stats.frame_target_fallbacks == 0) {
-            std::cout << "app_window_frame_target: skipped (the swapchain images accept no copy)\n";
+            tessera::testing::out()
+                << "app_window_frame_target: skipped (the swapchain images accept no copy)\n";
             return 0;
         }
         for (std::uint32_t hit = 0; hit < 40; ++hit) {
@@ -393,17 +397,21 @@ int main() {
     const std::uint64_t messages = tessera::rendering::vulkan::validation_message_count();
     ok = expect(messages == 0, "the run produced no validation messages") && ok;
     if (!ok) {
-        std::cerr << "app_window_frame_target: failed (presented=" << presented
-                  << " steady=" << steady_target_frames << " partial=" << partial_delta
-                  << " differing_bytes=" << differing_bytes << " in x " << diff_min_x << ".."
-                  << diff_max_x << " y " << diff_min_y << ".." << diff_max_y << " of "
-                  << target_width << "x" << target_height << " retention=" << int{retention}
-                  << " damage_copies=" << damage_copies << " validation=" << messages << ")\n";
+        tessera::testing::err() << "app_window_frame_target: failed (presented=" << presented
+                                << " steady=" << steady_target_frames
+                                << " partial=" << partial_delta
+                                << " differing_bytes=" << differing_bytes << " in x " << diff_min_x
+                                << ".." << diff_max_x << " y " << diff_min_y << ".." << diff_max_y
+                                << " of " << target_width << "x" << target_height
+                                << " retention=" << int{retention}
+                                << " damage_copies=" << damage_copies << " validation=" << messages
+                                << ")\n";
         return 1;
     }
-    std::cout << "app_window_frame_target: ok (presented=" << presented
-              << " steady=" << steady_target_frames << " partial=" << partial_delta
-              << " retention=" << int{retention} << " damage_copies=" << damage_copies
-              << " audits=" << probes_after_verdict << " validation=" << messages << ")\n";
+    tessera::testing::out() << "app_window_frame_target: ok (presented=" << presented
+                            << " steady=" << steady_target_frames << " partial=" << partial_delta
+                            << " retention=" << int{retention} << " damage_copies=" << damage_copies
+                            << " audits=" << probes_after_verdict << " validation=" << messages
+                            << ")\n";
     return 0;
 }

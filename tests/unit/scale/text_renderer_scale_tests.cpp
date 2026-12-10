@@ -8,6 +8,7 @@
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
 #include "tessera/ui/text/glyph_raster.hpp"
@@ -17,7 +18,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <vector>
 
@@ -39,7 +39,7 @@ constexpr std::uint16_t kPixelSize = 16;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_renderer_scale: " << message << "\n";
+        tessera::testing::err() << "text_renderer_scale: " << message << "\n";
     }
     return condition;
 }
@@ -86,13 +86,14 @@ bool same_entry(const GlyphAtlasEntry& a, const GlyphAtlasEntry& b) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "text_renderer_scale: missing font path\n";
+        tessera::testing::err() << "text_renderer_scale: missing font path\n";
         return 1;
     }
 
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "text_renderer_scale: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "text_renderer_scale: cannot load fixture: "
+                                << loaded.error().message << "\n";
         return 1;
     }
 
@@ -240,6 +241,6 @@ int main(int argc, char** argv) {
         return 11;
     }
 
-    std::cout << "text_renderer_scale: ok\n";
+    tessera::testing::out() << "text_renderer_scale: ok\n";
     return 0;
 }

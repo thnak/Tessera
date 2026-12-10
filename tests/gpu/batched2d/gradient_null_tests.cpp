@@ -15,12 +15,12 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/vertex2d.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -40,7 +40,7 @@ constexpr std::uint32_t kSize = 256;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "gradient_null: " << message << "\n";
+        tessera::testing::err() << "gradient_null: " << message << "\n";
     }
     return condition;
 }
@@ -130,9 +130,10 @@ Counts paint_one(bool record_buffer, const Draw& draw, Fill fill) {
 }
 
 void report(const char* name, const Counts& before, const Counts& after) {
-    std::cout << "gradient_null: " << name << ": banded " << before.vertices / 6 << " quads, "
-              << before.vertices * kVertex2DStride << " vertex bytes; shader " << after.vertices / 6
-              << " quad, " << after.vertices * kVertex2DStride << " vertex bytes\n";
+    tessera::testing::out() << "gradient_null: " << name << ": banded " << before.vertices / 6
+                            << " quads, " << before.vertices * kVertex2DStride
+                            << " vertex bytes; shader " << after.vertices / 6 << " quad, "
+                            << after.vertices * kVertex2DStride << " vertex bytes\n";
 }
 
 bool one_quad_per_layer() {
@@ -263,9 +264,9 @@ int main() {
     ok = table_limit_and_batching() && ok;
     ok = frame_reset_restores_capacity() && ok;
     if (!ok) {
-        std::cerr << "gradient_null: failed\n";
+        tessera::testing::err() << "gradient_null: failed\n";
         return 1;
     }
-    std::cout << "gradient_null: ok\n";
+    tessera::testing::out() << "gradient_null: ok\n";
     return 0;
 }

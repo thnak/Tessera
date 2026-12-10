@@ -5,11 +5,11 @@
 // same kind. The stale-driver case mirrors a machine where an old ICD and the current driver both
 // enumerate the same card.
 
+#include "tessera/testing/err_stream.hpp"
 #include "vulkan_device_selection.hpp"
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <optional>
 
 namespace {
@@ -27,9 +27,9 @@ int failures = 0;
 void expect(const char* name, std::optional<std::size_t> actual,
             std::optional<std::size_t> expected) {
     if (actual != expected) {
-        std::cerr << "FAIL " << name << ": expected "
-                  << (expected ? static_cast<long long>(*expected) : -1LL) << ", got "
-                  << (actual ? static_cast<long long>(*actual) : -1LL) << "\n";
+        tessera::testing::err() << "FAIL " << name << ": expected "
+                                << (expected ? static_cast<long long>(*expected) : -1LL) << ", got "
+                                << (actual ? static_cast<long long>(*actual) : -1LL) << "\n";
         ++failures;
     }
 }
@@ -95,7 +95,7 @@ int main() {
     }
 
     if (failures == 0) {
-        std::cout << "vulkan_device_selection: ok\n";
+        tessera::testing::out() << "vulkan_device_selection: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

@@ -10,11 +10,11 @@
 // when the platform has no window backend or presentation surface.
 
 #include "tessera/app/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <utility>
 
@@ -29,7 +29,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_filter: " << message << "\n";
+        tessera::testing::err() << "app_window_filter: " << message << "\n";
     }
     return condition;
 }
@@ -85,7 +85,8 @@ int main() {
 
     tessera::app::WindowHost host(scene.root, sheet(), options);
     if (!host.available()) {
-        std::cout << "app_window_filter: skipped (no window backend or presentation surface)\n";
+        tessera::testing::out()
+            << "app_window_filter: skipped (no window backend or presentation surface)\n";
         return 0;
     }
 
@@ -110,7 +111,7 @@ int main() {
     Scene captured;
     const auto frame = tessera::app::capture_frame(captured.root, sheet(), capture);
     if (!frame) {
-        std::cout << "app_window_filter: skipped (Vulkan capture unavailable)\n";
+        tessera::testing::out() << "app_window_filter: skipped (Vulkan capture unavailable)\n";
         return 0;
     }
     if (!expect(blurred_pixels(*frame) > 200,
@@ -118,7 +119,8 @@ int main() {
         return 3;
     }
 
-    std::cout << "app_window_filter: ok (frames=" << stats.frames
-              << " presented=" << stats.presented << " second=" << second.presented << ")\n";
+    tessera::testing::out() << "app_window_filter: ok (frames=" << stats.frames
+                            << " presented=" << stats.presented << " second=" << second.presented
+                            << ")\n";
     return 0;
 }

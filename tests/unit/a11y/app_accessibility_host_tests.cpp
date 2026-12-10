@@ -7,9 +7,9 @@
 // executable.
 
 #include "app_accessibility_host_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -301,7 +301,7 @@ int main() {
         return 9;
     }
     if (failures == 0) {
-        std::cout << "app_accessibility_host: ok\n";
+        tessera::testing::out() << "app_accessibility_host: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

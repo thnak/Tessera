@@ -6,11 +6,11 @@
 // Vulkan device.
 
 #include "tessera/app/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -25,7 +25,7 @@ using tessera::ui::PaintData;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_font_weight: " << message << "\n";
+        tessera::testing::err() << "app_window_font_weight: " << message << "\n";
     }
     return condition;
 }
@@ -69,7 +69,7 @@ int main() {
     const auto regular_alone =
         tessera::app::capture_frame(scene.root, sheet("400"), options(false));
     if (!regular_alone) {
-        std::cout << "app_window_font_weight: skipped (Vulkan device unavailable)\n";
+        tessera::testing::out() << "app_window_font_weight: skipped (Vulkan device unavailable)\n";
         return 0;
     }
     const auto regular_with_bold =

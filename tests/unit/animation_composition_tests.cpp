@@ -3,13 +3,13 @@
 // `animation-composition` (issue #1313): add and accumulate compose onto the underlying value, and
 // animations stack in start order.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/animation_style.hpp"
 #include "tessera/ui/animation/composition.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/color.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -25,7 +25,7 @@ int failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "animation_composition: " << message << "\n";
+        tessera::testing::err() << "animation_composition: " << message << "\n";
         ++failures;
     }
 }

@@ -21,6 +21,7 @@
 
 #include "tessera/app/window.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/render_target_extent.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -28,7 +29,6 @@
 
 #include <chrono>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
@@ -57,7 +57,7 @@ constexpr std::uint32_t kMaxIterations = 300;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_render_scale: " << message << "\n";
+        tessera::testing::err() << "app_window_render_scale: " << message << "\n";
     }
     return condition;
 }
@@ -133,12 +133,14 @@ int main() {
     {
         WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"), options);
         if (!host.available()) {
-            std::cout << "app_window_render_scale: skipped (no window backend or presentation "
-                         "surface)\n";
+            tessera::testing::out()
+                << "app_window_render_scale: skipped (no window backend or presentation "
+                   "surface)\n";
             return 0;
         }
         if (!tessera::rendering::vulkan::validation_active()) {
-            std::cout << "app_window_render_scale: skipped (validation layer unavailable)\n";
+            tessera::testing::out()
+                << "app_window_render_scale: skipped (validation layer unavailable)\n";
             return 0;
         }
 
@@ -247,17 +249,19 @@ int main() {
     ok = expect(messages == 0, "the run produced no validation messages") && ok;
 
     if (!ok) {
-        std::cerr << "app_window_render_scale: failed (presented=" << presented
-                  << " frames=" << frames << " target=" << downgraded_extent.width << "x"
-                  << downgraded_extent.height << " present=" << present_extent.width << "x"
-                  << present_extent.height << " scaled_frames=" << scaled_frames
-                  << " validation=" << messages << ")\n";
+        tessera::testing::err() << "app_window_render_scale: failed (presented=" << presented
+                                << " frames=" << frames << " target=" << downgraded_extent.width
+                                << "x" << downgraded_extent.height
+                                << " present=" << present_extent.width << "x"
+                                << present_extent.height << " scaled_frames=" << scaled_frames
+                                << " validation=" << messages << ")\n";
         return 1;
     }
-    std::cout << "app_window_render_scale: ok (presented=" << presented
-              << " direct=" << direct_extent.width << "x" << direct_extent.height
-              << " downgraded=" << downgraded_extent.width << "x" << downgraded_extent.height
-              << " restored=" << restored_extent.width << "x" << restored_extent.height
-              << " scaled_frames=" << scaled_frames << " validation=" << messages << ")\n";
+    tessera::testing::out() << "app_window_render_scale: ok (presented=" << presented
+                            << " direct=" << direct_extent.width << "x" << direct_extent.height
+                            << " downgraded=" << downgraded_extent.width << "x"
+                            << downgraded_extent.height << " restored=" << restored_extent.width
+                            << "x" << restored_extent.height << " scaled_frames=" << scaled_frames
+                            << " validation=" << messages << ")\n";
     return 0;
 }

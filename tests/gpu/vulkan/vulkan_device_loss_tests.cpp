@@ -9,6 +9,7 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #if defined(TESSERA_VULKAN_TEST_HOOKS)
 #include "vulkan_internal.hpp"
@@ -19,7 +20,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -38,7 +38,7 @@ constexpr Extent2D kExtent{4, 4};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "vulkan_device_loss: " << message << "\n";
+        tessera::testing::err() << "vulkan_device_loss: " << message << "\n";
     }
     return condition;
 }
@@ -99,7 +99,7 @@ bool render_probe_frame(tessera::rendering::vulkan::VulkanDevice& device) {
 
 int main() {
 #if !defined(TESSERA_VULKAN_TEST_HOOKS)
-    std::cout << "vulkan_device_loss: skipped (TESSERA_VULKAN_TEST_HOOKS disabled)\n";
+    tessera::testing::out() << "vulkan_device_loss: skipped (TESSERA_VULKAN_TEST_HOOKS disabled)\n";
     return 0;
 #else
     using tessera::rendering::rhi::Backend;
@@ -116,8 +116,8 @@ int main() {
     try {
         device = std::make_unique<VulkanDevice>(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan_device_loss: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "vulkan_device_loss: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -192,10 +192,10 @@ int main() {
 
     device.reset();
     if (!ok) {
-        std::cerr << "vulkan_device_loss: failed\n";
+        tessera::testing::err() << "vulkan_device_loss: failed\n";
         return 1;
     }
-    std::cout << "vulkan_device_loss: ok\n";
+    tessera::testing::out() << "vulkan_device_loss: ok\n";
     return 0;
 #endif
 }

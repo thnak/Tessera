@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/animated_scalar.hpp"
 
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -18,7 +18,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "animated_scalar: " << message << "\n";
+        tessera::testing::err() << "animated_scalar: " << message << "\n";
         ++failures;
     }
     return condition;

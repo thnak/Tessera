@@ -5,9 +5,9 @@
 
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <exception>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -26,8 +26,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan_texture_churn: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "vulkan_texture_churn: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -37,13 +37,14 @@ int main() {
             desc.extent = {1, 1};
             const auto texture = device->create_texture(desc);
             if (texture == nullptr) {
-                std::cerr << "vulkan_texture_churn: create_texture returned null at " << i << "\n";
+                tessera::testing::err()
+                    << "vulkan_texture_churn: create_texture returned null at " << i << "\n";
                 return 1;
             }
         }
     } catch (const std::exception& error) {
-        std::cerr << "vulkan_texture_churn: descriptor pool exhausted under churn: " << error.what()
-                  << "\n";
+        tessera::testing::err() << "vulkan_texture_churn: descriptor pool exhausted under churn: "
+                                << error.what() << "\n";
         return 2;
     }
     return 0;

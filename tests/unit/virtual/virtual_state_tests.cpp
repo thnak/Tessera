@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/virtual/item_state_store.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <utility>
 
@@ -17,7 +17,7 @@ using tessera::ui::virtualization::VirtualItemId;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_state: " << message << "\n";
+        tessera::testing::err() << "virtual_state: " << message << "\n";
     }
     return condition;
 }

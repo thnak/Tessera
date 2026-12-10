@@ -6,6 +6,7 @@
 // warm.
 
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/virtual/node_recycler.hpp"
@@ -14,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <new>
 #include <string_view>
@@ -30,7 +30,7 @@ using tessera::ui::virtualization::NodeRecycler;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_pool: " << message << "\n";
+        tessera::testing::err() << "virtual_pool: " << message << "\n";
     }
     return condition;
 }

@@ -17,6 +17,7 @@
 #include "tessera/rendering/damage.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_node.hpp"
 #include "tessera/ui/chart/chart_render.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
@@ -25,7 +26,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -55,7 +55,8 @@ constexpr std::size_t kCapacity = 80;
 
 bool expect(bool condition, const char* case_name, const char* message) {
     if (!condition) {
-        std::cerr << "chart_node_equivalence[" << case_name << "]: " << message << "\n";
+        tessera::testing::err() << "chart_node_equivalence[" << case_name << "]: " << message
+                                << "\n";
     }
     return condition;
 }
@@ -198,14 +199,14 @@ bool check_append_equivalence() {
 
     if (!expect(count_mismatches(canvas, expected) == 0, kCase,
                 "dirty-only pixels differ from a full redraw")) {
-        std::cerr << "  mismatched=" << count_mismatches(canvas, expected) << "\n";
+        tessera::testing::err() << "  mismatched=" << count_mismatches(canvas, expected) << "\n";
         return false;
     }
     // Guard against a blank-vs-blank pass: the plot must contain series pixels, and the damaged
     // region must contain the stripe that actually changed.
     const std::size_t plot_pixels = series_pixels_in(expected, kPlot);
     if (!expect(plot_pixels > 1000, kCase, "the plot contains the painted series")) {
-        std::cerr << "  series pixels=" << plot_pixels << "\n";
+        tessera::testing::err() << "  series pixels=" << plot_pixels << "\n";
         return false;
     }
     std::size_t damaged_series = 0;
@@ -256,6 +257,6 @@ int main() {
     if (!check_append_equivalence() || !check_undersized_region_leaves_stale_pixels()) {
         return 1;
     }
-    std::cout << "chart_node_equivalence: ok\n";
+    tessera::testing::out() << "chart_node_equivalence: ok\n";
     return 0;
 }

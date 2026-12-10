@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/virtual/windowed_range.hpp"
 
 #include <cmath>
-#include <iostream>
 
 namespace {
 
@@ -14,7 +14,7 @@ using tessera::ui::virtualization::WindowedViewport;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "windowed_range: " << message << "\n";
+        tessera::testing::err() << "windowed_range: " << message << "\n";
     }
     return condition;
 }
@@ -27,7 +27,7 @@ bool near(float a, float b) {
 ItemGeometry make(std::size_t count = 100) {
     ItemGeometry geometry(ItemGeometry::Config{1000, 30.0f, 6.0f});
     if (!geometry.set_count(count)) {
-        std::cerr << "windowed_range: setup failed\n";
+        tessera::testing::err() << "windowed_range: setup failed\n";
     }
     return geometry;
 }

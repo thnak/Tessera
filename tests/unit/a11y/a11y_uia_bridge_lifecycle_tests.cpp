@@ -6,9 +6,9 @@
 
 #include "a11y_uia_fake_apartment.hpp"
 #include "a11y_uia_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/uia_bridge.hpp"
 
-#include <iostream>
 #include <memory>
 #include <thread>
 #include <vector>
@@ -165,7 +165,12 @@ bool pending_snapshot_survives_stop_until_restart() {
         !expect(bridge.step().has_value(), "restart initializes")) {
         return false;
     }
-    (void)bridge.run_on_bridge([&](UiaProvider& provider) { generation = provider.generation(); });
+    if (!expect(
+            bridge.run_on_bridge([&](UiaProvider& provider) { generation = provider.generation(); })
+                .has_value(),
+            "the restarted bridge runs the probe")) {
+        return false;
+    }
     bridge.stop();
     return expect_eq(static_cast<std::int64_t>(generation), 1,
                      "the pending snapshot is adopted after restart");
@@ -186,6 +191,6 @@ int main() {
     if (!pending_snapshot_survives_stop_until_restart()) {
         return 4;
     }
-    std::cout << "a11y_uia_bridge_lifecycle: ok\n";
+    tessera::testing::out() << "a11y_uia_bridge_lifecycle: ok\n";
     return 0;
 }

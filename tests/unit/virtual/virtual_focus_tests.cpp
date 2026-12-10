@@ -5,6 +5,7 @@
 // moves by Tab/arrow stepping with exactly one realized focused node, selection is reported in data
 // order, and both survive a data update that keeps the keys.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 #include "tessera/ui/virtual/item_state_store.hpp"
@@ -14,7 +15,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <numeric>
 #include <span>
 #include <utility>
@@ -42,7 +42,7 @@ constexpr std::uint64_t kBaseKey = 1000;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_focus: " << message << "\n";
+        tessera::testing::err() << "virtual_focus: " << message << "\n";
     }
     return condition;
 }
@@ -179,8 +179,11 @@ int main() {
 
     // Tab/arrow stepping: each step realizes the neighbour, keeps exactly one focused node, and
     // clamps at the collection ends instead of wrapping.
-    auto stepped = range.step_focus(FocusStep::Next, kViewport);
-    if (!expect(stepped.has_value() && stepped->index == 51, "Next steps one item down") ||
+    const auto stepped = range.step_focus(FocusStep::Next, kViewport);
+    if (!expect(stepped.has_value(), "Next produces a result")) {
+        return 8;
+    }
+    if (!expect(stepped->index == 51, "Next steps one item down") ||
         !expect(stepped->realized && realized_focus_bits(container) == 1,
                 "stepping keeps one realized focused node") ||
         !expect(range.is_focused(range.key_at(51)) && !range.is_focused(key),
@@ -190,10 +193,12 @@ int main() {
                 "the stepped-to item is inside the viewport")) {
         return 8;
     }
-    stepped = range.step_focus(FocusStep::First, kViewport);
-    if (!expect(stepped.has_value() && stepped->index == 0 && stepped->realized,
-                "First realizes the leading item") ||
-        !expect(near(stepped->scroll_offset, 0.0f) && stepped->clamped == false,
+    const auto first = range.step_focus(FocusStep::First, kViewport);
+    if (!expect(first.has_value(), "First produces a result")) {
+        return 9;
+    }
+    if (!expect(first->index == 0 && first->realized, "First realizes the leading item") ||
+        !expect(near(first->scroll_offset, 0.0f) && first->clamped == false,
                 "First needs no clamp at the top") ||
         !expect(realized_focus_bits(container) == 1, "one focused node after First")) {
         return 9;

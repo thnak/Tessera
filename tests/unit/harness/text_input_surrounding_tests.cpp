@@ -5,6 +5,7 @@
 // DeleteSurrounding event deletes around the caret as one committed edit with one TextChange.
 
 #include "fake_hal.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
@@ -12,7 +13,6 @@
 #include "tessera/ui/text/text_input_runtime.hpp"
 #include "window_text_input_surrounding.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -24,7 +24,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_input_surrounding: " << message << "\n";
+        tessera::testing::err() << "text_input_surrounding: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -120,7 +120,7 @@ int main() {
     expect(window.surrounding_requests() == before + 1, "one request on refocus");
 
     if (failures == 0) {
-        std::cout << "text_input_surrounding: ok\n";
+        tessera::testing::out() << "text_input_surrounding: ok\n";
     }
     return failures;
 }

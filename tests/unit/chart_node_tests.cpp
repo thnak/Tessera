@@ -7,6 +7,7 @@
 // rejection rules and the invalidation matrix. Painting, the immediate hook and the allocation
 // windows live in chart_node_paint_tests.cpp; both are linked into the `chart_node` test binary.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_geometry.hpp"
 #include "tessera/ui/chart/chart_node.hpp"
 
@@ -14,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <stdexcept>
 
 namespace {
@@ -36,7 +36,7 @@ constexpr rhi::Rect kPlot{10.0f, 20.0f, 200.0f, 100.0f};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "chart_node: " << message << "\n";
+        tessera::testing::err() << "chart_node: " << message << "\n";
     }
     return condition;
 }

@@ -10,13 +10,13 @@
 
 #include "tessera/app/host.hpp"
 #include "tessera/app/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <chrono>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
@@ -35,7 +35,7 @@ constexpr std::uint32_t kNodes = 1 + 1 + kRows * 2; // root, list, then a row an
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_cull: " << message << "\n";
+        tessera::testing::err() << "app_window_cull: " << message << "\n";
     }
     return condition;
 }
@@ -112,7 +112,8 @@ Painted paint_list(bool cull_draws) {
 int main() {
     const Painted culled = paint_list(true);
     if (!culled.available) {
-        std::cout << "app_window_cull: skipped (no window backend or presentation surface)\n";
+        tessera::testing::out()
+            << "app_window_cull: skipped (no window backend or presentation surface)\n";
         return 0;
     }
     if (!expect(culled.presented, "the culled window presents a frame")) {
@@ -123,8 +124,8 @@ int main() {
     if (!expect(culled.nodes > 0 && culled.nodes <= 80,
                 "a presented frame paints the visible rows only") ||
         !expect(culled.culled_subtrees >= kRows - 20, "the off-screen rows are culled whole")) {
-        std::cerr << "app_window_cull: painted " << culled.nodes << ", culled subtrees "
-                  << culled.culled_subtrees << "\n";
+        tessera::testing::err() << "app_window_cull: painted " << culled.nodes
+                                << ", culled subtrees " << culled.culled_subtrees << "\n";
         return 2;
     }
 
@@ -132,9 +133,11 @@ int main() {
     if (!expect(everything.presented, "the unculled window presents a frame") ||
         !expect(everything.nodes == kNodes, "cullDraws=false paints every node") ||
         !expect(everything.culled_subtrees == 0, "cullDraws=false culls nothing")) {
-        std::cerr << "app_window_cull: painted " << everything.nodes << " of " << kNodes << "\n";
+        tessera::testing::err() << "app_window_cull: painted " << everything.nodes << " of "
+                                << kNodes << "\n";
         return 3;
     }
-    std::cout << "app_window_cull: ok (painted " << culled.nodes << " of " << kNodes << ")\n";
+    tessera::testing::out() << "app_window_cull: ok (painted " << culled.nodes << " of " << kNodes
+                            << ")\n";
     return 0;
 }

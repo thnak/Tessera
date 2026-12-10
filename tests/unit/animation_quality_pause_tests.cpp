@@ -5,10 +5,10 @@
 // keeping the loop awake; essential and mixed animations keep running; recovery resumes the frozen
 // ones where they stopped and never resumes one the app paused itself.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -23,7 +23,7 @@ using tessera::ui::style::KeyframeStep;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "animation_quality_pause: " << message << "\n";
+        tessera::testing::err() << "animation_quality_pause: " << message << "\n";
     }
     return condition;
 }
@@ -163,6 +163,6 @@ int main() {
     if (!animation_started_while_suspended_is_frozen()) {
         return 5;
     }
-    std::cout << "animation_quality_pause: ok\n";
+    tessera::testing::out() << "animation_quality_pause: ok\n";
     return 0;
 }

@@ -25,6 +25,7 @@
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -36,7 +37,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -58,7 +58,7 @@ constexpr rhi::Rect kBox{8.0f, 8.0f, 48.0f, 48.0f};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layer_mask_gpu: " << message << "\n";
+        tessera::testing::err() << "layer_mask_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -104,9 +104,9 @@ bool near(const std::array<int, 3>& actual, int r, int g, int b, const char* wha
         std::abs(actual[2] - b) <= kTolerance) {
         return true;
     }
-    std::cerr << "layer_mask_gpu: " << what << " at (" << x << "," << y << "): got (" << actual[0]
-              << "," << actual[1] << "," << actual[2] << "), expected (" << r << "," << g << ","
-              << b << ")\n";
+    tessera::testing::err() << "layer_mask_gpu: " << what << " at (" << x << "," << y << "): got ("
+                            << actual[0] << "," << actual[1] << "," << actual[2] << "), expected ("
+                            << r << "," << g << "," << b << ")\n";
     return false;
 }
 
@@ -304,14 +304,15 @@ bool chromium_comparison(Harness& harness) {
             const int col = pixel_at(pixels, 32, at)[1] - reference->col32[i];
             worst = std::max({worst, std::abs(row), std::abs(col)});
             if (std::abs(row) > scene.tolerance || std::abs(col) > scene.tolerance) {
-                std::cerr << "layer_mask_gpu: " << scene.name << " at " << at << ": row "
-                          << (row >= 0 ? "+" : "") << row << ", column " << (col >= 0 ? "+" : "")
-                          << col << " against Chromium (tolerance " << scene.tolerance << ")\n";
+                tessera::testing::err()
+                    << "layer_mask_gpu: " << scene.name << " at " << at << ": row "
+                    << (row >= 0 ? "+" : "") << row << ", column " << (col >= 0 ? "+" : "") << col
+                    << " against Chromium (tolerance " << scene.tolerance << ")\n";
                 ok = false;
             }
         }
-        std::cout << "layer_mask_gpu: " << scene.name << " worst against Chromium: " << worst
-                  << "/255\n";
+        tessera::testing::out() << "layer_mask_gpu: " << scene.name
+                                << " worst against Chromium: " << worst << "/255\n";
         // Nothing outside the box, red or blue anywhere in it.
         ok = near(pixel_at(pixels, 4, 4), 0, 0, 0, "outside the box is black", 4, 4) && ok;
         ok = expect(pixel_at(pixels, 32, 32)[0] == 0 && pixel_at(pixels, 32, 32)[2] == 0,
@@ -363,8 +364,8 @@ bool translucent_gradient_is_composited_once(Harness& harness) {
             worst = std::max(worst, std::abs(pixel_at(pixels, x, 32)[1] - ideal));
         }
         if (worst > 2) {
-            std::cerr << "layer_mask_gpu: translucent ramp (aa " << aa << ") is " << worst
-                      << " off the ideal ramp\n";
+            tessera::testing::err() << "layer_mask_gpu: translucent ramp (aa " << aa << ") is "
+                                    << worst << " off the ideal ramp\n";
             ok = false;
         }
     }
@@ -387,29 +388,29 @@ void dump_masks(Harness& harness) {
         {"conic@1", "conic-gradient(#000, rgba(0,0,0,0))", "1"},
         {"conic@0.5", "conic-gradient(#000, rgba(0,0,0,0))", "0.5"},
     };
-    std::cout << "{";
+    tessera::testing::out() << "{";
     bool first = true;
     for (const Case& c : cases) {
         std::uint32_t isolated = 0;
         std::uint32_t applied = 0;
         const auto pixels = render_masked(harness, c.css, c.opacity, isolated, applied);
         const auto series = [&](auto&& at) {
-            std::cout << "[";
+            tessera::testing::out() << "[";
             for (std::uint32_t i = 0; i < kSize; ++i) {
-                std::cout << (i == 0 ? "" : ",") << at(i);
+                tessera::testing::out() << (i == 0 ? "" : ",") << at(i);
             }
-            std::cout << "]";
+            tessera::testing::out() << "]";
         };
-        std::cout << (first ? "" : ",") << "\"" << c.name << "\":{\"row32\":";
+        tessera::testing::out() << (first ? "" : ",") << "\"" << c.name << "\":{\"row32\":";
         first = false;
         series([&](std::uint32_t i) { return pixel_at(pixels, i, 32)[1]; });
-        std::cout << ",\"col32\":";
+        tessera::testing::out() << ",\"col32\":";
         series([&](std::uint32_t i) { return pixel_at(pixels, 32, i)[1]; });
-        std::cout << ",\"diag\":";
+        tessera::testing::out() << ",\"diag\":";
         series([&](std::uint32_t i) { return pixel_at(pixels, i, i)[1]; });
-        std::cout << "}";
+        tessera::testing::out() << "}";
     }
-    std::cout << "}\n";
+    tessera::testing::out() << "}\n";
 }
 
 bool frames_repeat(Harness& harness) {
@@ -430,8 +431,8 @@ int main(int argc, char** argv) {
     try {
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "layer_mask_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "layer_mask_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -466,9 +467,10 @@ int main(int argc, char** argv) {
         tessera::rendering::vulkan::validation_message_count();
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
     if (!ok) {
-        std::cerr << "layer_mask_gpu: failed (validation=" << validation_messages << ")\n";
+        tessera::testing::err() << "layer_mask_gpu: failed (validation=" << validation_messages
+                                << ")\n";
         return 1;
     }
-    std::cout << "layer_mask_gpu: ok\n";
+    tessera::testing::out() << "layer_mask_gpu: ok\n";
     return 0;
 }

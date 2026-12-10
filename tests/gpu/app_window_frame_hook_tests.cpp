@@ -6,10 +6,9 @@
 // surface.
 
 #include "tessera/app/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
-
-#include <iostream>
 
 #ifndef TESSERA_TEST_FONT
 #error "TESSERA_TEST_FONT must point at the repository test font"
@@ -27,7 +26,7 @@ void count(void* user) {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_frame_hook: " << message << "\n";
+        tessera::testing::err() << "app_window_frame_hook: " << message << "\n";
     }
     return condition;
 }
@@ -45,7 +44,8 @@ int main() {
     tessera::app::WindowHost host(root, tessera::ui::style::compile_stylesheet("View { }"),
                                   options);
     if (!host.available()) {
-        std::cout << "app_window_frame_hook: skipped (no window backend or presentation surface)\n";
+        tessera::testing::out()
+            << "app_window_frame_hook: skipped (no window backend or presentation surface)\n";
         return 0;
     }
 
@@ -68,6 +68,6 @@ int main() {
     if (!expect(counter.calls == after_run + 2, "a cleared hook is not called")) {
         return 3;
     }
-    std::cout << "app_window_frame_hook: ok\n";
+    tessera::testing::out() << "app_window_frame_hook: ok\n";
     return 0;
 }

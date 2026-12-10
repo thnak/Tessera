@@ -6,6 +6,7 @@
 // allocation-free queries after warm-up, and deterministic results.
 
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/virtual/collection_semantics.hpp"
 #include "tessera/ui/virtual/virtual_range.hpp"
@@ -14,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <new>
 #include <optional>
 #include <span>
@@ -49,7 +49,7 @@ constexpr UiId kTemplateUiId = 0x51A7'0001ULL;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_collection_semantics: " << message << "\n";
+        tessera::testing::err() << "virtual_collection_semantics: " << message << "\n";
     }
     return condition;
 }
@@ -124,7 +124,9 @@ Snapshot run_script(std::size_t step_count) {
     std::array<SelectionEntry, 16> selection{};
     for (std::size_t step = 0; step < step_count; ++step) {
         const std::size_t index = (step * 7) % kCount;
-        (void)range.focus_item(range.key_at(index), kViewport);
+        if (!range.focus_item(range.key_at(index), kViewport).has_value()) {
+            return snapshot;
+        }
         if (step % 3 == 0) {
             (void)range.set_selected(range.key_at((step * 11) % kCount), true);
         }
@@ -411,7 +413,9 @@ int main() {
     // allocate nothing.
     std::array<CollectionItemView, 16> hot_views{};
     std::array<SelectionEntry, 16> hot_selection{};
-    (void)range.update(0.0f, kViewport);
+    if (!expect(range.update(0.0f, kViewport).has_value(), "update before the hot loop")) {
+        return 27;
+    }
     for (std::size_t step = 0; step < 4; ++step) {
         (void)range.set_focus(range.key_at(step));
         semantics.observe();

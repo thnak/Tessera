@@ -8,10 +8,10 @@
 #include "tessera/harness/session.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string_view>
 #include <utility>
 
@@ -23,7 +23,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "tick_budget: " << message << "\n";
+        tessera::testing::err() << "tick_budget: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -101,9 +101,9 @@ int main() {
     expect(updates > 0, "the runtime loop ticks at least one fixed update");
 
     if (failures != 0) {
-        std::cerr << "tick_budget: " << failures << " failure(s)\n";
+        tessera::testing::err() << "tick_budget: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "tick_budget: ok\n";
+    tessera::testing::out() << "tick_budget: ok\n";
     return 0;
 }

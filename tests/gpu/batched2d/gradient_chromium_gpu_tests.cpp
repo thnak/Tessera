@@ -25,6 +25,7 @@
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -36,7 +37,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -93,7 +93,7 @@ constexpr std::array<Budget, 27> kBudgets{{
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "gradient_chromium: " << message << "\n";
+        tessera::testing::err() << "gradient_chromium: " << message << "\n";
     }
     return condition;
 }
@@ -274,12 +274,13 @@ int main() {
     try {
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "gradient_chromium: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "gradient_chromium: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!harness.device->supports_analytic_gradients()) {
-        std::cout << "gradient_chromium: skipped (no analytic gradients on this device)\n";
+        tessera::testing::out()
+            << "gradient_chromium: skipped (no analytic gradients on this device)\n";
         return 0;
     }
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -315,9 +316,10 @@ int main() {
         std::uint32_t banded_quads = 0;
         const Comparison shader = compare(render(harness, scene, true, shader_quads), scene);
         const Comparison banded = compare(render(harness, scene, false, banded_quads), scene);
-        std::cout << "gradient_chromium: " << scene.name << ": bands " << banded.worst
-                  << "/255, shader " << shader.worst << "/255 (" << shader.compared
-                  << " channel samples, " << shader.skipped_edges << " edge samples skipped)\n";
+        tessera::testing::out() << "gradient_chromium: " << scene.name << ": bands " << banded.worst
+                                << "/255, shader " << shader.worst << "/255 (" << shader.compared
+                                << " channel samples, " << shader.skipped_edges
+                                << " edge samples skipped)\n";
         worst_shader = std::max(worst_shader, shader.worst);
         worst_banded = std::max(worst_banded, banded.worst);
         ok =
@@ -327,30 +329,34 @@ int main() {
         const int budget = budget_for(scene.name);
         ok = expect(budget >= 0, std::string(scene.name) + ": has a budget") && ok;
         if (shader.worst > budget) {
-            std::cerr << "gradient_chromium: " << scene.name << " is " << shader.worst
-                      << "/255 from Chromium at " << shader.where << " (budget " << budget << ")\n";
+            tessera::testing::err()
+                << "gradient_chromium: " << scene.name << " is " << shader.worst
+                << "/255 from Chromium at " << shader.where << " (budget " << budget << ")\n";
             ok = false;
         }
         if (shader.worst > banded.worst) {
-            std::cerr << "gradient_chromium: " << scene.name
-                      << ": the shader is further from Chromium than the bands were\n";
+            tessera::testing::err()
+                << "gradient_chromium: " << scene.name
+                << ": the shader is further from Chromium than the bands were\n";
             ok = false;
         }
         if (shader.compared < 50) {
-            std::cerr << "gradient_chromium: " << scene.name << ": too few samples compared\n";
+            tessera::testing::err()
+                << "gradient_chromium: " << scene.name << ": too few samples compared\n";
             ok = false;
         }
     }
-    std::cout << "gradient_chromium: worst over all scenes: bands " << worst_banded
-              << "/255, shader " << worst_shader << "/255\n";
+    tessera::testing::out() << "gradient_chromium: worst over all scenes: bands " << worst_banded
+                            << "/255, shader " << worst_shader << "/255\n";
 
     const std::uint64_t validation_messages =
         tessera::rendering::vulkan::validation_message_count();
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
     if (!ok) {
-        std::cerr << "gradient_chromium: failed (validation=" << validation_messages << ")\n";
+        tessera::testing::err() << "gradient_chromium: failed (validation=" << validation_messages
+                                << ")\n";
         return 1;
     }
-    std::cout << "gradient_chromium: ok\n";
+    tessera::testing::out() << "gradient_chromium: ok\n";
     return 0;
 }

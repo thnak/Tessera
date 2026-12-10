@@ -5,10 +5,10 @@
 #include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -21,7 +21,7 @@ using tessera::rendering::rhi::rgba8;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "damage_equivalence: " << message << "\n";
+        tessera::testing::err() << "damage_equivalence: " << message << "\n";
     }
     return condition;
 }
@@ -137,6 +137,6 @@ int main() {
         return 3;
     }
 
-    std::cout << "damage_equivalence: ok\n";
+    tessera::testing::out() << "damage_equivalence: ok\n";
     return 0;
 }

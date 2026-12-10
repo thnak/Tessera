@@ -15,6 +15,7 @@
 #include "chart_line_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/line_chart.hpp"
 #include "tessera/ui/chart/pie_chart.hpp"
 
@@ -24,7 +25,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -167,7 +167,7 @@ bool check_golden(const std::string& name, const Sheet& sheet) {
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(sheet.width),
                                          static_cast<int>(sheet.height), 4, sheet.rgba.data(),
                                          static_cast<int>(sheet.width) * 4);
-        std::cout << "chart-anim-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "chart-anim-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
     int width = 0;
@@ -217,7 +217,7 @@ int main(int argc, char** argv) {
         }
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "chart-anim-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "chart-anim-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto first = path::make_path_rasterizer(path::PathBackend::thorvg);

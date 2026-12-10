@@ -9,10 +9,10 @@
 // backend or presentation surface.
 
 #include "tessera/app/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <memory>
 
 #ifndef TESSERA_TEST_FONT
@@ -26,7 +26,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_overlay: " << message << "\n";
+        tessera::testing::err() << "app_window_overlay: " << message << "\n";
     }
     return condition;
 }
@@ -68,7 +68,7 @@ int main() {
         return 1;
     }
     if (skipped) {
-        std::cout << "app_window_overlay: skipped (no window backend)\n";
+        tessera::testing::out() << "app_window_overlay: skipped (no window backend)\n";
         return 0;
     }
     if (!run(true, skipped, on)) {
@@ -79,6 +79,6 @@ int main() {
         !expect(on.frames == off.frames, "the overlay adds no frames and drops none")) {
         return 2;
     }
-    std::cout << "app_window_overlay: ok\n";
+    tessera::testing::out() << "app_window_overlay: ok\n";
     return 0;
 }

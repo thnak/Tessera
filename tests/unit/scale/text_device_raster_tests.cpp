@@ -9,6 +9,7 @@
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
 #include "tessera/ui/scale/render_target_extent.hpp"
 #include "tessera/ui/text/font_face.hpp"
@@ -21,7 +22,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -47,7 +47,7 @@ constexpr std::uint16_t kCssSize = 16;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_device_raster: " << message << "\n";
+        tessera::testing::err() << "text_device_raster: " << message << "\n";
     }
     return condition;
 }
@@ -95,12 +95,13 @@ bool same_entry(const GlyphAtlasEntry& a, const GlyphAtlasEntry& b) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "text_device_raster: missing font path\n";
+        tessera::testing::err() << "text_device_raster: missing font path\n";
         return 1;
     }
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "text_device_raster: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "text_device_raster: cannot load fixture: "
+                                << loaded.error().message << "\n";
         return 1;
     }
 

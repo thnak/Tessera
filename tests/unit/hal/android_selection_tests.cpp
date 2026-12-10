@@ -12,8 +12,7 @@
 // device.
 
 #include "android_selection_gesture.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 
@@ -26,7 +25,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -170,9 +169,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "android_selection: " << failures << " failure(s)\n";
+        tessera::testing::err() << "android_selection: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "android_selection: ok\n";
+    tessera::testing::out() << "android_selection: ok\n";
     return 0;
 }

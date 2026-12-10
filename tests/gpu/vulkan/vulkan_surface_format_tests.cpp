@@ -6,12 +6,12 @@
 // surface that offers nothing else. The Vulkan-specific mapping from VkFormat to this plain model
 // is exercised by the real-surface tests on a GPU host.
 
+#include "tessera/testing/err_stream.hpp"
 #include "vulkan_composite_alpha.hpp"
 #include "vulkan_surface_format.hpp"
 
 #include <array>
 #include <cstddef>
-#include <iostream>
 #include <optional>
 #include <span>
 
@@ -33,7 +33,7 @@ void expect_composite(const char* name, const CompositeAlphaSupport& support, bo
                       CompositeAlpha expected) {
     const CompositeAlpha actual = choose_composite_alpha(support, per_pixel_alpha);
     if (actual != expected) {
-        std::cerr << "FAIL composite alpha " << name << "\n";
+        tessera::testing::err() << "FAIL composite alpha " << name << "\n";
         ++failures;
     }
 }
@@ -42,16 +42,16 @@ void expect_choice(const char* name, std::span<const SurfaceFormatCandidate> for
                    std::optional<std::size_t> expected) {
     const std::optional<std::size_t> actual = choose_surface_format(formats);
     if (actual != expected) {
-        std::cerr << "FAIL " << name << ": expected "
-                  << (expected ? static_cast<long long>(*expected) : -1LL) << ", got "
-                  << (actual ? static_cast<long long>(*actual) : -1LL) << "\n";
+        tessera::testing::err() << "FAIL " << name << ": expected "
+                                << (expected ? static_cast<long long>(*expected) : -1LL) << ", got "
+                                << (actual ? static_cast<long long>(*actual) : -1LL) << "\n";
         ++failures;
     }
 }
 
 void expect_rhi(const char* name, SurfaceFormat format, TextureFormat expected) {
     if (to_rhi_format(format) != expected) {
-        std::cerr << "FAIL " << name << ": wrong RHI format\n";
+        tessera::testing::err() << "FAIL " << name << ": wrong RHI format\n";
         ++failures;
     }
 }
@@ -118,7 +118,7 @@ int main() {
                             to_rhi_format(R8G8B8A8Unorm) == TextureFormat::R8G8B8A8Unorm &&
                             to_rhi_format(B8G8R8A8Unorm) == TextureFormat::B8G8R8A8Unorm;
     if (!mapping_ok) {
-        std::cerr << "FAIL surface format -> RHI texture format mapping\n";
+        tessera::testing::err() << "FAIL surface format -> RHI texture format mapping\n";
         ++failures;
     }
     expect_rhi("r8 srgb", R8G8B8A8Srgb, TextureFormat::R8G8B8A8Srgb);
@@ -162,9 +162,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "vulkan_surface_format: " << failures << " failure(s)\n";
+        tessera::testing::err() << "vulkan_surface_format: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "vulkan_surface_format: ok\n";
+    tessera::testing::out() << "vulkan_surface_format: ok\n";
     return 0;
 }

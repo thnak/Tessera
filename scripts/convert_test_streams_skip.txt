@@ -1,0 +1,2 @@
+# Files convert_test_streams.py must not convert: converting them exposed a warning or lint finding in
+# the file itself that is not a small fix. Format: repo/relative/path.cpp | reason

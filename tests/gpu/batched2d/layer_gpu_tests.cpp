@@ -21,6 +21,7 @@
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -31,7 +32,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -53,7 +53,7 @@ constexpr rhi::Color kBlue = rhi::rgba8(0, 0, 255);
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layer_gpu: " << message << "\n";
+        tessera::testing::err() << "layer_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -98,9 +98,9 @@ bool near(const std::array<int, 4>& actual, int r, int g, int b, const char* wha
         std::abs(actual[2] - b) <= kTolerance) {
         return true;
     }
-    std::cerr << "layer_gpu: " << what << " at (" << x << "," << y << "): got (" << actual[0] << ","
-              << actual[1] << "," << actual[2] << "), expected (" << r << "," << g << "," << b
-              << ")\n";
+    tessera::testing::err() << "layer_gpu: " << what << " at (" << x << "," << y << "): got ("
+                            << actual[0] << "," << actual[1] << "," << actual[2] << "), expected ("
+                            << r << "," << g << "," << b << ")\n";
     return false;
 }
 
@@ -320,7 +320,8 @@ int main() {
     try {
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "layer_gpu: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "layer_gpu: skipped (Vulkan device unavailable: " << error.what()
+                                << ")\n";
         return 0;
     }
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -349,9 +350,9 @@ int main() {
         tessera::rendering::vulkan::validation_message_count();
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
     if (!ok) {
-        std::cerr << "layer_gpu: failed (validation=" << validation_messages << ")\n";
+        tessera::testing::err() << "layer_gpu: failed (validation=" << validation_messages << ")\n";
         return 1;
     }
-    std::cout << "layer_gpu: ok\n";
+    tessera::testing::out() << "layer_gpu: ok\n";
     return 0;
 }

@@ -11,13 +11,13 @@
 // The zero-allocation windows for the same per-frame path live in chart_node_allocation.cpp, and
 // the geometry/damage/invalidation matrix in chart_node_tests.cpp.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_node.hpp"
 #include "tessera/ui/chart/chart_render.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 namespace chart_node_test {
@@ -42,7 +42,7 @@ constexpr rhi::Rect kPlot{10.0f, 20.0f, 200.0f, 100.0f};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "chart_node: " << message << "\n";
+        tessera::testing::err() << "chart_node: " << message << "\n";
     }
     return condition;
 }
@@ -197,9 +197,9 @@ int main() {
     ok = check_immediate_hook() && ok;
     ok = chart_node_test::allocation_free_after_construction() && ok;
     if (!ok) {
-        std::cerr << "chart_node: FAILED\n";
+        tessera::testing::err() << "chart_node: FAILED\n";
         return 1;
     }
-    std::cout << "chart_node: ok\n";
+    tessera::testing::out() << "chart_node: ok\n";
     return 0;
 }

@@ -9,9 +9,9 @@
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -187,7 +187,7 @@ private:
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frames_in_flight: " << message << "\n";
+        tessera::testing::err() << "frames_in_flight: " << message << "\n";
     }
     return condition;
 }
@@ -314,6 +314,6 @@ int main() {
     if (!check_growth_keeps_recorded_buffers_alive()) {
         return 4;
     }
-    std::cout << "frames_in_flight: ok\n";
+    tessera::testing::out() << "frames_in_flight: ok\n";
     return 0;
 }

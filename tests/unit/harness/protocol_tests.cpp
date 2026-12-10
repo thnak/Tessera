@@ -2,9 +2,9 @@
 
 #include "tessera/harness/json_value.hpp"
 #include "tessera/harness/protocol.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <optional>
 #include <string>
@@ -31,7 +31,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harness_protocol: " << message << "\n";
+        tessera::testing::err() << "harness_protocol: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -285,7 +285,7 @@ int main() {
     check_response_envelope();
     check_error_codes_and_helpers();
     if (failures != 0) {
-        std::cerr << "harness_protocol: " << failures << " failure(s)\n";
+        tessera::testing::err() << "harness_protocol: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

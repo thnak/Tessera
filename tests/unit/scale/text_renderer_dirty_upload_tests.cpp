@@ -7,6 +7,7 @@
 // rectangle that missed a texel would leave a stale one). argv[1] is NotoSans-Regular.ttf.
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
 #include "tessera/ui/text/glyph_raster.hpp"
@@ -17,7 +18,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -40,7 +40,7 @@ constexpr std::size_t kPageBytes = static_cast<std::size_t>(kPage) * kPage * 4;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_renderer_dirty_upload: " << message << "\n";
+        tessera::testing::err() << "text_renderer_dirty_upload: " << message << "\n";
     }
     return condition;
 }
@@ -69,13 +69,13 @@ const CountingTexture* page_texture(const RecordingDevice& device) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "text_renderer_dirty_upload: missing font path\n";
+        tessera::testing::err() << "text_renderer_dirty_upload: missing font path\n";
         return 1;
     }
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "text_renderer_dirty_upload: cannot load fixture: " << loaded.error().message
-                  << "\n";
+        tessera::testing::err() << "text_renderer_dirty_upload: cannot load fixture: "
+                                << loaded.error().message << "\n";
         return 1;
     }
 
@@ -154,9 +154,9 @@ int main(int argc, char** argv) {
                  "a frame with only cached glyphs uploads nothing");
 
     if (!ok) {
-        std::cerr << "text_renderer_dirty_upload: FAILED\n";
+        tessera::testing::err() << "text_renderer_dirty_upload: FAILED\n";
         return 5;
     }
-    std::cout << "text_renderer_dirty_upload: ok\n";
+    tessera::testing::out() << "text_renderer_dirty_upload: ok\n";
     return 0;
 }

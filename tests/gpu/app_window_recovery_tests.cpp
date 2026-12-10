@@ -10,6 +10,7 @@
 
 #include "tessera/app/recovery_policy.hpp"
 #include "tessera/app/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -18,7 +19,6 @@
 #include "vulkan_internal.hpp"
 #endif
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -38,7 +38,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_recovery: " << message << "\n";
+        tessera::testing::err() << "app_window_recovery: " << message << "\n";
     }
     return condition;
 }
@@ -64,18 +64,21 @@ int main() {
 
     WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"), options);
     if (!host.available()) {
-        std::cout << "app_window_recovery: skipped (no window backend or presentation surface)\n";
+        tessera::testing::out()
+            << "app_window_recovery: skipped (no window backend or presentation surface)\n";
         return 0;
     }
 
 #if !defined(TESSERA_VULKAN_TEST_HOOKS)
-    std::cout << "app_window_recovery: skipped (TESSERA_VULKAN_TEST_HOOKS disabled)\n";
+    tessera::testing::out()
+        << "app_window_recovery: skipped (TESSERA_VULKAN_TEST_HOOKS disabled)\n";
     return 0;
 #else
     auto* vulkan_device =
         dynamic_cast<tessera::rendering::vulkan::VulkanDevice*>(&host.device_for_testing());
     if (vulkan_device == nullptr) {
-        std::cout << "app_window_recovery: skipped (device is not the Vulkan backend)\n";
+        tessera::testing::out()
+            << "app_window_recovery: skipped (device is not the Vulkan backend)\n";
         return 0;
     }
 
@@ -116,12 +119,13 @@ int main() {
          ok;
 
     if (!ok) {
-        std::cerr << "app_window_recovery: failed\n";
+        tessera::testing::err() << "app_window_recovery: failed\n";
         return 2;
     }
-    std::cout << "app_window_recovery: ok (before=" << before.frames << " after=" << after.frames
-              << " presented=" << after.presented << " recovered=" << after.recovered
-              << " attempts=" << after.recovery_attempts << ")\n";
+    tessera::testing::out() << "app_window_recovery: ok (before=" << before.frames
+                            << " after=" << after.frames << " presented=" << after.presented
+                            << " recovered=" << after.recovered
+                            << " attempts=" << after.recovery_attempts << ")\n";
     return 0;
 #endif
 }

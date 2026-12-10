@@ -15,6 +15,7 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <array>
@@ -22,7 +23,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -53,7 +53,7 @@ constexpr Color kProbe{0.25f, 0.5f, 0.75f, 1.0f};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "vulkan_srgb: " << message << "\n";
+        tessera::testing::err() << "vulkan_srgb: " << message << "\n";
     }
     return condition;
 }
@@ -130,8 +130,9 @@ bool channels_match(const std::vector<std::uint8_t>& pixels, const std::array<in
             const int actual = static_cast<int>(pixels[i + channel]);
             if (std::abs(actual - expected[channel]) > tolerance) {
                 if (label != nullptr) {
-                    std::cerr << "vulkan_srgb: " << label << " channel " << channel << " expected "
-                              << expected[channel] << " got " << actual << "\n";
+                    tessera::testing::err()
+                        << "vulkan_srgb: " << label << " channel " << channel << " expected "
+                        << expected[channel] << " got " << actual << "\n";
                 }
                 return false;
             }
@@ -157,7 +158,7 @@ bool create_srgb_textures(Device& device) {
             texture->write(updated.data(), updated.size());
         } catch (const std::exception&) {
             // A device may lack sampled sRGB support even when it can render to sRGB.
-            std::cout << "vulkan_srgb: sampled sRGB textures unavailable, skipped\n";
+            tessera::testing::out() << "vulkan_srgb: sampled sRGB textures unavailable, skipped\n";
         }
     }
     return true;
@@ -184,7 +185,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan_srgb: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "vulkan_srgb: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return ok ? 0 : 1;
     }
 
@@ -222,7 +224,8 @@ int main() {
                     "R8G8B8A8Srgb encodes shader output to sRGB") &&
              ok;
     } catch (const std::exception& error) {
-        std::cout << "vulkan_srgb: R8G8B8A8Srgb target unavailable (" << error.what() << ")\n";
+        tessera::testing::out() << "vulkan_srgb: R8G8B8A8Srgb target unavailable (" << error.what()
+                                << ")\n";
     }
     try {
         const std::vector<std::uint8_t> bgra =
@@ -246,17 +249,19 @@ int main() {
                     "an sRGB target encodes authored colors a second time") &&
              ok;
     } catch (const std::exception& error) {
-        std::cout << "vulkan_srgb: B8G8R8A8Srgb target unavailable (" << error.what() << ")\n";
+        tessera::testing::out() << "vulkan_srgb: B8G8R8A8Srgb target unavailable (" << error.what()
+                                << ")\n";
     }
 
     if (!any_srgb) {
-        std::cout << "vulkan_srgb: skipped (no sRGB render target format on this device)\n";
+        tessera::testing::out()
+            << "vulkan_srgb: skipped (no sRGB render target format on this device)\n";
         return ok ? 0 : 1;
     }
     if (!ok) {
-        std::cerr << "vulkan_srgb: failed\n";
+        tessera::testing::err() << "vulkan_srgb: failed\n";
         return 1;
     }
-    std::cout << "vulkan_srgb: ok\n";
+    tessera::testing::out() << "vulkan_srgb: ok\n";
     return 0;
 }

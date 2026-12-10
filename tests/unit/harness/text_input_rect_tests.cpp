@@ -5,11 +5,11 @@
 // Drives the app's plain function over the fake window, so no Vulkan WindowHost is needed.
 
 #include "fake_hal.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "window_text_input_rect.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -21,7 +21,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_input_rect: " << message << "\n";
+        tessera::testing::err() << "text_input_rect: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -106,7 +106,7 @@ int main() {
     }
 
     if (failures == 0) {
-        std::cout << "text_input_rect: ok\n";
+        tessera::testing::out() << "text_input_rect: ok\n";
     }
     return failures;
 }

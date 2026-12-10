@@ -22,6 +22,7 @@
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <array>
@@ -29,7 +30,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <span>
 #include <vector>
@@ -66,7 +66,7 @@ constexpr Color kBlue = rgba8(0, 0, 255);
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "glass_composite_gpu: " << message << "\n";
+        tessera::testing::err() << "glass_composite_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -195,8 +195,8 @@ bool close_to(int actual, float expected, const char* what, std::uint32_t x) {
     if (std::abs(actual - target) <= kTolerance) {
         return true;
     }
-    std::cerr << "glass_composite_gpu: " << what << " at x=" << x << ": got " << actual
-              << ", expected " << target << "\n";
+    tessera::testing::err() << "glass_composite_gpu: " << what << " at x=" << x << ": got "
+                            << actual << ", expected " << target << "\n";
     return false;
 }
 
@@ -214,8 +214,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "glass_composite_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "glass_composite_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -330,9 +330,10 @@ int main() {
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
 
     if (!ok) {
-        std::cerr << "glass_composite_gpu: failed (validation=" << validation_messages << ")\n";
+        tessera::testing::err() << "glass_composite_gpu: failed (validation=" << validation_messages
+                                << ")\n";
         return 1;
     }
-    std::cout << "glass_composite_gpu: ok\n";
+    tessera::testing::out() << "glass_composite_gpu: ok\n";
     return 0;
 }

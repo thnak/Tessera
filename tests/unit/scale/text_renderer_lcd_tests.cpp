@@ -9,6 +9,7 @@
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
@@ -20,7 +21,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -48,7 +48,7 @@ constexpr float kPageExtent = 256.0f;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_renderer_lcd: " << message << "\n";
+        tessera::testing::err() << "text_renderer_lcd: " << message << "\n";
     }
     return condition;
 }
@@ -95,12 +95,13 @@ FrameStats draw_run(Batched2DRenderer& renderer, RecordingDevice& device,
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "text_renderer_lcd: missing font path\n";
+        tessera::testing::err() << "text_renderer_lcd: missing font path\n";
         return 1;
     }
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "text_renderer_lcd: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "text_renderer_lcd: cannot load fixture: "
+                                << loaded.error().message << "\n";
         return 1;
     }
 
