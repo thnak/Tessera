@@ -319,8 +319,14 @@ const [isPending, startTransition] = useTransition();
   split (ADR-046) may later back it without a source change.
 - As the `element` of a `Route` or the instance of a conditional branch, a `lazy` component is built on its first
   show (`mount="lazy"`, ADR-087 slice 6) as a commitment: an instance that cannot be built late (slot children,
-  behavior, form role, context read, size observation) is a named diagnostic with the reason, not a silent eager
-  build. A layout route with an `Outlet` slot stays eager and only its leaf routes are lazy (ADR-121 decision 5).
+  behavior, form role, context read, size observation) is the codegen error `TESSERA_LAZY_INELIGIBLE`, which names the
+  instance, the component and the reason, not a silent eager build. `mount="eager"` on the instance is the author's
+  explicit opt-out. The lowering marks every instance of a `lazy` binding (`ir::Node::lazy`, IR JSON `"lazy": true`,
+  written only when set); a plain `import` carries no commitment.
+  A layout route with an `Outlet` slot stays eager and only its leaf routes are lazy (ADR-121 decision 5). Limit of the
+  first implementation: a leaf route written directly in the layout's slot content is a slot-host branch, which is not
+  built late yet, so a `lazy` leaf there reports `TESSERA_LAZY_INELIGIBLE` ("inside slot content") until the slot-host
+  build lands.
 - It produces no IR of its own: lowering emits the `Component` node of the resolved import.
 
 ## 8. Accessibility and layout

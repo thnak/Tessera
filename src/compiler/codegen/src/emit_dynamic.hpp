@@ -207,9 +207,11 @@ struct DynamicPlan {
 // mounts a branch when its condition first holds). A branch stays eager when its instance has slot
 // children, behaviors, services, a form role, size observation or a context it reads, because those
 // reach the unbuilt instance from the owner's own passes. Sets `DynamicChild::lazy` and
-// `ComponentInstance::lazy`.
-void mark_lazy_branches(const ir::IrModule& module, DynamicPlan& plan,
-                        std::vector<ComponentInstance>& instances);
+// `ComponentInstance::lazy`. An instance of a `lazy` component that stays eager is a
+// `TESSERA_LAZY_INELIGIBLE` error naming the reason (ADR-121); returns false with `error` set.
+[[nodiscard]] bool mark_lazy_branches(const ir::IrModule& module, DynamicPlan& plan,
+                                      std::vector<ComponentInstance>& instances,
+                                      std::string& error);
 
 // Walks the component tree once, validates the dynamic forms this slice supports, and fills `plan`.
 // The ordinal numbering matches emit_node/the other collectors (pre-order over every node, template

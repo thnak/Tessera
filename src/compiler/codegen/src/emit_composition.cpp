@@ -181,42 +181,6 @@ bool collect_component_instances(const ir::IrModule& module, const ir::Component
     return collect_instances(module, component, component.root, 0, ordinal, instances, error);
 }
 
-void mark_lazy_branches(const ir::IrModule& module, DynamicPlan& plan,
-                        std::vector<ComponentInstance>& instances) {
-    for (DynamicGroup& group : plan.groups) {
-        if (group.in_template() || group.slot_host) {
-            continue; // an item record or a slot host owns those branch slots
-        }
-        for (DynamicChild& child : group.children) {
-            if (child.kind != DynamicChildKind::Conditional || child.node == nullptr ||
-                child.node->kind != ir::NodeKind::Component || !child.node->children.empty() ||
-                child.node->loop) {
-                continue;
-            }
-            // `mount="eager"`: the author asks for the branch to be built with its owner.
-            if (child.node->mount == "eager") {
-                continue;
-            }
-            const ir::Component* target = find_component(module, child.node->component);
-            ComponentInstance* instance = nullptr;
-            for (ComponentInstance& candidate : instances) {
-                if (candidate.ordinal == child.ordinal) {
-                    instance = &candidate;
-                    break;
-                }
-            }
-            if (target == nullptr || instance == nullptr || instance->in_template() ||
-                instance->behaviors || !form_free(*target) || observes_size(*target, module) ||
-                !target->environment.empty() || !slot_contexts(*target, module).empty()) {
-                continue;
-            }
-            child.lazy = true;
-            child.idle = child.node->mount == "idle";
-            instance->lazy = true;
-        }
-    }
-}
-
 std::vector<std::string> component_includes(const ir::IrModule& module,
                                             const ir::Component& component) {
     std::vector<std::string> names;

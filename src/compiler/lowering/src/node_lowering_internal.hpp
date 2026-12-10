@@ -82,8 +82,8 @@ struct ElementInfo {
     const schema::ElementRow* row = nullptr;
     ir::NodeKind kind = ir::NodeKind::View;
     bool is_component = false; // slice 9: kind is Component and `component_id` is set
-    std::string component_id;  // `comp::<Name>`
-    // Lowercase alias resolution (issue #229, #592; ADR-039): injected props (`a` -> role=link) and
+    std::string component_id;  // `comp::<Name>`    // Lowercase alias resolution (issue #229, #592;
+                               // ADR-039): injected props (`a` -> role=link) and
     // injected default run styles (`b` -> font-weight: 700). Both are defaults; an explicit
     // attribute/style wins. Empty for intrinsic elements.
     std::span<const schema::AliasInject> inject = {};
@@ -103,6 +103,9 @@ struct ElementInfo {
     // (`input type="checkbox"`, `progress`, `details`, ...); null for every other element. The
     // component attributes are rewritten through it and `summary` is read from a `details`.
     const schema::LibraryLowering* library = nullptr;
+    // ADR-121: the component was bound by `lazy(() => import(...))`. Last, so the positional
+    // initializers of the alias rows stay valid.
+    bool lazy = false;
 };
 [[nodiscard]] std::optional<ElementInfo> resolve_element(NodeState& state,
                                                          const jsx::JsxNode& element);

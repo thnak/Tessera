@@ -238,6 +238,7 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
     }
     if (info->is_component) {
         node.component = info->component_id;
+        node.lazy = info->lazy;
         if (!lower_component_attributes(state, element, *info, node)) {
             return std::nullopt;
         }

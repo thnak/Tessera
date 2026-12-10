@@ -219,6 +219,49 @@ void test_mount_modes() {
           "mount=idle also builds the branch from the owner's idle hook");
 }
 
+// ADR-121: `lazy` is a commitment to build late. An eligible instance of a lazy component is built
+// on its first show; one that cannot be (here: slot children) is a named diagnostic with the
+// reason; the same instance without `lazy` stays eager silently, and `mount="eager"` opts out.
+void test_lazy_commitment() {
+    const auto build = [](bool lazy, std::string_view mount, bool slot_children) {
+        ir::IrModule module = instances_fixture::make_instances_module();
+        if (slot_children) {
+            module.components[1].props.push_back({"children", "children", nullptr, false});
+            module.components[1].root.children.push_back(
+                instances_fixture::node_of(ir::NodeKind::Slot, "node::9", "1109", 90));
+        }
+        for (ir::Component& component : module.components) {
+            if (ir::Node* node = find_conditional_instance(component.root)) {
+                node->lazy = lazy;
+                node->mount = std::string(mount);
+                if (slot_children) {
+                    node->children.push_back(instances_fixture::text_node(
+                        "node::9", "2111", 261, instances_fixture::text("hi")));
+                }
+            }
+        }
+        return generate(module);
+    };
+    const auto eligible = build(true, "", false);
+    check(eligible.has_value() &&
+              contains(file_text(*eligible, "Page.g.hpp"), "void build_branch_5();"),
+          "an eligible lazy instance is built on its first show");
+    const auto blocked = build(true, "", true);
+    check(!blocked.has_value(), "a lazy instance with slot children is rejected");
+    if (!blocked.has_value()) {
+        const std::string& message = blocked.error().front();
+        check(contains(message, "TESSERA_LAZY_INELIGIBLE") && contains(message, "slot children") &&
+                  contains(message, "node::5"),
+              "the diagnostic names the code, the instance and the reason");
+    }
+    const auto silent = build(false, "", true);
+    check(silent.has_value() &&
+              !contains(file_text(*silent, "Page.g.hpp"), "void build_branch_5();"),
+          "without lazy the same instance stays eager and silent (ADR-087 rule)");
+    check(build(true, "eager", true).has_value(),
+          "mount=eager on a lazy instance is the author's explicit choice, not an error");
+}
+
 void test_goldens(bool update) {
     const auto result = generate(instances_fixture::make_instances_module());
     check(result.has_value(), "the instance golden sample generates");
@@ -386,6 +429,7 @@ int main(int argc, char** argv) {
     test_fixture_is_valid();
     test_generated_shape();
     test_mount_modes();
+    test_lazy_commitment();
     test_goldens(false);
     test_determinism();
     test_lifted_and_deferred_forms();

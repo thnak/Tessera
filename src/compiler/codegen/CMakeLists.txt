@@ -12,6 +12,7 @@ add_library(tessera_codegen STATIC
     src/scaffold.cpp
     src/emit_component.cpp
     src/emit_composition.cpp
+    src/emit_lazy_branches.cpp
     src/emit_composition_graph.cpp
     src/emit_conditional.cpp
     src/emit_controlled.cpp

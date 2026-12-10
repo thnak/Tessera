@@ -229,6 +229,7 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
             info.kind = ir::NodeKind::Component;
             info.is_component = true;
             info.component_id = reference.id;
+            info.lazy = reference.lazy;
             return info;
         }
     }
@@ -315,6 +316,7 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
             info.kind = ir::NodeKind::Component;
             info.is_component = true;
             info.component_id = reference.id;
+            info.lazy = reference.lazy;
             return info;
         }
     }

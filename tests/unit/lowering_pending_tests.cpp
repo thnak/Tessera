@@ -111,6 +111,7 @@ void test_suspense_and_lazy() {
         check_eq(std::string(ir::node_kind_name(root.children[0].kind)), "Component",
                  "lazy is identity: the child is the component itself");
         check_eq(root.children[0].component, "comp::Chart", "the lazy component's id");
+        check(root.children[0].lazy, "an instance of a lazy binding carries the lazy commitment");
     }
     check(root.props.empty() && root.events.empty(), "a Suspense carries no props or events");
 }
@@ -130,6 +131,18 @@ void test_lazy_outside_suspense_is_identity() {
     check(app != nullptr && app->root.children.size() == 1 &&
               app->root.children[0].component == "comp::Chart",
           "the lazy component is used directly");
+
+    // A plain import of the same component carries no commitment (ADR-121).
+    Project plain;
+    plain.add(parse_file("ui/Chart.tsx", std::string(kChart)));
+    plain.add(parse_file("ui/App.tsx",
+                         "import { Chart } from \"./Chart\";\n"
+                         "export function App() { return <View><Chart /></View>; }\n"));
+    const auto plain_result = plain.lower("m");
+    const ir::Component* plain_app = plain_result ? find_component(*plain_result, "App") : nullptr;
+    check(plain_app != nullptr && plain_app->root.children.size() == 1 &&
+              !plain_app->root.children[0].lazy,
+          "a named import is not a lazy commitment");
 }
 
 void test_transition_lowering() {

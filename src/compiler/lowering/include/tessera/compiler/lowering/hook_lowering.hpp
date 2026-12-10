@@ -38,6 +38,9 @@ struct ComponentRef {
     // element of the same name in that file (issue #291, jsx-subset-v1.md section 4); a component
     // declared in the same file does not.
     bool imported = false;
+    // True for a component bound by `lazy(() => import("./X"))` (ADR-121): its instances carry
+    // `ir::Node::lazy`, a commitment to build on the first show.
+    bool lazy = false;
 };
 
 // Issue #463: a CSS module bound in one file by `import styles from "./X.module.css"`. `classes` is

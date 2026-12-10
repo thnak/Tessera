@@ -68,6 +68,10 @@ struct Node {
     // default, on its first show; "eager" builds it with its owner, "idle" builds it when the scene
     // is quiet.
     std::string mount;
+    // Component: the tag names a `lazy(() => import(...))` binding (ADR-121). `lazy` is a
+    // commitment to build late: codegen reports TESSERA_LAZY_INELIGIBLE when the instance cannot
+    // be.
+    bool lazy = false;
     ExprPtr key; // a literal, or an expression on a node with `loop`
     std::map<std::string, ExprPtr> props;
     std::map<std::string, ExprPtr> style;
