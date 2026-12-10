@@ -96,10 +96,10 @@ static void computeFlexBasisForChild(
       child->hasDefiniteLength(Dimension::Height, ownerHeight);
 
   if (resolvedFlexBasis.isDefined() && yoga::isDefined(mainAxisSize)) {
-    if (child->getLayout().computedFlexBasis.isUndefined() ||
+    if (child->getLayout().computedFlexBasis().isUndefined() ||
         (child->getConfig()->isExperimentalFeatureEnabled(
              ExperimentalFeature::WebFlexBasis) &&
-         child->getLayout().computedFlexBasisGeneration != generationCount)) {
+         child->getLayout().computedFlexBasisGeneration() != generationCount)) {
       const FloatOptional paddingAndBorder = FloatOptional(
           paddingAndBorderForAxis(child, mainAxis, direction, ownerWidth));
       child->setLayoutComputedFlexBasis(
@@ -465,7 +465,7 @@ static bool measureNodeWithFixedSize(
 }
 
 static void zeroOutLayoutRecursively(yoga::Node* const node) {
-  node->getLayout() = {};
+  node->resetLayout();
   node->setLayoutDimension(0, Dimension::Width);
   node->setLayoutDimension(0, Dimension::Height);
   node->setHasNewLayout(true);
@@ -606,7 +606,7 @@ static float computeFlexBasisForChildren(
     }
 
     totalOuterFlexBasis +=
-        (child->getLayout().computedFlexBasis.unwrap() +
+        (child->getLayout().computedFlexBasis().unwrap() +
          child->style().computeMarginForAxis(mainAxis, availableInnerWidth));
   }
 
@@ -647,7 +647,7 @@ static float distributeFreeSpaceSecondPass(
                          currentLineChild,
                          direction,
                          mainAxis,
-                         currentLineChild->getLayout().computedFlexBasis,
+                         currentLineChild->getLayout().computedFlexBasis(),
                          mainAxisOwnerSize,
                          ownerWidth)
                          .unwrap();
@@ -835,7 +835,7 @@ static void distributeFreeSpaceFirstPass(
                                currentLineChild,
                                direction,
                                mainAxis,
-                               currentLineChild->getLayout().computedFlexBasis,
+                               currentLineChild->getLayout().computedFlexBasis(),
                                mainAxisOwnerSize,
                                ownerWidth)
                                .unwrap();
@@ -867,7 +867,7 @@ static void distributeFreeSpaceFirstPass(
           deltaFreeSpace += boundMainSize - childFlexBasis;
           flexLine.layout.totalFlexShrinkScaledFactors -=
               (-currentLineChild->resolveFlexShrink() *
-               currentLineChild->getLayout().computedFlexBasis.unwrap());
+               currentLineChild->getLayout().computedFlexBasis().unwrap());
         }
       }
     } else if (
@@ -1111,7 +1111,7 @@ static void justifyMainAxis(
       // dimensionWithMargin.
       flexLine.layout.mainDim +=
           child->style().computeMarginForAxis(mainAxis, availableInnerWidth) +
-          childLayout.computedFlexBasis.unwrap();
+          childLayout.computedFlexBasis().unwrap();
       flexLine.layout.crossDim = availableInnerCrossDim;
     } else {
       // The main dimension is the sum of all the elements dimension plus
@@ -2167,12 +2167,12 @@ static bool keepCleanChildren(
   const LayoutResults& layout = node->getLayout();
   bool sameCall = false;
   if (performLayout) {
-    sameCall = yoga::inexactEquals(layout.cachedLayout.availableWidth, availableWidth) &&
-        yoga::inexactEquals(layout.cachedLayout.availableHeight, availableHeight) &&
-        layout.cachedLayout.widthSizingMode == widthSizingMode &&
-        layout.cachedLayout.heightSizingMode == heightSizingMode;
+    sameCall = yoga::inexactEquals(layout.cachedLayout().availableWidth, availableWidth) &&
+        yoga::inexactEquals(layout.cachedLayout().availableHeight, availableHeight) &&
+        layout.cachedLayout().widthSizingMode == widthSizingMode &&
+        layout.cachedLayout().heightSizingMode == heightSizingMode;
   } else {
-    for (uint32_t i = 0; i < layout.nextCachedMeasurementsIndex && !sameCall; i++) {
+    for (uint32_t i = 0; i < layout.nextCachedMeasurementsIndex() && !sameCall; i++) {
       const CachedMeasurement& entry = layout.cachedMeasurement(i);
       sameCall = yoga::inexactEquals(entry.availableWidth, availableWidth) &&
           yoga::inexactEquals(entry.availableHeight, availableHeight) &&
@@ -2232,7 +2232,7 @@ static bool keepCleanChildren(
         continue;
       }
       yoga::Node* const child = stack[i].node;
-      const CachedMeasurement lastCall = child->getLayout().cachedLayout;
+      const CachedMeasurement lastCall = child->getLayout().cachedLayout();
       calculateLayoutInternal(
           child,
           lastCall.availableWidth,
@@ -2275,21 +2275,22 @@ bool calculateLayoutInternal(
     LayoutData& layoutMarkerData,
     uint32_t depth,
     const uint32_t generationCount) {
-  LayoutResults* layout = &node->getLayout();
+  LayoutResults layoutView = node->getLayout();
+  LayoutResults* layout = &layoutView;
 
   depth++;
 
   bool needToVisitNode =
-      (node->isDirty() && layout->generationCount != generationCount) ||
-      layout->configVersion != node->getConfig()->getVersion() ||
-      layout->lastOwnerDirection != ownerDirection;
+      (node->isDirty() && layout->generationCount() != generationCount) ||
+      layout->configVersion() != node->getConfig()->getVersion() ||
+      layout->lastOwnerDirection() != ownerDirection;
 
   // Tessera patch (fourteenth): dirty only because size-stable children are (CleanChildren.h).
   bool keptCleanChildren = false;
   if (needToVisitNode && node->isDirty() &&
-      layout->generationCount != generationCount &&
-      layout->configVersion == node->getConfig()->getVersion() &&
-      layout->lastOwnerDirection == ownerDirection &&
+      layout->generationCount() != generationCount &&
+      layout->configVersion() == node->getConfig()->getVersion() &&
+      layout->lastOwnerDirection() == ownerDirection &&
       keepCleanChildren(
           node,
           availableWidth,
@@ -2312,22 +2313,22 @@ bool calculateLayoutInternal(
     // starts over with a new style; a pass that kept its result leaves calls to this node unseen
     // by the cache it is about to drop, and the owner's decision depends on all of them.
     if (node->styleChanged()) {
-      layout->setSawInexactCall(false);
+      node->setSawInexactCall(false);
     }
-    layout->nextCachedMeasurementsIndex = 0;
-    layout->cachedLayout.availableWidth = -1;
-    layout->cachedLayout.availableHeight = -1;
-    layout->cachedLayout.widthSizingMode = SizingMode::MaxContent;
-    layout->cachedLayout.heightSizingMode = SizingMode::MaxContent;
-    layout->cachedLayout.computedWidth = -1;
-    layout->cachedLayout.computedHeight = -1;
+    layout->setNextCachedMeasurementsIndex(0);
+    layout->cachedLayout().availableWidth = -1;
+    layout->cachedLayout().availableHeight = -1;
+    layout->cachedLayout().widthSizingMode = SizingMode::MaxContent;
+    layout->cachedLayout().heightSizingMode = SizingMode::MaxContent;
+    layout->cachedLayout().computedWidth = -1;
+    layout->cachedLayout().computedHeight = -1;
   }
 
   // Tessera patch (fourteenth): a call that does not give the node an exact size in both axes lets
   // its size depend on its content.
   if (widthSizingMode != SizingMode::StretchFit ||
       heightSizingMode != SizingMode::StretchFit) {
-    layout->setSawInexactCall(true);
+    node->setSawInexactCall(true);
   }
 
   const CachedMeasurement* cachedResults = nullptr;
@@ -2352,19 +2353,19 @@ bool calculateLayoutInternal(
             availableWidth,
             heightSizingMode,
             availableHeight,
-            layout->cachedLayout.widthSizingMode,
-            layout->cachedLayout.availableWidth,
-            layout->cachedLayout.heightSizingMode,
-            layout->cachedLayout.availableHeight,
-            layout->cachedLayout.computedWidth,
-            layout->cachedLayout.computedHeight,
+            layout->cachedLayout().widthSizingMode,
+            layout->cachedLayout().availableWidth,
+            layout->cachedLayout().heightSizingMode,
+            layout->cachedLayout().availableHeight,
+            layout->cachedLayout().computedWidth,
+            layout->cachedLayout().computedHeight,
             marginAxisRow,
             marginAxisColumn,
             node->getConfig())) {
-      cachedResults = &layout->cachedLayout;
+      cachedResults = &layout->cachedLayout();
     } else {
       // Try to use the measurement cache.
-      for (size_t i = 0; i < layout->nextCachedMeasurementsIndex; i++) {
+      for (size_t i = 0; i < layout->nextCachedMeasurementsIndex(); i++) {
         if (canUseCachedMeasurement(
                 widthSizingMode,
                 availableWidth,
@@ -2386,15 +2387,15 @@ bool calculateLayoutInternal(
     }
   } else if (performLayout) {
     if (yoga::inexactEquals(
-            layout->cachedLayout.availableWidth, availableWidth) &&
+            layout->cachedLayout().availableWidth, availableWidth) &&
         yoga::inexactEquals(
-            layout->cachedLayout.availableHeight, availableHeight) &&
-        layout->cachedLayout.widthSizingMode == widthSizingMode &&
-        layout->cachedLayout.heightSizingMode == heightSizingMode) {
-      cachedResults = &layout->cachedLayout;
+            layout->cachedLayout().availableHeight, availableHeight) &&
+        layout->cachedLayout().widthSizingMode == widthSizingMode &&
+        layout->cachedLayout().heightSizingMode == heightSizingMode) {
+      cachedResults = &layout->cachedLayout();
     }
   } else {
-    for (uint32_t i = 0; i < layout->nextCachedMeasurementsIndex; i++) {
+    for (uint32_t i = 0; i < layout->nextCachedMeasurementsIndex(); i++) {
       if (yoga::inexactEquals(
               layout->cachedMeasurement(i).availableWidth, availableWidth) &&
           yoga::inexactEquals(
@@ -2431,28 +2432,28 @@ bool calculateLayoutInternal(
         generationCount,
         reason);
 
-    layout->lastOwnerDirection = ownerDirection;
-    layout->configVersion = node->getConfig()->getVersion();
+    layout->setLastOwnerDirection(ownerDirection);
+    layout->setConfigVersion(node->getConfig()->getVersion());
 
     if (cachedResults == nullptr) {
       layoutMarkerData.maxMeasureCache = std::max(
           layoutMarkerData.maxMeasureCache,
-          layout->nextCachedMeasurementsIndex + 1u);
+          layout->nextCachedMeasurementsIndex() + 1u);
 
-      if (layout->nextCachedMeasurementsIndex ==
+      if (layout->nextCachedMeasurementsIndex() ==
           LayoutResults::MaxCachedMeasurements) {
-        layout->nextCachedMeasurementsIndex = 0;
+        layout->setNextCachedMeasurementsIndex(0);
       }
 
       CachedMeasurement* newCacheEntry = nullptr;
       if (performLayout) {
         // Use the single layout cache entry.
-        newCacheEntry = &layout->cachedLayout;
+        newCacheEntry = &layout->cachedLayout();
       } else {
         // Allocate a new measurement cache entry.
         newCacheEntry =
-            &layout->cachedMeasurementForWrite(layout->nextCachedMeasurementsIndex);
-        layout->nextCachedMeasurementsIndex++;
+            &layout->cachedMeasurementForWrite(layout->nextCachedMeasurementsIndex());
+        layout->setNextCachedMeasurementsIndex(layout->nextCachedMeasurementsIndex() + 1u);
       }
 
       newCacheEntry->availableWidth = availableWidth;
@@ -2481,12 +2482,12 @@ bool calculateLayoutInternal(
   // Tessera patch (fourteenth): a measure call that kept the children's results leaves the node
   // unvisited, so the layout call of the same frame still lays out the dirty children.
   if (!keptCleanChildren || performLayout) {
-    layout->generationCount = generationCount;
+    layout->setGenerationCount(generationCount);
   }
 
   LayoutType layoutType;
   if (performLayout) {
-    layoutType = !needToVisitNode && cachedResults == &layout->cachedLayout
+    layoutType = !needToVisitNode && cachedResults == &layout->cachedLayout()
         ? LayoutType::kCachedLayout
         : LayoutType::kLayout;
   } else {

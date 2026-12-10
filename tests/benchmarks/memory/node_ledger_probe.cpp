@@ -109,6 +109,13 @@ int main() {
     GROUP(detail::RetainedText);
     GROUP(detail::RetainedStyle);
     GROUP(detail::RetainedLists);
+    GROUP(facebook::yoga::NodeHotGroup);
+    GROUP(facebook::yoga::NodeFlexGroup);
+    GROUP(facebook::yoga::NodeEdgesGroup);
+    GROUP(facebook::yoga::NodeRareGroup);
+    GROUP(facebook::yoga::NodeBoxGroup);
+    GROUP(facebook::yoga::NodeCacheGroup);
+    GROUP(facebook::yoga::NodeConfigGroup);
     GROUP(style::StyleNode);
     GROUP(style::StyleLinks);
     GROUP(style::ComputedStyle);
@@ -119,11 +126,14 @@ int main() {
     budgeted("paint_data", sizeof(ui::PaintData), 56);
     budgeted("retained_node", sizeof(detail::RetainedNode), 64);
     budgeted("style_node", sizeof(style::StyleNode), 64);
+    // The Yoga node is the hot group at the node address and six more at fixed distances (patch
+    // 16).
+    budgeted("yoga_node", sizeof(facebook::yoga::Node), 64);
+    budgeted("yoga_node_total", facebook::yoga::detail::kNodeBytes, 448);
     row("retained_slot", sizeof(detail::RetainedNode) + sizeof(detail::RetainedAux));
     row("scene_style_memo_bytes", sizeof(style::ComputedStyle) + 1);
 
     // Still over a line, each with the ceiling it has now (section 4 of the note).
-    over_line("yoga_node", sizeof(facebook::yoga::Node), 416);
     over_line("retained_aux", sizeof(detail::RetainedAux), 320);
     over_line("paint_data_rare_block", sizeof(ui::PaintDataRareBlock), 256);
     over_line("paint_image_style", sizeof(ui::PaintImageStyle), 72);
