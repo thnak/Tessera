@@ -37,8 +37,8 @@ ir::Service timer_host_service(HookState& state, const jsx::Expr& call) {
     return service;
 }
 
-// ADR-104 follow-up 5: a literal delay under the clamp of `TimerHost` is raised to it at run time, so
-// the source states a period the app will not honor. Only a literal is checked; an expression is
+// ADR-104 follow-up 5: a literal delay under the clamp of `TimerHost` is raised to it at run time,
+// so the source states a period the app will not honor. Only a literal is checked; an expression is
 // clamped silently. `setTimeout` is not clamped.
 void warn_if_below_clamp(HookState& state, const jsx::Expr& call, const std::string& name,
                          const ir::Expr& delay) {
@@ -61,8 +61,7 @@ void warn_if_below_clamp(HookState& state, const jsx::Expr& call, const std::str
         "the interval of `setInterval` is raised to " +
             std::to_string(static_cast<int>(kMinTimerIntervalMs)) + " ms at run time",
         state.context.source_map.resolve(call.span),
-        "write a delay of at least " +
-            std::to_string(static_cast<int>(kMinTimerIntervalMs)) +
+        "write a delay of at least " + std::to_string(static_cast<int>(kMinTimerIntervalMs)) +
             " ms, or drive the change with an animation (ADR-090)",
         std::nullopt, std::string(state.context.file)});
 }
