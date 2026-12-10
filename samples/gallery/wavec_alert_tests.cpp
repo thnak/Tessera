@@ -52,7 +52,7 @@ void test_alert_dialog() {
     check(aria(*box, "aria-describedby") != "<absent>" && aria(*box, "aria-describedby") != "",
           "alertdialog: aria-describedby is set for a non-empty description");
     check(has_class(*box, "tald-danger"), "alertdialog: the variant class follows variant");
-    const std::string buttons = join_labels(f, *box);
+    std::string buttons = join_labels(f, *box);
     check(buttons == "Delete,Keep", "alertdialog: Delete then Keep, no Close: " + buttons);
     ui::Node* ack = f.by_role("button", "Delete", box);
     check(ack != nullptr && f.focused() == ack,
@@ -71,7 +71,8 @@ void test_alert_dialog() {
     f.key(key::kEscape);
     check(!f.page().alertOpen() && f.open_in(OverlayLayer::Modal) == 0,
           "alertdialog: Escape with a cancel action closes it");
-    check(f.page().alertLog() == "cancel", "alertdialog: Escape ran onCancel once: " + f.page().alertLog());
+    check(f.page().alertLog() == "cancel",
+          "alertdialog: Escape ran onCancel once: " + f.page().alertLog());
     check(f.focused() == opener, "alertdialog: focus returns to the opener");
 
     f.focus(*opener);
