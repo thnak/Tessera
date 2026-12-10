@@ -14,6 +14,8 @@
 // Accessibility: the field is a `textbox` named `label` ("Item 2"); each action is a `button` named
 // "<action> <label>" with `aria-disabled`; a disabled row calls nothing.
 
+import { TextChangeEvent } from "tessera";
+
 export type ListInputRowProps = {
   label: string;
   value: string;
@@ -71,7 +73,7 @@ export function ListInputRow({
         value={value}
         disabled={disabled}
         aria-disabled={disabled}
-        onChange={() => onEdit()}
+        onChange={(e: TextChangeEvent) => onEdit()}
       />
       <View
         role="button"

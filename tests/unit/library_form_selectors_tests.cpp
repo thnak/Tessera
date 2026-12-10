@@ -78,11 +78,14 @@ std::optional<ir::IrModule> pipeline(const Project& project, const std::string& 
     module.name = result->name;
     module.components = std::move(result->components);
     module.bindings = std::move(result->bindings);
+    module.types = std::move(result->types);
     check(ids::assign_identity(module, "tessera-ui-test").has_value(), name + ": identity assigns");
     const auto diagnostics = ir::validate(module);
     check(diagnostics.empty(),
           name + " validates: " + (diagnostics.empty() ? std::string() : diagnostics[0].message));
-    check(codegen::generate(module, {}, std::nullopt).has_value(), name + " generates C++");
+    const auto generated = codegen::generate(module, {}, std::nullopt);
+    check(generated.has_value(),
+          name + " generates C++: " + (generated ? std::string() : generated.error().front()));
     return module;
 }
 
@@ -211,8 +214,9 @@ export function MultiPage() {
         check_classes("MultiSelectorOption.tsx", {"multiselector.css"}, "tms",
                       {"tms-opt-off", "tms-opt-enabled"});
     }
-    // ComplexSelector: a typed record option list (ADR-103) with a description line. A record value is
-    // not a prop argument in V1 (ir-v1-expr.md section 4.3), so the page leaves `options` to its default.
+    // ComplexSelector: a typed record option list (ADR-103) with a description line. A record value
+    // is not a prop argument in V1 (ir-v1-expr.md section 4.3), so the page leaves `options` to its
+    // default.
     {
         Project project;
         for (const char* file : {"ComplexSelector.tsx", "ComplexSelectorOption.tsx"}) {
