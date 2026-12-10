@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Drawer look (ADR-064 tier 6): a full-height raised panel against a window edge in the modal
+   layer, a header row (title and close) and a body. The scrim belongs to the OverlayHost and is not
+   styled here. Widths are shares of the window layer because the theme has no container-size tokens.
+   Square corners on the edge side are not drawn; the radius is on the inner edge. Theme tokens only. */
+
+.tdrw-root {
+  display: flex;
+}
+
+.tdrw {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-3);
+  height: 100%;
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
+  padding-inline-start: var(--space-5);
+  padding-inline-end: var(--space-5);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  background-color: var(--surface-raised);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}
+
+.tdrw-start {
+  border-top-right-radius: var(--radius-xl);
+  border-bottom-right-radius: var(--radius-xl);
+}
+
+.tdrw-end {
+  border-top-left-radius: var(--radius-xl);
+  border-bottom-left-radius: var(--radius-xl);
+}
+
+.tdrw-sm {
+  width: 25%;
+}
+
+.tdrw-md {
+  width: 40%;
+}
+
+.tdrw-lg {
+  width: 60%;
+}
+
+.tdrw-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+}
+
+.tdrw-title {
+  flex-grow: 1;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tdrw-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  border-radius: var(--radius-md);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.tdrw-close:hover {
+  background-color: var(--surface-hover);
+}
+
+.tdrw-close:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tdrw-body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  row-gap: var(--space-2);
+}

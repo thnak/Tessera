@@ -5331,7 +5331,7 @@ target_link_libraries(image_load_tests PRIVATE tessera_paint)
 add_test(NAME image_load COMMAND image_load_tests)
 
 # Overlay and date library components (wave C): each lowers with its page, validates and generates C++.
-foreach (library_area IN ITEMS library_menu_select library_calendar_toast library_map)
+foreach (library_area IN ITEMS library_menu_select library_calendar_toast library_map library_overlay_family)
     add_executable(${library_area}_tests ${library_area}_tests.cpp)
     target_link_libraries(${library_area}_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
     target_compile_definitions(${library_area}_tests PRIVATE

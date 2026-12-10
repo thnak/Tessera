@@ -6505,6 +6505,16 @@ prop packages/tessera-ui/BottomNavigationItem.tsx BottomNavigationItem.label
 prop packages/tessera-ui/BottomNavigationItem.tsx BottomNavigationItem.onSelect
 prop packages/tessera-ui/BottomNavigationItem.tsx BottomNavigationItem.selected
 
+component packages/tessera-ui/BottomSheet.tsx BottomSheet
+prop packages/tessera-ui/BottomSheet.tsx BottomSheet.children
+prop packages/tessera-ui/BottomSheet.tsx BottomSheet.dismissOnEscape
+prop packages/tessera-ui/BottomSheet.tsx BottomSheet.dismissOnOutside
+prop packages/tessera-ui/BottomSheet.tsx BottomSheet.handleLabel
+prop packages/tessera-ui/BottomSheet.tsx BottomSheet.label
+prop packages/tessera-ui/BottomSheet.tsx BottomSheet.onClose
+prop packages/tessera-ui/BottomSheet.tsx BottomSheet.open
+prop packages/tessera-ui/BottomSheet.tsx BottomSheet.size
+
 component packages/tessera-ui/Breadcrumb.tsx Breadcrumb
 prop packages/tessera-ui/Breadcrumb.tsx Breadcrumb.children
 prop packages/tessera-ui/Breadcrumb.tsx Breadcrumb.label
@@ -6720,6 +6730,28 @@ prop packages/tessera-ui/ComboBox.tsx ComboBox.options
 prop packages/tessera-ui/ComboBox.tsx ComboBox.placeholder
 part packages/tessera-ui/ComboBox.tsx ComboBox::field-label
 
+component packages/tessera-ui/CommandItem.tsx CommandItem
+prop packages/tessera-ui/CommandItem.tsx CommandItem.disabled
+prop packages/tessera-ui/CommandItem.tsx CommandItem.hidden
+prop packages/tessera-ui/CommandItem.tsx CommandItem.label
+prop packages/tessera-ui/CommandItem.tsx CommandItem.onSelect
+prop packages/tessera-ui/CommandItem.tsx CommandItem.shortcut
+
+component packages/tessera-ui/CommandPalette.tsx CommandPalette
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.disabledItems
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.dismissOnEscape
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.dismissOnOutside
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.emptyLabel
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.footer
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.items
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.label
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.loading
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.onClose
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.onSelect
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.open
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.placeholder
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.shortcuts
+
 component packages/tessera-ui/CopyButton.tsx CopyButton
 prop packages/tessera-ui/CopyButton.tsx CopyButton.copied
 prop packages/tessera-ui/CopyButton.tsx CopyButton.copiedLabel
@@ -6932,12 +6964,30 @@ prop packages/tessera-ui/Dialog.tsx Dialog.secondaryLabel
 prop packages/tessera-ui/Dialog.tsx Dialog.size
 prop packages/tessera-ui/Dialog.tsx Dialog.title
 
+component packages/tessera-ui/DialogHeroHeader.tsx DialogHeroHeader
+prop packages/tessera-ui/DialogHeroHeader.tsx DialogHeroHeader.children
+prop packages/tessera-ui/DialogHeroHeader.tsx DialogHeroHeader.description
+prop packages/tessera-ui/DialogHeroHeader.tsx DialogHeroHeader.headingLevel
+prop packages/tessera-ui/DialogHeroHeader.tsx DialogHeroHeader.title
+prop packages/tessera-ui/DialogHeroHeader.tsx DialogHeroHeader.tone
+
 component packages/tessera-ui/Divider.tsx Divider
 prop packages/tessera-ui/Divider.tsx Divider.orientation
 
 component packages/tessera-ui/DonutChart.tsx DonutChart
 prop packages/tessera-ui/DonutChart.tsx DonutChart.id
 prop packages/tessera-ui/DonutChart.tsx DonutChart.label
+
+component packages/tessera-ui/Drawer.tsx Drawer
+prop packages/tessera-ui/Drawer.tsx Drawer.children
+prop packages/tessera-ui/Drawer.tsx Drawer.closeLabel
+prop packages/tessera-ui/Drawer.tsx Drawer.dismissOnEscape
+prop packages/tessera-ui/Drawer.tsx Drawer.dismissOnOutside
+prop packages/tessera-ui/Drawer.tsx Drawer.onClose
+prop packages/tessera-ui/Drawer.tsx Drawer.open
+prop packages/tessera-ui/Drawer.tsx Drawer.side
+prop packages/tessera-ui/Drawer.tsx Drawer.size
+prop packages/tessera-ui/Drawer.tsx Drawer.title
 
 component packages/tessera-ui/EmptyState.tsx EmptyState
 prop packages/tessera-ui/EmptyState.tsx EmptyState.children
@@ -7024,6 +7074,14 @@ prop packages/tessera-ui/HeatmapColumn.tsx HeatmapColumn.showMonths
 prop packages/tessera-ui/HeatmapColumn.tsx HeatmapColumn.start
 prop packages/tessera-ui/HeatmapColumn.tsx HeatmapColumn.total
 
+component packages/tessera-ui/HoverCard.tsx HoverCard
+prop packages/tessera-ui/HoverCard.tsx HoverCard.actionLabel
+prop packages/tessera-ui/HoverCard.tsx HoverCard.align
+prop packages/tessera-ui/HoverCard.tsx HoverCard.children
+prop packages/tessera-ui/HoverCard.tsx HoverCard.onAction
+prop packages/tessera-ui/HoverCard.tsx HoverCard.side
+prop packages/tessera-ui/HoverCard.tsx HoverCard.triggerLabel
+
 component packages/tessera-ui/Icon.tsx Icon
 prop packages/tessera-ui/Icon.tsx Icon.label
 prop packages/tessera-ui/Icon.tsx Icon.mirror
@@ -7057,6 +7115,22 @@ component packages/tessera-ui/Label.tsx Label
 prop packages/tessera-ui/Label.tsx Label.label
 prop packages/tessera-ui/Label.tsx Label.required
 prop packages/tessera-ui/Label.tsx Label.requiredText
+
+component packages/tessera-ui/Lightbox.tsx Lightbox
+prop packages/tessera-ui/Lightbox.tsx Lightbox.caption
+prop packages/tessera-ui/Lightbox.tsx Lightbox.children
+prop packages/tessera-ui/Lightbox.tsx Lightbox.closeLabel
+prop packages/tessera-ui/Lightbox.tsx Lightbox.count
+prop packages/tessera-ui/Lightbox.tsx Lightbox.dismissOnEscape
+prop packages/tessera-ui/Lightbox.tsx Lightbox.dismissOnOutside
+prop packages/tessera-ui/Lightbox.tsx Lightbox.index
+prop packages/tessera-ui/Lightbox.tsx Lightbox.label
+prop packages/tessera-ui/Lightbox.tsx Lightbox.nextLabel
+prop packages/tessera-ui/Lightbox.tsx Lightbox.onClose
+prop packages/tessera-ui/Lightbox.tsx Lightbox.onNext
+prop packages/tessera-ui/Lightbox.tsx Lightbox.onPrev
+prop packages/tessera-ui/Lightbox.tsx Lightbox.open
+prop packages/tessera-ui/Lightbox.tsx Lightbox.prevLabel
 
 component packages/tessera-ui/LineChart.tsx LineChart
 prop packages/tessera-ui/LineChart.tsx LineChart.id

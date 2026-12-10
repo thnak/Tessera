@@ -1,0 +1,13 @@
+CommandPalette
+(a) CSS: packages/tessera-ui/commandpalette.css (files: CommandPalette.tsx, CommandItem.tsx)
+(b) Gallery page (page component with state):
+  import { CommandPalette } from "tessera-ui/CommandPalette";
+  const [open, setOpen] = useState<bool>(false);
+  <CommandPalette open={open} label="Commands" items={["Open file", "Save", "Close tab"]}
+                  shortcuts={["Ctrl+O", "Ctrl+S"]} disabledItems={[3]}
+                  onClose={() => setOpen(false)} onSelect={(i: int) => setOpen(false)} />
+(c) Headless expectations: open: region "Commands", a textbox with initial focus, three options; typing "sa" hides
+  "Open file" and "Close tab" (display none); typing "zzz" shows the "No results" status; choosing "Save" runs
+  onSelect(2) once and clears the query; a disabled row never runs onSelect; Escape runs onClose.
+(d) Verified: ctest library_overlay_family (lowering, filter expression); no runtime run.
+(e) Docs: docs/specs/components/CommandPalette.md.
