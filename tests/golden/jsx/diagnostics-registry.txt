@@ -5,6 +5,7 @@
 # fixture (or skip entry) in jsx_diagnostics_cases.hpp; `--update` rewrites this file.
 TESSERA_JSX_ASYNC_CHAIN	async-chain	a chain has one `.catch`
 TESSERA_JSX_ASYNC_DEPTH	async-depth	a chain has 9 steps; the limit is 8
+TESSERA_JSX_ASYNC_JOIN	async-join	`Promise.all` takes 2 to 8 calls, not 1
 TESSERA_JSX_ASYNC_TYPE	async-type	`r` has no type: the previous step returns no value
 TESSERA_JSX_ASYNC_UNCONSUMED	async-unconsumed	a `fetch(...)` result that is never consumed (bound to `r`, which nothing chains or awaits): a network request must be explicit
 TESSERA_JSX_ASYNC_UNHANDLED	async-unhandled	a step that can fail has no error route: there is no run-time unhandled rejection

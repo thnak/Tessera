@@ -272,12 +272,15 @@ ExprPtr Parser::parse_postfix() {
         } else if (generic || at_punct("(")) {
             const bool async_callee =
                 expr->kind == ExprKind::Identifier && expr->text == "useAsyncEffect";
+            const bool then_callee = expr->kind == ExprKind::Member && expr->text == "then";
             operands.push_back(std::move(expr));
             advance(LexMode::Code);
             while (!fatal_ && !at_punct(")")) {
                 async_arrow_allowed_ = async_callee && operands.size() == 1;
+                allow_array_param_ = then_callee && operands.size() == 1 && at_punct("(");
                 ExprPtr argument = parse_expr();
                 async_arrow_allowed_ = false;
+                allow_array_param_ = false;
                 if (!argument) {
                     return nullptr;
                 }

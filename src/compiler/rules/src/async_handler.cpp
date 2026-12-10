@@ -13,10 +13,12 @@
 // `await`/`try` actions of an async handler task (docs/design/async.md).
 
 #include "arrows_effects.hpp"
+#include "async_join.hpp"
 
 #include <algorithm>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tessera::compiler::rules::arrow_detail {
@@ -108,9 +110,23 @@ public:
     // Reports every problem it finds; the step count is returned for the handler's bound.
     std::size_t run() {
         const Chain chain = split_chain(statement_);
+        std::string value;
+        bool can_fail =
+            true; // a failing step needs an error route (an allSettled join cannot fail)
+        const bool join = chain.base != nullptr && is_join_call(*chain.base);
         const services::ManifestMethod* method =
-            chain.base != nullptr ? service_method(ctx_, *chain.base) : nullptr;
-        if (method == nullptr) {
+            chain.base != nullptr && !join ? service_method(ctx_, *chain.base) : nullptr;
+        if (join) {
+            // ADR-124 slice 6: `Promise.all([...]).then(([a, b]) => ...)`. The join is the first
+            // step; a tuple resolves to the children's values, destructured by the first `.then`.
+            const JoinShape shape = check_join(ctx_, *chain.base, true);
+            if (!shape.ok) {
+                return 0;
+            }
+            value = shape.tuple ? "tuple" : shape.race_type;
+            tuple_arity_ = shape.tuple ? shape.children : 0;
+            can_fail = shape.can_fail;
+        } else if (method == nullptr) {
             ctx_.error(kSubset,
                        "`.then`, `.catch` and `.finally` are only supported on a call of an async "
                        "method of a `useService` service",
@@ -118,14 +134,16 @@ public:
                        "chain on `svc.method(...)`, or write an async handler with `await`");
             return 0;
         }
-        if (!method->async) {
+        if (!join && !method->async) {
             ctx_.error(kServiceAsync,
                        "`" + method->name +
                            "` is not declared `async` in the manifest, so it cannot start a chain",
                        statement_.span, "remove the chain, or mark the method `\"async\": true`");
             return 0;
         }
-        std::string value = method->returns;
+        if (!join) {
+            value = method->returns;
+        }
         std::size_t steps = 1;
         bool seen_catch = false;
         bool seen_finally = false;
@@ -174,7 +192,7 @@ public:
                 end_link(argument, "finally", 0, link->span);
             }
         }
-        if (!seen_catch && !in_try_catch_) {
+        if (can_fail && !seen_catch && !in_try_catch_) {
             report_unhandled(statement_.span);
         }
         if (steps > kMaxAsyncSteps) {
@@ -188,9 +206,25 @@ private:
     // `.then` receives. Anything else has no type the next step could read.
     LinkResult then_link(const Expr& argument, const std::string& value, std::size_t& steps) {
         LinkResult result;
-        if (argument.kind != ExprKind::Arrow || argument.params.size() > 1 || argument.is_async) {
+        const bool array_param = !argument.array_pattern.empty();
+        if (argument.kind != ExprKind::Arrow || (argument.params.size() > 1 && !array_param) ||
+            argument.is_async) {
             fail_link(argument.span,
                       "a `.then` callback is an arrow with at most one parameter (not async)");
+            result.ok = false;
+            return result;
+        }
+        // The first `.then` after a `Promise.all`/`allSettled` receives its tuple, destructured.
+        const std::size_t arity = std::exchange(tuple_arity_, 0);
+        if (array_param != (arity > 0 && !argument.params.empty()) ||
+            (array_param && argument.array_pattern.size() != arity)) {
+            ctx_.error(kType,
+                       arity > 0
+                           ? "a `Promise` join of " + std::to_string(arity) +
+                                 " calls resolves to a tuple: destructure it as `([a, b]) => ...`"
+                           : "an array pattern parameter is only for the tuple of a `Promise.all` "
+                             "or `Promise.allSettled`",
+                       argument.span, "name every member: one name per call");
             result.ok = false;
             return result;
         }
@@ -250,6 +284,7 @@ private:
     Context& ctx_;
     const Expr& statement_;
     bool in_try_catch_;
+    std::size_t tuple_arity_ = 0;
 };
 
 bool bound_await(const Context& ctx, const Expr& s) {
@@ -300,6 +335,10 @@ private:
             }
             return;
         }
+        if (const Expr* join = awaited_join(statement)) {
+            visit_join(statement, *join, in_try_catch);
+            return;
+        }
         if (is_awaited_service_call(ctx_, statement) || bound_await(ctx_, statement)) {
             ++steps_;
             unhandled_ = unhandled_ || !in_try_catch;
@@ -317,6 +356,32 @@ private:
         }
         if (is_await_sleep(ctx_, statement)) {
             ++steps_;
+        }
+    }
+
+    // `await Promise.all([...])`, bound or not: one step, whatever the number of children.
+    void visit_join(const Expr& statement, const Expr& join, bool in_try_catch) {
+        ++steps_;
+        const bool bound = statement.kind == ExprKind::Const;
+        const JoinShape shape = check_join(ctx_, join, bound);
+        if (!shape.ok) {
+            return;
+        }
+        unhandled_ = unhandled_ || (shape.can_fail && !in_try_catch);
+        if (!bound) {
+            return;
+        }
+        const std::size_t names = statement.array_pattern.size();
+        if (shape.tuple && names != shape.children) {
+            ctx_.error(kType,
+                       "a `Promise." + join.operands[0]->text + "` of " +
+                           std::to_string(shape.children) +
+                           " calls resolves to a tuple: write `const [a, b] = await ...` with one "
+                           "name per call",
+                       statement.span, "destructure every member");
+        } else if (!shape.tuple && names != 0) {
+            ctx_.error(kType, "`Promise.race` resolves to one value, not a tuple", statement.span,
+                       "write `const first = await Promise.race([...])`");
         }
     }
 
@@ -343,8 +408,9 @@ bool chain_statement(const Expr& expr) {
 
 bool is_async_handler_statement(const Context& ctx, const Expr& statement) {
     return handler_statement(ctx, statement) || chain_statement(statement) ||
-           is_await_sleep(ctx, statement) || is_awaited_service_call(ctx, statement) ||
-           bound_await(ctx, statement) || is_try_statement(ctx, statement);
+           is_join_statement(statement) || is_await_sleep(ctx, statement) ||
+           is_awaited_service_call(ctx, statement) || bound_await(ctx, statement) ||
+           is_try_statement(ctx, statement);
 }
 
 bool is_handler_body(const Context& ctx, const Expr& arrow) {

@@ -54,6 +54,7 @@ add_library(tessera_codegen STATIC
     src/emit_timers.cpp
     src/emit_mutations.cpp
     src/emit_async_effects.cpp
+    src/emit_async_join.cpp
     src/emit_payload_locals.cpp
     src/emit_store.cpp
     src/emit_behavior_callbacks.cpp
@@ -1081,6 +1082,12 @@ if (TESSERA_BUILD_TESTS)
                 add_executable(codegen_async_chain_tsx_emit
                     ${PROJECT_SOURCE_DIR}/tests/unit/codegen_async_chain_tsx_emit.cpp)
                 target_link_libraries(codegen_async_chain_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                # ADR-124 slice 6: the emitter for the `Promise.all/race/allSettled` components.
+                add_executable(codegen_async_join_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_async_join_tsx_emit.cpp)
+                target_link_libraries(codegen_async_join_tsx_emit PRIVATE
                     tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
                     tessera_ir tessera_services_types)
                 # ADR-050 open question 6, `useObservable` from TSX: a component that reads two service

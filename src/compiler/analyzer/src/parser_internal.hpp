@@ -150,11 +150,16 @@ private:
     // NavLink state, router-shim-v1.md section 4.2); the shim consumes it, any other use is
     // an unresolved name downstream. Set by the attribute parser, taken by the first paren.
     bool allow_param_pattern_ = false;
+    // ADR-124 slice 6: `.then(([a, b]) => ...)` takes one array-pattern parameter. Set by the call
+    // parser for the first argument of a `.then`, taken by the first paren.
+    bool allow_array_param_ = false;
+    bool parse_array_pattern(std::vector<std::string>& names);
     bool parse_param_pattern(std::vector<ParamBinding>& pattern);
     struct ArrowSignature {
         std::vector<std::string> params;
         std::vector<TypePtr> types;
         std::vector<ParamBinding> pattern;
+        std::vector<std::string> array_pattern;
         TypePtr return_type;
     };
     ExprPtr parse_arrow(std::uint32_t begin, ArrowSignature signature);
@@ -166,6 +171,7 @@ private:
     ExprPtr parse_try_statement();
     ExprPtr parse_branch_block();
     ExprPtr parse_const_in_block();
+    ExprPtr parse_const_array_pattern(std::uint32_t begin);
     // ADR-066 item 4: the reducer form.
     ExprPtr parse_switch_statement();
     // parser_collections.cpp (ADR-111): `for (const x of list) { ... }` and `new Set(...)`.

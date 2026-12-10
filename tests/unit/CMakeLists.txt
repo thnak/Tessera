@@ -369,6 +369,12 @@ add_executable(lowering_async_handler_tests
 target_link_libraries(lowering_async_handler_tests PRIVATE tessera_lowering)
 add_test(NAME lowering_async_handler COMMAND lowering_async_handler_tests)
 
+# ADR-124 slice 6 (issue #1571): `Promise.all/race/allSettled` through parse, rules and lowering.
+add_executable(lowering_async_join_tests
+    lowering_async_join_tests.cpp)
+target_link_libraries(lowering_async_join_tests PRIVATE tessera_lowering tessera_ir)
+add_test(NAME lowering_async_join COMMAND lowering_async_join_tests)
+
 add_executable(rules_timing_api_tests
     rules_timing_api_tests.cpp)
 target_link_libraries(rules_timing_api_tests PRIVATE tessera_react_rules)
@@ -5131,6 +5137,33 @@ if (TARGET codegen_async_chain_tsx_emit)
     target_compile_features(codegen_async_chain_tsx_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME codegen_async_chain_tsx_runtime
         COMMAND codegen_async_chain_tsx_runtime_tests)
+endif()
+
+# ADR-124 slice 6: `Promise.all/race/allSettled` over service calls, compiled into
+# `Fan`/`FanChain`/`FanFail`/`Racer`/`Settler``.g.hpp` and driven over a TestApp and a fake Remote.
+if (TARGET codegen_async_join_tsx_emit)
+    set(_tessera_async_join_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_async_join_tsx)
+    set(_tessera_async_join_tsx_headers)
+    foreach (_name Fan FanChain FanFail Racer Settler)
+        list(APPEND _tessera_async_join_tsx_headers ${_tessera_async_join_tsx_dir}/${_name}.g.hpp)
+    endforeach ()
+    add_custom_command(
+        OUTPUT ${_tessera_async_join_tsx_headers}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_async_join_tsx_dir}
+        COMMAND codegen_async_join_tsx_emit ${_tessera_async_join_tsx_dir}
+        DEPENDS codegen_async_join_tsx_emit
+        VERBATIM)
+    add_executable(codegen_async_join_tsx_runtime_tests
+        codegen_async_join_tsx_runtime_tests.cpp
+        ${_tessera_async_join_tsx_headers})
+    target_include_directories(codegen_async_join_tsx_runtime_tests PRIVATE
+        ${_tessera_async_join_tsx_dir}
+        ${CMAKE_CURRENT_SOURCE_DIR}/codegen_base/async_join_tsx)
+    target_link_libraries(codegen_async_join_tsx_runtime_tests PRIVATE
+        tessera_testing tessera_scene tessera_appfw_core)
+    target_compile_features(codegen_async_join_tsx_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME codegen_async_join_tsx_runtime
+        COMMAND codegen_async_join_tsx_runtime_tests)
 endif()
 
 # `useQuery` over a typed service method, rewritten onto `useResource` (ADR-075/108, issue #1525).

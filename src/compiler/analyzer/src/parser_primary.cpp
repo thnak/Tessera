@@ -160,7 +160,16 @@ ExprPtr Parser::parse_parenthesized_or_arrow() {
     ArrowSignature signature;
     advance(LexMode::Code);
     const bool allow_pattern = std::exchange(allow_param_pattern_, false);
+    const bool allow_array = std::exchange(allow_array_param_, false);
     bool params_ok = true;
+    if (allow_array && at_punct("[")) {
+        if (parse_array_pattern(signature.array_pattern)) {
+            signature.params = signature.array_pattern;
+            signature.types.assign(signature.params.size(), nullptr);
+        } else {
+            params_ok = false;
+        }
+    }
     if (allow_pattern && at_punct("{")) {
         if (parse_param_pattern(signature.pattern)) {
             signature.params.emplace_back("{}");
@@ -169,7 +178,8 @@ ExprPtr Parser::parse_parenthesized_or_arrow() {
             params_ok = false;
         }
     }
-    while (params_ok && signature.pattern.empty() && !at_punct(")")) {
+    while (params_ok && signature.pattern.empty() && signature.array_pattern.empty() &&
+           !at_punct(")")) {
         if (cur_.kind != TokenKind::Identifier) {
             params_ok = false;
             break;
@@ -272,6 +282,7 @@ ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
     ExprPtr expr = make_expr(ExprKind::Arrow, begin);
     expr->params = std::move(signature.params);
     expr->param_pattern = std::move(signature.pattern);
+    expr->array_pattern = std::move(signature.array_pattern);
     expr->param_types = std::move(signature.types);
     expr->return_type = std::move(signature.return_type);
     expr->operands = std::move(body);
