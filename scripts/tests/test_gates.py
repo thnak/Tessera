@@ -34,6 +34,7 @@ GATE_FILES = {
     "docs": "check_docs.py",
     "source-size": "check_source_size.py",
     "enum-size": "check_enum_size.py",
+    "nodiscard": "check_nodiscard.py",
     "switch-exhaustive": "check_switch_exhaustive.py",
     "cmake-embeddable": "check_cmake_embeddable.py",
     "public-api": "check_public_api.py",

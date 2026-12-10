@@ -168,9 +168,10 @@ struct Migration {
 class Transaction {
 public:
     virtual ~Transaction() = default;
-    virtual std::expected<ExecResult, SqlError> execute(std::string_view sql,
-                                                        const Binds& binds = {}) = 0;
-    virtual std::expected<Rows, SqlError> query(std::string_view sql, const Binds& binds = {}) = 0;
+    [[nodiscard]] virtual std::expected<ExecResult, SqlError> execute(std::string_view sql,
+                                                                      const Binds& binds = {}) = 0;
+    [[nodiscard]] virtual std::expected<Rows, SqlError> query(std::string_view sql,
+                                                              const Binds& binds = {}) = 0;
 };
 
 class Database {

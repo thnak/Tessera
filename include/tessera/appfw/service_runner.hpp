@@ -116,12 +116,12 @@ public:
 
     // Composition root only, before `prepare()`. A duplicate id, a full runner, more than
     // `ServiceRegistration::kMaxDependencies` dependencies, or a null service is an error.
-    std::expected<void, ServiceError> add(const ServiceRegistration& registration,
-                                          Service& service);
+    [[nodiscard]] std::expected<void, ServiceError> add(const ServiceRegistration& registration,
+                                                        Service& service);
 
     // Resolves every dependency, sorts the start order and freezes the runner. A missing dependency
     // or a cycle is an error and leaves the runner unprepared, so nothing can start.
-    std::expected<void, ServiceError> prepare();
+    [[nodiscard]] std::expected<void, ServiceError> prepare();
 
     // Starts the sequence. False when the runner is not prepared or no longer Idle. Returns without
     // blocking: the first start is posted to the completion queue.

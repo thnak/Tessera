@@ -16,6 +16,7 @@ Gate order:
   7. source-size     C++ files within the 500-line hard limit (ratchet baseline, #327)
   8. enum-size       every enum class names an explicit base type (issue #734)
   9. switch-exhaustive  a switch over an enum handles every enumerator or has a `default:`
+  9b. nodiscard      every public function returning std::expected is [[nodiscard]] (ADR-127)
  10. cmake-embeddable  framework CMake uses PROJECT_SOURCE_DIR, so `tessera new` builds
  11. public-api      the public surface matches scripts/public-api-baseline.txt (issue #76)
  12. pins            reproducible dependency pins + dependencies.md rows (adds --check)
@@ -92,6 +93,12 @@ BASE_GATES: List[Gate] = [
         "check_enum_size.py",
         (),
         "every enum class names an explicit base type (issue #734)",
+    ),
+    Gate(
+        "nodiscard",
+        "check_nodiscard.py",
+        (),
+        "every public function returning std::expected is [[nodiscard]] (ADR-127, rule 7)",
     ),
     Gate(
         "switch-exhaustive",

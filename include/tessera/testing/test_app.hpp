@@ -159,10 +159,9 @@ public:
 
     // Registers a service implementation under `T::kServiceId` (ADR-050 section 3). Call before
     // `prepare()`. A duplicate id or a full context is reported by the returned error, exactly as
-    // the real composition root would see it, so a test also covers the wiring. Registers a
-    // service: it becomes resolvable through the `ServiceContext` *and* it joins the runner, which
-    // is what a real composition root does with two calls (`provide` on the scope, `add` on the
-    // runner). Call before `prepare()`.
+    // the real composition root would see it, so a test also covers the wiring. The service
+    // becomes resolvable through the `ServiceContext` *and* joins the runner, which a real
+    // composition root does with two calls (`provide` on the scope, `add` on the runner).
     //
     // The two are separate in the real API because a service can be resolvable without being
     // lifecycle-managed (a value the app only reads). Here the common case is both, and getting
@@ -170,12 +169,13 @@ public:
     // resolvable but never started would leave its `start()` un-run and the test waiting on work
     // that never begins.
     template<appfw::ProvidedService T, std::derived_from<T> Impl>
-    std::expected<void, appfw::ServiceError> provide(Impl& implementation, bool required = false) {
+    [[nodiscard]] std::expected<void, appfw::ServiceError> provide(Impl& impl,
+                                                                   bool required = false) {
         if (prepared_) {
             return std::unexpected(
                 appfw::ServiceError{appfw::ServiceErrorCode::Frozen, T::kServiceId, {}});
         }
-        if (const auto provided = services_.provide<T>(implementation); !provided) {
+        if (const auto provided = services_.provide<T>(impl); !provided) {
             return provided;
         }
         // The runner needs the concrete `Service`. A registered type that is not one (a plain
@@ -185,7 +185,7 @@ public:
             appfw::ServiceRegistration registration;
             registration.id = T::kServiceId;
             registration.required = required;
-            if (const auto added = runner_.add(registration, implementation); !added) {
+            if (const auto added = runner_.add(registration, impl); !added) {
                 return added;
             }
         } else {
@@ -197,7 +197,7 @@ public:
     }
 
     // Freezes the service registry and prepares the runner. Idempotent; returns the first error.
-    std::expected<void, appfw::ServiceError> prepare();
+    [[nodiscard]] std::expected<void, appfw::ServiceError> prepare();
 
     // The hook a test overrides to build its component into `root()`. Runs after the host exists.
     // Default does nothing, which is the "no app, just the stack" case.
