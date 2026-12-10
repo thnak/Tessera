@@ -4,9 +4,9 @@
 #include "tessera/harness/harness_handler.hpp"
 #include "tessera/harness/json_write.hpp"
 #include "tessera/harness/script_runner.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -38,7 +38,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "script_runner: " << message << "\n";
+        tessera::testing::err() << "script_runner: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -398,7 +398,7 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "script_runner: " << failures << " failure(s)\n";
+        tessera::testing::err() << "script_runner: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

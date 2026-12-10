@@ -3,12 +3,12 @@
 // Per-window render-scale state: adoption, recompute only on a DPI/monitor change, revision
 // stability inside one ladder step, and rejection of invalid metrics.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/window_render_scale.hpp"
 
 #include <array>
 #include <cstdint>
 #include <expected>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -22,7 +22,7 @@ using tessera::ui::scale::WindowRenderScale;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scale_state: " << message << "\n";
+        tessera::testing::err() << "scale_state: " << message << "\n";
     }
     return condition;
 }
@@ -250,6 +250,6 @@ int main() {
         return 17;
     }
 
-    std::cout << "scale_state: ok\n";
+    tessera::testing::out() << "scale_state: ok\n";
     return 0;
 }

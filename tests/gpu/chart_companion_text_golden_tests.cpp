@@ -17,6 +17,7 @@
 
 #include "chart_companion_text_support.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/time/civil.hpp"
 #include "tessera/ui/chart/chart_companion_text.hpp"
 #include "tessera/ui/chart/chart_sankey_text.hpp"
@@ -29,7 +30,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -325,14 +325,15 @@ int main(int argc, char** argv) {
         }
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "chart-companion-text-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out()
+            << "chart-companion-text-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);
     auto second = path::make_path_rasterizer(path::PathBackend::thorvg);
     auto face = tessera::ui::text::FontFace::load_from_file(TESSERA_CHART_TEXT_FONT);
     if (rasterizer == nullptr || second == nullptr || !face.has_value()) {
-        std::cerr << "ThorVG rasterizers or the test font are missing\n";
+        tessera::testing::err() << "ThorVG rasterizers or the test font are missing\n";
         return 1;
     }
     g_font = std::make_unique<chart::FontChartTextBackend>(*face);

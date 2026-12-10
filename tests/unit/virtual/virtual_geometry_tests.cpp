@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/virtual/item_geometry.hpp"
 
 #include <array>
 #include <cmath>
-#include <iostream>
 
 namespace {
 
@@ -12,7 +12,7 @@ using tessera::ui::virtualization::ItemGeometry;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_geometry: " << message << "\n";
+        tessera::testing::err() << "virtual_geometry: " << message << "\n";
     }
     return condition;
 }
@@ -24,7 +24,7 @@ bool near(float value, float expected, float tolerance = 1.0e-4f) {
 ItemGeometry make_geometry(std::size_t count, std::size_t capacity = 64) {
     ItemGeometry geometry(ItemGeometry::Config{capacity, 32.0f, 4.0f});
     if (!geometry.set_count(count)) {
-        std::cerr << "virtual_geometry: setup set_count failed\n";
+        tessera::testing::err() << "virtual_geometry: setup set_count failed\n";
     }
     return geometry;
 }

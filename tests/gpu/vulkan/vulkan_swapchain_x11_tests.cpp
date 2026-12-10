@@ -4,6 +4,7 @@
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "vulkan_swapchain.hpp"
 
 #include <X11/Xlib.h>
@@ -12,7 +13,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -33,7 +33,7 @@ using tessera::rendering::vulkan::VulkanSwapchain;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "vulkan_swapchain_x11: " << message << "\n";
+        tessera::testing::err() << "vulkan_swapchain_x11: " << message << "\n";
     }
     return condition;
 }
@@ -82,12 +82,12 @@ bool present_ok(Swapchain& swapchain, std::uint32_t image) {
 int main() {
     const char* display_name = std::getenv("DISPLAY");
     if (display_name == nullptr || display_name[0] == '\0') {
-        std::cout << "vulkan_swapchain_x11: skipped (DISPLAY is not set)\n";
+        tessera::testing::out() << "vulkan_swapchain_x11: skipped (DISPLAY is not set)\n";
         return 0;
     }
     Display* display = XOpenDisplay(nullptr);
     if (display == nullptr) {
-        std::cout << "vulkan_swapchain_x11: skipped (cannot open DISPLAY)\n";
+        tessera::testing::out() << "vulkan_swapchain_x11: skipped (cannot open DISPLAY)\n";
         return 0;
     }
     // Pin the X11 backend. Any session where WAYLAND_DISPLAY is also set (a Wayland desktop running
@@ -128,8 +128,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan_swapchain_x11: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "vulkan_swapchain_x11: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         XCloseDisplay(display);
         return 0;
     }
@@ -149,13 +149,14 @@ int main() {
     auto created = device->create_swapchain(desc);
     if (!created) {
         if (created.error() == SwapchainError::NotSupported) {
-            std::cout << "vulkan_swapchain_x11: skipped (Xlib presentation surface unavailable)\n";
+            tessera::testing::out()
+                << "vulkan_swapchain_x11: skipped (Xlib presentation surface unavailable)\n";
             device.reset();
             window.reset();
             XCloseDisplay(display);
             return 0;
         }
-        std::cerr << "vulkan_swapchain_x11: create_swapchain failed\n";
+        tessera::testing::err() << "vulkan_swapchain_x11: create_swapchain failed\n";
         device.reset();
         window.reset();
         XCloseDisplay(display);
@@ -296,7 +297,9 @@ int main() {
     window.reset();
     XCloseDisplay(display);
 
-    std::cout << "vulkan_swapchain_x11: ok (" << swapchains_created << " swapchains, " << presents
-              << " presents, alpha=" << (alpha_supported ? "premultiplied" : "opaque") << ")\n";
+    tessera::testing::out() << "vulkan_swapchain_x11: ok (" << swapchains_created << " swapchains, "
+                            << presents
+                            << " presents, alpha=" << (alpha_supported ? "premultiplied" : "opaque")
+                            << ")\n";
     return 0;
 }

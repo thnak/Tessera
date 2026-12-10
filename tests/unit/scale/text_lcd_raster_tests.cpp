@@ -7,13 +7,13 @@
 // falls back to the grayscale bitmap instead of losing the glyph. The default stays grayscale, so
 // the golden path is byte-identical. argv[1] is NotoSans, argv[2] is ColorTest.ttf.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/glyph_raster.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -29,7 +29,7 @@ constexpr std::uint16_t kPixelSize = 16;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_lcd_raster: " << message << "\n";
+        tessera::testing::err() << "text_lcd_raster: " << message << "\n";
     }
     return condition;
 }
@@ -60,13 +60,13 @@ int max_channel_spread(const GlyphBitmap& bitmap) {
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        std::cerr << "text_lcd_raster: need the NotoSans and ColorTest paths\n";
+        tessera::testing::err() << "text_lcd_raster: need the NotoSans and ColorTest paths\n";
         return 1;
     }
     const auto sans = FontFace::load_from_file(argv[1]);
     const auto color = FontFace::load_from_file(argv[2]);
     if (!sans || !color) {
-        std::cerr << "text_lcd_raster: cannot load the fixture fonts\n";
+        tessera::testing::err() << "text_lcd_raster: cannot load the fixture fonts\n";
         return 1;
     }
     GlyphRasterizer rasterizer(*sans);
@@ -159,6 +159,6 @@ int main(int argc, char** argv) {
     if (!ok) {
         return 1;
     }
-    std::cout << "text_lcd_raster: ok\n";
+    tessera::testing::out() << "text_lcd_raster: ok\n";
     return 0;
 }

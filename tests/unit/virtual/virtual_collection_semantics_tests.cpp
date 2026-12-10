@@ -6,6 +6,7 @@
 // allocation-free queries after warm-up, and deterministic results.
 
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/virtual/collection_semantics.hpp"
 #include "tessera/ui/virtual/virtual_range.hpp"
@@ -14,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <new>
 #include <optional>
 #include <span>
@@ -49,7 +49,7 @@ constexpr UiId kTemplateUiId = 0x51A7'0001ULL;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_collection_semantics: " << message << "\n";
+        tessera::testing::err() << "virtual_collection_semantics: " << message << "\n";
     }
     return condition;
 }

@@ -5,9 +5,9 @@
 
 #include "a11y_uia_fake_apartment.hpp"
 #include "a11y_uia_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/uia_bridge.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
@@ -258,6 +258,6 @@ int main() {
     if (!action_coalescing_and_queue_bound()) {
         return 4;
     }
-    std::cout << "a11y_uia_bridge: ok\n";
+    tessera::testing::out() << "a11y_uia_bridge: ok\n";
     return 0;
 }

@@ -12,13 +12,13 @@
 // the test is a fixed syscall sequence rather than a race against a peer thread.
 
 #include "tessera/harness/stdio_transport.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cerrno>
 #include <chrono>
 #include <csignal>
 #include <cstddef>
-#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -39,7 +39,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harness_stdio_transport_posix: " << message << "\n";
+        tessera::testing::err() << "harness_stdio_transport_posix: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -410,7 +410,7 @@ int main() {
 #endif
 
     if (failures != 0) {
-        std::cerr << "harness_stdio_transport_posix: " << failures << " failure(s)\n";
+        tessera::testing::err() << "harness_stdio_transport_posix: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

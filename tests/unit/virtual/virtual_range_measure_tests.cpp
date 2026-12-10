@@ -5,6 +5,7 @@
 // keeps the offset, an item after the anchor changes nothing, and every result is clamped to the
 // scrollable range.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/virtual/scroll_anchor.hpp"
 #include "tessera/ui/virtual/virtual_range.hpp"
@@ -12,7 +13,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <numeric>
 #include <vector>
 
@@ -30,7 +30,7 @@ using tessera::ui::virtualization::VirtualRangeError;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_measure: " << message << "\n";
+        tessera::testing::err() << "virtual_measure: " << message << "\n";
     }
     return condition;
 }

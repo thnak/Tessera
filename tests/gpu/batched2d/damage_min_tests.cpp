@@ -10,6 +10,7 @@
 #include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -18,7 +19,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -115,7 +115,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "damage_min: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "damage_min: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -188,14 +189,16 @@ int main() {
             const bool inside = x >= 8 && x < 40 && y >= 8 && y < 40;
             (inside ? diff_inside : diff_outside) += 1;
         }
-        std::cout << "damage_min margin=" << margin << " full=" << plan.full_redraw
-                  << " regions=" << plan.scissors.size();
+        tessera::testing::out() << "damage_min margin=" << margin << " full=" << plan.full_redraw
+                                << " regions=" << plan.scissors.size();
         if (!plan.scissors.empty()) {
-            std::cout << " scissor=" << plan.scissors[0].x << "," << plan.scissors[0].y << ","
-                      << plan.scissors[0].width << "x" << plan.scissors[0].height;
+            tessera::testing::out()
+                << " scissor=" << plan.scissors[0].x << "," << plan.scissors[0].y << ","
+                << plan.scissors[0].width << "x" << plan.scissors[0].height;
         }
-        std::cout << " diff=" << diff << " inside=" << diff_inside << " outside=" << diff_outside
-                  << " first=" << first_x << "," << first_y << "\n";
+        tessera::testing::out() << " diff=" << diff << " inside=" << diff_inside
+                                << " outside=" << diff_outside << " first=" << first_x << ","
+                                << first_y << "\n";
     }
     return 0;
 }

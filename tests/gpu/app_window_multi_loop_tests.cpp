@@ -22,11 +22,11 @@
 
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -49,7 +49,7 @@ int g_failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_multi_loop: " << message << "\n";
+        tessera::testing::err() << "app_window_multi_loop: " << message << "\n";
         ++g_failures;
     }
     return condition;
@@ -125,7 +125,7 @@ struct TwoWindows {
 void test_one_loop_drives_both() {
     TwoWindows windows;
     if (!windows.ready) {
-        std::cout << "app_window_multi_loop: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_multi_loop: skipped (no presentation surface)\n";
         return;
     }
     expect(windows.group.window_list_size() == 2, "both windows registered with the group");
@@ -140,7 +140,7 @@ void test_one_loop_drives_both() {
 void test_independent_damage() {
     TwoWindows windows;
     if (!windows.ready) {
-        std::cout << "app_window_multi_loop: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_multi_loop: skipped (no presentation surface)\n";
         return;
     }
     (void)windows.group.pump_windows_once();
@@ -180,7 +180,7 @@ void test_independent_pacing() {
     // runtime, so the second iteration below is definitely inside the interval.
     TwoWindows windows(true, 30.0);
     if (!windows.ready) {
-        std::cout << "app_window_multi_loop: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_multi_loop: skipped (no presentation surface)\n";
         return;
     }
     const double interval = windows.group.pacer().interval_seconds();
@@ -207,7 +207,7 @@ void test_independent_pacing() {
 void test_closing_one_leaves_the_loop_running() {
     TwoWindows windows;
     if (!windows.ready) {
-        std::cout << "app_window_multi_loop: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_multi_loop: skipped (no presentation surface)\n";
         return;
     }
     (void)windows.group.pump_windows_once();
@@ -236,14 +236,14 @@ void test_a_single_window_group_is_unchanged() {
     options.font_path = TESSERA_TEST_FONT;
     WindowDevice group(options);
     if (!group.available()) {
-        std::cout << "app_window_multi_loop: skipped (no usable device)\n";
+        tessera::testing::out() << "app_window_multi_loop: skipped (no usable device)\n";
         return;
     }
     auto root = make_root(1, "only window");
     WindowHost only(*root, compile_stylesheet("Text { font-size: 16px; }"),
                     window_options("only", 320, 200), group);
     if (!only.available()) {
-        std::cout << "app_window_multi_loop: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_multi_loop: skipped (no presentation surface)\n";
         return;
     }
     expect(group.window_list_size() == 1, "the single window registered");
@@ -268,9 +268,9 @@ int main() {
     test_a_single_window_group_is_unchanged();
 
     if (g_failures != 0) {
-        std::cerr << "app_window_multi_loop: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "app_window_multi_loop: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "app_window_multi_loop: ok\n";
+    tessera::testing::out() << "app_window_multi_loop: ok\n";
     return 0;
 }

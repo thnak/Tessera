@@ -7,10 +7,10 @@
 // non-1.0 density, the cutout rectangle convention, and that a flat fold does not occlude.
 
 #include "android_metrics_translation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -164,9 +164,9 @@ int main() {
           "a square window is landscape");
 
     if (failures != 0) {
-        std::cerr << "android_metrics: " << failures << " failure(s)\n";
+        tessera::testing::err() << "android_metrics: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "android_metrics: ok\n";
+    tessera::testing::out() << "android_metrics: ok\n";
     return 0;
 }

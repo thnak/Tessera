@@ -6,6 +6,7 @@
 // step records twice.
 
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 #include "tessera/ui/virtual/virtual_range.hpp"
@@ -14,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <new>
 #include <utility>
 #include <vector>
@@ -35,7 +35,7 @@ using tessera::ui::virtualization::VirtualRange;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_focus_churn: " << message << "\n";
+        tessera::testing::err() << "virtual_focus_churn: " << message << "\n";
     }
     return condition;
 }

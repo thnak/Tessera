@@ -1085,7 +1085,8 @@ if (TARGET tessera_rhi_vulkan)
     add_executable(vulkan_device_selection_tests
         vulkan/vulkan_device_selection_tests.cpp)
     target_include_directories(vulkan_device_selection_tests PRIVATE
-        ${PROJECT_SOURCE_DIR}/src/rendering/backend/vulkan/src)
+        ${PROJECT_SOURCE_DIR}/src/rendering/backend/vulkan/src
+        ${PROJECT_SOURCE_DIR}/include)
     add_test(NAME vulkan_device_selection COMMAND vulkan_device_selection_tests)
 
     add_executable(vulkan_create_failure_tests

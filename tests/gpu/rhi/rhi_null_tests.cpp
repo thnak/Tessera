@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <stdexcept>
 
 int main() {
@@ -42,25 +42,25 @@ int main() {
     // (ADR-083). All are additive compatible changes.
     if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 26 ||
         rhi::kRhiVersion != ((1u << 16) | 26u)) {
-        std::cerr << "unexpected RHI version constants\n";
+        tessera::testing::err() << "unexpected RHI version constants\n";
         return 1;
     }
 
     auto device = null::create_null_device(rhi::DeviceDesc{});
     if (device->backend() != rhi::Backend::Null) {
-        std::cerr << "unexpected backend\n";
+        tessera::testing::err() << "unexpected backend\n";
         return 1;
     }
     // RHI 1.20: the null device records the one gradient quad a real backend draws, so it claims
     // the capability; a device that does not override it (every backend before 1.20) is false.
     if (!device->supports_analytic_gradients()) {
-        std::cerr << "the null device must report analytic gradients\n";
+        tessera::testing::err() << "the null device must report analytic gradients\n";
         return 1;
     }
     const auto caps = device->capabilities();
     if (caps.backend != rhi::Backend::Null || caps.rhi_version != rhi::kRhiVersion ||
         caps.timestamps.usable()) {
-        std::cerr << "unexpected null device capabilities\n";
+        tessera::testing::err() << "unexpected null device capabilities\n";
         return 1;
     }
 
@@ -70,7 +70,7 @@ int main() {
     std::uint32_t output[4] = {};
     buffer->read(output, sizeof(output));
     if (std::memcmp(input, output, sizeof(input)) != 0) {
-        std::cerr << "buffer round-trip failed\n";
+        tessera::testing::err() << "buffer round-trip failed\n";
         return 2;
     }
 
@@ -91,25 +91,25 @@ int main() {
 
     auto* null_commands = dynamic_cast<null::NullCommandList*>(commands.get());
     if (null_commands == nullptr) {
-        std::cerr << "unexpected command list type\n";
+        tessera::testing::err() << "unexpected command list type\n";
         return 3;
     }
 
     const null::NullCommandStats& stats = null_commands->stats();
     if (stats.begin_render_passes != 1 || stats.end_render_passes != 1) {
-        std::cerr << "render pass stats mismatch\n";
+        tessera::testing::err() << "render pass stats mismatch\n";
         return 4;
     }
     if (stats.pipeline_binds != 1 || stats.vertex_buffer_binds != 1 || stats.texture_binds != 1) {
-        std::cerr << "bind stats mismatch\n";
+        tessera::testing::err() << "bind stats mismatch\n";
         return 5;
     }
     if (stats.draws != 1 || stats.vertices != 6) {
-        std::cerr << "draw stats mismatch\n";
+        tessera::testing::err() << "draw stats mismatch\n";
         return 6;
     }
     if (!null_commands->submitted()) {
-        std::cerr << "command list was not submitted\n";
+        tessera::testing::err() << "command list was not submitted\n";
         return 7;
     }
 
@@ -126,13 +126,13 @@ int main() {
     auto* copy_null = dynamic_cast<null::NullCommandList*>(copy_commands.get());
     if (copy_null == nullptr || copy_null->stats().region_copies != 1 ||
         copy_null->stats().target_region_copies.size() != 1) {
-        std::cerr << "copy_target_region was not recorded\n";
+        tessera::testing::err() << "copy_target_region was not recorded\n";
         return 22;
     }
     const null::NullTargetRegionCopy& copy_record = copy_null->stats().target_region_copies.front();
     if (copy_record.source_region.x != 4 || copy_record.destination_offset.y != 3 ||
         copy_record.destination_extent.width != 32) {
-        std::cerr << "copy_target_region record mismatch\n";
+        tessera::testing::err() << "copy_target_region record mismatch\n";
         return 23;
     }
     bool copy_rejected = false;
@@ -142,7 +142,8 @@ int main() {
         copy_rejected = true;
     }
     if (!copy_rejected) {
-        std::cerr << "copy_target_region should reject an out-of-range source region\n";
+        tessera::testing::err()
+            << "copy_target_region should reject an out-of-range source region\n";
         return 24;
     }
 
@@ -170,37 +171,37 @@ int main() {
 
         if (srgb_texture->format() != format || srgb_target->format() != format ||
             srgb_pipeline == nullptr || !rhi::is_srgb(format)) {
-            std::cerr << "sRGB format not accepted by the null backend\n";
+            tessera::testing::err() << "sRGB format not accepted by the null backend\n";
             return 8;
         }
     }
     if (rhi::is_srgb(rhi::TextureFormat::R8G8B8A8Unorm) ||
         rhi::is_srgb(rhi::TextureFormat::R8Unorm) ||
         rhi::is_srgb(rhi::TextureFormat::B8G8R8A8Unorm)) {
-        std::cerr << "is_srgb reports a UNORM format as sRGB\n";
+        tessera::testing::err() << "is_srgb reports a UNORM format as sRGB\n";
         return 9;
     }
 
     // D7 defaults: a backend without a loss/recovery path stays Ready and reports the recovery
     // request as NotSupported instead of pretending to recover.
     if (device->status() != rhi::DeviceStatus::Ready) {
-        std::cerr << "null device should always be Ready\n";
+        tessera::testing::err() << "null device should always be Ready\n";
         return 10;
     }
     const auto recovery = device->recover();
     if (recovery.has_value() || recovery.error() != rhi::DeviceRecoveryError::NotSupported) {
-        std::cerr << "null device recovery should report NotSupported\n";
+        tessera::testing::err() << "null device recovery should report NotSupported\n";
         return 11;
     }
 
     // MSAA parity: 4x is declared for supported formats, invalid sample counts are rejected, and a
     // pipeline/target sample-count mismatch is rejected at bind time (no silent degradation).
     if (!device->supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 4)) {
-        std::cerr << "null device should declare 4x support\n";
+        tessera::testing::err() << "null device should declare 4x support\n";
         return 12;
     }
     if (device->supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 2)) {
-        std::cerr << "null device should reject 2x sample count\n";
+        tessera::testing::err() << "null device should reject 2x sample count\n";
         return 13;
     }
 
@@ -209,7 +210,7 @@ int main() {
     msaa_texture_desc.sample_count = 4;
     const auto msaa_texture = device->create_texture(msaa_texture_desc);
     if (msaa_texture->sample_count() != 4) {
-        std::cerr << "4x texture does not report sample_count 4\n";
+        tessera::testing::err() << "4x texture does not report sample_count 4\n";
         return 14;
     }
     bool rejected = false;
@@ -220,7 +221,7 @@ int main() {
         rejected = true;
     }
     if (!rejected) {
-        std::cerr << "4x texture should reject uploads\n";
+        tessera::testing::err() << "4x texture should reject uploads\n";
         return 15;
     }
     rejected = false;
@@ -233,7 +234,7 @@ int main() {
         rejected = true;
     }
     if (!rejected) {
-        std::cerr << "invalid texture sample count should be rejected\n";
+        tessera::testing::err() << "invalid texture sample count should be rejected\n";
         return 16;
     }
 
@@ -242,7 +243,7 @@ int main() {
     msaa_target_desc.sample_count = 4;
     const auto msaa_target = device->create_render_target(msaa_target_desc);
     if (msaa_target->sample_count() != 4) {
-        std::cerr << "4x render target does not report sample_count 4\n";
+        tessera::testing::err() << "4x render target does not report sample_count 4\n";
         return 17;
     }
     rhi::PipelineDesc msaa_pipeline_desc;
@@ -250,7 +251,7 @@ int main() {
     const auto msaa_pipeline = device->create_pipeline(msaa_pipeline_desc);
     const auto one_sample_pipeline = device->create_pipeline(rhi::PipelineDesc{});
     if (msaa_pipeline->sample_count() != 4 || one_sample_pipeline->sample_count() != 1) {
-        std::cerr << "pipeline sample_count not recorded\n";
+        tessera::testing::err() << "pipeline sample_count not recorded\n";
         return 18;
     }
 
@@ -263,7 +264,7 @@ int main() {
         rejected = true;
     }
     if (!rejected) {
-        std::cerr << "1x pipeline should be rejected on a 4x target\n";
+        tessera::testing::err() << "1x pipeline should be rejected on a 4x target\n";
         return 19;
     }
     msaa_commands->bind_pipeline(*msaa_pipeline);
@@ -271,7 +272,7 @@ int main() {
     if (static_cast<null::NullCommandList*>(msaa_commands.get())
             ->stats()
             .last_render_pass_sample_count != 4) {
-        std::cerr << "null backend did not record the render pass sample count\n";
+        tessera::testing::err() << "null backend did not record the render pass sample count\n";
         return 20;
     }
 
@@ -286,13 +287,14 @@ int main() {
         rejected = true;
     }
     if (!rejected) {
-        std::cerr << "begin_render_pass should reject a descriptor sample-count mismatch\n";
+        tessera::testing::err()
+            << "begin_render_pass should reject a descriptor sample-count mismatch\n";
         return 21;
     }
 
     // RHI 1.6 mip levels (#491): the null device records the count and enforces the contract.
     if (!device->supports_texture_mipmaps(rhi::TextureFormat::R8G8B8A8Unorm)) {
-        std::cerr << "the null device should report mip support\n";
+        tessera::testing::err() << "the null device should report mip support\n";
         return 22;
     }
     const std::array<std::uint8_t, 8 * 8 * 4> mip_pixels{};
@@ -302,11 +304,11 @@ int main() {
     mip_desc.levels = rhi::full_mip_levels(mip_desc.extent);
     auto mip_texture = device->create_texture(mip_desc);
     if (mip_desc.levels != 4 || mip_texture->levels() != 4) {
-        std::cerr << "null backend did not record the requested mip level count\n";
+        tessera::testing::err() << "null backend did not record the requested mip level count\n";
         return 23;
     }
     if (device->create_texture(rhi::TextureDesc{{8, 8}})->levels() != 1) {
-        std::cerr << "a default texture should have one level\n";
+        tessera::testing::err() << "a default texture should have one level\n";
         return 24;
     }
     const auto rejects = [&](const rhi::TextureDesc& bad) {
@@ -327,7 +329,7 @@ int main() {
     zero_levels.levels = 0;
     if (!rejects(too_many) || !rejects(no_pixels) || !rejects(multisampled) ||
         !rejects(zero_levels)) {
-        std::cerr << "malformed mip requests should be rejected\n";
+        tessera::testing::err() << "malformed mip requests should be rejected\n";
         return 25;
     }
     bool write_rejected = false;
@@ -337,14 +339,14 @@ int main() {
         write_rejected = true;
     }
     if (!write_rejected) {
-        std::cerr << "a mipmapped texture should be immutable\n";
+        tessera::testing::err() << "a mipmapped texture should be immutable\n";
         return 26;
     }
 
     // RHI 1.12 storage buffers (ADR-068 slice 1, issue #669): the null device reports the
     // capability, records the bind, and rejects the same misuse a validating backend rejects.
     if (!device->supports_storage_buffers()) {
-        std::cerr << "the null device should report storage-buffer support\n";
+        tessera::testing::err() << "the null device should report storage-buffer support\n";
         return 27;
     }
     const auto storage_buffer =
@@ -354,7 +356,7 @@ int main() {
     const auto storage_pipeline = device->create_pipeline(storage_pipeline_desc);
     const auto* storage_recorded = dynamic_cast<const null::NullPipeline*>(storage_pipeline.get());
     if (storage_recorded == nullptr || !storage_recorded->declares_storage_buffer()) {
-        std::cerr << "the null pipeline did not record the storage-buffer layout\n";
+        tessera::testing::err() << "the null pipeline did not record the storage-buffer layout\n";
         return 28;
     }
 
@@ -367,7 +369,7 @@ int main() {
         storage_rejected = true;
     }
     if (!storage_rejected) {
-        std::cerr << "bind_storage_buffer should reject a bind without a pipeline\n";
+        tessera::testing::err() << "bind_storage_buffer should reject a bind without a pipeline\n";
         return 29;
     }
     // A pipeline that declares no storage buffer cannot have one bound to it.
@@ -379,7 +381,8 @@ int main() {
         storage_rejected = true;
     }
     if (!storage_rejected) {
-        std::cerr << "bind_storage_buffer should reject a pipeline without the layout\n";
+        tessera::testing::err()
+            << "bind_storage_buffer should reject a pipeline without the layout\n";
         return 30;
     }
     // An empty buffer cannot be read, and Vulkan cannot even create one, so creation refuses it.
@@ -390,7 +393,7 @@ int main() {
         storage_rejected = true;
     }
     if (!storage_rejected) {
-        std::cerr << "create_buffer should reject a zero-size buffer\n";
+        tessera::testing::err() << "create_buffer should reject a zero-size buffer\n";
         return 31;
     }
     // The valid bind is recorded with its slot and size, which is the structural evidence. The
@@ -400,13 +403,13 @@ int main() {
     const auto* storage_null = dynamic_cast<null::NullCommandList*>(storage_commands.get());
     if (storage_null == nullptr || storage_null->stats().storage_buffer_binds != 1 ||
         storage_null->stats().storage_buffer_records.size() != 1) {
-        std::cerr << "bind_storage_buffer was not recorded\n";
+        tessera::testing::err() << "bind_storage_buffer was not recorded\n";
         return 32;
     }
     const null::NullStorageBufferBind& storage_record =
         storage_null->stats().storage_buffer_records.front();
     if (storage_record.slot != 1 || storage_record.size != 64) {
-        std::cerr << "bind_storage_buffer record mismatch\n";
+        tessera::testing::err() << "bind_storage_buffer record mismatch\n";
         return 33;
     }
     // Any other slot is refused: the pipeline layout declares the storage set at 1 only.
@@ -417,10 +420,10 @@ int main() {
         storage_rejected = true;
     }
     if (!storage_rejected) {
-        std::cerr << "bind_storage_buffer should reject a slot other than 1\n";
+        tessera::testing::err() << "bind_storage_buffer should reject a slot other than 1\n";
         return 34;
     }
 
-    std::cout << "rhi_null: ok\n";
+    tessera::testing::out() << "rhi_null: ok\n";
     return 0;
 }

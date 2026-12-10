@@ -2,9 +2,9 @@
 
 #include "tessera/harness/in_process_transport.hpp"
 #include "tessera/harness/line_transport.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -21,7 +21,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harness_transport: " << message << "\n";
+        tessera::testing::err() << "harness_transport: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -155,7 +155,7 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "harness_transport: " << failures << " failure(s)\n";
+        tessera::testing::err() << "harness_transport: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

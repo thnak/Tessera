@@ -3,12 +3,12 @@
 // DPI -> render-scale quantization: the decided 1.0/1.25/1.5/2.0 ladder, nearest rounding with
 // ties up, clamping at both ends, and rejection of invalid device scales.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/render_scale.hpp"
 
 #include <array>
 #include <cstdint>
 #include <expected>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -25,7 +25,7 @@ using tessera::ui::scale::RenderScaleError;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scale_quantize: " << message << "\n";
+        tessera::testing::err() << "scale_quantize: " << message << "\n";
     }
     return condition;
 }
@@ -109,8 +109,8 @@ int main() {
         const std::expected<float, RenderScaleError> scale = render_scale_for_dpi(row.dpi);
         if (!expect(scale.has_value(), "a positive dpi quantizes") ||
             !expect(near(*scale, row.expected), "dpi table step")) {
-            std::cerr << "  dpi " << row.dpi << ": got " << (scale ? *scale : -1.0f) << " want "
-                      << row.expected << "\n";
+            tessera::testing::err() << "  dpi " << row.dpi << ": got " << (scale ? *scale : -1.0f)
+                                    << " want " << row.expected << "\n";
             return 4;
         }
         const std::expected<float, RenderScaleError> via_device =
@@ -125,9 +125,9 @@ int main() {
     for (const TieRow& row : kTies) {
         if (!expect(quantize_render_scale(row.device_scale) == row.expected,
                     "tie rounds up, non-tie rounds to nearest")) {
-            std::cerr << "  device scale " << row.device_scale << ": got "
-                      << quantize_render_scale(row.device_scale) << " want " << row.expected
-                      << "\n";
+            tessera::testing::err()
+                << "  device scale " << row.device_scale << ": got "
+                << quantize_render_scale(row.device_scale) << " want " << row.expected << "\n";
             return 6;
         }
     }
@@ -193,6 +193,6 @@ int main() {
         previous = scale;
     }
 
-    std::cout << "scale_quantize: ok\n";
+    tessera::testing::out() << "scale_quantize: ok\n";
     return 0;
 }

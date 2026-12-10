@@ -13,6 +13,7 @@
 #include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -26,7 +27,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -65,7 +65,7 @@ constexpr float kTargetArea = static_cast<float>(kExtent.width) * kExtent.height
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "damage_present: " << message << "\n";
+        tessera::testing::err() << "damage_present: " << message << "\n";
     }
     return condition;
 }
@@ -278,13 +278,13 @@ RunResult run_script(Device& device, const tessera::ui::text::FontFace& face) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cout << "damage_present: skipped (missing font fixture path)\n";
+        tessera::testing::out() << "damage_present: skipped (missing font fixture path)\n";
         return 0;
     }
     const auto loaded = tessera::ui::text::FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cout << "damage_present: skipped (cannot load fixture: " << loaded.error().message
-                  << ")\n";
+        tessera::testing::out() << "damage_present: skipped (cannot load fixture: "
+                                << loaded.error().message << ")\n";
         return 0;
     }
     tessera::rendering::rhi::DeviceDesc device_desc;
@@ -294,8 +294,8 @@ int main(int argc, char** argv) {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "damage_present: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "damage_present: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -328,14 +328,14 @@ int main(int argc, char** argv) {
     ok = expect(first.idle_draws == 0, "empty damage is an idle frame with no render") && ok;
 
     if (!ok) {
-        std::cerr << "damage_present: failed\n";
+        tessera::testing::err() << "damage_present: failed\n";
         return 1;
     }
-    std::cout << "damage_present: ok frames=" << first.full_redraw.size()
-              << " partial_regions=" << first.regions[1] << "," << first.regions[2] << ","
-              << first.regions[3] << " partial_area=" << first.areas[1] << "," << first.areas[2]
-              << "," << first.areas[3] << " draws=" << first.draw_calls[1] << ","
-              << first.draw_calls[2] << "," << first.draw_calls[3]
-              << " full_draws=" << first.draw_calls[4] << "\n";
+    tessera::testing::out() << "damage_present: ok frames=" << first.full_redraw.size()
+                            << " partial_regions=" << first.regions[1] << "," << first.regions[2]
+                            << "," << first.regions[3] << " partial_area=" << first.areas[1] << ","
+                            << first.areas[2] << "," << first.areas[3]
+                            << " draws=" << first.draw_calls[1] << "," << first.draw_calls[2] << ","
+                            << first.draw_calls[3] << " full_draws=" << first.draw_calls[4] << "\n";
     return 0;
 }

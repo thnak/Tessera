@@ -19,6 +19,7 @@
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -28,7 +29,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -60,7 +60,7 @@ constexpr std::uint32_t kSize = 128;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "filter_damage_gpu: " << message << "\n";
+        tessera::testing::err() << "filter_damage_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -211,7 +211,8 @@ bool damaged_redraw_equals_full_redraw(Harness& harness) {
                 "damage-limited redraw matches a full redraw pixel for pixel") &&
          ok;
     if (diff.mismatched != 0) {
-        std::cerr << "filter_damage_gpu: mismatched pixels: " << diff.mismatched << "\n";
+        tessera::testing::err() << "filter_damage_gpu: mismatched pixels: " << diff.mismatched
+                                << "\n";
     }
     // The scene really changed, so equality is not the two frames being blank.
     const std::size_t center = (55u * kSize + 55u) * 4u;
@@ -232,8 +233,8 @@ int main() {
     try {
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "filter_damage_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "filter_damage_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -258,9 +259,10 @@ int main() {
         tessera::rendering::vulkan::validation_message_count();
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
     if (!ok) {
-        std::cerr << "filter_damage_gpu: failed (validation=" << validation_messages << ")\n";
+        tessera::testing::err() << "filter_damage_gpu: failed (validation=" << validation_messages
+                                << ")\n";
         return 1;
     }
-    std::cout << "filter_damage_gpu: ok\n";
+    tessera::testing::out() << "filter_damage_gpu: ok\n";
     return 0;
 }

@@ -21,6 +21,7 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_node.hpp"
 #include "tessera/ui/chart/chart_render.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
@@ -29,7 +30,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -66,7 +66,7 @@ constexpr std::size_t kCapacity = 128;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "chart_node_damage: " << message << "\n";
+        tessera::testing::err() << "chart_node_damage: " << message << "\n";
     }
     return condition;
 }
@@ -219,7 +219,7 @@ int check_partial_repaint() {
         return 4;
     }
     if (!expect(damage.size() == 1, "one moved segment damages one rect")) {
-        std::cerr << "  damage rects=" << damage.size() << "\n";
+        tessera::testing::err() << "  damage rects=" << damage.size() << "\n";
         return 5;
     }
 
@@ -231,9 +231,9 @@ int check_partial_repaint() {
     // Strictly smaller than the node's full bounds, on the axis a single append moves.
     if (!expect(band.width < kPlot.width || band.height < kPlot.height,
                 "the damage rect is strictly smaller than the node bounds")) {
-        std::cerr << "  band={" << band.x << "," << band.y << "," << band.width << ","
-                  << band.height << "} plot={" << kPlot.x << "," << kPlot.y << "," << kPlot.width
-                  << "," << kPlot.height << "}\n";
+        tessera::testing::err() << "  band={" << band.x << "," << band.y << "," << band.width << ","
+                                << band.height << "} plot={" << kPlot.x << "," << kPlot.y << ","
+                                << kPlot.width << "," << kPlot.height << "}\n";
         return 7;
     }
     if (!expect(band.width * band.height < kPlot.width * kPlot.height,
@@ -277,8 +277,8 @@ int check_partial_repaint() {
     // The partial frame touched strictly fewer chart boxes than a full repaint would have.
     if (!expect(partial.emitted.size() < full.emitted.size(),
                 "a partial redraw emits fewer chart boxes than a full repaint")) {
-        std::cerr << "  partial boxes=" << partial.emitted.size()
-                  << " full boxes=" << full.emitted.size() << "\n";
+        tessera::testing::err() << "  partial boxes=" << partial.emitted.size()
+                                << " full boxes=" << full.emitted.size() << "\n";
         return 14;
     }
     // Draw COUNT is a batching artifact here (every chart box shares one color, so a full repaint
@@ -286,8 +286,8 @@ int check_partial_repaint() {
     // is compared as emitted vertices: the background quad plus only the boxes the band reached.
     if (!expect(partial.vertex_count < full.vertex_count,
                 "the partial frame emits fewer vertices than a full repaint")) {
-        std::cerr << "  partial vertices=" << partial.vertex_count
-                  << " full vertices=" << full.vertex_count << "\n";
+        tessera::testing::err() << "  partial vertices=" << partial.vertex_count
+                                << " full vertices=" << full.vertex_count << "\n";
         return 15;
     }
     // The band really did repaint something (an empty frame would also emit fewer vertices).
@@ -296,10 +296,11 @@ int check_partial_repaint() {
     }
 
     // Report the measured shape of the win, so a regression in the ratio is visible in the log.
-    std::cout << "chart_node_damage: band=" << band.width << "x" << band.height
-              << " plot=" << kPlot.width << "x" << kPlot.height
-              << " boxes=" << partial.emitted.size() << "/" << full.emitted.size()
-              << " vertices=" << partial.vertex_count << "/" << full.vertex_count << "\n";
+    tessera::testing::out() << "chart_node_damage: band=" << band.width << "x" << band.height
+                            << " plot=" << kPlot.width << "x" << kPlot.height
+                            << " boxes=" << partial.emitted.size() << "/" << full.emitted.size()
+                            << " vertices=" << partial.vertex_count << "/" << full.vertex_count
+                            << "\n";
     return 0;
 }
 
@@ -308,9 +309,10 @@ int check_partial_repaint() {
 int main() {
     const int partial = check_partial_repaint();
     if (partial != 0) {
-        std::cerr << "chart_node_damage: partial repaint failed (" << partial << ")\n";
+        tessera::testing::err() << "chart_node_damage: partial repaint failed (" << partial
+                                << ")\n";
         return 1;
     }
-    std::cout << "chart_node_damage: ok\n";
+    tessera::testing::out() << "chart_node_damage: ok\n";
     return 0;
 }

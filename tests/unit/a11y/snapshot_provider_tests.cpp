@@ -7,10 +7,10 @@
 // text field's typed content is its value and not its label, and that a flooding client drops its
 // own requests instead of growing the queue.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/snapshot_provider.hpp"
 
 #include <array>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -26,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -335,9 +335,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "snapshot_provider: " << failures << " failure(s)\n";
+        tessera::testing::err() << "snapshot_provider: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "snapshot_provider: ok\n";
+    tessera::testing::out() << "snapshot_provider: ok\n";
     return 0;
 }

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/virtual/item_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -14,7 +14,7 @@ using tessera::ui::virtualization::ItemGeometry;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_geometry_scan: " << message << "\n";
+        tessera::testing::err() << "virtual_geometry_scan: " << message << "\n";
     }
     return condition;
 }

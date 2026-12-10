@@ -24,11 +24,11 @@
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_device.hpp"
 #include "tessera/runtime/async.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -51,7 +51,7 @@ int g_failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_multi: " << message << "\n";
+        tessera::testing::err() << "app_window_multi: " << message << "\n";
         ++g_failures;
     }
     return condition;
@@ -96,7 +96,7 @@ void test_null_backend_shares_one_device() {
     device_options.backend = tessera::rendering::rhi::Backend::Null;
     WindowDevice group(device_options);
     if (!group.available()) {
-        std::cout << "app_window_multi: skipped (no null device)\n";
+        tessera::testing::out() << "app_window_multi: skipped (no null device)\n";
         return;
     }
     expect(group.device_or_null() != nullptr, "the null group has a device");
@@ -124,7 +124,7 @@ void test_a_window_joins_a_group_that_already_has_a_wake() {
     device_options.font_path = TESSERA_TEST_FONT;
     WindowDevice group(device_options);
     if (!group.available()) {
-        std::cout << "app_window_multi: skipped (no usable device)\n";
+        tessera::testing::out() << "app_window_multi: skipped (no usable device)\n";
         return;
     }
     tessera::runtime::CompletionQueue completions;
@@ -144,7 +144,7 @@ void test_two_windows_share_one_device() {
     device_options.font_path = TESSERA_TEST_FONT;
     WindowDevice group(device_options);
     if (!group.available()) {
-        std::cout << "app_window_multi: skipped (no usable device)\n";
+        tessera::testing::out() << "app_window_multi: skipped (no usable device)\n";
         return;
     }
 
@@ -156,7 +156,7 @@ void test_two_windows_share_one_device() {
                       window_options("second", 400, 260), group);
 
     if (!first.available() || !second.available()) {
-        std::cout << "app_window_multi: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_multi: skipped (no presentation surface)\n";
         return;
     }
 
@@ -186,7 +186,7 @@ void test_closing_one_leaves_the_other() {
     device_options.font_path = TESSERA_TEST_FONT;
     WindowDevice group(device_options);
     if (!group.available()) {
-        std::cout << "app_window_multi: skipped (no usable device)\n";
+        tessera::testing::out() << "app_window_multi: skipped (no usable device)\n";
         return;
     }
 
@@ -194,7 +194,7 @@ void test_closing_one_leaves_the_other() {
     WindowHost survivor(*survivor_root, compile_stylesheet("Text { font-size: 16px; }"),
                         window_options("survivor", 320, 200), group);
     if (!survivor.available()) {
-        std::cout << "app_window_multi: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_multi: skipped (no presentation surface)\n";
         return;
     }
     expect(survivor.run(1).presented > 0, "the survivor presented before the sibling existed");
@@ -218,7 +218,7 @@ void test_resize_does_not_relayout_the_other() {
     device_options.font_path = TESSERA_TEST_FONT;
     WindowDevice group(device_options);
     if (!group.available()) {
-        std::cout << "app_window_multi: skipped (no usable device)\n";
+        tessera::testing::out() << "app_window_multi: skipped (no usable device)\n";
         return;
     }
 
@@ -229,7 +229,7 @@ void test_resize_does_not_relayout_the_other() {
     WindowHost second(*second_root, compile_stylesheet("Text { font-size: 16px; }"),
                       window_options("second", 400, 260), group);
     if (!first.available() || !second.available()) {
-        std::cout << "app_window_multi: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_multi: skipped (no presentation surface)\n";
         return;
     }
     (void)first.run(1);
@@ -261,7 +261,7 @@ void test_a_second_window_adopts_the_group_rate() {
     device_options.font_path = TESSERA_TEST_FONT;
     WindowDevice group(device_options);
     if (!group.available()) {
-        std::cout << "app_window_multi: skipped (no usable device)\n";
+        tessera::testing::out() << "app_window_multi: skipped (no usable device)\n";
         return;
     }
 
@@ -271,7 +271,7 @@ void test_a_second_window_adopts_the_group_rate() {
     WindowHost first(*first_root, compile_stylesheet("Text { font-size: 16px; }"), first_options,
                      group);
     if (!first.available()) {
-        std::cout << "app_window_multi: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_multi: skipped (no presentation surface)\n";
         return;
     }
     const double rate_after_first = group.pacer().interval_seconds();
@@ -298,9 +298,9 @@ int main() {
     test_a_second_window_adopts_the_group_rate();
 
     if (g_failures != 0) {
-        std::cerr << "app_window_multi: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "app_window_multi: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "app_window_multi: ok\n";
+    tessera::testing::out() << "app_window_multi: ok\n";
     return 0;
 }

@@ -8,9 +8,9 @@
 #include "tessera/rendering/damage.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -32,7 +32,7 @@ constexpr std::uint32_t kQuad = 6;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "cull: " << message << "\n";
+        tessera::testing::err() << "cull: " << message << "\n";
     }
     return condition;
 }
@@ -237,6 +237,6 @@ int main() {
             return result;
         }
     }
-    std::cout << "cull: ok\n";
+    tessera::testing::out() << "cull: ok\n";
     return 0;
 }

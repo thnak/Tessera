@@ -218,7 +218,7 @@ command/validation structure; lavapipe/software covers pixels; real GPUs are smo
 ### 12.2 Light error writer, opt-in telemetry, stream conversion
 
 Including `<iostream>` costs about 0.68 s of CPU per translation unit (gcc 15, `-std=c++23 -O0`);
-1084 test files include it only to print a failure with `std::cerr`. New tests write
+most test files include it only to print a failure with `std::cerr` (status below). New tests write
 `tessera::testing::err() << "FAIL: " << x << "\n";` (`include/tessera/testing/err_stream.hpp`; `out()`
 for stdout). The header uses only `<string>`, `<string_view>` and `<cstdio>`, appends to a string and
 writes it with one `fwrite` when the statement ends, so the bytes equal the iostream statement's.
@@ -246,7 +246,22 @@ unchanged. No assertion may read the variable.
 directory-spread batch) converts a `tests/**/*.cpp` file only when every use of iostream is a
 `std::cerr/cout << ...;` statement (`std::endl` becomes `"\n"`, `std::flush` is dropped); files using
 `std::hex`, `setw`, `fixed`, `std::ostream`, string/file streams or `std::cin` are listed and left alone.
-A converted file must compile, so build the converted targets before committing.
+A converted file must compile, so build the converted targets before committing. `--sample N
+--targets-from build/compile_commands.json` takes whole multi-file CMake targets first, then fills
+with a directory spread; it skips files no configured target compiles (they cannot be verified) and
+files that keep another stream header. A file that included `<iostream>` without using it just
+loses the include; a CRLF file stays CRLF.
+
+Conversion status (hand-written `tests/**/*.cpp`): the pilot converted 80 files, batch 1 another 149
+(each verified with a gcc `-Werror` build of its targets, their ctest entries and a clang
+`-fsyntax-only` sample). 819 files still include `<iostream>`: 645 are convertible (2 of them keep
+`<sstream>`/`<fstream>` and save little) and 174 are not: 77 `std::ifstream`, 38 `std::ofstream`, 33
+within 20 lines of the 500-line source limit (the longer call makes clang-format wrap lines, and one
+file crossed the limit), 8 `std::ostringstream`, 5 `std::cout` not at the start of a statement, 5
+`std::fixed`, 2 `std::istringstream`, 2 `std::ostream`, 1 each of `std::hex`, `std::left`,
+`std::setw` and a using-declaration. Measured on batch 1 (gcc 15.2 `-O0`, the target's own flags, CPU user+sys, 5 runs
+per file, 6 files): the mean per-TU compile drops from 2.29 s to 1.81 s (0.48 s, 21%); five of the six
+files save 0.53 to 0.59 s each, the sixth includes other heavy headers and saves nothing.
 
 ## 13. Status
 

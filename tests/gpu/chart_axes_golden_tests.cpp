@@ -15,6 +15,7 @@
 #include "chart_fill_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_interaction.hpp"
 #include "tessera/ui/chart/chart_sync.hpp"
 #include "tessera/ui/chart/chart_text_font.hpp"
@@ -28,7 +29,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -199,7 +199,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(panel.width()),
                                          static_cast<int>(panel.height()), 4, pixels.data(),
                                          static_cast<int>(panel.width()) * 4);
-        std::cout << "chart-axes-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "chart-axes-golden: wrote " << baseline.string() << "\n";
         expect(wrote != 0, "baseline written");
         return wrote != 0;
     }
@@ -358,12 +358,12 @@ int main(int argc, char** argv) {
     }
     const auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);
     if (rasterizer == nullptr) {
-        std::cout << "chart-axes-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "chart-axes-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto face = tessera::ui::text::FontFace::load_from_file(TESSERA_CHART_TEXT_FONT);
     if (!face.has_value()) {
-        std::cerr << "chart-axes-golden: cannot load the test font\n";
+        tessera::testing::err() << "chart-axes-golden: cannot load the test font\n";
         return 1;
     }
     g_font = std::make_unique<chart::FontChartTextBackend>(*face);
@@ -443,9 +443,9 @@ int main(int argc, char** argv) {
         check_golden(name, pixels, panel);
     }
     if (g_failures != 0) {
-        std::cerr << g_failures << " check(s) failed\n";
+        tessera::testing::err() << g_failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "chart-axes-golden: ok\n";
+    tessera::testing::out() << "chart-axes-golden: ok\n";
     return 0;
 }

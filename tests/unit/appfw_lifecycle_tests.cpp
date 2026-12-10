@@ -7,8 +7,8 @@
 #include "tessera/appfw/lifecycle.hpp"
 #include "tessera/appfw/lifecycle_script.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -32,7 +32,7 @@ int g_failures = 0;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_lifecycle: " << message << "\n";
+        tessera::testing::err() << "appfw_lifecycle: " << message << "\n";
         ++g_failures;
     }
     return condition;

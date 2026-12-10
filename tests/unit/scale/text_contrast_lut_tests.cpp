@@ -5,11 +5,11 @@
 // reaches exactly 1.4 at white, and its index function maps encoded lightness onto 0..255 without
 // ever leaving the table. Pure CPU: the header is internal to the text renderer.
 
+#include "tessera/testing/err_stream.hpp"
 #include "text_contrast_lut.hpp"
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 
 namespace {
 
@@ -22,7 +22,7 @@ using tessera::ui::text::detail::kCoverageContrastLutSize;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_contrast_lut: " << message << "\n";
+        tessera::testing::err() << "text_contrast_lut: " << message << "\n";
     }
     return condition;
 }

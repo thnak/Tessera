@@ -2,9 +2,9 @@
 
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/loop_bridge.hpp"
 
-#include <iostream>
 #include <string>
 #include <utility>
 
@@ -26,7 +26,7 @@ using tessera::ui::style::KeyframeStep;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "animation_loop: " << message << "\n";
+        tessera::testing::err() << "animation_loop: " << message << "\n";
     }
     return condition;
 }
@@ -151,6 +151,6 @@ int main() {
         return 12;
     }
 
-    std::cout << "animation_loop: ok\n";
+    tessera::testing::out() << "animation_loop: ok\n";
     return 0;
 }

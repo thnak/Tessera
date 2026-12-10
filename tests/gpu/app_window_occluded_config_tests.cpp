@@ -13,13 +13,13 @@
 #include "tessera/app/host.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <chrono>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
@@ -44,7 +44,7 @@ enum class ArmResult { Skip, Pass, Fail };
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_occluded_config: " << message << "\n";
+        tessera::testing::err() << "app_window_occluded_config: " << message << "\n";
     }
     return condition;
 }
@@ -124,8 +124,9 @@ ArmResult run_arm(bool pause_when_occluded, const char* arm_name) {
 
     WindowHost host(scene.root, compile_stylesheet("Text { font-size: 16px; }"), options);
     if (!host.available()) {
-        std::cout << "app_window_occluded_config: skipped (no window backend or presentation "
-                     "surface)\n";
+        tessera::testing::out()
+            << "app_window_occluded_config: skipped (no window backend or presentation "
+               "surface)\n";
         return ArmResult::Skip;
     }
     const WindowFrameStats& stats = host.stats();
@@ -190,9 +191,9 @@ ArmResult run_arm(bool pause_when_occluded, const char* arm_name) {
         }
     }
 
-    std::cout << "app_window_occluded_config: " << arm_name << " ok (frames=" << stats.frames
-              << " presented=" << stats.presented
-              << " paused_iterations=" << stats.paused_iterations << ")\n";
+    tessera::testing::out() << "app_window_occluded_config: " << arm_name
+                            << " ok (frames=" << stats.frames << " presented=" << stats.presented
+                            << " paused_iterations=" << stats.paused_iterations << ")\n";
     return ArmResult::Pass;
 }
 
@@ -211,13 +212,14 @@ int main() {
         // A second window host in one process can be refused by a driver; the disabled-policy arm
         // is then covered at the unit level by window_config_tests. Say so instead of passing
         // silently.
-        std::cout << "app_window_occluded_config: skipped the keep-rendering arm (a second window "
-                     "host is unavailable in this process)\n";
+        tessera::testing::out()
+            << "app_window_occluded_config: skipped the keep-rendering arm (a second window "
+               "host is unavailable in this process)\n";
         return 0;
     }
     if (keeps_rendering == ArmResult::Fail) {
         return 2;
     }
-    std::cout << "app_window_occluded_config: ok\n";
+    tessera::testing::out() << "app_window_occluded_config: ok\n";
     return 0;
 }

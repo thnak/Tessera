@@ -9,6 +9,7 @@
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
@@ -20,7 +21,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -44,7 +44,7 @@ constexpr std::uint16_t kPixelSize = 16;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_aa_policy: " << message << "\n";
+        tessera::testing::err() << "text_aa_policy: " << message << "\n";
     }
     return condition;
 }
@@ -64,12 +64,13 @@ AaPolicy policy_at(float scale) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "text_aa_policy: missing font path\n";
+        tessera::testing::err() << "text_aa_policy: missing font path\n";
         return 1;
     }
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "text_aa_policy: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "text_aa_policy: cannot load fixture: " << loaded.error().message
+                                << "\n";
         return 1;
     }
 

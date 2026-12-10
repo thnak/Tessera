@@ -8,8 +8,8 @@
 // cheap to pin here.
 
 #include "android_ime_translation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -21,7 +21,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -290,9 +290,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "android_ime: " << failures << " failure(s)\n";
+        tessera::testing::err() << "android_ime: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "android_ime: ok\n";
+    tessera::testing::out() << "android_ime: ok\n";
     return 0;
 }

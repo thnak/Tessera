@@ -106,6 +106,64 @@ class ConvertTextTests(unittest.TestCase):
         self.assertEqual(reason, "no <iostream> include")
 
 
+class GapTests(unittest.TestCase):
+    def test_unused_include_is_dropped_without_adding_the_writer(self) -> None:
+        new, reason = conv.convert_text('#include <iostream>\n#include <string>\n\nint main() { return 0; }\n')
+        self.assertIn("unused", reason)
+        self.assertNotIn("<iostream>", new)
+        self.assertNotIn(conv.NEW_INCLUDE, new)
+
+    def test_crlf_line_endings_survive_a_round_trip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "a.cpp"
+            path.write_bytes(b'#include <iostream>\r\nint main() { std::cerr << 1; }\r\n')
+            new, _ = conv.convert_text(conv.read_text(path))
+            conv.write_text(path, new)
+            data = path.read_bytes()
+            self.assertIn(b"\r\n", data)
+            self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
+
+    def test_file_near_the_size_limit_is_left_alone(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            body = "int x;\n" * 500
+            (root / "tests/big.cpp").write_text('#include <iostream>\nint main() { std::cerr << 1; }\n' + body)
+            ((_, new, reason),) = conv.classify(root, conv.candidates(root))
+            self.assertIsNone(new)
+            self.assertIn("source limit", reason)
+
+    def test_heavy_files_are_not_sampled(self) -> None:
+        items = [(Path("tests/a/x.cpp"), "#include <sstream>\n", "ok"), (Path("tests/a/y.cpp"), "int x;\n", "ok")]
+        self.assertEqual(conv.sample(items, 5), [Path("tests/a/y.cpp")])
+
+
+class TargetSelectionTests(unittest.TestCase):
+    def test_targets_of_reads_the_object_path(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            cc = root / "compile_commands.json"
+            cc.write_text(
+                '[{"directory": "' + root.as_posix() + '", "file": "' + (root / "tests/u/a.cpp").as_posix()
+                + '", "output": "tests/u/CMakeFiles/one_tests.dir/a.cpp.o", "command": "c++"},'
+                '{"directory": "/elsewhere", "file": "/elsewhere/b.cpp", "output": "x/CMakeFiles/two.dir/b.cpp.o"}]',
+                encoding="utf-8")
+            self.assertEqual(conv.targets_of(cc, root), {Path("tests/u/a.cpp"): "one_tests"})
+
+    def test_whole_big_targets_come_first_then_a_spread_fill(self) -> None:
+        def item(p: str) -> tuple[Path, str, str]:
+            return (Path(p), "int x;\n", "ok")
+        items = [item(f"tests/big/f{i}.cpp") for i in range(3)] + [item(f"tests/d{k}/s.cpp") for k in range(4)]
+        target_of = {Path(f"tests/big/f{i}.cpp"): "big" for i in range(3)}
+        target_of.update({Path(f"tests/d{k}/s.cpp"): f"solo{k}" for k in range(4)})
+        picked = conv.select_by_target(items, 5, target_of)
+        self.assertEqual(picked[:3], [Path(f"tests/big/f{i}.cpp") for i in range(3)])
+        self.assertEqual(len(picked), 5)
+        self.assertEqual(conv.select_by_target(items + [item("tests/win/u.cpp")], 20, target_of).count(Path("tests/win/u.cpp")), 0)
+        # a target that does not fit whole is not taken as a block
+        self.assertEqual(len(conv.select_by_target(items, 2, target_of)), 2)
+
+
 class CommandLineTests(unittest.TestCase):
     def make_tree(self, root: Path) -> None:
         (root / "tests/unit").mkdir(parents=True)

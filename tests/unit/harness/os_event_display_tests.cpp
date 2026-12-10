@@ -14,11 +14,11 @@
 #include "fake_hal.hpp"
 #include "tessera/hal/os_event.hpp"
 #include "tessera/hal/synthetic_events.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -33,7 +33,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "os_event_display: " << message << "\n";
+        tessera::testing::err() << "os_event_display: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -366,9 +366,9 @@ int main() {
     check_bounded_script();
 
     if (failures != 0) {
-        std::cerr << "os_event_display: " << failures << " check(s) failed\n";
+        tessera::testing::err() << "os_event_display: " << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "os_event_display: ok\n";
+    tessera::testing::out() << "os_event_display: ok\n";
     return 0;
 }

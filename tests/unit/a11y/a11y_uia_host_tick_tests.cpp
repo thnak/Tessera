@@ -6,10 +6,10 @@
 
 #include "a11y_uia_host_fixture.hpp"
 #include "a11y_uia_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -30,7 +30,7 @@ using tessera::ui::a11y::UiaHostTickStats;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "a11y uia tick: " << message << "\n";
+        tessera::testing::err() << "a11y uia tick: " << message << "\n";
     }
     return condition;
 }
@@ -39,8 +39,8 @@ bool expect_eq(std::int64_t actual, std::int64_t expected, const char* message) 
     if (actual == expected) {
         return true;
     }
-    std::cerr << "a11y uia tick: " << message << " (actual=" << actual << ", expected=" << expected
-              << ")\n";
+    tessera::testing::err() << "a11y uia tick: " << message << " (actual=" << actual
+                            << ", expected=" << expected << ")\n";
     return false;
 }
 
@@ -48,8 +48,8 @@ bool expect_text(std::string_view actual, std::string_view expected, const char*
     if (actual == expected) {
         return true;
     }
-    std::cerr << "a11y uia tick: " << message << " (actual=\"" << actual << "\", expected=\""
-              << expected << "\")\n";
+    tessera::testing::err() << "a11y uia tick: " << message << " (actual=\"" << actual
+                            << "\", expected=\"" << expected << "\")\n";
     return false;
 }
 
@@ -366,6 +366,6 @@ int main() {
     if (!throwing_handler_is_reported()) {
         return 8;
     }
-    std::cout << "a11y_uia_host_tick: ok\n";
+    tessera::testing::out() << "a11y_uia_host_tick: ok\n";
     return 0;
 }

@@ -5,6 +5,7 @@
 // moves by Tab/arrow stepping with exactly one realized focused node, selection is reported in data
 // order, and both survive a data update that keeps the keys.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 #include "tessera/ui/virtual/item_state_store.hpp"
@@ -14,7 +15,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <numeric>
 #include <span>
 #include <utility>
@@ -42,7 +42,7 @@ constexpr std::uint64_t kBaseKey = 1000;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_focus: " << message << "\n";
+        tessera::testing::err() << "virtual_focus: " << message << "\n";
     }
     return condition;
 }

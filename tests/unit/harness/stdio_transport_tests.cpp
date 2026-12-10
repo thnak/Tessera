@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/harness/stdio_transport.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cstring>
-#include <iostream>
 #include <memory>
 #include <span>
 #include <string>
@@ -23,7 +23,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harness_stdio_transport: " << message << "\n";
+        tessera::testing::err() << "harness_stdio_transport: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -345,7 +345,7 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "harness_stdio_transport: " << failures << " failure(s)\n";
+        tessera::testing::err() << "harness_stdio_transport: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

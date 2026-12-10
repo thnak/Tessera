@@ -18,6 +18,7 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
@@ -25,7 +26,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -54,7 +54,7 @@ constexpr std::uint32_t kHeight = 1080;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "filter_frame_target: " << message << "\n";
+        tessera::testing::err() << "filter_frame_target: " << message << "\n";
     }
     return condition;
 }
@@ -152,12 +152,15 @@ Counters record(Scene& scene, bool offscreen) {
 }
 
 void print(const char* label, const Counters& c) {
-    std::cout << "filter_frame_target: " << label << ": passes=" << c.stats.begin_render_passes
-              << " draws=" << c.stats.draws << " sampled_binds=" << c.stats.sampled_target_binds
-              << " region_copies=" << c.stats.region_copies << " blits=" << c.stats.blits
-              << " frame_targets=" << c.frame_targets
-              << " frame_target_MB=" << (c.frame_targets * kFrameBytes) / (1024.0 * 1024.0)
-              << " resample_MB=" << c.blit_bytes / (1024.0 * 1024.0) << "\n";
+    tessera::testing::out() << "filter_frame_target: " << label
+                            << ": passes=" << c.stats.begin_render_passes
+                            << " draws=" << c.stats.draws
+                            << " sampled_binds=" << c.stats.sampled_target_binds
+                            << " region_copies=" << c.stats.region_copies
+                            << " blits=" << c.stats.blits << " frame_targets=" << c.frame_targets
+                            << " frame_target_MB="
+                            << (c.frame_targets * kFrameBytes) / (1024.0 * 1024.0)
+                            << " resample_MB=" << c.blit_bytes / (1024.0 * 1024.0) << "\n";
 }
 
 bool the_window_sees_glass_only() {

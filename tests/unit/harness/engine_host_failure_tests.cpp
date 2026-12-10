@@ -8,10 +8,10 @@
 #include "tessera/harness/harness_handler.hpp"
 #include "tessera/harness/json_write.hpp"
 #include "tessera/harness/script_runner.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -27,7 +27,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "engine_host_failure: " << message << "\n";
+        tessera::testing::err() << "engine_host_failure: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -222,9 +222,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "engine_host_failure: " << failures << " failure(s)\n";
+        tessera::testing::err() << "engine_host_failure: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "engine_host_failure: ok\n";
+    tessera::testing::out() << "engine_host_failure: ok\n";
     return 0;
 }

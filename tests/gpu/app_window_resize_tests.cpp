@@ -10,13 +10,13 @@
 #include "tessera/app/host.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <chrono>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <thread>
 #include <utility>
@@ -32,7 +32,7 @@ using tessera::hal::WindowMetrics;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_resize: " << message << "\n";
+        tessera::testing::err() << "app_window_resize: " << message << "\n";
     }
     return condition;
 }
@@ -81,7 +81,8 @@ int main() {
     WindowHost host(root, tessera::ui::style::compile_stylesheet("Text { font-size: 16px; }"),
                     options);
     if (!host.available()) {
-        std::cout << "app_window_resize: skipped (no window backend or presentation surface)\n";
+        tessera::testing::out()
+            << "app_window_resize: skipped (no window backend or presentation surface)\n";
         return 0;
     }
     const tessera::app::WindowFrameStats& stats = host.stats();
@@ -119,7 +120,7 @@ int main() {
             host.apply_metrics(resized(host, size[0], size[1]));
             (void)host.pump_once();
         } catch (...) {
-            std::cerr << "app_window_resize: a tiny window threw\n";
+            tessera::testing::err() << "app_window_resize: a tiny window threw\n";
             return 4;
         }
     }
@@ -177,6 +178,6 @@ int main() {
         return 12;
     }
 
-    std::cout << "app_window_resize: ok\n";
+    tessera::testing::out() << "app_window_resize: ok\n";
     return 0;
 }

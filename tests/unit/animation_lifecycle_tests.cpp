@@ -4,11 +4,11 @@
 // section 5): run, start, iteration, end and cancel, their elapsed times and order, the bounded
 // queue, and the reduced-motion clamp. Time is the dt the test passes to tick(): no wall clock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,7 +24,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "animation_lifecycle: " << message << "\n";
+        tessera::testing::err() << "animation_lifecycle: " << message << "\n";
         ++failures;
     }
 }
@@ -273,7 +273,7 @@ int main() {
     test_reduced_motion_still_starts_and_ends();
     test_listener_may_start_and_stop_without_reentering();
     if (failures == 0) {
-        std::cout << "animation_lifecycle: ok\n";
+        tessera::testing::out() << "animation_lifecycle: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

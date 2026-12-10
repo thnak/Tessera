@@ -6,6 +6,7 @@
 // time in seconds. ManualClock-driven: no wall clock.
 
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
@@ -14,7 +15,6 @@
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -43,7 +43,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "animation_scene_events: " << message << "\n";
+        tessera::testing::err() << "animation_scene_events: " << message << "\n";
         ++failures;
     }
 }
@@ -203,7 +203,7 @@ int main() {
     test_removed_node_is_skipped_and_cancel_is_delivered();
     test_handler_can_start_without_reentering_and_drops_are_counted();
     if (failures == 0) {
-        std::cout << "animation_scene_events: ok\n";
+        tessera::testing::out() << "animation_scene_events: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

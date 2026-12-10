@@ -27,6 +27,7 @@
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -37,7 +38,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -60,7 +60,7 @@ constexpr rhi::Rect kBox{24.0f, 24.0f, 16.0f, 16.0f};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layer_filter_gpu: " << message << "\n";
+        tessera::testing::err() << "layer_filter_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -107,9 +107,10 @@ bool near(const Pixels& pixels, std::uint32_t x, std::uint32_t y, int r, int g, 
         std::abs(channel(pixels, x, y, 2) - b) <= kTolerance) {
         return true;
     }
-    std::cerr << "layer_filter_gpu: " << what << " at (" << x << "," << y << "): got ("
-              << channel(pixels, x, y, 0) << "," << channel(pixels, x, y, 1) << ","
-              << channel(pixels, x, y, 2) << "), expected (" << r << "," << g << "," << b << ")\n";
+    tessera::testing::err() << "layer_filter_gpu: " << what << " at (" << x << "," << y
+                            << "): got (" << channel(pixels, x, y, 0) << ","
+                            << channel(pixels, x, y, 1) << "," << channel(pixels, x, y, 2)
+                            << "), expected (" << r << "," << g << "," << b << ")\n";
     return false;
 }
 
@@ -419,8 +420,8 @@ int main() {
     try {
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "layer_filter_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "layer_filter_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -454,9 +455,10 @@ int main() {
         tessera::rendering::vulkan::validation_message_count();
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
     if (!ok) {
-        std::cerr << "layer_filter_gpu: failed (validation=" << validation_messages << ")\n";
+        tessera::testing::err() << "layer_filter_gpu: failed (validation=" << validation_messages
+                                << ")\n";
         return 1;
     }
-    std::cout << "layer_filter_gpu: ok\n";
+    tessera::testing::out() << "layer_filter_gpu: ok\n";
     return 0;
 }

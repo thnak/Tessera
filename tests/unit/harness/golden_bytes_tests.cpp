@@ -7,9 +7,9 @@
 #include "tessera/harness/json_write.hpp"
 #include "tessera/harness/line_transport.hpp"
 #include "tessera/harness/protocol.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -44,7 +44,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harness_golden: " << message << "\n";
+        tessera::testing::err() << "harness_golden: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -264,7 +264,7 @@ int main() {
     check_repeatability();
     check_unicode_and_large_payload();
     if (failures != 0) {
-        std::cerr << "harness_golden: " << failures << " failure(s)\n";
+        tessera::testing::err() << "harness_golden: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

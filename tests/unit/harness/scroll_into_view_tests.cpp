@@ -11,12 +11,12 @@
 #include "tessera/harness/command.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/harness/script.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -37,7 +37,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harness_scroll_into_view: " << message << "\n";
+        tessera::testing::err() << "harness_scroll_into_view: " << message << "\n";
         ++failures;
     }
     return condition;

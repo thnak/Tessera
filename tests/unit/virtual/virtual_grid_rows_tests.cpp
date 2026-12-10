@@ -4,11 +4,11 @@
 // index mapping, max-item-height row extents, fixed row heights, gap/offset prefix sums, visible
 // row/item windows, capacity refusal, and dropping measurements of removed items.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/virtual/grid_rows.hpp"
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <utility>
 
 namespace {
@@ -18,7 +18,7 @@ using tessera::ui::virtualization::VirtualGridRows;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_grid_rows: " << message << "\n";
+        tessera::testing::err() << "virtual_grid_rows: " << message << "\n";
     }
     return condition;
 }

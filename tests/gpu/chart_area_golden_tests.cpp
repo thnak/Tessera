@@ -16,6 +16,7 @@
 #include "chart_line_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_surface_host.hpp"
 #include "tessera/ui/chart/line_chart.hpp"
 
@@ -33,7 +34,6 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -109,7 +109,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(kPanelWidth),
                                          static_cast<int>(kPanelHeight), 4, pixels.data(),
                                          static_cast<int>(kPanelWidth) * 4);
-        std::cout << "chart-area-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "chart-area-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
     int width = 0;
@@ -243,7 +243,7 @@ bool vulkan_in_pass_ordering(path::PathRasterizer& rasterizer,
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "chart-area-golden: Vulkan skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "chart-area-golden: Vulkan skipped (" << error.what() << ")\n";
         return true;
     }
     auto surface = chart::ChartSurface::make_area(*device, rasterizer, area_config(), 4096, "Area");
@@ -340,7 +340,7 @@ int main(int argc, char** argv) {
         }
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "chart-area-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "chart-area-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);

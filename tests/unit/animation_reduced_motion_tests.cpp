@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/animation/spring_runtime.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <utility>
 
@@ -24,7 +24,7 @@ using tessera::ui::style::KeyframeStep;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "animation_reduced_motion: " << message << "\n";
+        tessera::testing::err() << "animation_reduced_motion: " << message << "\n";
     }
     return condition;
 }
@@ -229,6 +229,6 @@ int main() {
         return 13;
     }
 
-    std::cout << "animation_reduced_motion: ok\n";
+    tessera::testing::out() << "animation_reduced_motion: ok\n";
     return 0;
 }

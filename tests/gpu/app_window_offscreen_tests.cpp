@@ -10,12 +10,12 @@
 #include "tessera/app/window.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/diagnostics/metrics.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <chrono>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
@@ -35,7 +35,7 @@ constexpr int kBoxes = 6;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_offscreen: " << message << "\n";
+        tessera::testing::err() << "app_window_offscreen: " << message << "\n";
     }
     return condition;
 }
@@ -150,8 +150,9 @@ int main() {
         diag::MetricsRegistry metrics;
         const Outcome roomy = run(4, logger, metrics);
         if (!roomy.available) {
-            std::cout << "app_window_offscreen: skipped (no window backend or presentation "
-                         "surface)\n";
+            tessera::testing::out()
+                << "app_window_offscreen: skipped (no window backend or presentation "
+                   "surface)\n";
             return 0;
         }
         if (!expect(roomy.stats.presented >= 3, "the masked scene presents") ||
@@ -185,6 +186,6 @@ int main() {
     if (!idle_trim()) {
         return 3;
     }
-    std::cout << "app_window_offscreen: ok\n";
+    tessera::testing::out() << "app_window_offscreen: ok\n";
     return 0;
 }

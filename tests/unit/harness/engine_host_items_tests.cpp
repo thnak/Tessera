@@ -5,10 +5,10 @@
 // Unknown, malformed, hidden and mismatched keys fail with documented codes.
 
 #include "engine_host_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -23,7 +23,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "engine_host_items: " << message << "\n";
+        tessera::testing::err() << "engine_host_items: " << message << "\n";
         ++failures;
     }
     return condition;

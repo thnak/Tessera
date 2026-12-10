@@ -25,12 +25,12 @@
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <atomic>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
@@ -54,7 +54,7 @@ int g_failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_tray: " << message << "\n";
+        tessera::testing::err() << "app_window_tray: " << message << "\n";
         ++g_failures;
     }
     return condition;
@@ -111,7 +111,7 @@ struct TrayWindow {
 void test_a_hidden_window_presents_nothing() {
     TrayWindow window;
     if (!window.ready) {
-        std::cout << "app_window_tray: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_tray: skipped (no presentation surface)\n";
         return;
     }
     // The app hides its window: this is the tray app's steady state, and it is the app's own
@@ -139,7 +139,7 @@ void test_an_offscreen_window_still_paints() {
     // bounded CI run would stop producing frames.
     TrayWindow window(false);
     if (!window.ready) {
-        std::cout << "app_window_tray: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_tray: skipped (no presentation surface)\n";
         return;
     }
     (void)window.group.pump_windows_once();
@@ -151,7 +151,7 @@ void test_an_offscreen_window_still_paints() {
 void test_showing_the_window_paints_it() {
     TrayWindow window;
     if (!window.ready) {
-        std::cout << "app_window_tray: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_tray: skipped (no presentation surface)\n";
         return;
     }
     window.host->set_visible(false);
@@ -173,7 +173,7 @@ void test_showing_the_window_paints_it() {
 void test_hiding_again_stops_presenting() {
     TrayWindow window;
     if (!window.ready) {
-        std::cout << "app_window_tray: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_tray: skipped (no presentation surface)\n";
         return;
     }
     (void)window.group.pump_windows_once();
@@ -206,7 +206,7 @@ void test_a_window_less_group_parks() {
     // is no window at all. Before this slice there was no loop that could run in that state.
     WindowDevice group(device_options());
     if (!group.available()) {
-        std::cout << "app_window_tray: skipped (no usable device)\n";
+        tessera::testing::out() << "app_window_tray: skipped (no usable device)\n";
         return;
     }
     expect(group.window_list_size() == 0, "a fresh group has no window");
@@ -234,7 +234,7 @@ void test_a_worker_completion_wakes_a_parked_window_less_group() {
     // A worker's completion has to end that park, or every async result in a tray app is late.
     WindowDevice group(device_options());
     if (!group.available()) {
-        std::cout << "app_window_tray: skipped (no usable device)\n";
+        tessera::testing::out() << "app_window_tray: skipped (no usable device)\n";
         return;
     }
     tessera::runtime::CompletionQueue completions;
@@ -274,7 +274,7 @@ void test_a_single_window_host_drains_an_attached_completion_queue() {
     WindowHost host(*root, compile_stylesheet("Text { font-size: 16px; }"),
                     window_options("shell", true));
     if (!host.available()) {
-        std::cout << "app_window_tray: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_tray: skipped (no presentation surface)\n";
         return;
     }
     tessera::runtime::CompletionQueue completions;
@@ -299,7 +299,7 @@ void test_a_host_destroyed_while_attached_leaves_the_queue_safe() {
         WindowHost host(*root, compile_stylesheet("Text { font-size: 16px; }"),
                         window_options("shell", true));
         if (!host.available()) {
-            std::cout << "app_window_tray: skipped (no presentation surface)\n";
+            tessera::testing::out() << "app_window_tray: skipped (no presentation surface)\n";
             return;
         }
         host.attach_completions(&completions);
@@ -313,7 +313,7 @@ void test_a_tray_app_activates_into_a_window() {
     // window on activation, and paint it.
     WindowDevice group(device_options());
     if (!group.available()) {
-        std::cout << "app_window_tray: skipped (no usable device)\n";
+        tessera::testing::out() << "app_window_tray: skipped (no usable device)\n";
         return;
     }
     expect(group.window_list_size() == 0, "the tray app starts with no window");
@@ -323,7 +323,7 @@ void test_a_tray_app_activates_into_a_window() {
     WindowHost host(*root, compile_stylesheet("Text { font-size: 16px; }"),
                     window_options("activated", true), group);
     if (!host.available()) {
-        std::cout << "app_window_tray: skipped (no presentation surface)\n";
+        tessera::testing::out() << "app_window_tray: skipped (no presentation surface)\n";
         return;
     }
     expect(group.window_list_size() == 1, "the activated window joined the group");
@@ -347,9 +347,9 @@ int main() {
     test_a_tray_app_activates_into_a_window();
 
     if (g_failures != 0) {
-        std::cerr << "app_window_tray: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "app_window_tray: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "app_window_tray: ok\n";
+    tessera::testing::out() << "app_window_tray: ok\n";
     return 0;
 }

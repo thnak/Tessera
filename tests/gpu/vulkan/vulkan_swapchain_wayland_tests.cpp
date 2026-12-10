@@ -12,6 +12,7 @@
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "vulkan_swapchain.hpp"
 
 #include <array>
@@ -19,7 +20,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <unistd.h>
@@ -34,7 +34,7 @@ using tessera::rendering::vulkan::VulkanSwapchain;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "vulkan_swapchain_wayland: " << message << "\n";
+        tessera::testing::err() << "vulkan_swapchain_wayland: " << message << "\n";
     }
     return condition;
 }
@@ -54,8 +54,9 @@ bool present_ok(Swapchain& swapchain, std::uint32_t image) {
 int main() {
     const char* wayland_display = std::getenv("WAYLAND_DISPLAY");
     if (wayland_display == nullptr || wayland_display[0] == '\0') {
-        std::cout << "vulkan_swapchain_wayland: skipped (no Wayland compositor: WAYLAND_DISPLAY is "
-                     "not set)\n";
+        tessera::testing::out()
+            << "vulkan_swapchain_wayland: skipped (no Wayland compositor: WAYLAND_DISPLAY is "
+               "not set)\n";
         return 0;
     }
     setenv("TESSERA_WINDOW_BACKEND", "wayland", 1);
@@ -71,8 +72,9 @@ int main() {
 
     auto window = tessera::hal::create_window(window_desc);
     if (window == nullptr) {
-        std::cout << "vulkan_swapchain_wayland: skipped (no Wayland compositor: window creation "
-                     "failed)\n";
+        tessera::testing::out()
+            << "vulkan_swapchain_wayland: skipped (no Wayland compositor: window creation "
+               "failed)\n";
         return 0;
     }
     const tessera::hal::NativeWindowHandle native = window->native_handle();
@@ -92,8 +94,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan_swapchain_wayland: skipped (Vulkan device unavailable: "
-                  << error.what() << ")\n";
+        tessera::testing::out() << "vulkan_swapchain_wayland: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -112,13 +114,14 @@ int main() {
     auto created = device->create_swapchain(desc);
     if (!created) {
         if (created.error() == SwapchainError::NotSupported) {
-            std::cout << "vulkan_swapchain_wayland: skipped (Wayland presentation surface "
-                         "unavailable: the driver does not expose VK_KHR_wayland_surface)\n";
+            tessera::testing::out()
+                << "vulkan_swapchain_wayland: skipped (Wayland presentation surface "
+                   "unavailable: the driver does not expose VK_KHR_wayland_surface)\n";
             device.reset();
             window.reset();
             return 0;
         }
-        std::cerr << "vulkan_swapchain_wayland: create_swapchain failed\n";
+        tessera::testing::err() << "vulkan_swapchain_wayland: create_swapchain failed\n";
         device.reset();
         window.reset();
         return 2;
@@ -207,8 +210,10 @@ int main() {
     device.reset();
     window.reset();
 
-    std::cout << "vulkan_swapchain_wayland: ok (" << initial.logical_width << "x"
-              << initial.logical_height << " on " << wayland_display << ", presents=" << presents
-              << ", alpha=" << (alpha_supported ? "premultiplied" : "opaque") << ")\n";
+    tessera::testing::out() << "vulkan_swapchain_wayland: ok (" << initial.logical_width << "x"
+                            << initial.logical_height << " on " << wayland_display
+                            << ", presents=" << presents
+                            << ", alpha=" << (alpha_supported ? "premultiplied" : "opaque")
+                            << ")\n";
     return 0;
 }

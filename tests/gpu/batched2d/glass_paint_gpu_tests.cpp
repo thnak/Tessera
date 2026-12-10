@@ -31,6 +31,7 @@
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -41,7 +42,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <span>
@@ -89,7 +89,7 @@ constexpr float kTintAlpha = 0.25f;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "glass_paint_gpu: " << message << "\n";
+        tessera::testing::err() << "glass_paint_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -243,8 +243,8 @@ bool close_to(int actual, float expected_unit, int tolerance, const char* what, 
     if (std::abs(actual - target) <= tolerance) {
         return true;
     }
-    std::cerr << "glass_paint_gpu: " << what << " at (" << x << "," << y << "): got " << actual
-              << ", expected " << target << "\n";
+    tessera::testing::err() << "glass_paint_gpu: " << what << " at (" << x << "," << y << "): got "
+                            << actual << ", expected " << target << "\n";
     return false;
 }
 
@@ -457,8 +457,8 @@ int main() {
     try {
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "glass_paint_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "glass_paint_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -489,9 +489,10 @@ int main() {
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
 
     if (!ok) {
-        std::cerr << "glass_paint_gpu: failed (validation=" << validation_messages << ")\n";
+        tessera::testing::err() << "glass_paint_gpu: failed (validation=" << validation_messages
+                                << ")\n";
         return 1;
     }
-    std::cout << "glass_paint_gpu: ok\n";
+    tessera::testing::out() << "glass_paint_gpu: ok\n";
     return 0;
 }

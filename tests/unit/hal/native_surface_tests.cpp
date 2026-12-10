@@ -14,9 +14,9 @@
 // still own a handle; a type that goes invalid when its owner disappears demonstrably does not.
 
 #include "tessera/hal/surface.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -30,7 +30,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "native_surface: " << message << "\n";
+        tessera::testing::err() << "native_surface: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -186,9 +186,9 @@ int main() {
     test_offscreen_surface_is_valid_without_handles();
     test_zero_sized_desc_is_not_compositable();
     if (failures != 0) {
-        std::cerr << "native_surface: " << failures << " failure(s)\n";
+        tessera::testing::err() << "native_surface: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "native_surface: ok\n";
+    tessera::testing::out() << "native_surface: ok\n";
     return 0;
 }

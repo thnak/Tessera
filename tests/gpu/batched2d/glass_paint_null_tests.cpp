@@ -17,6 +17,7 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -24,7 +25,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -54,7 +54,7 @@ constexpr std::uint32_t kSize = 200;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "glass_paint_null: " << message << "\n";
+        tessera::testing::err() << "glass_paint_null: " << message << "\n";
     }
     return condition;
 }
@@ -209,11 +209,13 @@ bool composite_order() {
         expect(stats.draws == 4 && stats.vertices == 30,
                "four fills plus the two glass draws, batched");
     if (!ok) {
-        std::cerr << "glass_paint_null: draws=" << stats.draws
-                  << " begins=" << stats.begin_render_passes << " copies=" << stats.region_copies
-                  << " samples=" << stats.sampled_target_binds << " vertices=" << stats.vertices
-                  << " backgrounds=" << painted.paint.backgrounds
-                  << " backdrops=" << painted.paint.backdrops << "\n";
+        tessera::testing::err() << "glass_paint_null: draws=" << stats.draws
+                                << " begins=" << stats.begin_render_passes
+                                << " copies=" << stats.region_copies
+                                << " samples=" << stats.sampled_target_binds
+                                << " vertices=" << stats.vertices
+                                << " backgrounds=" << painted.paint.backgrounds
+                                << " backdrops=" << painted.paint.backdrops << "\n";
         return false;
     }
     const std::size_t copy = index_of(stats, NullCommandKind::CopyTargetRegion);
@@ -342,6 +344,6 @@ int main() {
     if (!capability_is_reported()) {
         return 6;
     }
-    std::cout << "glass_paint_null: ok\n";
+    tessera::testing::out() << "glass_paint_null: ok\n";
     return 0;
 }

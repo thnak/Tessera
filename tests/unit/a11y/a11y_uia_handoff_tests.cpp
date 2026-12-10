@@ -4,10 +4,10 @@
 // between `take` and `publish`.
 
 #include "a11y_uia_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/uia_handoff.hpp"
 
 #include <array>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -106,6 +106,6 @@ int main() {
     if (!clear_drops_the_slot()) {
         return 5;
     }
-    std::cout << "a11y_uia_handoff: ok\n";
+    tessera::testing::out() << "a11y_uia_handoff: ok\n";
     return 0;
 }

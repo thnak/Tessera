@@ -16,9 +16,9 @@
 // null-backend build with no NDK.
 
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <type_traits>
 
 namespace {
@@ -29,7 +29,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -104,9 +104,9 @@ int main() {
                   "NativeSurfaceToken must carry exactly one pointer");
 
     if (failures != 0) {
-        std::cerr << "android_window: " << failures << " failure(s)\n";
+        tessera::testing::err() << "android_window: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "android_window: ok\n";
+    tessera::testing::out() << "android_window: ok\n";
     return 0;
 }

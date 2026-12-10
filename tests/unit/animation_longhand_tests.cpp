@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/animation_shorthand.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -17,7 +17,7 @@ using tessera::ui::animation::PlayState;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "animation_longhand: " << message << "\n";
+        tessera::testing::err() << "animation_longhand: " << message << "\n";
     }
     return condition;
 }
@@ -155,6 +155,6 @@ int main() {
         return 12;
     }
 
-    std::cout << "animation_longhand: ok\n";
+    tessera::testing::out() << "animation_longhand: ok\n";
     return 0;
 }

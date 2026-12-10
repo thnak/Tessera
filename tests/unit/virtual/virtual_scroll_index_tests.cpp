@@ -5,6 +5,7 @@
 // [0, total - viewport] clamp, the pure-query (no-resync) contract, and the re-anchor interaction
 // when measuring the newly realized window moves the scroll while focus stays keyed.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 #include "tessera/ui/virtual/virtual_range.hpp"
@@ -12,7 +13,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <numeric>
 #include <utility>
 #include <vector>
@@ -34,7 +34,7 @@ constexpr float kViewport = 100.0f;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_scroll_index: " << message << "\n";
+        tessera::testing::err() << "virtual_scroll_index: " << message << "\n";
     }
     return condition;
 }

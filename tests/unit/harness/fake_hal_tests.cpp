@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 #include "fake_hal.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -20,7 +20,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "fake_hal: " << message << "\n";
+        tessera::testing::err() << "fake_hal: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -150,7 +150,7 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "fake_hal: " << failures << " failure(s)\n";
+        tessera::testing::err() << "fake_hal: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

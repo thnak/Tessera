@@ -7,12 +7,12 @@
 // present either way (S8).
 
 #include "tessera/app/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/render_scale.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -29,7 +29,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_smoke: " << message << "\n";
+        tessera::testing::err() << "app_window_smoke: " << message << "\n";
     }
     return condition;
 }
@@ -58,7 +58,8 @@ int main() {
         tessera::app::WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"),
                                       options);
         if (!host.available()) {
-            std::cout << "app_window_smoke: skipped (no window backend or presentation surface)\n";
+            tessera::testing::out()
+                << "app_window_smoke: skipped (no window backend or presentation surface)\n";
             return 0;
         }
 
@@ -95,12 +96,14 @@ int main() {
                     "the default window presents a single sample (the byte-identical path)")) {
             return 3;
         }
-        std::cout << "app_window_smoke: ok (frames=" << stats.frames
-                  << " presented=" << stats.presented << " idle_waits=" << stats.idle_waits
-                  << " second_frames=" << second.frames << " device_scale=" << stats.device_scale
-                  << " aa_scale=" << stats.aa_policy.render_scale
-                  << " content_scale=" << stats.content_scale_x << " samples=" << stats.sample_count
-                  << ")\n";
+        tessera::testing::out() << "app_window_smoke: ok (frames=" << stats.frames
+                                << " presented=" << stats.presented
+                                << " idle_waits=" << stats.idle_waits
+                                << " second_frames=" << second.frames
+                                << " device_scale=" << stats.device_scale
+                                << " aa_scale=" << stats.aa_policy.render_scale
+                                << " content_scale=" << stats.content_scale_x
+                                << " samples=" << stats.sample_count << ")\n";
     }
 
     // --- A 4x request: the AA policy and the device capability decide (S8) ----------------------
@@ -130,7 +133,7 @@ int main() {
         tessera::app::WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"),
                                       options);
         if (!host.available()) {
-            std::cout << "app_window_smoke: msaa skipped (no presentation surface)\n";
+            tessera::testing::out() << "app_window_smoke: msaa skipped (no presentation surface)\n";
             return 0;
         }
         const tessera::app::WindowFrameStats stats = host.run(3);
@@ -142,8 +145,9 @@ int main() {
                     "the presentation sample count is 1 or 4")) {
             return 4;
         }
-        std::cout << "app_window_smoke: msaa sample_count=" << stats.sample_count
-                  << " frames=" << stats.frames << " presented=" << stats.presented << "\n";
+        tessera::testing::out() << "app_window_smoke: msaa sample_count=" << stats.sample_count
+                                << " frames=" << stats.frames << " presented=" << stats.presented
+                                << "\n";
     }
     return 0;
 }

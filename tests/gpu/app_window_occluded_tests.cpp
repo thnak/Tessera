@@ -10,13 +10,13 @@
 #include "tessera/app/host.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <chrono>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
@@ -40,7 +40,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_occluded: " << message << "\n";
+        tessera::testing::err() << "app_window_occluded: " << message << "\n";
     }
     return condition;
 }
@@ -120,7 +120,8 @@ int main() {
 
     WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"), options);
     if (!host.available()) {
-        std::cout << "app_window_occluded: skipped (no window backend or presentation surface)\n";
+        tessera::testing::out()
+            << "app_window_occluded: skipped (no window backend or presentation surface)\n";
         return 0;
     }
 
@@ -213,9 +214,10 @@ int main() {
         return 6;
     }
 
-    std::cout << "app_window_occluded: ok (frames=" << stats.frames
-              << " presented=" << stats.presented << " full_repaints=" << stats.full_repaints
-              << " paused_iterations=" << stats.paused_iterations
-              << " input_events=" << stats.input_events << ")\n";
+    tessera::testing::out() << "app_window_occluded: ok (frames=" << stats.frames
+                            << " presented=" << stats.presented
+                            << " full_repaints=" << stats.full_repaints
+                            << " paused_iterations=" << stats.paused_iterations
+                            << " input_events=" << stats.input_events << ")\n";
     return 0;
 }

@@ -17,6 +17,7 @@
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -27,7 +28,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -49,7 +49,7 @@ constexpr int kBudget = 6;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "inset_shadow_gpu: " << message << "\n";
+        tessera::testing::err() << "inset_shadow_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -157,8 +157,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "inset_shadow_gpu: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "inset_shadow_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     const rhi::RenderTargetDesc desc = target_desc();
@@ -206,16 +206,17 @@ int main() {
         compare_series(pixels, scene.row32, "row 32", true, false, result);
         compare_series(pixels, scene.col32, "column 32", false, false, result);
         compare_series(pixels, scene.diagonal, "diagonal", false, true, result);
-        std::cout << "inset_shadow_gpu: " << scene.name << ": " << result.worst
-                  << "/255 from Chromium (" << result.compared << " channel samples, "
-                  << result.shaded << " samples with a shadow)\n";
+        tessera::testing::out() << "inset_shadow_gpu: " << scene.name << ": " << result.worst
+                                << "/255 from Chromium (" << result.compared << " channel samples, "
+                                << result.shaded << " samples with a shadow)\n";
         ok = expect(result.shaded >= 3,
                     std::string(scene.name) + ": the scene has a shadow to compare") &&
              ok;
         if (result.worst > kBudget) {
-            std::cerr << "inset_shadow_gpu: " << scene.name << " is " << result.worst
-                      << "/255 from Chromium at " << result.where << ": got " << result.got
-                      << ", Chromium " << result.expected << " (budget " << kBudget << ")\n";
+            tessera::testing::err()
+                << "inset_shadow_gpu: " << scene.name << " is " << result.worst
+                << "/255 from Chromium at " << result.where << ": got " << result.got
+                << ", Chromium " << result.expected << " (budget " << kBudget << ")\n";
             ok = false;
         }
     }
@@ -223,9 +224,9 @@ int main() {
         tessera::rendering::vulkan::validation_message_count();
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
     if (!ok) {
-        std::cerr << "inset_shadow_gpu: failed\n";
+        tessera::testing::err() << "inset_shadow_gpu: failed\n";
         return 1;
     }
-    std::cout << "inset_shadow_gpu: ok\n";
+    tessera::testing::out() << "inset_shadow_gpu: ok\n";
     return 0;
 }

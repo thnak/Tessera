@@ -17,12 +17,12 @@
 
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 
@@ -32,7 +32,7 @@ namespace rhi = tessera::rendering::rhi;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "vulkan_seam_validation: " << message << "\n";
+        tessera::testing::err() << "vulkan_seam_validation: " << message << "\n";
     }
     return condition;
 }
@@ -92,7 +92,7 @@ bool check_readback_validation(rhi::Device& device) {
         commands->submit();
         copied = true;
     } catch (const std::exception& error) {
-        std::cerr << "  exact-size copy threw: " << error.what() << "\n";
+        tessera::testing::err() << "  exact-size copy threw: " << error.what() << "\n";
     }
     ok = expect(copied, "an exact-size Readback buffer is accepted") && ok;
     if (copied) {
@@ -171,8 +171,8 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan_seam_validation: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "vulkan_seam_validation: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -181,9 +181,9 @@ int main() {
     device->wait_idle();
     device.reset();
     if (!ok) {
-        std::cerr << "vulkan_seam_validation: FAILED\n";
+        tessera::testing::err() << "vulkan_seam_validation: FAILED\n";
         return 1;
     }
-    std::cout << "vulkan_seam_validation: all checks passed\n";
+    tessera::testing::out() << "vulkan_seam_validation: all checks passed\n";
     return 0;
 }

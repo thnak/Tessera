@@ -5,9 +5,9 @@
 // every platform; the Windows COM adapter consumes exactly this surface.
 
 #include "a11y_uia_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/uia_provider.hpp"
 
-#include <iostream>
 #include <span>
 #include <string>
 #include <vector>
@@ -216,6 +216,6 @@ int main() {
     if (!disabled_node()) {
         return 6;
     }
-    std::cout << "a11y_uia_provider: ok\n";
+    tessera::testing::out() << "a11y_uia_provider: ok\n";
     return 0;
 }

@@ -4,12 +4,12 @@
 // sections 3 and 6): stable keys survive inserts/removes/moves, duplicates and capacity overflow
 // invalidate the whole mapping, and the probe order is deterministic.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/virtual/key_index.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <utility>
 #include <vector>
 
@@ -24,7 +24,7 @@ using tessera::ui::virtualization::VirtualItemMeasure;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_key_index: " << message << "\n";
+        tessera::testing::err() << "virtual_key_index: " << message << "\n";
     }
     return condition;
 }

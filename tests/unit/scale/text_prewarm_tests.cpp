@@ -10,6 +10,7 @@
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
 #include "tessera/runtime/worker_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
@@ -22,7 +23,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <thread>
 #include <vector>
 
@@ -50,7 +50,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_prewarm: " << message << "\n";
+        tessera::testing::err() << "text_prewarm: " << message << "\n";
     }
     return condition;
 }
@@ -381,12 +381,13 @@ bool policy_step(const FontFace& face) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "text_prewarm: missing font path\n";
+        tessera::testing::err() << "text_prewarm: missing font path\n";
         return 1;
     }
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "text_prewarm: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "text_prewarm: cannot load fixture: " << loaded.error().message
+                                << "\n";
         return 1;
     }
     GlyphRasterizer rasterizer(*loaded);
@@ -395,9 +396,9 @@ int main(int argc, char** argv) {
     ok &= renderer_level(*loaded);
     ok &= policy_step(*loaded);
     if (!ok) {
-        std::cerr << "text_prewarm: FAILED\n";
+        tessera::testing::err() << "text_prewarm: FAILED\n";
         return 2;
     }
-    std::cout << "text_prewarm: ok\n";
+    tessera::testing::out() << "text_prewarm: ok\n";
     return 0;
 }

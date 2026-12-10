@@ -3,9 +3,9 @@
 #include "tessera/rendering/damage.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -33,7 +33,7 @@ struct FrameResult {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "damage_redraw: " << message << "\n";
+        tessera::testing::err() << "damage_redraw: " << message << "\n";
     }
     return condition;
 }
@@ -200,20 +200,21 @@ int check_empty_noop() {
 int main() {
     const int full = check_full_equivalence();
     if (full != 0) {
-        std::cerr << "damage_redraw: full-plan equivalence failed (" << full << ")\n";
+        tessera::testing::err() << "damage_redraw: full-plan equivalence failed (" << full << ")\n";
         return 1;
     }
     const int partial = check_partial_containment();
     if (partial != 0) {
-        std::cerr << "damage_redraw: partial-plan containment failed (" << partial << ")\n";
+        tessera::testing::err() << "damage_redraw: partial-plan containment failed (" << partial
+                                << ")\n";
         return 2;
     }
     const int empty = check_empty_noop();
     if (empty != 0) {
-        std::cerr << "damage_redraw: empty-plan no-op failed (" << empty << ")\n";
+        tessera::testing::err() << "damage_redraw: empty-plan no-op failed (" << empty << ")\n";
         return 3;
     }
 
-    std::cout << "damage_redraw: ok\n";
+    tessera::testing::out() << "damage_redraw: ok\n";
     return 0;
 }

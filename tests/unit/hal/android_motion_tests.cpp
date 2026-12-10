@@ -7,8 +7,7 @@
 
 #include "android_input_translation.hpp"
 #include "android_motion_translation.hpp"
-
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 
@@ -19,7 +18,7 @@ int failures = 0;
 
 void check(bool condition, const char* name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -183,9 +182,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "android_motion: " << failures << " failure(s)\n";
+        tessera::testing::err() << "android_motion: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "android_motion: ok\n";
+    tessera::testing::out() << "android_motion: ok\n";
     return 0;
 }

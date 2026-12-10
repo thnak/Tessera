@@ -22,8 +22,8 @@
 #include "tessera/appfw/service_runner.hpp"
 #include "tessera/appfw/window_registry.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string_view>
 #include <vector>
 
@@ -49,7 +49,7 @@ int g_failures = 0;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_window_registry: " << message << "\n";
+        tessera::testing::err() << "appfw_window_registry: " << message << "\n";
         ++g_failures;
     }
     return condition;

@@ -6,11 +6,11 @@
 
 #include "fake_hal.hpp"
 #include "tessera/hal/safe_area.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "window_event_queue.hpp"
 
 #include <array>
 #include <cmath>
-#include <iostream>
 #include <limits>
 
 namespace {
@@ -22,7 +22,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "safe_area: " << message << "\n";
+        tessera::testing::err() << "safe_area: " << message << "\n";
         ++failures;
     }
     return condition;

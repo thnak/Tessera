@@ -4,9 +4,9 @@
 // See docs/specs/error-boundaries-v1.md section 4.1.
 
 #include "boundary_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <stdexcept>
 #include <vector>
 
@@ -34,7 +34,7 @@ using tessera::ui::boundary::test::RecordingSink;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "boundary_retry: " << message << "\n";
+        tessera::testing::err() << "boundary_retry: " << message << "\n";
     }
     return condition;
 }
@@ -187,9 +187,9 @@ int main() {
           "a manual reset restarts the retry schedule");
 
     if (failures != 0) {
-        std::cerr << "boundary_retry: " << failures << " failure(s)\n";
+        tessera::testing::err() << "boundary_retry: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "boundary_retry: ok\n";
+    tessera::testing::out() << "boundary_retry: ok\n";
     return 0;
 }

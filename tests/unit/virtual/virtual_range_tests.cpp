@@ -4,13 +4,13 @@
 // pool-cap truncation, key resolution, sync after a data change, and the "build never sees
 // recycled state" rule.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/virtual/virtual_range.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <numeric>
 #include <string_view>
 #include <utility>
@@ -29,7 +29,7 @@ using tessera::ui::virtualization::VirtualRangeError;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "virtual_range: " << message << "\n";
+        tessera::testing::err() << "virtual_range: " << message << "\n";
     }
     return condition;
 }

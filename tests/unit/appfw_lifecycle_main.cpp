@@ -1,3 +1,5 @@
+#include "tessera/testing/err_stream.hpp"
+
 // SPDX-License-Identifier: MIT
 //
 // AF3 (issue #175) entry point: the app lifecycle (ADR-050 section 2). One executable per area,
@@ -7,8 +9,6 @@
 //
 // Each group returns its own failure count, so the exit code is the total and a group that fails
 // early cannot hide behind another group's counter.
-
-#include <iostream>
 
 int run_lifecycle_tests();
 int run_application_tests();
@@ -21,9 +21,9 @@ int main() {
                          run_lifecycle_script_tests() + run_lifecycle_seam_tests() +
                          run_window_registry_tests();
     if (failures != 0) {
-        std::cerr << "appfw_lifecycle: " << failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_lifecycle: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_lifecycle: ok\n";
+    tessera::testing::out() << "appfw_lifecycle: ok\n";
     return 0;
 }

@@ -8,6 +8,7 @@
 
 #include "Demo.hpp"
 #include "tessera/app/window.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -16,7 +17,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -36,7 +36,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_input: " << message << "\n";
+        tessera::testing::err() << "app_window_input: " << message << "\n";
     }
     return condition;
 }
@@ -105,7 +105,8 @@ TextInput { width: 180px; height: 28px; background-color: #0f172a; }
 )"),
                                   options, &scheduler);
     if (!host.available()) {
-        std::cout << "app_window_input: skipped (no window backend or presentation surface)\n";
+        tessera::testing::out()
+            << "app_window_input: skipped (no window backend or presentation surface)\n";
         return 0;
     }
 
@@ -171,6 +172,6 @@ TextInput { width: 180px; height: 28px; background-color: #0f172a; }
         return 5;
     }
 
-    std::cout << "app_window_input: ok\n";
+    tessera::testing::out() << "app_window_input: ok\n";
     return 0;
 }

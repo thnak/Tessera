@@ -15,13 +15,13 @@
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -39,7 +39,7 @@ constexpr rhi::Rect kBox{8.0f, 8.0f, 48.0f, 48.0f};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layer_mask_composite_gpu: " << message << "\n";
+        tessera::testing::err() << "layer_mask_composite_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -123,8 +123,8 @@ bool near(int actual, int expected, const char* what, std::uint32_t x, std::uint
     if (std::abs(actual - expected) <= kTolerance) {
         return true;
     }
-    std::cerr << "layer_mask_composite_gpu: " << what << " at (" << x << "," << y << "): got "
-              << actual << ", expected " << expected << "\n";
+    tessera::testing::err() << "layer_mask_composite_gpu: " << what << " at (" << x << "," << y
+                            << "): got " << actual << ", expected " << expected << "\n";
     return false;
 }
 
@@ -186,8 +186,8 @@ int main() {
     try {
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "layer_mask_composite_gpu: skipped (Vulkan device unavailable: "
-                  << error.what() << ")\n";
+        tessera::testing::out() << "layer_mask_composite_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -216,10 +216,10 @@ int main() {
         tessera::rendering::vulkan::validation_message_count();
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
     if (!ok) {
-        std::cerr << "layer_mask_composite_gpu: failed (validation=" << validation_messages
-                  << ")\n";
+        tessera::testing::err() << "layer_mask_composite_gpu: failed (validation="
+                                << validation_messages << ")\n";
         return 1;
     }
-    std::cout << "layer_mask_composite_gpu: ok\n";
+    tessera::testing::out() << "layer_mask_composite_gpu: ok\n";
     return 0;
 }

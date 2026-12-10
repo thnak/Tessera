@@ -6,9 +6,9 @@
 
 #include "a11y_uia_fake_apartment.hpp"
 #include "a11y_uia_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/uia_bridge.hpp"
 
-#include <iostream>
 #include <memory>
 #include <thread>
 #include <vector>
@@ -186,6 +186,6 @@ int main() {
     if (!pending_snapshot_survives_stop_until_restart()) {
         return 4;
     }
-    std::cout << "a11y_uia_bridge_lifecycle: ok\n";
+    tessera::testing::out() << "a11y_uia_bridge_lifecycle: ok\n";
     return 0;
 }

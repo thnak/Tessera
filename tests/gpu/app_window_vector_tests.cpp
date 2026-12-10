@@ -14,6 +14,7 @@
 #include "tessera/app/window.hpp"
 #include "tessera/rendering/path/svg_loader.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -23,7 +24,6 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string_view>
 #include <thread>
@@ -81,7 +81,7 @@ bool capture_shows_the_icon(const AssetBundle& bundle) {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_window_vector: " << message << "\n";
+        tessera::testing::err() << "app_window_vector: " << message << "\n";
     }
     return condition;
 }
@@ -125,11 +125,13 @@ int main() {
     {
         WindowHost host(root, compile_stylesheet("View { width: 200px; height: 200px; }"), options);
         if (!host.available()) {
-            std::cout << "app_window_vector: skipped (no window backend or presentation surface)\n";
+            tessera::testing::out()
+                << "app_window_vector: skipped (no window backend or presentation surface)\n";
             return 0;
         }
         if (!tessera::rendering::vulkan::validation_active()) {
-            std::cout << "app_window_vector: skipped (validation layer unavailable)\n";
+            tessera::testing::out()
+                << "app_window_vector: skipped (validation layer unavailable)\n";
             return 0;
         }
         std::uint32_t size = kFirstSize;
@@ -160,7 +162,8 @@ int main() {
     ok = expect(draws >= kFrames, "every presented frame drew the vector") && ok;
     ok = expect(capture_shows_the_icon(bundle), "a capture paints the bundle's SVG") && ok;
     ok = expect(gpu_fallbacks == 0, "no GPU raster fell back to ThorVG") && ok;
-    std::cout << "app_window_vector: " << draws << " draws, " << gpu_rasters << " GPU rasters, "
-              << gpu_fallbacks << " fallbacks over " << presented << " frames\n";
+    tessera::testing::out() << "app_window_vector: " << draws << " draws, " << gpu_rasters
+                            << " GPU rasters, " << gpu_fallbacks << " fallbacks over " << presented
+                            << " frames\n";
     return ok ? 0 : 1;
 }
