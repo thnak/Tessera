@@ -5452,6 +5452,10 @@ target_compile_definitions(stage_catalog_tests PRIVATE
     TESSERA_STAGE_CATALOG_FILE="${PROJECT_SOURCE_DIR}/src/stage/stage_elements.json")
 add_test(NAME stage_catalog COMMAND stage_catalog_tests)
 
+add_executable(stage_frame_tests stage_frame_tests.cpp)
+target_link_libraries(stage_frame_tests PRIVATE tessera_stage)
+add_test(NAME stage_frame COMMAND stage_frame_tests)
+
 add_executable(stage_tier0_tests stage_tier0_tests.cpp)
 target_link_libraries(stage_tier0_tests PRIVATE tessera_stage)
 add_test(NAME stage_tier0 COMMAND stage_tier0_tests)

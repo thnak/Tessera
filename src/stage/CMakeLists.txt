@@ -8,6 +8,8 @@ add_library(tessera_stage STATIC
     catalog_table.cpp
     builder.cpp
     builder_validate.cpp
+    builder_frame.cpp
+    frame.cpp
     math.cpp
     scene.cpp
     scene_dump.cpp
