@@ -256,7 +256,7 @@ if (wasm) {
   await protocolCases('tessera_analysis.wasm', engine, realSample);
 
   await test('tessera_analysis.wasm: project findings and UTF-16 spans', async () => {
-    const text = `// ${emoji}\nimport { Gone } from "./Gone";\nimport { Card } from "./Card";\nexport function Card() { return <p />; }\n`;
+    const text = `// ${emoji}\nimport { Gone } from "./Gone";\nimport { Card as Other } from "./b";\nexport function Card() { return <p />; }\n`;
     const client = await started(engine, [[0, text, 'a.tsx'], [1, 'export function Card() { return <b />; }\n', 'b.tsx']]);
     const result = await client.request('diagnostics');
     const codes = result.files[0].diagnostics.map((d) => d.code);
@@ -266,6 +266,21 @@ if (wasm) {
     assert.equal(text.slice(gone.from, gone.to), 'Gone', 'the span is in UTF-16 units: the emoji counts twice');
     const dup = result.files[1].diagnostics[0];
     assert.equal(dup.related.file, 0);
+    client.dispose();
+  });
+
+  await test('tessera_analysis.wasm: guibench with the component library reports no duplicate component', async () => {
+    // The owner's report: Checkbox is declared by the styled component and by primitives/Checkbox.tsx, and no file
+    // reaches both, so the project is not in conflict (the native build keeps them apart the same way).
+    const repo = new URL('../../', import.meta.url);
+    const walk = (dir) => readdirSync(new URL(dir, repo), { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? walk(`${dir}${entry.name}/`) : entry.name.endsWith('.tsx') ? [`${dir}${entry.name}`] : []);
+    const paths = [...walk('samples/guibench/'), ...walk('packages/tessera-ui/')].filter((path) => !path.includes('/generated/'));
+    assert(paths.includes('packages/tessera-ui/primitives/Checkbox.tsx'), 'the primitive and the styled Checkbox are both in the snapshot');
+    const client = await started(engine, paths.map((path, id) => [id, readFileSync(new URL(path, repo), 'utf8'), path]));
+    const result = await client.request('diagnostics');
+    const duplicates = result.files.flatMap((entry) => entry.diagnostics).filter((d) => d.code === 'TESSERA_ANALYSIS_DUPLICATE_COMPONENT');
+    assert(duplicates.length === 0, `duplicate component reported: ${duplicates.map((d) => d.message).join('; ')}`);
     client.dispose();
   });
 

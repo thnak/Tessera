@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <map>
+#include <set>
 
 namespace tessera::compiler::analysis {
 
@@ -29,6 +30,38 @@ bool has_errors(const FileIndex& index) {
 }
 
 } // namespace
+
+// The files a file's relative imports and re-exports reach, itself included. Package specifiers
+// are not followed: the snapshot does not carry the package roots, so a bare import is a boundary.
+std::set<FileId> ProjectIndex::import_closure(FileId root) const {
+    std::set<FileId> seen{root};
+    std::vector<FileId> pending{root};
+    while (!pending.empty()) {
+        const FileId id = pending.back();
+        pending.pop_back();
+        const auto entry = entries_.find(id);
+        if (entry == entries_.end()) {
+            continue;
+        }
+        const auto visit = [&](std::string_view specifier) {
+            if (const auto target = resolve_path(id, specifier);
+                target && seen.insert(*target).second) {
+                pending.push_back(*target);
+            }
+        };
+        for (const Symbol& symbol : entry->second.index.symbols) {
+            if (symbol.kind == SymbolKind::Import && symbol.import_source.starts_with(".")) {
+                visit(symbol.import_source);
+            }
+        }
+        for (const ReExport& re_export : entry->second.index.re_exports) {
+            if (re_export.source.starts_with(".")) {
+                visit(re_export.source);
+            }
+        }
+    }
+    return seen;
+}
 
 std::vector<Diagnostic> ProjectIndex::diagnostics(std::optional<FileId> only) const {
     std::vector<Diagnostic> out;
@@ -79,12 +112,39 @@ std::vector<Diagnostic> ProjectIndex::diagnostics(std::optional<FileId> only) co
             }
         }
     }
+    // A component name is project-wide unique only inside one compilation: the files an entry
+    // reaches through its imports (the native lowering's rule). Two declarations that no file
+    // reaches together, such as a styled component and the behavior primitive of the same name in
+    // a package subfolder, are different modules and never collide.
+    std::map<FileId, std::set<FileId>> closures;
     for (const auto& [name, declared] : components) {
-        for (std::size_t i = 0; declared.size() > 1 && i < declared.size(); ++i) {
-            const Symbol& symbol = *declared[i];
-            const Symbol& other = *declared[i == 0 ? 1 : 0];
+        if (declared.size() < 2) {
+            continue;
+        }
+        std::map<const Symbol*, const Symbol*> partner; // a conflicting declaration and another one
+        for (const auto& [root, entry] : entries_) {
+            const auto cached = closures.try_emplace(root);
+            if (cached.second) {
+                cached.first->second = import_closure(root);
+            }
+            std::vector<const Symbol*> visible;
+            for (const Symbol* symbol : declared) {
+                if (cached.first->second.contains(symbol->span.file)) {
+                    visible.push_back(symbol);
+                }
+            }
+            for (std::size_t i = 0; visible.size() > 1 && i < visible.size(); ++i) {
+                partner.try_emplace(visible[i], visible[i == 0 ? 1 : 0]);
+            }
+        }
+        for (const Symbol* declaration : declared) {
+            const auto found = partner.find(declaration);
+            if (found == partner.end()) {
+                continue;
+            }
+            const Symbol& other = *found->second;
             const std::string path = entries_.at(other.span.file).source.path;
-            out.push_back(Diagnostic{symbol.span, DiagnosticSeverity::Error,
+            out.push_back(Diagnostic{declaration->span, DiagnosticSeverity::Error,
                                      "TESSERA_ANALYSIS_DUPLICATE_COMPONENT",
                                      "component '" + name + "' is also declared in " +
                                          (path.empty() ? "another file" : "'" + path + "'"),

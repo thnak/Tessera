@@ -38,7 +38,15 @@ import { PathError } from "../project-paths.js";
 import { PackageError, writePackage } from "../project-package.js";
 import { ZipError } from "../studio-zip.js";
 import { projectFile, type ProjectFile } from "./lib/project";
-import { missingSentence, sampleEntries, sampleProject } from "./lib/sample-folder";
+import {
+  libraryNeeded,
+  missingPackageRoots,
+  missingSentence,
+  mountLibrary,
+  packageRootSentence,
+  sampleEntries,
+  sampleProject,
+} from "./lib/sample-folder";
 import type { ProjectHistoryHooks } from "./page-history";
 import type { Workspace } from "./page-workspace";
 
@@ -62,6 +70,11 @@ export interface ProjectIoState {
   stale: readonly string[];
   /** The sample entries of a picked folder that holds several, waiting for `openChoice`; empty otherwise. */
   choices: readonly string[];
+  /**
+   * The library folder the opened sample or project needs and the folder lacks (for example `packages/tessera-ui`);
+   * the project bar offers Add Library Folder while it is set. `null` when nothing is missing.
+   */
+  library: string | null;
 }
 
 /** A loaded folder or zip before it becomes the project (it may be a sample with several entries). */
@@ -74,7 +87,7 @@ interface PickedTree {
 }
 
 interface DirectoryPickerWindow {
-  showDirectoryPicker?: (options: { mode: "readwrite" }) => Promise<FileSystemDirectoryHandle>;
+  showDirectoryPicker?: (options: { mode: "read" | "readwrite" }) => Promise<FileSystemDirectoryHandle>;
 }
 
 /** The sentence for a refusal. A `code` is branched on; the message is what a person reads. */
@@ -112,6 +125,8 @@ export interface ProjectIo {
   recentsLoaded: boolean;
   /** Opens one of `state.choices` (a sample entry of the picked folder) as the project. */
   openChoice: (entry: string) => void;
+  /** Asks for the missing library folder (a read-only directory picker), mounts it under `state.library` and reopens. */
+  addLibrary: () => void;
   openFolder: () => void;
   /** Reopens `recents[index]`; the click that calls it is the gesture a permission prompt needs. */
   reopenRecent: (index: number) => void;
@@ -143,6 +158,7 @@ export function useProjectIo(workspace: Workspace, history?: MutableRefObject<Pr
     draft: null,
     stale: [],
     choices: [],
+    library: null,
   });
   const [epoch, setEpoch] = useState(0);
   const recent = useRecentProjects();
@@ -223,6 +239,7 @@ export function useProjectIo(workspace: Workspace, history?: MutableRefObject<Pr
         conflicts: [],
         draft: null,
         choices: [],
+        library: null,
         stale: staleGenerated(
           project.entries.map((entry) => ({
             path: entry.path,
@@ -242,6 +259,8 @@ export function useProjectIo(workspace: Workspace, history?: MutableRefObject<Pr
   // A picked folder or zip that is a sample, not a project (`lib/sample-folder.ts`): kept until an entry is
   // chosen, because a repository root or `samples/gallery` holds several.
   const pendingTree = useRef<PickedTree | null>(null);
+  // The picked tree that lacks its library, with the sample entry to reopen (null for an ordinary project).
+  const pendingLibrary = useRef<{ tree: PickedTree; entry: string | null; root: string } | null>(null);
 
   const openChoice = useCallback(
     (entry: string) => {
@@ -263,7 +282,10 @@ export function useProjectIo(workspace: Workspace, history?: MutableRefObject<Pr
       const text = entries.find((file) => file.path === entry)?.text ?? "";
       workspaceRef.current.openFile(projectFile(entry, text, tree.project.context));
       const from = sample.companions.map((companion) => companion.from).join(", ");
+      const needed = libraryNeeded(sample.missing);
+      pendingLibrary.current = needed === null ? null : { tree, entry, root: needed };
       say({
+        library: needed,
         note:
           sample.missing.length > 0
             ? missingSentence(sample.missing)
@@ -281,6 +303,11 @@ export function useProjectIo(workspace: Workspace, history?: MutableRefObject<Pr
       pendingTree.current = entries.length === 0 ? null : tree;
       if (entries.length === 0) {
         adopt(tree.source, tree.name, tree.project, tree.handle, tree.baseline);
+        const roots = missingPackageRoots(tree.project.entries);
+        pendingLibrary.current = roots.length === 0 ? null : { tree, entry: null, root: roots[0] };
+        if (roots.length > 0) {
+          say({ library: roots[0], note: packageRootSentence(roots) });
+        }
       } else if (entries.length === 1) {
         openChoice(entries[0]);
       } else {
@@ -289,6 +316,57 @@ export function useProjectIo(workspace: Workspace, history?: MutableRefObject<Pr
     },
     [adopt, openChoice, say],
   );
+
+  const addLibrary = useCallback(() => {
+    const need = pendingLibrary.current;
+    const picker = (globalThis as DirectoryPickerWindow).showDirectoryPicker;
+    if (need === null || picker === undefined) {
+      say({ note: "This browser cannot open a folder. Reopen the repository root, or drop a zip that includes the library." });
+      return;
+    }
+    void (async () => {
+      let handle: FileSystemDirectoryHandle;
+      try {
+        handle = await picker({ mode: "read" });
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          say({ note: sentenceOf(error) });
+        }
+        return;
+      }
+      say({ busy: true, note: "reading the library folder..." });
+      try {
+        // The repository root holds the library at its project path; otherwise the picked folder is the library.
+        let library = handle;
+        try {
+          for (const part of need.root.split("/")) {
+            library = await library.getDirectoryHandle(part);
+          }
+        } catch {
+          library = handle;
+        }
+        const loaded = await loadDirectory(library);
+        const mounted = mountLibrary(loaded.entries, need.root);
+        if (mounted.length === 0) {
+          say({ busy: false, note: `${library.name} holds no files, so ${need.root} is still missing.` });
+          return;
+        }
+        const entries = [...need.tree.project.entries, ...mounted.map((file) => ({ ...file, lastModified: 0 }))];
+        const tree = { ...need.tree, project: { ...need.tree.project, entries } };
+        pendingTree.current = tree;
+        if (need.entry !== null) {
+          openChoice(need.entry);
+        } else {
+          // An ordinary project: the library files join it as read copies (no baseline, so Save never writes them).
+          adopt(tree.source, tree.name, tree.project, tree.handle, tree.baseline);
+          pendingLibrary.current = null;
+          say({ note: `Added ${need.root} from ${library.name}.` });
+        }
+      } catch (error) {
+        say({ busy: false, note: sentenceOf(error) });
+      }
+    })();
+  }, [adopt, openChoice, say]);
 
   /** Loads a picked or remembered folder; a folder that no longer opens is forgotten. */
   const loadFrom = useCallback(
@@ -735,6 +813,7 @@ export function useProjectIo(workspace: Workspace, history?: MutableRefObject<Pr
     recents,
     recentsLoaded: recent.loaded,
     openChoice,
+    addLibrary,
     openFolder,
     reopenRecent,
     forgetRecents,

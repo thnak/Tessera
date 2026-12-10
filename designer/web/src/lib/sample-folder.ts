@@ -58,10 +58,6 @@ function dirOf(path: string): string {
   return slash < 0 ? "" : path.slice(0, slash);
 }
 
-function baseOf(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
-}
-
 /** A POSIX `normalize(join(dir, relative))`; a path that climbs above the root keeps its leading `..`. */
 function joinPath(dir: string, relative: string): string {
   const out: string[] = [];
@@ -195,15 +191,75 @@ export function sampleProject(files: readonly TreeFile[], entry: string): Sample
   };
 }
 
-/** One sentence per missing import, naming the file and where it lives in the repository. */
+/** The most missing files named in a message; the rest are counted. */
+const NAMED_LIMIT = 3;
+
+/** The library folder a sample needs, or `null` when none of its missing imports is a library file. */
+export function libraryNeeded(missing: readonly MissingImport[]): string | null {
+  return missing.some((item) => item.library !== null) ? LIBRARY_DIR : null;
+}
+
+/** The sentence that names the missing library folder and the way to supply it (the Add Library Folder button). */
+export function librarySentence(root: string, files: readonly string[]): string {
+  const named = files.slice(0, NAMED_LIMIT).join(", ");
+  const more = files.length > NAMED_LIMIT ? ` and ${files.length - NAMED_LIMIT} more` : "";
+  return (
+    `The component library folder ${root} is not in the opened folder, so ${files.length} import(s) cannot resolve (${named}${more}). ` +
+    `Choose Add Library Folder to pick ${root} (or the repository root); nothing is downloaded and the files are only read.`
+  );
+}
+
+/** One message for the missing imports: a single library sentence, then one sentence per other missing file. */
 export function missingSentence(missing: readonly MissingImport[]): string {
-  return missing
-    .map((item) =>
-      item.library === null
-        ? `${item.importer} imports ${item.specifier}, which is not in the opened folder.`
-        : `${item.importer} imports ${item.specifier}, which is not in the opened folder: it is ` +
-          `${item.library} in the repository. Open the repository root and choose ${baseOf(item.importer)} ` +
-          `(the library file is copied next to it), or copy ${item.library} next to ${baseOf(item.importer)}.`,
+  const library = missing.filter((item) => item.library !== null);
+  const other = missing.filter((item) => item.library === null);
+  const parts = other.map((item) => `${item.importer} imports ${item.specifier}, which is not in the opened folder.`);
+  if (library.length > 0) {
+    parts.unshift(librarySentence(LIBRARY_DIR, [...new Set(library.map((item) => item.library as string))]));
+  }
+  return parts.join(" ");
+}
+
+/**
+ * The package roots a project's `tessera.json` names (`packages`) that hold no file in the folder: the opened
+ * folder is a sample without the library it builds against. Empty for a folder that has them all.
+ */
+export function missingPackageRoots(files: readonly TreeFile[]): string[] {
+  const config = files.find((file) => file.path === "tessera.json");
+  if (config === undefined) {
+    return [];
+  }
+  let packages: unknown;
+  try {
+    packages = (JSON.parse(config.text) as { packages?: unknown }).packages;
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(packages)) {
+    return [];
+  }
+  const roots: string[] = [];
+  for (const item of packages as { root?: unknown }[]) {
+    const root = typeof item?.root === "string" ? joinPath("", item.root) : "";
+    if (root !== "" && !root.startsWith("..") && !files.some((file) => file.path.startsWith(`${root}/`))) {
+      roots.push(root);
+    }
+  }
+  return roots;
+}
+
+/** The sentence for a project whose package roots are missing; same wording and button as the sample case. */
+export function packageRootSentence(roots: readonly string[]): string {
+  return roots
+    .map(
+      (root) =>
+        `The package folder ${root} named by tessera.json is not in the opened folder, so imports from it cannot resolve. ` +
+        `Choose Add Library Folder to pick ${root} (or the repository root); nothing is downloaded and the files are only read.`,
     )
     .join(" ");
+}
+
+/** The files of a picked library folder at their project paths under `root`. */
+export function mountLibrary(picked: readonly TreeFile[], root: string): TreeFile[] {
+  return picked.map((file) => ({ path: `${root}/${file.path}`, text: file.text }));
 }

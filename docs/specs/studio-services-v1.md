@@ -197,7 +197,13 @@ request. The page-side client and the gate are the generic ones of section 9.
   `.module.css` is a warning, because a snapshot may carry only the sources). (3) `TESSERA_ANALYSIS_IMPORT_NAME`:
   the file exists but does not export the name; not reported when that file has parse errors, since its own
   diagnostics are the cause. (4) `TESSERA_ANALYSIS_DUPLICATE_COMPONENT`: a component name declared at module scope
-  more than once in the project; every declaration is reported, with `related` pointing at another one. An error in
+  more than once **inside one compilation**, the files a file reaches through its relative imports and re-exports
+  (the native lowering's rule: names are unique per lowered project, and a project is an entry plus what it
+  imports). Two declarations that no file reaches together, such as a styled library component and the behavior
+  primitive of the same name in `primitives/` (ADR-064), are different modules and are not reported. Bare package
+  imports are a boundary (the snapshot carries no package roots), so a duplicate that only exists through
+  `tessera-ui/...` imports is left to lowering (`TESSERA_IR_DUPLICATE_ID`). Every conflicting declaration is
+  reported, with `related` pointing at another one. An error in
   an imported file is reported against that file, never against its importer. The semantic analyzer and lowering
   diagnostics (`TESSERA_REACT_*`, `TESSERA_IR_*`) are not run here yet: they need a whole-project lowering pass.
 - **Engine ABI.** `src/compiler/analysis/src/analysis_entry.h`: stage files with `tessera_analysis_set_file` and

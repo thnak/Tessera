@@ -429,8 +429,10 @@ stylesheets and CSS modules included) and an in-memory `tessera.json` naming it,
 the way the native build does (`samples/gallery/CMakeLists.txt` copies the library `Button` next to
 `Gallery.tsx`). An import the folder lacks resolves to `packages/tessera-ui/X` when the picked tree holds it
 (the visitor opened the repository root): the file is copied next to its importer and written to disk only
-after an edit. Otherwise the studio names the missing file and its repository path, and advises opening the
-repository root. `scripts/ci/preview_sample_projects.mjs` drives that code over the checkout as a repository
+after an edit. Otherwise the studio shows **one** message naming the missing library folder (`packages/tessera-ui`) and
+offers **Add Library Folder** in the project bar: a read-only directory picker (the repository root or the
+library folder), whose files are mounted under the library root before the sample reopens; nothing is fetched.
+A folder whose `tessera.json` `packages` names a root it lacks (`samples/guibench` alone) gets the same. `scripts/ci/preview_sample_projects.mjs` drives that code over the checkout as a repository
 root and requires zero unresolved imports, also under the native compiler in CI.
 
 **Viewport and DPR reach the layout.** The P2 module export
