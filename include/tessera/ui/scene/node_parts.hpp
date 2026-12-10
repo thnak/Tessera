@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/cache_line.hpp"
 #include "tessera/ui/scene/node_identity.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/node_placement.hpp"
@@ -113,5 +114,10 @@ static_assert(sizeof(NodePlacement) <= NodeParts::kSlotBytes &&
                   sizeof(NodeMetadata) <= NodeParts::kSlotBytes &&
                   sizeof(NodeScrollFx) <= NodeParts::kSlotBytes,
               "every slot fits one cache line");
+
+TESSERA_CACHE_LINE_GROUP(NodePlacement);
+TESSERA_CACHE_LINE_GROUP(NodeScroll);
+TESSERA_CACHE_LINE_GROUP(NodeMetadata);
+TESSERA_CACHE_LINE_GROUP(NodeParts);
 
 } // namespace tessera::ui

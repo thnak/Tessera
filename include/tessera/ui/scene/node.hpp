@@ -305,6 +305,8 @@ static_assert(sizeof(Node) == kNodeSizeExpected,
 bool dispatch_event(Node& root, Event& event);
 bool dispatch_event_to(Node& target, Event& event);
 
+TESSERA_CACHE_LINE_GROUP(Node);
+
 } // namespace tessera::ui
 
 // The inline halves of the role bases need the complete `Node`, so they follow it.

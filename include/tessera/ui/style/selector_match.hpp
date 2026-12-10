@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/cache_line.hpp"
 #include "tessera/ui/style/class_list.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 #include "tessera/ui/style/selector.hpp"
@@ -217,5 +218,8 @@ private:
     mutable std::vector<std::size_t> seen_;
     mutable std::size_t stamp_ = 0;
 };
+
+TESSERA_CACHE_LINE_GROUP(StyleLinks);
+TESSERA_CACHE_LINE_GROUP(StyleNode);
 
 } // namespace tessera::ui::style

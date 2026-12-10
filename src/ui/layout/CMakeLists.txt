@@ -142,6 +142,15 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(layout_retained_compact_tests PRIVATE tessera_layout)
     add_test(NAME layout_retained_compact COMMAND layout_retained_compact_tests)
 
+    # The retained node's cache-line groups: layout facts, round trip through each group, slot reuse
+    # resetting every group, and a randomized differential against the from-scratch oracle.
+    add_executable(retained_groups_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/retained_groups_tests.cpp)
+    target_include_directories(retained_groups_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/ui/layout)
+    target_link_libraries(retained_groups_tests PRIVATE tessera_layout)
+    add_test(NAME retained_groups COMMAND retained_groups_tests)
+
     # Siblings sharing a computed style copy one application's result; the retained boxes must still
     # equal the from-scratch ones across viewport changes (docs/design/performance-findings.md 3.4e).
     add_executable(layout_style_template_tests

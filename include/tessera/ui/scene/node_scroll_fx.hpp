@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "tessera/detail/cache_line.hpp"
+
 #include <cstdint>
 
 // The on-demand scroll *effects* slot of one scene node: how its overlay scrollbar looks
@@ -79,5 +81,7 @@ private:
 };
 
 static_assert(sizeof(NodeScrollFx) <= 64, "the effects slot is one cache line");
+
+TESSERA_CACHE_LINE_GROUP(NodeScrollFx);
 
 } // namespace tessera::ui

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/cache_line.hpp"
 #include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
@@ -320,5 +321,7 @@ struct BuildStats {
 [[nodiscard]] A11yIndex find_by_automation_id(const A11ySnapshot& snapshot,
                                               std::uint64_t automation_id);
 [[nodiscard]] A11yIndex find_by_node_id(const A11ySnapshot& snapshot, NodeId id);
+
+TESSERA_CACHE_LINE_GROUP(A11yNode);
 
 } // namespace tessera::ui::a11y

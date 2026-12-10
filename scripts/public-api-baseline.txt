@@ -935,7 +935,10 @@ function include/tessera/detail/aligned_alloc.hpp tessera::detail::aligned_relea
 header include/tessera/detail/cache_line.hpp
 struct include/tessera/detail/cache_line.hpp tessera::detail::CacheLine
 function include/tessera/detail/cache_line.hpp tessera::detail::cache_line_is_exact
+function include/tessera/detail/cache_line.hpp tessera::detail::fits_cache_line
+function include/tessera/detail/cache_line.hpp tessera::detail::is_slab_group
 constant include/tessera/detail/cache_line.hpp tessera::detail::kCacheLine
+constant include/tessera/detail/cache_line.hpp tessera::detail::kRecordCeiling
 constant include/tessera/detail/cache_line.hpp tessera::detail::kSharingLine
 
 header include/tessera/detail/copy_ptr.hpp
@@ -2431,6 +2434,7 @@ enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Role
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::State
 alias include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::A11yIndex
 alias include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::CollectionPositionSource
+function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::TESSERA_CACHE_LINE_GROUP
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::build_a11y_tree
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::description_of
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::find_by_automation_id
@@ -4351,6 +4355,7 @@ struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutRe
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutViewport
 enum include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::TextFit
 alias include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::rhi
+function include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::TESSERA_CACHE_LINE_GROUP
 
 header include/tessera/ui/layout/layout_observer.hpp
 class include/tessera/ui/layout/layout_observer.hpp tessera::ui::layout::LayoutObservation
@@ -4925,6 +4930,7 @@ constant include/tessera/ui/scene/list_reconcile.hpp tessera::ui::kParkedRowsMax
 header include/tessera/ui/scene/node.hpp
 class include/tessera/ui/scene/node.hpp tessera::ui::Node
 struct include/tessera/ui/scene/node.hpp tessera::ui::Event
+function include/tessera/ui/scene/node.hpp tessera::ui::TESSERA_CACHE_LINE_GROUP
 function include/tessera/ui/scene/node.hpp tessera::ui::dispatch_event
 function include/tessera/ui/scene/node.hpp tessera::ui::dispatch_event_to
 constant include/tessera/ui/scene/node.hpp tessera::ui::kNodeSizeBudget
@@ -4951,6 +4957,7 @@ header include/tessera/ui/scene/node_identity.hpp
 class include/tessera/ui/scene/node_identity.hpp tessera::ui::NodeNames
 struct include/tessera/ui/scene/node_identity.hpp tessera::ui::NodeDecor
 struct include/tessera/ui/scene/node_identity.hpp tessera::ui::NodeIdentity
+function include/tessera/ui/scene/node_identity.hpp tessera::ui::TESSERA_CACHE_LINE_GROUP
 function include/tessera/ui/scene/node_identity.hpp tessera::ui::bounded_text
 
 header include/tessera/ui/scene/node_ids.hpp
@@ -4996,6 +5003,7 @@ class include/tessera/ui/scene/node_paint_extent.hpp tessera::ui::NodeSubtreeBox
 
 header include/tessera/ui/scene/node_parts.hpp
 class include/tessera/ui/scene/node_parts.hpp tessera::ui::NodeParts
+function include/tessera/ui/scene/node_parts.hpp tessera::ui::TESSERA_CACHE_LINE_GROUP
 
 header include/tessera/ui/scene/node_placement.hpp
 class include/tessera/ui/scene/node_placement.hpp tessera::ui::NodePlacement
@@ -5017,6 +5025,7 @@ class include/tessera/ui/scene/node_scroll_fx.hpp tessera::ui::NodeScrollFx
 struct include/tessera/ui/scene/node_scroll_fx.hpp tessera::ui::ScrollMotion
 struct include/tessera/ui/scene/node_scroll_fx.hpp tessera::ui::ScrollbarLook
 enum include/tessera/ui/scene/node_scroll_fx.hpp tessera::ui::ScrollbarWidth
+function include/tessera/ui/scene/node_scroll_fx.hpp tessera::ui::TESSERA_CACHE_LINE_GROUP
 
 header include/tessera/ui/scene/node_scroll_style.hpp
 class include/tessera/ui/scene/node_scroll_style.hpp tessera::ui::NodeScrollStyle
@@ -5047,6 +5056,8 @@ enum include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintKind
 enum include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintTextAlign
 enum include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintWrap
 alias include/tessera/ui/scene/paint_data.hpp tessera::ui::RadialGradient
+function include/tessera/ui/scene/paint_data.hpp tessera::ui::TESSERA_CACHE_LINE_GROUP
+function include/tessera/ui/scene/paint_data.hpp tessera::ui::TESSERA_CACHE_LINE_SLAB_GROUP
 constant include/tessera/ui/scene/paint_data.hpp tessera::ui::kMaxPaintSpans
 
 header include/tessera/ui/scene/scroll.hpp
@@ -5217,6 +5228,7 @@ struct include/tessera/ui/style/cascade.hpp tessera::ui::style::CascadeKey
 struct include/tessera/ui/style/cascade.hpp tessera::ui::style::StyleDiagnostic
 enum include/tessera/ui/style/cascade.hpp tessera::ui::style::Origin
 enum include/tessera/ui/style/cascade.hpp tessera::ui::style::StyleDiagnosticKind
+function include/tessera/ui/style/cascade.hpp tessera::ui::style::TESSERA_CACHE_LINE_GROUP
 function include/tessera/ui/style/cascade.hpp tessera::ui::style::cascade_key
 function include/tessera/ui/style/cascade.hpp tessera::ui::style::cascades_over
 function include/tessera/ui/style/cascade.hpp tessera::ui::style::compute_style
@@ -5573,6 +5585,7 @@ struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::StyleLink
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::StyleNode
 alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorBucketMap
 alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SymbolBucketMap
+function include/tessera/ui/style/selector_match.hpp tessera::ui::style::TESSERA_CACHE_LINE_GROUP
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_has
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_pseudo_element

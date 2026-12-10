@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/cache_line.hpp"
 #include "tessera/ui/style/parser.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/selector.hpp"
@@ -447,5 +448,7 @@ void resolve_font_size(ComputedStyle& style, const ComputedStyle* parent);
 ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cascade,
                             std::vector<StyleDiagnostic>* diagnostics = nullptr,
                             const StyleEnvironment* environment = nullptr);
+
+TESSERA_CACHE_LINE_GROUP(ComputedStyle);
 
 } // namespace tessera::ui::style

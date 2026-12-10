@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/cache_line.hpp"
 #include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/style/cascade.hpp"
@@ -238,5 +239,7 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
+
+TESSERA_CACHE_LINE_GROUP(LayoutBox);
 
 } // namespace tessera::ui::layout
