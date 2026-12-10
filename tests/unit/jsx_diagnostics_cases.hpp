@@ -207,7 +207,7 @@ inline const std::vector<Case> kCases = {
     // `default`, because that is the token the parser refuses.
     fixture("TESSERA_JSX_SUBSET_IMPORT", "subset-import", Entry::kModule, "export default () => 1;",
             15, 1),
-    fixture("TESSERA_JSX_SUBSET_LITERAL", "subset-literal", Entry::kExpression, "{[k]: 1}", 1, 1),
+    fixture("TESSERA_JSX_SUBSET_LITERAL", "subset-literal", Entry::kExpression, "{a:1,...b}", 5, 3),
     fixture("TESSERA_JSX_SUBSET_LOOSE_EQUALITY", "subset-loose-equality", Entry::kExpression,
             "a == b", 2, 2),
     fixture("TESSERA_JSX_SUBSET_MEMBER", "subset-member", Entry::kExpression, "a[0]", 1, 1),
@@ -233,7 +233,7 @@ inline const std::vector<Case> kCases = {
             "type A = { a: int };\ntype B = { a: int };\ntype C = A & B;\n", 32, 6, 2),
     fixture("TESSERA_JSX_TYPE_UTILITY", "type-utility", Entry::kModule,
             "type A = { a: int };\ntype C = Pick<A, \"z\">;\n", 38, 3, 2),
-    fixture("TESSERA_JSX_TYPE_MAP", "type-map", Entry::kType, "Record<string, int>", 0, 6),
+    fixture("TESSERA_JSX_TYPE_MAP", "type-map", Entry::kType, "Record<int, int>", 0, 6),
     fixture("TESSERA_JSX_TYPE_NUMBER", "type-number", Entry::kType, "number", 0, 6),
     fixture("TESSERA_JSX_TYPE_STATE_UNTYPED", "type-state-untyped", Entry::kRules,
             "function A() {\n"

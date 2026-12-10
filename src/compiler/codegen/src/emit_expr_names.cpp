@@ -177,6 +177,14 @@ std::optional<std::string> cpp_type(std::string_view ir_type,
     if (ir_type == "node_ref") {
         return std::string("tessera::ui::Node*");
     }
+    // ADR-111 item 4: `map<string,V>` is an insertion-ordered `StringMap<V>` (string_map.hpp).
+    if (constexpr std::string_view kMap = "map<string,";
+        ir_type.size() > kMap.size() + 1 && ir_type.rfind(kMap, 0) == 0 && ir_type.back() == '>') {
+        const std::optional<std::string> inner =
+            cpp_type(ir_type.substr(kMap.size(), ir_type.size() - kMap.size() - 1), records);
+        return inner ? std::optional<std::string>("tessera::ui::StringMap<" + *inner + ">")
+                     : std::nullopt;
+    }
     for (const std::string_view wrapper : {"list<", "optional<"}) {
         if (ir_type.size() > wrapper.size() + 1 && ir_type.rfind(wrapper, 0) == 0 &&
             ir_type.back() == '>') {

@@ -106,6 +106,10 @@ struct Expr {
     // ADR-066 item 3: `{ ...record, field: value }`. The spread base is the record the written
     // members update; `properties` holds the written members. Null for an ordinary object literal.
     ExprPtr spread_base;
+    // ADR-111 item 4: `[expr]: value` keys of an object literal. Empty when no key is computed;
+    // otherwise parallel to `properties`, a null entry meaning a literal key. A separate list keeps
+    // `ObjectProperty` a three-field aggregate that other passes build by value.
+    std::vector<ExprPtr> computed_keys;
     JsxPtr jsx;
 };
 

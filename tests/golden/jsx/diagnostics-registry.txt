@@ -39,7 +39,7 @@ TESSERA_JSX_SUBSET_DOM	subset-dom	`dangerouslySetInnerHTML` is not supported
 TESSERA_JSX_SUBSET_DYNAMIC_TAG	subset-dynamic-tag	member tags (`<A.B>`) are not supported
 TESSERA_JSX_SUBSET_FUNCTION_VALUE	subset-function-value	`function` is not supported
 TESSERA_JSX_SUBSET_IMPORT	subset-import	`export default` is not supported for this form
-TESSERA_JSX_SUBSET_LITERAL	subset-literal	computed object keys are not supported
+TESSERA_JSX_SUBSET_LITERAL	subset-literal	a record spread must be the first entry of the object literal
 TESSERA_JSX_SUBSET_LOOSE_EQUALITY	subset-loose-equality	loose equality is not supported
 TESSERA_JSX_SUBSET_MEMBER	subset-member	indexing is not supported
 TESSERA_JSX_SUBSET_MUTATION	subset-mutation	assignment `=` is not supported
@@ -53,7 +53,7 @@ TESSERA_JSX_SUBSET_UNKNOWN_PROP	subset-unknown-prop	attribute `data-x` is not an
 TESSERA_JSX_TYPE_ANY	type-any	`any` is not a Tessera type
 TESSERA_JSX_TYPE_ENUM	type-enum	enum member `A` has no string value
 TESSERA_JSX_TYPE_INTERSECTION	type-intersection	member `a` is declared by more than one intersected type
-TESSERA_JSX_TYPE_MAP	type-map	`Record` is deferred until Tessera has a map type
+TESSERA_JSX_TYPE_MAP	type-map	`Record` keys must be `string`
 TESSERA_JSX_TYPE_NUMBER	type-number	bare `number` is not a Tessera type
 TESSERA_JSX_TYPE_STATE_UNTYPED	type-state-untyped	an empty array initial has no element type
 TESSERA_JSX_TYPE_UTILITY	type-utility	`z` is not a member of the record

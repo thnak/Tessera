@@ -205,6 +205,12 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
             }
         }
     }
+    if (value.text.empty() && action.value->kind == ir::ExprKind::Call &&
+        action.value->id == "mapOf") {
+        // ADR-111 item 4: `setM(new Map())` / `setM({ a: 1 })` assigns a braced map.
+        value =
+            emit_map_initializer(*action.value, component, payload_field_locals(params), records);
+    }
     if (value.text.empty() && action.value->kind == ir::ExprKind::Array) {
         // ADR-111 item 3: `setItems([])` / `setItems([a, b])` assigns a braced list.
         value = emit_initializer_expr(*action.value, component, records);

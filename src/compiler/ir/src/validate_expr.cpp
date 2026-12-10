@@ -21,10 +21,11 @@ constexpr std::string_view kUnaryOps[] = {"!", "-", "+"};
 // each take their receiver as the first argument, so a method call and a function call are one
 // shape.
 constexpr std::string_view kFunctions[] = {
-    "min",          "max",         "clamp",      "abs",    "floor",        "ceil",
-    "round",        "toInt",       "toFloat",    "length", "formatNumber", "trim",
-    "toUpperCase",  "toLowerCase", "startsWith", "slice",  "toFixed",      "parseIntOr",
-    "parseFloatOr", "endsWith",    "includes",   "unique"};
+    "min", "max", "clamp", "abs", "floor", "ceil", "round", "toInt", "toFloat", "length",
+    "formatNumber", "trim", "toUpperCase", "toLowerCase", "startsWith", "slice", "toFixed",
+    "parseIntOr", "parseFloatOr", "endsWith", "includes", "unique",
+    // ADR-111 item 4: the `map<string,V>` operations (ir-v1-expr.md section 4.2).
+    "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete", "mapKeys"};
 constexpr std::string_view kPrimitiveTypes[] = {"bool",  "int",    "float",    "string",
                                                 "color", "length", "node_ref", "children"};
 
@@ -51,6 +52,11 @@ bool valid_type(std::string_view type) {
         if (starts_with(type, wrapper) && type.back() == '>') {
             return valid_type(type.substr(wrapper.size(), type.size() - wrapper.size() - 1));
         }
+    }
+    // `map<string,V>` (ADR-111 item 4): string keys only, any value type but another map.
+    constexpr std::string_view kMapPrefix = "map<string,";
+    if (starts_with(type, kMapPrefix) && type.back() == '>') {
+        return valid_type(type.substr(kMapPrefix.size(), type.size() - kMapPrefix.size() - 1));
     }
     // An identifier: a declared record or a payload record name. Which one is section 2.2's type
     // table check (`validate_type_names`), not a shape rule.

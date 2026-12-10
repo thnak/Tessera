@@ -102,6 +102,9 @@ std::string callee_name(const jsx::Expr& call);
 
 // Lowers one component expression with the component's names, or null with the first error
 // recorded in `state`.
+// ADR-111 item 4: a map-typed `useState` initial object (map_lowering.cpp).
+[[nodiscard]] ir::ExprPtr lower_map_initial(HookState& state, const jsx::Expr& object,
+                                            const NameResolver& names);
 [[nodiscard]] ir::ExprPtr lower_component_expression(HookState& state, const jsx::Expr& expr,
                                                      const NameResolver& names);
 

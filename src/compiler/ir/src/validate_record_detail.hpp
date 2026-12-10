@@ -65,6 +65,11 @@ inline std::string_view innermost_type(std::string_view type) {
             type = *optional;
             continue;
         }
+        // ADR-111 item 4: `map<string,V>` names its value type.
+        if (const std::optional<std::string_view> map = unwrap(type, "map<string,")) {
+            type = *map;
+            continue;
+        }
         return type;
     }
 }

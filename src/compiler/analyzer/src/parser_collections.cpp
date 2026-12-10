@@ -65,20 +65,18 @@ ExprPtr Parser::parse_new_expression() {
     const std::uint32_t begin = cur_.span.offset;
     const Span new_span = cur_.span;
     advance(LexMode::Code); // past `new`
-    if (cur_.kind == TokenKind::Identifier && (cur_.text == "Map" || cur_.text == "WeakMap")) {
-        fail("TESSERA_JSX_TYPE_MAP",
-             "`new " + std::string(cur_.text) + "` is deferred until Tessera has a map type",
-             cur_.span,
-             "use a list of records, or a `Set` of keys: `type Entry = { key: string; value: T }`");
+    if (cur_.kind == TokenKind::Identifier && cur_.text == "WeakMap") {
+        fail("TESSERA_JSX_TYPE_MAP", "`new WeakMap` has no map form", cur_.span,
+             "use `Record<string, T>` or `new Map()` (ADR-111 item 4)");
         return nullptr;
     }
-    if (cur_.kind != TokenKind::Identifier || cur_.text != "Set") {
+    if (cur_.kind != TokenKind::Identifier || (cur_.text != "Set" && cur_.text != "Map")) {
         fail("TESSERA_JSX_SUBSET_CLASS", "`new` is not supported", new_span,
              "use function components; the one `new` form is `new Set(list)`, a unique list");
         return nullptr;
     }
     ExprPtr callee = make_expr(ExprKind::Identifier, cur_.span.offset);
-    callee->text = "Set";
+    callee->text = std::string(cur_.text);
     callee->span = cur_.span;
     advance(LexMode::Code);
     if (!expect_punct("(", LexMode::Code)) {

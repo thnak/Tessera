@@ -88,6 +88,8 @@ ExprPtr Parser::parse_object() {
     const std::uint32_t begin = cur_.span.offset;
     advance(LexMode::Code);
     std::vector<ObjectProperty> properties;
+    std::vector<ExprPtr> computed_keys;
+    bool any_computed = false;
     ExprPtr spread_base;
     while (!fatal_ && !at_punct("}")) {
         // ADR-066 item 3: `{ ...record, field: value }` updates a record value with known fields
@@ -115,6 +117,7 @@ ExprPtr Parser::parse_object() {
             continue;
         }
         ObjectProperty property;
+        ExprPtr key_expr;
         property.key_span = cur_.span;
         if (cur_.kind == TokenKind::Identifier || cur_.kind == TokenKind::Keyword) {
             property.key = std::string(cur_.text);
@@ -122,14 +125,25 @@ ExprPtr Parser::parse_object() {
             property.key = std::move(cur_.value);
             property.key_is_string = true;
         } else if (at_punct("[")) {
-            fail("TESSERA_JSX_SUBSET_LITERAL", "computed object keys are not supported", cur_.span,
-                 "use literal keys");
-            return nullptr;
+            // ADR-111 item 4: a computed key names an entry of a `Record<string, T>`; the
+            // lowering turns the literal into map operations and rejects it anywhere a record
+            // or style object is expected.
+            advance(LexMode::Code);
+            key_expr = parse_expr();
+            if (!key_expr || !expect_punct("]", LexMode::Code)) {
+                return nullptr;
+            }
+            if (!at_punct(":")) {
+                fail_unexpected("`:`");
+                return nullptr;
+            }
         } else {
             fail_unexpected("a property name");
             return nullptr;
         }
-        advance(LexMode::Code);
+        if (!key_expr) {
+            advance(LexMode::Code);
+        }
         if (at_punct(":")) {
             advance(LexMode::Code);
             property.value = parse_expr();
@@ -144,6 +158,8 @@ ExprPtr Parser::parse_object() {
             return nullptr;
         }
         properties.push_back(std::move(property));
+        any_computed = any_computed || key_expr != nullptr;
+        computed_keys.push_back(std::move(key_expr));
         if (!at_punct(",")) {
             break;
         }
@@ -155,6 +171,9 @@ ExprPtr Parser::parse_object() {
     ExprPtr expr = make_expr(ExprKind::Object, begin);
     expr->properties = std::move(properties);
     expr->spread_base = std::move(spread_base);
+    if (any_computed) {
+        expr->computed_keys = std::move(computed_keys);
+    }
     return finish_node(*expr) ? std::move(expr) : nullptr;
 }
 

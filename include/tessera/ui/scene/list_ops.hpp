@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "tessera/ui/scene/string_map.hpp"
+
 #include <algorithm>
 #include <charconv>
 #include <cmath>

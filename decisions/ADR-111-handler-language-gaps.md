@@ -70,10 +70,9 @@ per gap. Reading the code first changed the picture: three of the five items wer
    front end has no types to tell them apart, so write `sel.length` on the list. Design question settled for the
    owner: a set is a list rather than a new IR type, because insertion order then makes iteration deterministic
    and the list loop, filter and `includes` apply unchanged; the cost is that `has`/`unique` are linear, fine for
-   selection sets, and a large keyed lookup is what `map<K, V>` is for. `Record<K, V>` and `Map` stay
-   `TESSERA_JSX_TYPE_MAP` (also `new Map`): a dynamic-key collection needs `map<K, V>` (string keys first,
-   insertion-ordered) with a keyed read, a keyed write-by-copy expression and a change-bit story, which is its own
-   decision and not built here.
+   selection sets, and a large keyed lookup is what `map<K, V>` is for. `Record<string, V>`, `Map<string, V>` and
+   `ReadonlyMap<string, V>` are **built** as the keyed collection `map<string,V>` (a later slice; see "Keyed
+   collections" below). Any other key type, or a `Record`/`Map` without arguments, stays `TESSERA_JSX_TYPE_MAP`.
 5. **`number` hints.** The code and the rejection stay: a port needs an explicit choice, because `int` and `float`
    differ in overflow, division and formatting (ir-v1.md section 4.1). The help text now reads the name the type is
    written for (a member of a props type or record, or the variable of a `const` such as `[total, setTotal]`):
@@ -102,9 +101,40 @@ per gap. Reading the code first changed the picture: three of the five items wer
 - Hint `int` from an integer literal initialiser. Rejected for now: the type is parsed before the initialiser, and
   `useState<number>(0)` is the case where `0` says least (a price starts at zero too).
 
+## Keyed collections (item 4, second part)
+
+The IR type is `map<string,V>`: insertion-ordered, string keys (the key type is in the spelling, so another key
+type is a new spelling later and not a change to this one), `V` any IR type except another map. Decisions:
+
+- **A map is a value, like a list.** State is replaced whole; there is no in-place mutation, so the change story is
+  the one every state cell already has (a `set` marks the cell changed, an equal-value `set` is guarded by `==`
+  where a transition asks for it). `StringMap<V>` (`include/tessera/ui/scene/string_map.hpp`) has an
+  order-sensitive `==`; the same entries in another order are a different value because they iterate differently.
+- **Pure calls, not a new expression kind.** `mapOf`, `mapGet`, `mapHas`, `mapSet`, `mapDelete`, `mapKeys` join
+  the allowlist of ir-v1-expr.md section 4.2, as `unique` did, so the JSON shape, the validator's function check and
+  the generated-C++ dispatch are existing machinery. The alternative, one `ExprKind` per operation, was rejected:
+  it grows the expression enum six times for operations that are calls.
+- **Reads are total.** `mapGet` of an absent key is the zero value of `V`, consistent with `parseIntOr` and
+  `length`: no `undefined` in the IR. A port that needs absence tests `mapHas`.
+- **Source forms.** `m[k]` (key not a number literal) and `m.get(k)` read; `m.has(k)`; `Object.keys(m)`;
+  `{ ...m, [k]: v }` (the first object computed key form, `ObjectProperty::key_expr`) and `new Map(m).set(k, v)` /
+  `.delete(k)` write by copy; `{}`, `{ "a": 1 }` (in a map-typed `useState` initial) and `new Map()` are literals. The
+  front end has no types, so these are recognised by shape and the map-ness is checked later: `has` shares the
+  `includes` call with `Set` and codegen picks the lookup from the receiver's declared type, and `m[k]` on a state
+  that is not a map is `TESSERA_CODEGEN_UNSUPPORTED`. An index that is a number literal stays the old rejection.
+- **A literal base folds.** `mapSet(mapOf(...), k, v)` is one `mapOf`, so a literal never needs its type at the
+  point of use; a `mapOf` is emitted as a braced initializer in a state initial or a setter argument and is
+  `TESSERA_CODEGEN_UNSUPPORTED` anywhere else.
+- **Versioning.** Additive: a module without a `map<...>` type or a `map*` call is byte-identical, `irVersion` stays
+  `1`. The evaluator (`tessera_ir_eval`) has no map value yet, so a map call there is an unsupported function; the
+  generated C++ is the supported consumer.
+- **Not built:** `.size` (same ambiguity as `Set`; use `Object.keys(m).length`), `Object.entries`/`values`, `for...of`
+  over a map, numeric or enum key types, maps of maps, a map as a list-template source, and sharing the key index with
+  `Set`.
+
 ## Follow-up (not built)
 
-1. `map<K, V>` (`Record<string, T>`, `Map`) as a keyed IR collection, then `Set` could share its key index.
+1. Map iteration (`Object.entries`, `for...of` over a map), evaluator support, and `Set` sharing the key index.
 2. A reduction expression for accumulating loops (`let` stays `TESSERA_JSX_SUBSET_MUTATION`), and `listConcat` as a
    loop source.
 3. `number`: the diagnostic stays an explicit choice (decision 5); a project-level default (`int`/`float`) was
@@ -115,4 +145,6 @@ per gap. Reading the code first changed the picture: three of the five items wer
 
 `lowering_handler_lang` (loop, spread, Set lowering and the rejections), `ir_handler_lang` (validation, JSON, evaluator),
 `jsx_language_gap` (parser forms), `lowering_block_memo` (guard-clause memo) and `codegen_handler_lang_runtime`, which
-compiles a TSX component through the real front end, builds the generated C++ and clicks it.
+compiles a TSX component through the real front end, builds the generated C++ and clicks it. The keyed collections add
+`lowering_map` (types, calls, literal folding, rejections) and `codegen_map_state_runtime` (the same real-front-end
+round trip over `Record<string, int>` and `Map<string, string>` state).

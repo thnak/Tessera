@@ -299,12 +299,17 @@ ExprPtr Parser::parse_postfix() {
                 check_call_rules(*expr);
             }
         } else if (at_punct("[")) {
-            report("TESSERA_JSX_SUBSET_MEMBER", "indexing is not supported", cur_.span,
-                   "use `.map` in JSX for lists");
+            const Span bracket = cur_.span;
             advance(LexMode::Code);
             ExprPtr index = parse_expr();
             if (!index || !expect_punct("]", LexMode::Code)) {
                 return nullptr;
+            }
+            // ADR-111 item 4: `record[key]` reads a `Record<string, T>`, so only a number literal
+            // index (the list form) is refused here; whether the base is a map is checked later.
+            if (index->kind == ExprKind::Number) {
+                report("TESSERA_JSX_SUBSET_MEMBER", "indexing is not supported", bracket,
+                       "use `.map` in JSX for lists");
             }
             operands.push_back(std::move(expr));
             operands.push_back(std::move(index));

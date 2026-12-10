@@ -32,6 +32,16 @@ struct LoweringState {
 [[nodiscard]] ir::ExprPtr lower_template(LoweringState& state, const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr);
 
+// ADR-111 item 4: `Record<string, T>` / `Map` forms (map_lowering.cpp).
+[[nodiscard]] bool is_map_object(const jsx::Expr& object);
+[[nodiscard]] ir::ExprPtr lower_map_object(LoweringState& state, const jsx::Expr& object);
+[[nodiscard]] ir::ExprPtr lower_map_index(LoweringState& state, const jsx::Expr& expr);
+[[nodiscard]] bool is_map_builder(const jsx::Expr& expr);
+[[nodiscard]] ir::ExprPtr lower_map_builder(LoweringState& state, const jsx::Expr& call);
+[[nodiscard]] ir::ExprPtr lower_map_get(LoweringState& state, const jsx::Expr& call,
+                                        const jsx::Expr& receiver);
+[[nodiscard]] ir::ExprPtr lower_object_keys(LoweringState& state, const jsx::Expr& call);
+
 // Numeric literal typing (jsx-subset-v1.md section 5, "Literal types"; ir-v1.md section 4.1).
 // Shared by literal lowering and the single minimum-int fold of the unary minus.
 [[nodiscard]] bool has_fraction_or_exponent(std::string_view spelling);

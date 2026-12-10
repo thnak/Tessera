@@ -202,6 +202,10 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         return nullptr;
     }
     const jsx::Expr& callee = *expr.operands[0];
+    // ADR-111 item 4: `new Map(...)` and its `.set`/`.delete` chain (map_lowering.cpp).
+    if (is_map_builder(expr)) {
+        return lower_map_builder(state, expr);
+    }
     // ADR-066 item 3: a method call on a receiver. `filter` and `slice` are the list forms; the
     // total string methods are the rest. Anything else stays rejected.
     if (callee.kind == jsx::ExprKind::Member) {
@@ -225,6 +229,15 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
                 args.push_back(std::move(arg));
             }
             return ir::make_call(std::string(callee.text), std::move(args));
+        }
+        if (receiver.kind == jsx::ExprKind::Identifier && receiver.text == "Object" &&
+            callee.text == "keys") {
+            return lower_object_keys(state, expr);
+        }
+        // ADR-111 item 4: `map.get(k)`; `map.has(k)` is the `includes` call below, which codegen
+        // turns into a map lookup when the receiver is a map.
+        if (callee.text == "get") {
+            return lower_map_get(state, expr, receiver);
         }
         if (callee.text == "filter") {
             return lower_filter(state, expr, receiver);

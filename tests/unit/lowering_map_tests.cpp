@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: MIT
+
+// ADR-111 item 4 through the front end and the IR: `Record<string, T>` / `Map<string, T>` state is
+// the `map<string,T>` type, and its reads and copy-writes are the `map*` calls. The generated C++
+// half is codegen_map_state_runtime.
+
+#include "lowering_hooks_test_util.hpp"
+
+#include <string>
+#include <string_view>
+
+namespace {
+
+using namespace lowering_hooks_test;
+
+std::string component_with(std::string_view body) {
+    std::string source = "function A() {\n"
+                         "  const [m, setM] = useState<Record<string, int>>({ \"a\": 1 });\n"
+                         "  const [names, setNames] = useState<Map<string, string>>(new Map());\n"
+                         "  const [k, setK] = useState<string>(\"x\");\n"
+                         "  const [n, setN] = useState<int>(0);\n"
+                         "  const go = () => {\n";
+    source += body;
+    source += "  };\n  return <View onClick={go} />;\n}";
+    return source;
+}
+
+bool has_code(const jsx::ModuleParseResult& result, std::string_view code) {
+    for (const auto& diagnostic : result.diagnostics) {
+        if (diagnostic.code == code) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool contains(const std::string& text, std::string_view part) {
+    return text.find(part) != std::string::npos;
+}
+
+void test_state_types_and_initials() {
+    const auto fixture = parse(component_with("    setN(1);\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "map state lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(contains(text, "m map<string,int>"), "Record<string, int> is map<string,int>: " + text);
+    check(contains(text, "names map<string,string>"), "Map<string, string> is a map: " + text);
+    check(contains(text, "\"callee\":\"mapOf\""), "the initials are mapOf literals: " + text);
+}
+
+void test_copy_write_and_reads() {
+    const auto fixture = parse(component_with("    setM({ ...m, [k]: m[k] + 1 });\n"
+                                              "    setNames(new Map(names).set(k, \"v\"));\n"
+                                              "    if (names.has(k)) { setK(names.get(k)); }\n"
+                                              "    setN(Object.keys(m).length);\n"
+                                              "    setNames(new Map(names).delete(k));\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "map operations lower: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    for (const char* callee : {"mapSet", "mapGet", "mapKeys", "mapDelete", "includes"}) {
+        check(contains(text, std::string("\"callee\":\"") + callee + "\""),
+              std::string("a ") + callee + " call: " + text);
+    }
+}
+
+void test_literal_base_folds_into_one_map_literal() {
+    const auto fixture =
+        parse(component_with("    setNames(new Map().set(\"a\", \"1\").set(k, \"2\"));\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "a builder chain lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(contains(text, "\"callee\":\"mapOf\"") && !contains(text, "\"callee\":\"mapSet\""),
+          "the chain over an empty map is one mapOf: " + text);
+}
+
+void test_unsupported_forms_stay_rejected() {
+    check(has_code(
+              jsx::parse_module("function A() {\n  const [m, s] = useState<Record<int, int>>({});\n"
+                                "  return <View />;\n}"),
+              "TESSERA_JSX_TYPE_MAP"),
+          "a non-string key is TESSERA_JSX_TYPE_MAP");
+    check(has_code(jsx::parse_module("function A() {\n  const [m, s] = useState<Record>({});\n"
+                                     "  return <View />;\n}"),
+                   "TESSERA_JSX_TYPE_MAP"),
+          "a Record without arguments is TESSERA_JSX_TYPE_MAP");
+    const auto fixture = parse_raw(component_with("    setN(m[0]);\n"));
+    check(!lower(*fixture).has_value() || !fixture->analyzed.diagnostics.empty(),
+          "indexing by a number literal stays rejected");
+}
+
+} // namespace
+
+int main() {
+    test_state_types_and_initials();
+    test_copy_write_and_reads();
+    test_literal_base_folds_into_one_map_literal();
+    test_unsupported_forms_stay_rejected();
+    return finish("lowering map tests");
+}

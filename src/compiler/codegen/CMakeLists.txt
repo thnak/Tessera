@@ -32,6 +32,7 @@ add_library(tessera_codegen STATIC
     src/emit_expr_actions.cpp
     src/emit_control.cpp
     src/emit_list_concat.cpp
+    src/emit_map_ops.cpp
     src/emit_message.cpp
     src/emit_expr_names.cpp
     # ADR-066 item 3: whether a component needs the list/string helpers (issue #653).
@@ -1042,6 +1043,31 @@ if (TESSERA_BUILD_TESTS)
                     tessera_scene tessera_appfw_core)
                 target_compile_features(codegen_handler_lang_runtime_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_handler_lang_runtime COMMAND codegen_handler_lang_runtime_tests)
+
+                # ADR-111 item 4: `Record<string, int>` and `Map<string, string>` state compiled
+                # through the real front end into `Board.g.hpp`, then built and clicked.
+                add_executable(codegen_map_state_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_map_state_emit.cpp)
+                target_link_libraries(codegen_map_state_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir)
+                set(_tessera_map_state_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_map_state)
+                add_custom_command(
+                    OUTPUT ${_tessera_map_state_dir}/Board.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_map_state_dir}
+                    COMMAND codegen_map_state_emit ${_tessera_map_state_dir}
+                    DEPENDS codegen_map_state_emit $<TARGET_FILE:codegen_map_state_emit>
+                    VERBATIM)
+                add_executable(codegen_map_state_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_map_state_runtime_tests.cpp
+                    ${_tessera_map_state_dir}/Board.g.hpp)
+                target_include_directories(codegen_map_state_runtime_tests PRIVATE
+                    ${_tessera_map_state_dir}
+                    ${_tessera_codegen_base_dev_dir}/map_state)
+                target_link_libraries(codegen_map_state_runtime_tests PRIVATE
+                    tessera_scene tessera_appfw_core)
+                target_compile_features(codegen_map_state_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_map_state_runtime COMMAND codegen_map_state_runtime_tests)
 
                 # ADR-104 decision 2 (issue #1524): a component with a `useAsyncEffect` is compiled through
                 # the real front end into `Sequence.g.hpp`, then mounted against an `AsyncEffectHost` over

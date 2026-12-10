@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-// Corpus fixture: `Record<string, boolean>` state (ADR-111 item 4). A dynamic-key collection needs a map
-// type, which does not exist yet; the help text points at a list of records.
+// Corpus fixture: `Record<string, boolean>` state (ADR-111 item 4): the keyed collection `map<string,bool>`,
+// `{}` is the empty map.
 
 import { useState } from "react";
 

@@ -32,6 +32,7 @@ set(_tessera_lowering_core_sources
     src/hook_lookups.cpp
     src/hook_type.cpp
     src/literal_lowering.cpp
+    src/map_lowering.cpp
     src/module_css.cpp
     src/module_lowering.cpp
     src/module_lowering_api.cpp
