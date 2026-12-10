@@ -22,6 +22,7 @@ add_library(tessera_style STATIC
     # two-range merge that allocates nothing (issue #735, slice F).
     cascade_properties.cpp
     font_size.cpp
+    font_misc_values.cpp
     font_pack.cpp
     color.cpp
     color_functions.cpp
@@ -91,8 +92,10 @@ add_library(tessera_style STATIC
     scene_style.cpp
     slot_table.cpp
     scene_style_capture.cpp
+    scroll_snap_style.cpp
     scroll_snap_values.cpp
     outline_values.cpp
+    property_all.cpp
     property_outline.cpp
     ui_misc_values.cpp
     text_flow_values.cpp

@@ -181,6 +181,12 @@ longhand font-variant-caps typography
 longhand font-variant-east-asian typography
 longhand font-variant-position typography
 longhand font-variant-alternates typography
+longhand font-kerning typography
+longhand font-optical-sizing typography
+longhand font-size-adjust typography
+longhand font-stretch typography
+longhand font-synthesis typography
+longhand font-variation-settings typography
 longhand text-align typography
 longhand text-align-last typography
 longhand text-transform typography

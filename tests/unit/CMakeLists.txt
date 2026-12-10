@@ -5174,6 +5174,16 @@ add_executable(ui_misc_style_tests
 target_link_libraries(ui_misc_style_tests PRIVATE tessera_style)
 add_test(NAME ui_misc_style COMMAND ui_misc_style_tests)
 
+add_executable(all_shorthand_tests
+    all_shorthand_tests.cpp)
+target_link_libraries(all_shorthand_tests PRIVATE tessera_style)
+add_test(NAME all_shorthand COMMAND all_shorthand_tests)
+
+add_executable(font_misc_style_tests
+    font_misc_style_tests.cpp)
+target_link_libraries(font_misc_style_tests PRIVATE tessera_style tessera_text)
+add_test(NAME font_misc_style COMMAND font_misc_style_tests)
+
 # The generated `<module>_locales.hpp` (issue #1234): `tessera.json` `i18n` becomes a
 # `SupportedLocale` array (tag + direction) plus the default and fallback locale. In process, no
 # subprocess: it runs the real `cli::run()` and inspects `Outcome::generated`, so it needs no
