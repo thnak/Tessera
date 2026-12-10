@@ -17,6 +17,10 @@
 //   ceiling, so it cannot grow while it waits for its split. Lower a ceiling when a record shrinks,
 //   delete the row when it reaches 64 and make it a `group`; never raise one.
 //
+// The `node_*` rows at the end add the per-node total (issue #1581, docs/design/node-footprint.md
+// section 8): the fixed bytes one node owns across every owner, with a ceiling on the sum so it
+// cannot grow silently.
+//
 // Usage: node_ledger_probe
 // Exit codes: 0 measured, 1 a budgeted record grew or a group is over a line.
 
@@ -34,7 +38,9 @@
 #include "tessera/ui/style/slot_table.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
+#include <vector>
 
 #include <yoga/node/Node.h>
 
@@ -90,6 +96,41 @@ void over_line(const char* name, std::size_t value, std::size_t ceiling) {
 
 #define GROUP(T) group(#T, sizeof(T), alignof(T))
 
+// The per-node total (issue #1581): the fixed bytes one scene node owns across every owner, split
+// by who owns them. "Every node" is what a parked (dormant, ADR-087) node still holds; "realized
+// only" is what exists while the node is laid out and drawn (the Yoga node and the retained layout
+// node are freed when a subtree parks). The heap half of the ledger, the bytes behind pointers that
+// are not part of a record (child tables, text, caches), is a live-heap measurement, not a sizeof:
+// docs/design/node-footprint.md section 6. Lowering a ceiling is welcome; raising one needs the
+// owner's decision.
+constexpr std::size_t kEveryNodeCeiling = 314;
+constexpr std::size_t kRealizedCeiling = 832;
+constexpr std::size_t kSlotTablePerSlot = sizeof(const ui::Node*)              // nodes_
+                                          + sizeof(std::size_t)                // parent_
+                                          + sizeof(std::uint32_t)              // serial_
+                                          + sizeof(std::uint8_t)               // live_
+                                          + sizeof(std::vector<std::uint32_t>) // children_ handle
+                                          + sizeof(std::uint32_t)              // mark_
+                                          + sizeof(std::uint32_t); // its entry in the parent's list
+
+void node_total() {
+    const std::size_t scene = sizeof(ui::Node) + ui::NodeParts::kSlotBytes;
+    const std::size_t style_tree =
+        sizeof(style::StyleNode) + sizeof(style::ComputedStyle) + 1 + kSlotTablePerSlot;
+    const std::size_t read_model = sizeof(ui::layout::LayoutBox) + sizeof(std::uint32_t);
+    const std::size_t realized_only = facebook::yoga::detail::kNodeBytes +
+                                      sizeof(detail::RetainedNode) + sizeof(detail::RetainedAux);
+    row("node_scene_fixed", scene);
+    row("node_style_tree_fixed", style_tree);
+    row("node_read_model_fixed", read_model);
+    row("node_layout_realized_only", realized_only);
+    row("node_lazy_slot", ui::NodeParts::kSlotBytes);
+    budgeted("node_fixed_every_node", scene + style_tree + read_model, kEveryNodeCeiling);
+    budgeted("node_fixed_realized_extra", realized_only, kRealizedCeiling);
+    budgeted("node_fixed_realized_total", scene + style_tree + read_model + realized_only,
+             kEveryNodeCeiling + kRealizedCeiling);
+}
+
 } // namespace
 
 int main() {
@@ -142,6 +183,8 @@ int main() {
     over_line("paint_cache_signature", sizeof(ui::paint::PaintCacheSignature), 272);
     over_line("subtree_record", sizeof(ui::paint::SubtreeRecord), 176);
     over_line("slot_table", sizeof(style::SlotTable), 232);
+
+    node_total();
 
     return g_within_budget ? 0 : 1;
 }
