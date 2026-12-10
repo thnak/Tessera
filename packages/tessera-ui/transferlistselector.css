@@ -1,0 +1,98 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The TransferListSelector look (docs/specs/components/TransferListSelector.md): a TextField-like
+   label and description above a bordered trigger, and a raised popup around the TransferList (whose
+   own rules are transferlist.css, registered with this sheet). Theme tokens only. */
+
+.ttls {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.ttls-label {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.ttls-desc {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.ttls-trigger {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-width: 220px;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  cursor: pointer;
+}
+
+.ttls-trigger:hover {
+  background-color: var(--surface-hover);
+}
+
+.ttls-trigger:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.ttls-open .ttls-trigger {
+  border-color: var(--accent);
+}
+
+.ttls-value {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  min-width: 0px;
+}
+
+.ttls-placeholder {
+  color: var(--on-surface-muted);
+  white-space: nowrap;
+}
+
+.ttls-chevron {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.ttls-disabled .ttls-trigger {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ttls-popup {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 360px;
+  padding: var(--space-3);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  color: var(--on-surface);
+}
