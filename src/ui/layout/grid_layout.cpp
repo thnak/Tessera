@@ -161,6 +161,9 @@ void GridEngine::parse_tracks() {
                                     style::PropertyId implicit) {
         if (const auto value = style.find(templates); value != nullptr) {
             style::GridTemplate parsed = style::parse_grid_template(*value);
+            if (parsed.auto_repeat.present) {
+                axis.source = parsed;
+            }
             axis.explicit_tracks = std::move(parsed.tracks);
             axis.line_names = std::move(parsed.line_names);
         }
@@ -191,7 +194,11 @@ void GridEngine::parse_tracks() {
 void GridEngine::run(const GridContentBox& content) {
     columns_.gap = resolve_gap("column-gap", content.width);
     rows_.gap = resolve_gap("row-gap", content.height);
+    expand_auto_repeat(columns_, content.width, content.width_definite);
+    expand_auto_repeat(rows_, content.height, content.height_definite);
     place_items();
+    collapse_empty_repeats(columns_, true);
+    collapse_empty_repeats(rows_, false);
     measure_items();
     size_axis(columns_, content.width, content.width_definite, true, justify_content_);
     remeasure_heights_at_column_widths();

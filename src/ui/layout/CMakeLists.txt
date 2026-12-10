@@ -6,6 +6,7 @@ add_library(tessera_layout STATIC
     container_query_tracker.cpp
     damage_pass.cpp
     damage_tracker.cpp
+    grid_auto_repeat.cpp
     grid_layout.cpp
     grid_lines.cpp
     grid_placement.cpp
@@ -62,6 +63,11 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_layout_tests.cpp)
     target_link_libraries(grid_layout_tests PRIVATE tessera_layout)
     add_test(NAME grid_layout COMMAND grid_layout_tests)
+
+    add_executable(grid_auto_repeat_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/grid_auto_repeat_tests.cpp)
+    target_link_libraries(grid_auto_repeat_tests PRIVATE tessera_layout)
+    add_test(NAME grid_auto_repeat COMMAND grid_auto_repeat_tests)
 
     # The grid remainder (issue #1305): auto tracks, named lines, areas, fit-content() and dense.
     add_executable(grid_extras_layout_tests
