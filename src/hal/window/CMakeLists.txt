@@ -112,6 +112,8 @@ if (WIN32)
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_backdrop.cpp
         # Custom title-bar hit test and full-screen (issue #232), outside window.cpp's size budget.
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_caption_win.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/windows/window_chrome_win.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/windows/window_state_win.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_fullscreen_win.cpp
         # Pointer shapes (issue #191): the stock-cursor table and the WM_SETCURSOR answer.
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_cursor_win.cpp

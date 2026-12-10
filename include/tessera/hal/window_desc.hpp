@@ -101,6 +101,9 @@ struct WindowDesc {
     WindowBackdrop backdrop = WindowBackdrop::Disabled;
     bool transparent = false;
     bool win10_acrylic = false;
+    // Creates the window with the custom (client-side) title bar installed before it is shown
+    // (window-chrome-v1.md section 8.1). Honoured only where `platform_supports_custom_title_bar()`.
+    bool custom_title_bar = false;
     // The native surface the caller already owns, for a platform that cannot create a window on its
     // own (Android). Null on every platform that creates its own window, which is the default and
     // what every existing caller keeps. A backend that needs one and does not get it returns

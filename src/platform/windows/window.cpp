@@ -20,12 +20,14 @@
 #include "window_accessibility_win.hpp"
 #include "window_backdrop.hpp"
 #include "window_caption_win.hpp"
+#include "window_chrome_win.hpp"
 #include "window_cursor_win.hpp"
 #include "window_display_win.hpp"
 #include "window_event_queue.hpp"
 #include "window_fullscreen_win.hpp"
 #include "window_guard_win.hpp"
 #include "window_live_frame_win.hpp"
+#include "window_state_win.hpp"
 #include "window_wait_win.hpp"
 
 #include <algorithm>
@@ -95,6 +97,12 @@ public:
         return true;
     }
     void set_caption_regions(std::span<const CaptionRegion> regions) override;
+    ChromeResult apply_chrome(const ChromeRequest& request) override {
+        return detail::win32_apply_chrome(hwnd_, request);
+    }
+    void perform_caption_action(CaptionRegionKind kind) override {
+        detail::win32_perform_caption_button(hwnd_, kind);
+    }
     // Pointer shape (issue #191, window-chrome-v1.md section 8.5); WM_SETCURSOR re-installs it.
     void set_cursor(CursorShape shape) override;
     [[nodiscard]] bool supports_cursor() const noexcept override {
@@ -206,6 +214,8 @@ bool Win32Window::create(const WindowDesc& desc) {
     const RECT rect = detail::win32_outer_rect_for_logical(desc.width, desc.height, dpi, style);
 
     const std::wstring title = detail::win32_widen(desc.title);
+    // Before the window exists, so WM_NCCALCSIZE already answers "no frame" for the first message.
+    caption_.requested = desc.custom_title_bar;
     hwnd_ = CreateWindowExW(ex_style, kWindowClassName, title.empty() ? L"Tessera" : title.c_str(),
                             style, CW_USEDEFAULT, CW_USEDEFAULT,
                             static_cast<int>(rect.right - rect.left),
@@ -226,6 +236,9 @@ bool Win32Window::create(const WindowDesc& desc) {
     // its material or its documented opaque fallback (window-chrome-v1.md C1/C7).
     backdrop_ =
         detail::apply_window_backdrop(hwnd_, desc.backdrop, desc.transparent, desc.win10_acrylic);
+    if (caption_.requested) {
+        detail::win32_install_custom_frame(hwnd_, backdrop_.transparent);
+    }
 
     if (desc.visible) {
         ShowWindow(hwnd_, SW_SHOW);
@@ -259,34 +272,17 @@ WindowMetrics Win32Window::metrics() const {
         metrics.focused = false;
         return metrics;
     }
-
-    RECT client{};
-    if (GetClientRect(hwnd_, &client) == FALSE) {
+    if (!detail::fill_win32_window_state(hwnd_, metrics)) {
         return metrics;
     }
-    const UINT dpi = detail::win32_window_dpi(hwnd_);
-    metrics.physical_width =
-        static_cast<std::uint32_t>(std::max<LONG>(client.right - client.left, 0));
-    metrics.physical_height =
-        static_cast<std::uint32_t>(std::max<LONG>(client.bottom - client.top, 0));
-    metrics.logical_width = detail::win32_logical_from_physical(metrics.physical_width, dpi);
-    metrics.logical_height = detail::win32_logical_from_physical(metrics.physical_height, dpi);
-    metrics.dpi_scale = detail::win32_dpi_scale(dpi);
     metrics.focused = focused_;
-    metrics.minimized = IsIconic(hwnd_) != FALSE;
     metrics.backdrop = backdrop_.material;
     metrics.transparent = backdrop_.transparent;
     metrics.backdrop_fallback = backdrop_.fallback;
-    // The state Windows resolved, not the last request: an F11 handled elsewhere, a window menu
-    // toggle or a snapped-away window all answer truthfully here.
-    metrics.fullscreen = detail::win32_is_fullscreen(hwnd_);
+    metrics.caption_hot = caption_.hot;
     metrics.caption_region_count = caption_.count;
     metrics.caption_regions = caption_.regions;
     metrics.cursor = cursor_;
-    // Display capabilities (docs/specs/os-events-v1.md section 4): the per-event monitor snapshot
-    // (assumption flags set when the OS could not answer), not a topology query; DisplayAdded or
-    // Removed tells the loop to re-read `displays()`. ClearType geometry is desktop-wide.
-    detail::fill_win32_display_capabilities(hwnd_, metrics);
     return metrics;
 }
 
@@ -459,12 +455,18 @@ LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LP
     // window-chrome-v1.md section 8.1); false leaves the message to DefWindowProcW.
     case WM_NCCALCSIZE:
     case WM_NCHITTEST:
-    case WM_NCLBUTTONDOWN: {
+    case WM_NCLBUTTONDOWN:
+    case WM_NCMOUSEMOVE:
+    case WM_NCMOUSELEAVE: {
         LRESULT answer = 0;
+        bool hot_changed = false;
         if (detail::win32_custom_caption_message(window, caption_, message, wparam, lparam,
                                                  static_cast<int>(detail::win32_window_dpi(window)),
-                                                 answer)) {
+                                                 answer, hot_changed)) {
             return answer;
+        }
+        if (hot_changed) {
+            enqueue(WindowEventType::Resize, EventReason::User); // repaints the hot button
         }
         return detail::win32_def_proc_live(window, message, wparam, lparam, in_size_move_);
     }
@@ -538,14 +540,12 @@ LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LP
             return DefWindowProcW(window, message, wparam, lparam);
         }
         enqueue(classified.event, classified.reason);
-        // A settings broadcast still belongs to DefWindowProc (other parameters of it are not
-        // ours); a display change is fully recorded here.
+        // A settings broadcast still belongs to DefWindowProc; a display change is recorded here.
         return classified.forward ? DefWindowProcW(window, message, wparam, lparam) : 0;
     }
     case WM_SETCURSOR: {
-        // Pointer shape (issue #191): Windows re-asserts the cursor here, so this is where the
-        // requested shape is installed. Only a client-area hit is ours; the frame keeps its own
-        // arrows through DefWindowProcW.
+        // Pointer shape (issue #191): Windows re-asserts the cursor here, so the requested shape is
+        // installed here. Only a client-area hit is ours; the frame keeps its arrows.
         const auto answered = detail::win32_cursor_message(message, wparam, lparam, cursor_);
         if (answered.has_value()) {
             return *answered;
@@ -557,9 +557,8 @@ LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LP
         request_close();
         return 0;
     case WM_GETOBJECT: {
-        // UIA asks for the root provider: a pointer the bridge thread published earlier (the window
-        // thread never waits on COM). With no root ready DefWindowProc keeps the default MSAA
-        // bridge.
+        // UIA asks for the root provider the bridge thread published earlier (no COM wait here);
+        // with none ready DefWindowProc keeps the default MSAA bridge.
         const auto answered = detail::answer_accessibility_get_object(
             window, static_cast<std::uintptr_t>(wparam), static_cast<std::intptr_t>(lparam),
             accessibility_root_);

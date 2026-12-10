@@ -15,6 +15,7 @@
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <windows.h>
 
 namespace {
@@ -219,6 +220,56 @@ int main() {
         if (!expect(window->metrics().caption_region_count == 0,
                     "an empty list returns the window to the system frame")) {
             return 18;
+        }
+    }
+
+    // Custom title bar (window-chrome-v1.md section 8.1): a window created with it answers
+    // WM_NCCALCSIZE with "no frame" from the first message, before any region is published, while a
+    // default window keeps its frame; the chrome request is accepted on the hidden window.
+    {
+        constexpr const char* kCustomTitle = "Tessera Window Chrome Test";
+        tessera::hal::WindowDesc custom_desc;
+        custom_desc.title = kCustomTitle;
+        custom_desc.width = 320;
+        custom_desc.height = 200;
+        custom_desc.visible = false;
+        custom_desc.custom_title_bar = true;
+        auto custom_window = tessera::hal::create_window(custom_desc);
+        const HWND custom_hwnd = find_window(kCustomTitle);
+        if (!expect(custom_window != nullptr && custom_hwnd != nullptr,
+                    "a custom-title-bar window is created")) {
+            return 40;
+        }
+        const auto client_after_nc_calc = [](HWND target) {
+            RECT outer{};
+            GetWindowRect(target, &outer);
+            WINDOWPOS position{};
+            NCCALCSIZE_PARAMS params{};
+            params.rgrc[0] = outer;
+            params.lppos = &position;
+            SendMessageW(target, WM_NCCALCSIZE, TRUE, reinterpret_cast<LPARAM>(&params));
+            return std::pair<RECT, RECT>(outer, params.rgrc[0]);
+        };
+        const auto [custom_outer, custom_client] = client_after_nc_calc(custom_hwnd);
+        if (!expect(EqualRect(&custom_outer, &custom_client) != FALSE,
+                    "a custom window has no non-client frame before any region is published")) {
+            return 41;
+        }
+        const auto [system_outer, system_client] = client_after_nc_calc(hwnd);
+        if (!expect(EqualRect(&system_outer, &system_client) == FALSE,
+                    "a default window keeps its frame")) {
+            return 42;
+        }
+        tessera::hal::ChromeRequest request;
+        request.scheme = tessera::hal::ChromeScheme::Dark;
+        request.background = {16, 16, 16};
+        request.foreground = {240, 240, 240};
+        request.custom_title_bar = true;
+        if (!expect(custom_window->supports_custom_title_bar(), "Win32 supports the custom bar") ||
+            !expect(custom_window->apply_chrome(request) != tessera::hal::ChromeResult::Skipped,
+                    "the chrome request reaches DWM on a hidden window") ||
+            !expect(!custom_window->metrics().maximized, "a new window is not maximized")) {
+            return 43;
         }
     }
 

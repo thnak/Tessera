@@ -1676,6 +1676,19 @@ if (TARGET tessera_harness_capture)
     set_tests_properties(harness_frame_capture PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # WindowChrome lavapipe goldens (ADR-044, window-chrome-v1.md section 8.1): the framework title
+    # bar in both schemes at rest, maximized, with a hot control, blurred and with the title blank.
+    # Baselines under tests/golden/baseline/window_chrome/; skips without a lavapipe device.
+    add_executable(window_chrome_golden_tests
+        window_chrome_golden_tests.cpp)
+    target_compile_definitions(window_chrome_golden_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_CHROME_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/window_chrome")
+    target_link_libraries(window_chrome_golden_tests PRIVATE tessera_harness_capture tessera_app)
+    add_test(NAME window_chrome_golden COMMAND window_chrome_golden_tests)
+    set_tests_properties(window_chrome_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # LiveCapsule lavapipe goldens (issue #968): states x cutouts x themes plus mid-morph frames.
     # Skips unless the loader selects only lavapipe; baselines under tests/golden/baseline/live_capsule/.
     if (TARGET tessera_capsule)

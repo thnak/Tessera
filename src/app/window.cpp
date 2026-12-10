@@ -82,6 +82,7 @@ WindowHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet,
     // already owns. Null everywhere else, which is what every existing caller keeps.
     desc.surface = options.surface;
     desc.dpi_scale = options.dpi_scale;
+    configure_chrome_desc(desc);
     window = hal::create_window(desc);
     if (window == nullptr) {
         return;
@@ -182,6 +183,7 @@ WindowHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet,
     metrics_paused_ = pause_policy.pauses(metrics.occluded, metrics.minimized);
     paused_ = metrics_paused_;
     last_tick_seconds_ = hal::steady_now_seconds();
+    mount_chrome(metrics);
     // Accessibility last: it needs the AppHost's computed-style provider for its snapshot source.
     // A failed start reports one diagnostic and leaves the window fully functional.
     start_accessibility();
@@ -416,6 +418,7 @@ void WindowHost::Impl::apply_metrics(const hal::WindowMetrics& metrics) {
                      static_cast<float>(metrics.logical_height), metrics.dpi_scale);
     }
     host->set_window_metrics(metrics);
+    publish_chrome_regions(metrics);
     apply_aa_policy(metrics);
     loop->mark_render_dirty();
 }

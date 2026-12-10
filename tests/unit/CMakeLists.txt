@@ -725,6 +725,27 @@ target_link_libraries(app_host_appearance_tests PRIVATE
 
 add_test(NAME app_host_appearance COMMAND app_host_appearance_tests)
 
+# The framework window shell (ADR-044, docs/specs/window-chrome-v1.md): the platform-neutral model
+# (tokens, manifest record, config reader, decision, geometry) and the WindowChrome title bar mounted
+# in a real AppHost (layout, glyph state, accessibility nodes). Deterministic, display-free.
+add_executable(window_chrome_tests
+    window_chrome_tests.cpp)
+
+target_link_libraries(window_chrome_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME window_chrome COMMAND window_chrome_tests)
+
+add_executable(app_host_chrome_tests
+    app_host_chrome_tests.cpp)
+
+target_link_libraries(app_host_chrome_tests PRIVATE
+    tessera_app
+    tessera_runtime
+    tessera_accessibility
+    tessera_harness_testing)
+
+add_test(NAME app_host_chrome COMMAND app_host_chrome_tests)
+
 # ADR-074: @media (device-posture) and the viewport-segment features answer from the fold in the
 # window metrics. Drives the real AppHost: the cascade re-resolves when a fold answer moves, never
 # for a changing hinge angle or rectangle, and a resize keeps the fold answers.
@@ -1180,6 +1201,17 @@ if (WIN32)
     target_link_libraries(window_win32_tests PRIVATE tessera_hal_window)
 
     add_test(NAME window_win32 COMMAND window_win32_tests)
+
+    # The custom title bar's non-client hit-test table (window-chrome-v1.md section 8.1), over the
+    # display-free resolver in the HAL's private Win32 header.
+    add_executable(window_caption_win_tests
+        window_caption_win_tests.cpp)
+
+    target_link_libraries(window_caption_win_tests PRIVATE tessera_hal_window)
+    target_include_directories(window_caption_win_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/platform/windows)
+
+    add_test(NAME window_caption_win COMMAND window_caption_win_tests)
 
     add_executable(window_win32_input_tests
         window_win32_input_tests.cpp)

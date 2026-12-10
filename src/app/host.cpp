@@ -420,6 +420,7 @@ void AppHost::resize(float width, float height, float dpi_scale) {
 
 void AppHost::set_window_metrics(const hal::WindowMetrics& metrics) {
     Impl& state = *impl_;
+    state.apply_chrome_metrics(metrics);
     // A snapshot that names a usable extent is a size change too (issue #436), and it goes through
     // the same path `resize()` does: the media context is the window, so a driver that only feeds
     // metrics must not leave `@media` resolved against the previous rectangle. A snapshot without
