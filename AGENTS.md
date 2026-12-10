@@ -1663,9 +1663,12 @@ rules below are review-blocking unless a documented exception exists.
   `.clang-tidy`. Run `scripts/format.* --check` and `scripts/lint.*`; CI enforces both.
 - **Warnings:** `TESSERA_WARNINGS_AS_ERRORS=ON` by default (`-Werror`/`/WX`). Do not add a
   blanket suppression; fix the warning or suppress the narrow third-party source.
-- **Build cache:** small translation units, stable public headers, no PCH/unity by default;
-  `TESSERA_USE_COMPILER_CACHE=ON` auto-detects sccache/ccache. `TESSERA_PRECOMPILE_STD_HEADERS` (OFF)
-  opts the compiler libraries into a std-only PCH (`cmake/PrecompileStdHeaders.cmake`).
+- **Build cache:** small translation units, stable public headers, no unity builds, no PCH of project headers;
+  `TESSERA_USE_COMPILER_CACHE=ON` auto-detects sccache/ccache. `TESSERA_PRECOMPILE_STD_HEADERS` (OFF by
+  default, ON in the `dev` and `ci` presets) gives every first-party target one shared std-only PCH per
+  compile-flag group (`cmake/PrecompileStdHeaders.cmake`, nothing to add for a new target). A PCH hides a
+  missing standard include, so include what you use anyway: the `header-self-containment` CI job compiles every
+  public header alone, and `python scripts/check_header_self_contained.py` runs it locally.
 - **Project config:** `tessera.json` schema v1 (ADR-014); see
   [`docs/specs/project-config-v1.md`](docs/specs/project-config-v1.md) and
   [`docs/guides/project-generator.md`](docs/guides/project-generator.md).

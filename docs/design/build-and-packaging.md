@@ -11,11 +11,15 @@ Updates/signing/notarization: [`updates-and-distribution-v1.md`](../specs/update
   - `BUILD_SHARED_LIBS=OFF` (default)
   - `TESSERA_STATIC_RUNTIME=ON` (default)
   - `TESSERA_USE_COMPILER_CACHE=ON` (auto-detect sccache/ccache)
-  - `TESSERA_PRECOMPILE_STD_HEADERS=OFF` (default): precompile the common standard headers
-    ([`cmake/tessera_std_pch.hpp`](../../cmake/tessera_std_pch.hpp)) for the targets that opt in through
-    `tessera_precompile_std_headers()` ([`cmake/PrecompileStdHeaders.cmake`](../../cmake/PrecompileStdHeaders.cmake));
-    today `tessera_lowering_core` and `tessera_codegen` (which reuses the first one's PCH). With ccache
-    set `CCACHE_SLOPPINESS=pch_defines,time_macros`. Measurements:
+  - `TESSERA_PRECOMPILE_STD_HEADERS` (OFF by default, ON in the `dev` and `ci` presets): precompile the
+    common standard headers ([`cmake/tessera_std_pch.hpp`](../../cmake/tessera_std_pch.hpp)) once per
+    distinct compile-flag group and share that PCH across every first-party target and test executable
+    (`tessera_apply_std_precompiled_headers()` at the end of the root `CMakeLists.txt`, see
+    [`cmake/PrecompileStdHeaders.cmake`](../../cmake/PrecompileStdHeaders.cmake); a target opts out with the
+    `TESSERA_NO_STD_PCH` property). The generated code is the same (a few objects differ in function order only). With ccache the CMake launcher sets
+    `CCACHE_SLOPPINESS=pch_defines,time_macros` (the CI ccache action exports it too); MSVC with
+    sccache/ccache turns the option off by itself because those tools cannot cache MSVC PCH compiles.
+    `release`, the sanitizer presets and the mobile/wasm presets keep it OFF. Measurements:
     [build-time-analysis.md](build-time-analysis.md)
   - `TESSERA_BUILD_POC=ON`, `TESSERA_BUILD_TESTS=ON`, `TESSERA_BUILD_VULKAN=ON`
   - `TESSERA_ENABLE_TRACING=OFF` (default): span tracing is a development and automation feature,
