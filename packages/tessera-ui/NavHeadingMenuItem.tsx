@@ -57,7 +57,9 @@ export function NavHeadingMenuItem({
       <View className="tnhm-item-text">
         {!customLabel && <Text className="tnhm-item-label">{label}</Text>}
         {customLabel && <View className="tnhm-item-custom">{children}</View>}
-        {description !== "" && <Text id={descId} className="tnhm-item-description">{description}</Text>}
+        {description !== "" && (
+          <Text id={descId} className="tnhm-item-description">{description}</Text>
+        )}
       </View>
     </View>
   );

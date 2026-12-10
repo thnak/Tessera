@@ -211,7 +211,8 @@ export function MultiPage() {
         check_classes("MultiSelectorOption.tsx", {"multiselector.css"}, "tms",
                       {"tms-opt-off", "tms-opt-enabled"});
     }
-    // ComplexSelector: a typed record option list (ADR-103) with a description line.
+    // ComplexSelector: a typed record option list (ADR-103) with a description line. A record value is
+    // not a prop argument in V1 (ir-v1-expr.md section 4.3), so the page leaves `options` to its default.
     {
         Project project;
         for (const char* file : {"ComplexSelector.tsx", "ComplexSelectorOption.tsx"}) {
@@ -222,10 +223,7 @@ import { ComplexSelector } from "./ComplexSelector";
 export function ComplexPage() {
   return (
     <View>
-      <ComplexSelector label="Plan"
-          options={[{ label: "Free", description: "For one person" },
-                    { label: "Pro", description: "For teams" }]}
-          defaultValue={2} />
+      <ComplexSelector label="Plan" defaultValue={2} />
     </View>
   );
 }

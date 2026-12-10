@@ -63,12 +63,21 @@ export function Timestamp({
           <Text className="tts-iso" style={{ display: has && format === "iso" ? "flex" : "none" }}>
             {`${y}-${m < 10 ? "0" : ""}${m}-${d < 10 ? "0" : ""}${d}`}
           </Text>
-          <Text className="tts-day" style={{ display: has && format !== "iso" ? "flex" : "none" }}>{d}</Text>
+          <Text className="tts-day" style={{ display: has && format !== "iso" ? "flex" : "none" }}>
+            {d}
+          </Text>
           {months.slice(m - 1, has && format !== "iso" ? m : m - 1).map((name) => (
             <Text key={name} className="tts-month">{name}</Text>
           ))}
-          <Text className="tts-year" style={{ display: has && format === "date" ? "flex" : "none" }}>{y}</Text>
-          <Text className="tts-time" style={{ display: has && showTime ? "flex" : "none" }}>{clock}</Text>
+          <Text
+            className="tts-year"
+            style={{ display: has && format === "date" ? "flex" : "none" }}
+          >
+            {y}
+          </Text>
+          <Text className="tts-time" style={{ display: has && showTime ? "flex" : "none" }}>
+            {clock}
+          </Text>
         </View>
       </Tooltip>
       {copyable && (

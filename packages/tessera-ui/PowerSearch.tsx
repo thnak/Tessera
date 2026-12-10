@@ -43,7 +43,11 @@ export function PowerSearch({
   const [tokens, setTokens] = useState<string[]>([]);
   const [text, setText] = useState<string>("");
   return (
-    <View role="group" aria-label={label} className={`tps ${disabled ? "tps-disabled" : "tps-enabled"}`}>
+    <View
+      role="group"
+      aria-label={label}
+      className={`tps ${disabled ? "tps-disabled" : "tps-enabled"}`}
+    >
       <Text part="field-label" className="tps-label">{label}</Text>
       <View className="tps-field">
         <View role="list" aria-label={label + " filters"} className="tps-tokens">

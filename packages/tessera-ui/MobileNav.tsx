@@ -80,7 +80,9 @@ export function MobileNav({
         <View role="dialog" aria-label={label} className="tmnav-drawer">
           <View className="tmnav-header">
             {title !== "" && (
-              <View role="heading" aria-level={2} className="tmnav-title"><Text>{title}</Text></View>
+              <View role="heading" aria-level={2} className="tmnav-title">
+                <Text>{title}</Text>
+              </View>
             )}
             <View
               role="button"

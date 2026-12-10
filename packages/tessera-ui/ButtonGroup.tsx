@@ -15,9 +15,5 @@ import { Children } from "tessera";
 export type ButtonGroupProps = { label: string; children: Children };
 
 export function ButtonGroup({ label, children }: ButtonGroupProps) {
-  return (
-    <View role="group" aria-label={label} className="tbg">
-      {children}
-    </View>
-  );
+  return <View role="group" aria-label={label} className="tbg">{children}</View>;
 }

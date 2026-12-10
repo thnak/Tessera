@@ -8,7 +8,7 @@
 //
 // Controlled: `open` is the only input that opens or closes; Escape, Back and a press on the scrim
 // (`dismissOnOutside`, default true) call `onClose`. Commands are data, as in Select: `items` are the
-// labels, `shortcuts` an optional parallel list of key hints, `disabledItems` 1-based positions.
+// labels (per-row key hints need list indexing, which V1 rejects), `disabledItems` 1-based positions.
 // Choosing a command reports its 1-based position through `onSelect(index: int)` (a string is not a
 // callback payload in V1, #1091) and the caller closes the palette. ArrowDown in the input moves
 // focus into the list (a `focusGroup="vertical"` listbox: arrows rove, Home and End jump).
@@ -28,7 +28,6 @@ export type CommandPaletteProps = {
   open: boolean;
   label: string;
   items?: string[];
-  shortcuts?: string[];
   disabledItems?: int[];
   placeholder?: string;
   emptyLabel?: string;
@@ -44,7 +43,6 @@ export function CommandPalette({
   open,
   label,
   items = [],
-  shortcuts = [],
   disabledItems = [],
   placeholder = "Type a command",
   emptyLabel = "No results",
@@ -84,12 +82,17 @@ export function CommandPalette({
             />
             {loading && <Text aria-hidden={true} className="tcmd-loading">...</Text>}
           </View>
-          <View role="listbox" aria-label={label} focusGroup="vertical" typeahead className="tcmd-list">
+          <View
+            role="listbox"
+            aria-label={label}
+            focusGroup="vertical"
+            typeahead
+            className="tcmd-list"
+          >
             {items.map((item, i) => (
               <CommandItem
                 key={i}
                 label={item}
-                shortcut={i < length(shortcuts) ? shortcuts[i] : ""}
                 hidden={!item.toLowerCase().includes(query.toLowerCase())}
                 disabled={length(disabledItems.filter((d) => d === i + 1)) > 0}
                 onSelect={() => {
@@ -100,7 +103,9 @@ export function CommandPalette({
             ))}
           </View>
           {length(items.filter((x) => x.toLowerCase().includes(query.toLowerCase()))) === 0 && (
-            <View role="status" aria-live="polite" className="tcmd-empty"><Text>{emptyLabel}</Text></View>
+            <View role="status" aria-live="polite" className="tcmd-empty">
+              <Text>{emptyLabel}</Text>
+            </View>
           )}
           {footer !== "" && <Text className="tcmd-footer">{footer}</Text>}
         </View>

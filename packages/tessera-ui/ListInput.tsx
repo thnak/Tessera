@@ -62,7 +62,9 @@ export function ListInput({
       className={`tlinp ${error !== "" ? "tlinp-invalid" : "tlinp-valid"} ${disabled ? "tlinp-disabled" : "tlinp-enabled"}`}
     >
       <Text part="field-label" className="tlinp-label">{label}</Text>
-      {description !== "" && <Text part="field-status" className="tlinp-description">{description}</Text>}
+      {description !== "" && (
+        <Text part="field-status" className="tlinp-description">{description}</Text>
+      )}
       <View className="tlinp-rows">
         {items.map((item, i) => (
           <ListInputRow

@@ -44,7 +44,9 @@ export function TopNav({
           className="ttn-product"
           onClick={() => onProduct && onProduct()}
         >
-          {productIcon !== "" && <View className="ttn-product-icon"><Icon name={productIcon} /></View>}
+          {productIcon !== "" && (
+            <View className="ttn-product-icon"><Icon name={productIcon} /></View>
+          )}
           {productName !== "" && <Text className="ttn-product-name">{productName}</Text>}
         </View>
       )}

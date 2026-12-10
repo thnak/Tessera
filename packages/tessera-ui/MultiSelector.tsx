@@ -43,7 +43,7 @@ export function MultiSelector({
   onChange,
 }: MultiSelectorProps) {
   const [open, setOpen] = useState<bool>(false);
-  const [sel, setSel] = useState<Set<int>>(new Set());
+  const [sel, setSel] = useState<Set < int>>(new Set());
   const triggerRef = useRef<View>(null);
   return (
     <View className={`tms ${open ? "tms-open" : "tms-closed"} ${disabled ? "tms-disabled" : "tms-enabled"}`}>

@@ -8,8 +8,7 @@
 //
 // Accessibility: a `button` named by `label` with `aria-expanded`; the popup is a `menu`.
 
-import { Children } from "tessera";
-import { Menu } from "./Menu";
+import { Children, KeyEvent, useRef, useState } from "tessera";
 
 export type MoreMenuProps = {
   label?: string;
@@ -24,9 +23,47 @@ export function MoreMenu({
   align = "end",
   children,
 }: MoreMenuProps) {
+  const [open, setOpen] = useState<bool>(false);
+  const triggerRef = useRef<View>(null);
   return (
-    <Menu label={label} triggerLabel="..." disabled={disabled} align={align}>
-      {children}
-    </Menu>
+    <View className={`tmenu ${open ? "tmenu-open" : "tmenu-closed"} ${disabled ? "tmenu-disabled" : "tmenu-enabled"}`}>
+      <View
+        ref={triggerRef}
+        role="button"
+        tabIndex={0}
+        aria-label={label}
+        aria-expanded={open ? "true" : "false"}
+        aria-haspopup="menu"
+        aria-disabled={disabled}
+        className="tmenu-trigger"
+        onClick={() => !disabled && setOpen(!open)}
+        onKeyDown={(e: KeyEvent) => e.key === "ArrowDown" && !disabled && setOpen(true)}
+      >
+        <Text className="tmenu-trigger-label">{"..."}</Text>
+        <Text className="tmenu-chevron" aria-hidden={true}>v</Text>
+      </View>
+      <Overlay
+        open={open && !disabled}
+        anchor={triggerRef}
+        layer="overlay"
+        side="bottom"
+        align={align}
+        gap={4}
+        focus="content"
+        id="menu"
+        onDismiss={() => setOpen(false)}
+      >
+        <View
+          role="menu"
+          aria-label={label}
+          focusGroup="vertical"
+          typeahead
+          className="tmenu-popup"
+          onClick={() => setOpen(false)}
+        >
+          {children}
+        </View>
+      </Overlay>
+    </View>
   );
 }

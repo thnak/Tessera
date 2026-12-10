@@ -56,14 +56,27 @@ export function Thumbnail({
       <View className="tth-image" style={{ display: loading || empty ? "none" : "flex" }}>
         {children}
       </View>
-      <View aria-hidden={true} className="tth-placeholder" style={{ display: empty && !loading ? "flex" : "none" }}>
+      <View
+        aria-hidden={true}
+        className="tth-placeholder"
+        style={{ display: empty && !loading ? "flex" : "none" }}
+      >
         <Text className="tth-placeholder-text">{placeholder}</Text>
       </View>
-      <View aria-hidden={true} className="tth-skeleton" style={{ display: loading ? "flex" : "none" }}>
+      <View
+        aria-hidden={true}
+        className="tth-skeleton"
+        style={{ display: loading ? "flex" : "none" }}
+      >
         <Skeleton shape="rect" />
       </View>
       {uploading && (
-        <View role="status" aria-live="polite" aria-label={`${uploadingLabel} ${pct}%`} className="tth-upload">
+        <View
+          role="status"
+          aria-live="polite"
+          aria-label={`${uploadingLabel} ${pct}%`}
+          className="tth-upload"
+        >
           <Text className="tth-upload-text">{`${pct}%`}</Text>
         </View>
       )}

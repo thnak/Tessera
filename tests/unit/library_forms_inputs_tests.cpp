@@ -77,7 +77,9 @@ std::optional<ir::IrModule> pipeline(const Project& project, const std::string& 
     const auto diagnostics = ir::validate(module);
     check(diagnostics.empty(),
           name + " validates: " + (diagnostics.empty() ? std::string() : diagnostics[0].message));
-    check(codegen::generate(module, {}, std::nullopt).has_value(), name + " generates C++");
+    const auto generated = codegen::generate(module, {}, std::nullopt);
+    check(generated.has_value(),
+          name + " generates C++: " + (generated ? std::string() : generated.error().front()));
     return module;
 }
 
@@ -139,7 +141,7 @@ int main() {
     {
         Project project;
         for (const char* file : {"InputGroup.tsx", "CircleCheckIndicator.tsx", "Indicator.tsx",
-                                 "FileInput.tsx", "Icon.tsx", "Spinner.tsx"}) {
+                                 "FileInput.tsx", "Icon.tsx", "icons/IconGlyph.tsx", "Spinner.tsx"}) {
             add_file(project, file);
         }
         project.add(parse_file("packages/tessera-ui/FormsPage.tsx", R"(

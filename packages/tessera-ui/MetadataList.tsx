@@ -30,21 +30,32 @@ export function MetadataList({
   return (
     <View role="group" aria-label={title} className={`tml ${open ? "tml-open" : "tml-closed"}`}>
       <View className="tml-header">
-        <View
-          role={collapsible ? "button" : "presentation"}
-          tabIndex={collapsible ? 0 : -1}
-          aria-label={title}
-          aria-expanded={open ? "true" : "false"}
-          className={`tml-trigger ${collapsible ? "tml-trigger-active" : "tml-trigger-static"}`}
-          onClick={() => collapsible && setOwn(!own)}
-        >
-          <Text className="tml-title">{title}</Text>
-          <Text className="tml-disclosure" style={{ display: collapsible ? "flex" : "none" }}>
-            {open ? "−" : "+"}
-          </Text>
-        </View>
+        {collapsible && (
+          <View
+            role="button"
+            tabIndex={0}
+            aria-label={title}
+            aria-expanded={open ? "true" : "false"}
+            className="tml-trigger tml-trigger-active"
+            onClick={() => setOwn(!own)}
+          >
+            <Text className="tml-title">{title}</Text>
+            <Text className="tml-disclosure">{open ? "−" : "+"}</Text>
+          </View>
+        )}
+        {!collapsible && (
+          <View role="presentation" className="tml-trigger tml-trigger-static">
+            <Text className="tml-title">{title}</Text>
+            <Text className="tml-disclosure" style={{ display: "none" }}>{"+"}</Text>
+          </View>
+        )}
       </View>
-      <View role="list" aria-label={title} className="tml-body" style={{ display: open ? "flex" : "none" }}>
+      <View
+        role="list"
+        aria-label={title}
+        className="tml-body"
+        style={{ display: open ? "flex" : "none" }}
+      >
         {children}
       </View>
     </View>

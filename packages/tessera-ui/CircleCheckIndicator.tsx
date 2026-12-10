@@ -13,11 +13,7 @@
 
 import { Indicator } from "./Indicator";
 
-export type CircleCheckIndicatorProps = {
-  checked?: boolean;
-  size?: string;
-  label?: string;
-};
+export type CircleCheckIndicatorProps = { checked?: boolean; size?: string; label?: string };
 
 export function CircleCheckIndicator({
   checked = false,

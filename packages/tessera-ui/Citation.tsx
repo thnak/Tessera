@@ -27,7 +27,11 @@ export function Citation({ label, onFollow, number = 0, disabled = false }: Cita
       className={`tcit ${disabled ? "tcit-disabled" : "tcit-enabled"}`}
       onClick={() => !disabled && onFollow()}
     >
-      <View aria-hidden={true} className="tcit-number" style={{ display: number > 0 ? "flex" : "none" }}>
+      <View
+        aria-hidden={true}
+        className="tcit-number"
+        style={{ display: number > 0 ? "flex" : "none" }}
+      >
         <Text className="tcit-number-text">{number}</Text>
       </View>
       <Text className="tcit-label">{label}</Text>

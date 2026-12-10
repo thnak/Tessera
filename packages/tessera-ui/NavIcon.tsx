@@ -21,7 +21,13 @@ export type NavIconProps = {
   disabled?: boolean;
 };
 
-export function NavIcon({ label, icon, onSelect, selected = false, disabled = false }: NavIconProps) {
+export function NavIcon({
+  label,
+  icon,
+  onSelect,
+  selected = false,
+  disabled = false,
+}: NavIconProps) {
   return (
     <View
       role="button"

@@ -71,14 +71,16 @@ export function Resizable({
           const grow = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
           const shrink = orientation === "vertical" ? "ArrowUp" : "ArrowLeft";
           const towardEnd = e.key === grow ? step : e.key === shrink ? -step : 0;
-          const next = e.key === "Home" ? min : e.key === "End" ? max : clamp(current + sign * towardEnd, min, max);
+          const next = e.key === "Home" ? min : e.key === "End" ? max : clamp(
+            current + sign * towardEnd,
+            min,
+            max
+          );
           next !== current && onResize && onResize(next);
           next !== current && setOwn(next);
         }}
       >
-        <View className="tres-grab">
-          <View className="tres-grip"></View>
-        </View>
+        <View className="tres-grab"><View className="tres-grip"></View></View>
       </View>
     </View>
   );

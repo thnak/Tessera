@@ -34,11 +34,7 @@ export function ChartErrorBar({
   const lo = clamp(lower, min, max);
   const hi = clamp(upper < lo ? lo : upper, min, max);
   return (
-    <View
-      role="img"
-      aria-label={`${label}: ${value}, ${lo} to ${hi}`}
-      className="tcerr"
-    >
+    <View role="img" aria-label={`${label}: ${value}, ${lo} to ${hi}`} className="tcerr">
       <View className="tcerr-column">
         <View className="tcerr-gap" style={{ flexGrow: max - hi }}></View>
         <View className={`tcerr-cap tchart-s${series}`}></View>

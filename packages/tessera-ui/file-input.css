@@ -70,6 +70,10 @@
   box-shadow: 0px 0px 0px 2px var(--focus-ring);
 }
 
+.tfin-filled .tfin-zone {
+  border-style: solid;
+}
+
 .tfin-invalid .tfin-zone {
   border-color: var(--danger);
 }

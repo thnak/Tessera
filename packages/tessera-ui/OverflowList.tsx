@@ -22,7 +22,13 @@ export type OverflowListProps = {
   children: Children;
 };
 
-export function OverflowList({ label, total, reserved = 56, gap = 8, children }: OverflowListProps) {
+export function OverflowList({
+  label,
+  total,
+  reserved = 56,
+  gap = 8,
+  children,
+}: OverflowListProps) {
   const row = useRef<View>(null);
   const overflow = useOverflow(row, { reserved: reserved, gap: gap });
   const hidden = clamp(total - overflow.count, 0, total);

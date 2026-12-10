@@ -22,7 +22,11 @@ export function Timer({ label, elapsed, running = false, showHours = false }: Ti
   const minutes = showHours ? totalMinutes - hours * 60 : totalMinutes;
   const seconds = e - totalMinutes * 60;
   return (
-    <View role="group" aria-label={label} className={`ttmr ${running ? "ttmr-running" : "ttmr-paused"}`}>
+    <View
+      role="group"
+      aria-label={label}
+      className={`ttmr ${running ? "ttmr-running" : "ttmr-paused"}`}
+    >
       <View className="ttmr-text">
         <Text className="ttmr-hours" style={{ display: showHours ? "flex" : "none" }}>
           {`${hours < 10 ? "0" : ""}${hours}`}

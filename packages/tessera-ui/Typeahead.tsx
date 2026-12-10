@@ -15,7 +15,7 @@
 // `Overlay` with `focus="content"` takes focus from the input; opening without stealing it needs a
 // non-focus-taking overlay policy (the spec, section 9).
 //
-// Parts: `ttyp`, `ttyp-label`, `ttyp-field`, `ttyp-input`, `ttyp-token`, `ttyp-clear`, `ttyp-empty`
+// Parts: `ttyp`, `ttyp-label`, `ttyp-field`, `ttyp-input`, `ttyp-clear`, `ttyp-empty`
 // from `typeahead.css`; the popup and rows reuse `tsel-popup` and `tsel-opt` from `select.css`, which
 // must be registered too.
 //
@@ -128,10 +128,9 @@ export function Typeahead({
               }}
             />
           ))}
-          {chosen === 0 &&
-            length(options.filter((o) => o.toLowerCase().includes(text.toLowerCase()))) === 0 && (
-              <Text role="status" className="ttyp-empty">{emptyText}</Text>
-            )}
+          {chosen === 0 && length(
+            options.filter((o) => o.toLowerCase().includes(text.toLowerCase()))
+          ) === 0 && <Text role="status" className="ttyp-empty">{emptyText}</Text>}
         </View>
       </Overlay>
     </View>

@@ -21,35 +21,95 @@ export type PageControlProps = {
   pageLabel?: string;
 };
 
-export function PageControl({ label, count, current, onSelect, pageLabel = "Page" }: PageControlProps) {
+export function PageControl({
+  label,
+  count,
+  current,
+  onSelect,
+  pageLabel = "Page",
+}: PageControlProps) {
   const total: int = clamp(count, 1, 9);
   const at: int = clamp(current, 1, total);
   return (
     <View role="group" aria-label={label} focusGroup="horizontal" className="tpc">
-      <PageControlDot n={1} total={total} current={at === 1} pageLabel={pageLabel} onSelect={() => onSelect(1)} />
+      <PageControlDot
+        n={1}
+        total={total}
+        current={at === 1}
+        pageLabel={pageLabel}
+        onSelect={() => onSelect(1)}
+      />
       {total >= 2 && (
-        <PageControlDot n={2} total={total} current={at === 2} pageLabel={pageLabel} onSelect={() => onSelect(2)} />
+        <PageControlDot
+          n={2}
+          total={total}
+          current={at === 2}
+          pageLabel={pageLabel}
+          onSelect={() => onSelect(2)}
+        />
       )}
       {total >= 3 && (
-        <PageControlDot n={3} total={total} current={at === 3} pageLabel={pageLabel} onSelect={() => onSelect(3)} />
+        <PageControlDot
+          n={3}
+          total={total}
+          current={at === 3}
+          pageLabel={pageLabel}
+          onSelect={() => onSelect(3)}
+        />
       )}
       {total >= 4 && (
-        <PageControlDot n={4} total={total} current={at === 4} pageLabel={pageLabel} onSelect={() => onSelect(4)} />
+        <PageControlDot
+          n={4}
+          total={total}
+          current={at === 4}
+          pageLabel={pageLabel}
+          onSelect={() => onSelect(4)}
+        />
       )}
       {total >= 5 && (
-        <PageControlDot n={5} total={total} current={at === 5} pageLabel={pageLabel} onSelect={() => onSelect(5)} />
+        <PageControlDot
+          n={5}
+          total={total}
+          current={at === 5}
+          pageLabel={pageLabel}
+          onSelect={() => onSelect(5)}
+        />
       )}
       {total >= 6 && (
-        <PageControlDot n={6} total={total} current={at === 6} pageLabel={pageLabel} onSelect={() => onSelect(6)} />
+        <PageControlDot
+          n={6}
+          total={total}
+          current={at === 6}
+          pageLabel={pageLabel}
+          onSelect={() => onSelect(6)}
+        />
       )}
       {total >= 7 && (
-        <PageControlDot n={7} total={total} current={at === 7} pageLabel={pageLabel} onSelect={() => onSelect(7)} />
+        <PageControlDot
+          n={7}
+          total={total}
+          current={at === 7}
+          pageLabel={pageLabel}
+          onSelect={() => onSelect(7)}
+        />
       )}
       {total >= 8 && (
-        <PageControlDot n={8} total={total} current={at === 8} pageLabel={pageLabel} onSelect={() => onSelect(8)} />
+        <PageControlDot
+          n={8}
+          total={total}
+          current={at === 8}
+          pageLabel={pageLabel}
+          onSelect={() => onSelect(8)}
+        />
       )}
       {total >= 9 && (
-        <PageControlDot n={9} total={total} current={at === 9} pageLabel={pageLabel} onSelect={() => onSelect(9)} />
+        <PageControlDot
+          n={9}
+          total={total}
+          current={at === 9}
+          pageLabel={pageLabel}
+          onSelect={() => onSelect(9)}
+        />
       )}
     </View>
   );

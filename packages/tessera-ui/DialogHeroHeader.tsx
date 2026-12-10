@@ -31,7 +31,9 @@ export function DialogHeroHeader({
       <View className="tdhh-media">{children}</View>
       {title !== "" && (
         <View className="tdhh-text">
-          <View role="heading" aria-level={headingLevel} className="tdhh-title"><Text>{title}</Text></View>
+          <View role="heading" aria-level={headingLevel} className="tdhh-title">
+            <Text>{title}</Text>
+          </View>
           {description !== "" && <Text className="tdhh-description">{description}</Text>}
         </View>
       )}

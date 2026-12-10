@@ -54,11 +54,15 @@ export function TransferList({
   onApply,
   onCancel,
 }: TransferListProps) {
-  const [chosen, setChosen] = useState<Set<string>>(new Set());
-  const [applied, setApplied] = useState<Set<string>>(new Set());
+  const [chosen, setChosen] = useState<Set < string>>(new Set());
+  const [applied, setApplied] = useState<Set < string>>(new Set());
   const [query, setQuery] = useState<string>("");
   return (
-    <View role="group" aria-label={label} className={`ttl ${disabled ? "ttl-disabled" : "ttl-enabled"}`}>
+    <View
+      role="group"
+      aria-label={label}
+      className={`ttl ${disabled ? "ttl-disabled" : "ttl-enabled"}`}
+    >
       {searchable && (
         <TextInput
           className="ttl-search"

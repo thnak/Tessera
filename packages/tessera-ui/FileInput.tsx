@@ -54,7 +54,9 @@ export function FileInput({
   return (
     <View className={`tfin ${fileName !== "" ? "tfin-filled" : "tfin-empty"} ${error !== "" ? "tfin-invalid" : "tfin-valid"} ${disabled ? "tfin-disabled" : "tfin-enabled"}`}>
       <Text part="field-label" className="tfin-label">{label}</Text>
-      {description !== "" && <Text part="field-status" className="tfin-description">{description}</Text>}
+      {description !== "" && (
+        <Text part="field-status" className="tfin-description">{description}</Text>
+      )}
       <View className="tfin-row">
         <View
           role="button"
