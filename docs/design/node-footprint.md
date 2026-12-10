@@ -17,7 +17,7 @@ count at 1 000 rows), does not say whose bytes they are, so the first job was a 
 
 | Tool | What it gives |
 |---|---|
-| `node_ledger_probe` (`tests/benchmarks/memory`, CTest `node_ledger`) | `sizeof` of every per-node record; fails when a budgeted record grows (Node 64, Yoga node 416, retained core 64, retained aux 320, style view 64, PaintData 56) |
+| `node_ledger_probe` (`tests/benchmarks/memory`, CTest `node_ledger`) | `sizeof` of every per-node record; fails when a budgeted record grows (Node 64, Yoga node 448 in seven groups, retained core 64, retained aux 320, style view 64, PaintData 56) |
 | `tools/bench/linux_heap` (`heap.c`, `report.py`) | live heap by call stack; new here: `SIGUSR1` writes the live blocks to `$HEAP_SNAP` and `report.py --live` ranks by live bytes, so the ledger is read at rest, not at the allocation peak |
 | `guibench` harness | `bench-memory` (at rest) now also prints `yoga_live`, `yoga_chunks`, `yoga_huge` (`ui::layout::yoga_arena_stats()`); `bench-arena` after each scenario; `GUIBENCH_SNAPSHOT=1` raises `SIGUSR1` right after `bench-memory` |
 | `perf stat -t <ui thread>` | the UI thread alone: counters are per thread, so the rasterizer threads that share the pinned core are not in them |
@@ -41,7 +41,7 @@ sudo perf stat -x, -e cycles,instructions,L1-dcache-load-misses,LLC-load-misses,
 | `ui::Node` | core, one line | 64 | every node |
 | `NodeParts` | identity slot (64 in the block), decor 64, placement 40, scroll 60, scroll-fx 64, metadata 40 | 64 to 192 | 1.44 allocations per node |
 | `PaintData` | core 56, text block 64 (lazy) | 56 | text nodes |
-| Yoga | `facebook::yoga::Node` (style 144, layout results 168, links) | 416 | one per laid-out node |
+| Yoga | `facebook::yoga::Node` (seven 64-byte groups, [yoga-node-roles.md](yoga-node-roles.md); was 416 in one object) | 448 | one per laid-out node |
 | Retained layout | core 64 + aux 320 (walk, box, text, style, lists, one line each) | 384 | one per laid-out node |
 | Style tree | `StyleNode` view 64, `StyleLinks` 48 (non-leaf), `ComputedStyle` 16 (+1 flag), slot table about 49 in eight arrays | about 180 | every node |
 | Layout read model | `LayoutBox` 48, subtree count 4, index | 80 | every node |

@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MIT
 //
-// The role types of a yoga::Node (third_party/yoga/yoga/node/role, style/role; patch 16): every role
-// fits one cache line (the repo gate), and every field of every role round-trips through the node's
-// public accessors, so the placement of a role (inline members, or the hot/cold groups of the arena)
-// can change without changing what a node answers. A reset forgets the results but not the scratch.
+// The role types of a yoga::Node (third_party/yoga/yoga/node/role, style/role; patch 16): every
+// role fits one cache line (the repo gate), and every field of every role round-trips through the
+// node's public accessors, so the placement of a role (inline members, or the hot/cold groups of
+// the arena) can change without changing what a node answers. A reset forgets the results but not
+// the scratch.
+
+#include <tessera/detail/cache_line.hpp>
 
 #include <cstdint>
 #include <iostream>
 
-#include <tessera/detail/cache_line.hpp>
 #include <yoga/Yoga.h>
 #include <yoga/node/Node.h>
 
@@ -117,8 +119,9 @@ void dirty_state() {
     node->setIsReferenceBaseline(true);
     node->setHasNewLayout(false);
     node->clearDescendantTouched();
-    expect(node->noAbsoluteBelow() && node->sawInexactCall() && node->alwaysFormsContainingBlock() &&
-               node->isReferenceBaseline() && !node->getHasNewLayout() && !node->descendantTouched(),
+    expect(node->noAbsoluteBelow() && node->sawInexactCall() &&
+               node->alwaysFormsContainingBlock() && node->isReferenceBaseline() &&
+               !node->getHasNewLayout() && !node->descendantTouched(),
            "dirty: every flag round-trips and none disturbs another");
     node->markChildListChangedAndPropagate();
     expect(node->isDirty() && node->childListChanged() && !node->styleChanged() &&
@@ -132,7 +135,7 @@ void dirty_state() {
 
 void layout_roles() {
     Node* node = resolveRef(YGNodeNew());
-    auto& layout = node->getLayout();
+    auto layout = node->getLayout();
     node->setLayoutDimension(11.0f, Dimension::Width);
     node->setLayoutDimension(12.0f, Dimension::Height);
     node->setLayoutPosition(1.0f, PhysicalEdge::Left);
@@ -156,13 +159,16 @@ void layout_roles() {
     layout.setConfigVersion(14);
     layout.setLastOwnerDirection(Direction::LTR);
     layout.setNextCachedMeasurementsIndex(3);
-    bool ok = layout.dimension(Dimension::Width) == 11.0f && layout.dimension(Dimension::Height) == 12.0f &&
-              layout.position(PhysicalEdge::Left) == 1.0f && layout.position(PhysicalEdge::Top) == 2.0f &&
-              layout.position(PhysicalEdge::Right) == 3.0f && layout.position(PhysicalEdge::Bottom) == 4.0f;
+    bool ok = layout.dimension(Dimension::Width) == 11.0f &&
+              layout.dimension(Dimension::Height) == 12.0f &&
+              layout.position(PhysicalEdge::Left) == 1.0f &&
+              layout.position(PhysicalEdge::Top) == 2.0f &&
+              layout.position(PhysicalEdge::Right) == 3.0f &&
+              layout.position(PhysicalEdge::Bottom) == 4.0f;
     expect(ok, "layout result: dimensions and position");
     ok = layout.measuredDimension(Dimension::Width) == 21.0f &&
-         layout.measuredDimension(Dimension::Height) == 22.0f && layout.direction() == Direction::RTL &&
-         layout.hadOverflow();
+         layout.measuredDimension(Dimension::Height) == 22.0f &&
+         layout.direction() == Direction::RTL && layout.hadOverflow();
     for (int e = 0; e < 4; ++e) {
         const auto edge = static_cast<PhysicalEdge>(e);
         ok = ok && layout.margin(edge) == 30.0f + static_cast<float>(e) &&
@@ -170,11 +176,12 @@ void layout_roles() {
              layout.padding(edge) == 50.0f + static_cast<float>(e);
     }
     expect(ok, "layout box: measured size, margin, border, padding, direction, overflow");
-    expect(layout.computedFlexBasis() == FloatOptional{7.0f} && layout.computedFlexBasisGeneration() == 9 &&
-               node->getLineIndex() == 5,
+    expect(layout.computedFlexBasis() == FloatOptional{7.0f} &&
+               layout.computedFlexBasisGeneration() == 9 && node->getLineIndex() == 5,
            "flex state");
     expect(layout.generationCount() == 13 && layout.configVersion() == 14 &&
-               layout.lastOwnerDirection() == Direction::LTR && layout.nextCachedMeasurementsIndex() == 3,
+               layout.lastOwnerDirection() == Direction::LTR &&
+               layout.nextCachedMeasurementsIndex() == 3,
            "cache stamp");
 
     // Every slot of the cache: the inline ones, the lazy block, and the layout entry.
@@ -186,7 +193,8 @@ void layout_roles() {
     layout.cachedLayout().computedWidth = 77.0f;
     bool cache_ok = true;
     for (uint32_t i = 0; i < LayoutResults::MaxCachedMeasurements; ++i) {
-        cache_ok = cache_ok && layout.cachedMeasurement(i).availableWidth == 100.0f + static_cast<float>(i) &&
+        cache_ok = cache_ok &&
+                   layout.cachedMeasurement(i).availableWidth == 100.0f + static_cast<float>(i) &&
                    layout.cachedMeasurement(i).computedHeight == 200.0f + static_cast<float>(i);
     }
     expect(cache_ok && layout.cachedLayout().computedWidth == 77.0f, "measure cache: every slot");
@@ -197,15 +205,16 @@ void layout_roles() {
                clone->getLayout().generationCount() == 13 && clone->getLineIndex() == 5 &&
                clone->getLayout().margin(PhysicalEdge::Bottom) == 33.0f;
     clone->getLayout().cachedMeasurementForWrite(15).availableWidth = 1.0f;
-    expect(cache_ok && layout.cachedMeasurement(15).availableWidth == 115.0f, "clone: copies roles deeply");
+    expect(cache_ok && layout.cachedMeasurement(15).availableWidth == 115.0f,
+           "clone: copies roles deeply");
     YGNodeFree(clone);
 
     node->setSawInexactCall(true);
     node->resetLayout();
     expect(layout.dimension(Dimension::Width) != 11.0f && layout.generationCount() == 0 &&
                layout.configVersion() == 0 && layout.nextCachedMeasurementsIndex() == 0 &&
-               layout.computedFlexBasis().isUndefined() && layout.cachedMeasurement(15).availableWidth != 115.0f &&
-               !node->sawInexactCall(),
+               layout.computedFlexBasis().isUndefined() &&
+               layout.cachedMeasurement(15).availableWidth != 115.0f && !node->sawInexactCall(),
            "reset: results, caches and the inexact mark are forgotten");
     expect(node->getLineIndex() == 5, "reset: the flex line index is scratch and stays");
     YGNodeFree(node);
@@ -235,8 +244,8 @@ void style_roles() {
                s.positionType() == PositionType::Absolute && s.overflow() == Overflow::Scroll &&
                s.display() == Display::None && s.boxSizing() == BoxSizing::ContentBox,
            "style flex: enums");
-    expect(s.flex().unwrap() == 2.0f && s.flexGrow().unwrap() == 3.0f && s.flexShrink().unwrap() == 4.0f &&
-               s.flexBasis().value().unwrap() == 5.0f,
+    expect(s.flex().unwrap() == 2.0f && s.flexGrow().unwrap() == 3.0f &&
+               s.flexShrink().unwrap() == 4.0f && s.flexBasis().value().unwrap() == 5.0f,
            "style flex: handles");
 
     YGNodeStyleSetWidth(n, 10.0f);
@@ -263,9 +272,12 @@ void style_roles() {
     YGNodeStyleSetPosition(n, YGEdgeBottom, 4.0f);
     YGNodeStyleSetGap(n, YGGutterColumn, 5.0f);
     YGNodeStyleSetGap(n, YGGutterRow, 6.0f);
-    expect(s.margin(Edge::Left).value().unwrap() == 1.0f && s.padding(Edge::Top).value().unwrap() == 2.0f &&
-               s.border(Edge::Right).value().unwrap() == 3.0f && s.position(Edge::Bottom).value().unwrap() == 4.0f &&
-               s.gap(Gutter::Column).value().unwrap() == 5.0f && s.gap(Gutter::Row).value().unwrap() == 6.0f,
+    expect(s.margin(Edge::Left).value().unwrap() == 1.0f &&
+               s.padding(Edge::Top).value().unwrap() == 2.0f &&
+               s.border(Edge::Right).value().unwrap() == 3.0f &&
+               s.position(Edge::Bottom).value().unwrap() == 4.0f &&
+               s.gap(Gutter::Column).value().unwrap() == 5.0f &&
+               s.gap(Gutter::Row).value().unwrap() == 6.0f,
            "style box and insets");
 
     Node* copy = resolveRef(YGNodeNew());

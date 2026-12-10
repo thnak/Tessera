@@ -2275,7 +2275,8 @@ bool calculateLayoutInternal(
     LayoutData& layoutMarkerData,
     uint32_t depth,
     const uint32_t generationCount) {
-  LayoutResults* layout = &node->getLayout();
+  LayoutResults layoutView = node->getLayout();
+  LayoutResults* layout = &layoutView;
 
   depth++;
 

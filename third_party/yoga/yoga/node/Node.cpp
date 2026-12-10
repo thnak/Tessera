@@ -20,6 +20,10 @@ namespace facebook::yoga {
 Node::Node() : Node{&Config::getDefault()} {}
 
 Node::Node(const yoga::Config* config) {
+  yoga::assertFatal(
+      detail::claimNodeSlot(this),
+      "A yoga::Node must be created with new: its groups live in the node arena");
+  constructColdGroups();
   ctx().config = config;
   yoga::assertFatal(
       config != nullptr, "Attempting to construct Node with null config");
@@ -29,17 +33,63 @@ Node::Node(const yoga::Config* config) {
   }
 }
 
-Node::Node(Node&& node) noexcept
-    : links_(std::move(node.links_)),
-      dirtyState_(node.dirtyState_),
-      ctx_(node.ctx_),
-      callbacks_(node.callbacks_),
-      resolvedSize_(node.resolvedSize_),
-      style_(std::move(node.style_)),
-      layout_(node.layout_) {
+// What a copy carries is what the compiler-generated copy carried: every role by value (children and
+// owner too; the lazy measurement block is deep-copied).
+Node::Node(const Node& node) : hot_(node.hot_) {
+  yoga::assertFatal(
+      detail::claimNodeSlot(this),
+      "A yoga::Node must be created with new: its groups live in the node arena");
+  copyColdGroupsFrom(node);
+}
+
+Node::Node(Node&& node) noexcept : hot_(std::move(node.hot_)) {
+  yoga::assertFatal(
+      detail::claimNodeSlot(this),
+      "A yoga::Node must be created with new: its groups live in the node arena");
+  moveColdGroupsFrom(node);
   for (auto c : links().children) {
     c->setOwner(this);
   }
+}
+
+Node::~Node() {
+  destroyColdGroups();
+}
+
+// Groups 0 (hot_) is a member; 1 to 6 are placement-constructed at their fixed distances. Every
+// group is written in full, so a slot a dead node left behind carries nothing into the next one.
+void Node::constructColdGroups() {
+  new (&nodeGroup<NodeFlexGroup>(this)) NodeFlexGroup{};
+  new (&nodeGroup<NodeEdgesGroup>(this)) NodeEdgesGroup{};
+  new (&nodeGroup<NodeRareGroup>(this)) NodeRareGroup{};
+  new (&nodeGroup<NodeBoxGroup>(this)) NodeBoxGroup{};
+  new (&nodeGroup<NodeCacheGroup>(this)) NodeCacheGroup{};
+  new (&nodeGroup<NodeConfigGroup>(this)) NodeConfigGroup{};
+}
+
+void Node::copyColdGroupsFrom(const Node& other) {
+  auto* from = const_cast<Node*>(&other);
+  new (&nodeGroup<NodeFlexGroup>(this)) NodeFlexGroup(nodeGroup<NodeFlexGroup>(from));
+  new (&nodeGroup<NodeEdgesGroup>(this)) NodeEdgesGroup(nodeGroup<NodeEdgesGroup>(from));
+  new (&nodeGroup<NodeRareGroup>(this)) NodeRareGroup(nodeGroup<NodeRareGroup>(from));
+  new (&nodeGroup<NodeBoxGroup>(this)) NodeBoxGroup(nodeGroup<NodeBoxGroup>(from));
+  new (&nodeGroup<NodeCacheGroup>(this)) NodeCacheGroup(nodeGroup<NodeCacheGroup>(from));
+  new (&nodeGroup<NodeConfigGroup>(this)) NodeConfigGroup(nodeGroup<NodeConfigGroup>(from));
+}
+
+void Node::moveColdGroupsFrom(Node& other) noexcept {
+  new (&nodeGroup<NodeFlexGroup>(this)) NodeFlexGroup(std::move(nodeGroup<NodeFlexGroup>(&other)));
+  new (&nodeGroup<NodeEdgesGroup>(this)) NodeEdgesGroup(std::move(nodeGroup<NodeEdgesGroup>(&other)));
+  new (&nodeGroup<NodeRareGroup>(this)) NodeRareGroup(std::move(nodeGroup<NodeRareGroup>(&other)));
+  new (&nodeGroup<NodeBoxGroup>(this)) NodeBoxGroup(std::move(nodeGroup<NodeBoxGroup>(&other)));
+  new (&nodeGroup<NodeCacheGroup>(this)) NodeCacheGroup(std::move(nodeGroup<NodeCacheGroup>(&other)));
+  new (&nodeGroup<NodeConfigGroup>(this)) NodeConfigGroup(std::move(nodeGroup<NodeConfigGroup>(&other)));
+}
+
+void Node::destroyColdGroups() noexcept {
+  // Only the groups that own memory have a destructor to run (the measurement block, the value pool).
+  nodeGroup<NodeRareGroup>(this).~NodeRareGroup();
+  nodeGroup<NodeConfigGroup>(this).~NodeConfigGroup();
 }
 
 YGSize Node::measure(
@@ -78,7 +128,7 @@ float Node::dimensionWithMargin(
     const FlexDirection axis,
     const float widthSize) {
   return getLayout().measuredDimension(dimension(axis)) +
-      style_.computeMarginForAxis(axis, widthSize);
+      style().computeMarginForAxis(axis, widthSize);
 }
 
 bool Node::isLayoutDimensionDefined(const FlexDirection axis) {
@@ -152,11 +202,11 @@ void Node::setConfig(yoga::Config* config) {
 
   if (yoga::configUpdateInvalidatesLayout(*ctx().config, *config)) {
     markDirtyAndPropagate();
-    layout_.setConfigVersion(0);
+    getLayout().setConfigVersion(0);
   } else {
     // If the config is functionally the same, then align the configVersion so
     // that we can reuse the layout cache
-    layout_.setConfigVersion(config->getVersion());
+    getLayout().setConfigVersion(config->getVersion());
   }
 
   ctx().config = config;
@@ -201,50 +251,50 @@ void Node::removeChild(size_t index) {
 }
 
 void Node::setLayoutDirection(Direction direction) {
-  layout_.setDirection(direction);
+  getLayout().setDirection(direction);
 }
 
 void Node::setLayoutMargin(float margin, PhysicalEdge edge) {
-  layout_.setMargin(edge, margin);
+  getLayout().setMargin(edge, margin);
 }
 
 void Node::setLayoutBorder(float border, PhysicalEdge edge) {
-  layout_.setBorder(edge, border);
+  getLayout().setBorder(edge, border);
 }
 
 void Node::setLayoutPadding(float padding, PhysicalEdge edge) {
-  layout_.setPadding(edge, padding);
+  getLayout().setPadding(edge, padding);
 }
 
 void Node::setLayoutLastOwnerDirection(Direction direction) {
-  layout_.setLastOwnerDirection(direction);
+  getLayout().setLastOwnerDirection(direction);
 }
 
 void Node::setLayoutComputedFlexBasis(const FloatOptional computedFlexBasis) {
-  layout_.setComputedFlexBasis(computedFlexBasis);
+  getLayout().setComputedFlexBasis(computedFlexBasis);
 }
 
 void Node::setLayoutPosition(float position, PhysicalEdge edge) {
-  layout_.setPosition(edge, position);
+  getLayout().setPosition(edge, position);
 }
 
 void Node::setLayoutComputedFlexBasisGeneration(
     uint32_t computedFlexBasisGeneration) {
-  layout_.setComputedFlexBasisGeneration(computedFlexBasisGeneration);
+  getLayout().setComputedFlexBasisGeneration(computedFlexBasisGeneration);
 }
 
 void Node::setLayoutMeasuredDimension(
     float measuredDimension,
     Dimension dimension) {
-  layout_.setMeasuredDimension(dimension, measuredDimension);
+  getLayout().setMeasuredDimension(dimension, measuredDimension);
 }
 
 void Node::setLayoutHadOverflow(bool hadOverflow) {
-  layout_.setHadOverflow(hadOverflow);
+  getLayout().setHadOverflow(hadOverflow);
 }
 
 void Node::setLayoutDimension(float LengthValue, Dimension dimension) {
-  layout_.setDimension(dimension, LengthValue);
+  getLayout().setDimension(dimension, LengthValue);
 }
 
 // If both left and right are defined, then use left. Otherwise return +left or
@@ -254,15 +304,15 @@ float Node::relativePosition(
     FlexDirection axis,
     Direction direction,
     float axisSize) const {
-  if (style_.positionType() == PositionType::Static) {
+  if (style().positionType() == PositionType::Static) {
     return 0;
   }
-  if (style_.isInlineStartPositionDefined(axis, direction) &&
-      !style_.isInlineStartPositionAuto(axis, direction)) {
-    return style_.computeInlineStartPosition(axis, direction, axisSize);
+  if (style().isInlineStartPositionDefined(axis, direction) &&
+      !style().isInlineStartPositionAuto(axis, direction)) {
+    return style().computeInlineStartPosition(axis, direction, axisSize);
   }
 
-  return -1 * style_.computeInlineEndPosition(axis, direction, axisSize);
+  return -1 * style().computeInlineEndPosition(axis, direction, axisSize);
 }
 
 void Node::setPosition(
@@ -274,7 +324,7 @@ void Node::setPosition(
   const Direction directionRespectingRoot =
       links().owner != nullptr ? direction : Direction::LTR;
   const FlexDirection mainAxis =
-      yoga::resolveDirection(style_.flexDirection(), directionRespectingRoot);
+      yoga::resolveDirection(style().flexDirection(), directionRespectingRoot);
   const FlexDirection crossAxis =
       yoga::resolveCrossDirection(mainAxis, directionRespectingRoot);
 
@@ -295,29 +345,29 @@ void Node::setPosition(
   const auto crossAxisTrailingEdge = inlineEndEdge(crossAxis, direction);
 
   setLayoutPosition(
-      (style_.computeInlineStartMargin(mainAxis, direction, ownerWidth) +
+      (style().computeInlineStartMargin(mainAxis, direction, ownerWidth) +
        relativePositionMain),
       mainAxisLeadingEdge);
   setLayoutPosition(
-      (style_.computeInlineEndMargin(mainAxis, direction, ownerWidth) +
+      (style().computeInlineEndMargin(mainAxis, direction, ownerWidth) +
        relativePositionMain),
       mainAxisTrailingEdge);
   setLayoutPosition(
-      (style_.computeInlineStartMargin(crossAxis, direction, ownerWidth) +
+      (style().computeInlineStartMargin(crossAxis, direction, ownerWidth) +
        relativePositionCross),
       crossAxisLeadingEdge);
   setLayoutPosition(
-      (style_.computeInlineEndMargin(crossAxis, direction, ownerWidth) +
+      (style().computeInlineEndMargin(crossAxis, direction, ownerWidth) +
        relativePositionCross),
       crossAxisTrailingEdge);
 }
 
 Style::Length Node::processFlexBasis() const {
-  Style::Length flexBasis = style_.flexBasis();
+  Style::Length flexBasis = style().flexBasis();
   if (flexBasis.unit() != Unit::Auto && flexBasis.unit() != Unit::Undefined) {
     return flexBasis;
   }
-  if (style_.flex().isDefined() && style_.flex().unwrap() > 0.0f) {
+  if (style().flex().isDefined() && style().flex().unwrap() > 0.0f) {
     return ctx().config->useWebDefaults() ? StyleLength::ofAuto()
                                      : StyleLength::points(0);
   }
@@ -330,13 +380,13 @@ FloatOptional Node::resolveFlexBasis(
     float referenceLength,
     float ownerWidth) const {
   FloatOptional value = processFlexBasis().resolve(referenceLength);
-  if (style_.boxSizing() == BoxSizing::BorderBox) {
+  if (style().boxSizing() == BoxSizing::BorderBox) {
     return value;
   }
 
   Dimension dim = dimension(flexDirection);
   FloatOptional dimensionPaddingAndBorder = FloatOptional{
-      style_.computePaddingAndBorderForDimension(direction, dim, ownerWidth)};
+      style().computePaddingAndBorderForDimension(direction, dim, ownerWidth)};
 
   return value +
       (dimensionPaddingAndBorder.isDefined() ? dimensionPaddingAndBorder
@@ -345,22 +395,22 @@ FloatOptional Node::resolveFlexBasis(
 
 void Node::processDimensions() {
   for (auto dim : {Dimension::Width, Dimension::Height}) {
-    if (style_.maxDimension(dim).isDefined() &&
+    if (style().maxDimension(dim).isDefined() &&
         yoga::inexactEquals(
-            style_.maxDimension(dim), style_.minDimension(dim))) {
-      resolvedSize().dimensions[yoga::to_underlying(dim)] = style_.maxDimension(dim);
+            style().maxDimension(dim), style().minDimension(dim))) {
+      resolvedSize().dimensions[yoga::to_underlying(dim)] = style().maxDimension(dim);
     } else {
-      resolvedSize().dimensions[yoga::to_underlying(dim)] = style_.dimension(dim);
+      resolvedSize().dimensions[yoga::to_underlying(dim)] = style().dimension(dim);
     }
   }
 }
 
 Direction Node::resolveDirection(const Direction ownerDirection) {
-  if (style_.direction() == Direction::Inherit) {
+  if (style().direction() == Direction::Inherit) {
     return ownerDirection != Direction::Inherit ? ownerDirection
                                                 : Direction::LTR;
   } else {
-    return style_.direction();
+    return style().direction();
   }
 }
 
@@ -408,11 +458,11 @@ float Node::resolveFlexGrow() const {
   if (links().owner == nullptr) {
     return 0.0;
   }
-  if (style_.flexGrow().isDefined()) {
-    return style_.flexGrow().unwrap();
+  if (style().flexGrow().isDefined()) {
+    return style().flexGrow().unwrap();
   }
-  if (style_.flex().isDefined() && style_.flex().unwrap() > 0.0f) {
-    return style_.flex().unwrap();
+  if (style().flex().isDefined() && style().flex().unwrap() > 0.0f) {
+    return style().flex().unwrap();
   }
   return Style::DefaultFlexGrow;
 }
@@ -421,12 +471,12 @@ float Node::resolveFlexShrink() const {
   if (links().owner == nullptr) {
     return 0.0;
   }
-  if (style_.flexShrink().isDefined()) {
-    return style_.flexShrink().unwrap();
+  if (style().flexShrink().isDefined()) {
+    return style().flexShrink().unwrap();
   }
-  if (!ctx().config->useWebDefaults() && style_.flex().isDefined() &&
-      style_.flex().unwrap() < 0.0f) {
-    return -style_.flex().unwrap();
+  if (!ctx().config->useWebDefaults() && style().flex().isDefined() &&
+      style().flex().unwrap() < 0.0f) {
+    return -style().flex().unwrap();
   }
   return ctx().config->useWebDefaults() ? Style::WebDefaultFlexShrink
                                    : Style::DefaultFlexShrink;
@@ -434,7 +484,7 @@ float Node::resolveFlexShrink() const {
 
 bool Node::isNodeFlexible() {
   return (
-      (style_.positionType() != PositionType::Absolute) &&
+      (style().positionType() != PositionType::Absolute) &&
       (resolveFlexGrow() != 0 || resolveFlexShrink() != 0));
 }
 
@@ -446,7 +496,14 @@ void Node::reset() {
   yoga::assertFatalWithNode(
       this, links().owner == nullptr, "Cannot reset a node still attached to a owner");
 
-  *this = Node{getConfig()};
+  const Config* config = getConfig();
+  hot_ = NodeHotGroup{};
+  destroyColdGroups();
+  constructColdGroups();
+  ctx().config = config;
+  if (config->useWebDefaults()) {
+    useWebDefaults();
+  }
 }
 
 } // namespace facebook::yoga

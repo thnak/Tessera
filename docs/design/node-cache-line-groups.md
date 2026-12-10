@@ -54,6 +54,13 @@ Measured by `node_ledger_probe` (GCC 15, Release, x86-64). Every row is asserted
 | | `RetainedText` | 64 | yes | text a measure callback reads, padding |
 | | `RetainedStyle` | 64 | yes | the resolved text style |
 | | `RetainedLists` | 64 | yes | reconcile scratch, grid subtree input |
+| Yoga node | `NodeHotGroup` | 64 | arena slot, group 0 (the node address) | owner and children, computed position, size and generation, dirty flags |
+| | `NodeFlexGroup` | 64 | arena, node + 1 stride | flex and size style, resolved size, flex basis scratch, cache stamp |
+| | `NodeEdgesGroup` | 64 | arena, + 2 strides | margin, padding, border style handles |
+| | `NodeRareGroup` | 64 | arena, + 3 strides | callbacks, the lazy measurement block, insets and gaps |
+| | `NodeBoxGroup` | 64 | arena, + 4 strides | box results: measured size, margin, border, padding, direction |
+| | `NodeCacheGroup` | 64 | arena, + 5 strides | the layout cache entries |
+| | `NodeConfigGroup` | 64 | arena, + 6 strides | the style value pool, context, config, node type, contents count |
 | Style tree | `StyleNode` | 64 | in a stable-vector chunk | the selector view |
 | | `StyleLinks` | 48 | lazy | child list of a non-leaf |
 | | `ComputedStyle` | 16 (+1 flag) | memo array | shared storage handle |
@@ -73,7 +80,6 @@ Each is an `over_line` row with its ceiling (lower it when a record shrinks; nev
 
 | Record | Bytes | Per node | Proposed groups (each at most 64) | Why not in this change |
 |---|---|---|---|---|
-| `facebook::yoga::Node` | 416 | one per laid-out node | see section 4.1 | upstream value classes (`Style` 144, `LayoutResults` 168) whose private members are touched throughout `Style.h` and `LayoutResults.h`; a patch that is not small, in files #1576 also edits (`node/Node.h`) |
 | `RetainedAux` | 320 | one per laid-out node | already its five groups | an aggregate by design, see section 3 |
 | `PaintDataRareBlock` | 256 | nodes with a vector, image, decoration or gradient | vector (`PaintVectorStyle`), image, decoration, gradient, one allocation each | a node with only a gradient allocates 256 B for the block plus the 192 B gradient; four lazy pointers do not fit the 56-byte `PaintData` without growing it, so the split needs a decision (below) |
 | `PaintImageStyle` | 72 | image nodes | 64 by moving `load_observer` and `sources` (16 B) to a second group | needs the pair at every `image()` call site |
@@ -85,33 +91,16 @@ Each is an `over_line` row with its ceiling (lower it when a record shrinks; nev
 | `AriaTable`, `InlineStyleTable` | 520 each | nodes that set aria or an inline style | fixed arrays of entries: split by entry kind | lazy, private nested types |
 | a11y `Payload` | 544 | nodes with a name, value or description | positions (about 32), three 128-byte text buffers (two lines each), the child array | bounded text buffers are data, not records; they cannot be one line each |
 
-### 4.1 The Yoga node, as a proposal (patch 16)
+### 4.1 The Yoga node is no longer above a line (patch 16)
 
-`Node` is 416 B: flags and callbacks (40), `Style` (144), `LayoutResults` (168), owner, children vector, config,
-processed dimensions, contents count (64). It spans seven lines and its slot is not line-aligned (416 is 6.5 lines), so
-every node straddles a boundary; patch 14 already made the flex loop skip clean children, which is the main reader.
-A split into at most 64-byte groups, all in members that are already private:
-
-| Group | Fields | Bytes |
-|---|---|---|
-| header and links | flag bits, line index, context, three callbacks, owner, config, contents count | 64 |
-| children | the child vector and processed dimensions | 40 |
-| style, flow | direction, flex-direction, justify, align x3, position type, wrap, overflow, display, box sizing (bit fields), flex, grow, shrink, basis, aspect ratio, gap, dimensions | about 48 |
-| style, box | margin, padding, border (3 x 18) | 54 |
-| style, position and pool | position (18), value pool | about 58 |
-| layout, result | dimensions, measured dimensions, position, flags, direction, line count | about 48 |
-| layout, insets | margin, border, padding (3 x 16) | 48 |
-| layout, cache | two inline measurements, generation, the lazy block pointer | 64 |
-
-That is eight aligned lines, 512 B per node against 416, a 23 percent growth of the largest per-node record at the peak
-and in the arena, in exchange for a node that a flex loop reads in two or three lines instead of seven. It is not in
-this change because it moves every member access in `Style.h` and `LayoutResults.h`, and because the growth is the
-largest single regression the owner would be accepting; decision 1 below asks.
+Done: the node is split by role (sixteen types of at most 64 bytes, [yoga-node-roles.md](yoga-node-roles.md)) and placed in
+seven groups, 448 B per node against 416 (+7.7 percent, not the 512 of a naive eight-line split), with the hot group at
+the node address and the other six at a constant distance from it. Role table, group table, address math and
+measurements: [yoga-node-roles.md](yoga-node-roles.md).
 
 ## 5. Open decisions
 
-1. **Yoga node split (section 4.1).** Do it as patch 16, 416 to 512 B? Or keep 416 and only align the arena slot
-   (448 B, +32, no group is smaller)? Or leave Yoga alone and attack the peak with born-parked rows (#1576)?
+1. **Yoga node split**: decided and done in patch 16 (section 4.1).
 2. **Retained groups as separate slabs.** Moving `RetainedWalk` into its own chunked array (a 32-bit index in the core
    replacing the `aux` pointer) would make a walk over many nodes read dense lines. It costs a chunk lookup in every Yoga
    callback (the callback gets only the core) and the groups would be freed separately; the current layout keeps both

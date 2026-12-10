@@ -31,6 +31,7 @@
 #include <yoga/numeric/FloatOptional.h>
 #include <yoga/style/StyleLength.h>
 #include <yoga/style/StyleValuePool.h>
+#include <yoga/node/NodeGroups.h>
 #include <yoga/style/role/NodeStyleBox.h>
 #include <yoga/style/role/NodeStyleFlex.h>
 #include <yoga/style/role/NodeStyleInsets.h>
@@ -40,6 +41,17 @@ namespace facebook::yoga {
 
 class YG_EXPORT Style {
  public:
+  // The style of the node whose group 0 is at `hot`.
+  explicit Style(void* hot) : hot_(hot) {}
+
+  void copyFrom(const Style& other) {
+    rFlex() = other.rFlex();
+    rSize() = other.rSize();
+    rBox() = other.rBox();
+    rInsets() = other.rInsets();
+    rPool() = other.rPool();
+  }
+
   using Length = StyleLength;
 
   static constexpr float DefaultFlexGrow = 0.0f;
@@ -735,44 +747,26 @@ class YG_EXPORT Style {
     fatalWithMessage("Invalid physical edge");
   }
 
-  // Role members (patch 16): each is one responsibility and at most one cache line. The accessors are
-  // the only way the methods above reach them, so where a role lives is decided in one place.
-  NodeStyleFlex& rFlex() {
-    return flex_;
+  // Role access (patch 16): a Style is a view of the five style roles of one node, which sit in
+  // three of its cache-line groups (NodeGroups.h). Copying a Style copies the view, not the style;
+  // setStyle / copyFrom copy the values.
+  NodeStyleFlex& rFlex() const {
+    return nodeGroup<NodeFlexGroup>(hot_).flex;
   }
-  const NodeStyleFlex& rFlex() const {
-    return flex_;
+  NodeStyleSize& rSize() const {
+    return nodeGroup<NodeFlexGroup>(hot_).size;
   }
-  NodeStyleSize& rSize() {
-    return size_;
+  NodeStyleBox& rBox() const {
+    return nodeGroup<NodeEdgesGroup>(hot_).box;
   }
-  const NodeStyleSize& rSize() const {
-    return size_;
+  NodeStyleInsets& rInsets() const {
+    return nodeGroup<NodeRareGroup>(hot_).insets;
   }
-  NodeStyleBox& rBox() {
-    return box_;
-  }
-  const NodeStyleBox& rBox() const {
-    return box_;
-  }
-  NodeStyleInsets& rInsets() {
-    return insets_;
-  }
-  const NodeStyleInsets& rInsets() const {
-    return insets_;
-  }
-  StyleValuePool& rPool() {
-    return pool_;
-  }
-  const StyleValuePool& rPool() const {
-    return pool_;
+  StyleValuePool& rPool() const {
+    return nodeGroup<NodeConfigGroup>(hot_).pool;
   }
 
-  NodeStyleFlex flex_;
-  NodeStyleSize size_;
-  NodeStyleBox box_;
-  NodeStyleInsets insets_;
-  StyleValuePool pool_;
+  void* hot_;
 };
 
 } // namespace facebook::yoga

@@ -46,7 +46,7 @@ void count_visit(YGNodeConstRef /*node*/, facebook::yoga::Event::Type type,
 YogaArenaStats yoga_arena_stats() {
     const auto stats = facebook::yoga::detail::nodeArenaStats();
     return YogaArenaStats{stats.chunks, stats.hugeChunks, stats.liveNodes, stats.peakLiveNodes,
-                          sizeof(facebook::yoga::Node)};
+                          facebook::yoga::detail::kNodeBytes};
 }
 
 void reset_yoga_arena_peak() {

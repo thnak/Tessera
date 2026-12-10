@@ -11,6 +11,8 @@
 #include <new>
 #include <set>
 
+#include <yoga/node/NodeGroups.h>
+
 #if defined(__linux__)
 #include <sys/mman.h>
 #endif
@@ -19,7 +21,7 @@ namespace facebook::yoga::detail {
 
 namespace {
 
-constexpr std::size_t kSmallChunkBytes = 64 * 1024;
+constexpr std::size_t kSmallChunkBytes = kNodeBlockBytes;
 constexpr std::size_t kHugeChunkBytes = 2 * 1024 * 1024;
 // The first chunks stay small; a tree that fills them gets huge ones.
 constexpr std::size_t kSmallChunks = 3;
@@ -43,10 +45,14 @@ struct Chunk {
   }
 };
 
-constexpr std::size_t slotBytes() {
-  constexpr std::size_t align = alignof(Node);
-  return (sizeof(Node) + align - 1) / align * align;
+// The slot of index `i` in a chunk: blocks are consecutive, each holds kNodeBlockSlots slots of
+// group 0 at the start of the block (the other six arrays follow at kNodeGroupStride).
+char* slotAddress(const Chunk& chunk, std::size_t i) {
+  return chunk.base + (i / kNodeBlockSlots) * kNodeBlockBytes + (i % kNodeBlockSlots) * kNodeLine;
 }
+
+// The node most recently handed out on this thread, until a constructor claims it.
+thread_local const void* pendingSlot = nullptr;
 
 struct Arena {
   std::mutex mutex;
@@ -68,7 +74,7 @@ Arena& arena() {
 Chunk* openChunk(Arena& a) {
   const bool huge = a.created >= kSmallChunks;
   const std::size_t bytes = huge ? kHugeChunkBytes : kSmallChunkBytes;
-  const std::size_t align = huge ? kHugeChunkBytes : alignof(std::max_align_t);
+  const std::size_t align = huge ? kHugeChunkBytes : kNodeBlockBytes;
   char* base = static_cast<char*>(::operator new(bytes, std::align_val_t{align}));
 #if defined(__linux__) && defined(MADV_HUGEPAGE)
   if (huge) {
@@ -79,7 +85,7 @@ Chunk* openChunk(Arena& a) {
   Chunk chunk;
   chunk.base = base;
   chunk.bytes = bytes;
-  chunk.slots = bytes / slotBytes();
+  chunk.slots = bytes / kNodeBlockBytes * kNodeBlockSlots;
   chunk.huge = huge;
   Chunk& stored = a.chunks.emplace(reinterpret_cast<std::uintptr_t>(base), chunk).first->second;
   stored.inPartial = true;
@@ -94,7 +100,7 @@ void releaseChunk(Arena& a, Chunk& chunk) {
   a.chunks.erase(reinterpret_cast<std::uintptr_t>(base));
   ::operator delete(
       base,
-      std::align_val_t{huge ? kHugeChunkBytes : alignof(std::max_align_t)});
+      std::align_val_t{huge ? kHugeChunkBytes : kNodeBlockBytes});
 }
 
 Chunk* chunkOf(Arena& a, void* node) {
@@ -114,6 +120,7 @@ void* allocateNode(std::size_t size) {
   if (size != sizeof(Node)) {
     return ::operator new(size);
   }
+  static_assert(sizeof(Node) == kNodeLine, "a Node is its hot group; the other groups are in the arena");
   Arena& a = arena();
   const std::lock_guard<std::mutex> lock(a.mutex);
   Chunk* chunk = a.partial.empty() ? openChunk(a) : &a.chunks.find(*a.partial.begin())->second;
@@ -122,7 +129,7 @@ void* allocateNode(std::size_t size) {
     slot = chunk->freeList;
     chunk->freeList = chunk->freeList->next;
   } else {
-    slot = chunk->base + chunk->bump * slotBytes();
+    slot = slotAddress(*chunk, chunk->bump);
     ++chunk->bump;
   }
   ++chunk->live;
@@ -134,7 +141,16 @@ void* allocateNode(std::size_t size) {
     a.partial.erase(reinterpret_cast<std::uintptr_t>(chunk->base));
     chunk->inPartial = false;
   }
+  pendingSlot = slot;
   return slot;
+}
+
+bool claimNodeSlot(const void* node) noexcept {
+  if (pendingSlot != node) {
+    return false;
+  }
+  pendingSlot = nullptr;
+  return true;
 }
 
 void deallocateNode(void* node, std::size_t size) noexcept {

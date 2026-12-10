@@ -116,3 +116,17 @@ parent with percentages. They run the full pass as before. Design questions answ
 record is per node and never relaxed (an auto-height row that later gets a fixed height stays unstable until its
 node is re-created); the dirty children are listed on a per-thread stack that grows once, not allocated per pass,
 and the limit is 1 024 entries.
+
+## Patch 16: the node as role types and seven cache-line groups
+
+The owner rule is that every per-node record is split into pieces of at most 64 bytes. `facebook::yoga::Node` was 416
+bytes in one object. The patch does it in two steps. **Roles**: sixteen named types (tree links, dirty state, layout
+result, layout box, flex state, three measurement-cache roles, callbacks, context, resolved size, four style roles), one
+responsibility each, reached through accessors; `Style` and `LayoutResults` keep their method names. **Placement**: the
+roles are packed into seven aligned 64-byte groups, group 0 at the node address (`YGNodeRef` stays its identity) and
+the others at `node + k * 9 344` inside the same 64 KB block of the arena, so there is no table and no lookup, and the
+cost is 448 bytes per node instead of 416 (a naive eight-line split would be 512). Consequences: a Node cannot live
+outside the arena (constructors check, `reset()` works in place), `Style` and `LayoutResults` are views that must not
+outlive their node, and arena blocks are 64 KB (146 nodes) instead of 64 KB of 416-byte slots. Measured neutral (CPU within
+1 percent, counters equal); numbers and the rejected variants are in
+[yoga-node-roles.md](../docs/design/yoga-node-roles.md). Row 16 of [PATCHES.md](../third_party/yoga/PATCHES.md).

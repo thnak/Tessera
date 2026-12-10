@@ -8,6 +8,7 @@
 #pragma once
 
 #include <cstdint>
+#include <new>
 #include <cstdio>
 #include <vector>
 
@@ -24,11 +25,7 @@
 #include <yoga/enums/NodeType.h>
 #include <yoga/enums/PhysicalEdge.h>
 #include <yoga/node/LayoutResults.h>
-#include <yoga/node/role/NodeCallbacks.h>
-#include <yoga/node/role/NodeContext.h>
-#include <yoga/node/role/NodeDirtyState.h>
-#include <yoga/node/role/NodeResolvedSize.h>
-#include <yoga/node/role/NodeTreeLinks.h>
+#include <yoga/node/NodeGroups.h>
 #include <yoga/style/Style.h>
 
 // Tag struct used to form the opaque YGNodeRef for the public C API
@@ -42,11 +39,13 @@ class YG_EXPORT Node : public ::YGNode {
   Node();
   explicit Node(const Config* config);
 
-  // Local patch (NodeArena.h): nodes come from slab chunks, huge-page backed once a tree has size.
-  static void* operator new(std::size_t size) {
+  // Local patch (NodeArena.h): nodes come from slab blocks, huge-page backed once a tree has size,
+  // and a node is seven cache-line groups at fixed distances from its address (NodeGroups.h). The
+  // address the arena returns is group 0; nodes cannot be created anywhere else.
+  static void* operator new(std::size_t size, std::align_val_t) {
     return detail::allocateNode(size);
   }
-  static void operator delete(void* node, std::size_t size) noexcept {
+  static void operator delete(void* node, std::size_t size, std::align_val_t) noexcept {
     detail::deallocateNode(node, size);
   }
 
@@ -54,7 +53,9 @@ class YG_EXPORT Node : public ::YGNode {
 
   // Does not expose true value semantics, as children are not cloned eagerly.
   // Should we remove this?
-  Node(const Node& node) = default;
+  Node(const Node& node);
+
+  ~Node();
 
   // assignment means potential leaks of existing children, or alternatively
   // freeing unowned memory, double free, or freeing stack memory.
@@ -114,26 +115,19 @@ class YG_EXPORT Node : public ::YGNode {
     return callbacks().dirtiedFunc;
   }
 
-  // For Performance reasons passing as reference.
-  Style& style() {
-    return style_;
+  // Views of the node's style and layout results: a pointer-sized handle that finds each role in
+  // its group by address arithmetic (NodeGroups.h). They are cheap to create and to copy, and they
+  // refer to this node, so they must not outlive it.
+  Style style() const {
+    return Style(const_cast<Node*>(this));
   }
 
-  const Style& style() const {
-    return style_;
-  }
-
-  // For Performance reasons passing as reference.
-  LayoutResults& getLayout() {
-    return layout_;
-  }
-
-  const LayoutResults& getLayout() const {
-    return layout_;
+  LayoutResults getLayout() const {
+    return LayoutResults(const_cast<Node*>(this));
   }
 
   size_t getLineIndex() const {
-    return layout_.lineIndex();
+    return flexState().lineIndex;
   }
 
   bool isReferenceBaseline() const {
@@ -197,12 +191,12 @@ class YG_EXPORT Node : public ::YGNode {
       float ownerWidth) const {
     FloatOptional value =
         getProcessedDimension(dimension).resolve(referenceLength);
-    if (style_.boxSizing() == BoxSizing::BorderBox) {
+    if (style().boxSizing() == BoxSizing::BorderBox) {
       return value;
     }
 
     FloatOptional dimensionPaddingAndBorder =
-        FloatOptional{style_.computePaddingAndBorderForDimension(
+        FloatOptional{style().computePaddingAndBorderForDimension(
             direction, dimension, ownerWidth)};
 
     return value +
@@ -259,9 +253,9 @@ class YG_EXPORT Node : public ::YGNode {
     callbacks().dirtiedFunc = dirtiedFunc;
   }
 
-  void setStyle(const Style& style) {
-    noteDisplayChange(style_.display(), style.display());
-    style_ = style;
+  void setStyle(const Style& newStyle) {
+    noteDisplayChange(style().display(), newStyle.display());
+    style().copyFrom(newStyle);
   }
 
   // Tessera patch (thirteenth): the owner's display:contents count must follow a child whose
@@ -285,9 +279,14 @@ class YG_EXPORT Node : public ::YGNode {
   // the inexact-call mark. The flex line index is scratch of the parent's pass, not a result, and
   // stays.
   void resetLayout() {
-    const auto lineIndex = layout_.lineIndex();
-    layout_ = LayoutResults{};
-    layout_.setLineIndex(lineIndex);
+    const auto lineIndex = flexState().lineIndex;
+    hot_.result = NodeLayoutResult{};
+    boxGroup() = NodeBoxGroup{};
+    flexState() = NodeFlexState{};
+    flexState().lineIndex = lineIndex;
+    nodeGroup<NodeFlexGroup>(this).stamp = NodeMeasureStamp{};
+    nodeGroup<NodeCacheGroup>(this) = NodeCacheGroup{};
+    nodeGroup<NodeRareGroup>(this).overflow = NodeMeasureOverflow{};
     dirtyState().sawInexactCall = false;
   }
 
@@ -299,7 +298,7 @@ class YG_EXPORT Node : public ::YGNode {
   }
 
   void setLineIndex(size_t lineIndex) {
-    layout_.setLineIndex(static_cast<uint32_t>(lineIndex));
+    flexState().lineIndex = static_cast<uint32_t>(lineIndex);
   }
 
   void setIsReferenceBaseline(bool isReferenceBaseline) {
@@ -395,59 +394,54 @@ class YG_EXPORT Node : public ::YGNode {
  private:
   void propagateDirty();
 
-  // Used to allow resetting the node
-  Node& operator=(Node&&) noexcept = default;
-
   float relativePosition(
       FlexDirection axis,
       Direction direction,
       float axisSize) const;
 
   void useWebDefaults() {
-    style_.setFlexDirection(FlexDirection::Row);
-    style_.setAlignContent(Align::Stretch);
+    style().setFlexDirection(FlexDirection::Row);
+    style().setAlignContent(Align::Stretch);
   }
 
   // Role accessors (patch 16): the only way this class reaches its roles. A role is one
-  // responsibility of at most one cache line (docs/design/node-cache-line-groups.md).
+  // responsibility of at most one cache line, and each sits in the group NodeGroups.h puts it in;
+  // the hot group is this object, the other six are at fixed distances from it.
   NodeTreeLinks& links() {
-    return links_;
+    return hot_.links;
   }
   const NodeTreeLinks& links() const {
-    return links_;
+    return hot_.links;
   }
   NodeDirtyState& dirtyState() {
-    return dirtyState_;
+    return hot_.dirty;
   }
   const NodeDirtyState& dirtyState() const {
-    return dirtyState_;
+    return hot_.dirty;
   }
-  NodeContext& ctx() {
-    return ctx_;
+  NodeContext& ctx() const {
+    return nodeGroup<NodeConfigGroup>(const_cast<Node*>(this)).ctx;
   }
-  const NodeContext& ctx() const {
-    return ctx_;
+  NodeCallbacks& callbacks() const {
+    return nodeGroup<NodeRareGroup>(const_cast<Node*>(this)).callbacks;
   }
-  NodeCallbacks& callbacks() {
-    return callbacks_;
+  NodeResolvedSize& resolvedSize() const {
+    return nodeGroup<NodeFlexGroup>(const_cast<Node*>(this)).resolved;
   }
-  const NodeCallbacks& callbacks() const {
-    return callbacks_;
+  NodeFlexState& flexState() const {
+    return nodeGroup<NodeFlexGroup>(const_cast<Node*>(this)).flexState;
   }
-  NodeResolvedSize& resolvedSize() {
-    return resolvedSize_;
-  }
-  const NodeResolvedSize& resolvedSize() const {
-    return resolvedSize_;
+  NodeBoxGroup& boxGroup() const {
+    return nodeGroup<NodeBoxGroup>(const_cast<Node*>(this));
   }
 
-  NodeTreeLinks links_;
-  NodeDirtyState dirtyState_;
-  NodeContext ctx_;
-  NodeCallbacks callbacks_;
-  NodeResolvedSize resolvedSize_;
-  Style style_;
-  LayoutResults layout_;
+  // Builds groups 1 to 6 in place from defaults, or as copies of another node's.
+  void constructColdGroups();
+  void copyColdGroupsFrom(const Node& other);
+  void moveColdGroupsFrom(Node& other) noexcept;
+  void destroyColdGroups() noexcept;
+
+  NodeHotGroup hot_;
 };
 
 inline Node* resolveRef(const YGNodeRef ref) {

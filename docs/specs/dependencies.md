@@ -105,7 +105,7 @@ dependencies. See [`runtime-config-v1.md`](runtime-config-v1.md) and
 
 | Library | Status | License | Module | Role in Tessera |
 |---|---|---|---|---|
-| Yoga | V1 hard (maintained fork of v3.2.2) | MIT | `ui/layout` | Flexbox engine; `third_party/yoga`; fourteen local patches (caches, node size and arena, child-list splice, dirty-owner mark, iterator stack, lowest-chunk arena policy, exact display:contents count, clean-children keep; about +985/-67 lines over 19 files). Identity, license and the base commit: [`UPSTREAM.md`](../../third_party/yoga/UPSTREAM.md); every patch with its files, commit and measured reason: [`PATCHES.md`](../../third_party/yoga/PATCHES.md); decision: [ADR-096](../../decisions/ADR-096-yoga-maintained-fork.md) |
+| Yoga | V1 hard (maintained fork of v3.2.2) | MIT | `ui/layout` | Flexbox engine; `third_party/yoga`; sixteen local patches (caches, node size and arena, child-list splice, dirty-owner mark, iterator stack, lowest-chunk arena policy, exact display:contents count, clean-children keep, arena peak count, node role types in seven cache-line groups; about +985/-67 lines over 19 files). Identity, license and the base commit: [`UPSTREAM.md`](../../third_party/yoga/UPSTREAM.md); every patch with its files, commit and measured reason: [`PATCHES.md`](../../third_party/yoga/PATCHES.md); decision: [ADR-096](../../decisions/ADR-096-yoga-maintained-fork.md) |
 | taffy | Candidate | MIT | `ui/layout` | Grid engine via C ABI if we do not build a subset |
 | — | — | — | `ui/style` | CSS parser/cascade is custom; no library |
 
