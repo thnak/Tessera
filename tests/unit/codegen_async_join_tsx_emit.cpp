@@ -154,6 +154,8 @@ constexpr const char* kSettler =
     "  );\n"
     "}\n";
 
+} // namespace
+
 namespace {
 
 struct Compiled {
