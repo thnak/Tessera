@@ -527,6 +527,11 @@ bar mounted in a real `AppHost` (layout, glyph state, accessibility names, comma
 the P1 sequence through a real window on Windows and Linux, and the bar goldens on lavapipe
 (`tests/golden/baseline/window_chrome/`).
 
+Tests: `window_chrome` (model tables), `app_host_chrome` (bar in a real `AppHost`, accessibility
+nodes), `window_caption_win` (hit-test table, maximized rectangle) and `window_win32` (a real hidden
+window; Windows only), `app_window_chrome` (the P1 sequence through a real window; skips without a
+window backend) and `window_chrome_golden` (lavapipe baselines; skips without lavapipe).
+
 Not verified (needs a person at a Windows desktop): real DWM shadow and rounded corners, the Snap
 Layouts flyout, drag-to-snap and double-click maximize through `HTCAPTION`, the system menu, Windows
 10 versus Windows 11 behaviour, per-monitor DPI changes on a second monitor, high-DPI monitors,
