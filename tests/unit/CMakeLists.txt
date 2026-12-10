@@ -4464,7 +4464,7 @@ foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout c
                                chart_tree_layout chart_tree_edge
                                chart_companion_text chart_sankey_text tree_chart_text
                                chart_map_projection chart_map_arc chart_map_geo chart_map_choropleth
-                               chart_map_hex)
+                               chart_map_hex chart_map_cluster)
     add_executable(${chart_area}_tests ${chart_area}_tests.cpp)
     target_link_libraries(${chart_area}_tests PRIVATE tessera_chart)
     add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)
@@ -5307,6 +5307,11 @@ endforeach ()
 add_executable(chart_export_tests chart_export_tests.cpp)
 target_link_libraries(chart_export_tests PRIVATE tessera_chart tessera_chart_export_png tessera_rhi_null)
 add_test(NAME chart_export COMMAND chart_export_tests)
+# Map chart export (docs/design/chart-map-family.md section 12): SVG, CSV and PNG of a map.
+add_executable(chart_map_export_tests chart_map_export_tests.cpp)
+target_link_libraries(chart_map_export_tests PRIVATE tessera_chart tessera_chart_export_png
+                                                     tessera_chart_tween_loop)
+add_test(NAME chart_map_export COMMAND chart_map_export_tests)
 # ADR-103: an object literal (or an array of them) as a prop of a component reference, lowered
 # against the callee's record-typed prop and validated by the IR validator.
 add_executable(lowering_record_prop_tests lowering_record_prop_tests.cpp)

@@ -319,6 +319,55 @@ void test_states() {
     expect(e.scene().empty && !e.animating(), "the empty state is static");
 }
 
+void test_cluster_expand() {
+    RecordingRasterizer rec;
+    MapSpec s;
+    s.kind = MapKind::Bubble;
+    s.data = {{"port-ald", 10}, {"port-gle", 30}, {"port-brn", 5}, {"port-emb", 8},
+              {"port-cor", 4},  {"port-ivy", 9}};
+    s.options.cluster.enabled = true;
+    s.options.cluster.cell = 120.0f;
+    s.options.max_zoom = 16.0f;
+    MapChartRaster r(rec, config(s, true));
+    (void)r.update();
+    std::size_t clusters = 0;
+    std::size_t biggest = kMatrixNone;
+    for (std::size_t i = 0; i < r.scene().items.size(); ++i) {
+        const MapItem& it = r.scene().items[i];
+        if (it.kind == MapItemKind::Bubble && it.count > 1) {
+            ++clusters;
+            if (biggest == kMatrixNone || it.count > r.scene().items[biggest].count) {
+                biggest = i;
+            }
+        }
+    }
+    expect(clusters >= 1, "nearby harbours fold into a cluster");
+    const std::size_t before = r.scene().items.size();
+    const MapItem at = r.scene().items[biggest];
+    const MapClick c = r.click(at.center);
+    expect(c.kind == MapClick::Kind::Expand && r.zoom() == 2.0f, "a click on a cluster zooms in");
+    expect(r.selection().empty(), "the click did not select it");
+    (void)r.update();
+    expect(r.scene().items.size() > before, "the same places bin finer after the zoom");
+    r.reset_view();
+    (void)r.update();
+    expect(r.scene().items.size() == before, "reset returns to the coarse clusters");
+    // Keyboard: Enter on a focused cluster expands it too.
+    for (std::size_t i = 0; i < r.scene().items.size(); ++i) {
+        if (r.scene().items[i].count > 1) {
+            (void)r.set_focus(i);
+            break;
+        }
+    }
+    expect(r.key(ChartKey::Enter).activated && r.zoom() == 2.0f, "Enter expands the focused cluster");
+    MapSpec off = s;
+    off.options.cluster.enabled = false;
+    r.reset_view();
+    r.set_spec(off);
+    (void)r.update();
+    expect(r.click(r.scene().items[0].center).kind != MapClick::Kind::Expand, "no cluster, no expand");
+}
+
 } // namespace
 
 int main() {
@@ -329,5 +378,6 @@ int main() {
     test_camera_and_hover();
     test_arcs_and_beads();
     test_states();
+    test_cluster_expand();
     return finish("chart_map_raster");
 }

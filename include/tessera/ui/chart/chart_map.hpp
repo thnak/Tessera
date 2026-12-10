@@ -15,6 +15,7 @@
 #include "tessera/ui/chart/chart_heatmap.hpp"
 #include "tessera/ui/chart/chart_map_arc.hpp"
 #include "tessera/ui/chart/chart_map_choropleth.hpp"
+#include "tessera/ui/chart/chart_map_cluster.hpp"
 #include "tessera/ui/chart/chart_map_drill.hpp"
 #include "tessera/ui/chart/chart_map_hex.hpp"
 #include "tessera/ui/chart/chart_map_pack.hpp"
@@ -62,6 +63,7 @@ struct MapOptions {
     MapProjectionSpec projection;
     HeatmapScale scale;
     BubbleOptions bubble;
+    MapClusterOptions cluster; // bubble maps: merge nearby places into counted bubbles
     float padding = 6.0f;
     float gap = 2.0f;
     bool fuzzy_join = false;
@@ -110,6 +112,9 @@ struct MapItem {
     bool has_value = false;
     double value = 0.0;
     bool drillable = false;
+    // Bubble: how many places it stands for (1 unless it is a cluster) and their ids, in order.
+    std::size_t count = 1;
+    std::vector<std::string> members;
     rendering::rhi::Rect rect; // bounds of the boundary shape (circle: its box)
     rendering::path::PointF center;
     float radius = 0.0f; // bubble and marker

@@ -13,6 +13,45 @@ namespace tessera::ui::chart {
 namespace path = tessera::rendering::path;
 using tessera::rendering::rhi::Rect;
 
+namespace {
+
+// Merges the bubbles that fall in one lattice cell into a counted bubble at their mean position;
+// a lone bubble is kept as it is. The count is written on the bubble (static text) when the scene
+// has a text backend. Ids are `cluster:<col>,<row>` of the cell, stable while the cell is.
+void cluster_bubbles(const map_detail::Ctx& c, std::vector<MapItem>& bubbles) {
+    using namespace map_detail;
+    std::vector<MapClusterPoint> points;
+    points.reserve(bubbles.size());
+    for (const MapItem& b : bubbles) {
+        points.push_back({b.center, b.value});
+    }
+    const std::vector<MapCluster> clusters = map_cluster_points(points, c.spec.options.cluster, c.s());
+    std::vector<MapItem> merged;
+    merged.reserve(clusters.size());
+    for (const MapCluster& cl : clusters) {
+        if (cl.members.size() == 1) {
+            merged.push_back(std::move(bubbles[cl.members[0]]));
+            continue;
+        }
+        MapItem b;
+        b.kind = MapItemKind::Bubble;
+        b.id = "cluster:" + std::to_string(cl.col) + "," + std::to_string(cl.row);
+        b.title = std::to_string(cl.members.size()) + " places";
+        b.has_value = true;
+        b.value = cl.sum;
+        b.value_text = c.number(cl.sum);
+        b.center = cl.center;
+        b.count = cl.members.size();
+        for (const std::size_t m : cl.members) {
+            b.members.push_back(bubbles[m].id);
+        }
+        merged.push_back(std::move(b));
+    }
+    bubbles = std::move(merged);
+}
+
+} // namespace
+
 std::vector<MatrixDiagnostic> validate_map_spec(const MapSpec& spec, const MapPack& pack) {
     std::vector<MatrixDiagnostic> out;
     const MapGeometry* geometry = pack.geometries.find(spec.geometry);
@@ -186,6 +225,9 @@ MapScene build_map_scene(const MapSpec& spec, const MapPack& pack, const MapDril
             b.center = layout.transform.apply(*xy);
             bubbles.push_back(std::move(b));
         }
+        if (o.cluster.enabled) {
+            cluster_bubbles(c, bubbles);
+        }
         for (const MapItem& b : bubbles) {
             bubble_max = std::max(bubble_max, b.value);
         }
@@ -201,6 +243,12 @@ MapScene build_map_scene(const MapSpec& spec, const MapPack& pack, const MapDril
         std::stable_sort(bubbles.begin(), bubbles.end(),
                          [](const MapItem& a, const MapItem& b) { return a.value > b.value; });
         for (MapItem& b : bubbles) {
+            if (b.count > 1) {
+                const float px = 11.0f;
+                add_label(scene, c, std::to_string(b.count), b.center.x,
+                          b.center.y + 0.35f * px * s, ChartTextAnchor::Middle, px,
+                          matrix_contrast(accent));
+            }
             scene.items.push_back(std::move(b));
         }
         any_value = !bubbles.empty();

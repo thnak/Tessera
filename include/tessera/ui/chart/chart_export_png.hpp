@@ -7,6 +7,7 @@
 #pragma once
 
 #include "tessera/rendering/path/path_model.hpp"
+#include "tessera/ui/chart/chart_map_raster.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 
 #include <expected>
@@ -20,5 +21,9 @@ namespace tessera::ui::chart {
 [[nodiscard]] std::expected<std::string, std::string>
 chart_export_png(const OptionsChartRaster& raster,
                  rendering::path::Rgba8 background = {0, 0, 0, 0});
+
+// The same for a map chart: the PNG of its retained raster as drawn by the last update().
+[[nodiscard]] std::expected<std::string, std::string>
+map_export_png(const MapChartRaster& raster, rendering::path::Rgba8 background = {0, 0, 0, 0});
 
 } // namespace tessera::ui::chart

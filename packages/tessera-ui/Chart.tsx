@@ -101,6 +101,10 @@ export type ChartGeoRec = {
   ranges?: ChartMapRangeRec[];
   maxRadius?: float; // bubbles
   minRadius?: float;
+  cluster?: boolean; // bubbles: merge nearby places into counted bubbles
+  clusterSize?: float; // cell width in logical pixels
+  clusterShape?: string; // grid | hex
+  clusterMin?: int; // fewer places than this stay single
   straight?: boolean; // arcs
   beads?: int;
   flowBeads?: boolean;

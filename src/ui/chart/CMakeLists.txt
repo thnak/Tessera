@@ -31,6 +31,7 @@ add_library(tessera_chart STATIC
     chart_map_build.cpp
     chart_map_draw.cpp
     chart_map_draw_chrome.cpp
+    chart_map_export.cpp
     chart_map_pack.cpp
     chart_map_raster.cpp
     chart_map_raster_input.cpp
@@ -40,6 +41,7 @@ add_library(tessera_chart STATIC
     chart_map_surface.cpp
     chart_map_text.cpp
     chart_map_choropleth.cpp
+    chart_map_cluster.cpp
     chart_map_drill.cpp
     chart_map_geo.cpp
     chart_map_hex.cpp
