@@ -180,7 +180,10 @@ int main() {
     // Tab/arrow stepping: each step realizes the neighbour, keeps exactly one focused node, and
     // clamps at the collection ends instead of wrapping.
     auto stepped = range.step_focus(FocusStep::Next, kViewport);
-    if (!expect(stepped.has_value() && stepped->index == 51, "Next steps one item down") ||
+    if (!expect(stepped.has_value(), "Next produces a result")) {
+        return 8;
+    }
+    if (!expect(stepped->index == 51, "Next steps one item down") ||
         !expect(stepped->realized && realized_focus_bits(container) == 1,
                 "stepping keeps one realized focused node") ||
         !expect(range.is_focused(range.key_at(51)) && !range.is_focused(key),
@@ -191,8 +194,10 @@ int main() {
         return 8;
     }
     stepped = range.step_focus(FocusStep::First, kViewport);
-    if (!expect(stepped.has_value() && stepped->index == 0 && stepped->realized,
-                "First realizes the leading item") ||
+    if (!expect(stepped.has_value(), "First produces a result")) {
+        return 9;
+    }
+    if (!expect(stepped->index == 0 && stepped->realized, "First realizes the leading item") ||
         !expect(near(stepped->scroll_offset, 0.0f) && stepped->clamped == false,
                 "First needs no clamp at the top") ||
         !expect(realized_focus_bits(container) == 1, "one focused node after First")) {

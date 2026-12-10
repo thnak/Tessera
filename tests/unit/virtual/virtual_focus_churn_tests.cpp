@@ -136,7 +136,9 @@ ScriptResult run_script(std::size_t step_count, bool record) {
     if (!range.sync().has_value()) {
         return result;
     }
-    (void)range.update(0.0f, kViewport);
+    if (!range.update(0.0f, kViewport).has_value()) {
+        return result;
+    }
     result.steps.reserve(step_count);
     std::array<VirtualItemId, 64> selected{};
     for (std::size_t step = 0; step < step_count; ++step) {
