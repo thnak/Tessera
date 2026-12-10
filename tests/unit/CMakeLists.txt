@@ -2449,6 +2449,23 @@ add_executable(yoga_node_arena_tests
 target_link_libraries(yoga_node_arena_tests PRIVATE tessera_yoga)
 add_test(NAME yoga_node_arena COMMAND yoga_node_arena_tests)
 
+# The display:contents count of a Yoga node stays exact when an attached child's display changes in
+# place (third_party/yoga patch 13).
+add_executable(yoga_contents_count_tests
+    yoga_contents_count_tests.cpp)
+
+target_link_libraries(yoga_contents_count_tests PRIVATE tessera_yoga)
+add_test(NAME yoga_contents_count COMMAND yoga_contents_count_tests)
+
+# A column container whose dirty children are size-stable keeps its last pass and lays out only
+# those children (third_party/yoga patch 14); equivalence against a from-scratch layout.
+add_executable(yoga_clean_children_tests
+    yoga_clean_children_tests.cpp
+    yoga_clean_children_fuzz.cpp)
+
+target_link_libraries(yoga_clean_children_tests PRIVATE tessera_yoga)
+add_test(NAME yoga_clean_children COMMAND yoga_clean_children_tests)
+
 add_executable(layout_tests
     layout_tests.cpp)
 

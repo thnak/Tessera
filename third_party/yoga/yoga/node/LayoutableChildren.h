@@ -118,9 +118,11 @@ class LayoutableChildren {
         // current node has more children to visit, go to next
         ++childIndex_;
         // skip all display: contents nodes, possibly going deeper into the
-        // tree
-        if (node_->getChild(childIndex_)->style().display() ==
-            Display::Contents) [[unlikely]] {
+        // tree. Tessera patch (thirteenth): a parent that holds none (its count is exact, see
+        // Node::noteDisplayChange) does not read each child's display, one cache line a child.
+        if (node_->getContentsChildrenCount() != 0 &&
+            node_->getChild(childIndex_)->style().display() == Display::Contents)
+            [[unlikely]] {
           skipContentsNodes();
         }
       }
@@ -167,8 +169,8 @@ class LayoutableChildren {
   Iterator begin() const {
     if (node_->getChildCount() > 0) {
       auto result = Iterator(node_, 0);
-      if (node_->getChild(0)->style().display() == Display::Contents)
-          [[unlikely]] {
+      if (node_->getContentsChildrenCount() != 0 &&
+          node_->getChild(0)->style().display() == Display::Contents) [[unlikely]] {
         result.skipContentsNodes();
       }
       return result;

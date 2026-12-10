@@ -350,6 +350,7 @@ void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
         return;
     }
     state.root = retained_root;
+    compact_yoga_nodes(state, *retained_root);
 
     // The root is a page (#611): viewport-wide up to `max-width`, centred, at least viewport tall.
     // The condition and the arguments mirror `layout_cold` exactly, so both paths hand Yoga the
@@ -415,6 +416,10 @@ std::size_t RetainedTree::rebuilds() const {
 
 std::size_t RetainedTree::bulk_reconciles() const {
     return state_ != nullptr ? state_->bulk_reconciles : 0;
+}
+
+std::size_t RetainedTree::compacted_nodes() const {
+    return state_ != nullptr ? state_->compacted_nodes : 0;
 }
 
 std::size_t RetainedTree::skipped_subtrees() const {

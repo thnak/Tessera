@@ -2,7 +2,21 @@
 
 #pragma once
 
+#include <cstddef>
+
 namespace tessera::ui::layout {
+
+// What the Yoga node arena holds right now: the chunks it has mapped, how many of those are the
+// 2 MB huge-page chunks, the nodes live in them and the size of one node. `chunks * chunk bytes`
+// against `live_nodes * node_bytes` is how much of the layout tree's memory is holes; the guibench
+// memory line prints it.
+struct YogaArenaStats {
+    std::size_t chunks = 0;
+    std::size_t huge_chunks = 0;
+    std::size_t live_nodes = 0;
+    std::size_t node_bytes = 0;
+};
+[[nodiscard]] YogaArenaStats yoga_arena_stats();
 
 // Starts counting Yoga's per-node layout visits into the perf counters (LayoutYogaLaid,
 // ...Measured,

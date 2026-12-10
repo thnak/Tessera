@@ -33,6 +33,8 @@ Node::Node(Node&& node) noexcept
       isReferenceBaseline_(node.isReferenceBaseline_),
       isDirty_(node.isDirty_),
       alwaysFormsContainingBlock_(node.alwaysFormsContainingBlock_),
+      styleChanged_(node.styleChanged_),
+      childListChanged_(node.childListChanged_),
       nodeType_(node.nodeType_),
       lineIndex_(node.lineIndex_),
       context_(node.context_),
@@ -178,6 +180,10 @@ void Node::setDirty(bool isDirty) {
   isDirty_ = isDirty;
   if (isDirty) {
     noAbsoluteBelow_ = false;
+  } else {
+    // Tessera patch (fourteenth): a clean node has nothing pending.
+    styleChanged_ = false;
+    childListChanged_ = false;
   }
   if (isDirty && (dirtiedFunc_ != nullptr)) {
     dirtiedFunc_(this);
@@ -388,11 +394,22 @@ void Node::cloneChildrenIfNeeded() {
 }
 
 void Node::markDirtyAndPropagate() {
+  styleChanged_ = true;
+  propagateDirty();
+}
+
+void Node::markChildListChangedAndPropagate() {
+  childListChanged_ = true;
+  propagateDirty();
+}
+
+// An owner is dirty because a descendant is, which sets neither of its own reasons.
+void Node::propagateDirty() {
   if (!isDirty_) {
     setDirty(true);
     setLayoutComputedFlexBasis(FloatOptional());
     if (owner_ != nullptr) {
-      owner_->markDirtyAndPropagate();
+      owner_->propagateDirty();
     }
   }
 }

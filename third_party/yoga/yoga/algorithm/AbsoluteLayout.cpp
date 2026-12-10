@@ -424,7 +424,8 @@ void layoutAbsoluteChild(
 // True when no descendant of `node` is absolutely positioned (display and containing-block rules
 // ignored: a superset, so a false "no" only costs the old walk). A clean node remembers the answer
 // (Node::noAbsoluteBelow), so after the first pass only the subtrees an edit touched are rescanned.
-static bool hasNoAbsoluteDescendant(yoga::Node* node) {
+// Tessera patch (fourteenth): no longer static, CleanChildren.cpp asks it of a dirty child.
+bool hasNoAbsoluteDescendant(yoga::Node* node) {
   if (node->noAbsoluteBelow() && !node->isDirty()) {
     return true;
   }

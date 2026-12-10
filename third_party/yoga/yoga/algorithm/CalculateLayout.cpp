@@ -19,6 +19,7 @@
 #include <yoga/algorithm/BoundAxis.h>
 #include <yoga/algorithm/Cache.h>
 #include <yoga/algorithm/CalculateLayout.h>
+#include <yoga/algorithm/CleanChildren.h>
 #include <yoga/algorithm/FlexDirection.h>
 #include <yoga/algorithm/FlexLine.h>
 #include <yoga/algorithm/PixelGrid.h>
@@ -475,17 +476,22 @@ static void zeroOutLayoutRecursively(yoga::Node* const node) {
   }
 }
 
-static void cleanupContentsNodesRecursively(yoga::Node* const node) {
+// Tessera patch (fourteenth): `clean` false leaves the dirty flag of the display:contents nodes to the
+// layout call of the same frame. A measure pass that cleaned them would hide the dirty children below
+// from the scan of the pass that keeps its result (CleanChildren.h).
+static void cleanupContentsNodesRecursively(
+    yoga::Node* const node,
+    const bool clean = true) {
+  // Tessera patch (thirteenth): nothing to clean under a parent with no display:contents child,
+  // and reading every child's display touched one cache line per child of a long list.
+  if (node->getContentsChildrenCount() == 0) {
+    return;
+  }
   for (auto child : node->getChildren()) {
     if (child->style().display() == Display::Contents) {
-      child->getLayout() = {};
-      child->setLayoutDimension(0, Dimension::Width);
-      child->setLayoutDimension(0, Dimension::Height);
-      child->setHasNewLayout(true);
-      child->setDirty(false);
-      child->cloneChildrenIfNeeded();
+      resetContentsNode(child, clean);
 
-      cleanupContentsNodesRecursively(child);
+      cleanupContentsNodesRecursively(child, clean);
     }
   }
 }
@@ -1345,7 +1351,7 @@ static void calculateLayoutImpl(
           ownerHeight)) {
     // Clean and update all display: contents nodes with a direct path to the
     // current node as they will not be traversed
-    cleanupContentsNodesRecursively(node);
+    cleanupContentsNodesRecursively(node, false);
     return;
   }
 
@@ -1357,7 +1363,7 @@ static void calculateLayoutImpl(
 
   // Clean and update all display: contents nodes with a direct path to the
   // current node as they will not be traversed
-  cleanupContentsNodesRecursively(node);
+  cleanupContentsNodesRecursively(node, performLayout);
 
   // STEP 1: CALCULATE VALUES FOR REMAINDER OF ALGORITHM
   const FlexDirection mainAxis =
@@ -2138,6 +2144,123 @@ static void calculateLayoutImpl(
 //  Input parameters are the same as calculateLayoutImpl (see above)
 //  Return parameter is true if layout was performed, false if skipped
 //
+// Tessera patch (fourteenth, CleanChildren.h): a dirty parent called again with the arguments of its
+// last pass, whose dirty children are all size-stable, keeps the result of that pass. Its dirty
+// children are laid out in place (a layout pass) and no other child is visited. False: nothing was
+// touched, and the caller runs the full pass.
+static bool keepCleanChildren(
+    yoga::Node* const node,
+    const float availableWidth,
+    const float availableHeight,
+    const Direction ownerDirection,
+    const SizingMode widthSizingMode,
+    const SizingMode heightSizingMode,
+    const float ownerWidth,
+    const float ownerHeight,
+    const bool performLayout,
+    LayoutData& layoutMarkerData,
+    const uint32_t depth,
+    const uint32_t generationCount) {
+  if (!canKeepCleanChildren(node)) {
+    return false;
+  }
+  const LayoutResults& layout = node->getLayout();
+  bool sameCall = false;
+  if (performLayout) {
+    sameCall = yoga::inexactEquals(layout.cachedLayout.availableWidth, availableWidth) &&
+        yoga::inexactEquals(layout.cachedLayout.availableHeight, availableHeight) &&
+        layout.cachedLayout.widthSizingMode == widthSizingMode &&
+        layout.cachedLayout.heightSizingMode == heightSizingMode;
+  } else {
+    for (uint32_t i = 0; i < layout.nextCachedMeasurementsIndex && !sameCall; i++) {
+      const CachedMeasurement& entry = layout.cachedMeasurement(i);
+      sameCall = yoga::inexactEquals(entry.availableWidth, availableWidth) &&
+          yoga::inexactEquals(entry.availableHeight, availableHeight) &&
+          entry.widthSizingMode == widthSizingMode &&
+          entry.heightSizingMode == heightSizingMode;
+    }
+  }
+  if (!sameCall) {
+    return false;
+  }
+  DirtyStack& stack = dirtyStack();
+  const size_t first = stack.size();
+  struct Restore {
+    DirtyStack& stack;
+    size_t size;
+    ~Restore() {
+      stack.resize(size);
+    }
+  } restore{stack, first};
+  if (!collectKeepableDirtyChildren(node, performLayout, stack)) {
+    return false;
+  }
+  const size_t last = stack.size();
+  size_t items = 0;
+  for (size_t i = first; i < last; i++) {
+    items += stack[i].contents ? 0 : 1;
+  }
+  if (performLayout && items > 0) {
+    // The owner sizes the pass gave its children: the inner sizes of STEP 2 of calculateLayoutImpl.
+    const Direction direction = node->resolveDirection(ownerDirection);
+    const FlexDirection flexRow = resolveDirection(FlexDirection::Row, direction);
+    const FlexDirection flexColumn = resolveDirection(FlexDirection::Column, direction);
+    const float marginAxisRow =
+        node->style().computeInlineStartMargin(flexRow, direction, ownerWidth) +
+        node->style().computeInlineEndMargin(flexRow, direction, ownerWidth);
+    const float marginAxisColumn =
+        node->style().computeInlineStartMargin(flexColumn, direction, ownerWidth) +
+        node->style().computeInlineEndMargin(flexColumn, direction, ownerWidth);
+    const float innerWidth = calculateAvailableInnerDimension(
+        node,
+        direction,
+        Dimension::Width,
+        availableWidth - marginAxisRow,
+        paddingAndBorderForAxis(node, flexRow, direction, ownerWidth),
+        ownerWidth,
+        ownerWidth);
+    const float innerHeight = calculateAvailableInnerDimension(
+        node,
+        direction,
+        Dimension::Height,
+        availableHeight - marginAxisColumn,
+        paddingAndBorderForAxis(node, flexColumn, direction, ownerWidth),
+        ownerHeight,
+        ownerWidth);
+    for (size_t i = first; i < last; i++) {
+      if (stack[i].contents) {
+        continue;
+      }
+      yoga::Node* const child = stack[i].node;
+      const CachedMeasurement lastCall = child->getLayout().cachedLayout;
+      calculateLayoutInternal(
+          child,
+          lastCall.availableWidth,
+          lastCall.availableHeight,
+          direction,
+          SizingMode::StretchFit,
+          SizingMode::StretchFit,
+          innerWidth,
+          innerHeight,
+          true,
+          LayoutPassReason::kFlexLayout,
+          layoutMarkerData,
+          depth,
+          generationCount);
+    }
+  }
+  if (performLayout) {
+    // What the full pass does first to every display:contents child, for the ones that were dirty.
+    for (size_t i = first; i < last; i++) {
+      if (stack[i].contents) {
+        resetContentsNode(stack[i].node, true);
+      }
+    }
+  }
+  countCleanChildrenKeep(performLayout ? items : 0);
+  return true;
+}
+
 bool calculateLayoutInternal(
     yoga::Node* const node,
     const float availableWidth,
@@ -2156,13 +2279,41 @@ bool calculateLayoutInternal(
 
   depth++;
 
-  const bool needToVisitNode =
+  bool needToVisitNode =
       (node->isDirty() && layout->generationCount != generationCount) ||
       layout->configVersion != node->getConfig()->getVersion() ||
       layout->lastOwnerDirection != ownerDirection;
 
+  // Tessera patch (fourteenth): dirty only because size-stable children are (CleanChildren.h).
+  bool keptCleanChildren = false;
+  if (needToVisitNode && node->isDirty() &&
+      layout->generationCount != generationCount &&
+      layout->configVersion == node->getConfig()->getVersion() &&
+      layout->lastOwnerDirection == ownerDirection &&
+      keepCleanChildren(
+          node,
+          availableWidth,
+          availableHeight,
+          ownerDirection,
+          widthSizingMode,
+          heightSizingMode,
+          ownerWidth,
+          ownerHeight,
+          performLayout,
+          layoutMarkerData,
+          depth,
+          generationCount)) {
+    needToVisitNode = false;
+    keptCleanChildren = true;
+  }
+
   if (needToVisitNode) {
-    // Invalidate the cached results.
+    // Invalidate the cached results. Tessera patch (fourteenth): the record of inexact calls only
+    // starts over with a new style; a pass that kept its result leaves calls to this node unseen
+    // by the cache it is about to drop, and the owner's decision depends on all of them.
+    if (node->styleChanged()) {
+      layout->setSawInexactCall(false);
+    }
     layout->nextCachedMeasurementsIndex = 0;
     layout->cachedLayout.availableWidth = -1;
     layout->cachedLayout.availableHeight = -1;
@@ -2170,6 +2321,13 @@ bool calculateLayoutInternal(
     layout->cachedLayout.heightSizingMode = SizingMode::MaxContent;
     layout->cachedLayout.computedWidth = -1;
     layout->cachedLayout.computedHeight = -1;
+  }
+
+  // Tessera patch (fourteenth): a call that does not give the node an exact size in both axes lets
+  // its size depend on its content.
+  if (widthSizingMode != SizingMode::StretchFit ||
+      heightSizingMode != SizingMode::StretchFit) {
+    layout->setSawInexactCall(true);
   }
 
   const CachedMeasurement* cachedResults = nullptr;
@@ -2320,7 +2478,11 @@ bool calculateLayoutInternal(
     node->setDirty(false);
   }
 
-  layout->generationCount = generationCount;
+  // Tessera patch (fourteenth): a measure call that kept the children's results leaves the node
+  // unvisited, so the layout call of the same frame still lays out the dirty children.
+  if (!keptCleanChildren || performLayout) {
+    layout->generationCount = generationCount;
+  }
 
   LayoutType layoutType;
   if (performLayout) {

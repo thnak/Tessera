@@ -10,6 +10,8 @@
 
 #include <yoga/Yoga.h>
 #include <yoga/event/event.h>
+#include <yoga/node/Node.h>
+#include <yoga/node/NodeArena.h>
 
 namespace tessera::ui::layout {
 namespace {
@@ -40,6 +42,12 @@ void count_visit(YGNodeConstRef /*node*/, facebook::yoga::Event::Type type,
 }
 
 } // namespace
+
+YogaArenaStats yoga_arena_stats() {
+    const auto stats = facebook::yoga::detail::nodeArenaStats();
+    return YogaArenaStats{stats.chunks, stats.hugeChunks, stats.liveNodes,
+                          sizeof(facebook::yoga::Node)};
+}
 
 void enable_yoga_event_counters() {
     static std::atomic<bool> subscribed{false};

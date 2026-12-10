@@ -50,8 +50,17 @@ struct LayoutResults {
  private:
   Direction direction_ : bitCount<Direction>() = Direction::Inherit;
   bool hadOverflow_ : 1 = false;
+  // Tessera patch (fourteenth): some call since the cache was last reset asked this node for a size
+  // that depends on its content (a sizing mode other than StretchFit in either axis).
+  bool sawInexactCall_ : 1 = false;
 
  public:
+  bool sawInexactCall() const {
+    return sawInexactCall_;
+  }
+  void setSawInexactCall(bool value) {
+    sawInexactCall_ = value;
+  }
 
   // Slot `index` (< MaxCachedMeasurements). The writer grows the lazy block on first use of a slot
   // past the inline ones; the reader only ever asks for a slot that was written since the last
