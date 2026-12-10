@@ -1,0 +1,78 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The card-action looks (docs/specs/components/ClickableCard.md, SelectableCard.md,
+   SelectableCardGroup.md): a Card surface that is pressable (`tcc`), togglable (`tsc`) or one of a
+   chosen set (`tscg`). The chosen state thickens the border to the accent and the role reports it,
+   so state is not color alone. Theme tokens only. */
+
+.tcc,
+.tsc,
+.tscg-card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: var(--space-4);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  background-color: var(--surface-raised);
+  cursor: pointer;
+}
+
+.tcc:hover,
+.tsc:hover,
+.tscg-card:hover {
+  background-color: var(--surface-hover);
+}
+
+.tcc:focus-visible,
+.tsc:focus-visible,
+.tscg-card:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tcc-pressed {
+  background-color: var(--surface-pressed);
+}
+
+.tcc-disabled,
+.tsc-disabled,
+.tscg-disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tsc-on,
+.tscg-on {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+
+.tcc-content,
+.tsc-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.tscg {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.tscg-card {
+  flex-grow: 1;
+}
+
+.tscg-label {
+  font-weight: 600;
+}

@@ -11,8 +11,8 @@ component: DropdownMenu
 family: Navigation
 tier: 5
 status: draft
-implementation: none (no packages/tessera-ui/DropdownMenu.tsx)
-verified_by: []
+implementation: partial, packages/tessera-ui/DropdownMenu.tsx is an alias of Menu (Menu.md); the Item-based rows and `wrap: false` below remain target contract
+verified_by: [library_action_container]
 ```
 
 ## 1. Contract at a glance

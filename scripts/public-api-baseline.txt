@@ -6523,6 +6523,10 @@ prop packages/tessera-ui/Button.tsx Button.onPress
 prop packages/tessera-ui/Button.tsx Button.size
 prop packages/tessera-ui/Button.tsx Button.variant
 
+component packages/tessera-ui/ButtonGroup.tsx ButtonGroup
+prop packages/tessera-ui/ButtonGroup.tsx ButtonGroup.children
+prop packages/tessera-ui/ButtonGroup.tsx ButtonGroup.label
+
 component packages/tessera-ui/Calendar.tsx Calendar
 prop packages/tessera-ui/Calendar.tsx Calendar.chooseDayLabel
 prop packages/tessera-ui/Calendar.tsx Calendar.chooseMonthLabel
@@ -6655,6 +6659,11 @@ prop packages/tessera-ui/Card.tsx Card.children
 prop packages/tessera-ui/Card.tsx Card.title
 prop packages/tessera-ui/Card.tsx Card.variant
 
+component packages/tessera-ui/Carousel.tsx Carousel
+prop packages/tessera-ui/Carousel.tsx Carousel.children
+prop packages/tessera-ui/Carousel.tsx Carousel.label
+part packages/tessera-ui/Carousel.tsx Carousel::items
+
 component packages/tessera-ui/Chart.tsx Chart
 prop packages/tessera-ui/Chart.tsx Chart.id
 prop packages/tessera-ui/Chart.tsx Chart.label
@@ -6706,6 +6715,12 @@ prop packages/tessera-ui/Chip.tsx Chip.onToggle
 prop packages/tessera-ui/Chip.tsx Chip.removable
 prop packages/tessera-ui/Chip.tsx Chip.removeLabel
 prop packages/tessera-ui/Chip.tsx Chip.selected
+
+component packages/tessera-ui/ClickableCard.tsx ClickableCard
+prop packages/tessera-ui/ClickableCard.tsx ClickableCard.children
+prop packages/tessera-ui/ClickableCard.tsx ClickableCard.disabled
+prop packages/tessera-ui/ClickableCard.tsx ClickableCard.label
+prop packages/tessera-ui/ClickableCard.tsx ClickableCard.onPress
 
 component packages/tessera-ui/Code.tsx Code
 prop packages/tessera-ui/Code.tsx Code.label
@@ -6939,6 +6954,13 @@ component packages/tessera-ui/DonutChart.tsx DonutChart
 prop packages/tessera-ui/DonutChart.tsx DonutChart.id
 prop packages/tessera-ui/DonutChart.tsx DonutChart.label
 
+component packages/tessera-ui/DropdownMenu.tsx DropdownMenu
+prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.align
+prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.children
+prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.disabled
+prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.label
+prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.triggerLabel
+
 component packages/tessera-ui/EmptyState.tsx EmptyState
 prop packages/tessera-ui/EmptyState.tsx EmptyState.children
 prop packages/tessera-ui/EmptyState.tsx EmptyState.icon
@@ -7165,6 +7187,12 @@ prop packages/tessera-ui/MonthPickerRow.tsx MonthPickerRow.row
 prop packages/tessera-ui/MonthPickerRow.tsx MonthPickerRow.today
 prop packages/tessera-ui/MonthPickerRow.tsx MonthPickerRow.value
 prop packages/tessera-ui/MonthPickerRow.tsx MonthPickerRow.year
+
+component packages/tessera-ui/MoreMenu.tsx MoreMenu
+prop packages/tessera-ui/MoreMenu.tsx MoreMenu.align
+prop packages/tessera-ui/MoreMenu.tsx MoreMenu.children
+prop packages/tessera-ui/MoreMenu.tsx MoreMenu.disabled
+prop packages/tessera-ui/MoreMenu.tsx MoreMenu.label
 
 component packages/tessera-ui/NumberInput.tsx NumberInput
 prop packages/tessera-ui/NumberInput.tsx NumberInput.defaultValue
@@ -7451,6 +7479,22 @@ prop packages/tessera-ui/SelectOption.tsx SelectOption.hidden
 prop packages/tessera-ui/SelectOption.tsx SelectOption.label
 prop packages/tessera-ui/SelectOption.tsx SelectOption.onSelect
 prop packages/tessera-ui/SelectOption.tsx SelectOption.selected
+
+component packages/tessera-ui/SelectableCard.tsx SelectableCard
+prop packages/tessera-ui/SelectableCard.tsx SelectableCard.children
+prop packages/tessera-ui/SelectableCard.tsx SelectableCard.controlled
+prop packages/tessera-ui/SelectableCard.tsx SelectableCard.defaultSelected
+prop packages/tessera-ui/SelectableCard.tsx SelectableCard.disabled
+prop packages/tessera-ui/SelectableCard.tsx SelectableCard.label
+prop packages/tessera-ui/SelectableCard.tsx SelectableCard.onChange
+prop packages/tessera-ui/SelectableCard.tsx SelectableCard.selected
+
+component packages/tessera-ui/SelectableCardGroup.tsx SelectableCardGroup
+prop packages/tessera-ui/SelectableCardGroup.tsx SelectableCardGroup.disabled
+prop packages/tessera-ui/SelectableCardGroup.tsx SelectableCardGroup.label
+prop packages/tessera-ui/SelectableCardGroup.tsx SelectableCardGroup.onChange
+prop packages/tessera-ui/SelectableCardGroup.tsx SelectableCardGroup.options
+prop packages/tessera-ui/SelectableCardGroup.tsx SelectableCardGroup.value
 
 component packages/tessera-ui/Sidebar.tsx Sidebar
 prop packages/tessera-ui/Sidebar.tsx Sidebar.children
