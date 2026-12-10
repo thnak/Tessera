@@ -5412,3 +5412,23 @@ add_test(NAME project_hardening COMMAND project_hardening_tests)
 add_executable(spelling_tests spelling_tests.cpp)
 target_include_directories(spelling_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 add_test(NAME spelling COMMAND spelling_tests)
+
+# Stage (ADR-126): the scene core, tier selection, the element catalog and builder, and the Tier 0
+# CPU projection with exact goldens. CPU only, no GPU, window or wall clock.
+add_executable(stage_scene_tests stage_scene_tests.cpp)
+target_link_libraries(stage_scene_tests PRIVATE tessera_stage)
+add_test(NAME stage_scene COMMAND stage_scene_tests)
+
+add_executable(stage_tier_tests stage_tier_tests.cpp)
+target_link_libraries(stage_tier_tests PRIVATE tessera_stage)
+add_test(NAME stage_tier COMMAND stage_tier_tests)
+
+add_executable(stage_catalog_tests stage_catalog_tests.cpp)
+target_link_libraries(stage_catalog_tests PRIVATE tessera_stage)
+target_compile_definitions(stage_catalog_tests PRIVATE
+    TESSERA_STAGE_CATALOG_FILE="${PROJECT_SOURCE_DIR}/src/stage/stage_elements.json")
+add_test(NAME stage_catalog COMMAND stage_catalog_tests)
+
+add_executable(stage_tier0_tests stage_tier0_tests.cpp)
+target_link_libraries(stage_tier0_tests PRIVATE tessera_stage)
+add_test(NAME stage_tier0 COMMAND stage_tier0_tests)

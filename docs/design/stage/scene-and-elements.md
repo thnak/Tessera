@@ -85,7 +85,8 @@ re-sampled and the 3D pass does not run.
 3D elements form a closed catalog in `ui/stage_elements.json`: element id, typed props with defaults and ranges, allowed
 children, the tier at which each prop becomes effective, and the cost class used by budgets (for example "triangles from
 geometry"). The catalog has an integer version; adding an element or prop is additive; the front end and the sandbox validate
-against it. Prop value types: number, vec2, vec3, vec4, quaternion, color (parsed with the existing color parser, stored as
+against it. Implemented as a constexpr table (`src/stage/catalog_table.cpp`) with a canonical JSON export checked in as
+`src/stage/stage_elements.json` (see [15.1](delivery.md#151-status-of-the-implementation)). Prop value types: number, vec2, vec3, vec4, quaternion, color (parsed with the existing color parser, stored as
 linear float RGBA), enum, asset id, handler, expression. Element names are static identifiers (ADR-120), so the compiler knows the
 whole element set of a Stage at build time, apart from conditionals and keyed lists.
 

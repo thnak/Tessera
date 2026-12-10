@@ -71,6 +71,45 @@ Each slice is behavior plus tests plus docs and lands green on its own. Slices 3
 | D3 | **After V1.** Simulation systems (gap d): `StageSystem` interface, snapshots at frame boundaries, worker and compute placement, a force-layout kernel, Tier 0 precomputed fallback | determinism hash, snapshot atomicity, catch-up cap, demotion, reduced-motion settled layout |
 | later | animation clips and skinning, LOD, occlusion, shader graph, texture streaming, KTX2 | one design addendum each |
 
+### 15.1 Status of the implementation
+
+Library `tessera_stage` (`include/tessera/stage/`, `src/stage/`), CPU only, no RHI. Tests: `stage_scene`, `stage_catalog`,
+`stage_tier`, `stage_tier0`.
+
+| Slice | Done | Not done (and why) |
+|---|---|---|
+| 0 | handles (20 bit index, 12 bit generation, stale rejection, free list reuse), SoA storage in 64-byte-friendly groups (hierarchy 16 B, local 48 B, world 48 B, bounds 24 B), linear parent-first transform sweep that recomputes only dirty subtrees, six dirty domains and the scene summary, visibility inheritance, world boxes of meshes, frustum culling, ray picking (linear reference and a BVH over world boxes, ties to the lower slot), canonical scene dump, tests against brute force on seeded random scenes | BVH is rebuilt lazily, not refit (a refit is an optimization once `stage_bench` shows the rebuild matters); group bounds; `stage_bench` and its ratchet entry (the targets of 14.3 are unmeasured) |
+| 1 | catalog as a constexpr table with canonical JSON export (`src/stage/stage_elements.json`, kept equal by a test; the ADR names `ui/stage_elements.json`, a top-level `ui/` directory does not exist and the file lives beside the table it mirrors), element builder over the `StageScene` command API with the front-end diagnostics (missing alt, unknown element or prop, bad range or value, bad child, rotation conflict, tier range, mesh without geometry, duplicate camera, node and triangle budgets), `TierGate` evaluated at build, an all-or-nothing build (a rejected tree builds nothing), a test that the builder output equals the command-API output | IR kinds `Stage` and `Stage3D`, the TSX front end and lowering, generated C++ and the evaluator hookup (the builder is the runtime they will drive: its input tree is what the evaluator walks), `useStageClock` and frame expressions and the ADR-090 note, the differential test of compiled against evaluated code. These need the IR spec minor-version bump and touch every consumer of the closed IR kind list, so they are a slice of their own |
+| 2 | `choose_tier` (table 6.2) over a registry snapshot plus device capability flags, clamping and the minTier fallback, the governor (demotion with hysteresis, no automatic promotion), tier budgets, Tier 0 CPU projection with exact goldens, the text alternative (`describe_scene`) | the accessibility tree node and reduced-motion wiring (they live in the 2D scene, slice 4), the poster as a 2D image node, the labelled placeholder drawing (the projection reports `over_budget` and the host draws the placeholder), reading the device flags from the RHI (the RHI 1.27 fields do not exist yet, so `StageDeviceCaps` is a plain struct tests inject) |
+| 3 onward | not started | they need the RHI 1.27 extension of ADR-099 |
+
+Tier 0 as implemented: the scene is culled against the camera frustum, the triangle count of the visible meshes is checked against
+the 2,000 budget (over it the status is `over_budget`), meshes are tessellated with a fixed tessellation (box 12, plane 2,
+sphere 12 segments by 6 rings = 120 triangles, tables written out so no libm call is involved), triangles are projected, rounded to
+1/16 pixel, back faces are dropped (planes are double sided), triangles with a vertex behind the near half-plane are skipped
+instead of clipped, the rest are sorted far to near by mean clip depth (stable) and filled with integer edge functions with a
+direction-based tie rule on shared edges, so the output does not depend on the compiler. Shading is flat per face (the scene's lights shade the faces, a cheap deviation from the table 6.1 entry "none"): a headlight
+when the scene has no lights, otherwise ambient, hemisphere, directional and point terms; `BasicMaterial` is unlit. Colors are
+stored in a working space that is the sRGB value squared and encoded back with a square root (gamma 2.0, because `sqrt` is exact
+and a `pow`-based curve is not); `srgb_to_working` is the single place to switch to the exact curve when the GPU tiers land.
+Goldens are the FNV-1a fingerprint of the RGBA bytes plus probe pixels, not PNG files; they depend on `sin`, `cos` and `tan`
+results only through the scene's camera and Euler fields, and the pinned scenes avoid Euler angles.
+
+### 15.2 Findings on the three unverified backend details
+
+Read from the RHI headers only (nothing was built on them and no backend was run), so these are facts about the interface, not
+measurements of any backend:
+
+- **Additive blend.** `BlendMode` has `None`, `Alpha`, `DualSource`, `DestinationIn`, `SourceOut` and `Xor`. There is no additive
+  enumerator, so slice D1 needs one appended enumerator (fixed blend factors on Vulkan and WebGPU, like `SourceOut`); the per
+  backend behavior is still to be verified when it is added.
+- **Compute-written vertex buffer.** `BufferUsage` is a single enumerator per buffer (`Vertex`, `Index`, `Uniform`, `Staging`,
+  `Readback`, `Storage`), not a flag set, so a buffer cannot be both `Storage` and `Vertex` through the current interface. D2
+  therefore needs either combinable usages (an additive RHI step) or the documented copy from a storage buffer into a vertex buffer.
+- **Id-buffer picking.** `TextureFormat` has only 8-bit unorm and sRGB formats, no integer target, and the readback path reads
+  buffers and the swapchain, not an arbitrary target. An id pass would need an integer format and a target readback, or an RGBA8
+  id encoding with blending off; none exists today. Picking stays on the CPU BVH, which is exact and is what Tier 0 uses.
+
 ## 16. Comparison with other libraries (design reference only)
 
 **three.js** is an imperative scene-graph library: objects are created and mutated from JavaScript, a render function is called
@@ -102,4 +141,4 @@ is copied from any of them: no code, no identifiers beyond common graphics vocab
   goldens come from the CPU reference and lavapipe, and a kernel that cannot be made reproducible enough stays a Tier 3 option.
 - **Pressure to compute in expressions.** The data layer exists so heavy work has a home outside frame expressions (ADR-090).
 - **Optional RHI capabilities** (additive blend, integer target and readback, timestamp queries) are verified per backend in the
-  first slice that needs each; none blocks V1.
+  first slice that needs each; none blocks V1. What the interface lacks today is recorded in [15.2](#152-findings-on-the-three-unverified-backend-details).
