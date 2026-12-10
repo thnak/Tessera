@@ -19,6 +19,9 @@ ExprEmission fail(std::string message) {
 
 ExprEmission emit_initializer_expr(const ir::Expr& expr, const ir::Component& component,
                                    std::span<const ir::RecordType> records) {
+    if (expr.kind == ir::ExprKind::Call && expr.id == "mapOf") {
+        return emit_map_initializer(expr, component, {}, records);
+    }
     if (expr.kind != ir::ExprKind::Array) {
         // A record value is an initializer form too (`Size{.w = 1}`), never a bare expression.
         return emit_expr(expr, component, {}, records);

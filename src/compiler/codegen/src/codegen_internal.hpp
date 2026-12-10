@@ -160,6 +160,18 @@ struct ExprEmission {
                                                       std::span<const ir::RecordType> records,
                                                       std::string& error);
 
+// ADR-111 item 4: `map<string,V>` calls (emit_map_ops.cpp). `is_map_call` is also true for an
+// `includes` whose receiver is a map-typed state or prop.
+[[nodiscard]] bool is_map_call(const ir::Expr& expr, const ir::Component& component);
+[[nodiscard]] ExprEmission emit_map_call(const ir::Expr& expr, const ir::Component& component,
+                                         const LocalBindings& locals,
+                                         std::span<const ir::RecordType> records);
+// `mapOf(k, v, ...)` as a braced `StringMap` initializer, for a position that knows its type.
+[[nodiscard]] ExprEmission emit_map_initializer(const ir::Expr& expr,
+                                                const ir::Component& component,
+                                                const LocalBindings& locals,
+                                                std::span<const ir::RecordType> records);
+
 // `If` and `ForEach` actions as C++ statements appended to `body` (emit_control.cpp).
 [[nodiscard]] bool emit_control_action(const ir::Action& action, const ir::Component& component,
                                        std::span<const ir::Param> params,

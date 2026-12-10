@@ -111,9 +111,17 @@ any other expression its object (`{ "kind": "ref", "id": "prop::start" }`). A `P
 `children` has type `children` and neither. Reference ids are `state::`, `prop::`, `ref::`, `anim::`,
 `env::<name>`; a field of a record-typed value is dotted (`item.id`); loop item/index names are as
 written. V1 types: `bool`, `int`, `float`, `string`, `color`, `length`, `node_ref`, `list<T>`, `children`
-(section 3.4; props only), `optional<T>`, and for props `callback`, `callback<int>`/`callback<float>`/`callback<bool>` (a scalar payload, component-model-v1 section 3) or a payload record name
+(section 3.4; props only), `optional<T>`, `map<string,V>`, and for props `callback`, `callback<int>`/`callback<float>`/`callback<bool>` (a scalar payload, component-model-v1 section 3) or a payload record name
 (`TextChangeEvent`). A record type name is valid only when it is declared in `types` (section 2.2). No
 arbitrary objects/functions in state.
+
+`map<string,V>` (additive, ADR-111 item 4, source `Record<string, T>` / `Map<string, T>`) is an
+insertion-ordered keyed collection: the key type is `string` (spelled in the type, so a later key type is a
+new spelling and not a change of this one), `V` is any type of this section except another `map`. A map is a
+value: it is replaced whole, never mutated, and it is read and rebuilt only by the `map*` calls of
+[`ir-v1-expr.md`](ir-v1-expr.md) section 4.2. A module that writes no `map<...>` type and no `map*` call
+is byte-identical to before, so `irVersion` stays `1`; a consumer that does not know the type fails on the
+unknown call/type, never silently.
 
 ## 2.1 Handlers
 

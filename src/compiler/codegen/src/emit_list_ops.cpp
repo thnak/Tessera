@@ -21,7 +21,11 @@ constexpr std::string_view kListOps[] = {"trim", "toUpperCase", "toLowerCase", "
                                          "length",
                                          // Issue #803: the strict parses emit
                                          // `tessera::ui::parse_number_or` from the same header.
-                                         "parseIntOr", "parseFloatOr"};
+                                         "parseIntOr", "parseFloatOr",
+                                         // ADR-111 item 4: `map<string,V>` lives in
+                                         // `string_map.hpp`, which `list_ops.hpp` includes.
+                                         "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete",
+                                         "mapKeys"};
 
 bool uses_list_ops(const ir::Expr& expr);
 bool uses_list_ops_in(const ir::Expr* expr);
@@ -105,8 +109,14 @@ bool uses_list_ops(const ir::Node& node) {
 } // namespace
 
 bool uses_list_ops(const ir::Component& component) {
+    // A map-typed cell or prop names `tessera::ui::StringMap` even when nothing reads it.
+    for (const ir::Prop& prop : component.props) {
+        if (prop.type.rfind("map<string,", 0) == 0) {
+            return true;
+        }
+    }
     for (const ir::State& state : component.state) {
-        if (uses_list_ops_in(state.initial.get())) {
+        if (state.type.rfind("map<string,", 0) == 0 || uses_list_ops_in(state.initial.get())) {
             return true;
         }
     }

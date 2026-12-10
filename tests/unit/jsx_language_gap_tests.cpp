@@ -123,10 +123,13 @@ void test_collection_forms() {
     check_eq(codes(parse_module("type P = { picked: Set<string> };")), "", "Set<T> is a type");
     check_eq(codes(parse_module("type P = { picked: Set };")), "TESSERA_JSX_TYPE_MAP;",
              "a Set without its element type is the keyed-collection code");
-    check_eq(codes(parse_module("type P = { m: Map<string, int> };")), "TESSERA_JSX_TYPE_MAP;",
-             "Map stays deferred");
-    const auto new_map = parse_expression("new Map()");
-    check_eq(codes(new_map), "TESSERA_JSX_TYPE_MAP;", "new Map is the map code");
+    check_eq(codes(parse_module("type P = { m: Map<string, int> };")), "",
+             "Map<string, T> is the map type (ADR-111 item 4)");
+    check_eq(codes(parse_module("type P = { m: Map<int, int> };")), "TESSERA_JSX_TYPE_MAP;",
+             "another key type stays rejected");
+    check_eq(codes(parse_expression("new Map()")), "", "new Map() parses");
+    check_eq(codes(parse_expression("new WeakMap()")), "TESSERA_JSX_TYPE_MAP;",
+             "new WeakMap is the map code");
     const auto new_date = parse_expression("new Date()");
     check_eq(codes(new_date), "TESSERA_JSX_SUBSET_CLASS;", "another `new` stays a class rejection");
     check(first_diag(new_date).suggestion.find("new Set") != std::string::npos,

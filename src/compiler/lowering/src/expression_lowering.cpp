@@ -252,6 +252,9 @@ ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
         return ir::make_array(std::move(elements));
     }
     case jsx::ExprKind::Object:
+        if (is_map_object(expr)) {
+            return lower_map_object(state, expr);
+        }
         fail(state, kUnsupported,
              "an object literal is not an IR expression; V1 accepts one only as a `style` or "
              "`props` value (jsx-subset-v1.md sections 8.5 and 10.3)",

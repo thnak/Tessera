@@ -319,6 +319,9 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             {"abs", "std::abs"},     {"floor", "std::floor"}, {"ceil", "std::ceil"},
             {"round", "std::round"},
         };
+        if (is_map_call(expr, component)) {
+            return emit_map_call(expr, component, locals, records);
+        }
         if (expr.id == "formatNumber") {
             return fail("`formatNumber` needs the string/format runtime, deferred");
         }

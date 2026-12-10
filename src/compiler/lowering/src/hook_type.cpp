@@ -23,6 +23,15 @@ bool is_null_name(const jsx::TypeNode& type) {
 std::optional<std::string> lower_written_type(const jsx::TypeNode& type) {
     switch (type.kind) {
     case jsx::TypeKind::Name:
+        // ADR-111 item 4: `Record<string, T>` / `Map<string, T>` is `map<string,T>`.
+        if ((type.text == "Record" || type.text == "Map" || type.text == "ReadonlyMap") &&
+            type.children.size() == 2 && type.children[0] && type.children[1] &&
+            type.children[0]->kind == jsx::TypeKind::Name && type.children[0]->text == "string") {
+            const std::optional<std::string> value = lower_written_type(*type.children[1]);
+            return value && value->rfind("map<", 0) != 0
+                       ? std::optional<std::string>("map<string," + *value + ">")
+                       : std::nullopt;
+        }
         if (!type.children.empty() || type.text.empty()) {
             // Generic types have no IR spelling in V1 except the array wrapper below.
             return std::nullopt;

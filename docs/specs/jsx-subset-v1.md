@@ -439,7 +439,7 @@ Operator precedence and left associativity follow JavaScript for the operators l
   expression is `TESSERA_JSX_SUBSET_CALL`.
 - Member access `a.b` is accepted only when the front end knows the record type of `a` (props type,
   type alias, loop item type). Access on any other value is `TESSERA_JSX_SUBSET_MEMBER`. Indexing
-  (`a[i]`) is rejected except where the loop form of section 10.5 defines it.
+  (`a[i]`) is rejected except in the loop form of section 10.5 and `record[key]` over a map state (ADR-111 item 4).
 - Evaluation: no side effects, no assignment, no closures, no function values except those in
   section 9. Order is left to right; `&&`, `||`, `??` and `?:` short-circuit. Integer overflow,
   division by zero and number formatting follow [`ir-v1.md`](ir-v1.md) section 4.1.
@@ -457,7 +457,7 @@ An object literal is accepted only as: the `style` attribute value (section 10.3
 attribute of `CustomElement` ([`custom-elements-v1.md`](custom-elements-v1.md)), the `initial`
 attribute of library `Form` components, a `useState` initial or prop default of a declared record type
 (ADR-051), and a record-typed prop of a component reference (ADR-103). Keys are identifiers or
-string literals: no computed keys, no shorthand with a function value, no spread of a non-record. An array spread `[...a, x, ...b]` is accepted (ADR-111 item 3) and lowers to one `listConcat`; a spread of an array literal or outside an array is `TESSERA_JSX_SUBSET_SPREAD`.
+string literals: no shorthand with a function value, no spread of a non-record. A computed key `[k]: v` is the map form of ADR-111 item 4. An array spread `[...a, x, ...b]` is accepted (ADR-111 item 3) and lowers to one `listConcat`; a spread of an array literal or outside an array is `TESSERA_JSX_SUBSET_SPREAD`.
 
 A record's field values are literals (`-5` is one), nested records, arrays of literals or records of
 the member's element type, or a pure expression of the member type; a nested array is

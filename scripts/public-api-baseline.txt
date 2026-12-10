@@ -5379,6 +5379,9 @@ alias include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateScalar
 alias include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateSnapshot
 function include/tessera/ui/scene/state_snapshot.hpp tessera::ui::state_cell
 
+header include/tessera/ui/scene/string_map.hpp
+class include/tessera/ui/scene/string_map.hpp tessera::ui::StringMap
+
 header include/tessera/ui/scene/structure_epoch.hpp
 function include/tessera/ui/scene/structure_epoch.hpp tessera::ui::note_aria_modal_change
 function include/tessera/ui/scene/structure_epoch.hpp tessera::ui::note_focus_trap_change

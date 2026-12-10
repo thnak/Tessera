@@ -41,8 +41,10 @@ void test_rejected_types() {
         {"{ a: number }", "TESSERA_JSX_TYPE_NUMBER;", true},
         {"any", "TESSERA_JSX_TYPE_ANY;", true},
         {"unknown", "TESSERA_JSX_TYPE_ANY;", true},
-        {"Record<string, int>", "TESSERA_JSX_TYPE_MAP;", true},
-        {"Map<string, int>", "TESSERA_JSX_TYPE_MAP;", true},
+        // ADR-111 item 4: string keys are the map type; another key type has no form.
+        {"Record<int, int>", "TESSERA_JSX_TYPE_MAP;", true},
+        {"Map<int, int>", "TESSERA_JSX_TYPE_MAP;", true},
+        {"Record", "TESSERA_JSX_TYPE_MAP;", true},
         {"never", "TESSERA_JSX_SUBSET_TYPES;", true},
         {"object", "TESSERA_JSX_SUBSET_TYPES;", true},
         {"Function", "TESSERA_JSX_SUBSET_TYPES;", true},

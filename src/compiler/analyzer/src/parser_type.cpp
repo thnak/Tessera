@@ -114,10 +114,9 @@ TypePtr Parser::parse_type_primary() {
         if (name == "any" || name == "unknown") {
             report("TESSERA_JSX_TYPE_ANY", "`" + name + "` is not a Tessera type", name_span,
                    "write the concrete type, or declare a record: `type Item = { id: string }`");
-        } else if (name == "Record" || name == "Map" || name == "ReadonlyMap") {
-            report("TESSERA_JSX_TYPE_MAP",
-                   "`" + name + "` is deferred until Tessera has a map type", name_span,
-                   "use a list of records: `type Entry = { key: string; value: T }` and `Entry[]`");
+        } else if ((name == "Record" || name == "Map" || name == "ReadonlyMap") && !at_punct("<")) {
+            report("TESSERA_JSX_TYPE_MAP", "`" + name + "` needs its type arguments", name_span,
+                   "write `" + name + "<string, T>` (ADR-111 item 4)");
         } else if (name == "never" || name == "object" || name == "Function") {
             report("TESSERA_JSX_SUBSET_TYPES", "type `" + excerpt(name) + "` is not supported",
                    name_span, "use the types of the subset specification, section 5");
@@ -142,6 +141,15 @@ TypePtr Parser::parse_type_primary() {
                 return nullptr;
             }
             type->span = span_from(begin);
+            // ADR-111 item 4: `Record<string, T>` and `Map<string, T>` are the keyed collection
+            // `map<string,T>`; lowering reads the two arguments. Another key type has no form.
+            if ((name == "Record" || name == "Map" || name == "ReadonlyMap") &&
+                !(type->children.size() == 2 && type->children[0] &&
+                  type->children[0]->kind == TypeKind::Name &&
+                  type->children[0]->text == "string" && type->children[0]->children.empty())) {
+                report("TESSERA_JSX_TYPE_MAP", "`" + name + "` keys must be `string`", name_span,
+                       "write `" + name + "<string, T>`; other key types have no map form");
+            }
             // ADR-111 item 4: `Set<T>` is a list of unique members, so it is the array type `T[]`
             // from here on and every later pass sees one list type.
             if ((name == "Set" || name == "ReadonlySet") && type->children.size() == 1) {

@@ -3316,6 +3316,14 @@ target_link_libraries(lowering_handler_lang_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_handler_lang COMMAND lowering_handler_lang_tests)
 
+# ADR-111 item 4: `Record<string, T>` / `Map` state as the `map<string,T>` type and its calls.
+add_executable(lowering_map_tests
+    lowering_map_tests.cpp)
+
+target_link_libraries(lowering_map_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_map COMMAND lowering_map_tests)
+
 # Slice 8 virtual collections, split from `lowering_control_tests` when that file reached the
 # 500-line limit.
 add_executable(lowering_virtual_control_tests
