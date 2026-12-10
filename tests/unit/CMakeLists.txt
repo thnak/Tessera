@@ -5542,3 +5542,11 @@ add_test(NAME lowering_stage COMMAND lowering_stage_tests)
 add_executable(stage_tier0_tests stage_tier0_tests.cpp)
 target_link_libraries(stage_tier0_tests PRIVATE tessera_stage)
 add_test(NAME stage_tier0 COMMAND stage_tier0_tests)
+
+# ADR-064 tier 1 (docs/specs/components/{ChartSwatch,ChartErrorBar,ChartCandlestick}.md): the chart marks
+# lower, get identity and validate; chart-marks.css styles their parts.
+add_executable(library_dataviz_marks_tests library_dataviz_marks_tests.cpp)
+target_link_libraries(library_dataviz_marks_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_dataviz_marks_tests PRIVATE
+    TESSERA_UI_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_dataviz_marks COMMAND library_dataviz_marks_tests)

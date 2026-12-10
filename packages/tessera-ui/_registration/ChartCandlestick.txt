@@ -1,0 +1,11 @@
+(a) css: packages/tessera-ui/chart-marks.css
+
+(b) gallery page "chart marks":
+<ChartCandlestick label="Mon" open={50} high={70} low={40} close={60} />
+<ChartCandlestick label="Tue" open={60} high={65} low={35} close={45} />
+<ChartCandlestick label="Wed" open={50} high={55} low={45} close={50} />   // doji
+
+(c) headless expectations:
+- Mon "Mon: open 50, high 70, low 40, close 60, up" class tcandle-up; Tue down
+- Mon flexGrow gap 30 / wick 10 / body 10 / wick 10 / gap 40
+- doji body flexGrow 0 keeps min-height from css

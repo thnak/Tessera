@@ -6671,6 +6671,24 @@ component packages/tessera-ui/ChartAxisY.tsx ChartAxisY
 prop packages/tessera-ui/ChartAxisY.tsx ChartAxisY.max
 prop packages/tessera-ui/ChartAxisY.tsx ChartAxisY.min
 
+component packages/tessera-ui/ChartCandlestick.tsx ChartCandlestick
+prop packages/tessera-ui/ChartCandlestick.tsx ChartCandlestick.close
+prop packages/tessera-ui/ChartCandlestick.tsx ChartCandlestick.high
+prop packages/tessera-ui/ChartCandlestick.tsx ChartCandlestick.label
+prop packages/tessera-ui/ChartCandlestick.tsx ChartCandlestick.low
+prop packages/tessera-ui/ChartCandlestick.tsx ChartCandlestick.max
+prop packages/tessera-ui/ChartCandlestick.tsx ChartCandlestick.min
+prop packages/tessera-ui/ChartCandlestick.tsx ChartCandlestick.open
+
+component packages/tessera-ui/ChartErrorBar.tsx ChartErrorBar
+prop packages/tessera-ui/ChartErrorBar.tsx ChartErrorBar.label
+prop packages/tessera-ui/ChartErrorBar.tsx ChartErrorBar.lower
+prop packages/tessera-ui/ChartErrorBar.tsx ChartErrorBar.max
+prop packages/tessera-ui/ChartErrorBar.tsx ChartErrorBar.min
+prop packages/tessera-ui/ChartErrorBar.tsx ChartErrorBar.series
+prop packages/tessera-ui/ChartErrorBar.tsx ChartErrorBar.upper
+prop packages/tessera-ui/ChartErrorBar.tsx ChartErrorBar.value
+
 component packages/tessera-ui/ChartGrid.tsx ChartGrid
 
 component packages/tessera-ui/ChartLegend.tsx ChartLegend
@@ -6678,6 +6696,9 @@ component packages/tessera-ui/ChartLegend.tsx LegendItem
 prop packages/tessera-ui/ChartLegend.tsx ChartLegend.children
 prop packages/tessera-ui/ChartLegend.tsx LegendItem.label
 prop packages/tessera-ui/ChartLegend.tsx LegendItem.series
+
+component packages/tessera-ui/ChartSwatch.tsx ChartSwatch
+prop packages/tessera-ui/ChartSwatch.tsx ChartSwatch.series
 
 component packages/tessera-ui/Checkbox.tsx Checkbox
 prop packages/tessera-ui/Checkbox.tsx Checkbox.checked
