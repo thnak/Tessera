@@ -1,0 +1,110 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The CommandPalette look (ADR-064 tier 6): a raised box in the modal layer with a search row (glyph,
+   input, loading marker), a list of rows that draw the shortcut hint at the end, an empty message and
+   a footer line. The scrim belongs to the OverlayHost and is not styled here. Width is a share of the
+   window layer because the theme has no container-size tokens. Theme tokens only. */
+
+.tcmd-root {
+  display: flex;
+}
+
+.tcmd {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-2);
+  width: 55%;
+  padding: var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  background-color: var(--surface-raised);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}
+
+.tcmd-search {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  column-gap: var(--space-2);
+  min-height: var(--control-height);
+  padding-inline-start: var(--space-2);
+  padding-inline-end: var(--space-2);
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+}
+
+.tcmd-glyph,
+.tcmd-loading {
+  color: var(--on-surface-muted);
+}
+
+.tcmd-input {
+  flex-grow: 1;
+}
+
+.tcmd-list {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-1);
+}
+
+.tcmd-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+  min-height: var(--control-height);
+  padding-inline-start: var(--space-3);
+  padding-inline-end: var(--space-3);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tcmd-item:hover,
+.tcmd-item:focus-visible {
+  background-color: var(--surface-hover);
+}
+
+.tcmd-item:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tcmd-item-disabled {
+  color: var(--on-surface-muted);
+  cursor: default;
+}
+
+.tcmd-item-hidden {
+  display: none;
+}
+
+.tcmd-item-label {
+  flex-grow: 1;
+}
+
+.tcmd-item-shortcut {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.tcmd-empty {
+  padding: var(--space-3);
+  color: var(--on-surface-muted);
+}
+
+.tcmd-footer {
+  padding-top: var(--space-2);
+  border-top-width: var(--border-width);
+  border-top-style: solid;
+  border-top-color: var(--border);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
