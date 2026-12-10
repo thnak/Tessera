@@ -7,11 +7,24 @@
 // slot-indexed side tables. Deterministic (no clock, no allocation counting); the CTest entry only
 // checks that it runs and that the hot records stay within their cache-line budget.
 //
+// Two kinds of row carry a ceiling (docs/design/node-footprint.md, section 7):
+//
+// * `group` - a record that must be one cache line (64 bytes) or less. Every per-node record the
+//   scene owns is split into such groups by access pattern; the compile-time half of the same rule
+//   is `TESSERA_CACHE_LINE_GROUP` (tessera/detail/cache_line.hpp), asserted where the type is
+//   defined. A group over 64 fails the probe, whatever its history.
+// * `over_line` - a record that is still larger than a line, listed with the size it has now as its
+//   ceiling, so it cannot grow while it waits for its split. Lower a ceiling when a record shrinks,
+//   delete the row when it reaches 64 and make it a `group`; never raise one.
+//
 // Usage: node_ledger_probe
-// Exit codes: 0 measured, 1 a budgeted record grew.
+// Exit codes: 0 measured, 1 a budgeted record grew or a group is over a line.
 
 #include "layout_retained.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
+#include "tessera/detail/cache_line.hpp"
+#include "tessera/ui/paint/paint_cache_signature.hpp"
+#include "tessera/ui/paint/subtree_paint_cache.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_parts.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -49,35 +62,74 @@ void budgeted(const char* name, std::size_t value, std::size_t ceiling) {
     }
 }
 
+// A per-node record that must be one cache line or less. The ceiling is the line, not the size it
+// had when the row was written.
+void group(const char* name, std::size_t value, std::size_t align = 1) {
+    row(name, value);
+    if (value > ::tessera::detail::kRecordCeiling || align > ::tessera::detail::kCacheLine) {
+        std::fprintf(stderr, "node_ledger: group %s is %zu bytes (alignment %zu): over one %zu-byte line\n",
+                     name, value, align, ::tessera::detail::kRecordCeiling);
+        g_within_budget = false;
+    }
+}
+
+// A record that is still over a line: the ceiling is what it measures today.
+void over_line(const char* name, std::size_t value, std::size_t ceiling) {
+    row(name, value);
+    if (value <= ::tessera::detail::kRecordCeiling) {
+        std::fprintf(stderr, "node_ledger: %s is now %zu bytes: make it a group row\n", name, value);
+        g_within_budget = false;
+    } else if (value > ceiling) {
+        std::fprintf(stderr, "node_ledger: %s is %zu bytes, over its %zu-byte ceiling\n", name, value,
+                     ceiling);
+        g_within_budget = false;
+    }
+}
+
+#define GROUP(T) group(#T, sizeof(T), alignof(T))
+
 } // namespace
 
 int main() {
+    // The groups: each one cache line or less (section 7.1 of the design note).
+    GROUP(ui::Node);
+    GROUP(ui::NodeIdentity);
+    GROUP(ui::NodeDecor);
+    GROUP(ui::NodePlacement);
+    GROUP(ui::NodeScroll);
+    GROUP(ui::NodeScrollFx);
+    GROUP(ui::NodeMetadata);
+    GROUP(ui::PaintData);
+    GROUP(ui::PaintDataTextBlock);
+    GROUP(detail::RetainedNode);
+    GROUP(detail::RetainedWalk);
+    GROUP(detail::RetainedBox);
+    GROUP(detail::RetainedText);
+    GROUP(detail::RetainedStyle);
+    GROUP(detail::RetainedLists);
+    GROUP(style::StyleNode);
+    GROUP(style::StyleLinks);
+    GROUP(style::ComputedStyle);
+    GROUP(ui::layout::LayoutBox);
+
+    // Budgets that are tighter than the line (history in the design note): lower, never raise.
     budgeted("node", sizeof(ui::Node), 64);
-    row("node_identity", sizeof(ui::NodeIdentity));
-    row("node_decor", sizeof(ui::NodeDecor));
-    row("node_placement", sizeof(ui::NodePlacement));
-    row("node_scroll", sizeof(ui::NodeScroll));
-    row("node_scroll_fx", sizeof(ui::NodeScrollFx));
-    row("node_metadata", sizeof(ui::NodeMetadata));
     budgeted("paint_data", sizeof(ui::PaintData), 56);
-    row("paint_data_text_block", sizeof(ui::PaintDataTextBlock));
-
-    budgeted("yoga_node", sizeof(facebook::yoga::Node), 416);
-
     budgeted("retained_node", sizeof(detail::RetainedNode), 64);
-    budgeted("retained_aux", sizeof(detail::RetainedAux), 320);
-    row("retained_walk", sizeof(detail::RetainedWalk));
-    row("retained_box", sizeof(detail::RetainedBox));
-    row("retained_text", sizeof(detail::RetainedText));
-    row("retained_style", sizeof(detail::RetainedStyle));
-    row("retained_lists", sizeof(detail::RetainedLists));
-    row("retained_slot", sizeof(detail::RetainedNode) + sizeof(detail::RetainedAux));
-
     budgeted("style_node", sizeof(style::StyleNode), 64);
-    row("style_links", sizeof(style::StyleLinks));
-    row("computed_style", sizeof(style::ComputedStyle));
-    row("layout_box", sizeof(ui::layout::LayoutBox));
+    row("retained_slot", sizeof(detail::RetainedNode) + sizeof(detail::RetainedAux));
     row("scene_style_memo_bytes", sizeof(style::ComputedStyle) + 1);
+
+    // Still over a line, each with the ceiling it has now (section 7.2: what is left and why).
+    over_line("yoga_node", sizeof(facebook::yoga::Node), 416);
+    over_line("retained_aux", sizeof(detail::RetainedAux), 320);
+    over_line("paint_data_rare_block", sizeof(ui::PaintDataRareBlock), 256);
+    over_line("paint_image_style", sizeof(ui::PaintImageStyle), 72);
+    over_line("text_decoration", sizeof(ui::TextDecoration), 128);
+    over_line("linear_gradient", sizeof(ui::LinearGradient), 192);
+    over_line("paint_cache_signature", sizeof(ui::paint::PaintCacheSignature), 272);
+    over_line("subtree_record", sizeof(ui::paint::SubtreeRecord), 176);
+    over_line("slot_table", sizeof(style::SlotTable), 232);
 
     return g_within_budget ? 0 : 1;
 }

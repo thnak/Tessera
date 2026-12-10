@@ -77,7 +77,31 @@ template<class T> [[nodiscard]] constexpr bool cache_line_is_exact() {
     return sizeof(CacheLine<T>) == kSharingLine && alignof(CacheLine<T>) == kSharingLine;
 }
 
+// The per-record ceiling (docs/design/node-footprint.md, section 7). Every record a scene node owns
+// is split into groups of at most one line, by access pattern; a group that would outgrow the line
+// is split again rather than allowed to straddle two. `TESSERA_CACHE_LINE_GROUP` states that for a
+// group that is embedded or allocated on its own (a pointer's target, a slot of a block), and
+// `TESSERA_CACHE_LINE_SLAB_GROUP` for one that also lives in an array or a slab, where it must be
+// aligned to the line as well so that consecutive elements never share one. An aligned group is
+// padded to exactly 64 bytes by its alignment, so it is the whole line and no field is hiding in
+// the padding of the next.
+inline constexpr std::size_t kRecordCeiling = kCacheLine;
+
+template<class T> [[nodiscard]] consteval bool fits_cache_line() {
+    return sizeof(T) <= kRecordCeiling && alignof(T) <= kCacheLine;
+}
+template<class T> [[nodiscard]] consteval bool is_slab_group() {
+    return sizeof(T) == kRecordCeiling && alignof(T) == kCacheLine;
+}
+
 } // namespace tessera::detail
+
+#define TESSERA_CACHE_LINE_GROUP(T)                                                              \
+    static_assert(::tessera::detail::fits_cache_line<T>(),                                       \
+                  #T " is a per-node record group: it must fit one 64-byte cache line")
+#define TESSERA_CACHE_LINE_SLAB_GROUP(T)                                                         \
+    static_assert(::tessera::detail::is_slab_group<T>(),                                         \
+                  #T " lives in an array or a slab: it must be exactly one aligned cache line")
 
 // MSVC's C4324 ("structure was padded due to alignment specifier") fires on any struct that
 // *contains* a cache-line-aligned member, because the containing struct inherits the alignment and

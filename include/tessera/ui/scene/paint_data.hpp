@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "tessera/detail/cache_line.hpp"
+
 #include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/image_draw.hpp"
@@ -425,5 +427,8 @@ private:
     tessera::detail::CopyPtr<PaintDataTextBlock> text_block_;
     tessera::detail::CopyPtr<PaintDataRareBlock> rare_;
 };
+
+TESSERA_CACHE_LINE_GROUP(PaintData);
+TESSERA_CACHE_LINE_SLAB_GROUP(PaintDataTextBlock);
 
 } // namespace tessera::ui

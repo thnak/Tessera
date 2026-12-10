@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "tessera/detail/cache_line.hpp"
+
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
@@ -142,5 +144,8 @@ static_assert(sizeof(NodeDecor) <= 64, "the decor slot fits one cache line");
 #if INTPTR_MAX == INT64_MAX
 static_assert(sizeof(NodeDecor) == 64, "the decor slot is exactly one cache line");
 #endif
+
+TESSERA_CACHE_LINE_GROUP(NodeIdentity);
+TESSERA_CACHE_LINE_GROUP(NodeDecor);
 
 } // namespace tessera::ui
