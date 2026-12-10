@@ -6684,6 +6684,7 @@ component packages/tessera-ui/Carousel.tsx Carousel
 prop packages/tessera-ui/Carousel.tsx Carousel.children
 prop packages/tessera-ui/Carousel.tsx Carousel.label
 part packages/tessera-ui/Carousel.tsx Carousel::items
+
 component packages/tessera-ui/Center.tsx Center
 prop packages/tessera-ui/Center.tsx Center.axis
 prop packages/tessera-ui/Center.tsx Center.children
@@ -6762,20 +6763,22 @@ prop packages/tessera-ui/Chip.tsx Chip.removable
 prop packages/tessera-ui/Chip.tsx Chip.removeLabel
 prop packages/tessera-ui/Chip.tsx Chip.selected
 
-component packages/tessera-ui/ClickableCard.tsx ClickableCard
-prop packages/tessera-ui/ClickableCard.tsx ClickableCard.children
-prop packages/tessera-ui/ClickableCard.tsx ClickableCard.disabled
-prop packages/tessera-ui/ClickableCard.tsx ClickableCard.label
-prop packages/tessera-ui/ClickableCard.tsx ClickableCard.onPress
+component packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator
+prop packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator.checked
+prop packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator.label
+prop packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator.size
+
 component packages/tessera-ui/Citation.tsx Citation
 prop packages/tessera-ui/Citation.tsx Citation.disabled
 prop packages/tessera-ui/Citation.tsx Citation.label
 prop packages/tessera-ui/Citation.tsx Citation.number
 prop packages/tessera-ui/Citation.tsx Citation.onFollow
-component packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator
-prop packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator.checked
-prop packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator.label
-prop packages/tessera-ui/CircleCheckIndicator.tsx CircleCheckIndicator.size
+
+component packages/tessera-ui/ClickableCard.tsx ClickableCard
+prop packages/tessera-ui/ClickableCard.tsx ClickableCard.children
+prop packages/tessera-ui/ClickableCard.tsx ClickableCard.disabled
+prop packages/tessera-ui/ClickableCard.tsx ClickableCard.label
+prop packages/tessera-ui/ClickableCard.tsx ClickableCard.onPress
 
 component packages/tessera-ui/Code.tsx Code
 prop packages/tessera-ui/Code.tsx Code.label
@@ -6824,6 +6827,24 @@ prop packages/tessera-ui/CommandPalette.tsx CommandPalette.onSelect
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.open
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.placeholder
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.shortcuts
+
+component packages/tessera-ui/ComplexSelector.tsx ComplexSelector
+prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.controlled
+prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.defaultValue
+prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.disabled
+prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.disabledOptions
+prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.label
+prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.onChange
+prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.options
+prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.placeholder
+prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.value
+
+component packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption
+prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.description
+prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.disabled
+prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.label
+prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.onSelect
+prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.selected
 
 component packages/tessera-ui/CopyButton.tsx CopyButton
 prop packages/tessera-ui/CopyButton.tsx CopyButton.copied
@@ -7051,12 +7072,6 @@ component packages/tessera-ui/DonutChart.tsx DonutChart
 prop packages/tessera-ui/DonutChart.tsx DonutChart.id
 prop packages/tessera-ui/DonutChart.tsx DonutChart.label
 
-component packages/tessera-ui/DropdownMenu.tsx DropdownMenu
-prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.align
-prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.children
-prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.disabled
-prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.label
-prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.triggerLabel
 component packages/tessera-ui/Drawer.tsx Drawer
 prop packages/tessera-ui/Drawer.tsx Drawer.children
 prop packages/tessera-ui/Drawer.tsx Drawer.closeLabel
@@ -7067,6 +7082,13 @@ prop packages/tessera-ui/Drawer.tsx Drawer.open
 prop packages/tessera-ui/Drawer.tsx Drawer.side
 prop packages/tessera-ui/Drawer.tsx Drawer.size
 prop packages/tessera-ui/Drawer.tsx Drawer.title
+
+component packages/tessera-ui/DropdownMenu.tsx DropdownMenu
+prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.align
+prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.children
+prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.disabled
+prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.label
+prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.triggerLabel
 
 component packages/tessera-ui/EmptyState.tsx EmptyState
 prop packages/tessera-ui/EmptyState.tsx EmptyState.children
@@ -7194,6 +7216,16 @@ component packages/tessera-ui/Indicator.tsx Indicator
 prop packages/tessera-ui/Indicator.tsx Indicator.on
 prop packages/tessera-ui/Indicator.tsx Indicator.shape
 
+component packages/tessera-ui/InfoTip.tsx InfoTip
+prop packages/tessera-ui/InfoTip.tsx InfoTip.align
+prop packages/tessera-ui/InfoTip.tsx InfoTip.controlled
+prop packages/tessera-ui/InfoTip.tsx InfoTip.label
+prop packages/tessera-ui/InfoTip.tsx InfoTip.onToggle
+prop packages/tessera-ui/InfoTip.tsx InfoTip.open
+prop packages/tessera-ui/InfoTip.tsx InfoTip.side
+prop packages/tessera-ui/InfoTip.tsx InfoTip.text
+prop packages/tessera-ui/InfoTip.tsx InfoTip.title
+
 component packages/tessera-ui/InputGroup.tsx InputGroup
 prop packages/tessera-ui/InputGroup.tsx InputGroup.defaultValue
 prop packages/tessera-ui/InputGroup.tsx InputGroup.disabled
@@ -7209,15 +7241,6 @@ prop packages/tessera-ui/InputGroup.tsx InputGroup.required
 prop packages/tessera-ui/InputGroup.tsx InputGroup.suffixText
 part packages/tessera-ui/InputGroup.tsx InputGroup::field-label
 part packages/tessera-ui/InputGroup.tsx InputGroup::field-status
-component packages/tessera-ui/InfoTip.tsx InfoTip
-prop packages/tessera-ui/InfoTip.tsx InfoTip.align
-prop packages/tessera-ui/InfoTip.tsx InfoTip.controlled
-prop packages/tessera-ui/InfoTip.tsx InfoTip.label
-prop packages/tessera-ui/InfoTip.tsx InfoTip.onToggle
-prop packages/tessera-ui/InfoTip.tsx InfoTip.open
-prop packages/tessera-ui/InfoTip.tsx InfoTip.side
-prop packages/tessera-ui/InfoTip.tsx InfoTip.text
-prop packages/tessera-ui/InfoTip.tsx InfoTip.title
 
 component packages/tessera-ui/Item.tsx Item
 prop packages/tessera-ui/Item.tsx Item.children
@@ -7424,6 +7447,22 @@ prop packages/tessera-ui/MoreMenu.tsx MoreMenu.align
 prop packages/tessera-ui/MoreMenu.tsx MoreMenu.children
 prop packages/tessera-ui/MoreMenu.tsx MoreMenu.disabled
 prop packages/tessera-ui/MoreMenu.tsx MoreMenu.label
+
+component packages/tessera-ui/MultiSelector.tsx MultiSelector
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.clearable
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.disabled
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.disabledOptions
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.label
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.onChange
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.options
+prop packages/tessera-ui/MultiSelector.tsx MultiSelector.placeholder
+
+component packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption
+prop packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption.disabled
+prop packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption.label
+prop packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption.onToggle
+prop packages/tessera-ui/MultiSelectorOption.tsx MultiSelectorOption.selected
+
 component packages/tessera-ui/NavHeadingMenu.tsx NavHeadingMenu
 prop packages/tessera-ui/NavHeadingMenu.tsx NavHeadingMenu.align
 prop packages/tessera-ui/NavHeadingMenu.tsx NavHeadingMenu.children
@@ -7462,12 +7501,6 @@ prop packages/tessera-ui/NumberInput.tsx NumberInput.step
 part packages/tessera-ui/NumberInput.tsx NumberInput::field-label
 part packages/tessera-ui/NumberInput.tsx NumberInput::field-status
 
-component packages/tessera-ui/OverflowList.tsx OverflowList
-prop packages/tessera-ui/OverflowList.tsx OverflowList.children
-prop packages/tessera-ui/OverflowList.tsx OverflowList.gap
-prop packages/tessera-ui/OverflowList.tsx OverflowList.label
-prop packages/tessera-ui/OverflowList.tsx OverflowList.reserved
-prop packages/tessera-ui/OverflowList.tsx OverflowList.total
 component packages/tessera-ui/Outline.tsx Outline
 prop packages/tessera-ui/Outline.tsx Outline.children
 prop packages/tessera-ui/Outline.tsx Outline.label
@@ -7477,6 +7510,13 @@ prop packages/tessera-ui/OutlineItem.tsx OutlineItem.active
 prop packages/tessera-ui/OutlineItem.tsx OutlineItem.label
 prop packages/tessera-ui/OutlineItem.tsx OutlineItem.level
 prop packages/tessera-ui/OutlineItem.tsx OutlineItem.onSelect
+
+component packages/tessera-ui/OverflowList.tsx OverflowList
+prop packages/tessera-ui/OverflowList.tsx OverflowList.children
+prop packages/tessera-ui/OverflowList.tsx OverflowList.gap
+prop packages/tessera-ui/OverflowList.tsx OverflowList.label
+prop packages/tessera-ui/OverflowList.tsx OverflowList.reserved
+prop packages/tessera-ui/OverflowList.tsx OverflowList.total
 
 component packages/tessera-ui/PageControl.tsx PageControl
 prop packages/tessera-ui/PageControl.tsx PageControl.count
@@ -7547,6 +7587,21 @@ prop packages/tessera-ui/Popover.tsx Popover.open
 prop packages/tessera-ui/Popover.tsx Popover.showArrow
 prop packages/tessera-ui/Popover.tsx Popover.side
 prop packages/tessera-ui/Popover.tsx Popover.triggerLabel
+
+component packages/tessera-ui/PowerSearch.tsx PowerSearch
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.clearLabel
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.disabled
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.fields
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.label
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onChange
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.placeholder
+part packages/tessera-ui/PowerSearch.tsx PowerSearch::field-label
+
+component packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken
+prop packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken.disabled
+prop packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken.label
+prop packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken.onEdit
+prop packages/tessera-ui/PowerSearchToken.tsx PowerSearchToken.onRemove
 
 component packages/tessera-ui/ProgressBar.tsx ProgressBar
 prop packages/tessera-ui/ProgressBar.tsx ProgressBar.label
@@ -7790,6 +7845,18 @@ prop packages/tessera-ui/SelectableCardGroup.tsx SelectableCardGroup.label
 prop packages/tessera-ui/SelectableCardGroup.tsx SelectableCardGroup.onChange
 prop packages/tessera-ui/SelectableCardGroup.tsx SelectableCardGroup.options
 prop packages/tessera-ui/SelectableCardGroup.tsx SelectableCardGroup.value
+
+component packages/tessera-ui/Selector.tsx Selector
+prop packages/tessera-ui/Selector.tsx Selector.controlled
+prop packages/tessera-ui/Selector.tsx Selector.defaultValue
+prop packages/tessera-ui/Selector.tsx Selector.disabled
+prop packages/tessera-ui/Selector.tsx Selector.disabledOptions
+prop packages/tessera-ui/Selector.tsx Selector.label
+prop packages/tessera-ui/Selector.tsx Selector.onChange
+prop packages/tessera-ui/Selector.tsx Selector.options
+prop packages/tessera-ui/Selector.tsx Selector.placeholder
+prop packages/tessera-ui/Selector.tsx Selector.size
+prop packages/tessera-ui/Selector.tsx Selector.value
 
 component packages/tessera-ui/Sidebar.tsx Sidebar
 prop packages/tessera-ui/Sidebar.tsx Sidebar.children
@@ -8152,6 +8219,42 @@ prop packages/tessera-ui/TopNavItem.tsx TopNavItem.icon
 prop packages/tessera-ui/TopNavItem.tsx TopNavItem.label
 prop packages/tessera-ui/TopNavItem.tsx TopNavItem.onSelect
 prop packages/tessera-ui/TopNavItem.tsx TopNavItem.selected
+
+component packages/tessera-ui/TransferList.tsx TransferList
+prop packages/tessera-ui/TransferList.tsx TransferList.applyLabel
+prop packages/tessera-ui/TransferList.tsx TransferList.availableLabel
+prop packages/tessera-ui/TransferList.tsx TransferList.cancelLabel
+prop packages/tessera-ui/TransferList.tsx TransferList.disabled
+prop packages/tessera-ui/TransferList.tsx TransferList.footer
+prop packages/tessera-ui/TransferList.tsx TransferList.items
+prop packages/tessera-ui/TransferList.tsx TransferList.label
+prop packages/tessera-ui/TransferList.tsx TransferList.onApply
+prop packages/tessera-ui/TransferList.tsx TransferList.onCancel
+prop packages/tessera-ui/TransferList.tsx TransferList.onChange
+prop packages/tessera-ui/TransferList.tsx TransferList.searchable
+prop packages/tessera-ui/TransferList.tsx TransferList.selectedLabel
+
+component packages/tessera-ui/TransferListRow.tsx TransferListRow
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.actionLabel
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.direction
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.disabled
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.hidden
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.label
+prop packages/tessera-ui/TransferListRow.tsx TransferListRow.onMove
+
+component packages/tessera-ui/TransferListSelector.tsx TransferListSelector
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.applyLabel
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.availableLabel
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.cancelLabel
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.description
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.disabled
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.items
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.label
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.onApply
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.onChange
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.placeholder
+prop packages/tessera-ui/TransferListSelector.tsx TransferListSelector.selectedLabel
+part packages/tessera-ui/TransferListSelector.tsx TransferListSelector::field-label
 
 component packages/tessera-ui/Tree.tsx Tree
 prop packages/tessera-ui/Tree.tsx Tree.children
