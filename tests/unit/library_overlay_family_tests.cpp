@@ -43,26 +43,6 @@ void add_file(Project& project, const std::string& relative) {
     project.add(parse_file("packages/tessera-ui/" + relative, std::move(text)));
 }
 
-// ADR-100: whether any handler holds a stopPropagation action, also inside an if branch.
-bool actions_stop(const std::vector<ir::Action>& actions) {
-    for (const ir::Action& action : actions) {
-        if (action.kind == ir::ActionKind::StopPropagation || actions_stop(action.then_actions) ||
-            actions_stop(action.else_actions)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool has_stop(const std::vector<ir::Handler>& handlers) {
-    for (const ir::Handler& handler : handlers) {
-        if (actions_stop(handler.actions)) {
-            return true;
-        }
-    }
-    return false;
-}
-
 const ir::Node* find_kind(const ir::Node& node, ir::NodeKind kind) {
     if (node.kind == kind) {
         return &node;
