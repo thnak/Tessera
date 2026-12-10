@@ -4,6 +4,7 @@
 // (embedded PNG -> decode cache -> CpuCanvas::blit_texture), renders it twice to prove
 // byte-identical repeat, and compares it against the checked-in baseline at tolerance 0.
 
+#include "tessera/testing/err_stream.hpp"
 #include "cpu_image_golden_tests_assets.hpp"
 #include "cpu_image_scene.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
@@ -11,7 +12,6 @@
 #include "tessera/rendering/software/cpu_canvas.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -23,7 +23,7 @@ using tessera::rendering::software::CpuCanvas;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "cpu-image-golden: " << message << "\n";
+        tessera::testing::err() << "cpu-image-golden: " << message << "\n";
     }
     return condition;
 }
@@ -32,7 +32,7 @@ using tessera::rendering::software::CpuCanvas;
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "cpu-image-golden: usage: cpu_image_golden_tests <baseline.png>\n";
+        tessera::testing::err() << "cpu-image-golden: usage: cpu_image_golden_tests <baseline.png>\n";
         return 2;
     }
     const std::string baseline_path = argv[1];
@@ -45,13 +45,13 @@ int main(int argc, char** argv) {
     tessera::rendering::image::ImageDecodeCache decoded;
     const auto first = tessera::poc::batched2d::build_cpu_image_screen(canvas, bundle, decoded);
     if (!first.built) {
-        std::cout << "cpu-image-golden: skipped (no embedded image fixtures)\n";
+        tessera::testing::out() << "cpu-image-golden: skipped (no embedded image fixtures)\n";
         return 0;
     }
 
     const std::vector<std::uint8_t> first_pixels(canvas.pixels().begin(), canvas.pixels().end());
     const auto decode_stats = decoded.stats();
-    std::cout << "cpu-image-golden: draws=" << first.draws << " decodes=" << decode_stats.decodes
+    tessera::testing::out() << "cpu-image-golden: draws=" << first.draws << " decodes=" << decode_stats.decodes
               << " misses=" << decode_stats.misses << "\n";
 
     // Deterministic repeat: a second full render must be byte-identical before comparing goldens.
@@ -70,7 +70,7 @@ int main(int argc, char** argv) {
     int channels = 0;
     stbi_uc* raw = stbi_load(baseline_path.c_str(), &width, &height, &channels, STBI_rgb_alpha);
     if (raw == nullptr) {
-        std::cerr << "cpu-image-golden: cannot read baseline: " << baseline_path << "\n";
+        tessera::testing::err() << "cpu-image-golden: cannot read baseline: " << baseline_path << "\n";
         return 2;
     }
     const std::vector<std::uint8_t> expected(raw,
@@ -86,7 +86,7 @@ int main(int argc, char** argv) {
             tessera::rendering::golden::ImageSize{kWidth, kHeight}, first_pixels,
             tessera::rendering::golden::ImageSize{kWidth, kHeight}, expected, 0);
         if (diff.mismatched != 0) {
-            std::cerr << "cpu-image-golden: baseline mismatch (" << diff.mismatched << "/"
+            tessera::testing::err() << "cpu-image-golden: baseline mismatch (" << diff.mismatched << "/"
                       << (kWidth * kHeight) << " pixels)\n";
         }
         ok = expect(diff.mismatched == 0, "CPU image render matches the baseline at tolerance 0") &&
@@ -94,9 +94,9 @@ int main(int argc, char** argv) {
     }
 
     if (!ok) {
-        std::cerr << "cpu-image-golden: FAILED\n";
+        tessera::testing::err() << "cpu-image-golden: FAILED\n";
         return 1;
     }
-    std::cout << "cpu-image-golden: ok\n";
+    tessera::testing::out() << "cpu-image-golden: ok\n";
     return 0;
 }

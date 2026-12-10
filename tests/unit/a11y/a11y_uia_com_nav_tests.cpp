@@ -4,13 +4,13 @@
 // focus entry points, and the provider's behavior after the bridge stops. The vtable is called
 // directly; no UIA client is involved.
 
+#include "tessera/testing/err_stream.hpp"
 #include "a11y_uia_com_test_support.hpp"
 #include "uia_com.hpp"
 
 #include <UIAutomationClient.h>
 #include <UIAutomationCore.h>
 #include <UIAutomationCoreApi.h>
-#include <iostream>
 #include <windows.h>
 
 namespace {
@@ -133,14 +133,14 @@ bool shutdown_answers_not_available() {
 int main() {
     const HRESULT init = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (FAILED(init) && init != RPC_E_CHANGED_MODE) {
-        std::cerr << "a11y uia: CoInitializeEx failed\n";
+        tessera::testing::err() << "a11y uia: CoInitializeEx failed\n";
         return 1;
     }
     bool navigation = false;
     {
         UiaBridge bridge;
         if (!start_with_scene(bridge)) {
-            std::cerr << "a11y uia: Windows MTA bridge did not start\n";
+            tessera::testing::err() << "a11y uia: Windows MTA bridge did not start\n";
             return 1;
         }
         navigation = fragment_navigation(bridge);
@@ -156,6 +156,6 @@ int main() {
     if (!shutdown) {
         return 3;
     }
-    std::cout << "a11y_uia_com_nav: ok\n";
+    tessera::testing::out() << "a11y_uia_com_nav: ok\n";
     return 0;
 }

@@ -7,11 +7,11 @@
 // and the bounded feedback window that clears itself. The window is a deadline read from the
 // services' clock, so a test advances it explicitly rather than sleeping.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "tessera/ui/behavior/clipboard_copy.hpp"
 
 #include <array>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -31,7 +31,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "clipboard_copy: " << message << "\n";
+        tessera::testing::err() << "clipboard_copy: " << message << "\n";
         ++failures;
     }
 }
@@ -150,7 +150,7 @@ int main() {
     test_destructor_resets();
     test_failure_feedback_also_expires();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

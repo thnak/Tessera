@@ -3,11 +3,11 @@
 // ClipStateTable polygon pooling (ADR-068 slice 5, issue #673): the per-frame vertex pool, its
 // deduplication, and the over-limit fallback to the bounding box.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/clip_state_table.hpp"
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -21,7 +21,7 @@ int g_failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "clip_state_polygon: " << message << "\n";
+        tessera::testing::err() << "clip_state_polygon: " << message << "\n";
         ++g_failures;
     }
 }
@@ -224,9 +224,9 @@ int main() {
     test_degenerate();
     test_shapes_nest_with_rounded_clips();
     if (g_failures != 0) {
-        std::cerr << "clip_state_polygon: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "clip_state_polygon: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "clip_state_polygon: ok\n";
+    tessera::testing::out() << "clip_state_polygon: ok\n";
     return 0;
 }

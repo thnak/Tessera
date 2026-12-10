@@ -15,11 +15,11 @@
 // A full ladder walk (eight misses before a step) is the controller's own test; here the frame time
 // is deliberately extreme so a single observation moves it, keeping this file about the stage.
 
+#include "tessera/testing/err_stream.hpp"
 #include "quality_stage.hpp"
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
 
-#include <iostream>
 #include <optional>
 
 namespace {
@@ -33,7 +33,7 @@ using tessera::runtime::FrameTimeSource;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_quality_stage: " << message << "\n";
+        tessera::testing::err() << "app_quality_stage: " << message << "\n";
     }
     return condition;
 }
@@ -222,9 +222,9 @@ int main() {
     ok = check_publish_records_the_decision_without_observing() && ok;
     ok = check_a_non_finite_frame_time_is_not_an_observation() && ok;
     if (!ok) {
-        std::cerr << "app_quality_stage: FAILED\n";
+        tessera::testing::err() << "app_quality_stage: FAILED\n";
         return 1;
     }
-    std::cout << "app_quality_stage: all checks passed\n";
+    tessera::testing::out() << "app_quality_stage: all checks passed\n";
     return 0;
 }

@@ -9,10 +9,10 @@
 // emitted), and the loud rejection of a missing/non-literal `src`, a URL `src` and a malformed
 // path.
 
+#include "tessera/testing/err_stream.hpp"
 #include "codegen_image_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 
-#include <iostream>
 #include <map>
 #include <string>
 #include <string_view>
@@ -33,7 +33,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -377,9 +377,9 @@ int main() {
     test_srcset_with_fallback_src();
     test_image_load_events_wire_trackers();
     if (failures != 0) {
-        std::cerr << failures << " failure(s)\n";
+        tessera::testing::err() << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "codegen image tests passed\n";
+    tessera::testing::out() << "codegen image tests passed\n";
     return 0;
 }

@@ -5,6 +5,7 @@
 // and the CLI path that compiles CSS into the blobs and loads them back with load_stylesheet_blob.
 // Deterministic: hand-built IR, literal byte blobs, and a temp project under the system temp dir.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
@@ -13,7 +14,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <optional>
 #include <span>
 #include <string>
@@ -29,14 +29,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
                   << "\n  actual:   " << actual << "\n";
         ++failures;
     }
@@ -44,10 +44,10 @@ void check_eq(std::string_view actual, std::string_view expected, std::string_vi
 
 int finish(std::string_view name) {
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << name << " passed\n";
+    tessera::testing::out() << name << " passed\n";
     return 0;
 }
 

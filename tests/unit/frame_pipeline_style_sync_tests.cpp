@@ -8,6 +8,7 @@
 // tick sample captures, how two ticks blend at an alpha, and the guarantees that layout-feeding
 // state is never captured and that skewed transforms hold instead of wobbling.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
@@ -16,7 +17,6 @@
 
 #include <cmath>
 #include <initializer_list>
-#include <iostream>
 #include <limits>
 #include <map>
 #include <utility>
@@ -49,7 +49,7 @@ using tessera::ui::style::Declaration;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_pipeline_style_sync: " << message << "\n";
+        tessera::testing::err() << "frame_pipeline_style_sync: " << message << "\n";
     }
     return condition;
 }
@@ -418,9 +418,9 @@ int main() {
     ok = interpolation_blends_transform_components() && ok;
     ok = interpolation_is_deterministic() && ok;
     if (!ok) {
-        std::cerr << "frame_pipeline_style_sync: FAILED\n";
+        tessera::testing::err() << "frame_pipeline_style_sync: FAILED\n";
         return 1;
     }
-    std::cout << "frame_pipeline_style_sync: ok\n";
+    tessera::testing::out() << "frame_pipeline_style_sync: ok\n";
     return 0;
 }

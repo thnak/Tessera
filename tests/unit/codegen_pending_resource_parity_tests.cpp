@@ -10,6 +10,7 @@
 // the wiring: which resource feeds which boundary slot, which resource the mark follows, and the
 // epoch a marked setter waits for.
 
+#include "tessera/testing/err_stream.hpp"
 #include "ResourceFeed.hpp"
 #include "codegen_pending_module.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
@@ -21,7 +22,6 @@
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -37,7 +37,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -197,7 +197,7 @@ int main() {
         const Observation preview = observe(session);
         const Observation native = observe(feed);
         if (describe(preview) != describe(native)) {
-            std::cerr << "FAIL: step " << index << " (" << step.label
+            tessera::testing::err() << "FAIL: step " << index << " (" << step.label
                       << "): the evaluator and the generated code disagree\n  evaluator: "
                       << describe(preview) << "\n  generated: " << describe(native) << "\n";
             ++failures;
@@ -225,9 +225,9 @@ int main() {
           "the evaluator reads res::feed.status from the session");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "pending resource parity: ok (" << index << " steps)\n";
+    tessera::testing::out() << "pending resource parity: ok (" << index << " steps)\n";
     return 0;
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/gesture.hpp"
 #include "tessera/ui/gesture_recognizers.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -23,7 +23,7 @@ using tessera::ui::RecognizerAction;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "gesture_arena: " << message << "\n";
+        tessera::testing::err() << "gesture_arena: " << message << "\n";
     }
     return condition;
 }
@@ -407,6 +407,6 @@ int main() {
         return 10;
     }
 
-    std::cout << "gesture_arena: ok\n";
+    tessera::testing::out() << "gesture_arena: ok\n";
     return 0;
 }

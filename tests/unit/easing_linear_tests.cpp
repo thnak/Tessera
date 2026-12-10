@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/animation_shorthand.hpp"
 #include "tessera/ui/animation/easing.hpp"
 #include "tessera/ui/animation/transition.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -17,7 +17,7 @@ using tessera::ui::animation::parse_easing;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "easing_linear: " << message << "\n";
+        tessera::testing::err() << "easing_linear: " << message << "\n";
     }
     return condition;
 }

@@ -9,6 +9,7 @@
 // global `operator new` counts, and the count must not move across a full transition cycle. A
 // wall-clock number cannot be a gate, so this is the assertion instead.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Feed.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -16,7 +17,6 @@
 
 #include <cstddef>
 #include <cstdlib>
-#include <iostream>
 #include <new>
 #include <optional>
 #include <string_view>
@@ -29,7 +29,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -200,9 +200,9 @@ int main() {
     check(g_allocations == before, "64 transition cycles perform no allocation after warm-up");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "pending runtime tests passed\n";
+    tessera::testing::out() << "pending runtime tests passed\n";
     return 0;
 }

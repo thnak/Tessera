@@ -6,6 +6,7 @@
 // update path allocates nothing after warm-up. The same component then reads the real data store
 // through `StoreResource`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "ResourceFeed.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
 #include "tessera/runtime/async.hpp"
@@ -20,7 +21,6 @@
 #include <cstddef>
 #include <cstdlib>
 #include <functional>
-#include <iostream>
 #include <memory>
 #include <new>
 #include <optional>
@@ -37,7 +37,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -287,9 +287,9 @@ int main() {
     test_allocation_free();
     test_data_store();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "pending resource runtime: ok\n";
+    tessera::testing::out() << "pending resource runtime: ok\n";
     return 0;
 }

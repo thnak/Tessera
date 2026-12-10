@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/bench_report.hpp"
 #include "tessera/app/frame_times.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 
 namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "bench_report: " << message << "\n";
+        tessera::testing::err() << "bench_report: " << message << "\n";
     }
     return condition;
 }
@@ -77,7 +77,7 @@ int main() {
           "\"presented\":4", "\"frame_ms\":{\"mean\":", "\"p50\":10.000",
           "\"p95\":", "\"p99\":", "\"process_memory\":", "\"gpu_memory\":", "\"glyph_atlas\":"}) {
         if (!expect(json.find(key) != std::string::npos, key)) {
-            std::cerr << json << "\n";
+            tessera::testing::err() << json << "\n";
             return 1;
         }
     }

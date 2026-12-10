@@ -4,12 +4,12 @@
 // discard by epoch, cancellation, on-change policy, submit gating while pending, destructor safety
 // and determinism.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/task.hpp"
 #include "tessera/ui/forms/form_model.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -30,7 +30,7 @@ using tessera::ui::forms::ValidationState;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "forms_async: " << message << "\n";
+        tessera::testing::err() << "forms_async: " << message << "\n";
     }
     return condition;
 }
@@ -292,6 +292,6 @@ int main() {
         return 10;
     }
 
-    std::cout << "forms_async: ok\n";
+    tessera::testing::out() << "forms_async: ok\n";
     return 0;
 }

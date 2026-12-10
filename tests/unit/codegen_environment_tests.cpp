@@ -5,12 +5,12 @@
 // the host calls, and an accessor the developer class reads. A component that reads none generates
 // no environment surface at all, so every existing golden stays byte-identical.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -342,7 +342,7 @@ int main() {
     test_media_query_surface();
     test_reduced_motion_surface();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

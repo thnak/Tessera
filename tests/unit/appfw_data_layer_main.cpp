@@ -3,9 +3,8 @@
 // ADR-108 typed data layer entry point (docs/specs/query-v1.md): queries, mutations and
 // interceptors, one TU per component, all on the net suite's deterministic stack.
 
+#include "tessera/testing/err_stream.hpp"
 #include "appfw_data_layer_support.hpp"
-
-#include <iostream>
 
 namespace data_test {
 int run_query_tests();
@@ -20,9 +19,9 @@ int main() {
     (void)data_test::run_interceptor_tests();
     (void)data_test::run_port_tests();
     if (net_test::g_failures != 0) {
-        std::cerr << "appfw_data_layer: " << net_test::g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_data_layer: " << net_test::g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_data_layer: ok\n";
+    tessera::testing::out() << "appfw_data_layer: ok\n";
     return 0;
 }

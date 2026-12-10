@@ -5,12 +5,12 @@
 // renderer's golden mode) is checked pixel for pixel against an independent circle test; the
 // anti-aliased mode against the analytic smoothstep of the signed distance. Vulkan-free.
 
+#include "tessera/testing/err_stream.hpp"
 #include "cpu_wide_scene_support.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cmath>
 #include <cstdlib>
-#include <iostream>
 
 namespace {
 
@@ -164,6 +164,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "cpu_rounded_sink: ok\n";
+    tessera::testing::out() << "cpu_rounded_sink: ok\n";
     return 0;
 }

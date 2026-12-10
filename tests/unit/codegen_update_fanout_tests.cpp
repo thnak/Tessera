@@ -17,6 +17,7 @@
 // `update()` (`direct` is 0 in every scenario) and schedules a child only when it wrote one of the
 // child's props, so an owner change that feeds no child runs one ticket whatever `n` is.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Page.hpp"
 #include "Row.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -25,7 +26,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -39,7 +39,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -90,7 +90,7 @@ struct Fixture {
 };
 
 void report(std::string_view scenario, std::size_t n, const Measure& m) {
-    std::cout << scenario << " n=" << n << ": ticket=" << m.ticket << " direct=" << m.direct
+    tessera::testing::out() << scenario << " n=" << n << ": ticket=" << m.ticket << " direct=" << m.direct
               << " passes=" << m.passes << "\n";
 }
 
@@ -183,7 +183,7 @@ int main() {
         parent_reorders_entries(n);
     }
     if (failures == 0) {
-        std::cout << "codegen_update_fanout: ok\n";
+        tessera::testing::out() << "codegen_update_fanout: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/clock.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <stdexcept>
 
@@ -11,7 +11,7 @@ namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "clock: " << message << "\n";
+        tessera::testing::err() << "clock: " << message << "\n";
     }
     return condition;
 }
@@ -85,6 +85,6 @@ int main() {
         return 8;
     }
 
-    std::cout << "clock: ok\n";
+    tessera::testing::out() << "clock: ok\n";
     return 0;
 }

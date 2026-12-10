@@ -5,15 +5,14 @@
 // `uiautomationcore` + `ole32` link from the static accessibility library. It never creates a
 // provider and never talks to a real client.
 
+#include "tessera/testing/err_stream.hpp"
 #include "uia_sdk_probe.hpp"
-
-#include <iostream>
 
 int main() {
     if (!tessera::ui::a11y::win::uia_sdk_probe()) {
-        std::cerr << "a11y uia: UIAutomationCore/ole32 probe failed\n";
+        tessera::testing::err() << "a11y uia: UIAutomationCore/ole32 probe failed\n";
         return 1;
     }
-    std::cout << "a11y_uia_compile_check: ok\n";
+    tessera::testing::out() << "a11y_uia_compile_check: ok\n";
     return 0;
 }

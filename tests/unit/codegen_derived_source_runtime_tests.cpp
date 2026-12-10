@@ -12,6 +12,7 @@
 // never through a hand-written binding, and the scene is observed through the public node API.
 
 #define TESSERA_BINDING_TRACE
+#include "tessera/testing/err_stream.hpp"
 #include "Filtered.hpp"
 #include "tessera/ui/scene/list_diagnostics.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -19,7 +20,6 @@
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -32,14 +32,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
                   << "\n  actual:   " << actual << "\n";
         ++failures;
     }
@@ -227,9 +227,9 @@ int main() {
     test_duplicate_key_reported_once();
     test_duplicate_key_on_ref_source();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "derived-source runtime tests passed\n";
+    tessera::testing::out() << "derived-source runtime tests passed\n";
     return 0;
 }

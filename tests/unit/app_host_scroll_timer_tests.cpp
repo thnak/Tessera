@@ -5,6 +5,7 @@
 // wakes it once at the end of the hold, so only the 150 ms fade ticks frames. Deterministic: a
 // ManualClock, scripted wheel input, a counting paint sink.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
@@ -18,7 +19,6 @@
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <utility>
 
@@ -30,7 +30,7 @@ constexpr double kStep = 1.0 / 60.0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_host_scroll_timer: " << message << "\n";
+        tessera::testing::err() << "app_host_scroll_timer: " << message << "\n";
     }
     return condition;
 }
@@ -160,7 +160,7 @@ int main() {
         (void)h.step();
         parked += kStep;
         if (h.timers.size() == 0 && scroller.scrollbar_alpha() == 1.0f && parked < 0.3) {
-            std::cerr << "app_host_scroll_timer: no hold timer is pending\n";
+            tessera::testing::err() << "app_host_scroll_timer: no hold timer is pending\n";
             return 3;
         }
     }
@@ -243,6 +243,6 @@ int main() {
                 "skipped hold frames still count towards the 800 ms hold")) {
         return 10;
     }
-    std::cout << "app_host_scroll_timer: ok\n";
+    tessera::testing::out() << "app_host_scroll_timer: ok\n";
     return 0;
 }

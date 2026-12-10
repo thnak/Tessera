@@ -4,12 +4,12 @@
 // the accumulator must behave exactly like a freshly constructed one, so a whole-screen change
 // cannot leave the next frame latched to full redraw and an idle frame stays empty.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/damage.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -24,7 +24,7 @@ using tessera::rendering::rhi::Rect;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "damage_clear: " << message << "\n";
+        tessera::testing::err() << "damage_clear: " << message << "\n";
     }
     return condition;
 }
@@ -250,6 +250,6 @@ int main() {
         return 5;
     }
 
-    std::cout << "damage_clear: ok\n";
+    tessera::testing::out() << "damage_clear: ok\n";
     return 0;
 }

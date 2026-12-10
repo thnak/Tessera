@@ -2,12 +2,12 @@
 //
 // `element_size` (ADR-110, ADR-041, issue #1527): the target's border box as width and height.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/element_size.hpp"
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -28,7 +28,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "element_size: " << message << "\n";
+        tessera::testing::err() << "element_size: " << message << "\n";
         ++failures;
     }
 }
@@ -116,9 +116,9 @@ int main() {
     test_unmeasured_and_detached_report_zero();
     test_missing_target_attaches_nothing();
     if (failures != 0) {
-        std::cerr << "element_size: FAILED\n";
+        tessera::testing::err() << "element_size: FAILED\n";
         return 1;
     }
-    std::cout << "element_size: ok\n";
+    tessera::testing::out() << "element_size: ok\n";
     return 0;
 }

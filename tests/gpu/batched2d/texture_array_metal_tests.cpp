@@ -12,6 +12,7 @@
 //
 // Skips without a Metal device or without the MSL table (TESSERA_SHADER_CROSS=OFF).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/shader_ids.hpp"
 #include "tessera/rendering/gpu/vertex2d.hpp"
@@ -22,7 +23,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -37,7 +37,7 @@ constexpr std::uint8_t kBackdrop = 24;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "texture_array_metal: " << message << "\n";
+        tessera::testing::err() << "texture_array_metal: " << message << "\n";
     }
     return condition;
 }
@@ -142,7 +142,7 @@ Outcome render(rhi::Device& device, rhi::RenderTarget& target, rhi::Pipeline& pi
 int main() {
     namespace metal = tessera::rendering::metal;
     if (!metal::has_msl_shaders()) {
-        std::cout << "texture_array_metal: skipped (no MSL table: TESSERA_SHADER_CROSS=OFF)\n";
+        tessera::testing::out() << "texture_array_metal: skipped (no MSL table: TESSERA_SHADER_CROSS=OFF)\n";
         return 0;
     }
     rhi::DeviceDesc device_desc;
@@ -151,7 +151,7 @@ int main() {
     try {
         device = metal::create_metal_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "texture_array_metal: skipped (no Metal device: " << error.what() << ")\n";
+        tessera::testing::out() << "texture_array_metal: skipped (no Metal device: " << error.what() << ")\n";
         return 0;
     }
     if (!expect(device->texture_array_capacity() == 16,
@@ -226,10 +226,10 @@ int main() {
         expect(red == 256 && green == 256,
                "each page paints exactly its own colour over its four quads");
     if (!ok) {
-        std::cerr << "texture_array_metal: failed (red=" << red << ", green=" << green << ")\n";
+        tessera::testing::err() << "texture_array_metal: failed (red=" << red << ", green=" << green << ")\n";
         return 1;
     }
-    std::cout << "texture_array_metal: ok (draws " << plain.draw_calls << " -> " << array.draw_calls
+    tessera::testing::out() << "texture_array_metal: ok (draws " << plain.draw_calls << " -> " << array.draw_calls
               << ")\n";
     return 0;
 }

@@ -4,11 +4,11 @@
 // documented integer rounding (coverage 0/255/intermediate, alpha modulation, overlap, clipping,
 // off-canvas blits). No font/shaping here; text-specific tests live in the paint/text suites.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -20,7 +20,7 @@ using tessera::rendering::software::CpuCanvas;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "cpu_canvas: " << message << "\n";
+        tessera::testing::err() << "cpu_canvas: " << message << "\n";
     }
     return condition;
 }
@@ -219,9 +219,9 @@ int main() {
     ok = test_texture_clip_and_off_canvas() && ok;
     ok = test_texture_guards() && ok;
     if (!ok) {
-        std::cerr << "cpu_canvas: failed\n";
+        tessera::testing::err() << "cpu_canvas: failed\n";
         return 1;
     }
-    std::cout << "cpu_canvas: ok\n";
+    tessera::testing::out() << "cpu_canvas: ok\n";
     return 0;
 }

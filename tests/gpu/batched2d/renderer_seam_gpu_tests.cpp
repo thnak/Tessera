@@ -8,6 +8,7 @@
 // placed back into the frame target. Deterministic UNORM target, exact byte comparison; the test
 // skips cleanly when no Vulkan device is available.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
@@ -16,7 +17,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -44,7 +44,7 @@ constexpr Color kGreen = rgba8(0, 255, 0);
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "renderer_seam_gpu: " << message << "\n";
+        tessera::testing::err() << "renderer_seam_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -96,7 +96,7 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "renderer_seam_gpu: skipped (Vulkan device unavailable: " << error.what()
+        tessera::testing::out() << "renderer_seam_gpu: skipped (Vulkan device unavailable: " << error.what()
                   << ")\n";
         return 0;
     }
@@ -171,9 +171,9 @@ int main() {
          ok;
 
     if (!ok) {
-        std::cerr << "renderer_seam_gpu: failed\n";
+        tessera::testing::err() << "renderer_seam_gpu: failed\n";
         return 1;
     }
-    std::cout << "renderer_seam_gpu: ok\n";
+    tessera::testing::out() << "renderer_seam_gpu: ok\n";
     return 0;
 }

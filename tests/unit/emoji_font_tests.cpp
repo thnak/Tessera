@@ -5,12 +5,12 @@
 // glyph per cluster, and rasterize to colored (not white, not coverage-only) atlas entries.
 // argv[1] is NotoSans, argv[2] is Twemoji.Mozilla.ttf.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/fallback_shaper.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -22,7 +22,7 @@ using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "emoji_font: " << message << "\n";
+        tessera::testing::err() << "emoji_font: " << message << "\n";
     }
     return condition;
 }
@@ -52,13 +52,13 @@ bool colored(const GlyphAtlas& atlas, const tessera::ui::text::GlyphAtlasEntry& 
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        std::cerr << "emoji_font: need the NotoSans and Twemoji paths\n";
+        tessera::testing::err() << "emoji_font: need the NotoSans and Twemoji paths\n";
         return 64;
     }
     const auto sans = FontFace::load_from_file(argv[1]);
     const auto emoji = FontFace::load_from_file(argv[2]);
     if (!sans || !emoji) {
-        std::cerr << "emoji_font: cannot load the fonts\n";
+        tessera::testing::err() << "emoji_font: cannot load the fonts\n";
         return 65;
     }
     GlyphRasterizer sans_raster(*sans);
@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
     bool ok = expect(run.missing_glyphs == 0, "no cluster falls to tofu");
     ok = expect(run.glyphs.size() == 6, "one glyph per cluster (ligatures applied)") && ok;
     if (run.glyphs.size() != 6) {
-        std::cerr << "emoji_font: got " << run.glyphs.size() << " glyphs\n";
+        tessera::testing::err() << "emoji_font: got " << run.glyphs.size() << " glyphs\n";
         return 1;
     }
     ok = expect(run.glyphs[0].face == 0 && run.glyphs[5].face == 0, "letters stay in Noto Sans") &&
@@ -91,6 +91,6 @@ int main(int argc, char** argv) {
     if (!ok) {
         return 1;
     }
-    std::cout << "emoji_font: ok\n";
+    tessera::testing::out() << "emoji_font: ok\n";
     return 0;
 }

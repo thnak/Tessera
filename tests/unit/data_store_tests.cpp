@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/data_store.hpp"
 
 #include <atomic>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <new>
 #include <string>
@@ -49,7 +49,7 @@ using tessera::runtime::ManualClock;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "data_store: " << message << "\n";
+        tessera::testing::err() << "data_store: " << message << "\n";
     }
     return condition;
 }
@@ -418,6 +418,6 @@ int main() {
         }
     }
 
-    std::cout << "data_store: ok\n";
+    tessera::testing::out() << "data_store: ok\n";
     return 0;
 }

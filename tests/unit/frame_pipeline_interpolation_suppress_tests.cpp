@@ -5,12 +5,12 @@
 // `interpolation_epsilon_px` device pixels since the last frame that damaged it. The threshold is a
 // pixel distance, never an alpha fraction, and it never wakes the loop.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 
@@ -38,7 +38,7 @@ using tessera::ui::style::KeyframeStep;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_pipeline_interpolation_suppress: " << message << "\n";
+        tessera::testing::err() << "frame_pipeline_interpolation_suppress: " << message << "\n";
     }
     return condition;
 }
@@ -166,6 +166,6 @@ int main() {
     if (!invalid_epsilon_is_rejected()) {
         return 4;
     }
-    std::cout << "frame_pipeline_interpolation_suppress: ok\n";
+    tessera::testing::out() << "frame_pipeline_interpolation_suppress: ok\n";
     return 0;
 }

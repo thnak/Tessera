@@ -5,6 +5,7 @@
 // buffer / push block plan. No GPU is involved; tests/gpu/batched2d/path_raster_gpu_tests.cpp runs
 // the same encoding through the compute passes.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/path/gpu_path_document.hpp"
 #include "tessera/rendering/path/gpu_path_encoder.hpp"
 
@@ -12,7 +13,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -24,7 +24,7 @@ bool g_ok = true;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "gpu_path_encoder: " << message << "\n";
+        tessera::testing::err() << "gpu_path_encoder: " << message << "\n";
         g_ok = false;
     }
 }
@@ -403,6 +403,6 @@ int main() {
     if (!g_ok) {
         return 1;
     }
-    std::cout << "gpu_path_encoder: ok\n";
+    tessera::testing::out() << "gpu_path_encoder: ok\n";
     return 0;
 }

@@ -6,10 +6,10 @@
 // `apply_props()` pushes its provider value into the consuming instance. The rules/lowering half
 // is `lowering_context_tests`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -107,7 +107,7 @@ void test_consumer_surface_and_default() {
     const bool valid_ir = problems.empty();
     check(valid_ir, "the module validates");
     if (!valid_ir) {
-        std::cerr << "  " << problems.front().code << ": " << problems.front().message << "\n";
+        tessera::testing::err() << "  " << problems.front().code << ": " << problems.front().message << "\n";
     }
     const auto result = codegen::generate(module, {}, std::nullopt);
     check(result.has_value(), result ? std::string() : result.error().front());
@@ -207,9 +207,9 @@ int main() {
     test_consumer_surface_and_default();
     test_provider_over_slot_content();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen context tests passed\n";
+    tessera::testing::out() << "codegen context tests passed\n";
     return 0;
 }

@@ -15,6 +15,7 @@
 // The stack is the production one: a `WorkerIoExecutor` starts each attempt, `SteadyClock` and a
 // `TimerQueue` hold the deadline, and the test drains the `CompletionQueue` the way a frame does.
 
+#include "tessera/testing/err_stream.hpp"
 #include "support/loopback_server.hpp"
 #include "tessera/appfw/net_client.hpp"
 #if defined(TESSERA_NET_HAS_WINHTTP)
@@ -30,7 +31,6 @@
 #include "tessera/runtime/worker_io_executor.hpp"
 
 #include <chrono>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -56,7 +56,7 @@ int failures = 0;
 
 bool check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
     return condition;
@@ -339,7 +339,7 @@ int main() {
     test_start_does_not_block();
     test_bad_url_never_reaches_the_network();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

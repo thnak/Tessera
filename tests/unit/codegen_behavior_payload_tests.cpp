@@ -5,13 +5,13 @@
 // arrow with the behavior's payload: `dispatch_behavior_accelerator` reads the `CallbackPayload`,
 // checks its kind and passes the chord to the generated handler, which writes its own state.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Chords.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <optional>
 #include <string_view>
 
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -89,7 +89,7 @@ int main() {
     check(has_text(root, "key-k"), "the arrow read the KeyEvent's key through the payload record");
 
     if (failures == 0) {
-        std::cout << "codegen_behavior_payload: ok\n";
+        tessera::testing::out() << "codegen_behavior_payload: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

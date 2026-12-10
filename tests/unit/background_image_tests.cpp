@@ -4,6 +4,7 @@
 // linear, radial and the two repeating forms, the `background` shorthand, and the paint pass
 // drawing the gradient from the resolved style.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/gradient.hpp"
@@ -11,7 +12,6 @@
 
 #include <array>
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -38,7 +38,7 @@ using tessera::ui::style::RadialSize;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "background_image: " << message << "\n";
+        tessera::testing::err() << "background_image: " << message << "\n";
     }
     return condition;
 }

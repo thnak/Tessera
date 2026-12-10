@@ -6,6 +6,7 @@
 // high-contrast suppression, paint-cache replay of a recorded backdrop, and the CPU reference
 // sink's documented "unsupported" fallback of section 9.
 
+#include "tessera/testing/err_stream.hpp"
 #include "cpu_paint_sink.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
@@ -16,7 +17,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -44,7 +44,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "glass_paint: " << message << "\n";
+        tessera::testing::err() << "glass_paint: " << message << "\n";
     }
     return condition;
 }
@@ -327,9 +327,9 @@ int main() {
     ok = cpu_sink_reports_unsupported_and_falls_back() && ok;
     ok = tree_without_glass_is_unchanged() && ok;
     if (!ok) {
-        std::cerr << "glass_paint: FAILED\n";
+        tessera::testing::err() << "glass_paint: FAILED\n";
         return 1;
     }
-    std::cout << "glass_paint: ok\n";
+    tessera::testing::out() << "glass_paint: ok\n";
     return 0;
 }

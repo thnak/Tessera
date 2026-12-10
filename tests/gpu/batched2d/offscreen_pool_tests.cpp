@@ -5,13 +5,13 @@
 // of an in-flight target, both caps, idle trimming, the counters, and that the steady state does
 // not allocate.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/offscreen_target_pool.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <new>
 
@@ -50,7 +50,7 @@ constexpr std::uint64_t kLargeBytes = 32 * 32 * 4;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "offscreen_pool: " << message << "\n";
+        tessera::testing::err() << "offscreen_pool: " << message << "\n";
     }
     return condition;
 }
@@ -267,9 +267,9 @@ int main() {
             return 1;
         }
     } catch (const std::exception& error) {
-        std::cerr << "offscreen_pool: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "offscreen_pool: unexpected exception: " << error.what() << "\n";
         return 2;
     }
-    std::cout << "offscreen_pool: ok\n";
+    tessera::testing::out() << "offscreen_pool: ok\n";
     return 0;
 }

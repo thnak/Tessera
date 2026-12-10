@@ -4,11 +4,11 @@
 // frame has to cover the reach the shadow had on the previous frame as well as the new one, or a
 // shrinking blur leaves stale shadow pixels behind.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <map>
 #include <utility>
 
@@ -32,7 +32,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_pipeline_shadow_damage: " << message << "\n";
+        tessera::testing::err() << "frame_pipeline_shadow_damage: " << message << "\n";
     }
     return condition;
 }

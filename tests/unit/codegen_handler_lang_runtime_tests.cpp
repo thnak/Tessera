@@ -5,9 +5,9 @@
 // test builds the component, clicks its views and checks the state each handler leaves, which
 // proves the generated loop, concat and unique helpers are valid C++ with the evaluator's meaning.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Picker.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -18,7 +18,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -84,9 +84,9 @@ int main() {
     test_array_spread();
     test_loop_over_a_filtered_source();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen handler lang runtime tests passed\n";
+    tessera::testing::out() << "codegen handler lang runtime tests passed\n";
     return 0;
 }

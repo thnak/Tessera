@@ -8,6 +8,7 @@
 // and its Outlet shows the matching child, the location and the param follow the controller at the
 // frame boundary, the NavLink is active exactly on its path, and an unmounted tree is silent.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Dual.hpp"
 #include "Filters.hpp"
 #include "Guard.hpp"
@@ -23,7 +24,6 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -36,7 +36,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -94,7 +94,7 @@ RouteTable make_table() {
     config.max_params = 16;
     auto table = RouteTable::create(std::move(config));
     if (!table) {
-        std::cerr << "fixture: the route table is invalid\n";
+        tessera::testing::err() << "fixture: the route table is invalid\n";
         std::exit(1);
     }
     return std::move(*table);
@@ -317,9 +317,9 @@ int main() {
           "an unmounted tree is not updated");
     shell.detach_scheduler(scheduler);
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen router shim runtime tests passed\n";
+    tessera::testing::out() << "codegen router shim runtime tests passed\n";
     return 0;
 }

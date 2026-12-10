@@ -3,13 +3,13 @@
 // The CPU twin of isolated layers and layer masks (issue #617): alpha recovered from the black and
 // white canvas pair, the composite, nesting, and the mask step, on exact RGBA8 bytes. No GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/rendering/software/cpu_layer.hpp"
 
 #include <array>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 
 namespace {
 
@@ -27,7 +27,7 @@ constexpr Rect kAll{0.0f, 0.0f, 4.0f, 1.0f};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "cpu_layer: " << message << "\n";
+        tessera::testing::err() << "cpu_layer: " << message << "\n";
     }
     return condition;
 }
@@ -217,6 +217,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "cpu_layer: ok\n";
+    tessera::testing::out() << "cpu_layer: ok\n";
     return 0;
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/dirty_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 
@@ -16,7 +16,7 @@ using tessera::ui::Node;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "dirty_pass: " << message << "\n";
+        tessera::testing::err() << "dirty_pass: " << message << "\n";
     }
     return condition;
 }
@@ -97,6 +97,6 @@ int main() {
         return 8;
     }
 
-    std::cout << "dirty_pass: ok\n";
+    tessera::testing::out() << "dirty_pass: ok\n";
     return 0;
 }

@@ -13,6 +13,7 @@
 // Skips without a Vulkan device, without compute, or in a build without ThorVG. Run with --report
 // to print every measurement (the table is derived from that output).
 
+#include "tessera/testing/err_stream.hpp"
 #include "path_raster_corpus.hpp"
 #include "path_raster_reference.hpp"
 #include "path_raster_support.hpp"
@@ -25,7 +26,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -126,7 +126,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "path_raster_thorvg_compare: " << message << "\n";
+        tessera::testing::err() << "path_raster_thorvg_compare: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -182,12 +182,12 @@ bool run(rhi::Device& device, bool report) {
             any_reference = any_reference || reference[i] != 0;
         }
         if (report) {
-            std::cout << "measured " << scene.name << " max=" << exact.max_channel_delta
+            tessera::testing::out() << "measured " << scene.name << " max=" << exact.max_channel_delta
                       << " over4=" << over4 << " over16=" << over16 << " gpu_ink=" << any_gpu
                       << " thorvg_ink=" << any_reference << "\n";
             if (d16.mismatched != 0) {
                 const std::size_t at = d16.first_mismatch;
-                std::cout << "  first pixel over 16 at (" << at % kSize << "," << at / kSize
+                tessera::testing::out() << "  first pixel over 16 at (" << at % kSize << "," << at / kSize
                           << ") gpu rgba " << int(a[at * 4]) << "," << int(a[at * 4 + 1]) << ","
                           << int(a[at * 4 + 2]) << "," << int(a[at * 4 + 3]) << " thorvg "
                           << int(b[at * 4]) << "," << int(b[at * 4 + 1]) << ","
@@ -228,11 +228,11 @@ int main(int argc, char** argv) {
             report = true;
             continue;
         }
-        std::cerr << "path_raster_thorvg_compare: unknown argument " << argv[index] << "\n";
+        tessera::testing::err() << "path_raster_thorvg_compare: unknown argument " << argv[index] << "\n";
         return 2;
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "path_raster_thorvg_compare: skipped (built without ThorVG)\n";
+        tessera::testing::out() << "path_raster_thorvg_compare: skipped (built without ThorVG)\n";
         return 0;
     }
     rhi::DeviceDesc device_desc;
@@ -242,23 +242,23 @@ int main(int argc, char** argv) {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "path_raster_thorvg_compare: skipped (Vulkan device unavailable: "
+        tessera::testing::out() << "path_raster_thorvg_compare: skipped (Vulkan device unavailable: "
                   << error.what() << ")\n";
         return 0;
     }
     if (!device->supports_compute()) {
-        std::cout << "path_raster_thorvg_compare: skipped (no compute)\n";
+        tessera::testing::out() << "path_raster_thorvg_compare: skipped (no compute)\n";
         return 0;
     }
     try {
         if (!run(*device, report)) {
-            std::cerr << "path_raster_thorvg_compare: FAILED\n";
+            tessera::testing::err() << "path_raster_thorvg_compare: FAILED\n";
             return 1;
         }
     } catch (const std::exception& error) {
-        std::cerr << "path_raster_thorvg_compare: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "path_raster_thorvg_compare: unexpected exception: " << error.what() << "\n";
         return 3;
     }
-    std::cout << "path_raster_thorvg_compare: ok\n";
+    tessera::testing::out() << "path_raster_thorvg_compare: ok\n";
     return 0;
 }

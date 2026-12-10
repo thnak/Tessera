@@ -4,11 +4,11 @@
 // stop by stop and blend their geometry, a shape or repeating mismatch stays discrete, and a value
 // that is not a gradient is left to the caller's 50 % switch.
 
+#include "tessera/testing/err_stream.hpp"
 #include "../../src/ui/animation/gradient_interpolation.hpp"
 #include "tessera/ui/style/gradient.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -18,7 +18,7 @@ using tessera::ui::style::parse_gradient;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "gradient_interpolation: " << message << "\n";
+        tessera::testing::err() << "gradient_interpolation: " << message << "\n";
     }
     return condition;
 }
@@ -127,9 +127,9 @@ int main() {
     ok = discrete_cases() && ok;
     ok = endpoints() && ok;
     if (!ok) {
-        std::cerr << "gradient_interpolation: failed\n";
+        tessera::testing::err() << "gradient_interpolation: failed\n";
         return 1;
     }
-    std::cout << "gradient_interpolation: ok\n";
+    tessera::testing::out() << "gradient_interpolation: ok\n";
     return 0;
 }

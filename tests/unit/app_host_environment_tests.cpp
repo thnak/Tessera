@@ -4,6 +4,7 @@
 // host is given, a sheet's `env()` follows them, and the cascade re-resolves only when a variable
 // the sheet reads has a new value. Headless: ManualClock, no GPU, no window.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/hal/fold_posture.hpp"
 #include "tessera/hal/window.hpp"
@@ -13,7 +14,6 @@
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -28,7 +28,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_host_environment: " << message << "\n";
+        tessera::testing::err() << "app_host_environment: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -156,7 +156,7 @@ int main() {
     expect(property(host, root, "padding-bottom") == "300px", "the IME inset reaches the sheet");
 
     if (failures == 0) {
-        std::cout << "app_host_environment: ok\n";
+        tessera::testing::out() << "app_host_environment: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

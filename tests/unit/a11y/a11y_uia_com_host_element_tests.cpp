@@ -5,6 +5,7 @@
 // needs a screen reader: an AddRef'd provider when connected, E_FAIL when the source is missing,
 // unavailable, failed, or the bridge stopped, and S_OK + null for a child fragment.
 
+#include "tessera/testing/err_stream.hpp"
 #include "a11y_uia_com_test_support.hpp"
 #include "uia_com.hpp"
 
@@ -12,7 +13,6 @@
 #include <UIAutomationCore.h>
 #include <atomic>
 #include <cstdint>
-#include <iostream>
 #include <windows.h>
 
 namespace {
@@ -125,7 +125,7 @@ public:
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "a11y uia host element: " << message << "\n";
+        tessera::testing::err() << "a11y uia host element: " << message << "\n";
     }
     return condition;
 }
@@ -247,7 +247,7 @@ bool stopped_bridge_fails_without_a_com_call() {
 int main() {
     const HRESULT init = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (FAILED(init) && init != RPC_E_CHANGED_MODE) {
-        std::cerr << "a11y uia host element: CoInitializeEx failed\n";
+        tessera::testing::err() << "a11y uia host element: CoInitializeEx failed\n";
         return 1;
     }
     const bool connected = connected_source_answers_with_a_reference();
@@ -269,6 +269,6 @@ int main() {
     if (!stopped) {
         return 5;
     }
-    std::cout << "a11y_uia_com_host_element: ok\n";
+    tessera::testing::out() << "a11y_uia_com_host_element: ok\n";
     return 0;
 }

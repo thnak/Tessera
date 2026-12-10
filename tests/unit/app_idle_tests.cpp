@@ -4,6 +4,7 @@
 // deadline, never sleep past it, and present only frames whose damage plan has regions. Deadlines
 // are driven through FramePacer's explicit `now`, so there is no wall clock and no sleep here.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -15,7 +16,6 @@
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -48,7 +48,7 @@ using tessera::ui::paint::TextDraw;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_idle: " << message << "\n";
+        tessera::testing::err() << "app_idle: " << message << "\n";
     }
     return condition;
 }
@@ -355,6 +355,6 @@ int main() {
         return 19;
     }
 
-    std::cout << "app_idle: ok\n";
+    tessera::testing::out() << "app_idle: ok\n";
     return 0;
 }

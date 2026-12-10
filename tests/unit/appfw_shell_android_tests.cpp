@@ -4,10 +4,10 @@
 // host-only: no NDK, no JNI and no device. The JNI launcher and the `ACTION_VIEW` intent itself are
 // not exercised here; they need an emulator (see docs/specs/platform-shell-v1.md section 1).
 
+#include "tessera/testing/err_stream.hpp"
 #include "shell_android.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -20,7 +20,7 @@ int g_failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "appfw_shell_android: " << message << "\n";
+        tessera::testing::err() << "appfw_shell_android: " << message << "\n";
         ++g_failures;
     }
 }
@@ -95,9 +95,9 @@ int main() {
     expect(!bare->start_open_url("https://a.test", {}, done), "no launcher refuses at start");
 
     if (g_failures != 0) {
-        std::cerr << "appfw_shell_android: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_shell_android: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_shell_android: ok\n";
+    tessera::testing::out() << "appfw_shell_android: ok\n";
     return 0;
 }

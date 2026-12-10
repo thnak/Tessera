@@ -3,6 +3,7 @@
 // End-to-end runtime proof of the first codegen slice: build the generated component and inspect
 // the node metadata, children, focusability and D9 text the generated `build()` attached. No GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Sample.hpp"
 #include "tessera/app/caret_seam.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -11,7 +12,6 @@
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -24,14 +24,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
                   << "\n  actual:   " << actual << "\n";
         ++failures;
     }
@@ -254,9 +254,9 @@ int main() {
     check(payload.button == ui::PointerButton::Left, "payload record carries the button");
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen runtime tests passed\n";
+    tessera::testing::out() << "codegen runtime tests passed\n";
     return 0;
 }

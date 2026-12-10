@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/memory.hpp"
 #include "tessera/diagnostics/metrics.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -13,7 +13,7 @@ using tessera::diagnostics::MetricsRegistry;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "diagnostics_metrics: " << message << "\n";
+        tessera::testing::err() << "diagnostics_metrics: " << message << "\n";
     }
     return condition;
 }
@@ -149,6 +149,6 @@ int main() {
         return 13;
     }
 
-    std::cout << "diagnostics_metrics: ok\n";
+    tessera::testing::out() << "diagnostics_metrics: ok\n";
     return 0;
 }

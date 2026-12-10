@@ -7,6 +7,7 @@
 // cache. A corrupt blob is reported and leaves the current theme applied. Painting goes through a
 // deterministic CPU sink, so the assertions are exact RGBA bytes with no GPU, font or wall clock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
@@ -18,7 +19,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <span>
@@ -41,7 +41,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "app_host_theme: " << message << "\n";
+        tessera::testing::err() << "app_host_theme: " << message << "\n";
         ++failures;
     }
 }
@@ -118,7 +118,7 @@ constexpr std::string_view kThemeJson = R"({
 std::vector<std::uint8_t> theme_blob() {
     const auto parsed = parse_theme_asset(kThemeJson);
     if (!parsed) {
-        std::cerr << "app_host_theme: the fixture theme does not parse\n";
+        tessera::testing::err() << "app_host_theme: the fixture theme does not parse\n";
         ++failures;
         return {};
     }
@@ -128,7 +128,7 @@ std::vector<std::uint8_t> theme_blob() {
 std::vector<std::uint8_t> blob_of(std::string_view json) {
     const auto parsed = parse_theme_asset(json);
     if (!parsed) {
-        std::cerr << "app_host_theme: a fixture theme does not parse\n";
+        tessera::testing::err() << "app_host_theme: a fixture theme does not parse\n";
         ++failures;
         return {};
     }
@@ -373,9 +373,9 @@ int main() {
     live_reload_of_the_asset_text();
     reserved_pair_falls_back();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "app_host_theme: ok\n";
+    tessera::testing::out() << "app_host_theme: ok\n";
     return 0;
 }

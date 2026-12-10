@@ -3,12 +3,12 @@
 // The offscreen pool's observable fallback (docs/design/gpu/offscreen-layers.md section 5e): the
 // reporter turns a refused request into a counter, two gauges and ONE warning per run.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/diagnostics/metrics.hpp"
 #include "tessera/diagnostics/offscreen_pressure.hpp"
 
 #include <cstdio>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -17,7 +17,7 @@ namespace diag = tessera::diagnostics;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "diagnostics_offscreen: " << message << "\n";
+        tessera::testing::err() << "diagnostics_offscreen: " << message << "\n";
     }
     return condition;
 }
@@ -139,6 +139,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "diagnostics_offscreen: ok\n";
+    tessera::testing::out() << "diagnostics_offscreen: ok\n";
     return 0;
 }

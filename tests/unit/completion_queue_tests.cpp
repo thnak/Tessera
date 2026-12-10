@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/async.hpp"
 
-#include <iostream>
 #include <stdexcept>
 #include <vector>
 
@@ -14,7 +14,7 @@ using tessera::runtime::CompletionQueue;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "completion_queue: " << message << "\n";
+        tessera::testing::err() << "completion_queue: " << message << "\n";
     }
     return condition;
 }
@@ -102,6 +102,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "completion_queue: ok\n";
+    tessera::testing::out() << "completion_queue: ok\n";
     return 0;
 }

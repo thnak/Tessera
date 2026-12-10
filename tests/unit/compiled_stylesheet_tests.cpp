@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -20,7 +20,7 @@ using tessera::ui::style::StylesheetSource;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "compiled_stylesheet: " << message << "\n";
+        tessera::testing::err() << "compiled_stylesheet: " << message << "\n";
     }
     return condition;
 }
@@ -387,7 +387,7 @@ button { padding: 1px; }
         }
     }
 
-    std::cout << "compiled_stylesheet: ok\n";
+    tessera::testing::out() << "compiled_stylesheet: ok\n";
     // The `border-radius` shorthand reaches the computed style as its four corner longhands, which
     // is what the paint pass reads (paint_properties.cpp). The registry test covers the expansion
     // on its own; this one goes through compile -> cascade -> compute, the path a stylesheet takes.

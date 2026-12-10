@@ -9,6 +9,7 @@
 //  - a renderer/pipeline sample-count mismatch is rejected instead of silently rendering wrong.
 // Skips cleanly when the device cannot do 4x for the format (the value is reported).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
@@ -17,7 +18,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <vector>
@@ -41,7 +41,7 @@ constexpr Extent2D kExtent{64, 64};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "msaa: " << message << "\n";
+        tessera::testing::err() << "msaa: " << message << "\n";
     }
     return condition;
 }
@@ -114,12 +114,12 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "msaa: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "msaa: skipped (Vulkan device unavailable: " << error.what() << ")\n";
         return 0;
     }
 
     if (!device->supports_sample_count(TextureFormat::R8G8B8A8Unorm, 4)) {
-        std::cout << "msaa: skipped (R8G8B8A8Unorm sample_count=4 unsupported on this device)\n";
+        tessera::testing::out() << "msaa: skipped (R8G8B8A8Unorm sample_count=4 unsupported on this device)\n";
         return 0;
     }
 
@@ -184,9 +184,9 @@ int main() {
     ok = expect(rotated4 == rotated4_repeat, "repeated 4x render is byte-identical") && ok;
 
     if (!ok) {
-        std::cerr << "msaa: failed\n";
+        tessera::testing::err() << "msaa: failed\n";
         return 1;
     }
-    std::cout << "msaa: ok (rotated edge pixels differing=" << differing_pixels << ")\n";
+    tessera::testing::out() << "msaa: ok (rotated edge pixels differing=" << differing_pixels << ")\n";
     return 0;
 }

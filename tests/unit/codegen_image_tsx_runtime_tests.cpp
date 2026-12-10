@@ -11,6 +11,7 @@
 // The scene is laid out by hand (the component builds a tree; the test assigns bounds and paints),
 // so the assertion is about the paint selection, not layout.
 
+#include "tessera/testing/err_stream.hpp"
 #include "GalleryImg.hpp"
 #include "ImageLoadProbe.hpp"
 #include "tessera/ui/paint/image_media.hpp"
@@ -18,7 +19,6 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -37,7 +37,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -198,9 +198,9 @@ int main() {
     test_generated_img_selects_a_narrow_source();
     test_generated_image_load_dispatch();
     if (failures != 0) {
-        std::cerr << failures << " failure(s)\n";
+        tessera::testing::err() << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "codegen image tsx runtime: ok\n";
+    tessera::testing::out() << "codegen image tsx runtime: ok\n";
     return 0;
 }

@@ -4,12 +4,11 @@
 // notification and permission back ends, a manual clock, a hand-drained completion queue and a
 // route table: no OS, no wall clock, no network.
 
+#include "tessera/testing/err_stream.hpp"
 #include "appfw_navigation_test_support.hpp"
 #include "permissions_test_support.hpp"
 #include "tessera/appfw/notification_fake.hpp"
 #include "tessera/appfw/notification_service.hpp"
-
-#include <iostream>
 
 namespace {
 
@@ -240,9 +239,9 @@ int main() {
     held_activations_are_bounded();
     const int failures = nav_test::g_failures + permissions_test::failures;
     if (failures != 0) {
-        std::cerr << "notification: " << failures << " failure(s)\n";
+        tessera::testing::err() << "notification: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "notification: ok\n";
+    tessera::testing::out() << "notification: ok\n";
     return 0;
 }

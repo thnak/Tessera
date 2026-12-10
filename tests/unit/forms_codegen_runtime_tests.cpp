@@ -9,6 +9,7 @@
 // The standalone `FieldPage` keeps the pre-`Form` explicit-prop coverage: a scene click drives the
 // generated handler and the value prop refresh.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Field.hpp"
 #include "FieldPage.hpp"
 #include "Form.hpp"
@@ -22,7 +23,6 @@
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -36,14 +36,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
                   << "\n  actual:   " << actual << "\n";
         ++failures;
     }
@@ -383,9 +383,9 @@ int main() {
     test_the_standalone_field_still_uses_explicit_props();
     test_the_build_is_deterministic();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "forms codegen runtime tests passed\n";
+    tessera::testing::out() << "forms codegen runtime tests passed\n";
     return 0;
 }

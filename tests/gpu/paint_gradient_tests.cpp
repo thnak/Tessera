@@ -4,6 +4,7 @@
 // damage-clipped replay (no seam), and encoded-space ramp agreement with the deterministic CPU
 // sink. Skips cleanly without a Vulkan device; fails on any validation message.
 
+#include "tessera/testing/err_stream.hpp"
 #include "cpu_paint_sink.hpp"
 #include "tessera/rendering/damage.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
@@ -20,7 +21,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -54,7 +54,7 @@ constexpr std::uint32_t kNodeH = 120;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_gradient_gpu: " << message << "\n";
+        tessera::testing::err() << "paint_gradient_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -139,7 +139,7 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "paint_gradient_gpu: skipped (Vulkan device unavailable: " << error.what()
+        tessera::testing::out() << "paint_gradient_gpu: skipped (Vulkan device unavailable: " << error.what()
                   << ")\n";
         return 0;
     }
@@ -290,9 +290,9 @@ int main() {
          ok;
 
     if (!ok) {
-        std::cerr << "paint_gradient_gpu: failed\n";
+        tessera::testing::err() << "paint_gradient_gpu: failed\n";
         return 1;
     }
-    std::cout << "paint_gradient_gpu: ok\n";
+    tessera::testing::out() << "paint_gradient_gpu: ok\n";
     return 0;
 }

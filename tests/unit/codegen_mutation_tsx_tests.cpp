@@ -7,13 +7,13 @@
 // carries the code and runs `onError`, a component without the service fails closed, and a
 // completion after the component is gone is dropped.
 
+#include "tessera/testing/err_stream.hpp"
 #include "EditForm.hpp"
 #include "demo/mutation_api.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -149,9 +149,9 @@ int main() {
     test_no_service_fails_closed();
     test_a_completion_after_the_component_is_gone_is_dropped();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen mutation tsx tests passed\n";
+    tessera::testing::out() << "codegen mutation tsx tests passed\n";
     return 0;
 }

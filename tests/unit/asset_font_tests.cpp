@@ -4,11 +4,11 @@
 // order, every failure is a value naming the asset, and the loaded stack drives FallbackShaper so
 // text one face lacks falls through to the next (the emoji face last).
 
+#include "tessera/testing/err_stream.hpp"
 #include "asset_font_fixtures_assets.hpp"
 #include "tessera/ui/assets/asset_font.hpp"
 #include "tessera/ui/text/fallback_shaper.hpp"
 
-#include <iostream>
 #include <utility>
 
 namespace {
@@ -18,7 +18,7 @@ namespace text = tessera::ui::text;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "asset_font: " << message << "\n";
+        tessera::testing::err() << "asset_font: " << message << "\n";
     }
     return condition;
 }
@@ -99,6 +99,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "asset_font: ok\n";
+    tessera::testing::out() << "asset_font: ok\n";
     return 0;
 }

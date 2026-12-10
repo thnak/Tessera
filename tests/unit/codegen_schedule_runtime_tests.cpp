@@ -4,13 +4,13 @@
 // scheduler's flush runs update() once, and nothing repaints without a flush. An async completion
 // that sets state repaints on the next frame with no manual update().
 
+#include "tessera/testing/err_stream.hpp"
 #include "Sample.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -21,7 +21,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -223,7 +223,7 @@ int main() {
     check(label_text(root) == "Count: 11", "update() remains public and works");
 
     if (failures == 0) {
-        std::cout << "codegen_schedule_runtime: ok\n";
+        tessera::testing::out() << "codegen_schedule_runtime: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

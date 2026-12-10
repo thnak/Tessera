@@ -7,6 +7,7 @@
 // The document parse and the rendered lines are covered by `compiler_error_overlay_document`; the
 // literals both files share live in compiler_error_overlay_docs.hpp.
 
+#include "tessera/testing/err_stream.hpp"
 #include "compiler_error_overlay_docs.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -16,7 +17,6 @@
 #include "tessera/ui/overlay/overlay.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -164,9 +164,9 @@ int main() {
     test_escape_dismisses();
     test_boundary_sink();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "compiler error overlay tests passed\n";
+    tessera::testing::out() << "compiler error overlay tests passed\n";
     return 0;
 }

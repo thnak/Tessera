@@ -6,6 +6,7 @@
 // real host (style tree, retained layout, dormancy rounds) over a scrolling list and read the Yoga
 // arena's peak, the rows' boxes, and where a row sits on screen while the rows above it wake.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
@@ -17,7 +18,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -36,7 +36,7 @@ constexpr float kReal = 60.0f; // three cells of 20 px: what a row measures
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "born_parked: " << message << "\n";
+        tessera::testing::err() << "born_parked: " << message << "\n";
     }
     return condition;
 }
@@ -142,7 +142,7 @@ bool first_layout_peak_is_the_shells() {
     Run* eager_run = nullptr;
     const std::size_t eager_peak = first_layout_peak(eager, kSheetWithout, eager_run);
     std::unique_ptr<Run> eager_owner(eager_run);
-    std::cerr << "born_parked: peak " << peak << " born parked, " << eager_peak << " eager\n";
+    tessera::testing::err() << "born_parked: peak " << peak << " born parked, " << eager_peak << " eager\n";
     const std::size_t all_nodes = static_cast<std::size_t>(kRows) * (kCells + 1);
     bool ok =
         expect(eager_peak >= all_nodes, "without content-visibility every node is laid out") &&
@@ -217,7 +217,7 @@ bool wake_above_the_viewport_does_not_jump() {
         run.frames(2);
         const float screen_now = anchor->bounds().y - scroller.scroll_y();
         if (std::fabs(screen_now - (screen_before + scrolled)) > 1.0f) {
-            std::cerr << "born_parked: step " << step << " anchor at " << screen_now
+            tessera::testing::err() << "born_parked: step " << step << " anchor at " << screen_now
                       << ", expected " << screen_before + scrolled << "\n";
             ok = false;
             break;
@@ -265,7 +265,7 @@ int main() {
     ok = scroll_into_view_wakes_a_born_parked_row() && ok;
     ok = a_sheet_without_content_visibility_parks_nothing() && ok;
     if (ok) {
-        std::cout << "born_parked: ok\n";
+        tessera::testing::out() << "born_parked: ok\n";
     }
     return ok ? 0 : 1;
 }

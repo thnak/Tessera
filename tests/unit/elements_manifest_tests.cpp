@@ -4,9 +4,9 @@
 // docs/specs/custom-elements-v1.md section 3): a valid manifest, one case per
 // `TESSERA_ELEMENT_MANIFEST_*` code, and the typings text.
 
+#include "tessera/testing/err_stream.hpp"
 #include "elements_manifest.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -18,7 +18,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -138,9 +138,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "elements_manifest: " << failures << " failure(s)\n";
+        tessera::testing::err() << "elements_manifest: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "elements_manifest: ok\n";
+    tessera::testing::out() << "elements_manifest: ok\n";
     return 0;
 }

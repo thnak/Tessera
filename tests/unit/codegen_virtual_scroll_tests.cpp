@@ -12,6 +12,7 @@
 // state, so the observable contract is the settled scroll offset, the realized nodes and their
 // absolute-index NodeIds, and whether `onEndReached` ran.
 
+#include "tessera/testing/err_stream.hpp"
 #include "VirtualDemo.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -19,7 +20,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,14 +34,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
                   << "\n  actual:   " << actual << "\n";
         ++failures;
     }
@@ -328,9 +328,9 @@ int main() {
     test_capacity_refusal();
     test_geometry_growth();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen virtual scroll tests passed\n";
+    tessera::testing::out() << "codegen virtual scroll tests passed\n";
     return 0;
 }

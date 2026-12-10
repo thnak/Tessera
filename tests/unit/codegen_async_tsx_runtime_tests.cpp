@@ -7,6 +7,7 @@
 // runs inline, the sleeps run on the injected clock, a changed dependency replaces the run (the old
 // run never reaches its next setter), unmount cancels it, and nothing stays scheduled afterwards.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Sequence.hpp"
 #include "tessera/appfw/async_effect_host.hpp"
 #include "tessera/appfw/service_context.hpp"
@@ -14,7 +15,6 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/timer_queue.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -147,9 +147,9 @@ int main() {
     test_unmount_cancels_the_run();
     test_unmount_before_the_first_step();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen async tsx runtime tests passed\n";
+    tessera::testing::out() << "codegen async tsx runtime tests passed\n";
     return 0;
 }

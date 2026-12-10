@@ -15,6 +15,7 @@
 //
 // Skips cleanly when the machine has no Vulkan device; validation-clean when it has one.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
@@ -32,7 +33,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -56,7 +56,7 @@ constexpr std::uint32_t kSize = 96;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layer_retain_gpu: " << message << "\n";
+        tessera::testing::err() << "layer_retain_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -248,7 +248,7 @@ bool same_pixels(Harness& harness, const SceneSpec& spec) {
             while (cached.frames[frame][first] == control.frames[frame][first]) {
                 ++first;
             }
-            std::cerr << "layer_retain_gpu: " << spec.name << ": frame " << frame
+            tessera::testing::err() << "layer_retain_gpu: " << spec.name << ": frame " << frame
                       << " differs from the uncached paint at byte " << first << " ("
                       << static_cast<int>(cached.frames[frame][first]) << " vs "
                       << static_cast<int>(control.frames[frame][first]) << ")\n";
@@ -282,7 +282,7 @@ int main() {
     try {
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "layer_retain_gpu: skipped (Vulkan device unavailable: " << error.what()
+        tessera::testing::out() << "layer_retain_gpu: skipped (Vulkan device unavailable: " << error.what()
                   << ")\n";
         return 0;
     }
@@ -342,9 +342,9 @@ int main() {
         tessera::rendering::vulkan::validation_message_count();
     ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
     if (!ok) {
-        std::cerr << "layer_retain_gpu: failed (validation=" << validation_messages << ")\n";
+        tessera::testing::err() << "layer_retain_gpu: failed (validation=" << validation_messages << ")\n";
         return 1;
     }
-    std::cout << "layer_retain_gpu: ok\n";
+    tessera::testing::out() << "layer_retain_gpu: ok\n";
     return 0;
 }

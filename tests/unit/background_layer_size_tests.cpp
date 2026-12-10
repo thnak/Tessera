@@ -10,11 +10,11 @@
 // tests/golden/perf/memory_budget.json, which catches a change on a lane that does not compile this
 // test.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/gradient.hpp"
 
 #include <cstddef>
-#include <iostream>
 
 namespace style = tessera::ui::style;
 
@@ -43,14 +43,14 @@ int main() {
     bool ok = true;
     const auto check = [&ok](const char* name, std::size_t actual, std::size_t budget) {
         if (actual != budget) {
-            std::cerr << "background_layer_size: " << name << "=" << actual << " budget=" << budget
+            tessera::testing::err() << "background_layer_size: " << name << "=" << actual << " budget=" << budget
                       << "\n";
             ok = false;
         }
     };
     check("BackgroundLayerList", sizeof(style::BackgroundLayerList), kBackgroundLayerListBytes);
     check("GradientValue", sizeof(style::GradientValue), kGradientValueBytes);
-    std::cout << "background_layer_size: BackgroundLayerList=" << sizeof(style::BackgroundLayerList)
+    tessera::testing::out() << "background_layer_size: BackgroundLayerList=" << sizeof(style::BackgroundLayerList)
               << " GradientValue=" << sizeof(style::GradientValue) << "\n";
     return ok ? 0 : 1;
 }

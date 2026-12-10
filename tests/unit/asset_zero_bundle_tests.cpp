@@ -4,10 +4,9 @@
 // entries, zero payload bytes, and every lookup reports not_found (invalid names still report
 // invalid_name).
 
+#include "tessera/testing/err_stream.hpp"
 #include "asset_zero_bundle_tests_assets.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
-
-#include <iostream>
 
 namespace {
 
@@ -15,7 +14,7 @@ namespace assets = tessera::ui::assets;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "asset_zero_bundle: " << message << "\n";
+        tessera::testing::err() << "asset_zero_bundle: " << message << "\n";
     }
     return condition;
 }
@@ -36,9 +35,9 @@ int main() {
                 "invalid names are still invalid_name on an empty bundle") &&
          ok;
     if (!ok) {
-        std::cerr << "asset_zero_bundle: FAILED\n";
+        tessera::testing::err() << "asset_zero_bundle: FAILED\n";
         return 1;
     }
-    std::cout << "asset_zero_bundle: ok\n";
+    tessera::testing::out() << "asset_zero_bundle: ok\n";
     return 0;
 }

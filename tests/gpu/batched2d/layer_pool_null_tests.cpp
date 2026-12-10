@@ -15,6 +15,7 @@
 //  total;
 //  - a byte cap refuses a target the same way, and idle targets are trimmed.
 
+#include "tessera/testing/err_stream.hpp"
 #include "layer_hazard_device.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
@@ -22,7 +23,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -40,7 +40,7 @@ constexpr std::uint64_t kTargetBytes = static_cast<std::uint64_t>(kWidth) * kHei
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layer_pool_null: " << message << "\n";
+        tessera::testing::err() << "layer_pool_null: " << message << "\n";
     }
     return condition;
 }
@@ -395,9 +395,9 @@ int main() {
             return 1;
         }
     } catch (const std::exception& error) {
-        std::cerr << "layer_pool_null: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "layer_pool_null: unexpected exception: " << error.what() << "\n";
         return 2;
     }
-    std::cout << "layer_pool_null: ok\n";
+    tessera::testing::out() << "layer_pool_null: ok\n";
     return 0;
 }

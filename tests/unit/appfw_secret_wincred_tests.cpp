@@ -3,12 +3,12 @@
 // ADR-078 spike (issue #841): a real round trip through Windows Credential Manager with a unique
 // key, erased at the end. Windows only. The entry is per-user and local, never roamed.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/secret_store.hpp"
 #include "tessera/appfw/secret_store_wincred.hpp"
 
 #include <algorithm>
 #include <cstddef>
-#include <iostream>
 #include <vector>
 
 int main() {
@@ -18,7 +18,7 @@ int main() {
     int failures = 0;
     auto check = [&](bool ok, const char* what) {
         if (!ok) {
-            std::cerr << "appfw_secret_wincred: " << what << "\n";
+            tessera::testing::err() << "appfw_secret_wincred: " << what << "\n";
             ++failures;
         }
     };
@@ -50,6 +50,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "appfw_secret_wincred: ok\n";
+    tessera::testing::out() << "appfw_secret_wincred: ok\n";
     return 0;
 }

@@ -14,9 +14,8 @@
 // system, and an `UpdateScheduler` the test flushes by hand. No wall clock, no OS, no network, no
 // file.
 
+#include "tessera/testing/err_stream.hpp"
 #include "appfw_navigation_test_support.hpp"
-
-#include <iostream>
 
 namespace nav_test {
 
@@ -38,9 +37,9 @@ int main() {
     (void)restore;
 
     if (nav_test::g_failures != 0) {
-        std::cerr << "appfw_navigation: " << nav_test::g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_navigation: " << nav_test::g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_navigation: ok\n";
+    tessera::testing::out() << "appfw_navigation: ok\n";
     return 0;
 }

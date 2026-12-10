@@ -9,6 +9,7 @@
 // dismissal reaches `onDismiss` so the component sets its state, and unmounting the component
 // takes the content back and closes the entry.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Menu.hpp"
 #include "tessera/appfw/overlay_service.hpp"
 #include "tessera/appfw/service_context.hpp"
@@ -18,7 +19,6 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -28,7 +28,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -15,7 +15,7 @@ using tessera::ui::style::parse_color;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "color: " << message << "\n";
+        tessera::testing::err() << "color: " << message << "\n";
     }
     return condition;
 }
@@ -31,7 +31,7 @@ bool color_is(const ColorRgba& color, float r, float g, float b, float a) {
 ColorRgba parsed(std::string_view text) {
     const auto result = parse_color(text);
     if (!result.ok) {
-        std::cerr << "color: failed to parse " << text << "\n";
+        tessera::testing::err() << "color: failed to parse " << text << "\n";
     }
     return result.color;
 }
@@ -95,6 +95,6 @@ int main() {
         return 8;
     }
 
-    std::cout << "color: ok\n";
+    tessera::testing::out() << "color: ok\n";
     return 0;
 }

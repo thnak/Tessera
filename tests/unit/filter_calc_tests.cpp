@@ -4,10 +4,10 @@
 // the four operators, nesting, and the declarations that stay invalid (mixed types, context units,
 // division by zero, a negative blur or amount).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -16,7 +16,7 @@ using namespace tessera::ui::style;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "filter_calc: " << message << "\n";
+        tessera::testing::err() << "filter_calc: " << message << "\n";
     }
     return condition;
 }
@@ -109,6 +109,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "filter_calc: ok\n";
+    tessera::testing::out() << "filter_calc: ok\n";
     return 0;
 }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/log.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -19,7 +19,7 @@ using tessera::diagnostics::redact_paths;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "diagnostics_log: " << message << "\n";
+        tessera::testing::err() << "diagnostics_log: " << message << "\n";
     }
     return condition;
 }
@@ -119,6 +119,6 @@ int main() {
         return 8;
     }
 
-    std::cout << "diagnostics_log: ok\n";
+    tessera::testing::out() << "diagnostics_log: ok\n";
     return 0;
 }

@@ -13,6 +13,7 @@
 //
 // No GPU, lavapipe, font, clock, or network is involved: this is the software backend's own corpus.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -23,7 +24,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -52,7 +52,7 @@ using Pixel = std::array<std::uint8_t, 4>;
 
 bool expect(bool condition, const char* case_name, const char* message) {
     if (!condition) {
-        std::cerr << "cpu_canvas_scene[" << case_name << "]: " << message << "\n";
+        tessera::testing::err() << "cpu_canvas_scene[" << case_name << "]: " << message << "\n";
     }
     return condition;
 }
@@ -425,9 +425,9 @@ int main() {
     ok = check_damage_regions_equal_full() && ok;
     ok = check_paint_determinism() && ok;
     if (!ok) {
-        std::cerr << "cpu_canvas_scene: failed\n";
+        tessera::testing::err() << "cpu_canvas_scene: failed\n";
         return 1;
     }
-    std::cout << "cpu_canvas_scene: ok\n";
+    tessera::testing::out() << "cpu_canvas_scene: ok\n";
     return 0;
 }

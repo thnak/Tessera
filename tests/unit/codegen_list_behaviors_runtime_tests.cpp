@@ -6,6 +6,7 @@
 // conditional (static) `Chip` forwards too. Each Chip paints its `pressed` output, so the scene
 // shows which one the pointer is on. No GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Chip.hpp"
 #include "LiveList.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
@@ -13,7 +14,6 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -25,7 +25,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -128,7 +128,7 @@ int main() {
     page.detach_scheduler(scheduler);
     page.unmount();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

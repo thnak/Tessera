@@ -6,6 +6,7 @@
 // readback: UNORM opaque bytes are exact, straight-alpha blending matches the GPU blend equation,
 // and an sRGB texture into an sRGB target round-trips (D2), with two runs byte-identical.
 
+#include "tessera/testing/err_stream.hpp"
 #include "path_texture_draw_support.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
@@ -31,7 +32,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <span>
@@ -189,7 +189,7 @@ bool vulkan_draw() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "path_texture_draw: skipped (Vulkan device unavailable: " << error.what()
+        tessera::testing::out() << "path_texture_draw: skipped (Vulkan device unavailable: " << error.what()
                   << ")\n";
         return true;
     }
@@ -247,7 +247,7 @@ bool vulkan_draw() {
                     "Vulkan: sRGB texture into an sRGB target round-trips the encoded bytes") &&
              ok;
     } catch (const std::exception& error) {
-        std::cout << "path_texture_draw: sRGB case skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "path_texture_draw: sRGB case skipped (" << error.what() << ")\n";
     }
 
     // 4) 2x raster scale: the cache rasterizes a 128x128 texture for a 64x64 box; the draw
@@ -268,7 +268,7 @@ bool vulkan_draw() {
          ok;
 
     if (!ok) {
-        std::cerr << "path_texture_draw: Vulkan cases failed\n";
+        tessera::testing::err() << "path_texture_draw: Vulkan cases failed\n";
     }
     return ok;
 }
@@ -357,7 +357,7 @@ bool svg_end_to_end() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "path_texture_draw: SVG Vulkan readback skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "path_texture_draw: SVG Vulkan readback skipped (" << error.what() << ")\n";
         return ok;
     }
     path::PathTextureCache cache(*device, *rasterizer, {});
@@ -395,12 +395,12 @@ int main() {
 #ifdef TESSERA_TEST_HAS_VULKAN
     ok = vulkan_draw() && ok;
 #else
-    std::cout << "path_texture_draw: Vulkan draw cases not built (Vulkan backend OFF)\n";
+    tessera::testing::out() << "path_texture_draw: Vulkan draw cases not built (Vulkan backend OFF)\n";
 #endif
     if (!ok) {
-        std::cerr << "path_texture_draw: FAILED\n";
+        tessera::testing::err() << "path_texture_draw: FAILED\n";
         return 1;
     }
-    std::cout << "path_texture_draw: ok\n";
+    tessera::testing::out() << "path_texture_draw: ok\n";
     return 0;
 }

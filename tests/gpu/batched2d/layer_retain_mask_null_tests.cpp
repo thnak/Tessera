@@ -6,6 +6,7 @@
 // neither; a dirty neighbour beside a hit renders its mask and part with balanced passes; and a
 // kept layer takes no mask. Recycling hazards stay clean.
 
+#include "tessera/testing/err_stream.hpp"
 #include "layer_hazard_device.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/mask_composite.hpp"
@@ -13,7 +14,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -32,7 +32,7 @@ constexpr std::uint64_t kKey = 0xabcdef12u;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layer_retain_mask_null: " << message << "\n";
+        tessera::testing::err() << "layer_retain_mask_null: " << message << "\n";
     }
     return condition;
 }
@@ -186,9 +186,9 @@ int main() {
             return 1;
         }
     } catch (const std::exception& error) {
-        std::cerr << "layer_retain_mask_null: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "layer_retain_mask_null: unexpected exception: " << error.what() << "\n";
         return 2;
     }
-    std::cout << "layer_retain_mask_null: ok\n";
+    tessera::testing::out() << "layer_retain_mask_null: ok\n";
     return 0;
 }

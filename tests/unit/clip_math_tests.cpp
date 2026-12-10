@@ -3,10 +3,10 @@
 // Pure rounded-clip math: radius clamping, conservative nesting intersection, containment, and the
 // degenerate cases (zero radius, radius >= half the box, empty intersections). No GPU/backend.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/clip.hpp"
 
 #include <cmath>
-#include <iostream>
 
 namespace {
 
@@ -21,7 +21,7 @@ using tessera::rendering::rhi::Scissor;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "clip_math: " << message << "\n";
+        tessera::testing::err() << "clip_math: " << message << "\n";
     }
     return condition;
 }
@@ -111,9 +111,9 @@ int main() {
          ok;
 
     if (!ok) {
-        std::cerr << "clip_math: failed\n";
+        tessera::testing::err() << "clip_math: failed\n";
         return 1;
     }
-    std::cout << "clip_math: ok\n";
+    tessera::testing::out() << "clip_math: ok\n";
     return 0;
 }

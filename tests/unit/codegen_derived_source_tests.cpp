@@ -5,11 +5,11 @@
 // type comes from the innermost ref, and it is materialized into a cached member under the loop's
 // own dirty mask.
 
+#include "tessera/testing/err_stream.hpp"
 #include "codegen_dynamic_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,7 +23,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -50,7 +50,7 @@ void test_derived_source_shape() {
     const auto result = generate_base(module);
     check(result.has_value(), "a derived list source generates");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     const std::string& text = (*result)[0].text;
@@ -169,9 +169,9 @@ int main() {
     test_derived_source_shape();
     test_derived_source_shapes();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "derived-source codegen tests passed\n";
+    tessera::testing::out() << "derived-source codegen tests passed\n";
     return 0;
 }

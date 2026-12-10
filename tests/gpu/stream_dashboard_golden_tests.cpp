@@ -19,6 +19,7 @@
 //    timings are the CLI's business (samples/stream_dashboard/main.cpp); a test never reads a
 //    clock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "cpu_paint_sink.hpp"
 #include "stream_dashboard.hpp"
 #include "tessera/diagnostics/frame_budget.hpp"
@@ -31,7 +32,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -56,7 +56,7 @@ bool update_goldens = false;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "stream-dashboard-golden: " << message << "\n";
+        tessera::testing::err() << "stream-dashboard-golden: " << message << "\n";
     }
     return condition;
 }
@@ -89,7 +89,7 @@ bool check_golden(std::uint64_t frame, const std::vector<std::uint8_t>& pixels) 
             stbi_write_png(baseline.string().c_str(), static_cast<int>(stream::kWidth),
                            static_cast<int>(stream::kHeight), 4, pixels.data(),
                            static_cast<int>(stream::kWidth) * 4);
-        std::cout << "stream-dashboard-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "stream-dashboard-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, name + ": baseline written");
     }
     int width = 0;
@@ -107,7 +107,7 @@ bool check_golden(std::uint64_t frame, const std::vector<std::uint8_t>& pixels) 
         {stream::kWidth, stream::kHeight}, pixels,
         {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
     if (diff.mismatched != 0) {
-        std::cerr << "stream-dashboard-golden: " << name << " mismatches " << diff.mismatched
+        tessera::testing::err() << "stream-dashboard-golden: " << name << " mismatches " << diff.mismatched
                   << " pixels\n";
     }
     return expect(diff.mismatched == 0 && !diff.size_mismatch,
@@ -190,7 +190,7 @@ bool run() {
     ok =
         expect(tight.sample().overruns == kFrames, "an absurdly tight budget counts every frame") &&
         ok;
-    std::cout << "stream-dashboard-golden: frames=" << kFrames << " partial=" << partial_frames
+    tessera::testing::out() << "stream-dashboard-golden: frames=" << kFrames << " partial=" << partial_frames
               << " full=" << full_frames << " max_segments=" << max_segments << "\n";
     return ok;
 }
@@ -204,9 +204,9 @@ int main(int argc, char** argv) {
         }
     }
     if (!run()) {
-        std::cerr << "stream-dashboard-golden: FAILED\n";
+        tessera::testing::err() << "stream-dashboard-golden: FAILED\n";
         return 1;
     }
-    std::cout << "stream-dashboard-golden: ok\n";
+    tessera::testing::out() << "stream-dashboard-golden: ok\n";
     return 0;
 }

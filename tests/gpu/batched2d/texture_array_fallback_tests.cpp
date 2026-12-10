@@ -8,11 +8,11 @@
 // every non-supporting device takes. The array path itself is pinned by
 // `texture_array_gpu_tests` on a device that has the capability.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <vector>
@@ -27,7 +27,7 @@ constexpr std::uint32_t kSize = 64;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "texture_array_fallback: " << message << "\n";
+        tessera::testing::err() << "texture_array_fallback: " << message << "\n";
     }
     return condition;
 }
@@ -155,6 +155,6 @@ int main() {
             return result;
         }
     }
-    std::cout << "texture_array_fallback: ok\n";
+    tessera::testing::out() << "texture_array_fallback: ok\n";
     return 0;
 }

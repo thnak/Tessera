@@ -14,6 +14,7 @@
 //
 // With ThorVG compiled out the test prints "chart-overlay-golden: skipped" and CTest skips it.
 
+#include "tessera/testing/err_stream.hpp"
 #include "chart_fill_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
@@ -28,7 +29,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -215,7 +215,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(panel.width()),
                                          static_cast<int>(Panel::height()), 4, pixels.data(),
                                          static_cast<int>(panel.width()) * 4);
-        std::cout << "chart-overlay-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "chart-overlay-golden: wrote " << baseline.string() << "\n";
         expect(wrote != 0, "baseline written");
         return wrote != 0;
     }
@@ -313,13 +313,13 @@ int main(int argc, char** argv) {
     }
     const auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);
     if (rasterizer == nullptr) {
-        std::cout << "chart-overlay-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "chart-overlay-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     const auto second = path::make_path_rasterizer(path::PathBackend::thorvg);
     auto face = tessera::ui::text::FontFace::load_from_file(TESSERA_CHART_TEXT_FONT);
     if (!face.has_value()) {
-        std::cerr << "chart-overlay-golden: cannot load the test font\n";
+        tessera::testing::err() << "chart-overlay-golden: cannot load the test font\n";
         return 1;
     }
     g_font = std::make_unique<chart::FontChartTextBackend>(*face);
@@ -350,7 +350,7 @@ int main(int argc, char** argv) {
         check_golden(name, image, panel);
     }
     if (g_failures == 0) {
-        std::cout << "chart-overlay-golden: ok\n";
+        tessera::testing::out() << "chart-overlay-golden: ok\n";
     }
     return g_failures == 0 ? 0 : 1;
 }

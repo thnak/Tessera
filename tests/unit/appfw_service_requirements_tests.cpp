@@ -4,13 +4,13 @@
 // while a required service has no provider, and start once it has one. An application that never
 // called it is unchecked. Deterministic: a ManualClock, no wall clock, no threads.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/application.hpp"
 #include "tessera/appfw/service_requirements.hpp"
 #include "tessera/appfw/service_runner.hpp"
 #include "tessera/runtime/clock.hpp"
 
 #include <array>
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -25,7 +25,7 @@ int failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_service_requirements: " << message << "\n";
+        tessera::testing::err() << "appfw_service_requirements: " << message << "\n";
         ++failures;
     }
 }
@@ -79,9 +79,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "appfw service requirements tests passed\n";
+    tessera::testing::out() << "appfw service requirements tests passed\n";
     return 0;
 }

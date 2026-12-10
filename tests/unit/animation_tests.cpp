@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <string>
 #include <string_view>
@@ -22,7 +22,7 @@ using tessera::ui::style::KeyframeStep;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "animation: " << message << "\n";
+        tessera::testing::err() << "animation: " << message << "\n";
     }
     return condition;
 }
@@ -60,12 +60,12 @@ const std::string* value(const std::vector<Declaration>& declarations, std::stri
 bool opacity_is(const std::vector<Declaration>& declarations, double expected) {
     const std::string* found = value(declarations, "opacity");
     if (found == nullptr) {
-        std::cerr << "  opacity missing, expected " << expected << "\n";
+        tessera::testing::err() << "  opacity missing, expected " << expected << "\n";
         return false;
     }
     const bool matched = near(std::stod(*found), expected);
     if (!matched) {
-        std::cerr << "  opacity expected " << expected << " got " << *found << "\n";
+        tessera::testing::err() << "  opacity expected " << expected << " got " << *found << "\n";
     }
     return matched;
 }
@@ -187,6 +187,6 @@ int main() {
         return 12;
     }
 
-    std::cout << "animation: ok\n";
+    tessera::testing::out() << "animation: ok\n";
     return 0;
 }

@@ -14,12 +14,12 @@
 // clipping is a per-call rect supplied by the sink. The sink-level approximations those force are
 // pinned by cpu_canvas_scene_corpus_tests.cpp.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <vector>
 
@@ -34,7 +34,7 @@ using Pixel = std::array<std::uint8_t, 4>;
 
 bool expect(bool condition, const char* case_name, const char* message) {
     if (!condition) {
-        std::cerr << "cpu_canvas_corpus[" << case_name << "]: " << message << "\n";
+        tessera::testing::err() << "cpu_canvas_corpus[" << case_name << "]: " << message << "\n";
     }
     return condition;
 }
@@ -316,9 +316,9 @@ int main() {
     ok = check_coverage_blend() && ok;
     ok = check_negative_controls() && ok;
     if (!ok) {
-        std::cerr << "cpu_canvas_corpus: failed\n";
+        tessera::testing::err() << "cpu_canvas_corpus: failed\n";
         return 1;
     }
-    std::cout << "cpu_canvas_corpus: ok\n";
+    tessera::testing::out() << "cpu_canvas_corpus: ok\n";
     return 0;
 }

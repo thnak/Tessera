@@ -11,6 +11,7 @@
 //  - the paint pass packs adjacent colour functions three to an op, keeps order against blur() and
 //    drop-shadow(), converts hue-rotate to radians, and adds no halo.
 
+#include "tessera/testing/err_stream.hpp"
 #include "chromium_color_filter.hpp"
 #include "paint_filter.hpp"
 #include "tessera/rendering/gpu/color_filter.hpp"
@@ -18,7 +19,6 @@
 
 #include <cmath>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -35,7 +35,7 @@ using tessera::ui::style::parse_filter;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "filter_color: " << message << "\n";
+        tessera::testing::err() << "filter_color: " << message << "\n";
     }
     return condition;
 }
@@ -251,9 +251,9 @@ int main() {
     const bool ok = validity_matches_chromium() && computed_values_match_chromium() &&
                     identities_and_limits() && reference_matches_chromium() && packing();
     if (!ok) {
-        std::cerr << "filter_color: failed\n";
+        tessera::testing::err() << "filter_color: failed\n";
         return 1;
     }
-    std::cout << "filter_color: ok\n";
+    tessera::testing::out() << "filter_color: ok\n";
     return 0;
 }

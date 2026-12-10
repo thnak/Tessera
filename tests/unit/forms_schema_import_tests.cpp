@@ -4,9 +4,9 @@
 // dropped with diagnostics (never silently), optional fields skip empty values, and the imported
 // rules evaluate through a real Form.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/forms/schema_import.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -18,7 +18,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "forms_schema_import: FAIL " << name << "\n";
+        tessera::testing::err() << "forms_schema_import: FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -202,6 +202,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "forms_schema_import: ok\n";
+    tessera::testing::out() << "forms_schema_import: ok\n";
     return 0;
 }

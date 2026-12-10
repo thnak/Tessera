@@ -7,11 +7,11 @@
 // The manual source is the deterministic one: no descriptor and no platform, so the sequencing is
 // exact. The platform source is exercised only for the properties every implementation must have.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/wake_source.hpp"
 
 #include <atomic>
-#include <iostream>
 #include <thread>
 
 namespace {
@@ -23,7 +23,7 @@ using tessera::hal::WakeSource;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "hal_wake_source: " << message << "\n";
+        tessera::testing::err() << "hal_wake_source: " << message << "\n";
     }
     return condition;
 }
@@ -122,6 +122,6 @@ int main() {
         }
     }
 
-    std::cout << "hal_wake_source: ok\n";
+    tessera::testing::out() << "hal_wake_source: ok\n";
     return 0;
 }

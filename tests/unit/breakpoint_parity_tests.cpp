@@ -5,6 +5,7 @@
 // compute it from the same `MediaContext` through the same function. The canvas feeds it from
 // `set_viewport`, the host from `resize`/`set_window_metrics`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "scene_canvas_session.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -13,7 +14,6 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,7 +25,7 @@ namespace ui = tessera::ui;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "breakpoint_parity: " << message << "\n";
+        tessera::testing::err() << "breakpoint_parity: " << message << "\n";
     }
     return condition;
 }
@@ -121,6 +121,6 @@ int main() {
     if (const int rc = the_canvas_pushes_on_a_crossing(); rc != 0) {
         return rc;
     }
-    std::cout << "breakpoint_parity: ok\n";
+    tessera::testing::out() << "breakpoint_parity: ok\n";
     return 0;
 }

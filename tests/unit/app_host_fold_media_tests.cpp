@@ -5,6 +5,7 @@
 // cascade re-resolves only when one of those answers moves, and the hinge angle and rectangle never
 // move it. Headless: ManualClock, no GPU, no window.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/hal/fold_posture.hpp"
 #include "tessera/hal/window.hpp"
@@ -15,7 +16,6 @@
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -31,7 +31,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_host_fold_media: " << message << "\n";
+        tessera::testing::err() << "app_host_fold_media: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -147,7 +147,7 @@ int main() {
            "unfolding restores the base background");
 
     if (failures == 0) {
-        std::cout << "app_host_fold_media: ok\n";
+        tessera::testing::out() << "app_host_fold_media: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

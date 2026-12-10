@@ -7,13 +7,13 @@
 // is painted first and the FIRST layer ends up on top. V1 implements `linear-gradient()` layers and
 // `none`; a `url()` layer is out of scope and is rejected with a diagnostic.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -40,7 +40,7 @@ using tessera::ui::style::PropertyRegistry;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "background_layers: " << message << "\n";
+        tessera::testing::err() << "background_layers: " << message << "\n";
     }
     return condition;
 }
@@ -365,9 +365,9 @@ int main() {
     ok = interpolation() && ok;
     ok = paint_order() && ok;
     if (!ok) {
-        std::cerr << "background_layers: FAILED\n";
+        tessera::testing::err() << "background_layers: FAILED\n";
         return 1;
     }
-    std::cout << "background_layers: ok\n";
+    tessera::testing::out() << "background_layers: ok\n";
     return 0;
 }

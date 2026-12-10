@@ -6,6 +6,7 @@
 // (docs/specs/grid-v1.md section 3.2). The cursor pass itself is exercised directly, because a
 // clamped span never produces the unsatisfiable value a buggy clamp would loop on.
 
+#include "tessera/testing/err_stream.hpp"
 #include "grid_engine.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/style/grid_values.hpp"
@@ -13,7 +14,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <utility>
 #include <vector>
 
@@ -32,7 +32,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "grid_limits: " << message << "\n";
+        tessera::testing::err() << "grid_limits: " << message << "\n";
     }
     return condition;
 }
@@ -67,13 +67,13 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     const LayoutBox* box = find(result, id);
     const auto near = [](float lhs, float rhs) { return std::abs(lhs - rhs) <= 0.01f; };
     if (box == nullptr) {
-        std::cerr << "  box " << id << " missing\n";
+        tessera::testing::err() << "  box " << id << " missing\n";
         return false;
     }
     const bool matched = near(box->bounds.x, x) && near(box->bounds.y, y) &&
                          near(box->bounds.width, width) && near(box->bounds.height, height);
     if (!matched) {
-        std::cerr << "  box " << id << " expected " << x << "," << y << " " << width << "x"
+        tessera::testing::err() << "  box " << id << " expected " << x << "," << y << " " << width << "x"
                   << height << " got " << box->bounds.x << "," << box->bounds.y << " "
                   << box->bounds.width << "x" << box->bounds.height << "\n";
     }
@@ -227,6 +227,6 @@ int main() {
         return 6;
     }
 
-    std::cout << "grid_limits: ok\n";
+    tessera::testing::out() << "grid_limits: ok\n";
     return 0;
 }

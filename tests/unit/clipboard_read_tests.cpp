@@ -3,11 +3,11 @@
 // `clipboard_read` (ADR-110, issue #1527): a read on the rising edge of `active`, through the
 // `hal::Clipboard` seam, with failures as values.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "tessera/ui/behavior/clipboard_read.hpp"
 
 #include <array>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -25,7 +25,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "clipboard_read: " << message << "\n";
+        tessera::testing::err() << "clipboard_read: " << message << "\n";
         ++failures;
     }
 }
@@ -92,6 +92,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "clipboard_read tests passed\n";
+    tessera::testing::out() << "clipboard_read tests passed\n";
     return 0;
 }

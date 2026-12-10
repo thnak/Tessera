@@ -4,13 +4,13 @@
 // Value, provider options, runtime id, Invoke/Value/SelectionItem, and the queued UI-thread
 // actions. The vtable is called directly; no UIA client is involved.
 
+#include "tessera/testing/err_stream.hpp"
 #include "a11y_uia_com_test_support.hpp"
 #include "uia_com.hpp"
 
 #include <UIAutomationClient.h>
 #include <UIAutomationCore.h>
 #include <UIAutomationCoreApi.h>
-#include <iostream>
 #include <vector>
 #include <windows.h>
 
@@ -232,12 +232,12 @@ bool patterns_and_actions(UiaBridge& bridge) {
 int main() {
     const HRESULT init = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (FAILED(init) && init != RPC_E_CHANGED_MODE) {
-        std::cerr << "a11y uia: CoInitializeEx failed\n";
+        tessera::testing::err() << "a11y uia: CoInitializeEx failed\n";
         return 1;
     }
     UiaBridge bridge;
     if (!start_with_scene(bridge)) {
-        std::cerr << "a11y uia: Windows MTA bridge did not start\n";
+        tessera::testing::err() << "a11y uia: Windows MTA bridge did not start\n";
         return 1;
     }
     const bool props = properties(bridge);
@@ -252,6 +252,6 @@ int main() {
     if (!patterns) {
         return 3;
     }
-    std::cout << "a11y_uia_com: ok\n";
+    tessera::testing::out() << "a11y_uia_com: ok\n";
     return 0;
 }

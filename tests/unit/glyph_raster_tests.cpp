@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/glyph_raster.hpp"
 
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -16,7 +16,7 @@ using tessera::ui::text::GlyphRasterizer;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "glyph_raster: " << message << "\n";
+        tessera::testing::err() << "glyph_raster: " << message << "\n";
     }
     return condition;
 }
@@ -31,13 +31,13 @@ bool same_bitmap(const GlyphBitmap& lhs, const GlyphBitmap& rhs) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "glyph_raster: missing font path\n";
+        tessera::testing::err() << "glyph_raster: missing font path\n";
         return 1;
     }
 
     const auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "glyph_raster: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "glyph_raster: cannot load fixture: " << loaded.error().message << "\n";
         return 1;
     }
 
@@ -82,6 +82,6 @@ int main(int argc, char** argv) {
         return 7;
     }
 
-    std::cout << "glyph_raster: ok\n";
+    tessera::testing::out() << "glyph_raster: ok\n";
     return 0;
 }

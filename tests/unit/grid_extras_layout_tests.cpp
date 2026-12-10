@@ -5,12 +5,12 @@
 // `dense` packing. Every expected box is derived from CSS Grid by hand
 // (docs/specs/grid-v1.md); nothing here is read back from the implementation.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -26,7 +26,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "grid_extras: " << message << "\n";
+        tessera::testing::err() << "grid_extras: " << message << "\n";
     }
     return condition;
 }
@@ -68,13 +68,13 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
         const bool matched = near(box.bounds.x, x) && near(box.bounds.y, y) &&
                              near(box.bounds.width, width) && near(box.bounds.height, height);
         if (!matched) {
-            std::cerr << "  box " << id << " expected " << x << "," << y << " " << width << "x"
+            tessera::testing::err() << "  box " << id << " expected " << x << "," << y << " " << width << "x"
                       << height << " got " << box.bounds.x << "," << box.bounds.y << " "
                       << box.bounds.width << "x" << box.bounds.height << "\n";
         }
         return matched;
     }
-    std::cerr << "  box " << id << " missing\n";
+    tessera::testing::err() << "  box " << id << " missing\n";
     return false;
 }
 
@@ -309,6 +309,6 @@ int main() {
         return 11;
     }
 
-    std::cout << "grid_extras: ok\n";
+    tessera::testing::out() << "grid_extras: ok\n";
     return 0;
 }

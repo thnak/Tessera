@@ -7,12 +7,12 @@
 // `points` is scatter data, an omitted group keeps the C++ default, and a bad name is a
 // `TESSERA_CHART_RECORD_VALUE` diagnostic that leaves the default in place.
 
+#include "tessera/testing/err_stream.hpp"
 #include "ChartRecordPage.hpp"
 #include "tessera/ui/chart/chart_record.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -158,9 +158,9 @@ int main() {
     test_bad_names_are_diagnostics();
     test_colour_parser();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen chart record runtime tests passed\n";
+    tessera::testing::out() << "codegen chart record runtime tests passed\n";
     return 0;
 }

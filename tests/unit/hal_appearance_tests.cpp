@@ -13,12 +13,12 @@
 //     `MessageWriter`, so a big-endian peer and an unknown namespace/key are both covered;
 //   * the GTK settings.ini fallback and the absent-portal default.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/dbus/wire.hpp"
 #include "tessera/hal/appearance.hpp"
 #include "tessera/hal/portal_appearance.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -31,7 +31,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "hal_appearance: " << message << "\n";
+        tessera::testing::err() << "hal_appearance: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -298,7 +298,7 @@ int main() {
     check_setting_changed_decode();
     check_gtk_fallback();
     if (failures == 0) {
-        std::cout << "hal_appearance: ok\n";
+        tessera::testing::out() << "hal_appearance: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

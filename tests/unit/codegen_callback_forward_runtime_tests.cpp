@@ -4,6 +4,7 @@
 // `onPress` and `onText` props to the Button click and the TextInput change, `ForwardOuter` binds
 // `onPress` to its own setter, and an unset callback is skipped. No GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "ForwardCounter.hpp"
 #include "ForwardOuter.hpp"
 #include "ForwardWrap.hpp"
@@ -14,7 +15,6 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <new>
 #include <string>
 #include <string_view>
@@ -62,7 +62,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -217,7 +217,7 @@ void test_forwarded_event_does_not_allocate() {
     const std::size_t allocations = allocation_count - before;
     // Measurement, not an assertion: wall time is machine-dependent, so only the allocation count
     // gates.
-    std::cout << "forwarded click: " << allocations << " allocations in " << kEvents << " events, "
+    tessera::testing::out() << "forwarded click: " << allocations << " allocations in " << kEvents << " events, "
               << std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count() / kEvents
               << " ns/event\n";
     check(outer.count() == kEvents + 1, "every gate event ran the caller's handler");
@@ -235,9 +235,9 @@ int main() {
     test_unset_callbacks_in_a_handler_body();
     test_forwarded_event_does_not_allocate();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen callback forward runtime tests passed\n";
+    tessera::testing::out() << "codegen callback forward runtime tests passed\n";
     return 0;
 }

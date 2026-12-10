@@ -6,13 +6,13 @@
 // checks what the TSX promised: the timers run on the injected clock, a changed dependency
 // restarts them, the cleanup and unmount cancel them, and nothing stays scheduled for a static UI.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Ticker.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/timer_host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/timer_queue.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -21,7 +21,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -124,9 +124,9 @@ int main() {
     test_a_changed_dependency_restarts_the_timer();
     test_unmount_before_a_timer_fires();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen timers tsx runtime tests passed\n";
+    tessera::testing::out() << "codegen timers tsx runtime tests passed\n";
     return 0;
 }

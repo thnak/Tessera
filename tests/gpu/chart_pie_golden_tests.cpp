@@ -10,6 +10,7 @@
 //
 // With ThorVG compiled out the test prints "chart-pie-golden: skipped" and CTest skips it.
 
+#include "tessera/testing/err_stream.hpp"
 #include "chart_line_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
@@ -21,7 +22,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -146,7 +146,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(kPanelWidth),
                                          static_cast<int>(kPanelHeight), 4, pixels.data(),
                                          static_cast<int>(kPanelWidth) * 4);
-        std::cout << "chart-pie-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "chart-pie-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
     int width = 0;
@@ -176,7 +176,7 @@ int main(int argc, char** argv) {
         }
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "chart-pie-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "chart-pie-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);

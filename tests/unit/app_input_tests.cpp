@@ -6,6 +6,7 @@
 // press -> :active, release -> generated Click handler -> state, focus + EditText -> generated
 // onChange -> controlled text.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Demo.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -21,7 +22,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -40,7 +40,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_input: " << message << "\n";
+        tessera::testing::err() << "app_input: " << message << "\n";
     }
     return condition;
 }
@@ -264,6 +264,6 @@ TextInput { width: 180px; height: 28px; background-color: #0f172a; }
         return 9;
     }
 
-    std::cout << "app_input: ok\n";
+    tessera::testing::out() << "app_input: ok\n";
     return 0;
 }

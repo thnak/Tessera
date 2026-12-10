@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/overlay.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -14,7 +14,7 @@ using tessera::diagnostics::OverlayModel;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "diagnostics_overlay: " << message << "\n";
+        tessera::testing::err() << "diagnostics_overlay: " << message << "\n";
     }
     return condition;
 }
@@ -109,6 +109,6 @@ int main() {
         return 8;
     }
 
-    std::cout << "diagnostics_overlay: ok\n";
+    tessera::testing::out() << "diagnostics_overlay: ok\n";
     return 0;
 }

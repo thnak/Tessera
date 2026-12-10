@@ -8,11 +8,11 @@
 // the compiler over the mapped header and asserts the diagnostic location; this file owns the text
 // contract the map depends on.
 
+#include "tessera/testing/err_stream.hpp"
 #include "codegen_sample_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -27,7 +27,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -173,9 +173,9 @@ int main() {
     test_two_regions();
     test_unmappable_span_emits_nothing();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen line map tests passed\n";
+    tessera::testing::out() << "codegen line map tests passed\n";
     return 0;
 }

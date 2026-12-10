@@ -13,6 +13,7 @@
 //
 // With ThorVG compiled out the test prints "stock-chart-golden: skipped" and CTest skips it.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/time/civil.hpp"
@@ -23,7 +24,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -51,7 +51,7 @@ bool update_goldens = false;
 
 bool expect(bool ok, const char* what) {
     if (!ok) {
-        std::cerr << "stock-chart-golden: FAIL " << what << "\n";
+        tessera::testing::err() << "stock-chart-golden: FAIL " << what << "\n";
     }
     return ok;
 }
@@ -274,7 +274,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(panel.width()),
                                          static_cast<int>(panel.height()), 4, pixels.data(),
                                          static_cast<int>(panel.width()) * 4);
-        std::cout << "stock-chart-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "stock-chart-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
     int width = 0;
@@ -304,7 +304,7 @@ int main(int argc, char** argv) {
         }
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "stock-chart-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "stock-chart-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);

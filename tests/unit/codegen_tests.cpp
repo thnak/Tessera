@@ -5,13 +5,13 @@
 // unsupported constructs. The golden of the base is owned by codegen_base_tests
 // (`codegen_base_tests --write`), so this file never writes a golden.
 
+#include "tessera/testing/err_stream.hpp"
 #include "codegen_sample_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -27,14 +27,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
                   << "\n  actual:   " << actual << "\n";
         ++failures;
     }
@@ -64,7 +64,7 @@ void test_generated_shape() {
     const auto result = generate_base(make_sample_module());
     check(result.has_value(), "the sample generates");
     if (!result) {
-        std::cerr << "  error: " << result.error().front() << "\n";
+        tessera::testing::err() << "  error: " << result.error().front() << "\n";
         return;
     }
     check(result->size() == 1, "one header-only file per component");
@@ -326,7 +326,7 @@ void test_wheel_event_binding() {
     const auto result = generate_base(module);
     check(result.has_value(), "onWheel generates");
     if (!result) {
-        std::cerr << "  error: " << result.error().front() << "\n";
+        tessera::testing::err() << "  error: " << result.error().front() << "\n";
         return;
     }
     const std::string& text = (*result)[0].text;
@@ -366,7 +366,7 @@ void test_double_click_event_binding() {
     const auto result = generate_base(module);
     check(result.has_value(), "onDoubleClick generates");
     if (!result) {
-        std::cerr << "  error: " << result.error().front() << "\n";
+        tessera::testing::err() << "  error: " << result.error().front() << "\n";
         return;
     }
     const std::string& text = (*result)[0].text;
@@ -387,9 +387,9 @@ int main() {
     test_wheel_event_binding();
     test_rejections();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen tests passed\n";
+    tessera::testing::out() << "codegen tests passed\n";
     return 0;
 }

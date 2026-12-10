@@ -6,13 +6,13 @@
 
 #ifdef _WIN32
 
+#include "tessera/testing/err_stream.hpp"
 #include "shell_win32.hpp"
 #include "tessera/appfw/shell.hpp"
 #include "tessera/appfw/shell_types.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -26,7 +26,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_shell_win32: " << message << "\n";
+        tessera::testing::err() << "appfw_shell_win32: " << message << "\n";
         ++g_failures;
     }
 }
@@ -153,10 +153,10 @@ int main() {
     test_failure_and_refusal();
     test_cancel_and_full_executor();
     if (g_failures != 0) {
-        std::cerr << "appfw_shell_win32: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_shell_win32: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_shell_win32: ok\n";
+    tessera::testing::out() << "appfw_shell_win32: ok\n";
     return 0;
 }
 

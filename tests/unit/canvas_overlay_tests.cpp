@@ -15,12 +15,12 @@
 // of the export (`wasm_canvas_query.cpp`), not of the serializer. What is testable here is the
 // exact bytes, so a page change that reads a field the serializer stopped writing is caught.
 
+#include "tessera/testing/err_stream.hpp"
 #include "canvas_overlay_report.hpp"
 // The posture -> `FoldInfo` mapping the layout itself calls (`simulated_metrics`). Included so this
 // test builds its metrics the way the session does rather than restating a band calculation.
 #include "tessera/hal/fold_posture.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -33,7 +33,7 @@ int failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "canvas_overlay: " << message << "\n";
+        tessera::testing::err() << "canvas_overlay: " << message << "\n";
         ++failures;
     }
 }
@@ -191,7 +191,7 @@ int run() {
     a_zero_extent_has_no_band();
     a_fractional_edge_prints_as_shortest_json();
     if (failures == 0) {
-        std::cout << "canvas_overlay: all checks passed\n";
+        tessera::testing::out() << "canvas_overlay: all checks passed\n";
     }
     return failures == 0 ? 0 : 1;
 }

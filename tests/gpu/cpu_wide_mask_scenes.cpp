@@ -4,11 +4,11 @@
 // (offscreen-layers.md sections 5.2 and 5a), through the real paint pass and `CpuPaintSink`. The
 // same scene is rendered on lavapipe by `layer_mask_golden_tests`, and the two are compared there.
 
+#include "tessera/testing/err_stream.hpp"
 #include "cpu_wide_scene_support.hpp"
 
 #include <cstdint>
 #include <cstdlib>
-#include <iostream>
 #include <vector>
 
 namespace {
@@ -56,7 +56,7 @@ bool near(const CpuCanvas& canvas, std::uint32_t x, std::uint32_t y, int r, int 
         std::abs(actual[2] - b) <= tolerance) {
         return true;
     }
-    std::cerr << "cpu-wide-golden: masks: " << what << " at (" << x << "," << y << "): got ("
+    tessera::testing::err() << "cpu-wide-golden: masks: " << what << " at (" << x << "," << y << "): got ("
               << int{actual[0]} << "," << int{actual[1]} << "," << int{actual[2]} << "), expected ("
               << r << "," << g << "," << b << ")\n";
     return false;

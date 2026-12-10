@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/system_clock.hpp"
 
 #include <chrono>
 #include <cmath>
-#include <iostream>
 #include <type_traits>
 
 namespace {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "hal_timer: " << message << "\n";
+        tessera::testing::err() << "hal_timer: " << message << "\n";
     }
     return condition;
 }
@@ -87,6 +87,6 @@ int main() {
         system_previous = current;
     }
 
-    std::cout << "hal_timer: ok\n";
+    tessera::testing::out() << "hal_timer: ok\n";
     return 0;
 }

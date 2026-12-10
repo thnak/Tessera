@@ -6,13 +6,13 @@
 // codegen_store_tsx_runtime_tests covers the generated codec itself.
 // Deterministic: ManualIoExecutor, an in-memory file system, a manual scheduler flush.
 
+#include "tessera/testing/err_stream.hpp"
 #include "appfw_storage_test_support.hpp"
 #include "tessera/appfw/observable.hpp"
 #include "tessera/appfw/persist.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <string>
 
@@ -256,9 +256,9 @@ int main() {
     versions_migrate_or_block();
     destroying_with_a_load_in_flight_is_safe();
     if (g_failures != 0) {
-        std::cerr << "appfw_persist: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_persist: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_persist: ok\n";
+    tessera::testing::out() << "appfw_persist: ok\n";
     return 0;
 }

@@ -9,6 +9,7 @@
 // geometry, the interpolation never asks for layout work, changing alpha alone never makes a frame
 // due, and the same scripted two-tick scene paints the same commands every run.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
@@ -17,7 +18,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -58,7 +58,7 @@ using tessera::ui::style::KeyframeStep;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_pipeline_overflow: " << message << "\n";
+        tessera::testing::err() << "frame_pipeline_overflow: " << message << "\n";
     }
     return condition;
 }
@@ -455,6 +455,6 @@ int main() {
         return 9;
     }
 
-    std::cout << "frame_pipeline_overflow: ok\n";
+    tessera::testing::out() << "frame_pipeline_overflow: ok\n";
     return 0;
 }

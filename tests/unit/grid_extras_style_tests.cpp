@@ -5,12 +5,12 @@
 // the validator, `@supports` and the layout engine (docs/specs/grid-v1.md), so these checks are the
 // contract a stylesheet can rely on.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/grid_values.hpp"
 #include "tessera/ui/style/parser.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/supports.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -30,7 +30,7 @@ using tessera::ui::style::PropertyRegistry;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "grid_extras_style: " << message << "\n";
+        tessera::testing::err() << "grid_extras_style: " << message << "\n";
     }
     return condition;
 }
@@ -269,6 +269,6 @@ int main() {
         return 13;
     }
 
-    std::cout << "grid_extras_style: ok\n";
+    tessera::testing::out() << "grid_extras_style: ok\n";
     return 0;
 }

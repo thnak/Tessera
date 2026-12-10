@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -25,7 +25,7 @@ using tessera::ui::layout::DamagePassResult;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "damage_pass: " << message << "\n";
+        tessera::testing::err() << "damage_pass: " << message << "\n";
     }
     return condition;
 }
@@ -257,6 +257,6 @@ int main() {
         return 12;
     }
 
-    std::cout << "damage_pass: ok\n";
+    tessera::testing::out() << "damage_pass: ok\n";
     return 0;
 }

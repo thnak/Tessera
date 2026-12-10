@@ -8,10 +8,10 @@
 // The IR is built directly rather than through the parser: the point here is the emitter, and a
 // hand-built IR states the shape under test without a source file in the way.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -26,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -116,7 +116,7 @@ ir::IrModule reducer_module(std::vector<ir::DispatchCase> cases, std::string act
 std::string generate(const ir::IrModule& module) {
     const codegen::CodegenResult result = codegen::generate(module);
     if (!result) {
-        std::cerr << "FAIL: codegen: " << result.error().front() << "\n";
+        tessera::testing::err() << "FAIL: codegen: " << result.error().front() << "\n";
         ++failures;
         return {};
     }
@@ -204,7 +204,7 @@ int main() {
     test_a_dotted_state_read_emits_the_field();
     test_a_record_field_read_in_a_text_position_is_printable();
     if (failures == 0) {
-        std::cout << "codegen reducer tests passed\n";
+        tessera::testing::out() << "codegen reducer tests passed\n";
     }
     return failures == 0 ? 0 : 1;
 }

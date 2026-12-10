@@ -16,9 +16,8 @@
 // and no thread. The one real-thread case is in `appfw_storage_executor_tests.cpp` and exists only
 // to prove the seam (`WorkerIoExecutor`) actually runs work off the calling thread.
 
+#include "tessera/testing/err_stream.hpp"
 #include "appfw_storage_test_support.hpp"
-
-#include <iostream>
 
 namespace storage_test {
 
@@ -48,9 +47,9 @@ int main() {
     (void)executor;
 
     if (storage_test::g_failures != 0) {
-        std::cerr << "appfw_storage: " << storage_test::g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_storage: " << storage_test::g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_storage: ok\n";
+    tessera::testing::out() << "appfw_storage: ok\n";
     return 0;
 }

@@ -9,13 +9,13 @@
 // the same three sheets UNSCOPED and asserts they collide. If scoping were removed, the scoped case
 // would then see the same collision and fail.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/css_module/module_scan.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -31,7 +31,7 @@ int g_failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "css_module_isolation: " << message << "\n";
+        tessera::testing::err() << "css_module_isolation: " << message << "\n";
         ++g_failures;
     }
 }
@@ -148,9 +148,9 @@ int main() {
     test_scoped_sheets_do_not_affect_each_other();
     test_the_same_sheets_collide_without_scoping();
     if (g_failures != 0) {
-        std::cerr << "css module isolation tests: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "css module isolation tests: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "css module isolation tests: all passed\n";
+    tessera::testing::out() << "css module isolation tests: all passed\n";
     return 0;
 }

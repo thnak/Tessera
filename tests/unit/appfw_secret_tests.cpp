@@ -4,13 +4,13 @@
 // manual executor. Covers the async round trip, typed failures, no-fallback, cancellation, key
 // validation and the redaction rules (no value in any error text, call record or log line).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/secret_store.hpp"
 #include "tessera/appfw/secret_store_fake.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
 
 #include <expected>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -25,7 +25,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_secret: " << message << "\n";
+        tessera::testing::err() << "appfw_secret: " << message << "\n";
         ++g_failures;
     }
 }
@@ -202,9 +202,9 @@ int main() {
     secrets_never_reach_errors_calls_or_logs();
     secret_bytes_are_move_only_and_wiped();
     if (g_failures != 0) {
-        std::cerr << "appfw_secret: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_secret: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_secret: ok\n";
+    tessera::testing::out() << "appfw_secret: ok\n";
     return 0;
 }

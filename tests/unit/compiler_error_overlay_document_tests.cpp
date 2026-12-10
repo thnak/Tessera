@@ -8,12 +8,12 @@
 // three rules the spec makes load-bearing: an empty array is a success, an unknown version is
 // rejected, and a diagnostic without a span renders without a location.
 
+#include "tessera/testing/err_stream.hpp"
 #include "compiler_error_overlay_docs.hpp"
 #include "tessera/ui/devtools/compiler_error_overlay.hpp"
 
 #include <algorithm>
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -127,9 +127,9 @@ int main() {
     test_has_errors();
     test_lines();
     if (tessera::test::compiler_error_overlay::failures != 0) {
-        std::cerr << tessera::test::compiler_error_overlay::failures << " check(s) failed\n";
+        tessera::testing::err() << tessera::test::compiler_error_overlay::failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "compiler error overlay document tests passed\n";
+    tessera::testing::out() << "compiler error overlay document tests passed\n";
     return 0;
 }

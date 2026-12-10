@@ -6,11 +6,11 @@
 // unsupported rule, a nested Form, and a callback whose handler has the wrong shape. Every
 // diagnostic carries TESSERA_CODEGEN_UNSUPPORTED and names the Field/Form.
 
+#include "tessera/testing/err_stream.hpp"
 #include "forms_codegen_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -28,7 +28,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -41,7 +41,7 @@ void check_rejected(const ir::IrModule& module, std::string_view expected, std::
     }
     const std::string error = result.error().empty() ? std::string() : result.error().front();
     if (error.find(expected) == std::string::npos) {
-        std::cerr << "FAIL: " << what << "\n  expected substring: " << expected
+        tessera::testing::err() << "FAIL: " << what << "\n  expected substring: " << expected
                   << "\n  actual: " << error << "\n";
         ++failures;
     }
@@ -338,9 +338,9 @@ int main() {
     test_form_and_callback_shape();
     test_form_buttons_need_a_form();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "forms form codegen tests passed\n";
+    tessera::testing::out() << "forms form codegen tests passed\n";
     return 0;
 }

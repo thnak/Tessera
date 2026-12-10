@@ -8,9 +8,9 @@
 // leave the Linux lane unable to notice a mapping regression, and the mapping is the part section 3
 // item 6 is about.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/net_winhttp_map.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -26,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view name) {
     if (!condition) {
-        std::cerr << "FAIL " << name << "\n";
+        tessera::testing::err() << "FAIL " << name << "\n";
         ++failures;
     }
 }
@@ -162,9 +162,9 @@ int main() {
     test_a_query_without_a_path_is_a_target();
     test_refusals_name_their_reason();
     if (failures != 0) {
-        std::cerr << "net_winhttp_map: " << failures << " failure(s)\n";
+        tessera::testing::err() << "net_winhttp_map: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "net_winhttp_map: ok\n";
+    tessera::testing::out() << "net_winhttp_map: ok\n";
     return 0;
 }

@@ -4,11 +4,11 @@
 // the byte-preservation contract. The rewrite is the whole point of the slice, so most cases assert
 // on the exact rewritten text rather than on a normalized form.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/css_module/module_scan.hpp"
 
 #include <algorithm>
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,7 +23,7 @@ using tessera::compiler::css_module::scoped_name;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "css_module_scan: " << message << "\n";
+        tessera::testing::err() << "css_module_scan: " << message << "\n";
     }
     return condition;
 }
@@ -47,7 +47,7 @@ std::string with_hash(std::string text, std::string_view hash) {
 bool scan_ok(std::string_view path, std::string_view text, ModuleScan& out) {
     auto scanned = scan_module_css(path, text);
     if (!scanned) {
-        std::cerr << "css_module_scan: unexpected error " << scanned.error().code << ": "
+        tessera::testing::err() << "css_module_scan: unexpected error " << scanned.error().code << ": "
                   << scanned.error().message << "\n";
         return false;
     }
@@ -58,11 +58,11 @@ bool scan_ok(std::string_view path, std::string_view text, ModuleScan& out) {
 bool scan_fails(std::string_view path, std::string_view text, std::string_view code) {
     auto scanned = scan_module_css(path, text);
     if (scanned) {
-        std::cerr << "css_module_scan: expected " << code << ", scan succeeded\n";
+        tessera::testing::err() << "css_module_scan: expected " << code << ", scan succeeded\n";
         return false;
     }
     if (scanned.error().code != code) {
-        std::cerr << "css_module_scan: expected " << code << ", got " << scanned.error().code
+        tessera::testing::err() << "css_module_scan: expected " << code << ", got " << scanned.error().code
                   << "\n";
         return false;
     }
@@ -439,9 +439,9 @@ int main() {
     ok = errors() && ok;
     ok = determinism() && ok;
     if (!ok) {
-        std::cerr << "css_module_scan: FAILED\n";
+        tessera::testing::err() << "css_module_scan: FAILED\n";
         return 1;
     }
-    std::cout << "css_module_scan: ok\n";
+    tessera::testing::out() << "css_module_scan: ok\n";
     return 0;
 }

@@ -6,6 +6,7 @@
 // while its raster was still queued is submitted first and kept alive one more frame. Skips without
 // a Vulkan device, without compute, or without the ThorVG backend.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/path/gpu_path_rasterizer.hpp"
 #include "tessera/rendering/path/path_texture_cache.hpp"
@@ -18,7 +19,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -35,7 +35,7 @@ constexpr std::uint32_t kTargetHeight = 128;
 
 [[nodiscard]] bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "path_texture_cache_gpu: " << message << "\n";
+        tessera::testing::err() << "path_texture_cache_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -220,7 +220,7 @@ bool run(rhi::Device& device, path::PathRasterizer& cpu) {
 
 int main() {
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "path_texture_cache_gpu: skipped (ThorVG backend unavailable)\n";
+        tessera::testing::out() << "path_texture_cache_gpu: skipped (ThorVG backend unavailable)\n";
         return 0;
     }
     rhi::DeviceDesc device_desc;
@@ -230,24 +230,24 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "path_texture_cache_gpu: skipped (Vulkan device unavailable: " << error.what()
+        tessera::testing::out() << "path_texture_cache_gpu: skipped (Vulkan device unavailable: " << error.what()
                   << ")\n";
         return 0;
     }
     if (!path::GpuPathRasterizer::supported(*device)) {
-        std::cout << "path_texture_cache_gpu: skipped (no compute or buffer-to-texture copy)\n";
+        tessera::testing::out() << "path_texture_cache_gpu: skipped (no compute or buffer-to-texture copy)\n";
         return 0;
     }
     const auto cpu = path::make_path_rasterizer(path::PathBackend::thorvg);
     try {
         if (!run(*device, *cpu)) {
-            std::cerr << "path_texture_cache_gpu: FAILED\n";
+            tessera::testing::err() << "path_texture_cache_gpu: FAILED\n";
             return 1;
         }
     } catch (const std::exception& error) {
-        std::cerr << "path_texture_cache_gpu: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "path_texture_cache_gpu: unexpected exception: " << error.what() << "\n";
         return 3;
     }
-    std::cout << "path_texture_cache_gpu: ok\n";
+    tessera::testing::out() << "path_texture_cache_gpu: ok\n";
     return 0;
 }

@@ -7,6 +7,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 
+#include "tessera/testing/err_stream.hpp"
 #include "swapchain_render.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
@@ -15,7 +16,6 @@
 
 #include <array>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -33,7 +33,7 @@ using tessera::rendering::vulkan::VulkanSwapchain;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "vulkan_swapchain: " << message << "\n";
+        tessera::testing::err() << "vulkan_swapchain: " << message << "\n";
     }
     return condition;
 }
@@ -117,7 +117,7 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan_swapchain: skipped (Vulkan device unavailable: " << error.what()
+        tessera::testing::out() << "vulkan_swapchain: skipped (Vulkan device unavailable: " << error.what()
                   << ")\n";
         return 0;
     }
@@ -135,10 +135,10 @@ int main() {
     auto created = device->create_swapchain(desc);
     if (!created) {
         if (created.error() == SwapchainError::NotSupported) {
-            std::cout << "vulkan_swapchain: skipped (presentation surface unavailable)\n";
+            tessera::testing::out() << "vulkan_swapchain: skipped (presentation surface unavailable)\n";
             return 0;
         }
-        std::cerr << "vulkan_swapchain: create_swapchain failed\n";
+        tessera::testing::err() << "vulkan_swapchain: create_swapchain failed\n";
         return 3;
     }
     std::unique_ptr<Swapchain> swapchain = std::move(*created);
@@ -305,7 +305,7 @@ int main() {
     device.reset();
     window.reset();
 
-    std::cout << "vulkan_swapchain: ok (" << swapchains_created << " swapchains, " << presents
+    tessera::testing::out() << "vulkan_swapchain: ok (" << swapchains_created << " swapchains, " << presents
               << " presents, format=" << format_name(chosen_format)
               << (srgb_swapchain ? " (sRGB fallback)" : " (UNORM)")
               << ", alpha=" << (alpha_supported ? "premultiplied" : "opaque") << ")\n";

@@ -7,12 +7,12 @@
 // `begin()` ends the previous run, and a closing scope ends every run. A `ManualClock` makes every
 // deadline exact; nothing reads a wall clock and nothing blocks.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/appfw/async_effect_host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/task_time.hpp"
 #include "tessera/runtime/timer_queue.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -21,7 +21,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -212,9 +212,9 @@ int main() {
     test_a_full_scope_refuses_and_nothing_runs_detached();
     test_invalid_sleep_ends_the_run_quietly();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "async effect host tests passed\n";
+    tessera::testing::out() << "async effect host tests passed\n";
     return 0;
 }

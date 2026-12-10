@@ -12,6 +12,7 @@
 // come from lavapipe only: regenerate with --update-goldens on the reference host. Without a
 // Vulkan device the test prints "tree-chart-golden: skipped".
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/ui/chart/tree_chart.hpp"
@@ -23,7 +24,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -49,7 +49,7 @@ constexpr std::uint32_t kCells = 3;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "tree-chart-golden: " << message << "\n";
+        tessera::testing::err() << "tree-chart-golden: " << message << "\n";
     }
     return condition;
 }
@@ -131,7 +131,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         const int wrote =
             stbi_write_png(baseline.string().c_str(), static_cast<int>(width),
                            static_cast<int>(kCellH), 4, pixels.data(), static_cast<int>(width) * 4);
-        std::cout << "tree-chart-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "tree-chart-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
     int w = 0;
@@ -161,7 +161,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
                 }
             }
             if (!same) {
-                std::cerr << "tree-chart-golden: cell " << c << " differs\n";
+                tessera::testing::err() << "tree-chart-golden: cell " << c << " differs\n";
             }
         }
     }
@@ -186,7 +186,7 @@ int main(int argc, char** argv) {
         bool available = false;
         const auto pixels = capture(cells[c], available);
         if (!available) {
-            std::cout << "tree-chart-golden: skipped (Vulkan device unavailable)\n";
+            tessera::testing::out() << "tree-chart-golden: skipped (Vulkan device unavailable)\n";
             return 0;
         }
         if (!expect(pixels.size() == static_cast<std::size_t>(kCellW) * kCellH * 4,

@@ -8,6 +8,7 @@
 // `kTwinTolerance` per channel, so the arc, the radius clamp and the blend are the same on both
 // sides. Hardware devices are refused with a skip, like the other lavapipe tests.
 
+#include "tessera/testing/err_stream.hpp"
 #include "cpu_wide_scene_support.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/rhi/device.hpp"
@@ -23,7 +24,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -46,7 +46,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "rounded_twin: " << message << "\n";
+        tessera::testing::err() << "rounded_twin: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -130,12 +130,12 @@ int main() {
         device_desc.validation = true;
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "rounded_twin: skipped (no Vulkan device: " << error.what() << ")\n";
+        tessera::testing::out() << "rounded_twin: skipped (no Vulkan device: " << error.what() << ")\n";
         return 0;
     }
     const auto info = tessera::rendering::vulkan::device_info(*device);
     if (!info || !info->software()) {
-        std::cout << "rounded_twin: skipped (no software Vulkan device on this host)\n";
+        tessera::testing::out() << "rounded_twin: skipped (no software Vulkan device on this host)\n";
         return 0;
     }
     const auto pipeline = device->create_pipeline(
@@ -153,7 +153,7 @@ int main() {
         const std::vector<std::uint8_t> cpu = render_cpu(anti_aliased);
         std::size_t at = 0;
         const int worst = worst_difference(gpu, cpu, at);
-        std::cout << "rounded_twin: " << mode << " worst channel delta " << worst << " at ("
+        tessera::testing::out() << "rounded_twin: " << mode << " worst channel delta " << worst << " at ("
                   << at % kWidth << "," << at / kWidth << ")\n";
         expect(worst <= kTwinTolerance, std::string(mode) + ": the CPU twin agrees with the GPU");
     }
@@ -162,6 +162,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "rounded_twin: ok\n";
+    tessera::testing::out() << "rounded_twin: ok\n";
     return 0;
 }

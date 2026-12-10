@@ -12,6 +12,7 @@
 // Deterministic UNORM target, exact arithmetic within one rounding step; the test skips cleanly
 // when no Vulkan device is available or the device cannot blend per channel (lavapipe can).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
@@ -22,7 +23,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -37,7 +37,7 @@ constexpr std::uint8_t kBackdrop = 40;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "lcd_text_gpu: " << message << "\n";
+        tessera::testing::err() << "lcd_text_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -111,11 +111,11 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "lcd_text_gpu: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "lcd_text_gpu: skipped (Vulkan device unavailable: " << error.what() << ")\n";
         return 0;
     }
     if (!device->supports_dual_source_blend()) {
-        std::cout << "lcd_text_gpu: skipped (device reports no dualSrcBlend)\n";
+        tessera::testing::out() << "lcd_text_gpu: skipped (device reports no dualSrcBlend)\n";
         return 0;
     }
 
@@ -204,9 +204,9 @@ int main() {
     }
 
     if (!ok) {
-        std::cerr << "lcd_text_gpu: failed\n";
+        tessera::testing::err() << "lcd_text_gpu: failed\n";
         return 1;
     }
-    std::cout << "lcd_text_gpu: ok\n";
+    tessera::testing::out() << "lcd_text_gpu: ok\n";
     return 0;
 }

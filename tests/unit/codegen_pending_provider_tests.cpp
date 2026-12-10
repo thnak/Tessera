@@ -13,6 +13,7 @@
 // - a resource the host bound by hand is left alone;
 // - steady-state sync, flush and key sync allocate nothing.
 
+#include "tessera/testing/err_stream.hpp"
 #include "ProviderFeed.hpp"
 #include "demo/feed_api.hpp"
 #include "demo/services.hpp"
@@ -30,7 +31,6 @@
 
 #include <cstddef>
 #include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <new>
 #include <optional>
@@ -48,14 +48,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
                   << "\n  actual:   " << actual << "\n";
         ++failures;
     }
@@ -339,9 +339,9 @@ int main() {
     test_manual_bind_wins();
     test_allocation_free();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "pending provider runtime: ok\n";
+    tessera::testing::out() << "pending provider runtime: ok\n";
     return 0;
 }

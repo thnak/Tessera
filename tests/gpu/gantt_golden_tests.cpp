@@ -8,6 +8,7 @@
 //
 // With ThorVG compiled out the test prints "gantt-golden: skipped" and CTest skips it.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/ui/chart/gantt_raster.hpp"
@@ -16,7 +17,6 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -181,7 +181,7 @@ bool check_golden(const Panel& panel, const std::vector<std::uint8_t>& pixels,
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(panel.width),
                                          static_cast<int>(height), 4, pixels.data(),
                                          static_cast<int>(panel.width) * 4);
-        std::cout << "gantt-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "gantt-golden: wrote " << baseline.string() << "\n";
         expect(wrote != 0, "baseline written");
         return wrote != 0;
     }
@@ -214,13 +214,13 @@ int main(int argc, char** argv) {
     }
     namespace path = tessera::rendering::path;
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "gantt-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "gantt-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto first = path::make_path_rasterizer(path::PathBackend::thorvg);
     auto second = path::make_path_rasterizer(path::PathBackend::thorvg);
     if (first == nullptr || second == nullptr) {
-        std::cerr << "gantt-golden: no rasterizer\n";
+        tessera::testing::err() << "gantt-golden: no rasterizer\n";
         return 1;
     }
     const GanttCalendar calendar =

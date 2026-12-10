@@ -5,12 +5,12 @@
 // into generated C++ (`Counter`, `Host`); the parent passes `start={7}` to one instance and
 // nothing to the other, and the built scene shows what each instance's state started at.
 
+#include "tessera/testing/err_stream.hpp"
 #include "Counter.hpp"
 #include "Host.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -21,7 +21,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -61,7 +61,7 @@ int main() {
         check(has_text(root, "3"), "a standalone component starts at the prop default");
     }
     if (failures == 0) {
-        std::cout << "codegen_state_init: ok\n";
+        tessera::testing::out() << "codegen_state_init: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

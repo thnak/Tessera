@@ -4,9 +4,9 @@
 // `glassMaxBlurRadius`, `glassMaxBlurTargets` and `glassMaxBackdropArea` parse, default and
 // validate with the same strict rules as every other field.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/runtime/config.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -18,7 +18,7 @@ using tessera::RuntimeConfigErrorCode;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "glass_config: " << message << "\n";
+        tessera::testing::err() << "glass_config: " << message << "\n";
     }
     return condition;
 }
@@ -133,9 +133,9 @@ int main() {
          ok;
 
     if (!ok) {
-        std::cerr << "glass_config: FAILED\n";
+        tessera::testing::err() << "glass_config: FAILED\n";
         return 1;
     }
-    std::cout << "glass_config: ok\n";
+    tessera::testing::out() << "glass_config: ok\n";
     return 0;
 }

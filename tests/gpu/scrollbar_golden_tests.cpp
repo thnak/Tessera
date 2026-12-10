@@ -15,6 +15,7 @@
 // come from lavapipe only: regenerate with `--update-goldens` on the reference host. Without a
 // Vulkan device the test prints "scrollbar-golden: skipped".
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -28,7 +29,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -53,7 +53,7 @@ constexpr std::uint32_t kCells = 5;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "scrollbar-golden: " << message << "\n";
+        tessera::testing::err() << "scrollbar-golden: " << message << "\n";
     }
     return condition;
 }
@@ -131,7 +131,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         const int wrote =
             stbi_write_png(baseline.string().c_str(), static_cast<int>(width),
                            static_cast<int>(kCell), 4, pixels.data(), static_cast<int>(width) * 4);
-        std::cout << "scrollbar-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "scrollbar-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
     int w = 0;
@@ -162,7 +162,7 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
                 }
             }
             if (!same) {
-                std::cerr << "scrollbar-golden: cell " << cell << " differs\n";
+                tessera::testing::err() << "scrollbar-golden: cell " << cell << " differs\n";
             }
         }
     }
@@ -194,7 +194,7 @@ int main(int argc, char** argv) {
         bool available = false;
         const auto pixels = capture(classes[cell], cell == 4, scrolls[cell], available);
         if (!available) {
-            std::cout << "scrollbar-golden: skipped (Vulkan device unavailable)\n";
+            tessera::testing::out() << "scrollbar-golden: skipped (Vulkan device unavailable)\n";
             return 0;
         }
         if (!expect(pixels.size() == static_cast<std::size_t>(kCell) * kCell * 4,

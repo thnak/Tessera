@@ -14,9 +14,8 @@
 // `TimerQueue` and a hand-drained `CompletionQueue`. No test in the suite opens a socket, reads a
 // wall clock, sleeps, starts a thread or touches the file system.
 
+#include "tessera/testing/err_stream.hpp"
 #include "appfw_net_test_support.hpp"
-
-#include <iostream>
 
 namespace net_test {
 
@@ -44,9 +43,9 @@ int main() {
     (void)requests;
 
     if (net_test::g_failures != 0) {
-        std::cerr << "appfw_net: " << net_test::g_failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_net: " << net_test::g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_net: ok\n";
+    tessera::testing::out() << "appfw_net: ok\n";
     return 0;
 }

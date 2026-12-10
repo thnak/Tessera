@@ -4,9 +4,9 @@
 // (TESSERA_ENABLE_TRACING=ON, the dev/CI presets); the production build replaces the recorder with
 // a no-op and `tracing_strip_tests` covers that flavour.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/diagnostics/trace.hpp"
 
-#include <iostream>
 #include <string>
 
 #if defined(TESSERA_ENABLE_TRACING)
@@ -21,7 +21,7 @@ using tessera::diagnostics::TraceSpan;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "diagnostics_trace: " << message << "\n";
+        tessera::testing::err() << "diagnostics_trace: " << message << "\n";
     }
     return condition;
 }
@@ -110,7 +110,7 @@ int main() {
         return 9;
     }
 
-    std::cout << "diagnostics_trace: ok\n";
+    tessera::testing::out() << "diagnostics_trace: ok\n";
     return 0;
 }
 
@@ -133,14 +133,14 @@ int main() {
     recorder.end("layout", TraceCategory::Layout, 5, 7);
 
     if (recorder.size() != 0 || recorder.dropped() != 0 || recorder.next_timestamp() != 0) {
-        std::cerr << "diagnostics_trace: a disabled recorder must stay empty\n";
+        tessera::testing::err() << "diagnostics_trace: a disabled recorder must stay empty\n";
         return 1;
     }
     if (to_chrome_trace_json(recorder) != "[]") {
-        std::cerr << "diagnostics_trace: a disabled recorder must answer the empty document\n";
+        tessera::testing::err() << "diagnostics_trace: a disabled recorder must answer the empty document\n";
         return 2;
     }
-    std::cout << "diagnostics_trace: ok (tracing compiled out)\n";
+    tessera::testing::out() << "diagnostics_trace: ok (tracing compiled out)\n";
     return 0;
 }
 

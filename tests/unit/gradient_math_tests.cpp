@@ -11,6 +11,7 @@
 //  - packing refuses what cannot be drawn, and the table hands out sequential records, advances
 //    `first_stop`, stops at either capacity and resets.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/gradient_table.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 
@@ -18,7 +19,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <vector>
 
@@ -34,7 +34,7 @@ int g_failures = 0;
 void expect(bool condition, const char* message) {
     if (!condition) {
         ++g_failures;
-        std::cerr << "gradient_math: " << message << "\n";
+        tessera::testing::err() << "gradient_math: " << message << "\n";
     }
 }
 
@@ -119,7 +119,7 @@ void ramp_matches_the_banded_sampler() {
     }
     expect(compared > 10000, "the sweep compared many points");
     expect(worst <= 1.0e-6f, "the shader-shaped ramp equals sample_gradient_stops");
-    std::cout << "gradient_math: ramp vs banded sampler over " << compared << " points, worst "
+    tessera::testing::out() << "gradient_math: ramp vs banded sampler over " << compared << " points, worst "
               << worst << "\n";
     expect(gradient::ramp(nullptr, nullptr, 0, 0.5f).a == 0.0f, "no stops is transparent");
 }
@@ -362,9 +362,9 @@ int main() {
     table_stops_at_either_capacity();
     layout_matches_the_documented_bytes();
     if (g_failures != 0) {
-        std::cerr << "gradient_math: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "gradient_math: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "gradient_math: ok\n";
+    tessera::testing::out() << "gradient_math: ok\n";
     return 0;
 }

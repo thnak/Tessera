@@ -12,6 +12,7 @@
 //
 // With ThorVG compiled out the test prints "chart-matrix-golden: skipped" and CTest skips it.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/ui/chart/chart_matrix_raster.hpp"
@@ -21,7 +22,6 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -46,7 +46,7 @@ std::unique_ptr<FontChartTextBackend> g_font;
 void expect(bool ok, const char* what) {
     if (!ok) {
         ++g_failures;
-        std::cerr << "FAIL: " << what << "\n";
+        tessera::testing::err() << "FAIL: " << what << "\n";
     }
 }
 
@@ -385,7 +385,7 @@ bool check_golden(const std::string& name, const Image& image) {
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(image.width),
                                          static_cast<int>(image.height), 4, image.pixels.data(),
                                          static_cast<int>(image.width) * 4);
-        std::cout << "chart-matrix-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "chart-matrix-golden: wrote " << baseline.string() << "\n";
         return wrote != 0;
     }
     int width = 0;
@@ -394,7 +394,7 @@ bool check_golden(const std::string& name, const Image& image) {
     stbi_uc* decoded =
         stbi_load(baseline.string().c_str(), &width, &height, &channels, STBI_rgb_alpha);
     if (decoded == nullptr) {
-        std::cerr << "cannot read baseline " << baseline.string() << "\n";
+        tessera::testing::err() << "cannot read baseline " << baseline.string() << "\n";
         return false;
     }
     const std::vector<std::uint8_t> expected(
@@ -404,7 +404,7 @@ bool check_golden(const std::string& name, const Image& image) {
         {image.width, image.height}, image.pixels,
         {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
     if (diff.mismatched != 0 || diff.size_mismatch) {
-        std::cerr << name << " differs from the baseline in " << diff.mismatched << " pixels\n";
+        tessera::testing::err() << name << " differs from the baseline in " << diff.mismatched << " pixels\n";
         return false;
     }
     return true;
@@ -419,14 +419,14 @@ int main(int argc, char** argv) {
         }
     }
     if (!path::path_backend_available(path::PathBackend::thorvg)) {
-        std::cout << "chart-matrix-golden: skipped (ThorVG is not compiled in)\n";
+        tessera::testing::out() << "chart-matrix-golden: skipped (ThorVG is not compiled in)\n";
         return 0;
     }
     auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);
     auto second = path::make_path_rasterizer(path::PathBackend::thorvg);
     auto face = tessera::ui::text::FontFace::load_from_file(TESSERA_CHART_TEXT_FONT);
     if (rasterizer == nullptr || second == nullptr || !face.has_value()) {
-        std::cerr << "ThorVG rasterizers or the test font are missing\n";
+        tessera::testing::err() << "ThorVG rasterizers or the test font are missing\n";
         return 1;
     }
     g_font = std::make_unique<FontChartTextBackend>(*face);
@@ -441,9 +441,9 @@ int main(int argc, char** argv) {
     ok = check_golden("matrix_reveal_light", reveal_sheet(*rasterizer)) && ok;
     ok = check_golden("matrix_states_light", states_sheet(*rasterizer)) && ok;
     if (g_failures != 0 || !ok) {
-        std::cerr << "chart-matrix-golden: failed\n";
+        tessera::testing::err() << "chart-matrix-golden: failed\n";
         return 1;
     }
-    std::cout << "chart-matrix-golden: ok\n";
+    tessera::testing::out() << "chart-matrix-golden: ok\n";
     return 0;
 }

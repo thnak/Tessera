@@ -8,11 +8,11 @@
 //    translucent layer is stored in;
 //  - the filter precedes the mask and the group opacity, and runs once.
 
+#include "tessera/testing/err_stream.hpp"
 #include "chromium_color_filter.hpp"
 #include "cpu_wide_scene_support.hpp"
 
 #include <cstdlib>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -58,7 +58,7 @@ bool near(const CpuCanvas& canvas, const char* css, const std::array<int, 3>& wa
     const Pixel actual = pixel(canvas, 3, 1);
     for (std::size_t channel = 0; channel < 3; ++channel) {
         if (std::abs(static_cast<int>(actual[channel]) - want[channel]) > kTolerance) {
-            std::cerr << "cpu_color_filter: " << css << " on " << what << ": got ("
+            tessera::testing::err() << "cpu_color_filter: " << css << " on " << what << ": got ("
                       << int{actual[0]} << "," << int{actual[1]} << "," << int{actual[2]}
                       << "), Chromium (" << want[0] << "," << want[1] << "," << want[2] << ")\n";
             return false;
@@ -143,6 +143,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "cpu_color_filter: ok\n";
+    tessera::testing::out() << "cpu_color_filter: ok\n";
     return 0;
 }

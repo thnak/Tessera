@@ -8,12 +8,12 @@
 // The IR is built directly rather than through the parser: the point here is the emitter, and a
 // hand-built IR states the shape under test without a source file in the way.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -27,7 +27,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -78,7 +78,7 @@ ir::IrModule module_with_handler(std::vector<ir::Action> actions) {
 std::string generate(const ir::IrModule& module) {
     const codegen::CodegenResult result = codegen::generate(module);
     if (!result) {
-        std::cerr << "FAIL: codegen: " << result.error().front() << "\n";
+        tessera::testing::err() << "FAIL: codegen: " << result.error().front() << "\n";
         ++failures;
         return {};
     }
@@ -209,9 +209,9 @@ int main() {
     test_if_without_a_condition_is_rejected();
     test_validation_rejects_a_malformed_if();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen handler control tests passed\n";
+    tessera::testing::out() << "codegen handler control tests passed\n";
     return 0;
 }

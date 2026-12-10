@@ -14,6 +14,7 @@
 //
 // Deterministic UNORM target, exact bytes; skips cleanly when no Vulkan device is available.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
@@ -22,7 +23,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -37,7 +37,7 @@ constexpr std::uint8_t kBackdrop = 24;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "texture_array_gpu: " << message << "\n";
+        tessera::testing::err() << "texture_array_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -130,12 +130,12 @@ int main() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "texture_array_gpu: skipped (Vulkan device unavailable: " << error.what()
+        tessera::testing::out() << "texture_array_gpu: skipped (Vulkan device unavailable: " << error.what()
                   << ")\n";
         return 0;
     }
     if (device->texture_array_capacity() == 0) {
-        std::cout << "texture_array_gpu: skipped (device reports no descriptor indexing)\n";
+        tessera::testing::out() << "texture_array_gpu: skipped (device reports no descriptor indexing)\n";
         return 0;
     }
 
@@ -175,10 +175,10 @@ int main() {
     ok = expect(painted > 0, "the scene painted pixels") && ok;
 
     if (!ok) {
-        std::cerr << "texture_array_gpu: failed\n";
+        tessera::testing::err() << "texture_array_gpu: failed\n";
         return 1;
     }
-    std::cout << "texture_array_gpu: ok (draws " << plain.draw_calls << " -> " << array.draw_calls
+    tessera::testing::out() << "texture_array_gpu: ok (draws " << plain.draw_calls << " -> " << array.draw_calls
               << ", painted=" << painted << ")\n";
     return 0;
 }

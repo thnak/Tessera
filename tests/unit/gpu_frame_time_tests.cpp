@@ -13,6 +13,7 @@
 // submission's readback) needs a Vulkan device; the null backend cannot express a query at all, so
 // its fallback is exactly the unusable-capability default proved below.
 
+#include "tessera/testing/err_stream.hpp"
 #include "adaptive_quality.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/rendering/rhi/timestamp.hpp"
@@ -26,7 +27,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -49,7 +49,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "gpu_frame_time: " << message << "\n";
+        tessera::testing::err() << "gpu_frame_time: " << message << "\n";
     }
     return condition;
 }
@@ -248,9 +248,9 @@ int main() {
     ok = capability_gates_the_source() && ok;
     ok = host_records_the_source_and_feeds_the_gpu_sample() && ok;
     if (!ok) {
-        std::cerr << "gpu_frame_time: FAILED\n";
+        tessera::testing::err() << "gpu_frame_time: FAILED\n";
         return 1;
     }
-    std::cout << "gpu_frame_time: ok\n";
+    tessera::testing::out() << "gpu_frame_time: ok\n";
     return 0;
 }

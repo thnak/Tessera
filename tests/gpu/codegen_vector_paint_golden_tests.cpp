@@ -13,6 +13,7 @@
 // Skips cleanly when the build has no ThorVG (the paint chain prints the documented skip line).
 // Regenerate deliberately: `codegen_vector_paint_golden_tests --write <baseline.png>`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "VectorIcon.hpp"
 #include "cpu_paint_sink.hpp"
 #include "cpu_scene_styles.hpp"
@@ -27,7 +28,6 @@
 
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -46,7 +46,7 @@ constexpr std::uint32_t kHeight = 64;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "codegen-vector-paint-golden: " << message << "\n";
+        tessera::testing::err() << "codegen-vector-paint-golden: " << message << "\n";
     }
     return condition;
 }
@@ -118,21 +118,21 @@ constexpr std::uint32_t pack(std::uint8_t r, std::uint8_t g, std::uint8_t b) {
 int main(int argc, char** argv) {
     const bool write = argc > 2 && std::string_view(argv[1]) == "--write";
     if (argc < 2 || (write && argc < 3)) {
-        std::cerr << "usage: codegen_vector_paint_golden_tests <baseline.png>\n"
+        tessera::testing::err() << "usage: codegen_vector_paint_golden_tests <baseline.png>\n"
                      "       codegen_vector_paint_golden_tests --write <baseline.png>\n";
         return 2;
     }
     const std::string baseline_path = write ? argv[2] : argv[1];
 
     if (!tessera::rendering::path::svg_backend_available()) {
-        std::cout << "codegen-vector-paint-golden: skipped (ThorVG backend unavailable)\n";
+        tessera::testing::out() << "codegen-vector-paint-golden: skipped (ThorVG backend unavailable)\n";
         return 0; // CTest SKIP_REGULAR_EXPRESSION treats this as a clean skip
     }
 
     CpuCanvas canvas(kWidth, kHeight);
     const RenderResult first = render(canvas);
     if (!first.built) {
-        std::cout << "codegen-vector-paint-golden: skipped (no CPU path rasterizer)\n";
+        tessera::testing::out() << "codegen-vector-paint-golden: skipped (no CPU path rasterizer)\n";
         return 0;
     }
     const std::vector<std::uint8_t> first_pixels(canvas.pixels().begin(), canvas.pixels().end());
@@ -166,10 +166,10 @@ int main(int argc, char** argv) {
                                            static_cast<int>(kHeight), 4, first_pixels.data(),
                                            static_cast<int>(kWidth) * 4);
         if (written == 0) {
-            std::cerr << "codegen-vector-paint-golden: cannot write " << baseline_path << "\n";
+            tessera::testing::err() << "codegen-vector-paint-golden: cannot write " << baseline_path << "\n";
             return 2;
         }
-        std::cout << "codegen-vector-paint-golden: wrote " << baseline_path << "\n";
+        tessera::testing::out() << "codegen-vector-paint-golden: wrote " << baseline_path << "\n";
         return ok ? 0 : 1;
     }
 
@@ -178,7 +178,7 @@ int main(int argc, char** argv) {
     int channels = 0;
     stbi_uc* decoded = stbi_load(baseline_path.c_str(), &width, &height, &channels, STBI_rgb_alpha);
     if (decoded == nullptr) {
-        std::cerr << "codegen-vector-paint-golden: cannot read baseline: " << baseline_path << "\n";
+        tessera::testing::err() << "codegen-vector-paint-golden: cannot read baseline: " << baseline_path << "\n";
         return 2;
     }
     const std::vector<std::uint8_t> expected(decoded, decoded + static_cast<std::size_t>(width) *
@@ -196,16 +196,16 @@ int main(int argc, char** argv) {
                                                   static_cast<std::uint32_t>(height)},
             expected, 0);
         if (diff.mismatched != 0) {
-            std::cerr << "codegen-vector-paint-golden: baseline mismatch (" << diff.mismatched
+            tessera::testing::err() << "codegen-vector-paint-golden: baseline mismatch (" << diff.mismatched
                       << "/" << (kWidth * kHeight) << " pixels)\n";
         }
         ok = expect(diff.mismatched == 0, "the render matches the baseline at tolerance 0") && ok;
     }
 
     if (!ok) {
-        std::cerr << "codegen-vector-paint-golden: FAILED\n";
+        tessera::testing::err() << "codegen-vector-paint-golden: FAILED\n";
         return 1;
     }
-    std::cout << "codegen-vector-paint-golden: ok (draws=" << first.draws << ")\n";
+    tessera::testing::out() << "codegen-vector-paint-golden: ok (draws=" << first.draws << ")\n";
     return 0;
 }

@@ -6,12 +6,12 @@
 // `codegen_dynamic_tests` when that file reached the 500-line limit; the `Dynamic` fixture (with a
 // dynamic `className`) is shared from `codegen_dynamic_module.hpp`.
 
+#include "tessera/testing/err_stream.hpp"
 #include "codegen_dynamic_module.hpp"
 #include "codegen_dynamic_virtual_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -26,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -52,7 +52,7 @@ void test_generated_shape() {
     const auto result = generate_base(make_dynamic_module());
     check(result.has_value(), "the metadata fixture generates");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     const std::string& text = (*result)[0].text;
@@ -105,7 +105,7 @@ void test_every_metadata_kind() {
     const auto result = generate_base(module);
     check(result.has_value(), "dynamic id/role/aria/style in a list template generate");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     const std::string& text = (*result)[0].text;
@@ -153,7 +153,7 @@ void test_virtual_item_metadata_is_per_item() {
     const auto result = generate_base(module);
     check(result.has_value(), "dynamic per-item aria-label on a virtual template generates");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     const std::string& text = (*result)[0].text;
@@ -173,9 +173,9 @@ int main() {
     test_determinism();
     test_virtual_item_metadata_is_per_item();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen list item metadata tests passed\n";
+    tessera::testing::out() << "codegen list item metadata tests passed\n";
     return 0;
 }

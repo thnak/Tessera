@@ -5,10 +5,10 @@
 // `currentColor` paint mixed with a literal color on one node is refused (a tint colors a whole
 // document).
 
+#include "tessera/testing/err_stream.hpp"
 #include "codegen_vector_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -24,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -80,6 +80,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "vector tint codegen tests passed\n";
+    tessera::testing::out() << "vector tint codegen tests passed\n";
     return 0;
 }
