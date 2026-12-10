@@ -1,0 +1,9 @@
+CircleCheckIndicator
+(a) CSS: packages/tessera-ui/circle-check.css (parts tcci, tcci-md, tcci-sm, tcci-on, tcci-off, tcci-root). Files: CircleCheckIndicator.tsx, Indicator.tsx (indicator.css must be registered too).
+(b) Gallery snippet:
+<CircleCheckIndicator />
+<CircleCheckIndicator checked={true} />
+<CircleCheckIndicator checked={true} size="sm" label="Done" />
+(c) Headless expectations: unchecked draws no tick; checked draws the tick and tcci-on; with label an img named by it, without label no node in the accessibility tree; never focusable.
+(d) Covered by tests/unit/library_forms_inputs_tests.cpp (ctest library_forms_inputs).
+(e) docs/README.md: docs/specs/components/CircleCheckIndicator.md.

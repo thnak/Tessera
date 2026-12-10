@@ -1,0 +1,10 @@
+(a) css: packages/tessera-ui/chart-marks.css (add to gallery css list)
+
+(b) gallery page "chart marks", inside a 160px plot row:
+<ChartErrorBar label="A" value={50} lower={40} upper={65} />
+<ChartErrorBar label="B" value={30} lower={35} upper={20} />   // upper raised to lower
+
+(c) headless expectations:
+- img named "A: 50, 40 to 65"; B named "B: 30, 35 to 35"
+- A gap flexGrow 35 / stem 25 / gap 40; B stem 0
+- every class has a rule; no color literals

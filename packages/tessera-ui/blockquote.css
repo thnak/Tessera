@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Blockquote look (docs/specs/components/Blockquote.md): an accent rule on the inline-start side,
+   the quotation in the body font and a muted attribution under it. The rule is a flex item, so a
+   right-to-left document mirrors it. Theme tokens only. */
+
+.tbq {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-3);
+  margin-block: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tbq-rule {
+  flex-shrink: 0;
+  width: var(--space-1);
+  border-radius: var(--radius-sm);
+  background-color: var(--border);
+}
+
+.tbq-body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: var(--space-2);
+}
+
+.tbq-quote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tbq-attribution {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}

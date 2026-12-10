@@ -1,0 +1,81 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The TabBarMoreList look: a titled column of full-width rows (icon, label, trailing chevron) on the
+   page surface; the selected row takes the sunken fill and the accent glyph. Theme tokens only. */
+
+.ttbm {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.ttbm-title {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ttbm-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ttbmi {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.ttbmi:hover {
+  background-color: var(--surface-hover);
+}
+
+.ttbmi:active {
+  background-color: var(--surface-pressed);
+}
+
+.ttbmi:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.ttbmi-icon {
+  display: flex;
+  color: var(--on-surface-muted);
+}
+
+.ttbmi-label {
+  flex-grow: 1;
+}
+
+.ttbmi-chevron {
+  color: var(--on-surface-muted);
+}
+
+.ttbmi-on {
+  background-color: var(--surface-sunken);
+}
+
+.ttbmi-on .ttbmi-icon {
+  color: var(--accent);
+}
+
+.ttbmi-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}

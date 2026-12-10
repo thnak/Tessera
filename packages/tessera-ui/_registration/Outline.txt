@@ -1,0 +1,15 @@
+(a) CSS: packages/tessera-ui/outline.css (files: Outline.tsx, OutlineItem.tsx). Gallery widget names: Outline OutlineItem.
+
+(b) Gallery page "Outline" (state: active string):
+<Outline label="On this page">
+  <OutlineItem label="Overview" active={active === "overview"} onSelect={() => setActive("overview")} />
+  <OutlineItem label="Install" level={2} active={active === "install"} onSelect={() => setActive("install")} />
+  <OutlineItem label="Usage" level={2} active={active === "usage"} onSelect={() => setActive("usage")} />
+  <OutlineItem label="API" level={3} active={active === "api"} onSelect={() => setActive("api")} />
+</Outline>
+
+(c) Headless expectations:
+- role navigation named "On this page"; items are links named by label
+- the active item has aria-current="location" and one tol-indicator child; others "false" and none
+- level 2 and 3 items carry tol-level-2 / tol-level-3; level 9 clamps to tol-level-3
+- click/Enter calls onSelect once

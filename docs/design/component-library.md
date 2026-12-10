@@ -246,6 +246,32 @@ Specified in [`live-capsule-v1`](../specs/live-capsule-v1.md); this section is t
   `set_part(...)` on the `Text` node and a `Field`-hosted stylesheet can reach it with
   `.field::part(field-status)`.
 
+### 3.6 Astryx catalogue: blocked components and partial builds
+
+The catalogue under [`component-catalogue/`](component-catalogue/README.md) was implemented in one wave
+(the specs stay even when the component is blocked). A component is blocked by a missing platform
+capability, never by a suppressed diagnostic.
+
+| Component | Status | Missing capability |
+| --- | --- | --- |
+| ContextMenu | blocked, spec only | `onContextMenu` on View/Text (#1327); `anchorPoint` on `Overlay` (ADR-081) |
+| Markdown | blocked, spec only | heterogeneous child lists from `.map`; a runtime Markdown parser; runtime Image (#1300) |
+| Tour | blocked, spec only | overlay anchor to a foreign node id; anchor ring; scrim cutout; steps as data |
+| Layout | blocked, spec only | named slots (`component-model-v1.md` section 1) |
+| LinkProvider | blocked, spec only | a static context carrying a handler (ADR-066) |
+| InternationalizationProvider | blocked, spec only | the i18n runtime and a per-subtree locale scope |
+| BottomSheetSwitcher | blocked, spec only | named or indexed slots |
+| SankeyChart | blocked, spec only | a Sankey `ChartSurface` factory over `SankeyRaster` |
+| Carousel | partial | scroll rail only; no `scroll_to` or live offset from TSX |
+| CommandPalette | partial | no per-row shortcut hints (list indexing, jsx-subset-v1 section 8.2); no group headings |
+| DropdownMenu, MoreMenu | built | same markup as `Menu`: a component cannot forward `{children}` as slot content |
+| ComplexSelector | partial | record lists cannot be passed as a prop argument in V1 (ir-v1-expr.md section 4.3) |
+| OverflowList | built | not evaluated by the in-process GenUI sandbox (`GENUI_BUILD`) |
+| FileInput, Typeahead, Tokenizer, ListInput | partial | OS file picker (#1247); non-focus-taking overlay; string payloads (#1091); record lists |
+| MultiSelector, PowerSearch, TransferList, TransferListSelector | partial | sheet/modal overlay for touch; index-based list updates; non-literal Set state |
+| TopNav, Outline | partial | automatic More menu; scroll-spy |
+| Timestamp, Thumbnail, Timer | partial | rich hover card, runtime-sourced Image (#1300), a timer hook |
+
 ## 4. Contracts
 
 - Every interactive component: role/name/state/actions, keyboard behavior, focus ring,

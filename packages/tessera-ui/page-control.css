@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The PageControl look: a centered row of dots. The focusable box (`tpc-dot`) is the control height
+   square so the target meets the minimum size while the painted mark (`tpc-mark`) stays small; the
+   current mark is the accent and wider (a pill), so the state is not color alone. Theme tokens only. */
+
+.tpc {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.tpc-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  border-radius: var(--radius-xl);
+  cursor: pointer;
+}
+
+.tpc-dot:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tpc-mark {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-xl);
+  background-color: var(--border-strong);
+}
+
+.tpc-dot:hover .tpc-mark {
+  background-color: var(--on-surface-muted);
+}
+
+.tpc-on .tpc-mark {
+  width: var(--space-5);
+  background-color: var(--accent);
+}
+
+.tpc-on {
+  cursor: default;
+}

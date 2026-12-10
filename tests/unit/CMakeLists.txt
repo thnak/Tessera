@@ -4741,6 +4741,17 @@ target_compile_definitions(library_label_aspect_tests PRIVATE
     TESSERA_LABEL_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/label.css")
 add_test(NAME library_label_aspect COMMAND library_label_aspect_tests)
 
+# ADR-064 layout and utility components (docs/specs/components/{Center,LineClamp,MetadataList,
+# OverflowList,Resizable,MediaTheme,SyntaxTheme}.md): each lowers, gets identity, validates; sheets
+# style the public parts.
+add_executable(library_layout_utility_tests
+    library_layout_utility_tests.cpp)
+target_link_libraries(library_layout_utility_tests PRIVATE
+    tessera_lowering tessera_ir_ids)
+target_compile_definitions(library_layout_utility_tests PRIVATE
+    TESSERA_UI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_layout_utility COMMAND library_layout_utility_tests)
+
 # ADR-064 tier 3 (docs/specs/components/SegmentedControl.md): a controlled one-of-many control with a
 # handler, so it lowers as a project, and segmented.css styles the rail and the chosen segment.
 add_executable(library_segmented_control_tests
@@ -5331,7 +5342,7 @@ target_link_libraries(image_load_tests PRIVATE tessera_paint)
 add_test(NAME image_load COMMAND image_load_tests)
 
 # Overlay and date library components (wave C): each lowers with its page, validates and generates C++.
-foreach (library_area IN ITEMS library_menu_select library_calendar_toast library_map)
+foreach (library_area IN ITEMS library_menu_select library_calendar_toast library_map library_forms_inputs library_form_selectors library_overlay_family)
     add_executable(${library_area}_tests ${library_area}_tests.cpp)
     target_link_libraries(${library_area}_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
     target_compile_definitions(${library_area}_tests PRIVATE
@@ -5542,3 +5553,25 @@ add_test(NAME lowering_stage COMMAND lowering_stage_tests)
 add_executable(stage_tier0_tests stage_tier0_tests.cpp)
 target_link_libraries(stage_tier0_tests PRIVATE tessera_stage)
 add_test(NAME stage_tier0 COMMAND stage_tier0_tests)
+
+# Action and container library components (docs/specs/components/ButtonGroup.md, MoreMenu.md,
+# Carousel.md, ClickableCard.md, SelectableCard.md, SelectableCardGroup.md; DropdownMenu is an alias).
+add_executable(library_action_container_tests library_action_container_tests.cpp)
+target_link_libraries(library_action_container_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_action_container_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_action_container COMMAND library_action_container_tests)
+# Content family (docs/design/component-catalogue/content.md): AvatarGroup, Blockquote, Citation,
+# CodeBlock, Thumbnail, Timer and Timestamp lower, validate and generate C++.
+add_executable(library_content_tests library_content_tests.cpp)
+target_link_libraries(library_content_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_content_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_content COMMAND library_content_tests)
+# ADR-064 tier 1 (docs/specs/components/{ChartSwatch,ChartErrorBar,ChartCandlestick}.md): the chart marks
+# lower, get identity and validate; chart-marks.css styles their parts.
+add_executable(library_dataviz_marks_tests library_dataviz_marks_tests.cpp)
+target_link_libraries(library_dataviz_marks_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_dataviz_marks_tests PRIVATE
+    TESSERA_UI_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_dataviz_marks COMMAND library_dataviz_marks_tests)

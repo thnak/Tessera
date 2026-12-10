@@ -1,0 +1,97 @@
+# HoverCard
+
+A component spec in the [template](_template.md) format (ADR-064 item 4). A HoverCard previews related content beside a trigger while the pointer is over it or the trigger has keyboard focus. It sits between [Tooltip](Tooltip.md) (text only, no hits) and [Popover](Popover.md) (click, takes focus).
+
+```text
+component: HoverCard
+family: Overlay
+tier: 6
+status: current
+implementation: complete, packages/tessera-ui/HoverCard.tsx, hovercard.css
+verified_by: [library_overlay_family]
+```
+
+## 1. Contract at a glance
+
+| Aspect | Contract | Rules |
+|---|---|---|
+| Props | `triggerLabel`, `side`, `align`, `actionLabel`, `onAction`, Children body | section 3 |
+| Behavior | Shows on pointer enter or focus of the trigger and while over the card; overlay layer, no focus move | FR1 to FR4 |
+| Dismissal | Pointer leave, blur, Escape, outside press | FR3 |
+| Accessibility | Trigger is a named button described by the card; the card is a group | AR1 to AR3 |
+| Theming | `hovercard.css`, tokens only | section 6 |
+| Compatibility | Part and prop names are API | AV1 |
+
+## 2. Intent and ownership
+
+A profile or link preview should not need a click. Because it is hover-driven it is supplementary: everything in it must be reachable another way.
+
+- **Owns:** the trigger, the visibility state and the card layout.
+- **Does not own:** the layer and placement (the host), the content (the caller), an open delay (no TSX timer, DEC1).
+
+## 3. Public concepts
+
+| Concept | Closed values or type | Default | Meaning | Invalid value |
+|---|---|---|---|---|
+| `triggerLabel` | string | required | Visible trigger text and accessible name | n/a |
+| `side` | `top`, `bottom`, `start`, `end` | `bottom` | Preferred side; the host flips if it does not fit (ADR-100) | Runtime value outside the set keeps `bottom` |
+| `align` | `start`, `center`, `end` | `start` | Cross-axis alignment | As `side` |
+| `actionLabel` | string | empty | One action button; empty draws none | n/a |
+| `onAction` | `() => void` | none | Action callback | n/a |
+| Children | card body |  | Content of the card | n/a |
+
+## 4. Behavior rules
+
+| Id | Rule | Reason |
+|---|---|---|
+| FR1 | A HoverCard MUST be one `<Overlay layer="overlay" anchor={trigger} focus="none">`. | Never takes focus |
+| FR2 | The card MUST show while the pointer is over the trigger or the card, and while the trigger is focused. | Keyboard parity (WCAG 1.4.13) |
+| FR3 | Escape, an outside press and pointer or focus leave MUST hide it. | Dismissible, hoverable, persistent (1.4.13) |
+| FR4 | The action MUST call `onAction`; a missing callback is a no-op. | Caller owns meaning |
+
+| State | Carried by | Painted by |
+|---|---|---|
+| closed | `thc-closed` | nothing |
+| open | `thc-open`, entry in the overlay layer | `thc-card` fade-in |
+| focus-visible (trigger, action) | engine | focus ring |
+
+ORD1: leaving the trigger and entering the card are two events; the engine delivers leave before enter, so the card may unmount and remount across the gap (the host keeps no grace period). AV1: a theme may change the fade and the card chrome.
+
+## 5. Accessibility rules
+
+| Id | Rule | Criterion |
+|---|---|---|
+| AR1 | The trigger is a focusable `button` named `triggerLabel` with `aria-describedby` naming the card. | 4.1.2 |
+| AR2 | The card MUST NOT be the only way to reach its content. | 1.4.13 |
+| AR3 | The action is a focusable `button` named `actionLabel`; the card takes no focus on open. | 2.1.1 |
+
+## 6. Anatomy, parts and theming
+
+| Part | Mapping | Notes |
+|---|---|---|
+| Trigger | target (`thc-trigger`) |  |
+| Card | target (`thc-card`) |  |
+| Body | target (`thc-body`) |  |
+| Actions | target (`thc-actions`, `thc-action`) |  |
+
+- **Tokens read:** accent, surface-raised, surface-hover, border, radius-sm/md/lg, on-surface, focus-ring, space-1..3, shadow-floating-*, motion-normal, control-height-compact.
+
+## 7. Relationships
+
+Composes `View`, `Text`; hooks `useId`, `useRef`, `useState`. Layer: overlay layer, `focus="none"`.
+
+## 8. Verification map
+
+| Rule | Test | States | Failure signal |
+|---|---|---|---|
+| FR1 | `library_overlay_family` | closed, open | Layer, anchor or focus literal wrong |
+| FR2 to FR4, AR1 to AR3 | Evidence gap: headless runtime test pending a gallery page (see `_registration`) | hover, focus | Card flickers across the gap, focus stolen |
+
+## 9. Current state
+
+Implemented (lowers, validates, generates; no runtime run). Gaps: the leave/enter race of ORD1 is unmeasured; no open delay; no touch fallback (a touch device has no hover; use [Popover](Popover.md) there); no gallery page.
+
+## 10. Decisions and open questions
+
+- DEC1: no open delay because V1 TSX has no timer; the stylesheet fade is the only delay.
+- Open: a host grace period for pointer travel between anchor and content.

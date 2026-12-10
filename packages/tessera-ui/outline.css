@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Outline look: a column of heading links beside a one pixel track on the start edge; the active
+   link draws a short accent bar over the track (`tol-indicator`, positioned on the track's edge) and
+   takes the accent color and a heavier weight. Levels indent by fixed steps of the space scale.
+   Theme tokens only. */
+
+.tol {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tol-track {
+  display: flex;
+  flex-direction: column;
+  border-inline-start-width: var(--border-width);
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--border);
+}
+
+.tol-link {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: var(--control-height-compact);
+  padding-inline-end: var(--control-padding-x-compact);
+  cursor: pointer;
+}
+
+.tol-level-1 {
+  padding-inline-start: var(--space-3);
+}
+
+.tol-level-2 {
+  padding-inline-start: var(--space-6);
+}
+
+.tol-level-3 {
+  padding-inline-start: var(--space-8);
+}
+
+.tol-link:hover {
+  color: var(--on-surface);
+}
+
+.tol-link:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tol-on {
+  color: var(--accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tol-indicator {
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: -2px;
+  width: 3px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent);
+}

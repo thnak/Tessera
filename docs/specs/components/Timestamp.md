@@ -1,0 +1,99 @@
+# Timestamp
+
+A formatted date and time with a hover detail and optional copy, against the [template](_template.md); anatomy from the [component catalogue](../../design/component-catalogue/content.md) (Formatted text; Hover card; Hover card row; Copy button).
+
+```text
+component: Timestamp
+family: Content
+tier: 4
+status: draft
+implementation: partial (packages/tessera-ui/Timestamp.tsx, timestamp.css; hover card is a one-row Tooltip)
+verified_by: [library_content]
+```
+
+## 1. Contract at a glance
+
+| Aspect | Contract | Rules |
+|---|---|---|
+| Props | `label`, `date`, `time`, `format`, `showTime`, `months`, `emptyLabel`, `copyable`, `copyLabel`, `copied`, `failed`, `onCopy` | section 3 |
+| Behavior | Day, month name, year (and time) from `yyyymmdd`/`hhmm` | FR1 to FR5 |
+| Accessibility | `group`; tooltip describes only | AR1, AR2 |
+| Theming | Targets `text`, `day`, `month`, `year`, `time`, `copy` | section 6 |
+
+## 2. Intent and ownership
+
+Lists and logs show when something happened. The component formats a calendar key consistently and offers the full value on hover.
+
+- **Owns:** formatting a date key and optional time, the empty state and the copy affordance.
+- **Does not own:** time zones, locale and relative time ("3 hours ago"), which need a clock and locale data the component lacks (the owner formats those and uses `Text`), and the clipboard write (the owner, as `CopyButton`).
+
+## 3. Public concepts
+
+| Concept | Closed values or type | Default | Meaning | Invalid value |
+|---|---|---|---|---|
+| `label` | text | required | Group name ("Created") | Compile error when missing |
+| `date` | int `yyyymmdd` | required | 0 = none | 0 shows `emptyLabel`; an invalid key such as 20260230 counts as March 2 |
+| `time`, `showTime` | int `hhmm`, bool | 0, false | 24-hour time shown after the date | none |
+| `format` | `date`, `short`, `iso` | `date` | "8 Dec 2026", "8 Dec", "2026-12-08" | Unknown value acts as `date` |
+| `months` | string list of 12 | English short names | Localised month names | A short list leaves the month blank |
+| `emptyLabel` | text | "—" | Shown when there is no date | none |
+| `copyable`, `copyLabel`, `copied`, `failed`, `onCopy` | bool, text, bool, bool, () => void | false, "Copy timestamp", false, false, none | `CopyButton` contract | none |
+
+## 4. Behavior rules
+
+| Id | Rule | Reason |
+|---|---|---|
+| FR1 | The pieces MUST be derived from the props only; the component MUST NOT read a clock. | Deterministic, testable. |
+| FR2 | `format="iso"` MUST draw `yyyy-mm-dd`; `date` draws day, month name and year; `short` omits the year. | Closed formats. |
+| FR3 | `showTime` MUST add `hh:mm` with two-digit fields. | Clock part. |
+| FR4 | With `date` equal to 0 only `emptyLabel` MUST show. | No fake date. |
+| FR5 | Hover MUST show the full `yyyy-mm-dd hh:mm` in a Tooltip; `copyable` MUST add a Copy button that calls `onCopy`. | Detail and copy. |
+| AV1 | A theme may restyle the text and the copy button. | Look only. |
+| PR1 | Integer math per `date` change; no allocation per frame. | Long lists. |
+
+| State | Carried by | Painted by |
+|---|---|---|
+| empty / filled | style display on the pieces | muted empty text |
+
+ORD1: `date` 0 wins over `showTime` and `format`.
+
+## 5. Accessibility rules
+
+| Id | Rule | Criterion |
+|---|---|---|
+| AR1 | The root MUST be a `group` named `label` whose text reads in order. | 1.3.1 |
+| AR2 | The tooltip MUST NOT be the only place the full date appears (Tooltip is a description). | 1.3.1 |
+
+## 6. Anatomy, parts and theming
+
+| Part | Mapping | Notes |
+|---|---|---|
+| Formatted text | target | `tts-text` with `tts-day`, `tts-month`, `tts-year`, `tts-iso`, `tts-time`, `tts-empty`. |
+| Hover card | delegatesTo | `Tooltip` (text only). |
+| Hover card row | none | `unsettled`: a rich multi-row card (local time, UTC, relative) needs a rich Tooltip or a Popover with a Children slot; see section 9. |
+| Copy button | delegatesTo | `CopyButton` |
+
+- **Attributes:** `role="group"`.
+- **Variables:** none yet (tokens only).
+- **Theme keys:** `base`.
+- **Tokens read:** `--on-surface(-muted)`, font and space tokens.
+
+## 7. Relationships
+
+Composes `Tooltip` (an `Overlay`), `CopyButton`, `View`, `Text`. Family: Content.
+
+## 8. Verification map
+
+| Rule | Test | States | Failure signal |
+|---|---|---|---|
+| FR1 to FR5, AR1 | `library_content` (lowers with Tooltip and CopyButton) | empty, filled | Lowering error |
+| AR2, AV1, PR1 | Evidence gap: no headless test | all | Missing date text |
+
+## 9. Current state
+
+Implemented as formatted text, a one-row tooltip and an optional copy button. Not done: multi-row hover card, relative time, zones and locales. Blocked on a rich hover-card surface (Popover with hover trigger) and on a clock-free relative-time design.
+
+## 10. Decisions and open questions
+
+- **DEC1:** Month names are a prop so the owner localises without locale tables in the subset.
+- **Open:** where relative time lives (a pure helper taking `now`, like Countdown's props).

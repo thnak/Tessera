@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The HoverCard look (ADR-064 tier 6): a text-like trigger and a raised card in the overlay layer
+   that fades in after the normal motion duration (reduced motion shows it at once, the engine
+   clamps animation time). The card is sized by its content with a width cap. Theme tokens only. */
+
+.thc {
+  display: flex;
+  flex-direction: row;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.thc-trigger {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.thc-trigger:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+.thc-open .thc-trigger {
+  text-decoration-line: underline;
+}
+
+@keyframes thc-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.thc-card {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-2);
+  max-width: 320px;
+  padding: var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  background-color: var(--surface-raised);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+  animation-name: thc-in;
+  animation-duration: var(--motion-normal);
+  animation-fill-mode: both;
+}
+
+.thc-body {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-1);
+}
+
+.thc-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  column-gap: var(--space-2);
+}
+
+.thc-action {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height-compact);
+  padding-inline-start: var(--space-3);
+  padding-inline-end: var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.thc-action:hover {
+  background-color: var(--surface-hover);
+}
+
+.thc-action:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}

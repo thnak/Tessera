@@ -11,8 +11,8 @@ component: Selector
 family: Form Controls
 tier: 5
 status: draft
-implementation: none (no packages/tessera-ui/Selector.tsx)
-verified_by: []
+implementation: partial, packages/tessera-ui/Selector.tsx, selector.css (composes Select; sized trigger)
+verified_by: [library_form_selectors (lowering, validation, codegen, class coverage)]
 ```
 
 ## 1. Contract at a glance
@@ -141,6 +141,13 @@ that draws its popup.
 | AR1 to AR6 | Evidence gap: no accessibility snapshot test | open, closed, disabled | Wrong role, lost focus, silent change |
 
 ## 9. Current state
+
+**Update (form-selectors landing).** `Selector.tsx` now exists: it composes [Select](Select.md) (which implements
+this contract's popup, roles and keyboard with the owner's overlay-host decision) and adds `size`
+(`sm`, `md`, `lg`). `MultiSelector` and `ComplexSelector` (this contract's rich-option variant) are
+siblings: see [MultiSelector](MultiSelector.md) and [ComplexSelector](ComplexSelector.md). The bullets
+below describe the state before ADR-081 and are kept as history; the live gaps are Select's section 9
+and those of the siblings (position values instead of keys, #1091).
 
 `packages/tessera-ui/` has no `Selector.tsx` (`ls` confirms). Nothing in the library combines a
 trigger with a listbox; `Select` is blocked on this component and on the popup model (section 10).

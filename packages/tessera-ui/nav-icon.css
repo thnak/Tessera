@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The NavIcon look: a square icon-only destination on a transparent surface; the selected one takes
+   the sunken fill and the accent glyph. `tnic-on`/`tnic-off` carry the selection and `tnic-disabled`
+   replaces `tnic-enabled` (no rule). Theme tokens only. */
+
+.tnic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: var(--radius-md);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.tnic-icon {
+  display: flex;
+}
+
+.tnic-on {
+  background-color: var(--surface-sunken);
+  color: var(--accent);
+}
+
+.tnic:hover {
+  background-color: var(--surface-hover);
+}
+
+.tnic:active {
+  background-color: var(--surface-pressed);
+}
+
+.tnic:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tnic-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}

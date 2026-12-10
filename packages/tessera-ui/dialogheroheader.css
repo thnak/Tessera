@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The DialogHeroHeader look (lab): a media band, then a centred title and description. `accent`
+   tints the band with the accent role, `plain` leaves it on the dialog surface. Theme tokens only. */
+
+.tdhh {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  border-radius: var(--radius-lg);
+}
+
+.tdhh-plain {
+  background-color: var(--surface-sunken);
+}
+
+.tdhh-accent {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tdhh-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tdhh-text {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--space-1);
+  align-items: center;
+}
+
+.tdhh-title {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tdhh-description {
+  color: var(--on-surface-muted);
+}
+
+.tdhh-accent .tdhh-description {
+  color: var(--on-accent);
+}

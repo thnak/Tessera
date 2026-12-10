@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Center look (docs/specs/components/Center.md): a flex box that fills its parent and centres one
+   content box. `tctr-horizontal` centres across the row only (content stays at the top), `tctr-vertical`
+   centres down the column only. No colour tokens. Part name `tctr` is public API. */
+
+.tctr {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0px;
+}
+
+.tctr-both {
+  align-items: center;
+  justify-content: center;
+}
+
+.tctr-horizontal {
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.tctr-vertical {
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.tctr-content {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+  min-width: 0px;
+}

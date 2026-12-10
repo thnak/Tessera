@@ -1,0 +1,11 @@
+InputGroup
+(a) CSS: packages/tessera-ui/input-group.css (parts tigr, tigr-label, tigr-frame, tigr-addon, tigr-input, tigr-help, tigr-error)
+(b) Gallery snippet:
+<InputGroup label="Website" prefixText="https://" suffixText=".com" placeholder="example" />
+<InputGroup label="Price" prefixText="$" />
+<InputGroup label="Weight" suffixText="kg" helper="Shipping weight" />
+<InputGroup label="Bad" prefixText="@" error="Already taken" />
+<InputGroup label="Off" suffixText="kg" disabled={true} />
+(c) Headless expectations: one textbox named by label; addon text is in the tree but aria-hidden; empty prefix/suffix draw no addon; typing fires onChange once per edit; error text in the tree and tigr-invalid on the root; disabled is not focusable; readOnly focusable with no edit committed.
+(d) Covered by tests/unit/library_forms_inputs_tests.cpp (ctest library_forms_inputs).
+(e) docs/README.md: docs/specs/components/InputGroup.md.

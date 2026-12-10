@@ -1,0 +1,18 @@
+(a) CSS: packages/tessera-ui/nav-heading-menu.css (files: NavHeadingMenu.tsx, NavHeadingMenuItem.tsx). Gallery widget names: NavHeadingMenu NavHeadingMenuItem.
+
+(b) Gallery page "NavHeadingMenu":
+<NavHeadingMenu heading="Products">
+  <NavHeadingMenuItem label="Editor" description="Write and preview" icon="lucide:pen-line" current={true} onSelect={() => setLast("editor")} />
+  <NavHeadingMenuItem label="Charts" description="Dashboards and reports" icon="lucide:chart-bar" onSelect={() => setLast("charts")} />
+  <NavHeadingMenuItem label="Archive" description="Read only" disabled={true} onSelect={() => setLast("archive")} />
+  <NavHeadingMenuItem label="Docs" customLabel={true} onSelect={() => setLast("docs")}><Text>Docs (new)</Text></NavHeadingMenuItem>
+</NavHeadingMenu>
+
+(c) Headless expectations (OverlayService required):
+- closed: trigger is a button named "Products", aria-expanded=false, aria-haspopup=menu; no overlay entry.
+- click trigger or ArrowDown -> overlay-layer entry with a menu named "Products", focus inside it, aria-expanded=true.
+- items are menuitems named by label; "Editor" has aria-current="page", others "false"; "Archive" aria-disabled.
+- the text label node (tnhm-item-label) exists for "Editor" and the description text "Write and preview" is present; "Docs" draws tnhm-item-custom with its child text and no tnhm-item-label.
+- click "Charts" -> onSelect runs once and the menu closes; click disabled "Archive" -> no onSelect and the menu stays open.
+- Escape / press outside -> closes; Down/Up/Home/End/typeahead rove over enabled items.
+(d) Risk: the Children slot inside a conditional in NavHeadingMenuItem; if the compiler rejects it, split customLabel into its own component.

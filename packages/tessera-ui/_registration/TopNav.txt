@@ -1,0 +1,16 @@
+(a) CSS: packages/tessera-ui/top-nav.css (files: TopNav.tsx, TopNavItem.tsx, TopNavFlex.tsx). Gallery widget names: TopNav TopNavItem TopNavFlex (the page also uses Menu/MenuItem for the More menu and IconButton).
+
+(b) Gallery page "TopNav" (state: tab string):
+<TopNav label="Primary" productName="Tessera" productIcon="lucide:layers" onProduct={() => setTab("home")}>
+  <TopNavItem label="Home" selected={tab === "home"} onSelect={() => setTab("home")} />
+  <TopNavItem label="Docs" icon="lucide:book" selected={tab === "docs"} onSelect={() => setTab("docs")} />
+  <TopNavItem label="Pricing" onSelect={() => setTab("pricing")} disabled={true} />
+  <Menu label="More"><MenuItem label="Blog" onSelect={() => setTab("blog")} /></Menu>
+  <TopNavFlex />
+  <IconButton label="Search" icon="lucide:search" onPress={() => setTab("search")} />
+</TopNav>
+
+(c) Headless expectations:
+- role navigation named "Primary"; product is a button named "Tessera"; with no productName/productIcon there is no product node
+- items are buttons named by label; selected has aria-current="page", others "false"; disabled does not call onSelect
+- the ttn-flex node is aria-hidden and has flex-grow 1, so the search button sits at the end of the row

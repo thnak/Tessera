@@ -1,0 +1,148 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The ListInput look (docs/specs/components/ListInput.md): the TextField label and description, a
+   column of record rows (reorder and remove buttons around a bordered text field), an empty-state
+   line, a text Add action and the error line. `tlinp-action-off` and `tlinp-add-off` dim a disabled
+   control; the disabled state is also exposed as `aria-disabled`. Theme tokens only. */
+
+.tlinp {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.tlinp-label,
+.tlinp-description,
+.tlinp-empty,
+.tlinp-error {
+  flex-shrink: 0;
+}
+
+.tlinp-label {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.tlinp-description {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tlinp-rows {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+.tlinp-row {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tlinp-row-disabled {
+  opacity: 0.4;
+}
+
+.tlinp-field {
+  flex-grow: 1;
+  flex-shrink: 1;
+  box-sizing: border-box;
+  min-width: 0px;
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tlinp-field:focus-visible {
+  border-color: var(--focus-ring);
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tlinp-invalid .tlinp-field {
+  border-color: var(--danger);
+}
+
+.tlinp-action {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  border-radius: var(--radius-md);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.tlinp-action:hover {
+  background-color: var(--surface-hover);
+}
+
+.tlinp-action:focus-visible,
+.tlinp-add:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tlinp-action-off,
+.tlinp-add-off {
+  opacity: 0.4;
+}
+
+.tlinp-empty {
+  padding: var(--space-2) 0px;
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tlinp-add {
+  display: flex;
+  flex-shrink: 0;
+  align-self: flex-start;
+  align-items: center;
+  min-height: var(--control-height-compact);
+  margin-top: var(--space-2);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  color: var(--accent);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.tlinp-add:hover {
+  background-color: var(--surface-hover);
+}
+
+.tlinp-error {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--danger);
+}
+
+.tlinp-disabled {
+  opacity: 0.4;
+}

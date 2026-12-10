@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Selector look (docs/specs/components/Selector.md): sizes over Select's trigger. The popup and
+   rows are select.css's `tsel-popup` and `tsel-opt`; `md` is Select's own height. Theme tokens only. */
+
+.tsl {
+  display: flex;
+  flex-direction: row;
+}
+
+.tsl-md .tsel-trigger {
+  min-height: var(--control-height);
+}
+
+.tsl-sm .tsel-trigger {
+  min-height: var(--control-height-compact);
+  padding: 0px var(--control-padding-x-compact);
+  font-size: var(--font-size-label);
+}
+
+.tsl-lg .tsel-trigger {
+  padding: var(--space-2) var(--control-padding-x);
+  min-height: var(--control-height);
+  font-size: var(--font-size-body);
+}

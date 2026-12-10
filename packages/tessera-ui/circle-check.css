@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The CircleCheckIndicator look (docs/specs/components/CircleCheckIndicator.md): a round ring that
+   fills with the accent when checked and hosts the shared Indicator tick. The state is the fill and
+   the tick together, never color alone. Theme tokens only. */
+
+.tcci {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  background-color: var(--surface);
+}
+
+.tcci-md {
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+}
+
+.tcci-sm {
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+}
+
+.tcci-on {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tcci-off {
+  color: transparent;
+}
+
+.tcci-root {
+  display: flex;
+  flex-shrink: 0;
+}

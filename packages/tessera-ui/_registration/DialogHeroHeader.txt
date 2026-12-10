@@ -1,0 +1,11 @@
+DialogHeroHeader
+(a) CSS: packages/tessera-ui/dialogheroheader.css (files: DialogHeroHeader.tsx)
+(b) Gallery page: inside a Dialog body
+  import { DialogHeroHeader } from "tessera-ui/DialogHeroHeader";
+  <DialogHeroHeader title="Welcome" description="Let's set up your workspace." tone="accent">
+    <Image src="welcome.png" alt="" />
+  </DialogHeroHeader>
+(c) Headless expectations: a heading at aria-level 3 with the title; title="" draws no heading or description;
+  class tdhh-plain / tdhh-accent follows tone.
+(d) Verified: ctest library_overlay_family (lowering only).
+(e) Docs: docs/specs/components/DialogHeroHeader.md.
