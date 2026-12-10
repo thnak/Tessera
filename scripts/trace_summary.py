@@ -6,8 +6,8 @@
     python scripts/trace_summary.py foo.json bar.json --top 15
     python scripts/trace_summary.py *.json --json summary.json
 
-Stdlib only; reads the Chrome trace-event JSON that clang writes (ph "X" complete events, microsecond
-timestamps) and does not need ClangBuildAnalyzer. Self time is the event duration minus the durations
+Stdlib only; reads the Chrome trace-event JSON that clang writes (ph "X" complete events, plus the async
+b/e pairs newer clang uses for Source, microsecond timestamps) and does not need ClangBuildAnalyzer. Self time is the event duration minus the durations
 of events nested directly inside it on the same thread, so nested includes and instantiations are not
 counted twice. Instantiation "family" buckets sum self time of Instantiate* events whose detail text
 contains the pattern; they are a hint where std::format, streams or maps cost time, not an exact split.
@@ -39,7 +39,27 @@ FAMILIES = {
 def load_events(path: Path) -> list[dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
     evs = data["traceEvents"] if isinstance(data, dict) else data
-    return [e for e in evs if e.get("ph") == "X" and "dur" in e]
+    complete = [e for e in evs if e.get("ph") == "X" and "dur" in e]
+    return complete + _pair_async(evs)
+
+
+def _pair_async(evs: list[dict]) -> list[dict]:
+    """Clang 21 writes "Source" (one per included file) as async begin/end pairs, not complete events.
+
+    Pair them per (pid, tid, name) in time order; they nest like a stack, so the include tree survives.
+    """
+    async_evs = [e for e in evs if e.get("ph") in ("b", "e")]
+    async_evs.sort(key=lambda e: (e["ts"], 0 if e["ph"] == "e" else 1))
+    open_: dict[tuple, list[dict]] = defaultdict(list)
+    out: list[dict] = []
+    for e in async_evs:
+        key = (e.get("pid"), e.get("tid"), e.get("name"))
+        if e["ph"] == "b":
+            open_[key].append(e)
+        elif open_[key]:
+            begin = open_[key].pop()
+            out.append({**begin, "ph": "X", "dur": e["ts"] - begin["ts"]})
+    return out
 
 
 def self_times(events: list[dict]) -> list[tuple[dict, int]]:

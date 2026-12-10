@@ -11,6 +11,12 @@ Updates/signing/notarization: [`updates-and-distribution-v1.md`](../specs/update
   - `BUILD_SHARED_LIBS=OFF` (default)
   - `TESSERA_STATIC_RUNTIME=ON` (default)
   - `TESSERA_USE_COMPILER_CACHE=ON` (auto-detect sccache/ccache)
+  - `TESSERA_PRECOMPILE_STD_HEADERS=OFF` (default): precompile the common standard headers
+    ([`cmake/tessera_std_pch.hpp`](../../cmake/tessera_std_pch.hpp)) for the targets that opt in through
+    `tessera_precompile_std_headers()` ([`cmake/PrecompileStdHeaders.cmake`](../../cmake/PrecompileStdHeaders.cmake));
+    today `tessera_lowering_core` and `tessera_codegen` (which reuses the first one's PCH). With ccache
+    set `CCACHE_SLOPPINESS=pch_defines,time_macros`. Measurements:
+    [build-time-analysis.md](build-time-analysis.md)
   - `TESSERA_BUILD_POC=ON`, `TESSERA_BUILD_TESTS=ON`, `TESSERA_BUILD_VULKAN=ON`
   - `TESSERA_ENABLE_TRACING=OFF` (default): span tracing is a development and automation feature,
     so the production profile compiles it out entirely (section 2.1).

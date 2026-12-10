@@ -48,6 +48,18 @@ class TraceSummaryTests(unittest.TestCase):
         incl = {r["name"]: r["ms"] for r in res["sources_inclusive_ms"]}
         self.assertEqual(incl["outer.hpp"], 1.1)
 
+    def test_async_source_pairs_are_nested(self) -> None:
+        def b(ts: int, d: str) -> dict:
+            return {"ph": "b", "name": "Source", "ts": ts, "pid": 1, "tid": 1, "id": 0, "args": {"detail": d}}
+
+        def e(ts: int) -> dict:
+            return {"ph": "e", "name": "Source", "ts": ts, "pid": 1, "tid": 1, "id": 0}
+
+        res = self.summarise([b(0, "outer.hpp"), b(100, "inner.hpp"), e(400), e(1000)])
+        self_ms = {r["name"]: r["ms"] for r in res["sources_self_ms"]}
+        self.assertEqual(self_ms["outer.hpp"], 0.7)
+        self.assertEqual(self_ms["inner.hpp"], 0.3)
+
     def test_instantiation_grouping_and_families(self) -> None:
         res = self.summarise(
             [

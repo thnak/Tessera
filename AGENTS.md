@@ -1664,7 +1664,8 @@ rules below are review-blocking unless a documented exception exists.
 - **Warnings:** `TESSERA_WARNINGS_AS_ERRORS=ON` by default (`-Werror`/`/WX`). Do not add a
   blanket suppression; fix the warning or suppress the narrow third-party source.
 - **Build cache:** small translation units, stable public headers, no PCH/unity by default;
-  `TESSERA_USE_COMPILER_CACHE=ON` auto-detects sccache/ccache.
+  `TESSERA_USE_COMPILER_CACHE=ON` auto-detects sccache/ccache. `TESSERA_PRECOMPILE_STD_HEADERS` (OFF)
+  opts the compiler libraries into a std-only PCH (`cmake/PrecompileStdHeaders.cmake`).
 - **Project config:** `tessera.json` schema v1 (ADR-014); see
   [`docs/specs/project-config-v1.md`](docs/specs/project-config-v1.md) and
   [`docs/guides/project-generator.md`](docs/guides/project-generator.md).

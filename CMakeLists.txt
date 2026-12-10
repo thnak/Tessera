@@ -47,6 +47,7 @@ endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(cmake/CompilerCache.cmake)
+include(cmake/PrecompileStdHeaders.cmake)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
