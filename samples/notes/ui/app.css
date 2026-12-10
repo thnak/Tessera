@@ -30,6 +30,7 @@ ListRow {
   background-color: var(--surface);
   color: var(--on-surface);
   font-family: var(--font-sans);
+  transition: background-color 350ms ease-in-out, color 350ms ease-in-out;
 }
 
 /* The text size setting rescales the type tokens for everything below the root. */
@@ -56,6 +57,7 @@ ListRow {
   border-bottom-width: 1px;
   border-bottom-style: solid;
   border-bottom-color: var(--border);
+  transition: background-color 350ms ease-in-out;
 }
 
 .brand {
@@ -183,6 +185,7 @@ ListRow {
 }
 
 .srow {
+  transition: background-color 200ms ease-out, color 200ms ease-out;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -369,6 +372,7 @@ ListRow {
   border-color: var(--border);
   border-radius: var(--radius-lg);
   background-color: var(--surface-raised);
+  transition: background-color 350ms ease-in-out, border-color 350ms ease-in-out;
 }
 
 .row-lead {
