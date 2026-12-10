@@ -4715,6 +4715,36 @@
     },
     {
       "kind": "keyword",
+      "name": "font-kerning",
+      "note": "auto, normal or none"
+    },
+    {
+      "kind": "keyword",
+      "name": "font-optical-sizing",
+      "note": "auto or none"
+    },
+    {
+      "kind": "keyword",
+      "name": "font-stretch",
+      "note": "normal, a width keyword or a percentage"
+    },
+    {
+      "kind": "keyword",
+      "name": "font-synthesis",
+      "note": "none or weight, style, small-caps, position"
+    },
+    {
+      "kind": "keyword",
+      "name": "font-size-adjust",
+      "note": "none, a number or from-font"
+    },
+    {
+      "kind": "keyword",
+      "name": "font-variation-settings",
+      "note": "normal or a list of quoted axis tags with numbers"
+    },
+    {
+      "kind": "keyword",
       "name": "text-align"
     },
     {

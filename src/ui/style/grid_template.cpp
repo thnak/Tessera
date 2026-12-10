@@ -9,6 +9,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/grid_values.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <string>
@@ -50,8 +51,20 @@ public:
         return result_.tracks.size();
     }
 
+    // The one `repeat(auto-fill|auto-fit, ...)` of a list; the names written before it name its
+    // first line, so they leave the pending group.
+    bool set_auto_repeat(bool fit, std::vector<GridTrack> pattern) {
+        if (result_.auto_repeat.present) {
+            return false;
+        }
+        result_.auto_repeat = GridAutoRepeat{true, fit, result_.tracks.size(), std::move(pattern),
+                                             std::move(pending_)};
+        pending_.clear();
+        return true;
+    }
+
     GridTemplate finish() {
-        if (result_.tracks.empty()) {
+        if (result_.tracks.empty() && !result_.auto_repeat.present) {
             return GridTemplate{};
         }
         result_.line_names.push_back(std::move(pending_));
@@ -89,11 +102,38 @@ bool parse_item(std::string_view token, bool allow_names, TemplateItem& item) {
     return parse_track(token, item.track);
 }
 
+// An auto-repeat pattern track needs a size known without content: a fixed or percentage minimum
+// or maximum (CSS Grid 2 section 7.2.3.2), and no line names.
+bool auto_repeat_track_ok(const GridTrack& track) {
+    const auto definite = [](const GridTrackSize& size) {
+        return size.kind == GridTrackKind::Fixed || size.kind == GridTrackKind::Percent;
+    };
+    return definite(track.min) || definite(track.max);
+}
+
+bool parse_auto_repeat(bool fit, std::string_view pattern_text, TemplateBuilder& builder) {
+    std::vector<GridTrack> pattern;
+    for (const std::string_view token : split_tokens(pattern_text)) {
+        TemplateItem item;
+        if (!parse_item(token, /*allow_names=*/false, item) || item.is_names ||
+            !auto_repeat_track_ok(item.track)) {
+            return false;
+        }
+        pattern.push_back(item.track);
+    }
+    return !pattern.empty() && pattern.size() <= kMaxTracks &&
+           builder.set_auto_repeat(fit, std::move(pattern));
+}
+
 bool parse_repeat(std::string_view token, TemplateBuilder& builder) {
     const std::string_view inner(token.data() + 7, token.size() - 8);
     const std::vector<std::string_view> parts = split_top_level(inner, ',');
     if (parts.size() != 2) {
         return false;
+    }
+    const std::string kind = lower(trim(parts[0]));
+    if (kind == "auto-fill" || kind == "auto-fit") {
+        return parse_auto_repeat(kind == "auto-fit", parts[1], builder);
     }
     float count = 0.0f;
     if (!parse_float(parts[0], count) || count < 1.0f || count != std::floor(count) ||
@@ -222,6 +262,46 @@ GridTemplate parse_grid_template(std::string_view value) {
         builder.add(item);
     }
     return builder.finish();
+}
+
+GridTemplate expand_auto_repeat(const GridTemplate& source, std::size_t reps) {
+    if (!source.auto_repeat.present) {
+        return source;
+    }
+    const GridAutoRepeat& repeat = source.auto_repeat;
+    const std::size_t room =
+        kMaxTracks > source.tracks.size() ? kMaxTracks - source.tracks.size() : 0;
+    reps = std::min(reps, repeat.pattern.empty() ? std::size_t{0} : room / repeat.pattern.size());
+    GridTemplate out;
+    out.valid = source.valid;
+    out.tracks.reserve(source.tracks.size() + reps * repeat.pattern.size());
+    out.tracks.assign(source.tracks.begin(),
+                      source.tracks.begin() + static_cast<std::ptrdiff_t>(repeat.index));
+    for (std::size_t i = 0; i < reps; ++i) {
+        out.tracks.insert(out.tracks.end(), repeat.pattern.begin(), repeat.pattern.end());
+    }
+    out.tracks.insert(out.tracks.end(),
+                      source.tracks.begin() + static_cast<std::ptrdiff_t>(repeat.index),
+                      source.tracks.end());
+    // Lines: the lines before the repeat, one per repeated track (the first carries the start
+    // names), then the lines from the line the repeat ends on.
+    const std::size_t inserted = reps * repeat.pattern.size();
+    out.line_names.assign(source.line_names.begin(),
+                          source.line_names.begin() + static_cast<std::ptrdiff_t>(repeat.index));
+    for (std::size_t i = 0; i < inserted; ++i) {
+        out.line_names.push_back(i == 0 ? repeat.start_names : std::vector<std::string>{});
+    }
+    out.line_names.insert(out.line_names.end(),
+                          source.line_names.begin() + static_cast<std::ptrdiff_t>(repeat.index),
+                          source.line_names.end());
+    if (inserted == 0 && !repeat.start_names.empty() && repeat.index < out.line_names.size()) {
+        // An empty repeat leaves its start names on the line it sat at.
+        auto& at = out.line_names[repeat.index];
+        at.insert(at.begin(), repeat.start_names.begin(), repeat.start_names.end());
+    }
+    out.auto_repeat.fit = repeat.fit;
+    out.auto_repeat.index = repeat.index;
+    return out;
 }
 
 GridTemplate parse_grid_auto_tracks(std::string_view value) {

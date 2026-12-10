@@ -37,6 +37,7 @@ add_library(tessera_scene STATIC
     scroll.cpp
     scroll_animation.cpp
     scroll_registry.cpp
+    scroll_snap.cpp
     scrollbar.cpp
     text_input_dispatch.cpp
     update_scheduler.cpp
@@ -87,6 +88,11 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_fling_tests.cpp)
     target_link_libraries(scroll_fling_tests PRIVATE tessera_input_pump tessera_paint tessera_style tessera_scene)
     add_test(NAME scroll_fling COMMAND scroll_fling_tests)
+
+    add_executable(scroll_snap_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scroll_snap_tests.cpp)
+    target_link_libraries(scroll_snap_tests PRIVATE tessera_input_pump tessera_style tessera_scene)
+    add_test(NAME scroll_snap COMMAND scroll_snap_tests)
 
     add_executable(key_scroll_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/key_scroll_tests.cpp)

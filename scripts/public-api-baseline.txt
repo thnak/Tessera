@@ -4677,14 +4677,21 @@ function include/tessera/ui/paint/gradient_fill.hpp tessera::ui::paint::radial_f
 
 header include/tessera/ui/paint/image_draw.hpp
 struct include/tessera/ui/paint/image_draw.hpp tessera::ui::paint::ImageDraw
+struct include/tessera/ui/paint/image_draw.hpp tessera::ui::paint::ObjectPosition
+struct include/tessera/ui/paint/image_draw.hpp tessera::ui::paint::ObjectPositionAxis
 enum include/tessera/ui/paint/image_draw.hpp tessera::ui::paint::ImageFit
 alias include/tessera/ui/paint/image_draw.hpp tessera::ui::paint::rhi
 
 header include/tessera/ui/paint/image_fit.hpp
 struct include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::ImagePlacement
 alias include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::rhi
+function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::detail::is_horizontal_keyword
+function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::detail::is_keyword
+function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::detail::is_vertical_keyword
+function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::detail::position_token
 function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::image_fit_placement
 function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::parse_object_fit
+function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::parse_object_position
 
 header include/tessera/ui/paint/image_load.hpp
 class include/tessera/ui/paint/image_load.hpp tessera::ui::paint::ImageLoadObserver
@@ -5271,6 +5278,24 @@ function include/tessera/ui/scene/scroll_registry.hpp tessera::ui::scroll_regist
 function include/tessera/ui/scene/scroll_registry.hpp tessera::ui::scroll_registry::note
 function include/tessera/ui/scene/scroll_registry.hpp tessera::ui::scroll_registry::size
 
+header include/tessera/ui/scene/scroll_snap.hpp
+struct include/tessera/ui/scene/scroll_snap.hpp tessera::ui::SnapArea
+struct include/tessera/ui/scene/scroll_snap.hpp tessera::ui::SnapContainer
+struct include/tessera/ui/scene/scroll_snap.hpp tessera::ui::SnapInsets
+struct include/tessera/ui/scene/scroll_snap.hpp tessera::ui::SnapLength
+enum include/tessera/ui/scene/scroll_snap.hpp tessera::ui::SnapAlign
+enum include/tessera/ui/scene/scroll_snap.hpp tessera::ui::SnapAxis
+enum include/tessera/ui/scene/scroll_snap.hpp tessera::ui::SnapStrictness
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::area
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::container
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::forget
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::set_area
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::set_container
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::settle
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::size
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::target
+constant include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::kProximityRatio
+
 header include/tessera/ui/scene/scrollbar.hpp
 struct include/tessera/ui/scene/scrollbar.hpp tessera::ui::ScrollbarActivity
 struct include/tessera/ui/scene/scrollbar.hpp tessera::ui::ScrollbarGeometry
@@ -5442,6 +5467,7 @@ struct include/tessera/ui/style/container_query.hpp tessera::ui::style::Containe
 struct include/tessera/ui/style/container_query.hpp tessera::ui::style::ContainerSize
 struct include/tessera/ui/style/container_query.hpp tessera::ui::style::StyleNode
 enum include/tessera/ui/style/container_query.hpp tessera::ui::style::ContainerAxis
+enum include/tessera/ui/style/container_query.hpp tessera::ui::style::ContainerJoin
 enum include/tessera/ui/style/container_query.hpp tessera::ui::style::ContainerOp
 function include/tessera/ui/style/container_query.hpp tessera::ui::style::evaluate
 function include/tessera/ui/style/container_query.hpp tessera::ui::style::parse_container_query
@@ -5526,12 +5552,14 @@ header include/tessera/ui/style/grid_values.hpp
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridArea
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridAreas
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridAutoFlow
+struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridAutoRepeat
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridLine
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTemplate
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTrack
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTrackSize
 enum include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridLengthUnit
 enum include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTrackKind
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::expand_auto_repeat
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::grid_value_message
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::is_grid_value_property
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::is_supported_grid_alignment

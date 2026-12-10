@@ -288,6 +288,8 @@ void replay_paint_ops(const std::vector<PaintOp>& ops,
             image.scale = draw.scale;
             image.tint = draw.tint;
             image.decode_original = draw.decode_original;
+            image.fit = draw.fit;
+            image.position = draw.position;
             sink.draw_image(image);
             break;
         }

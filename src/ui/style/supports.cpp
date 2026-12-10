@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "font_misc_values.hpp"
 #include "grid_areas.hpp"
 #include "property_font_variant.hpp"
 #include "property_list_style.hpp"
@@ -87,6 +88,9 @@ bool value_supported(std::string_view property, std::string_view value) {
     }
     if (property == "translate" || property == "rotate" || property == "scale") {
         return valid_individual_transform(property, normalized);
+    }
+    if (is_font_misc_property(property)) {
+        return font_misc_value_valid(property, normalized);
     }
     if (is_scroll_snap_property(property)) {
         return scroll_snap_value_valid(property, normalized);

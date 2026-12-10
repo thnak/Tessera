@@ -7,6 +7,7 @@
 
 #include "paint_content.hpp"
 #include "paint_image.hpp"
+#include "tessera/detail/text_util.hpp"
 #include "tessera/ui/paint/image_fit.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -54,6 +55,14 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
         if (const std::optional<paint::ImageFit> parsed =
                 parse_object_fit(*style.find("object-fit"))) {
             draw.fit = *parsed;
+        }
+    }
+    // `object-position` (issue #1311) is read only when declared, like `object-fit`; a value this
+    // grammar does not model (an `em` length) keeps the centred initial.
+    if (style.contains("object-position")) {
+        if (const std::optional<paint::ObjectPosition> parsed = parse_object_position(
+                tessera::detail::lower(tessera::detail::trim(*style.find("object-position"))))) {
+            draw.position = *parsed;
         }
     }
     draw.tint = *tint;

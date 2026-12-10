@@ -4,6 +4,7 @@
 // that feed the scroll controller (`src/ui/scene/scroll.cpp`) and never trigger layout.
 // `scrollbar-gutter` stays a layout input and is read directly by layout_style.cpp.
 
+#include "scroll_snap_style.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/color.hpp"
@@ -108,6 +109,7 @@ ScrollbarLook scrollbar_look_value(const ComputedStyle& style) {
 } // namespace
 
 bool apply_scroll_style(Node& node, const ComputedStyle& style) {
+    apply_scroll_snap_style(node, style);
     bool changed = false;
     const ScrollBehavior behavior = scroll_behavior_value(style);
     if (behavior != node.scroll_behavior()) {

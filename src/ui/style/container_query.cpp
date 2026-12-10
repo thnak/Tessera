@@ -131,6 +131,7 @@ ContainerQueryParseResult parse_container_query(std::string_view prelude) {
     };
 
     std::size_t pos = 0;
+    bool negated = false;
     const auto skip_space = [&] {
         while (pos < prelude.size() && is_space(prelude[pos])) {
             ++pos;
@@ -144,12 +145,27 @@ ContainerQueryParseResult parse_container_query(std::string_view prelude) {
         }
         result.query.name = std::string(prelude.substr(start, pos - start));
         const std::string keyword = lower(result.query.name);
-        if (keyword == "not" || keyword == "style" || keyword == "scroll-state") {
+        if (keyword == "style" || keyword == "scroll-state" || keyword == "and" ||
+            keyword == "or") {
             return fail(start);
+        }
+        if (keyword == "not") {
+            negated = true; // `not (cond)` with no container name
+            result.query.name.clear();
+        }
+    }
+    if (!negated) {
+        // `name not (cond)`: the keyword may follow a container name.
+        skip_space();
+        if (prelude.size() - pos >= 4 && lower(prelude.substr(pos, 3)) == "not" &&
+            (is_space(prelude[pos + 3]) || prelude[pos + 3] == '(')) {
+            negated = true;
+            pos += 3;
         }
     }
 
     bool expect_condition = true;
+    int joiner = 0; // 1: `and`, 2: `or` -- one kind per list, as in CSS
     while (true) {
         skip_space();
         if (pos >= prelude.size()) {
@@ -160,9 +176,12 @@ ContainerQueryParseResult parse_container_query(std::string_view prelude) {
             while (pos < prelude.size() && !is_space(prelude[pos]) && prelude[pos] != '(') {
                 ++pos;
             }
-            if (lower(prelude.substr(start, pos - start)) != "and") {
-                return fail(start);
+            const std::string word = lower(prelude.substr(start, pos - start));
+            const int kind = word == "and" ? 1 : (word == "or" ? 2 : 0);
+            if (kind == 0 || (joiner != 0 && joiner != kind)) {
+                return fail(start); // and/or cannot mix without parentheses, which are not modelled
             }
+            joiner = kind;
             expect_condition = true;
             continue;
         }
@@ -184,12 +203,33 @@ ContainerQueryParseResult parse_container_query(std::string_view prelude) {
     if (result.query.conditions.empty() || expect_condition) {
         return fail(pos);
     }
+    if (negated) {
+        if (result.query.conditions.size() != 1) {
+            return fail(0); // `not` takes exactly one condition
+        }
+        result.query.join = ContainerJoin::Not;
+    } else if (joiner == 2) {
+        result.query.join = ContainerJoin::Any;
+    }
     return result;
 }
 
 bool evaluate(const ContainerQuery& query, const ContainerSize& size) {
-    return std::all_of(query.conditions.begin(), query.conditions.end(),
-                       [&](const ContainerCondition& c) { return holds(c, size); });
+    const auto holds_it = [&](const ContainerCondition& c) { return holds(c, size); };
+    switch (query.join) {
+    case ContainerJoin::All:
+        return std::all_of(query.conditions.begin(), query.conditions.end(), holds_it);
+    case ContainerJoin::Any:
+        return std::any_of(query.conditions.begin(), query.conditions.end(), holds_it);
+    case ContainerJoin::Not: {
+        // A height condition on a container that does not contain its block axis is unknown, and
+        // `not` of unknown is unknown (false), not true.
+        const ContainerCondition& only = query.conditions.front();
+        const bool unknown = only.axis == ContainerAxis::Height && !size.height_queryable;
+        return !unknown && !holds(only, size);
+    }
+    }
+    return false;
 }
 
 } // namespace tessera::ui::style

@@ -272,6 +272,8 @@ void PaintCache::Recorder::draw_image(const ImageDraw& draw) {
     asset.scale = draw.scale;
     asset.tint = draw.tint;
     asset.decode_original = draw.decode_original;
+    asset.fit = draw.fit;
+    asset.position = draw.position;
     record(PaintOp{PaintOp::Kind::DrawImage, std::move(asset)});
     if (retained_depth_ == 0) {
         target_.draw_image(draw);

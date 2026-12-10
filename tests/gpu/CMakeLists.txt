@@ -1319,6 +1319,25 @@ if (TARGET tessera_app_window)
         endif()
     endif()
 
+    # Style-engine remainder golden (issues #1305, #1307, #1308, #1311): lavapipe lane only.
+    add_executable(style_remainder_golden_tests
+        style_remainder_golden_tests.cpp)
+    target_compile_definitions(style_remainder_golden_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_STYLE_REMAINDER_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/gpu/style_remainder")
+    target_link_libraries(style_remainder_golden_tests PRIVATE tessera_app_window tessera_golden tessera_stb)
+    if (UNIX)
+        find_file(TESSERA_STYLE_REMAINDER_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_STYLE_REMAINDER_LAVAPIPE_ICD)
+            add_test(NAME style_remainder_golden COMMAND style_remainder_golden_tests)
+            set_tests_properties(style_remainder_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_STYLE_REMAINDER_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped")
+        endif()
+    endif()
+
     # TreeChart scene golden (docs/design/chart-companion-types.md section 3): lavapipe lane only.
     add_executable(tree_chart_golden_tests
         tree_chart_golden_tests.cpp)

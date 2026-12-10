@@ -81,8 +81,14 @@ void write_media(Writer& out, const MediaQueryList& list) {
 void write_container(Writer& out, const ContainerQuery& query) {
     out.str(query.name);
     out.count(query.conditions.size());
+    bool first = true;
     for (const ContainerCondition& condition : query.conditions) {
-        out.u8(static_cast<std::uint8_t>(condition.axis));
+        // The join (`or`/`not`) rides in the high nibble of the first condition's axis byte: the
+        // default `and` writes the same bytes as before, and an engine that does not know the join
+        // reads an out-of-range axis and rejects the blob instead of misreading it.
+        const auto join = first ? static_cast<std::uint8_t>(query.join) << 4 : 0;
+        first = false;
+        out.u8(static_cast<std::uint8_t>(static_cast<std::uint8_t>(condition.axis) | join));
         out.u8(static_cast<std::uint8_t>(condition.op));
         out.f64(condition.value);
     }
