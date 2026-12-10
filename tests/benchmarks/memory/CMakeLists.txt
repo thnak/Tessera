@@ -192,3 +192,47 @@ target_link_libraries(node_ledger_probe PRIVATE
 target_compile_features(node_ledger_probe PRIVATE cxx_std_23)
 
 add_test(NAME node_ledger COMMAND node_ledger_probe)
+
+# The hook cost ledger (issue #1559, docs/design/hook-cost-ledger.md): the size of the generated
+# component base and the allocations of one build() for a component with no hook and for one hook
+# each, from the headers tessera_codegen_cli writes from tests/fixtures/hook_cost/*.tsx. The CLI runs
+# on the host at build time, so a cross-compiling build skips it (same rule as the compiler demo).
+# `scripts/check_hook_cost.py --check` compares the probe with tests/golden/perf/hook_cost.json.
+if (TARGET tessera_codegen_cli AND NOT CMAKE_CROSSCOMPILING)
+    set(_hook_cost_fixtures ${PROJECT_SOURCE_DIR}/tests/fixtures/hook_cost)
+    set(_hook_cost_dir ${CMAKE_CURRENT_BINARY_DIR}/hook_cost)
+    set(_hook_cost_headers)
+    foreach(_hook_cost_name Plain StateInt StateString StateBool Ref Animated Id)
+        add_custom_command(
+            OUTPUT ${_hook_cost_dir}/${_hook_cost_name}.g.hpp
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${_hook_cost_dir}
+            COMMAND $<TARGET_FILE:tessera_codegen_cli> --write
+                    --out ${_hook_cost_dir} --namespace hook_cost
+                    ${_hook_cost_fixtures}/${_hook_cost_name}.tsx
+            DEPENDS tessera_codegen_cli ${_hook_cost_fixtures}/${_hook_cost_name}.tsx
+            COMMENT "Generating the hook cost probe component ${_hook_cost_name}"
+            VERBATIM)
+        list(APPEND _hook_cost_headers ${_hook_cost_dir}/${_hook_cost_name}.g.hpp)
+    endforeach()
+
+    add_executable(hook_cost_probe
+        hook_cost_probe.cpp
+        ${_hook_cost_headers})
+    target_include_directories(hook_cost_probe PRIVATE ${_hook_cost_dir})
+    target_link_libraries(hook_cost_probe PRIVATE tessera_scene tessera_animation)
+    target_compile_features(hook_cost_probe PRIVATE cxx_std_23)
+    tessera_allow_allocator_override(hook_cost_probe)
+
+    if (Python3_EXECUTABLE AND NOT APPLE)
+        # The coverage half needs no build; the comparison half needs the probe. Both are one test so
+        # a lane that builds runs both. Sizes differ by standard library, so Apple (libc++) is out, as
+        # for memory_budget above, and the sanitizer presets exclude the label.
+        add_test(
+            NAME hook_cost
+            COMMAND "${Python3_EXECUTABLE}" -B
+                "${PROJECT_SOURCE_DIR}/scripts/check_hook_cost.py"
+                --check
+                --build-dir "${PROJECT_BINARY_DIR}")
+        set_tests_properties(hook_cost PROPERTIES LABELS uninstrumented_baseline)
+    endif()
+endif()
