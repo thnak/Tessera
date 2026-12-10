@@ -181,6 +181,15 @@ template<class Options, class SeriesList>
     }
     set(geo.maxRadius, out.bubble.max_radius);
     set(geo.minRadius, out.bubble.min_radius);
+    set(geo.cluster, out.cluster.enabled);
+    set(geo.clusterSize, out.cluster.cell);
+    if (geo.clusterShape.has_value() &&
+        !map_cluster_shape_from_name(*geo.clusterShape, out.cluster.shape)) {
+        sink.bad_name("options.geo.clusterShape", "cluster shape", *geo.clusterShape);
+    }
+    if (geo.clusterMin.has_value() && *geo.clusterMin > 0) {
+        out.cluster.min_points = static_cast<std::size_t>(*geo.clusterMin);
+    }
     set(geo.straight, out.straight_arcs);
     set(geo.beads, out.beads);
     set(geo.flowBeads, out.flow_beads);

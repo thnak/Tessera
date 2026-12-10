@@ -44,7 +44,7 @@ struct MapConfig {
 
 // What a click did.
 struct MapClick {
-    enum class Kind : std::uint8_t { None, Select, Deselect, Drill, Up, Crumb };
+    enum class Kind : std::uint8_t { None, Select, Deselect, Drill, Up, Crumb, Expand };
     Kind kind = Kind::None;
     std::string key; // region, place or crumb target; empty for None
 };
@@ -74,8 +74,8 @@ public:
     MapClick click(path::PointF point);
 
     // Keyboard: arrows move between regions (bubbles, arcs), Enter drills into a region with a
-    // child map or toggles its selection, Escape clears the focus and then goes up one level,
-    // Home returns to the root.
+    // child map, zooms into a cluster (MapClick::Kind::Expand) or toggles its selection, Escape
+    // clears the focus and then goes up one level, Home returns to the root.
     ChartKeyNavResult key(ChartKey key);
     bool drill_key(MapDrillKey key);
     bool set_focus(std::size_t item);

@@ -52,6 +52,13 @@ void MapChartRaster::set_camera_target(float zoom, float px, float py) {
         cam_ms_ = 0.0;
         cam_active_ = true;
     }
+    const MapClusterOptions& cl = config_.spec.options.cluster;
+    if (cl.enabled && scene_.kind == MapKind::Bubble && cl.zoom != zoom) {
+        // The cluster cell shrinks with the zoom, so the same places bin finer: a click on a
+        // cluster expands it.
+        config_.spec.options.cluster.zoom = zoom;
+        rebuild_needed_ = true;
+    }
     invalid_ = true;
 }
 
@@ -149,6 +156,10 @@ MapClick MapChartRaster::click(path::PointF point) {
     }
     const MapItem& it = scene_.items[idx];
     out.key = it.id;
+    if (it.kind == MapItemKind::Bubble && it.count > 1 && zoom_by(to_raster(it.center), 2.0)) {
+        out.kind = MapClick::Kind::Expand;
+        return out;
+    }
     if (it.kind == MapItemKind::Region && it.drillable && drill_into(it.id)) {
         out.kind = MapClick::Kind::Drill;
         return out;
@@ -237,6 +248,9 @@ ChartKeyNavResult MapChartRaster::key(ChartKey k) {
             const MapItem& it = items[focus_];
             if (k == ChartKey::Enter && it.kind == MapItemKind::Region && it.drillable) {
                 r.activated = drill_into(it.id);
+            } else if (k == ChartKey::Enter && it.kind == MapItemKind::Bubble && it.count > 1 &&
+                       zoom_by(to_raster(it.center), 2.0)) {
+                r.activated = true;
             } else {
                 const auto sel = std::find(selected_.begin(), selected_.end(), it.id);
                 if (sel != selected_.end()) {

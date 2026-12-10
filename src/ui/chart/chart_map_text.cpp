@@ -24,6 +24,9 @@ std::vector<std::string> map_tooltip_lines(const MapScene& scene, std::size_t it
         break;
     case MapItemKind::Bubble:
         lines.push_back(it.value_text);
+        if (it.count > 1) {
+            lines.push_back("Click to zoom in");
+        }
         break;
     case MapItemKind::Arc:
         lines.push_back("Flow " + it.value_text);

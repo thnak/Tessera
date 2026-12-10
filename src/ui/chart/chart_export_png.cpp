@@ -8,8 +8,11 @@
 
 namespace tessera::ui::chart {
 
-std::expected<std::string, std::string> chart_export_png(const OptionsChartRaster& raster,
-                                                         rendering::path::Rgba8 background) {
+namespace {
+
+template<class Raster>
+std::expected<std::string, std::string> encode_raster(const Raster& raster,
+                                                      rendering::path::Rgba8 background) {
     harness::RgbaImage image;
     image.width = raster.width();
     image.height = raster.height();
@@ -32,6 +35,18 @@ std::expected<std::string, std::string> chart_export_png(const OptionsChartRaste
         return std::unexpected(encoded.error().message);
     }
     return std::move(*encoded);
+}
+
+} // namespace
+
+std::expected<std::string, std::string> chart_export_png(const OptionsChartRaster& raster,
+                                                         rendering::path::Rgba8 background) {
+    return encode_raster(raster, background);
+}
+
+std::expected<std::string, std::string> map_export_png(const MapChartRaster& raster,
+                                                       rendering::path::Rgba8 background) {
+    return encode_raster(raster, background);
 }
 
 } // namespace tessera::ui::chart

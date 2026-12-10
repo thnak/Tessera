@@ -16,6 +16,8 @@ integration (sections 9 to 11) consume them the way the matrix charts consume `c
 | Hex and square tile maps, layout registry, morph | `chart_map_hex.hpp` | `chart_map_hex.cpp` | `chart_map_hex` |
 | Great-circle arcs, routes, antimeridian cut, flow beads | `chart_map_arc.hpp` | `chart_map_arc.cpp` | `chart_map_arc` |
 | Drilldown state and zoom tween | `chart_map_drill.hpp` | `chart_map_drill.cpp` | `chart_map_geo` |
+| Point clustering and hexbin | `chart_map_cluster.hpp` | `chart_map_cluster.cpp` | `chart_map_cluster` |
+| SVG, CSV and PNG export | `chart_map_export.hpp`, `chart_export_png.hpp` | `chart_map_export.cpp`, `chart_export_png.cpp` | `chart_map_export` |
 
 ## 2. Projections
 
@@ -161,9 +163,30 @@ and drives the animation with the deterministic clock.
 labels, bubble, hex, pixel with ranges, arcs with beads at rest, the drilled child) and `map_states_light` (hover tooltip,
 zoom, loading, no data, right-to-left, the morph at its half, a drill transition at its half, the arc reveal at its half).
 
-## 12. What remains
+## 12. Clustering and export
 
-Real boundary and tile packs with their provenance (only the invented sample is bundled), point clustering and hexbin,
-`link.group`, annotations, pattern and image fills, pinch and box selection and the host's wheel and drag routing to the
-camera, interactive legend toggles, story mode and time playback, map-to-chart morphing, and PNG and SVG export of a map.
+**Clustering (bubble maps).** `options.cluster` (TSX `geo.cluster`, `clusterSize`, `clusterShape`, `clusterMin`) bins the
+bubble anchors (named places and region centroids) in pixel space. `map_cluster_points` is pure: a square grid or a
+pointy-top hexagon lattice of cells `cell` pixels wide, bins ordered by (row, column), members in input order, the centre
+the mean of the members and the value their sum. A bin with fewer than `min_points` members is not merged, each member
+stays an ordinary bubble. A merged bubble is a `MapItem` of kind Bubble with `count` and `members`, id
+`cluster:<col>,<row>`, title "N places", the sum as its value (area-proportional with the rest) and the count written on
+it. The raster keeps `cluster.zoom` equal to the camera's target zoom and rebuilds when it changes, dividing the cell by it,
+so `click()` or Enter on a cluster calls `zoom_by(center, 2)` (`MapClick::Kind::Expand`) and the same places bin finer;
+reset returns to the coarse bins; at max zoom the click selects as before. Animation is the ordinary data-update tween
+(stable keys), so reduced motion applies it at once and a static clustered map idles with zero wakes.
+
+**Export.** `map_to_svg` builds the same scene as the raster and writes the final picture: region or tile-cell paths
+(even-odd, with a `<title>` each), bubbles and markers as circles, arcs as stroked polylines, legend swatches, then the
+scene text (title, breadcrumb, legend text, cluster counts) when a text backend is given; it never exports an animation
+frame, flow beads, hover or selection. Data labels and the tooltip are drawn by the raster only. `map_to_csv` writes the
+data table (regions, places or flows) with RFC 4180 quoting; name and key cells that start with `= + - @` get a leading
+apostrophe, the value column is a number and is not guarded. `map_export_png` (library `tessera_chart_export_png`) encodes
+the retained raster, optionally composited over an opaque background.
+
+## 13. What remains
+
+Real boundary and tile packs with their provenance (only the invented sample is bundled), hexbin density drawn as filled
+cells, `link.group`, annotations, pattern and image fills, pinch and box selection and the host's wheel and drag routing to
+the camera, interactive legend toggles, story mode and time playback, and map-to-chart morphing.
 See the tracker, [`chart-apexmaps-parity.md`](chart-apexmaps-parity.md). Decisions: [ADR-117](../../decisions/ADR-117-map-chart-family-surface.md).

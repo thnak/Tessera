@@ -52,6 +52,7 @@ bool MapChartRaster::motion_allowed() const {
 void MapChartRaster::set_spec(const MapSpec& spec) {
     const bool same_root = spec.geometry == config_.spec.geometry;
     config_.spec = spec;
+    config_.spec.options.cluster.zoom = cam_active_ ? cam_to_[0] : cam_zoom_; // the raster owns it
     if (!same_root) {
         drill_ =
             MapDrillState(spec.geometry, spec.root_label.empty() ? spec.geometry : spec.root_label);

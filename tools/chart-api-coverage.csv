@@ -496,6 +496,10 @@ geo.noDataColor,geo,HeatmapScale::no_data,supported,supported,tests/unit/chart_h
 geo.ranges,geo,HeatmapScale::ranges,supported,supported,tests/unit/chart_map_scene_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,range legend chips
 geo.maxRadius,geo,BubbleOptions::max_radius,supported,supported,tests/unit/chart_map_scene_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,
 geo.minRadius,geo,BubbleOptions::min_radius,supported,supported,tests/unit/chart_map_choropleth_tests.cpp,
+geo.cluster,geo,MapClusterOptions::enabled,supported,supported,tests/unit/chart_map_cluster_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,bubble maps; click or Enter on a cluster zooms in
+geo.clusterSize,geo,MapClusterOptions::cell,supported,supported,tests/unit/chart_map_cluster_tests.cpp,cell width in logical pixels at zoom 1
+geo.clusterShape,geo,MapClusterOptions::shape,supported,supported,tests/unit/chart_map_cluster_tests.cpp,grid | hex lattice
+geo.clusterMin,geo,MapClusterOptions::min_points,supported,supported,tests/unit/chart_map_cluster_tests.cpp,fewer places than this stay single
 geo.straight,geo,MapOptions::straight_arcs,supported,supported,tests/unit/chart_map_arc_tests.cpp,
 geo.beads,geo,MapOptions::beads,supported,supported,tests/unit/chart_map_raster_tests.cpp; samples/gallery/chart_maps_runtime_tests.cpp,beads travel only with animations enabled and no reduced motion
 geo.flowBeads,geo,MapOptions::flow_beads,supported,supported,tests/unit/chart_map_raster_tests.cpp,

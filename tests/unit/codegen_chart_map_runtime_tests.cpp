@@ -93,8 +93,10 @@ int main() {
     const chart::MapRecordResult pixel = map(app.page.child_6());
     const chart::MapRecordResult arcs = map(app.page.child_7());
     const chart::MapRecordResult drill = map(app.page.child_8());
+    const chart::MapRecordResult cluster = map(app.page.child_9());
 
-    for (const chart::MapRecordResult* r : {&choropleth, &bubble, &hex, &pixel, &arcs, &drill}) {
+    for (const chart::MapRecordResult* r :
+         {&choropleth, &bubble, &hex, &pixel, &arcs, &drill, &cluster}) {
         check(r->diagnostics.empty(), "the page's records map without diagnostics");
     }
     check(choropleth.spec.kind == chart::MapKind::Choropleth && choropleth.spec.data.size() == 9 &&
@@ -121,6 +123,10 @@ int main() {
               arcs.spec.flows[3].via[0].lon == 8.0 && arcs.spec.flows[3].name == "Ferry" &&
               arcs.spec.options.beads == 3,
           "flows keep their ends, value, straight flag and via points");
+    check(cluster.spec.options.cluster.enabled && cluster.spec.options.cluster.cell == 90.0f &&
+              cluster.spec.options.cluster.shape == chart::MapClusterShape::Hex &&
+              cluster.spec.options.cluster.min_points == 2 && !bubble.spec.options.cluster.enabled,
+          "the cluster keys of geo arrive and are off by default");
     check(drill.spec.geometry == "isles-ald" && !drill.spec.options.drilldown,
           "geometry and drilldown");
     check(chart::validate_map_spec(choropleth.spec, *chart::map_sample_pack()).empty() &&

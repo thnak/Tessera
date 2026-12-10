@@ -3300,6 +3300,7 @@ function include/tessera/ui/chart/chart_export.hpp tessera::ui::chart::chart_to_
 
 header include/tessera/ui/chart/chart_export_png.hpp
 function include/tessera/ui/chart/chart_export_png.hpp tessera::ui::chart::chart_export_png
+function include/tessera/ui/chart/chart_export_png.hpp tessera::ui::chart::map_export_png
 
 header include/tessera/ui/chart/chart_geometry.hpp
 class include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::ChartDamage
@@ -3422,6 +3423,16 @@ function include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::c
 function include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::layout_choropleth
 function include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::layout_map_bubbles
 
+header include/tessera/ui/chart/chart_map_cluster.hpp
+struct include/tessera/ui/chart/chart_map_cluster.hpp tessera::ui::chart::MapCluster
+struct include/tessera/ui/chart/chart_map_cluster.hpp tessera::ui::chart::MapClusterOptions
+struct include/tessera/ui/chart/chart_map_cluster.hpp tessera::ui::chart::MapClusterPoint
+enum include/tessera/ui/chart/chart_map_cluster.hpp tessera::ui::chart::MapClusterShape
+function include/tessera/ui/chart/chart_map_cluster.hpp tessera::ui::chart::map_cluster_cell_polygon
+function include/tessera/ui/chart/chart_map_cluster.hpp tessera::ui::chart::map_cluster_points
+function include/tessera/ui/chart/chart_map_cluster.hpp tessera::ui::chart::map_cluster_shape_from_name
+function include/tessera/ui/chart/chart_map_cluster.hpp tessera::ui::chart::map_cluster_shape_name
+
 header include/tessera/ui/chart/chart_map_drill.hpp
 class include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::MapDrillState
 struct include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::MapDrillCrumb
@@ -3429,6 +3440,11 @@ enum include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::MapDrillKe
 function include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::map_drill_key
 function include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::map_zoom_progress
 function include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::map_zoom_rect
+
+header include/tessera/ui/chart/chart_map_export.hpp
+struct include/tessera/ui/chart/chart_map_export.hpp tessera::ui::chart::MapSvgOptions
+function include/tessera/ui/chart/chart_map_export.hpp tessera::ui::chart::map_to_csv
+function include/tessera/ui/chart/chart_map_export.hpp tessera::ui::chart::map_to_svg
 
 header include/tessera/ui/chart/chart_map_geo.hpp
 class include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::MapGeometryRegistry

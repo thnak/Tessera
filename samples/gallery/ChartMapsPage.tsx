@@ -168,6 +168,28 @@ export function ChartMapsPage() {
           geo: { geometry: "isles-ald", drilldown: false },
         }}
       />
+      <Chart
+        label="Harbour orders, clustered"
+        id="map-cluster"
+        type="bubbleMap"
+        series={[
+          {
+            name: "Orders",
+            regions: [
+              { key: "port-ald", value: 12 },
+              { key: "port-brn", value: 30 },
+              { key: "port-cor", value: 8 },
+              { key: "port-emb", value: 21 },
+              { key: "port-gle", value: 5 },
+              { key: "port-ivy", value: 17 },
+            ],
+          },
+        ]}
+        options={{
+          title: { text: "Harbour orders, clustered" },
+          geo: { cluster: true, clusterSize: 90, clusterShape: "hex", clusterMin: 2 },
+        }}
+      />
     </View>
   );
 }
