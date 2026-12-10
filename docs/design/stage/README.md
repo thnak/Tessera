@@ -1,7 +1,9 @@
 # Stage: system design for a tiered 3D scene component
 
 Status: design for [ADR-126](../../../decisions/ADR-126-stage-3d-scene-component.md) (Proposed, owner decisions of
-2026-12-10 recorded). Nothing in this design is implemented. Figures marked **target** are design targets to be confirmed by the
+2026-12-10 recorded). Slice 0, the catalog and builder of slice 1 and the Tier 0 half of slice 2 are implemented
+([delivery.md section 15.1](delivery.md#151-status-of-the-implementation)); everything else, including every GPU tier, is
+design only. Figures marked **target** are design targets to be confirmed by the
 benchmarks of the slices in section 15, not measurements. The decision, the three.js mapping table and the owner decisions are
 in the ADR; these parts carry the system design. Section numbers are stable across the parts.
 

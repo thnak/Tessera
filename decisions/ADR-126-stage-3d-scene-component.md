@@ -298,6 +298,10 @@ decision 12 is recorded as after V1.
 
 ## Follow-up
 
+- Implemented so far (CPU only): the scene core (slice 0), the catalog and element builder (the part of slice 1 that does not
+  need the IR), tier selection and the Tier 0 projection (slice 2). Status, what is deferred and why, and the findings on the
+  three unverified RHI details are in [the design note, section 15.1](../docs/design/stage/delivery.md#151-status-of-the-implementation).
+
 - Update the IR spec (`Stage`, `Stage3D`) and the JSX intrinsics spec in the slice that adds the catalog; write
   `docs/specs/components/stage.md` when the props freeze.
 - Add instance count and first instance to ADR-099's draw additions and the Stage RHI steps (1.28, 1.29) to its plan (decision 9).
