@@ -1,9 +1,9 @@
 # ADR-126: Stage, a tiered 3D scene component with a declarative three.js-style TSX API
 
-- Status: **Proposed** (owner decisions of 2026-12-10 in issue #1580: the name Stage, a general component, Tier 0 plus capability tiers, Viewer3D stays separate; the design below is proposed for approval)
+- Status: **Proposed**, with the owner decisions of 2026-12-10 recorded below (issue #1580: the name Stage, a general component, Tier 0 plus capability tiers, Viewer3D stays separate; the 12 design questions are decided in "Owner decisions")
 - Date: 2026-12-10
 - Issue: [#1580](https://github.com/thnak/Tessera/issues/1580)
-- Related: [ADR-099](ADR-099-gltf-3d-viewer-and-rhi-3d-extension.md) (Viewer3D and the additive RHI 3D extension, reused), [ADR-119](ADR-119-platform-and-hardware-capabilities.md) (capability dispatch), [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) (dormancy and parking), [ADR-083](ADR-083-persistent-frame-target.md) (frame target and offscreen composition), [ADR-090](ADR-090-no-imperative-animation-apis.md) (no imperative timing API, amended here for Stage only), [ADR-122](ADR-122-generative-ui-sandbox.md) (generative UI sandbox), [ADR-124](ADR-124-promise-style-handler-apis.md) (handler lifetimes), [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base and developer class), [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning), [ADR-028](ADR-028-custom-native-elements.md), [ADR-019](ADR-019-power-aware-runtime.md), [ADR-009](ADR-009-deterministic-headless-golden-tests.md), [ADR-120](ADR-120-build-time-names-and-style-tables.md), [system design](../docs/design/stage-system.md), [viewer3d design](../docs/design/viewer3d.md), [custom-elements-v1](../docs/specs/custom-elements-v1.md) section 7, [ir-v1](../docs/specs/ir-v1.md), [jsx-subset-v1](../docs/specs/jsx-subset-v1.md), [dependencies](../docs/specs/dependencies.md)
+- Related: [ADR-099](ADR-099-gltf-3d-viewer-and-rhi-3d-extension.md) (Viewer3D and the additive RHI 3D extension, reused), [ADR-119](ADR-119-platform-and-hardware-capabilities.md) (capability dispatch), [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) (dormancy and parking), [ADR-083](ADR-083-persistent-frame-target.md) (frame target and offscreen composition), [ADR-090](ADR-090-no-imperative-animation-apis.md) (no imperative timing API, amended here for Stage only), [ADR-122](ADR-122-generative-ui-sandbox.md) (generative UI sandbox), [ADR-124](ADR-124-promise-style-handler-apis.md) (handler lifetimes), [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base and developer class), [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning), [ADR-028](ADR-028-custom-native-elements.md), [ADR-019](ADR-019-power-aware-runtime.md), [ADR-009](ADR-009-deterministic-headless-golden-tests.md), [ADR-120](ADR-120-build-time-names-and-style-tables.md), [system design](../docs/design/stage/README.md), [viewer3d design](../docs/design/viewer3d.md), [custom-elements-v1](../docs/specs/custom-elements-v1.md) section 7, [ir-v1](../docs/specs/ir-v1.md), [jsx-subset-v1](../docs/specs/jsx-subset-v1.md), [dependencies](../docs/specs/dependencies.md)
 - Terms: a **Stage** is one 3D scene shown inside an ordinary 2D box; a **tier** is a fidelity level of the Stage renderer (not the ISA tier of ADR-119, which is a kernel variant); **PBR** is physically based rendering; **IBL** is image-based lighting (an environment image as the light source); **MSAA** is multisample anti-aliasing; a **handle** is a generation-checked index naming a scene object; the **RHI** is the render hardware interface; a **golden** is a deterministic reference image.
 
 ## Context
@@ -52,7 +52,7 @@ because it decides what authors can write:
   tree diff over untouched elements.
 - Per-frame behavior is not a callback. `useFrame` is **not** provided (ADR-090). Time reaches the scene as a typed
   **clock signal** (`useStageClock()`) read inside prop **frame expressions**: pure, bounded arithmetic over the clock,
-  props and state, lowered to a small expression program the Stage evaluates each fixed step (design note, section 4).
+  props and state, lowered to a small expression program the Stage evaluates each fixed step ([design note, section 4](../docs/design/stage/expressions-and-pipeline.md)).
   Stateful per-frame logic (physics, game rules, procedural meshes) is C++ in the developer class (ADR-040) through a
   typed `StageHandle`, never TSX.
 - Imperative needs have a typed escape: the developer class gets a `StageHandle` (raycast, camera set, snapshot, find by
@@ -106,7 +106,7 @@ and no identifier from it beyond common graphics vocabulary.
 | Group | `<Group>` | V1 |
 | Mesh | `<Mesh>` with a geometry child and a material child (or `geometry` and `material` props naming typed values) | V1 |
 | BufferGeometry, primitive geometries | `<BoxGeometry>`, `<SphereGeometry>`, `<PlaneGeometry>`, `<CylinderGeometry>`, `<ConeGeometry>`, `<TorusGeometry>`, `<CapsuleGeometry>` | V1 |
-| BufferGeometry from arrays | `<BufferGeometry positions normals uvs indices>` bound to typed arrays, hard-capped (generative UI: off by default) | later |
+| BufferGeometry from arrays | `<DynamicGeometry source>` (a versioned geometry resource written by developer code or an engine pass) and `<BufferGeometry positions normals uvs indices>` for small static data, hard-capped (generative UI: off by default) | later (data layer, decision 12) |
 | InstancedMesh | `<Instances count transforms colors>` over one geometry and material, transforms from a bound array | V1 (slice 6) |
 | Material: Basic, Lambert, Standard (PBR metal-rough) | `<BasicMaterial>` (unlit), `<LambertMaterial>`, `<StandardMaterial>` (color, metalness, roughness, emissive, opacity, side, maps) | V1 |
 | MeshPhysical, Toon, Matcap | `<PhysicalMaterial>` (clearcoat, transmission), others | later |
@@ -128,8 +128,9 @@ and no identifier from it beyond common graphics vocabulary.
 | Environment maps, PMREMGenerator | `<Environment preset or src>` (IBL, Tier 3; Tier 2 uses its diffuse average as an ambient term) | V1 (slice 9) |
 | Shadows (shadow maps) | `castShadow` and `receiveShadow` props | V1 (Tier 3, slice 8) |
 | LOD | `<Lod>` with distance steps over child geometry | later |
-| Sprite, CSS2DRenderer labels | `<Billboard>` with 2D children rendered as an overlay anchored to a 3D point (reuses the 2D tree) | later |
-| TextGeometry, Text3D | none | later (SDF text) |
+| Sprite, CSS2DRenderer labels | `<Billboard>` (a handful, with 2D children as an overlay anchored to a 3D point) and `<Label>` (glyph quads from an SDF atlas, many) | later (data layer, pulled forward, decision 12) |
+| Points, Line, LineSegments | `<Points>`, `<Line>`, `<LineSegments>` (screen-space wide lines, point sprites), `<LineField>` and `<Points>` over columnar data | later (data layer, pulled forward, decision 12) |
+| TextGeometry, Text3D | `<Text3D>` from the SDF atlas of the text stack | later (data layer, decision 12) |
 | Helpers (GridHelper, AxesHelper) | `<Grid>`, `<Axes>` | later |
 | Physics (cannon, rapier bindings) | none | rejected (out of scope: developer C++ or a package) |
 | WebXR, VR | none | rejected for V1 |
@@ -144,8 +145,7 @@ and no identifier from it beyond common graphics vocabulary.
 | 2 | standard | PBR-lite, MSAA, several lights, instancing, 60 fps |
 | 3 | high | Shadows, IBL, post-processing, clustered lights, display-rate cap |
 
-The numbers per tier (triangle, draw-call and texture budgets, lights, required RHI capabilities) are in the design
-note, section 6, as design targets to be confirmed by the benchmarks.
+The numbers per tier (triangle, draw-call and texture budgets, lights, required RHI capabilities) are in the design note: [section 6](../docs/design/stage/tiers-and-resources.md), as design targets to be confirmed by the benchmarks.
 
 1. **Selection is a pure function** of the ADR-119 registry snapshot (GPU class, memory class, the 3D capabilities of the
    device), the app's declared range and the memory-pressure level. It is deterministic and tested with
@@ -181,12 +181,11 @@ state and lower fidelity (texture downscale, then drop optional maps) before it 
 
 ### 7. RHI: build on ADR-099's extension, name the extra bumps up front
 
-Tiers 0 to 2 need exactly the ADR-099 RHI 1.27 surface plus instance count and first instance on indexed draws (to be
-folded into 1.27 before it lands, or a one-line additive overload; confirm against the current `draw` signature in
-the first RHI slice). Tier 3 needs two further additive steps, known now so none is a surprise: **sampled depth** (shadow
-maps) and a **half-float color target** (HDR post), then **cube maps** (IBL). All are capability fields on
+Tiers 0 to 2 need exactly the ADR-099 RHI 1.27 surface plus instance count and first instance on indexed draws (decided: added
+to ADR-099's draw additions before 1.27 lands; the first RHI slice confirms it against the current `draw` signature). Tier 3 needs further additive steps, known now so none is a surprise and owned by the Stage slices 8 and 9: **sampled depth** (shadow
+maps) and a **half-float color target** (HDR post) as 1.28, then **cube maps** (IBL) as 1.29. All are capability fields on
 `Draw3dCapabilities` and default to off, as in ADR-099. Skinning, morph targets, instancing, LOD, culling and
-particles use storage buffers, push constants and the existing compute path and need no RHI change (design note, section 13).
+particles use storage buffers, push constants and the existing compute path and need no RHI change (design note: [section 13](../docs/design/stage/extensibility.md)).
 Never Vulkan in Wasm: the WebGPU backend maps the same additions (the ADR-099 table).
 
 ### 8. Generative UI is a first-class client
@@ -210,11 +209,27 @@ The two components have separate public APIs and lifecycles. Both use a common l
 parse and validation, the CPU model, the RHI 3D helpers). Stage does not extend Viewer3D, and Viewer3D does not depend on
 the Stage scene.
 
-### 11. Order
+### 11. Order and releases
 
-The delivery slices are in the design note, section 15: scene core and catalog first (CPU only, no RHI), then Tier 0 and
+The delivery slices are in the design note: [section 15](../docs/design/stage/delivery.md): scene core and catalog first (CPU only, no RHI), then Tier 0 and
 selection, then the renderer on RHI 1.27, composition and input, resources and glTF, instancing and expressions, generative
-UI, then Tier 3 features, then WebGPU parity. The Stage renderer slices wait on the ADR-099 RHI slices (2 and 3).
+UI, then Tier 3 features, then WebGPU parity. The Stage renderer slices wait on the ADR-099 RHI slices (2 and 3). The **first
+release is Tiers 0 to 2** with glTF models and instancing (slices 0 to 7); Tier 3 (shadows, IBL, post) is a second delivery, so the
+first release does not wait on RHI 1.28 and 1.29.
+
+### 12. Data and simulation layer (after V1)
+
+Stage V1 is one scene node per object. Visualization kinds the owner listed for later (geometric, graph, physics-based,
+spatial and procedural) need four additions, all additive and none in V1: **(a)** a columnar data path (typed arrays of
+positions, colors, sizes and ids bound to instances, points and lines, with dirty-range uploads and picking over the arrays);
+**(b)** a versioned dynamic geometry resource produced by developer code, a worker or an engine compute pass; **(c)** lines,
+points, billboards and labels, pulled forward from "later" (screen-space lines, point sprites, 3D text from the SDF atlas,
+depth sorting for transparency); **(d)** a deterministic fixed-step simulation system interface whose snapshot reaches the scene
+at a frame boundary, with a Tier 0 fallback of a precomputed layout or the poster. Constraints that stay: no runtime shader
+language, frame expressions stay small (ADR-090), heavy computation comes from developer code, engine-provided algorithms
+(extrusion, lathe and terrain elements are candidates, later) or engine compute passes. Specified in
+[the design note, section 13.2](../docs/design/stage/extensibility.md#132-data-and-simulation-layer-after-v1); tracked in
+[#1586](https://github.com/thnak/Tessera/issues/1586). A declarative timeline may be considered later and is not planned.
 
 ## Consequences
 
@@ -229,6 +244,9 @@ UI, then Tier 3 features, then WebGPU parity. The Stage renderer slices wait on 
   alternative text (and optionally a poster).
 - Two components that look similar (Viewer3D and Stage) need clear docs: Viewer3D is "show this model", Stage is "build
   this scene".
+- Software Vulkan drivers (lavapipe) default to Tier 0 in production; tests and goldens force a tier. The Wasm preview is capped at Tier 2.
+- The first release (Tiers 0 to 2) does not depend on RHI 1.28 or 1.29; Tier 3 follows as a second delivery.
+- Data-scale visualizations (graphs, point clouds, simulations) are reachable later through additive catalog elements and resources, without changing the scene model or the RHI beyond optional capabilities.
 - The renderer is a new large subsystem; the plan keeps each slice under the file-size rules and green on its own.
 
 ## Alternatives rejected
@@ -245,40 +263,44 @@ UI, then Tier 3 features, then WebGPU parity. The Stage renderer slices wait on 
   tempts layout and style into 3D.
 - **A single fidelity (no tiers) or tier by backend name:** fails the device range; the capability is the authority.
 - **Deferred shading:** MSAA, transparency and bandwidth on tilers all work against it; forward and clustered forward are
-  chosen (design note, section 5).
+  chosen (design note: [section 5](../docs/design/stage/expressions-and-pipeline.md)).
 - **Runtime shader compilation or user shaders in V1:** breaks the no-runtime-shader rule, the tier equivalence contract
   and the sandbox.
 - **JSON scene description as the model's input:** ADR-122's reasoning applies (a second language).
 
-## Open questions for the owner
+## Owner decisions (Decided 2026-12-10)
 
-Each has a recommended answer; the design assumes the recommendation.
+The owner approved the recommended answer to each of the 12 questions raised with this proposal.
 
-1. **One shared renderer or a renderer per Stage?** Recommend one per device, shared pipelines and caches, one scene per Stage.
-2. **Scene description schema versioning?** Recommend an integer catalog version in `stage_elements.json`, additive within a
-   major version, hashed into the compile cache and pinned by a generative UI profile; unknown elements are diagnostics.
-3. **Do Stage and Viewer3D share a runtime?** Recommend sharing only the low-level library (decision 10) now; decide a
-   Viewer3D-as-Stage-preset after Stage slice 5 with measurements.
-4. **Tier naming?** Recommend numbers in code (`Tier0` to `Tier3`) and TSX (`minTier={1}`), with the names poster, low,
-   standard, high accepted as strings and used in docs and diagnostics.
-5. **Minimum tier of the default gallery?** Recommend every gallery page declares `minTier={0}` with a poster so it works on
-   every machine; showcase pages that need Tier 2 say so and show their poster below it.
-6. **ADR-090 carve-out for `useStageClock` and frame expressions?** Recommend yes: it is a signal, not a callback, and it
-   only drives props.
-7. **Is a poster required?** Recommend `alt` always required, the poster optional: Tier 0 projects the scene on the CPU when
-   it is under 2,000 triangles, and shows a labelled placeholder with the alt text above that unless a poster exists.
-8. **Production on a software Vulkan driver (lavapipe)?** Recommend Tier 0 by default; tests and the gallery goldens force a tier.
-9. **RHI timing.** Recommend adding instance count and first instance to ADR-099's draw additions before 1.27 lands, and
-   treating sampled depth, half-float targets and cube maps as 1.28 and 1.29 owned by Stage slices 8 and 9.
-10. **Scope of V1.** Recommend Tiers 0 to 2 plus glTF models and instancing in V1; shadows, IBL and post (Tier 3) as a second
-    delivery, so the first release does not wait on three RHI steps.
-11. **Generative UI and models.** Recommend allow-listed host assets only in the first release, no model-supplied buffers.
-12. **WebGPU tier cap.** Recommend Wasm preview capped at Tier 2 until the size budget is re-measured with the Stage shaders.
+1. **One shared renderer.** One renderer per device with shared pipelines and caches, one scene per Stage.
+2. **Schema versioning.** An integer catalog version in `stage_elements.json`, additive within a major version, hashed into the
+   compile cache and pinned by a generative UI profile; unknown elements are diagnostics.
+3. **Shared runtime.** Stage and Viewer3D share only the low-level library (decision 10) now; a Viewer3D-as-Stage-preset is
+   decided after Stage slice 5 with measurements.
+4. **Tier naming.** Numbers in code (`Tier0` to `Tier3`) and TSX (`minTier={1}`), with the names poster, low, standard, high
+   accepted as strings and used in docs and diagnostics.
+5. **Gallery minimum tier.** Every gallery page declares `minTier={0}` with a poster so it works on every machine; showcase pages
+   that need Tier 2 say so and show their poster below it.
+6. **ADR-090 carve-out.** `useStageClock` and frame expressions are allowed inside a Stage subtree: a signal, not a callback, and it
+   only drives props. `useFrame` stays rejected.
+7. **Poster.** `alt` is always required and the poster is optional: Tier 0 projects the scene on the CPU when it is under 2,000
+   triangles, and shows a labelled placeholder with the alt text above that unless a poster exists.
+8. **Software Vulkan in production.** A lavapipe or other software GPU class defaults to Tier 0; tests and the gallery goldens
+   force a tier.
+9. **RHI timing.** Instance count and first instance are added to ADR-099's draw additions before 1.27 lands; sampled depth,
+   half-float targets and cube maps are 1.28 and 1.29, owned by Stage slices 8 and 9.
+10. **V1 scope.** Tiers 0 to 2 plus glTF models and instancing; shadows, IBL and post (Tier 3) are a second delivery.
+11. **Generative UI and models.** Host allow-listed assets only in the first release, no model-supplied buffers.
+12. **WebGPU tier cap.** The Wasm preview is capped at Tier 2 until the size budget is re-measured with the Stage shaders.
+
+Also decided: no declarative timeline element or hook now (it may be considered later), and the data and simulation layer of
+decision 12 is recorded as after V1.
 
 ## Follow-up
 
 - Update the IR spec (`Stage`, `Stage3D`) and the JSX intrinsics spec in the slice that adds the catalog; write
   `docs/specs/components/stage.md` when the props freeze.
-- Add the Stage section to ADR-099's RHI plan once the owner answers question 9.
+- Add instance count and first instance to ADR-099's draw additions and the Stage RHI steps (1.28, 1.29) to its plan (decision 9).
+- Issue [#1586](https://github.com/thnak/Tessera/issues/1586): the data and simulation layer, after V1.
 - Add the `useStageClock` line to ADR-090 and the `TESSERA_REACT_TIMING_API` message in the same slice as the lowering.
 - Add a `THIRD_PARTY_NOTICES.md` and dependencies entry only if a slice adds a dependency; none is planned beyond ADR-099's cgltf.
