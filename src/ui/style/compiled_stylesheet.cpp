@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -351,7 +353,9 @@ CascadeTable CompiledStyleSheet::cascade(const StyleNode& node,
 }
 
 ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedStyle* parent,
-                                          const ContainerSizeSource* containers) const {
+                                          const ContainerSizeSource* containers,
+                                          const std::vector<Declaration>* inline_customs) const {
+    const bool has_inline = inline_customs != nullptr && !inline_customs->empty();
     // The result depends only on the parent style, the matched rules (with their specificity) and
     // the environment, so equal inputs share one resolve.
     const std::vector<MatchedRule> matched = matched_rules(node, containers);
@@ -361,7 +365,7 @@ ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedS
             {static_cast<std::uint32_t>(match.rule - rules_.data()), match.specificity});
     }
     ++compute_stats_.matches;
-    if (const ComputedStyle* hit = memo_.find(parent, memo_items_)) {
+    if (const ComputedStyle* hit = has_inline ? nullptr : memo_.find(parent, memo_items_)) {
         ++compute_stats_.memo_hits;
         return *hit;
     }
@@ -371,9 +375,17 @@ ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedS
         table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
                                source_order, match.rule->layer);
     }
+    if (has_inline) {
+        // After every rule in source order; the origin already ranks inline above author rules.
+        std::uint64_t source_order = std::numeric_limits<std::uint64_t>::max() / 2;
+        table.add_declarations(*inline_customs, Origin::Inline, Specificity{}, source_order,
+                               kUnlayeredLayer);
+    }
     ComputedStyle result =
         interner_->intern(registry_.compute_with_initial(parent, table, environment_.get()));
-    memo_.store(parent, memo_items_, result);
+    if (!has_inline) {
+        memo_.store(parent, memo_items_, result);
+    }
     return result;
 }
 

@@ -126,8 +126,15 @@ public:
                            const ContainerSizeSource* containers = nullptr) const;
     [[nodiscard]] CascadeTable cascade(const StyleNode& node,
                                        const ContainerSizeSource* containers = nullptr) const;
-    [[nodiscard]] ComputedStyle compute(const StyleNode& node, const ComputedStyle* parent,
-                                        const ContainerSizeSource* containers = nullptr) const;
+    // `inline_customs` are the node's own inline custom-property declarations (the `style={{ "--w":
+    // w }}` of ADR-113): they join the cascade as inline-origin declarations before `var()` is
+    // resolved, so a stylesheet rule on the same node reads them (`width: var(--w)`). Null or empty
+    // is the common case and takes the memoised path; a node that has any is computed fresh,
+    // because the memo key is the matched rules and the parent only.
+    [[nodiscard]] ComputedStyle
+    compute(const StyleNode& node, const ComputedStyle* parent,
+            const ContainerSizeSource* containers = nullptr,
+            const std::vector<Declaration>* inline_customs = nullptr) const;
     // Every `@container` query of the sheet, in source order, for the container-query tracker.
     [[nodiscard]] const std::vector<ContainerQuery>& container_queries() const {
         return container_queries_;
