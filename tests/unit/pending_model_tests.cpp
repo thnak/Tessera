@@ -214,7 +214,7 @@ void test_hold_keeps_the_live_content() {
     // UI.
     pending::SuspenseBoundary shown;
     shown.reset_reads(1);
-    (void)shown.set_read(0, true, false, 1);
+    check(shown.set_read(0, true, false, 1).has_value(), "the read slot is registered");
     check(shown.fallback_live(), "without a hold the suspending read shows the fallback");
     shown.set_hold(true);
     check(shown.fallback_live(), "a hold set later does not pull the content back");
