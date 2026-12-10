@@ -293,21 +293,25 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         }
     };
     // A hand call of update() evaluates every binding (ADR-056 decision 7); the scheduler runs
-    // flush_update(), which evaluates only the dirty ones. Its top: behavior options re-evaluate
-    // (#1527) and an image load outcome (#1358, ADR-098) runs its handler, never mid-paint; each
-    // line is emitted only for a component that needs it, so every other base keeps its bytes.
+    // flush_update(), which evaluates only the dirty ones. Its top re-evaluates behavior options
+    // (#1527) and runs an image load outcome's handler (#1358, ADR-098), never mid-paint; each line
+    // is emitted only for a component that needs it, so every other base keeps its bytes.
     const auto dispatch_image_loads = [&]() {
         emit_behavior_option_update_call(writer, component);
         if (has_image_loads) {
             writer.line("dispatch_image_loads();");
         }
     };
+    // Closes the member being emitted and leaves one blank line before the next.
+    const auto end_member = [&]() {
+        writer.close("");
+        writer.line("");
+    };
     const auto hand_update = [&]() {
         writer.open("void " + component.name + "::update()");
         writer.line("mark_all_dirty();");
         writer.line("flush_update();");
-        writer.close("");
-        writer.line("");
+        end_member();
     };
     const auto mount_items = [&]() {
         if (!owner_flags) {
@@ -339,7 +343,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     if (component.effects.empty()) {
         writer.line("");
         if (static_instances.empty() && !item_instances && !uses_mount_services(component) &&
-            plan.overlays.empty()) {
+            plan.overlays.empty() && !has_async_handlers(component)) {
             writer.line("void " + component.name + "::mount() {}");
             writer.line("");
             writer.line("void " + component.name + "::update_effects() {}");
@@ -358,8 +362,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
             emit_resource_sync_line(writer, component);
             writer.line("update_effects();");
             writer.line("apply_state();");
-            writer.close("");
-            writer.line("");
+            end_member();
             return true;
         }
         writer.open("void " + component.name + "::mount()");
@@ -369,28 +372,25 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         if (!emit_overlay_mount(writer, component, bindings, plan, error)) {
             return false;
         }
-        writer.close("");
-        writer.line("");
+        end_member();
         writer.open("void " + component.name + "::update_effects()");
-        writer.close("");
-        writer.line("");
+        end_member();
         writer.open("void " + component.name + "::unmount()");
         emit_overlay_unmount(writer, plan);
         emit_observable_unmount(writer, component);
+        emit_async_handler_cancels(writer, component);
         unmount_items();
         instance_calls("unmount", true);
         detach_text_inputs();
         clear_context();
-        writer.close("");
-        writer.line("");
+        end_member();
         hand_update();
         writer.open("void " + component.name + "::flush_update()");
         dispatch_image_loads();
         emit_resource_sync_line(writer, component);
         writer.line("update_effects();");
         writer.line("apply_state();");
-        writer.close("");
-        writer.line("");
+        end_member();
         return true;
     }
 
@@ -414,8 +414,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     if (!emit_overlay_mount(writer, component, bindings, plan, error)) {
         return false;
     }
-    writer.close("");
-    writer.line("");
+    end_member();
 
     writer.open("void " + component.name + "::update_effects()");
     for (std::size_t i = 0; i < component.effects.size(); ++i) {
@@ -459,8 +458,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         writer.line("}");
     }
     writer.line("apply_state();");
-    writer.close("");
-    writer.line("");
+    end_member();
 
     hand_update();
     writer.open("void " + component.name + "::flush_update()");
@@ -468,12 +466,12 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     emit_resource_sync_line(writer, component);
     writer.line("update_effects();");
     writer.line("apply_state();");
-    writer.close("");
-    writer.line("");
+    end_member();
 
     writer.open("void " + component.name + "::unmount()");
     emit_overlay_unmount(writer, plan);
     emit_observable_unmount(writer, component);
+    emit_async_handler_cancels(writer, component);
     for (std::size_t i = component.effects.size(); i-- > 0;) {
         const ir::Effect& effect = component.effects[i];
         const std::string state = effect_state_name(effect.id);
@@ -492,8 +490,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     instance_calls("unmount", true);
     detach_text_inputs();
     clear_context();
-    writer.close("");
-    writer.line("");
+    end_member();
     return true;
 }
 

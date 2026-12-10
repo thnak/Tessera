@@ -39,7 +39,9 @@ struct File {
 struct Options {
     std::string app_name; // last path component, `^[a-z][a-z0-9-]*$` (project-config-v1 `app.name`)
     std::string ns;       // `app_name` with `-` -> `_`, `^[a-z][a-z0-9_]*$` (`app.namespace`)
-    std::string title;    // `window.title`, defaulted from `app_name`
+    // `app.displayName` (docs/specs/app-identity-v1.md): free text, defaulted to the title-cased
+    // `app_name`. `window.title` is left out of the scaffold, so it follows this.
+    std::string display_name;
 };
 
 // The template names this build knows, sorted. `--template` accepts exactly these.

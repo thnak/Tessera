@@ -3,6 +3,8 @@
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
+#include "tessera/ui/scene/scroll_motion.hpp"
+#include "tessera/ui/scene/scroll_snap.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -233,7 +235,9 @@ void InputPump::release_pan(Node& container, const PanSlot& slot, double release
                            outward(motion.stretch[1], vy));
         return;
     }
-    (void)start_fling(container, vx, vy);
+    if (!start_fling(container, vx, vy)) {
+        (void)scroll_snap::settle(container); // a slow release rests on the nearest snap position
+    }
 }
 
 void InputPump::clear_pan_slots() {

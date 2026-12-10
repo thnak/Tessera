@@ -42,12 +42,17 @@ target_compile_features(tessera_harness PUBLIC cxx_std_23)
 # without linking the engine and makes the "it downloads nothing" claim a link-graph fact.
 add_library(tessera_generator STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_cmake.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_app_source.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_settings.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_templates.cpp)
 
 target_include_directories(tessera_generator PUBLIC
     ${PROJECT_SOURCE_DIR}/tools/codegen)
+
+# The default display name, icon and JSON escape of the app identity (ADR-130): text and string
+# rules only, so the scaffolder still links no engine target and no rasterizer.
+target_link_libraries(tessera_generator PUBLIC tessera_app_identity_core)
 
 target_compile_features(tessera_generator PUBLIC cxx_std_23)
 

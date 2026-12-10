@@ -98,17 +98,17 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `overflow-x` | applied | `layout_style.cpp` (Yoga overflow) and `paint_pass.cpp` (child clip); `paint_clip` |
 | `overflow-y` | applied | `layout_style.cpp` (Yoga overflow) and `paint_pass.cpp` (child clip); `paint_clip` |
 | `scrollbar-gutter` | applied | `layout_style.cpp` `apply_scrollbar_gutter`; `scroll_properties` |
-| `scroll-snap-type` | parsed only | `none` or `x|y|block|inline|both` with `mandatory|proximity`, validated by `scroll_snap_values.cpp` and `@supports`; the scroll controller has no snap physics to bind it to (`scroll-and-gestures-v1.md` lists snap as not yet implemented); becomes applied when a snap consumer reads it; `individual_transform_scroll_snap` |
-| `scroll-snap-align` | parsed only | one or two of `none|start|end|center`, validated by `scroll_snap_values.cpp` and `@supports`; the scroll controller has no snap physics to bind it to (`scroll-and-gestures-v1.md` lists snap as not yet implemented); becomes applied when a snap consumer reads it; `individual_transform_scroll_snap` |
-| `scroll-snap-stop` | parsed only | `normal` or `always`, validated by `scroll_snap_values.cpp` and `@supports`; the scroll controller has no snap physics to bind it to (`scroll-and-gestures-v1.md` lists snap as not yet implemented); becomes applied when a snap consumer reads it; `individual_transform_scroll_snap` |
-| `scroll-margin-top` | parsed only | a length or percentage; the `scroll-margin` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
-| `scroll-margin-right` | parsed only | a length or percentage; the `scroll-margin` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
-| `scroll-margin-bottom` | parsed only | a length or percentage; the `scroll-margin` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
-| `scroll-margin-left` | parsed only | a length or percentage; the `scroll-margin` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
-| `scroll-padding-top` | parsed only | `auto` or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
-| `scroll-padding-right` | parsed only | `auto` or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
-| `scroll-padding-bottom` | parsed only | `auto` or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
-| `scroll-padding-left` | parsed only | `auto` or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
+| `scroll-snap-type` | applied | `none` or one of x, y, block, inline or both with mandatory or proximity (`proximity` when omitted, as in CSS), validated by `scroll_snap_values.cpp` and `@supports`. `scroll_snap_style.cpp` records the container in the scroll controller's snap table (`scene/scroll_snap.cpp`, a thread-local side table, so a plain node pays no byte); a drag released slowly (`InputPump::release_pan`) and a fling that comes to rest (`advance_scroll_motion`) start the eased move to the nearest snap position of the container's snap areas, and reduced motion jumps. `mandatory` always snaps; `proximity` only within a quarter of the scrollport. Wheel and keyboard scrolling do not snap yet: they need a directional target (the next position in the direction of travel), not the nearest one; `scroll_snap` |
+| `scroll-snap-align` | applied | one or two of `none`, `start`, `end` or `center` (the first is the block axis, the second the inline axis, one value is both): the edge of the snap area that lines up with the matching edge of the snapport (the scrollport inset by `scroll-padding`); the area is the node's border box outset by `scroll-margin`, and descendants of a nested scroll container belong to that container, not this one; `scroll_snap` |
+| `scroll-snap-stop` | parsed only | `normal` or `always`, validated by `scroll_snap_values.cpp` and `@supports`; it only matters for a gesture that crosses several snap areas, and the controller settles at rest on the nearest one, so `always` has nothing to stop. Becomes applied with directional snapping for wheel, keyboard and a fling that would pass an area; `scroll_snap` |
+| `scroll-margin-top` | applied | a length or percentage; the `scroll-margin` shorthand expands to the four sides. Outsets the snap area on that side when `scroll-snap-align` picks a position (px and the absolute units, `em`/`rem` against the node's font size and 16 px, a percentage of the area's own extent). `scroll_into_view` does not read it yet; `scroll_snap` |
+| `scroll-margin-right` | applied | a length or percentage; the `scroll-margin` shorthand expands to the four sides. Outsets the snap area on that side when `scroll-snap-align` picks a position (px and the absolute units, `em`/`rem` against the node's font size and 16 px, a percentage of the area's own extent). `scroll_into_view` does not read it yet; `scroll_snap` |
+| `scroll-margin-bottom` | applied | a length or percentage; the `scroll-margin` shorthand expands to the four sides. Outsets the snap area on that side when `scroll-snap-align` picks a position (px and the absolute units, `em`/`rem` against the node's font size and 16 px, a percentage of the area's own extent). `scroll_into_view` does not read it yet; `scroll_snap` |
+| `scroll-margin-left` | applied | a length or percentage; the `scroll-margin` shorthand expands to the four sides. Outsets the snap area on that side when `scroll-snap-align` picks a position (px and the absolute units, `em`/`rem` against the node's font size and 16 px, a percentage of the area's own extent). `scroll_into_view` does not read it yet; `scroll_snap` |
+| `scroll-padding-top` | applied | `auto` (zero) or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides. Insets the snapport on that side of the snap container (px and the absolute units, `em`/`rem`, a percentage of the scrollport extent). `scroll_into_view` does not read it yet; `scroll_snap` |
+| `scroll-padding-right` | applied | `auto` (zero) or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides. Insets the snapport on that side of the snap container (px and the absolute units, `em`/`rem`, a percentage of the scrollport extent). `scroll_into_view` does not read it yet; `scroll_snap` |
+| `scroll-padding-bottom` | applied | `auto` (zero) or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides. Insets the snapport on that side of the snap container (px and the absolute units, `em`/`rem`, a percentage of the scrollport extent). `scroll_into_view` does not read it yet; `scroll_snap` |
+| `scroll-padding-left` | applied | `auto` (zero) or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides. Insets the snapport on that side of the snap container (px and the absolute units, `em`/`rem`, a percentage of the scrollport extent). `scroll_into_view` does not read it yet; `scroll_snap` |
 | `direction` | applied | `layout_style.cpp` (Yoga direction) and `paint_properties.cpp` (logical edges); `logical_layout` |
 | `margin-inline-start` | applied | `layout_style.cpp` Start/End edges; `logical_layout` |
 | `margin-inline-end` | applied | `layout_style.cpp` Start/End edges; `logical_layout` |
@@ -168,7 +168,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `caret-color` | applied | `auto` (the text colour, inherited) or a colour; `paint_selection.cpp` `caret_fill` colours the editing caret, `transparent` hides it; `outline_paint` |
 | `accent-color` | parsed only | `auto` or a colour, inherited; Tessera's widgets take their accent from the theme tokens, not from this property, so nothing reads it yet; becomes applied when a widget part resolves its accent through the cascade; `ui_misc_style` |
 | `object-fit` | applied | `fill`, `contain`, `cover`, `none` or `scale-down`; `paint_image.cpp` reads the computed property into `ImageDraw.fit` (it wins over the `Image fit=` prop), `image_fit.hpp` `image_fit_placement` resolves the dest box and sampled uv against the decoded extent (`scale-down` is `min(contain, none)`), and `paint_sinks.cpp` hands both to the renderer's textured quad; `ui_misc_style`, `image_fit`, `paint_image_sources` |
-| `object-position` | parsed only | one to four position keywords or lengths; the `image_fit.hpp` placement centres every mode, so a non-centre `object-position` is not yet consulted (the offset would move the `none`/`contain`/`cover` dest or uv); `ui_misc_style` |
+| `object-position` | applied | one to four position keywords or lengths (`left 10px top 5px`, `50% 25%`, `right bottom`; px and `%`, an `em` length keeps the centred initial); `paint_image.cpp` parses the declared value into `ImageDraw.position`, `image_fit.hpp` `image_fit_placement` offsets the `none`/`contain` dest box by `free space * fraction + px` and slides the `cover` sampling window the same way (kept inside the texture, so cover never shows a gap), `fill` ignores it, and the paint cache replays it with the fit; `image_fit`, `ui_misc_style` |
 
 ## 4. Typography
 
@@ -187,6 +187,12 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `font-variant-east-asian` | applied | same path as `font-variant-caps`; `font_features` |
 | `font-variant-position` | applied | same path as `font-variant-caps`; `font_features` |
 | `font-variant-alternates` | applied | `font_variant_alternates.cpp` grammar (functions at most once, name arguments valid but unresolved); `font_features` |
+| `font-kerning` | applied | `auto`, `normal` or `none`: `text_measure.cpp` passes it to `font_features.cpp` `parse_font_features`, which sets the OpenType `kern` feature (`none` off, `normal` on, `auto` leaves the shaper's default) before `font-feature-settings`, so a raw `kern` setting wins; inherited; `font_misc_style` |
+| `font-optical-sizing` | parsed only | `auto` or `none`; the one committed face has no `opsz` axis to vary, so nothing reads it. Becomes applied with a variable font that carries one (`font-variation-settings` below); `font_misc_style` |
+| `font-size-adjust` | parsed only | `none`, or a number or `from-font` optionally after a metric keyword (`ex-height`, `cap-height`, `ch-width`, `ic-width`, `ic-height`); the aspect-value scaling of the used font size is not built, so it computes only. Becomes applied when `text_style_from` scales `font-size` by the face's metric ratio; `font_misc_style` |
+| `font-stretch` | parsed only | `normal`, a width keyword (`ultra-condensed` to `ultra-expanded`) or a non-negative percentage; the text seam selects one face and has no width axis or condensed cut, as for `font-family`; `font_misc_style` |
+| `font-synthesis` | parsed only | `none` or one to four of `weight`, `style`, `small-caps`, `position`; the engine neither synthesizes nor refuses a synthetic bold or italic of the one face today. Becomes applied with the font-family fallback list (#1310); `font_misc_style` |
+| `font-variation-settings` | parsed only | `normal` or a comma-separated list of `"tag" number` axis settings (tags are case-sensitive); the one committed face is not variable, so no axis exists to set. Becomes applied with a variable face reaching `hb_font_set_variations`; `font_misc_style` |
 | `text-align` | applied | `paint_text.cpp` line start offset; `paint_text_decoration` |
 | `text-align-last` | applied | `auto` (initial) keeps the last line at `text-align`; `start`/`end`/`left`/`right`/`center` move the last line only. Layout and line breaking are unchanged, so the caret and IME box follow the same offset (`paint_text.cpp`, `paint_text_flex.cpp`); `paint_text_wrap` |
 | `text-transform` | applied | `text_measure.cpp` `parse_text_transform`; `text_transform` |
@@ -405,14 +411,14 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `translate` | no | - | CSS interpolates the pair; a two-value pair fails the numeric parse and flips (not verified for one value) | - |
 | `rotate` | no | - | CSS interpolates the angle; Tessera does not sample this property specially and the result is not verified | - |
 | `scale` | no | - | CSS interpolates the pair; a two-value pair fails the numeric parse and flips (not verified for one value) | - |
-| `scroll-margin-top` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
-| `scroll-margin-right` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
-| `scroll-margin-bottom` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
-| `scroll-margin-left` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
-| `scroll-padding-top` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
-| `scroll-padding-right` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
-| `scroll-padding-bottom` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
-| `scroll-padding-left` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-margin-top` | no | - | CSS interpolates the length; a snap position is computed from the value at rest, so an interpolated value only changes where the next settle lands | - |
+| `scroll-margin-right` | no | - | CSS interpolates the length; a snap position is computed from the value at rest, so an interpolated value only changes where the next settle lands | - |
+| `scroll-margin-bottom` | no | - | CSS interpolates the length; a snap position is computed from the value at rest, so an interpolated value only changes where the next settle lands | - |
+| `scroll-margin-left` | no | - | CSS interpolates the length; a snap position is computed from the value at rest, so an interpolated value only changes where the next settle lands | - |
+| `scroll-padding-top` | no | - | CSS interpolates the length; a snap position is computed from the value at rest, so an interpolated value only changes where the next settle lands | - |
+| `scroll-padding-right` | no | - | CSS interpolates the length; a snap position is computed from the value at rest, so an interpolated value only changes where the next settle lands | - |
+| `scroll-padding-bottom` | no | - | CSS interpolates the length; a snap position is computed from the value at rest, so an interpolated value only changes where the next settle lands | - |
+| `scroll-padding-left` | no | - | CSS interpolates the length; a snap position is computed from the value at rest, so an interpolated value only changes where the next settle lands | - |
 | `scroll-snap-type` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `scroll-snap-align` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `scroll-snap-stop` | discrete | - | CSS discrete: keyword flips at 50% | - |
@@ -434,6 +440,12 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `letter-spacing` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
 | `word-spacing` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
 | `font-feature-settings` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `font-kerning` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `font-optical-sizing` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `font-size-adjust` | no | - | CSS interpolates the number; the `none`/`from-font` keywords flip, and nothing reads the property yet | - |
+| `font-stretch` | no | - | CSS interpolates the percentage; `normal` and the width keywords flip, and nothing reads the property yet | - |
+| `font-synthesis` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `font-variation-settings` | no | - | CSS interpolates per axis; the multi-token value fails the numeric parse and flips | - |
 | `font-variant-ligatures` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `font-variant-numeric` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `font-variant-caps` | discrete | - | CSS discrete: keyword flips at 50% | - |
@@ -516,3 +528,5 @@ Not registered at all, by decision (issue #1311): `float` and `clear` (Yoga has 
 accepting them would promise a wrap the engine cannot do) and the multi-column family (`columns`,
 `column-count`, `column-width`, `column-rule`, `column-span`, which need a fragmentation engine).
 `@supports (float: left)` is therefore false, which is the truthful answer.
+
+The `all` shorthand (issue #1311) is not a longhand and has no row: it carries one of the five CSS-wide keywords and expands to that keyword on every registered longhand except `direction`, leaving custom properties alone (`property_all.cpp`; `all_shorthand`).

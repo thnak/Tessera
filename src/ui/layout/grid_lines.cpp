@@ -117,9 +117,16 @@ void resolve_axis(style::GridLine& line, const Names& names, int explicit_count)
     }
 }
 
+// Idempotent: the auto-repeat expansion re-derives the area lines on a grid that already has them.
 void add_area_lines(Names& names, int first_line, int last_line, const std::string& area) {
-    names[static_cast<std::size_t>(first_line - 1)].push_back(area + "-start");
-    names[static_cast<std::size_t>(last_line - 1)].push_back(area + "-end");
+    const auto add = [&names](int line, std::string name) {
+        auto& at = names[static_cast<std::size_t>(line - 1)];
+        if (std::find(at.begin(), at.end(), name) == at.end()) {
+            at.push_back(std::move(name));
+        }
+    };
+    add(first_line, area + "-start");
+    add(last_line, area + "-end");
 }
 
 } // namespace

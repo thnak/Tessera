@@ -6,6 +6,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
+#include "tessera/ui/scene/scroll_snap.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -316,17 +317,24 @@ bool advance_scroll_motion(Node& node, double dt, bool reduced_motion) {
     if (reduced_motion) {
         node.set_scroll_motion(
             ScrollMotion{}); // every overscroll effect is off, a fling just stops
+        if (motion.fling[0] != 0.0f || motion.fling[1] != 0.0f) {
+            (void)scroll_snap::settle(node); // reduced motion steps the move as a jump
+        }
         return false;
     }
     if (!std::isfinite(dt) || dt <= 0.0) {
         return true;
     }
     bool active = false;
-    if (motion.fling[0] != 0.0f || motion.fling[1] != 0.0f) {
+    const bool was_flying = motion.fling[0] != 0.0f || motion.fling[1] != 0.0f;
+    if (was_flying) {
         active = step_fling(node, motion, dt);
     }
     active = step_spring(node, motion, dt) || active;
     node.set_scroll_motion(motion);
+    if (was_flying && !active) {
+        (void)scroll_snap::settle(node); // the fling came to rest: settle on a snap position
+    }
     return active;
 }
 

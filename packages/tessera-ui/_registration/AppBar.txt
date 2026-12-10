@@ -1,0 +1,15 @@
+(a) CSS: packages/tessera-ui/app-bar.css (files: AppBar.tsx)
+
+(b) Gallery page "AppBar":
+<AppBar label="Page actions" title="Inbox" showBack={navigated} onBack={() => setNavigated(false)}>
+  <IconButton label="Search" icon="lucide:search" onPress={() => setLast("search")} />
+  <IconButton label="More" icon="lucide:more-vertical" onPress={() => setLast("more")} />
+</AppBar>
+(adjust to the actual icon set; the page mounts it as the first row of its content, below the
+framework WindowChrome when window.titleBar is "custom")
+
+(c) Headless expectations:
+- role toolbar named "Page actions"; one Tab stop (focusGroup horizontal)
+- the title is a level 1 heading with the text "Inbox"
+- no back button while showBack is false; with showBack a button named "Back" that calls onBack
+- the row's top padding follows the safe-area inset (zero on desktop)

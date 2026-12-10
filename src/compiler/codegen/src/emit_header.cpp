@@ -483,6 +483,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");
         }
         writer.line("void " + method_name(handler.id) + "(" + params->decl + ");");
+        emit_async_run_declaration(writer, component, handler);
     }
     // ADR-040: the bindings are dispatch thunks into the developer class, not declarations.
     if (!emit_base_members(writer, module, component, bindings, instances, error)) {

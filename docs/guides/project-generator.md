@@ -71,9 +71,9 @@ and runs the codegen CLI over it; the Linux workflow's `new-project-capture` job
 (`scripts/ci/new_project_capture.py`, #1071) goes on to configure it with `-DTESSERA_SOURCE_DIR`,
 build it, run `--capture` on lavapipe and compare `tests/golden/new_project/settings.png`.
 
-It writes 12 files: `tessera.json`, `CMakeLists.txt`, `CMakePresets.json`, `.clang-format`,
-`.gitignore`, `README.md`, `ui/App.tsx`, `ui/app.css`, `ui/elements.json`, `src/main.cpp`,
-`src/App.hpp`, `src/App.cpp`. Exit codes: 0 created, 1 write failure, 2 usage or a non-empty target
+It writes 13 files: `tessera.json`, `CMakeLists.txt`, `CMakePresets.json`, `.clang-format`,
+`.gitignore`, `README.md`, `assets/icon.svg`, `ui/App.tsx`, `ui/app.css`, `ui/elements.json`,
+`src/main.cpp`, `src/App.hpp`, `src/App.cpp`. Exit codes: 0 created, 1 write failure, 2 usage or a non-empty target
 directory.
 
 - **Never overwrites.** A target that exists and holds any entry is refused before the first byte is
@@ -84,7 +84,15 @@ directory.
 - **Downloads nothing and runs nothing.** No network, no `git init`, no package manager. The project
   builds against an installed Tessera SDK (route A, not released) or a Tessera checkout (route B,
   which works today).
-- **No assets.** No font and no theme file: both are licensed third-party assets. `src/main.cpp`
+- **A default identity.** `tessera.json` gets `app.displayName` (the project name in title case, so
+  `hello-world` is `Hello World`, or `--title TEXT` verbatim, which also becomes the window title),
+  `app.icon` naming `assets/icon.svg` (a small original placeholder mark, under 2 KB), a
+  placeholder `app.id` (`com.example.<namespace>`, valid but to be replaced) and `app.categories`
+  `["Utility"]`. The generated CMake runs `tessera_identity` to give the executable its Windows icon,
+  version resource and manifest and its Linux desktop entry and icons, and `main.cpp` reads the window
+  title from the generated header. How to rename the app and swap the icon:
+  [app-identity.md](app-identity.md); the rules: [app-identity-v1.md](../specs/app-identity-v1.md).
+- **No font and no theme file**: both are licensed third-party assets. `src/main.cpp`
   looks for `assets/fonts/Inter-Regular.ttf` then `assets/fonts/NotoSans-Regular.ttf`, and takes
   `--font <path>`.
 
@@ -110,6 +118,7 @@ my-app/
 │   ├── elements.d.ts     # typed JSX props/events for custom elements
 │   └── automation.manifest.json  # uint64 uiId/componentId -> source/debug path
 ├── assets/
+│   ├── icon.svg          # the app icon master (default mark; replace it)
 │   ├── fonts/
 │   ├── images/
 │   └── theme.json
@@ -130,13 +139,16 @@ Minimal example:
   "schemaVersion": 2,
   "app": {
     "name": "my-app",
+    "displayName": "My App",
     "version": "0.1.0",
+    "id": "com.example.myapp",
+    "icon": "assets/icon.svg",
     "entry": "ui/App.tsx",
     "namespace": "myapp",
     "targets": ["windows", "linux"],
     "renderer": "vulkan"
   },
-  "window": { "title": "My App", "width": 1280, "height": 800 },
+  "window": { "width": 1280, "height": 800 },
   "ui": {
     "sourceDirs": ["ui"],
     "include": ["**/*.tsx", "**/*.jsx"],

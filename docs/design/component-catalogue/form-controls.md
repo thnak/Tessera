@@ -30,7 +30,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `PowerSearch` | core | Label; Filter tokens; Search input; Filter editor; Clear all; End content; Sheet trigger and sheets | Planned |
 | `RadioList` | core | Group label; Description; Options; Status message | Built — RadioGroup |
 | `RichTextEditor` | richtext | — | Planned (post-V1) |
-| `SelectableCardGroup` | core | — | Planned |
+| `SelectableCardGroup` | core | — | Built — SelectableCardGroup |
 | `Selector` | core | Field; Trigger; Icon-rendered start icon; Caller-rendered start content; Trigger clear button; Status icon; Indicator icon; Search row; Search icon; Search clear button; Option row; SelectorOption-rendered content; Bare caller-rendered option content; Option selection indicator; Option divider; Section heading; Empty state; Pointer popup; Touch sheet heading; Touch sheet | Spec — Selector |
 | `Slider` | core | Label; Description; Slider; Interactive control; Track; Filled range; Tick mark; Mark label; Thumb; Value display; Value tooltip; Status message | Built — Range / RangeSlider |
 | `Switch` | core | Field; Track; Thumb; Label; Description; Spinner; Status message | Built — Switch |

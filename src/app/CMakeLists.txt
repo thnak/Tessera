@@ -5,6 +5,11 @@
 # device; window runners and headless tests drive it.
 add_library(tessera_app STATIC
     host.cpp
+    # The framework window shell (ADR-044, window-chrome-v1.md): the resolved chrome record, the
+    # caption geometry, the platform decision, and the WindowChrome title bar nodes.
+    host_chrome.cpp
+    window_chrome_model.cpp
+    window_chrome_bar.cpp
     # BackRequested dispatch (issue #445): overlay, then route handler, then unhandled.
     host_back.cpp
     # The repaint latches: a full repaint, and the carried regions of an unpainted frame (ADR-083
@@ -139,6 +144,8 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         window_backdrop_request.cpp
         window_backdrop_request.hpp
         window_cursor.cpp
+        # The P1 chrome sequence and the caption regions (window-chrome-v1.md sections 5 and 8.1).
+        window_chrome_wire.cpp
         window_cursor.hpp
         window_ime.cpp
         window_text_input_rect.cpp

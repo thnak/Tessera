@@ -112,8 +112,8 @@ void test_dependencies_are_still_required() {
 void test_await_is_rejected_everywhere_else() {
     expect_rejected("  const go = () => { await sleep(1); };\n", "TESSERA_JSX_SUBSET_ASYNC",
                     "await in an inline handler");
-    expect_rejected("  const go = async () => { setStage(1); };\n", "TESSERA_JSX_SUBSET_ASYNC",
-                    "an async arrow outside useAsyncEffect");
+    expect_rejected("  const go = async (x) => { setStage(1); };\n", "TESSERA_JSX_SUBSET_ASYNC",
+                    "an async handler with a parameter");
     expect_rejected("  useEffect(async () => { setStage(1); }, []);\n", "TESSERA_JSX_SUBSET_ASYNC",
                     "an async arrow as a plain useEffect callback");
     expect_rejected(

@@ -363,6 +363,12 @@ add_executable(lowering_async_effect_tests
 target_link_libraries(lowering_async_effect_tests PRIVATE tessera_lowering)
 add_test(NAME lowering_async_effect COMMAND lowering_async_effect_tests)
 
+# ADR-124 (issue #1571 slices 1 to 3): async handlers and promise chains through parse, rules and lowering.
+add_executable(lowering_async_handler_tests
+    lowering_async_handler_tests.cpp)
+target_link_libraries(lowering_async_handler_tests PRIVATE tessera_lowering)
+add_test(NAME lowering_async_handler COMMAND lowering_async_handler_tests)
+
 add_executable(rules_timing_api_tests
     rules_timing_api_tests.cpp)
 target_link_libraries(rules_timing_api_tests PRIVATE tessera_react_rules)
@@ -724,6 +730,27 @@ target_link_libraries(app_host_appearance_tests PRIVATE
     tessera_harness_testing)
 
 add_test(NAME app_host_appearance COMMAND app_host_appearance_tests)
+
+# The framework window shell (ADR-044, docs/specs/window-chrome-v1.md): the platform-neutral model
+# (tokens, manifest record, config reader, decision, geometry) and the WindowChrome title bar mounted
+# in a real AppHost (layout, glyph state, accessibility nodes). Deterministic, display-free.
+add_executable(window_chrome_tests
+    window_chrome_tests.cpp)
+
+target_link_libraries(window_chrome_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME window_chrome COMMAND window_chrome_tests)
+
+add_executable(app_host_chrome_tests
+    app_host_chrome_tests.cpp)
+
+target_link_libraries(app_host_chrome_tests PRIVATE
+    tessera_app
+    tessera_runtime
+    tessera_accessibility
+    tessera_harness_testing)
+
+add_test(NAME app_host_chrome COMMAND app_host_chrome_tests)
 
 # ADR-074: @media (device-posture) and the viewport-segment features answer from the fold in the
 # window metrics. Drives the real AppHost: the cascade re-resolves when a fold answer moves, never
@@ -1180,6 +1207,17 @@ if (WIN32)
     target_link_libraries(window_win32_tests PRIVATE tessera_hal_window)
 
     add_test(NAME window_win32 COMMAND window_win32_tests)
+
+    # The custom title bar's non-client hit-test table (window-chrome-v1.md section 8.1), over the
+    # display-free resolver in the HAL's private Win32 header.
+    add_executable(window_caption_win_tests
+        window_caption_win_tests.cpp)
+
+    target_link_libraries(window_caption_win_tests PRIVATE tessera_hal_window)
+    target_include_directories(window_caption_win_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/platform/windows)
+
+    add_test(NAME window_caption_win COMMAND window_caption_win_tests)
 
     add_executable(window_win32_input_tests
         window_win32_input_tests.cpp)
@@ -5067,6 +5105,34 @@ if (TARGET codegen_async_service_tsx_emit)
         COMMAND codegen_async_service_tsx_runtime_tests)
 endif()
 
+# ADR-124: `.then`/`.catch`/`.finally` chains and an async handler over a typed service, compiled into
+# `Reader.g.hpp`/`Saver.g.hpp`/`Runner.g.hpp` and driven over a TestApp, an AsyncEffectHost and a
+# fake Remote on the manual clock.
+if (TARGET codegen_async_chain_tsx_emit)
+    set(_tessera_async_chain_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_async_chain_tsx)
+    add_custom_command(
+        OUTPUT ${_tessera_async_chain_tsx_dir}/Reader.g.hpp
+            ${_tessera_async_chain_tsx_dir}/Saver.g.hpp
+            ${_tessera_async_chain_tsx_dir}/Runner.g.hpp
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_async_chain_tsx_dir}
+        COMMAND codegen_async_chain_tsx_emit ${_tessera_async_chain_tsx_dir}
+        DEPENDS codegen_async_chain_tsx_emit
+        VERBATIM)
+    add_executable(codegen_async_chain_tsx_runtime_tests
+        codegen_async_chain_tsx_runtime_tests.cpp
+        ${_tessera_async_chain_tsx_dir}/Reader.g.hpp
+        ${_tessera_async_chain_tsx_dir}/Saver.g.hpp
+        ${_tessera_async_chain_tsx_dir}/Runner.g.hpp)
+    target_include_directories(codegen_async_chain_tsx_runtime_tests PRIVATE
+        ${_tessera_async_chain_tsx_dir}
+        ${CMAKE_CURRENT_SOURCE_DIR}/codegen_base/async_chain_tsx)
+    target_link_libraries(codegen_async_chain_tsx_runtime_tests PRIVATE
+        tessera_testing tessera_scene tessera_appfw_core)
+    target_compile_features(codegen_async_chain_tsx_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME codegen_async_chain_tsx_runtime
+        COMMAND codegen_async_chain_tsx_runtime_tests)
+endif()
+
 # `useQuery` over a typed service method, rewritten onto `useResource` (ADR-075/108, issue #1525).
 add_executable(shim_query_tests
     shim_query_tests.cpp)
@@ -5181,6 +5247,16 @@ add_executable(ui_misc_style_tests
     ui_misc_style_tests.cpp)
 target_link_libraries(ui_misc_style_tests PRIVATE tessera_style)
 add_test(NAME ui_misc_style COMMAND ui_misc_style_tests)
+
+add_executable(all_shorthand_tests
+    all_shorthand_tests.cpp)
+target_link_libraries(all_shorthand_tests PRIVATE tessera_style)
+add_test(NAME all_shorthand COMMAND all_shorthand_tests)
+
+add_executable(font_misc_style_tests
+    font_misc_style_tests.cpp)
+target_link_libraries(font_misc_style_tests PRIVATE tessera_style tessera_text)
+add_test(NAME font_misc_style COMMAND font_misc_style_tests)
 
 # The generated `<module>_locales.hpp` (issue #1234): `tessera.json` `i18n` becomes a
 # `SupportedLocale` array (tag + direction) plus the default and fallback locale. In process, no
@@ -5466,3 +5542,11 @@ add_test(NAME lowering_stage COMMAND lowering_stage_tests)
 add_executable(stage_tier0_tests stage_tier0_tests.cpp)
 target_link_libraries(stage_tier0_tests PRIVATE tessera_stage)
 add_test(NAME stage_tier0 COMMAND stage_tier0_tests)
+
+# Action and container library components (docs/specs/components/ButtonGroup.md, MoreMenu.md,
+# Carousel.md, ClickableCard.md, SelectableCard.md, SelectableCardGroup.md; DropdownMenu is an alias).
+add_executable(library_action_container_tests library_action_container_tests.cpp)
+target_link_libraries(library_action_container_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_action_container_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_action_container COMMAND library_action_container_tests)

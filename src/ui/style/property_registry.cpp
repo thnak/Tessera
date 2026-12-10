@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "grid_areas.hpp"
+#include "property_all.hpp"
 #include "property_background.hpp"
 #include "property_container.hpp"
 #include "property_font_variant.hpp"
@@ -200,8 +201,8 @@ const PropertyInfo* PropertyRegistry::find(std::string_view property) const {
 }
 
 bool PropertyRegistry::supported(std::string_view property) const {
-    return is_custom_property(property) || find(property) != nullptr ||
-           longhands(property) != nullptr;
+    return is_custom_property(property) || normalize_property(property) == "all" ||
+           find(property) != nullptr || longhands(property) != nullptr;
 }
 
 const std::vector<std::string>* PropertyRegistry::longhands(std::string_view shorthand) const {
@@ -228,9 +229,8 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
         result.declarations.push_back(declaration);
         return result;
     }
-    // `-webkit-backdrop-filter` is an alias of `backdrop-filter` (glass-v1 section 2): one computed
-    // value, so an author cannot have the two spellings fight in the cascade. The `-webkit-mask*`
-    // family folds the same way (issue #617).
+    // `-webkit-backdrop-filter` (glass-v1 section 2) and the `-webkit-mask*` family (#617) fold to
+    // one computed value, so the two spellings cannot fight in the cascade.
     if (property == "-webkit-backdrop-filter") {
         property = "backdrop-filter";
     }
@@ -289,9 +289,8 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
                               "<overflow> <side> shorthand is not supported in V1"));
         return result;
     }
-    // `window-backdrop` is a closed keyword set. An invalid value drops the declaration (the
-    // computed value keeps its initial `none`) and reports it once, rather than letting an
-    // unparseable string reach the window's startup request.
+    // `window-backdrop` is a closed keyword set: an invalid value drops the declaration (the
+    // computed value keeps `none`) instead of letting a string reach the window's startup request.
     if (property == "window-backdrop") {
         const auto components = split_components(declaration.value);
         if (components.size() != 1 || !is_window_backdrop_value(components.front())) {
@@ -303,6 +302,9 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
     }
     if (property == "list-style") {
         return expand_list_style_shorthand(declaration);
+    }
+    if (property == "all") {
+        return expand_all_shorthand(declaration, longhand_names());
     }
     if (property == "grid-area") {
         return expand_grid_area_shorthand(declaration);

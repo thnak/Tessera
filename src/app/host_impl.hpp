@@ -12,6 +12,7 @@
 #include "quality_stage.hpp"
 #include "safe_area_state.hpp"
 #include "tessera/app/host.hpp"
+#include "tessera/app/window_chrome.hpp"
 #include "tessera/hal/window_cutout_fold.hpp"
 #include "tessera/rendering/damage.hpp"
 #include "tessera/ui/dormancy.hpp"
@@ -346,6 +347,10 @@ struct AppHost::Impl {
     // The canvas colour the last restyle left (ui::paint::canvas_background). The strip it covers
     // is outside every dirty node's damage, so a change latches a full redraw.
     std::optional<rendering::rhi::Color> canvas_color;
+    // The framework title bar (host_chrome.cpp); last member, so it leaves the scene first.
+    std::unique_ptr<WindowChrome> chrome;
+    // Mirrors a metrics snapshot into the bar (maximize glyph, hot control, focus dimming).
+    void apply_chrome_metrics(const hal::WindowMetrics& metrics);
 };
 
 } // namespace tessera::app

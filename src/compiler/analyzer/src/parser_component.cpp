@@ -400,7 +400,11 @@ bool Parser::parse_const_statement(Statement& statement) {
     if (!expect_punct("=", LexMode::Code)) {
         return false;
     }
+    // ADR-124: `const save = async () => { ... }` is an async handler; `async` is accepted nowhere
+    // else in an initializer.
+    async_arrow_allowed_ = cur_.is_keyword("async");
     statement.init = parse_expr();
+    async_arrow_allowed_ = false;
     number_context_.clear();
     if (!statement.init) {
         return false;

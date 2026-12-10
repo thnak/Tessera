@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "app": {
+    "name": "fixture-app",
+    "version": "1.0.0",
+    "entry": "ui/App.tsx",
+    "namespace": "fixture_app",
+    "id": "fixture",
+    "targets": ["linux"],
+    "renderer": "vulkan"
+  }
+}

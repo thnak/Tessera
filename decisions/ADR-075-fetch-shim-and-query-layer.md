@@ -67,7 +67,7 @@ and effects: `fetch(url[, init]).then(r => r.json()).then(setter)` with an optio
 - A 4xx/5xx resolves with `ok: false`, as in the browser; only `NetError` rejects.
 - Lowering is an IR action that calls the `HttpService` and routes the typed result to the setter on the
   UI thread through the completion queue. No Promise object exists at runtime.
-- Not accepted, each a diagnostic with the replacement: `await`/`async` (use the chain or `useQuery`),
+- Not accepted, each a diagnostic with the replacement (ADR-124 accepts `async` handlers and `await` of async service methods; a `fetch` chain is its slice 4): `await`/`async` (use the chain or `useQuery`),
   `FormData`, streams, `Request`/`Response` constructors, `credentials`/`mode`/`cache` options.
 
 ### 3. A query layer, `tessera/query` (class B shim package, V1)

@@ -92,6 +92,16 @@ lower_await_service_call(HookState& state, const jsx::Expr& call, ComponentNames
                                                          const jsx::Expr& arrow,
                                                          ComponentNames& names);
 
+// ADR-124: `svc.m(a).then(r => ...).catch(e => ...).finally(() => ...)` as one `Try` action over
+// `Await` steps (handler_chain.cpp). `is_chain_call` is the shape test; `usable_async_local` is
+// true for a name the generated coroutine may declare as a C++ local.
+[[nodiscard]] bool is_chain_call(const jsx::Expr& expr);
+[[nodiscard]] bool usable_async_local(const std::string& name);
+[[nodiscard]] std::optional<ir::Action> lower_chain_action(HookState& state,
+                                                           const jsx::Expr& statement,
+                                                           const jsx::Expr& arrow,
+                                                           ComponentNames& names);
+
 // One call statement as an action: a setter, an animated-value `.set(...)`, a ref `focus`/`blur`,
 // or a callback prop. Shared by the body walk and by an `if` branch, so both accept exactly the
 // same calls. `arrow` is the handler the statement belongs to, which a callback call needs to check

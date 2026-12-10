@@ -229,6 +229,12 @@ struct Handler {
     // binds it. Empty for every other handler, which is then byte-identical to the IR before this
     // field existed.
     std::vector<std::string> captures{};
+    // ADR-124: the handler is a task, not a function: its actions contain `await` or `try` steps
+    // (an `async` handler or a `.then`/`.catch`/`.finally` chain), so the generated component owns
+    // one async slot for it and the event spawns the run under the `AsyncEffectHost`. The body of
+    // an async *effect* is not marked (the effect is). Absent (false) in every IR written before
+    // this field existed.
+    bool async = false;
 };
 
 struct Component {

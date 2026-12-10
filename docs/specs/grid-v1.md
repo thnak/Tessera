@@ -15,7 +15,7 @@ There is no new dependency (no taffy, no Rust toolchain).
 | Property | Supported values | Initial |
 |---|---|---|
 | `display` | `grid`, `inline-grid` (both block-level in V1: there is no inline formatting context) | `inline` |
-| `grid-template-columns`, `grid-template-rows` | `none`; a whitespace-separated track list of `<length>`, `<percentage>`, `<flex>` (`<number>fr`), `auto`, `min-content`, `max-content`, `minmax(<min>, <max>)`, `fit-content(<length-percentage>)` and `repeat(<integer>, <track-list>)`, each optionally preceded or followed by `[line names]` | `none` |
+| `grid-template-columns`, `grid-template-rows` | `none`; a whitespace-separated track list of `<length>`, `<percentage>`, `<flex>` (`<number>fr`), `auto`, `min-content`, `max-content`, `minmax(<min>, <max>)`, `fit-content(<length-percentage>)` `repeat(<integer>, <track-list>)` and `repeat(auto-fill | auto-fit, <track-list>)` (section 3.4), each optionally preceded or followed by `[line names]` | `none` |
 | `grid-auto-columns`, `grid-auto-rows` | one or more track sizes (the same forms as above, without `repeat()`, line names or `none`); the list cycles over the implicit tracks | `auto` |
 | `grid-template-areas` | `none`, or one quoted string per row of space-separated area names and `.` null cells | `none` |
 | `grid-column`, `grid-row` | `auto`, `<integer>` (1-based line, negative counts back from the explicit grid's last line), `<name>`, `<integer> <name>`, `span <integer>`, `span <name>`, `span <integer> <name>`, and the two-value form `<grid-line> / <grid-line>` | `auto` |
@@ -146,6 +146,28 @@ allocation or an out-of-bounds write.
 The regression net is `tests/unit/grid_limits_tests.cpp` (a `span 5` over three columns, a
 `span 100000` square, a pinned `1 / span 100000`, and the direct cursor pass).
 
+### 3.4 Auto-repeat
+
+`repeat(auto-fill, <track-list>)` and `repeat(auto-fit, <track-list>)` (issue #1305) take the number
+of repetitions from the container, not from the value. At most one auto-repeat may appear in a
+list, beside any other tracks and line names; the names written before it name its first line and
+the names after it the line after its last. A track of the pattern needs a size known without
+content: a fixed or percentage minimum or maximum (`minmax(100px, 1fr)` qualifies, `1fr` and `auto`
+do not), and line names inside the pattern are invalid, as is a second auto-repeat.
+
+The count is the largest integer for which the tracks fit (CSS Grid 2 section 7.2.3.2): each track
+counts at its maximum when that is definite, else at its minimum (a track with neither counts as
+zero), the gaps between all tracks are included, and a percentage resolves against the container.
+It is at least 1, so a container narrower than one track still gets a column. When the container
+size on that axis is not definite the count is 1. The total, with the other tracks, is capped at
+the 1000-track limit (section 3.3).
+
+`auto-fit` then collapses the repetitions no item starts in or spans, after placement: the track
+and its gap are removed (its line names move to the next line), so the used tracks stretch into the
+space (`repeat(auto-fit, minmax(100px, 1fr))` over two items in 350px gives two 175px columns,
+where `auto-fill` keeps three 116.67px tracks). The regression net is
+`tests/unit/grid_auto_repeat_tests.cpp`.
+
 ## 4. Alignment
 
 `justify-items`/`align-items` on the container supply the default, and `justify-self`/`align-self`
@@ -173,7 +195,7 @@ inner grid an explicit size (or keep the outer tracks fixed/`fr`) when it must n
 ## 7. Out of scope for V1
 
 Subgrid, masonry (neither is standardised or implementable on the current track model without a
-nested track sizing pass), `repeat(auto-fill|auto-fit, ...)`, `fit-content()` inside `minmax()`, the
+nested track sizing pass), `fit-content()` inside `minmax()`, the
 `grid`/`grid-template` shorthands, the `grid-column-start`-style longhands, implicit tracks before
 the first explicit line (a negative named count clamps to line 1), and `baseline` alignment
 (accepted and treated as `start`). `minmax()` with a flexible minimum is

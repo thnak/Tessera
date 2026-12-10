@@ -9,7 +9,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | Component | Package | Anatomy (named parts) | Tessera |
 |---|---|---|---|
 | `Card` | core | Container; Content | Built — Card |
-| `Carousel` | core | Scroll container; Items; Fade edges; Navigation buttons | Planned |
-| `ClickableCard` | core | Container; Content | Planned |
+| `Carousel` | core | Scroll container; Items; Fade edges; Navigation buttons | Partial — Carousel |
+| `ClickableCard` | core | Container; Content | Built — ClickableCard |
 | `Collapsible` | core | Container; Trigger; Chevron; Content; Group container | Built — Accordion |
-| `SelectableCard` | core | Container; Content | Planned |
+| `SelectableCard` | core | Container; Content | Built — SelectableCard |

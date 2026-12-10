@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The ButtonGroup look (docs/specs/components/ButtonGroup.md): a single row with no gaps between its
+   controls, so adjacent Buttons read as one segmented action. Theme tokens only. Part: `tbg`. */
+
+.tbg {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0px;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}

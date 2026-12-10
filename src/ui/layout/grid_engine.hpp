@@ -148,6 +148,13 @@ private:
     };
 
     struct Axis {
+        // The parsed template when it holds a `repeat(auto-fill|auto-fit, ...)`, which `run`
+        // expands once the container size is known (`expand_auto_repeat`).
+        style::GridTemplate source;
+        // The repeated tracks' first index and count, and whether empty ones collapse (auto-fit).
+        std::size_t repeat_first = 0;
+        std::size_t repeat_count = 0;
+        bool collapse_empty = false;
         std::vector<style::GridTrack> explicit_tracks;
         // `grid-auto-columns`/`grid-auto-rows`, cycled over the tracks past `explicit_tracks`;
         // empty means every implicit track is `auto`.
@@ -172,6 +179,11 @@ private:
     };
 
     void parse_tracks();
+    // `repeat(auto-fill|auto-fit, ...)` (issue #1305): fills `axis` with as many repetitions as fit
+    // in `container_size` (one when it is not definite), then drops the empty repetitions of an
+    // auto-fit after placement.
+    void expand_auto_repeat(Axis& axis, float container_size, bool definite);
+    void collapse_empty_repeats(Axis& axis, bool is_column);
     void parse_areas();
     void resolve_named_lines();
     void place_items();

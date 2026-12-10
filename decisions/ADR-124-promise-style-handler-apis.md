@@ -205,14 +205,14 @@ spike #1570 is the same machinery with a tighter policy:
 
 No normative line becomes false by accepting this ADR; they become **incomplete**. Each edit lands with its slice.
 
-- [ ] `docs/specs/jsx-subset-v1-jsx.md` line 214 (the `async`/`await`/`yield`/generators/promises row): list the allowed forms and link this ADR; keep `yield`, generators and `new Promise` rejected.
-- [ ] same file, section 12.2: add handlers (`async` handler functions, handler `try/catch`), chains, `Promise.all/race/allSettled`; remove "`async` and `await` are rejected everywhere else"; replace the "Not yet" list with this ADR's slices.
-- [ ] same file, section 13: add the new `TESSERA_JSX_ASYNC_*` codes.
-- [ ] `docs/specs/ir-v1.md` sections 2 and 2.1: additive `chain` and `join` actions, `async` on a handler, `AsyncError` type; irVersion stays 1.
-- [ ] `decisions/ADR-075-fetch-shim-and-query-layer.md`: the line "Not accepted ... `await`/`async`" and the alternatives entry "Accept await/async" point to this ADR.
-- [ ] `decisions/ADR-104-timers-and-async-in-effects.md` Follow-up (1): `await` of `Task<T>` and `onError` are decided here.
-- [ ] `decisions/ADR-111-handler-language-gaps.md`: add a one-line pointer in Context (async statements in handlers).
-- [ ] `docs/design/async.md` and `docs/specs/async-data-v1.md`: a short section on handler tasks, the slot, the epoch rule, and the parked policy; `resource-lifecycle-v1.md` states the parked-row cancel rule.
+- [x] `docs/specs/jsx-subset-v1-jsx.md` line 214 (the `async`/`await`/`yield`/generators/promises row): list the allowed forms and link this ADR; keep `yield`, generators and `new Promise` rejected.
+- [~] same file, section 12.2: add handlers (`async` handler functions, handler `try/catch`), chains, `Promise.all/race/allSettled`; remove "`async` and `await` are rejected everywhere else"; replace the "Not yet" list with this ADR's slices. (done 2026-12-10 for handlers, `try/catch` and service chains in section 12.3; `Promise.*` and `fetch` remain)
+- [x] same file, section 13: add the new `TESSERA_JSX_ASYNC_*` codes.
+- [~] `docs/specs/ir-v1.md` sections 2 and 2.1: additive `chain` and `join` actions, `async` on a handler, `AsyncError` type; irVersion stays 1. (done 2026-12-10: the handler `async` and await `idempotent` flags; a `chain` is the existing `try`/`await` actions, `join` and `AsyncError` remain)
+- [x] `decisions/ADR-075-fetch-shim-and-query-layer.md`: the line "Not accepted ... `await`/`async`" and the alternatives entry "Accept await/async" point to this ADR.
+- [x] `decisions/ADR-104-timers-and-async-in-effects.md` Follow-up (1): `await` of `Task<T>` and `onError` are decided here.
+- [x] `decisions/ADR-111-handler-language-gaps.md`: add a one-line pointer in Context (async statements in handlers).
+- [~] `docs/design/async.md` and `docs/specs/async-data-v1.md`: a short section on handler tasks, the slot, the epoch rule, and the parked policy; `resource-lifecycle-v1.md` states the parked-row cancel rule. (done 2026-12-10 for `docs/design/async.md`; `async-data-v1.md` and `resource-lifecycle-v1.md` remain)
 - [ ] `docs/specs/jsx-intrinsics-v1/react-compat.md` and the ADR-058 server-data row: `fetch` chains and `await` rows.
 - [ ] `docs/specs/services-manifest-v1.md`: result type and error kinds an async method may produce.
 - [ ] `docs/specs/services-manifest-v1.md` section 2: the `"idempotent"` flag (default false) and its effect on a chain (decision 12); ADR-050 manifest text points to it.
@@ -246,7 +246,15 @@ one (`0.5`) to `float`. The spec sentence is corrected to the lowering (listed i
 
 Status: slice 0 (`TESSERA_JSX_ASYNC_UNCONSUMED` in the rules pass, the genui scan removed in its favor), slice 1b (the manifest
 `idempotent` flag is parsed, default false; the analyzer policy per kind lands with the chain forms) and the numeric-literal spec
-sentence are done. Slices 1 to 8 (chain forms, IR, codegen and runtime, `Promise.*`, genui budget, the rest of the spec migration) are open.
+sentence are done. Slices 1 to 3 landed for service-method chains and async handlers (2026-12-10): the analyzer rules
+(`TESSERA_JSX_ASYNC_UNHANDLED`, `_CHAIN`, `_DEPTH`, `_TYPE`), lowering of a chain to a top-level `try` over `await` steps
+(the IR needs no separate `chain` node: it is the `await`/`try` actions of ADR-104 plus the additive handler `async` flag
+and the await `idempotent` flag, `irVersion` stays 1), the validator rules, and the handler task in the generated component
+(slot, latest wins or ignore-while-running by the manifest flag, cancel on unmount, `Budget` refusal), tested by
+`codegen_async_chain_tsx_runtime`. Open: the `join` node and `Promise.*` (slice 6, `TESSERA_JSX_ASYNC_JOIN`), `fetch` chains
+(slice 4), `useAsyncEffect` completion (slice 5), genui (slice 7), the parked-row cancel, the suspended-app queue of 32
+completions and the resource epoch drop of decision 1.7 (the slot generation is the only epoch today), the design-time
+evaluator semantics, async handlers with parameters, and the remaining spec migration of the checklist.
 
 0. **Early slice, analyzer only (decision 13).** `TESSERA_JSX_ASYNC_UNCONSUMED`: an unconsumed network or async service call is an error; corpus goldens and `corpus_measure` updated in this slice. The genui sandbox keeps its own check until it lands.
 1. **Analyzer.** Parse and classify the forms; step typing; limits; diagnostics. Tests: `analyzer_async_chain` (one accepted and one rejected fixture per table row), corpus

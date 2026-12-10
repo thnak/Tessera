@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <deque>
 #include <span>
+#include <vector>
 
 namespace tessera::harness::testing {
 
@@ -69,6 +70,31 @@ public:
         return fullscreen_supported_;
     }
     void set_caption_regions(std::span<const hal::CaptionRegion> regions) override;
+    // Chrome (window-chrome-v1.md sections 5 and 9): the fake records every request exactly as a
+    // platform backend would receive it. `set_custom_title_bar_supported(false)` models Linux/macOS
+    // and `set_chrome_result` scripts the answer (Applied by default, Partial for an older OS).
+    hal::ChromeResult apply_chrome(const hal::ChromeRequest& request) override {
+        chrome_requests_.push_back(request);
+        return chrome_result_;
+    }
+    void perform_caption_action(hal::CaptionRegionKind kind) override {
+        caption_actions_.push_back(kind);
+    }
+    [[nodiscard]] bool supports_custom_title_bar() const noexcept override {
+        return custom_title_bar_supported_;
+    }
+    void set_custom_title_bar_supported(bool supported) noexcept {
+        custom_title_bar_supported_ = supported;
+    }
+    void set_chrome_result(hal::ChromeResult result) noexcept {
+        chrome_result_ = result;
+    }
+    [[nodiscard]] const std::vector<hal::ChromeRequest>& chrome_requests() const noexcept {
+        return chrome_requests_;
+    }
+    [[nodiscard]] const std::vector<hal::CaptionRegionKind>& caption_actions() const noexcept {
+        return caption_actions_;
+    }
     // Pointer shape (issue #191): the fake resolves the request synchronously and reports it
     // through the metrics, exactly like a platform that installed the native cursor. A scripted
     // refusal (`set_cursor_supported(false)`) models a platform with no pointer-shape source, which
@@ -222,6 +248,10 @@ private:
     bool visible_ = true;
     bool closed_ = false;
     bool fullscreen_supported_ = true;
+    bool custom_title_bar_supported_ = true;
+    hal::ChromeResult chrome_result_ = hal::ChromeResult::Applied;
+    std::vector<hal::ChromeRequest> chrome_requests_;
+    std::vector<hal::CaptionRegionKind> caption_actions_;
     bool cursor_supported_ = true;
     bool pointer_capture_supported_ = true;
     std::size_t cursor_requests_ = 0;

@@ -136,6 +136,7 @@ int main() {
         {"toolbar.css", {".ttb", ".ttb-group", ".ttb-sep"}},
         {"sidebar.css", {".tsb", ".tsb-expanded", ".tsb-collapsed", ".tsbg", ".tsbg-caption"}},
         {"bottom-navigation.css", {".tbnav", ".tbni", ".tbni-on", ".tbni-disabled"}},
+        {"app-bar.css", {".tappbar", ".tappbar-title", ".tappbar-actions"}},
         {"rating.css", {".trt", ".trt-star", ".trt-half", ".trt-glyph", ".trt-glyph-r"}, 4},
         {"range-slider.css", {".trs", ".trs-track", ".trs-fill", ".trs-rest", ".trs-thumb"}, 4},
         {"pin-input.css", {".tpin", ".tpin-row", ".tpin-cell", ".tpin-input", ".tpin-invalid"}},
