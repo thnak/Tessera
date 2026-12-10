@@ -70,7 +70,7 @@ InputEvent typed_text(std::string_view text) {
     event.type = InputEventType::EditText;
     // `InputEvent` is the flat platform boundary type and keeps its own bounded array.
     const std::size_t size = std::min<std::size_t>(text.size(), event.text.size());
-    std::copy_n(text.data(), size, event.text.begin());
+    std::copy_n(text.begin(), size, event.text.begin());
     event.text_size = static_cast<std::uint32_t>(size);
     return event;
 }

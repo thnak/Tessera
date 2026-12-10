@@ -165,7 +165,12 @@ bool pending_snapshot_survives_stop_until_restart() {
         !expect(bridge.step().has_value(), "restart initializes")) {
         return false;
     }
-    (void)bridge.run_on_bridge([&](UiaProvider& provider) { generation = provider.generation(); });
+    if (!expect(
+            bridge.run_on_bridge([&](UiaProvider& provider) { generation = provider.generation(); })
+                .has_value(),
+            "the restarted bridge runs the probe")) {
+        return false;
+    }
     bridge.stop();
     return expect_eq(static_cast<std::int64_t>(generation), 1,
                      "the pending snapshot is adopted after restart");

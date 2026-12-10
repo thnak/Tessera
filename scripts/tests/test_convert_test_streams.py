@@ -133,6 +133,27 @@ class GapTests(unittest.TestCase):
             self.assertIsNone(new)
             self.assertIn("source limit", reason)
 
+    def test_skip_list_keeps_a_file_unconverted_with_its_reason(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            (root / "tests/a.cpp").write_text('#include <iostream>\nint main() { std::cerr << 1; }\n')
+            skip = root / "skip.txt"
+            skip.write_text("# comment\n\ntests/a.cpp | lint finding in the original\n")
+            self.assertEqual(conv.load_skip_list(skip), {Path("tests/a.cpp"): "lint finding in the original"})
+            saved = conv.SKIP_LIST
+            conv.SKIP_LIST = skip
+            try:
+                ((_, new, reason),) = conv.classify(root, conv.candidates(root))
+            finally:
+                conv.SKIP_LIST = saved
+            self.assertIsNone(new)
+            self.assertEqual(reason, "known problem: lint finding in the original")
+
+    def test_checked_in_skip_list_paths_exist(self) -> None:
+        for rel in conv.load_skip_list(conv.SKIP_LIST):
+            self.assertTrue((conv.REPO / rel).is_file(), rel)
+
     def test_heavy_files_are_not_sampled(self) -> None:
         items = [(Path("tests/a/x.cpp"), "#include <sstream>\n", "ok"), (Path("tests/a/y.cpp"), "int x;\n", "ok")]
         self.assertEqual(conv.sample(items, 5), [Path("tests/a/y.cpp")])

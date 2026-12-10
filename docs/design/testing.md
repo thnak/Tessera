@@ -246,7 +246,12 @@ unchanged. No assertion may read the variable.
 directory-spread batch) converts a `tests/**/*.cpp` file only when every use of iostream is a
 `std::cerr/cout << ...;` statement (`std::endl` becomes `"\n"`, `std::flush` is dropped); files using
 `std::hex`, `setw`, `fixed`, `std::ostream`, string/file streams or `std::cin` are listed and left alone.
-A converted file must compile, so build the converted targets before committing. `--sample N
+`scripts/convert_test_streams_skip.txt` lists files the converter must leave alone because converting
+them exposed a warning or lint finding in the file itself (one `path | reason` per line, checked by a
+test). Build the converted targets with the CI flags (`cmake --preset ci -DTESSERA_WARNINGS_AS_ERRORS=ON`,
+gcc -O3) and run clang-tidy with the promoted checks of `scripts/ci/lint_changed.sh` on every changed
+file: batch 1 surfaced one gcc maybe-uninitialized error and five `bugprone-unused-return-value` or
+`bugprone-suspicious-stringview-data-usage` findings in the touched files, all fixed in the files. A converted file must compile, so build the converted targets before committing. `--sample N
 --targets-from build/compile_commands.json` takes whole multi-file CMake targets first, then fills
 with a directory spread; it skips files no configured target compiles (they cannot be verified) and
 files that keep another stream header. A file that included `<iostream>` without using it just
