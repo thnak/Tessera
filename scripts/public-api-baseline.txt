@@ -101,6 +101,7 @@ class include/tessera/app/window_capture.hpp tessera::ui::text::TextMeasurer
 struct include/tessera/app/window_capture.hpp tessera::app::CaptureOptions
 struct include/tessera/app/window_capture.hpp tessera::app::CapturedFrame
 function include/tessera/app/window_capture.hpp tessera::app::capture_frame
+function include/tessera/app/window_capture.hpp tessera::app::capture_sequence
 
 header include/tessera/app/window_chrome.hpp
 class include/tessera/app/window_chrome.hpp tessera::app::WindowChrome

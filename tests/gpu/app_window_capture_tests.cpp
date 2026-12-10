@@ -16,6 +16,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #ifndef TESSERA_TEST_FONT
 #error "TESSERA_TEST_FONT must point at the repository test font"
@@ -157,6 +158,34 @@ int main() {
     }
     if (!expect(scaled_painted, "the scene paints at the scaled size")) {
         return 5;
+    }
+
+    // A fixed-step sequence: one frame per step, a state change made before frame 2 shows from
+    // frame 2 on, and a second run of the same script gives the same bytes.
+    const auto run_sequence = [&](std::vector<std::uint64_t>& hashes) {
+        Scene fresh;
+        hashes.clear();
+        return tessera::app::capture_sequence(
+            fresh.root, sheet(), options(), 4, 1.0 / 30.0,
+            [&](std::uint32_t index) {
+                if (index == 2) {
+                    fresh.label->set_paint_data(Scene::payload("Count: 7"));
+                }
+            },
+            [&](const tessera::app::CapturedFrame& frame) { hashes.push_back(fnv1a(frame.rgba)); });
+    };
+    std::vector<std::uint64_t> first;
+    std::vector<std::uint64_t> second;
+    const auto produced = run_sequence(first);
+    if (!expect(produced.has_value() && *produced == 4 && first.size() == 4,
+                "a sequence yields one frame per step") ||
+        !expect(first[0] == first[1] && first[1] != first[2] && first[2] == first[3],
+                "a state change before frame 2 shows from frame 2 on")) {
+        return 6;
+    }
+    (void)run_sequence(second);
+    if (!expect(first == second, "two runs of the same sequence are identical")) {
+        return 6;
     }
 
     tessera::testing::out() << "app_window_capture: ok\n";
