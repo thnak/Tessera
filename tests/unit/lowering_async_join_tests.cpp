@@ -141,8 +141,9 @@ const ir::Action* find_join(const std::vector<ir::Action>& actions) {
     return nullptr;
 }
 
-// Lowers `compiled`, validates the IR module and returns the first async handler's join (or null).
-const ir::Action* lowered_join(const Compiled& compiled, lowering::LoweredModule& keep,
+// Lowers `compiled` into `module`, validates it and returns the first async handler's join (or
+// null).
+const ir::Action* lowered_join(const Compiled& compiled, ir::IrModule& module,
                                const std::string& what) {
     check(compiled.ok(), what + ": accepted, but reported " + compiled.codes());
     auto lowered = compiled.lower();
@@ -150,20 +151,18 @@ const ir::Action* lowered_join(const Compiled& compiled, lowering::LoweredModule
     if (!lowered) {
         return nullptr;
     }
-    keep = std::move(*lowered);
-    ir::IrModule module;
-    module.name = keep.name;
-    module.components = keep.components;
-    module.bindings = keep.bindings;
-    module.stylesheets = keep.stylesheets;
-    module.types = keep.types;
+    module.name = lowered->name;
+    module.components = std::move(lowered->components);
+    module.bindings = std::move(lowered->bindings);
+    module.stylesheets = std::move(lowered->stylesheets);
+    module.types = std::move(lowered->types);
     const auto diagnostics = ir::validate(module);
     check(diagnostics.empty(), what + ": the IR validates" +
                                    (diagnostics.empty() ? std::string()
                                                         : ": " + diagnostics.front().code + " " +
                                                               diagnostics.front().message));
     const ir::Handler* handler =
-        keep.components.empty() ? nullptr : async_handler(keep.components.front());
+        module.components.empty() ? nullptr : async_handler(module.components.front());
     check(handler != nullptr, what + ": the handler is async");
     return handler != nullptr ? find_join(handler->actions) : nullptr;
 }
@@ -178,7 +177,7 @@ const std::string kAllHandler =
     "  };\n";
 
 void test_all_in_an_async_handler_lowers_to_a_join() {
-    lowering::LoweredModule keep;
+    ir::IrModule keep;
     const Compiled compiled(kAllHandler, "<View onClick={go}/>");
     const ir::Action* join = lowered_join(compiled, keep, "all in a handler");
     check(join != nullptr, "a join action is produced");
@@ -201,7 +200,7 @@ void test_all_in_an_async_handler_lowers_to_a_join() {
 }
 
 void test_all_in_a_then_binds_the_parameters() {
-    lowering::LoweredModule keep;
+    ir::IrModule keep;
     const Compiled compiled(
         "", "<View onClick={() => Promise.all([api.load(id), api.count(\"x\")])"
             ".then(([a, b]) => { setS(a); setN(b); }).catch(e => setS(e.message))}/>");
@@ -212,7 +211,7 @@ void test_all_in_a_then_binds_the_parameters() {
 }
 
 void test_race_and_all_settled() {
-    lowering::LoweredModule race_keep;
+    ir::IrModule race_keep;
     const Compiled race(
         "  const go = async () => {\n"
         "    try { const r = await Promise.race([api.load(1), api.load(2)]); setS(r); }\n"
@@ -223,7 +222,7 @@ void test_race_and_all_settled() {
     check(race_join != nullptr && race_join->method == "race" && race_join->result == "r" &&
               race_join->result_type == "string" && race_join->then_actions[0].result.empty(),
           "a race binds the winner on the join, not on a child");
-    lowering::LoweredModule settled_keep;
+    ir::IrModule settled_keep;
     const Compiled settled(
         "  const go = async () => {\n"
         "    const [a, b] = await Promise.allSettled([api.load(1), api.count(\"x\")]);\n"
