@@ -41,8 +41,8 @@ export function WelcomeView({
         <a href={SAMPLES_URL} target="_blank" rel="noreferrer">
           {SAMPLES_URL}
         </a>
-        ). Open the repository root instead to use a sample that imports the component library
-        (<code>packages/tessera-ui</code>).
+        ). A sample that imports the component library (<code>packages/tessera-ui</code>) asks for that folder
+        with Add Library Folder; opening the repository root supplies it at once.
       </p>
       {choices.length > 0 ? (
         <ul className="welcome-samples" id="welcome-samples">

@@ -20,6 +20,13 @@ export function ProjectBar({ io }: { io: ProjectIo }) {
       <p className="project-note" id="project-note" hidden={state.note === ""}>
         {state.note}
       </p>
+      {state.library !== null ? (
+        <div className="project-actions" id="project-library">
+          <button type="button" id="add-library" onClick={io.addLibrary} disabled={state.busy || !io.folderSupported}>
+            Add Library Folder...
+          </button>
+        </div>
+      ) : null}
       {state.draft !== null ? (
         <div className="project-conflict" id="project-draft" role="alertdialog" aria-label="Unsaved draft">
           <p>

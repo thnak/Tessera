@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -96,6 +97,7 @@ private:
         FileIndex index;
     };
 
+    [[nodiscard]] std::set<FileId> import_closure(FileId root) const;
     void put_file(SourceFile file);
     void resolve_project();
     [[nodiscard]] const Symbol* exported(FileId file, std::string_view name, int depth) const;

@@ -77,6 +77,7 @@ void test_project_findings() {
         {make(0, "App.tsx",
               "import { Missing } from \"./Nope\";\nimport { Ghost } from \"./Card\";\n"
               "import s from \"./App.module.css\";\n"
+              "import { Card as Again } from \"./Other\";\n"
               "export function App() { return <Missing />; }\n"),
          make(1, "Card.tsx", kGood),
          make(2, "Other.tsx", "export function Card() { return <b />; }\n")});
@@ -97,6 +98,35 @@ void test_project_findings() {
         check(card[0].related && card[0].related->file == 2, "related points at the other file");
         check(other[0].related && other[0].related->file == 1, "and back");
     }
+}
+
+// The same component name in two modules no file reaches together (the styled component and the
+// behavior primitive of a package subfolder) is not a duplicate; reaching both from one file is.
+void test_duplicate_is_scoped_to_one_compilation() {
+    const std::string styled = "export function Checkbox() { return <p />; }\n";
+    const std::string primitive = "export function Checkbox() { return <b />; }\n";
+    const ProjectIndex apart = ProjectIndex::build(
+        {make(0, "ui/App.tsx",
+              "import { Checkbox } from \"../pkg/Checkbox\";\n"
+              "export function App() { return <Checkbox />; }\n"),
+         make(1, "pkg/Checkbox.tsx", styled), make(2, "pkg/primitives/Checkbox.tsx", primitive)});
+    check(!has_code(apart.diagnostics(), "TESSERA_ANALYSIS_DUPLICATE_COMPONENT"),
+          "no file reaches both declarations");
+    const ProjectIndex together = ProjectIndex::build(
+        {make(0, "ui/App.tsx",
+              "import { Checkbox } from \"../pkg/Checkbox\";\n"
+              "import { Checkbox as Raw } from \"../pkg/primitives/Checkbox\";\n"
+              "export function App() { return <Checkbox />; }\n"),
+         make(1, "pkg/Checkbox.tsx", styled), make(2, "pkg/primitives/Checkbox.tsx", primitive)});
+    check(in_file(together.diagnostics(), 1).size() == 1 &&
+              in_file(together.diagnostics(), 2).size() == 1,
+          "one file reaching both reports both declarations");
+    const ProjectIndex chain = ProjectIndex::build(
+        {make(0, "pkg/Checkbox.tsx",
+              "import { Checkbox as Raw } from \"./primitives/Checkbox\";\n" + styled),
+         make(1, "pkg/primitives/Checkbox.tsx", primitive)});
+    check(has_code(chain.diagnostics(), "TESSERA_ANALYSIS_DUPLICATE_COMPONENT"),
+          "a file that imports the other declaration conflicts with it");
 }
 
 void test_utf16_spans_and_stable_order() {
@@ -180,6 +210,7 @@ int main() {
     test_error_in_imported_file_is_reported_there();
     test_recovery_after_a_syntax_error();
     test_project_findings();
+    test_duplicate_is_scoped_to_one_compilation();
     test_utf16_spans_and_stable_order();
     test_edits_equal_fresh_build();
     test_worker_abi_matches_library();

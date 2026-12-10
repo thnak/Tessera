@@ -326,6 +326,19 @@ await test("the repository root: a library import is copied next to the sample f
   assert.equal(config.app.namespace, "gallery");
 });
 
+await test("a project whose tessera.json names a package root the folder lacks gets one actionable message", async () => {
+  const config = (packages) => ({ path: "tessera.json", text: JSON.stringify({ app: { entry: "ui/App.tsx" }, packages }) });
+  const own = [{ path: "ui/App.tsx", text: "" }];
+  const guibench = [config([{ name: "tessera-ui", root: "packages/tessera-ui" }]), ...own];
+  assert.deepEqual(samples.missingPackageRoots(guibench), ["packages/tessera-ui"]);
+  assert.match(samples.packageRootSentence(samples.missingPackageRoots(guibench)), /packages\/tessera-ui.*Add Library Folder/);
+  const present = [...guibench, { path: "packages/tessera-ui/Button.tsx", text: "" }];
+  assert.deepEqual(samples.missingPackageRoots(present), []);
+  assert.deepEqual(samples.missingPackageRoots([config([{ name: "x", root: "../outside" }]), ...own]), []);
+  assert.deepEqual(samples.missingPackageRoots([{ path: "tessera.json", text: "{" }]), []);
+  assert.deepEqual(samples.missingPackageRoots(own), []);
+});
+
 await test("samples/<name> alone: a missing library file is named with its repository path", async () => {
   const tree = [
     { path: "Gallery.tsx", text: 'import { Button } from "./Button";\nimport { X } from "../x";\nexport function Gallery() {}\n' },
@@ -337,9 +350,19 @@ await test("samples/<name> alone: a missing library file is named with its repos
     { importer: "Gallery.tsx", specifier: "./Button", path: "Button.tsx", library: "packages/tessera-ui/Button.tsx" },
   ]);
   const sentence = samples.missingSentence(project.missing);
-  assert.match(sentence, /Gallery\.tsx imports \.\/Button, which is not in the opened folder/);
-  assert.match(sentence, /packages\/tessera-ui\/Button\.tsx in the repository/);
-  assert.match(sentence, /Open the repository root/);
+  assert.match(sentence, /Gallery\.tsx imports \.\.\/x, which is not in the opened folder/);
+  assert.match(sentence, /The component library folder packages\/tessera-ui is not in the opened folder/);
+  assert.match(sentence, /packages\/tessera-ui\/Button\.tsx/);
+  assert.equal(sentence.split("Add Library Folder").length - 1, 1, "one actionable message, not one per import");
+  assert.equal(samples.libraryNeeded(project.missing), "packages/tessera-ui");
+  assert.equal(samples.libraryNeeded([project.missing[0]]), null);
+  // Supplying the library (the button) makes the same sample resolve: the library is mounted under its root.
+  const supplied = samples.sampleProject(
+    [...tree, ...samples.mountLibrary([{ path: "Button.tsx", text: "export function Button() {}\n" }], "packages/tessera-ui")],
+    "Gallery.tsx",
+  );
+  assert.deepEqual(supplied.companions, [{ path: "Button.tsx", from: "packages/tessera-ui/Button.tsx" }]);
+  assert.deepEqual(supplied.missing.map((item) => item.specifier), ["../x"]);
   // A sibling in the folder wins over the library, as in the native build's copy.
   const own = samples.sampleProject(
     [...tree, { path: "Button.tsx", text: "export function Button() {}\n" }, { path: "packages/tessera-ui/Button.tsx", text: "LIB" }],

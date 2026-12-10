@@ -256,7 +256,7 @@ if (wasm) {
   await protocolCases('tessera_analysis.wasm', engine, realSample);
 
   await test('tessera_analysis.wasm: project findings and UTF-16 spans', async () => {
-    const text = `// ${emoji}\nimport { Gone } from "./Gone";\nimport { Card } from "./Card";\nexport function Card() { return <p />; }\n`;
+    const text = `// ${emoji}\nimport { Gone } from "./Gone";\nimport { Card as Other } from "./b";\nexport function Card() { return <p />; }\n`;
     const client = await started(engine, [[0, text, 'a.tsx'], [1, 'export function Card() { return <b />; }\n', 'b.tsx']]);
     const result = await client.request('diagnostics');
     const codes = result.files[0].diagnostics.map((d) => d.code);
