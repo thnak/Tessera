@@ -14,7 +14,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `CheckboxList` | core | Group; Group label; Description; Options list; Option row; Checkbox; Option label; Option description; End content; Spinner; Status message | Built — CheckboxList |
 | `CircleCheckIndicator` | lab | — | Built — CircleCheckIndicator |
 | `CodeEditor` | lab | — | Planned (post-V1) |
-| `ComplexSelector` | core | Field; Trigger; Icon-rendered start icon; Caller-rendered start content; Indicator icon; Popup | Built (partial) — ComplexSelector |
+| `ComplexSelector` | core | Field; Trigger; Icon-rendered start icon; Caller-rendered start content; Indicator icon; Popup | Built — ComplexSelector (record options from a literal, a state or a derived list, ADR-134; no start icon) |
 | `DateInput` | core | Label; Text input; Calendar icon; Calendar popover; Clear button; Status message | Built — DatePicker |
 | `DateRangeInput` | core | Label; Field surface; Trigger button; Calendar icon; Calendar popover; Touch sheet frame; Preset sidebar; Preset button; Clear button; Status message | Built — DateRangePicker |
 | `DateTimeInput` | core | Label; Segment row; Date input; Calendar icon; Date picker; Time input; Clock icon; Time options popover; Time option; Clear button; Status message | Built — DateTimePicker |
@@ -40,4 +40,4 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `Tokenizer` | core | Label; Token chips; Search input; Dropdown menu; Spinner; End content; Clear button; Status icon | Built (partial) — Tokenizer (suggestion tokens) |
 | `TransferList` | core | Search; Selected and available sections; Row actions; Reorder hint; Bulk actions; Live announcements | Built (partial) — TransferList |
 | `TransferListSelector` | core | Field label and description; Selector trigger; Transfer list; Apply and Cancel footer | Built — TransferListSelector |
-| `Typeahead` | core | Field; Input surface; Icon-rendered start icon; Caller-rendered start content; Selected token; Spinner; Clear button; Status icon; Popup surface; Dropdown; Empty state; Result row; Default item content; Caller-rendered item content; Result group heading; Selected result state | Built (partial) — Typeahead (opens on ArrowDown; no group headings) |
+| `Typeahead` | core | Field; Input surface; Icon-rendered start icon; Caller-rendered start content; Selected token; Spinner; Clear button; Status icon; Popup surface; Dropdown; Empty state; Result row; Default item content; Caller-rendered item content; Result group heading; Selected result state | Built (partial) — Typeahead (opens on ArrowDown; result group headings from `groups`, ADR-134) |

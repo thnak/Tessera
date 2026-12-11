@@ -126,6 +126,11 @@ ir::ExprPtr lower_binary(LoweringState& state, const jsx::Expr& expr) {
     // because the IR has no null literal to compare against. The type rule (the left side must be
     // an optional) is the validator's job; the lowering only has to produce the node.
     if (expr.text == "??") {
+        // Issue #1610 (ADR-134): `list[i] ?? d` is the index read with `d` as its fallback.
+        std::string path;
+        if (index_read_base(*expr.operands[0], path) != nullptr) {
+            return lower_index_read(state, *expr.operands[0], expr.operands[1].get());
+        }
         ir::ExprPtr value = lower_expr(state, *expr.operands[0]);
         if (!value) {
             return nullptr;
@@ -174,6 +179,10 @@ ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
         if (expr.operands.size() != 1 || !expr.operands[0]) {
             fail(state, kMalformed, "an optional field access needs one operand", expr.span);
             return nullptr;
+        }
+        // Issue #1610: `list[i]?.member` reads the member, total like `list[i].member`.
+        if (std::string path; index_read_base(expr, path) != nullptr) {
+            return lower_index_read(state, expr, nullptr);
         }
         ir::ExprPtr base = lower_expr(state, *expr.operands[0]);
         if (!base) {

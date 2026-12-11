@@ -304,6 +304,7 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
     if (!hooks) {
         return std::unexpected(std::move(hooks.error()));
     }
+    context.states = &hooks->state; // issue #1610: handlers lowered with the nodes see them
     internal::NodeState state{context, *hooks};
     for (jsx::Diagnostic& warning : hooks->warnings) {
         state.warnings.push_back(std::move(warning));

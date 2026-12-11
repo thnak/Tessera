@@ -94,7 +94,7 @@ Child       = JsxElement | JsxText | "{" ChildExpr "}" ;
   `children=` as an attribute is `TESSERA_JSX_SUBSET_UNKNOWN_PROP`.
 - **Element props** (ADR-131): a `ReactNode` prop takes JSX, a fragment, `cond && <X />`, a ternary
   of elements and `null`, and the callee places it with `{name}`; a `ReactNode[]` prop takes an array
-  of elements and the callee shows `{name[i]}`. `{children}` and `{name}` may be passed on inside
+  of elements and the callee shows `{name[i]}` (`name.length` is the entry count, ADR-134). `{children}` and `{name}` may be passed on inside
   another component's children. Rules: [`ir-v1-slots.md`](ir-v1-slots.md).
 - A string or number directly in a position that does not accept text (for example as a child of
   `Scroll` when the element only accepts nodes) is an error from the element specification.
@@ -257,7 +257,7 @@ and no silent skipping.
 | `const f = () => ...` without `bind::` whose body is not made of setter calls only (section 9.2) | `TESSERA_REACT_BIND_MISSING` | Add `// Note: bind::<id>` before it, or reduce the body to setter calls |
 | Native handler with an empty body | `TESSERA_REACT_NO_PREVIEW_BODY` (warning) | Write the preview body (section 9.3 of the subset spec) |
 | Native handler body that is not setter calls plus an optional final `return` | `TESSERA_REACT_PREVIEW_BODY` (warning) | Keep only setter calls and a final `return`; the C++ is the real behavior |
-| Member access on a value of unknown record type | `TESSERA_JSX_SUBSET_MEMBER` | Declare a type for the value |
+| Member access on a value of unknown record type; a list index literal that is not a whole number | `TESSERA_JSX_SUBSET_MEMBER` | Declare a type for the value; write an `int` index (ADR-134) |
 | Unknown attribute or event name on an intrinsic | `TESSERA_JSX_SUBSET_UNKNOWN_PROP` | See the element's spec (section 11) |
 | Children on a leaf intrinsic or on a component without a `children: Children` prop | `TESSERA_JSX_CHILDREN_NOT_ALLOWED` | Remove them, or declare the prop (sections 5, 10.4) |
 | Operand or argument type mismatch | `TESSERA_JSX_TYPE_MISMATCH` | Convert explicitly or fix the type |

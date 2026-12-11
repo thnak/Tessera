@@ -3410,6 +3410,11 @@ target_link_libraries(codegen_string_concat_tests PRIVATE tessera_codegen tesser
 
 add_test(NAME codegen_string_concat COMMAND codegen_string_concat_tests)
 
+# Issue #1610, ADR-134: list indexing and record lists as prop arguments, through the front end.
+add_executable(lowering_list_index_tests lowering_list_index_tests.cpp)
+target_link_libraries(lowering_list_index_tests PRIVATE tessera_lowering tessera_ir_ids)
+add_test(NAME lowering_list_index COMMAND lowering_list_index_tests)
+
 # ADR-066 item 3: `filter`, `slice`, `.length` and the total string methods.
 add_executable(lowering_list_ops_tests
     lowering_list_ops_tests.cpp)
@@ -3499,6 +3504,11 @@ add_executable(ir_validate_slots_tests
 target_link_libraries(ir_validate_slots_tests PRIVATE tessera_lowering tessera_ir_ids)
 
 add_test(NAME ir_validate_slots COMMAND ir_validate_slots_tests)
+
+# Issue #1610, ADR-134: the IR rules of `listIndex`, one mutation per rule.
+add_executable(ir_validate_list_index_tests ir_validate_list_index_tests.cpp)
+target_link_libraries(ir_validate_list_index_tests PRIVATE tessera_lowering tessera_ir_ids)
+add_test(NAME ir_validate_list_index COMMAND ir_validate_list_index_tests)
 
 # ADR-133: multi-root components through lowering and validation.
 add_executable(lowering_multi_root_tests
@@ -4332,6 +4342,11 @@ add_executable(ir_eval_string_tests
 target_link_libraries(ir_eval_string_tests PRIVATE tessera_ir_eval)
 
 add_test(NAME ir_eval_string COMMAND ir_eval_string_tests)
+
+# Issue #1610, ADR-134: the evaluator's `listIndex` (range, path, lazy fallback, scope changes).
+add_executable(ir_eval_list_index_tests ir_eval_list_index_tests.cpp)
+target_link_libraries(ir_eval_list_index_tests PRIVATE tessera_ir_eval)
+add_test(NAME ir_eval_list_index COMMAND ir_eval_list_index_tests)
 
 # Issue #1625: the `list.sort()` forms. Split out of ir_eval_tests.cpp (source-size limit).
 add_executable(ir_eval_list_sort_tests

@@ -5,9 +5,9 @@
 // side="bottom">` for every panel (FR1), so a swap between steps keeps the scrim and the layer
 // instead of closing one sheet and opening the next. `panels` is an indexed slot (a `ReactNode[]`
 // the caller writes as an array of JSX elements); only the `active` one (1-based) is in the layout
-// and the accessibility tree (FR2), and the others stay built with their state. An `active` below 1
-// shows the first panel; one above the panel count shows none (ORD1, an indexed slot shows nothing
-// outside its list). Dismissal is as BottomSheet: Escape, Back, a scrim press and the handle call
+// and the accessibility tree (FR2), and the others stay built with their state. An `active` outside
+// 1..`panels.length` shows the first panel (ORD1); `panels.length` is the caller's entry count
+// (issue #1610). Dismissal is as BottomSheet: Escape, Back, a scrim press and the handle call
 // `onClose`; a swap never does (FR3). Parts: the `tbsh-*` parts of `bottomsheet.css` plus
 // `tbsw` and `tbsw-panel` from `bottomsheet-switcher.css`.
 //
@@ -76,7 +76,7 @@ export function BottomSheetSwitcher({
             aria-live="polite"
             className="tbsh-content tbsw-panel"
           >
-            {panels[active < 1 ? 0 : active - 1]}
+            {panels[active < 1 || active > panels.length ? 0 : active - 1]}
           </View>
         </View>
       </Overlay>

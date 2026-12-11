@@ -127,9 +127,7 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
     case ir::ExprKind::Template:
         return eval_template(expr, scope, depth);
     case ir::ExprKind::OptionalField: {
-        // ADR-066 item 1: `a?.b`. An absent base yields null, so the chain short-circuits; a
-        // present base yields the field. The base is a record value here, because the IR has no
-        // separate member-access expression (ir-v1-expr.md section 4.3).
+        // ADR-066 item 1: `a?.b`: null for an absent base (it short-circuits), else the field.
         if (!has_operands(expr, 1)) {
             return malformed("an optional field access needs one operand");
         }
@@ -249,6 +247,8 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
     }
     case ir::ExprKind::ListSort:
         return eval_list_sort(expr, scope, depth);
+    case ir::ExprKind::ListIndex: // issue #1610: in range, else the fallback (evaluator_list.cpp)
+        return eval_list_index(expr, scope, depth);
     case ir::ExprKind::ListConcat:
         return eval_list_concat(expr, scope, depth);
     case ir::ExprKind::Message: // the installed resolver, else the visible id (issues #1046, #1105)

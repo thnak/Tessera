@@ -56,7 +56,7 @@ The step change is the caller's: it owns `active` and updates it from the panels
 | closed | no host entry | nothing |
 | panel N active | `active` | the panel |
 
-ORD1: an `active` below 1 shows the first panel; one above the panel count shows no panel (an indexed slot shows nothing outside its list, ADR-131). Every panel is built once; a hidden one keeps its state, so returning to a step shows what the user left there.
+ORD1: an `active` outside 1 to `panels.length` (the caller's entry count, ADR-134) shows the first panel. Every panel is built once; a hidden one keeps its state, so returning to a step shows what the user left there.
 
 ## 5. Accessibility rules
 
@@ -86,15 +86,15 @@ Reuses the [BottomSheet](BottomSheet.md) parts and the modal layer of `OverlayHo
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1, FR2 | `library_slots` (one modal `Overlay`; the panels are one indexed Slot; the caller's array is the entries) | static | a second overlay or every panel attached |
-| ORD1 | `codegen_slots_runtime` (index change swaps in place, out of range shows none, a hidden entry is kept alive) | swap | rebuilt or leaked entry |
+| ORD1 | `codegen_slots_runtime` (index change swaps in place, a hidden entry is kept alive); `codegen_list_index_runtime` (`panels.length` is the entry count); `library_slots` (the index expression reads `panels.length`) | swap | rebuilt or leaked entry, wrong panel out of range |
 | FR3, AR2 | Evidence gap: no headless run yet | n/a | n/a |
 
 ## 9. Current state
 
-**Partial.** Built on indexed slots (ADR-131): one `<Overlay layer="modal" side="bottom">`, and inside it `{panels[active < 1 ? 0 : active - 1]}`, so only the active panel is attached and a swap keeps the scrim. Missing: FR3's focus move into a swapped panel (the overlay moves focus on open only, and TSX has no focus call on a slot entry), and a headless run for AR2's polite announcement (the panel host is `aria-live="polite"`).
+**Partial.** Built on indexed slots (ADR-131): one `<Overlay layer="modal" side="bottom">`, and inside it `{panels[active < 1 || active > panels.length ? 0 : active - 1]}`, so only the active panel is attached and a swap keeps the scrim. Missing: FR3's focus move into a swapped panel (the overlay moves focus on open only, and TSX has no focus call on a slot entry), and a headless run for AR2's polite announcement (the panel host is `aria-live="polite"`).
 
 ## 10. Decisions and open questions
 
 - DEC1: an indexed slot rather than a hidden-class panel list: a hidden entry is detached, so it is neither laid out nor focusable.
-- DEC2: ORD1 changed from "out of range shows the first panel" to the indexed-slot rule above, because the callee cannot read the entry count yet (`panels.length` waits for #1610).
+- DEC2: ORD1 is "out of range shows the first panel" again: the callee reads the entry count as `panels.length` (issue #1610, ADR-134), so it clamps the index itself instead of relying on the indexed-slot rule that shows nothing outside the list.
 - Open: FR3 focus move on swap.

@@ -405,7 +405,7 @@ Relational = Additive { ( "<" | "<=" | ">" | ">=" ) Additive } ;
 Additive   = Mul { ( "+" | "-" ) Mul } ;
 Mul        = Unary { ( "*" | "/" | "%" ) Unary } ;
 Unary      = [ "!" | "-" | "+" ] Postfix ;
-Postfix    = Primary { "." IDENT | "?." IDENT | "(" [ PureExpr { "," PureExpr } ] ")" } ;
+Postfix    = Primary { "." IDENT | "?." IDENT | "[" PureExpr "]" | "(" [ PureExpr { "," PureExpr } ] ")" } ;
 Primary    = NUMBER | STRING | TEMPLATE | "true" | "false" | "null"
            | IDENT | "(" PureExpr ")" | ArrayLit | ObjectLit ;
 ```
@@ -427,19 +427,19 @@ Operator precedence and left associativity follow JavaScript for the operators l
 | template literal | `template` |
 | `f(args)` where `f` is on the pure-function allowlist | `call` |
 | `a.b` where `a` is a props object, a record-typed state, or a loop item | `ref` with a dotted id (for example `item.id`) |
+| `a[i]`, `a[i].b`, `a[i]?.b`, `a[i] ?? d` over a `list<T>` | `listIndex` (ADR-134): the element (or member) in range; outside, the zero value of its type or `d` |
 
 - `==` and `!=` are rejected with the suggestion "use `===`/`!==`" (`TESSERA_JSX_SUBSET_LOOSE_EQUALITY`).
-- `??` and `?.` are accepted only over an `optional<T>` (ADR-066 item 1): the IR has no null literal
-  to compare against, so both are their own expression kinds and the type rule is what makes them
-  meaningful. A plain `.` on an optional stays an error.
+- `??` and `?.` are accepted only over an `optional<T>` (ADR-066 item 1) and a list read (ADR-134): the IR has
+  no null literal, so both are their own expression kinds. A plain `.` on an optional stays an error.
 - Operands must have compatible IR types; a mismatch is `TESSERA_JSX_TYPE_MISMATCH`. There is no
   implicit string/number coercion: `"a" + 1` is an error.
 - The pure-function allowlist is defined in [`ir-v1.md`](ir-v1.md) section 4.2. A function is used by
   importing its name from `"tessera"` and calling it; calling any other function in a pure
   expression is `TESSERA_JSX_SUBSET_CALL`.
 - Member access `a.b` is accepted only when the front end knows the record type of `a` (props type,
-  type alias, loop item type). Access on any other value is `TESSERA_JSX_SUBSET_MEMBER`. Indexing
-  (`a[i]`) is rejected except in the loop form of section 10.5 and `record[key]` over a map state (ADR-111 item 4).
+  type alias, loop item type); elsewhere `TESSERA_JSX_SUBSET_MEMBER`. `a[i]` reads a `list<T>` (a literal index
+  is a whole number) and `record[key]` a map state (ADR-111 item 4); the declared type decides (ADR-134).
 - Evaluation: no side effects, no assignment, no closures, no function values except those in
   section 9. Order is left to right; `&&`, `||`, `??` and `?:` short-circuit. Integer overflow,
   division by zero and number formatting follow [`ir-v1.md`](ir-v1.md) section 4.1.

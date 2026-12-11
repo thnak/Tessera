@@ -97,10 +97,10 @@ Implemented, not run headless. Gaps:
 
 - **Position, not string, values** (#1091), as Select.
 - **No start icon or caller-rendered start content** from the catalogue row: a slot child cannot reach its parent's row yet (Select DEC2).
-- **Record prop needs the integration build to confirm** that a `.map` over a record list reads `option.label` (ADR-103 covers the prop; the loop item member read is jsx-subset-v1 section 8.2).
+- **Record options are confirmed** (issue #1610, ADR-134): a caller passes an array of object literals, a `useState<ComplexOptionRec[]>` initialised with object literals, or a `filter`/`slice`/`sort` of one, and the `.map` reads `option.label`; `library_form_selectors` lowers, validates and generates each form.
 - Focus enters on the first enabled option, and the popup width is a minimum (Select, section 9).
 
 ## 10. Decisions and open questions
 
-- DEC1: a record option rather than parallel `options`/`descriptions` arrays, because V1 rejects `a[i]` indexing.
+- DEC1: a record option rather than parallel `options`/`descriptions` arrays: the record keeps a row's label and description together, which list indexing (ADR-134) would also allow but not enforce.
 - Open: a start-icon field on the record once an `Icon` can be placed from data.

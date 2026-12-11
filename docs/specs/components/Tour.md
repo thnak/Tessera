@@ -100,7 +100,7 @@ Not applicable: no implementation. A registration file is not written; add one w
 1. **Anchoring to a node of another component.** `<Overlay anchor>` takes a `useRef` of the same component's subtree (overlay-lowering.md); a ref cannot be passed as a prop and a component has no context (component-model-v1.md section 1), so a Tour cannot point at a Button on the page. Needs a stable node-id anchor (`anchorId`), the "re-anchoring by stable id" item deferred in [overlays-and-layers-v1.md](../overlays-and-layers-v1.md) section 10 (lines "Anchor removal closes by default; a stable `uiId` re-anchor is opt-in"). No issue number found.
 2. **A highlight ring drawn over a foreign node** (follows the anchor bounds without owning the node): same node-id anchor plus a rect-following decoration layer.
 3. **A scrim with a cutout.** The modal scrim is a single full-window rectangle owned by the OverlayHost; a spotlight needs a hole around a rect.
-4. **Step content without a loop.** Steps are a data list; the subset has no loop over data, so steps must be a fixed set of children or a count with hand-written branches.
+4. **Step content as data: resolved.** List indexing (ADR-134, issue #1610) reads the current step of a record list (`steps[current].title`, out of range the zero value), so steps can be data once blockers 1 to 3 are resolved.
 
 The design here is the target once blockers 1 to 3 are resolved.
 

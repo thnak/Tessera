@@ -81,7 +81,18 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
     // initializer. A callback prop and the `children` slot carry no value.
     eval::Scope& callee_scope = (*instances_)[key];
     for (const ir::Prop& prop : callee->props) {
-        if (prop.type == "children" || prop.type == "callback" || prop.type == "list<element>") {
+        if (prop.type == "children" || prop.type == "callback") {
+            continue;
+        }
+        if (prop.type == "list<element>") {
+            // Issue #1610: an indexed slot reads as its entries, so `panels.length` is the count
+            // the caller passed; the entries themselves are built by the slot, not read as values.
+            std::size_t entries = 0;
+            for (const ir::Node& child : node.children) {
+                entries += child.slot == prop.name ? 1U : 0U;
+            }
+            callee_scope["prop::" + prop.name] =
+                eval::Value::of_list(eval::List(entries, eval::Value::null()));
             continue;
         }
         // ADR-131: a named slot reads as its presence, false when the caller passed nothing.

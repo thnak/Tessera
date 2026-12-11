@@ -59,7 +59,7 @@ void test_array_methods() {
     check_eq(codes_of_expr("a.set(1)"), "", "`.set` is not an array method");
     check_eq(codes_of_expr("a.toString()"), "", "`.toString` is not rejected");
     check_eq(codes_of_expr("a.mapper(f)"), "", "only the exact name `map` is checked");
-    check_eq(codes_of_expr("rows[0](x)"), "TESSERA_JSX_SUBSET_MEMBER;",
+    check_eq(codes_of_expr("rows[0.5](x)"), "TESSERA_JSX_SUBSET_MEMBER;",
              "computed access: only the member error");
     check_eq(codes_of_expr("filter(x)"), "", "a plain function named filter is not a method");
 }
