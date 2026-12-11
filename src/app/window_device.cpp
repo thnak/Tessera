@@ -6,6 +6,7 @@
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_device.hpp"
+#include "tessera/appfw/net_image_host.hpp" // complete for the network-image member's destructor
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
 #include "window_config.hpp"
