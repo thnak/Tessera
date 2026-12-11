@@ -96,7 +96,17 @@ void test_pointers() {
     std::ostringstream reference;
     reference << p;
     const std::string light = capture_err([&] { tessera::testing::err() << p; });
+#if defined(_MSC_VER)
+    // MSVC's iostream prints an address as zero-padded upper-case digits without "0x"; the light
+    // writer keeps its one "0x<hex>" format on every platform.
+    (void)reference;
+    char expected[32];
+    std::snprintf(expected, sizeof expected, "0x%llx",
+                  static_cast<unsigned long long>(reinterpret_cast<std::uintptr_t>(p)));
+    check(light == expected, "pointer prints as 0x<hex> (MSVC)");
+#else
     check(light == reference.str(), "pointer matches iostream (libstdc++ and libc++ format)");
+#endif
     check(capture_err([] { tessera::testing::err() << static_cast<const int*>(nullptr); }) == "0",
           "null pointer prints 0");
     check(capture_err([] { tessera::testing::err() << nullptr; }) == "nullptr", "nullptr");
