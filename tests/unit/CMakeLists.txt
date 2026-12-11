@@ -5277,6 +5277,23 @@ target_include_directories(static_selection_select_all_tests PRIVATE
 target_link_libraries(static_selection_select_all_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
 add_test(NAME static_selection_select_all COMMAND static_selection_select_all_tests)
 
+# Cross-node drag, paint fan-out and the extent copy join (issue #1326 slice 3c): same link
+# shape as the registrations above. The join/containment cases live in the copy suite (the
+# pair would exceed the 500-line source cap).
+add_executable(static_selection_cross_node_tests
+    static_selection_cross_node_tests.cpp)
+target_include_directories(static_selection_cross_node_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_cross_node_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
+add_test(NAME static_selection_cross_node COMMAND static_selection_cross_node_tests)
+
+add_executable(static_selection_cross_node_copy_tests
+    static_selection_cross_node_copy_tests.cpp)
+target_include_directories(static_selection_cross_node_copy_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_cross_node_copy_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
+add_test(NAME static_selection_cross_node_copy COMMAND static_selection_cross_node_copy_tests)
+
 # The `ui/services.json` reader (docs/specs/services-manifest-v1.md, issue #177).
 add_executable(services_manifest_tests
     services_manifest_tests.cpp)

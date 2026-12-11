@@ -21,6 +21,10 @@ add_library(tessera_app STATIC
     # in `tessera_scene` sees only plain data through it.
     ../ui/scene/static_selection.cpp
     ../ui/scene/static_selection_select_all.cpp
+    ../ui/scene/static_selection_extent.cpp
+    ../ui/scene/static_selection_extent.hpp
+    ../ui/scene/static_selection_drag.cpp
+    ../ui/scene/static_selection_drag.hpp
     ../ui/scene/static_selection_state.hpp
     ../ui/scene/static_selection_scope.cpp
     ../ui/scene/static_selection_scope.hpp

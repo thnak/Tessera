@@ -55,10 +55,15 @@ reads that table, and a change to a value is a change to the table and its test.
   skipped, and a scope selection persists like a drag selection (until the next press, or until a
   covered node leaves the scene, goes hidden, becomes unselectable, or a rebuilt node takes its
   id). The chord is Ctrl+A, and Meta+A with no Control held (the macOS spelling); Alt-held never
-  counts, and Ctrl+Meta does not - the same shape as the copy chord. Implemented so far: the chord
-  captures the scope at chord time and installs its full extent (first node's bytes in the
-  controller, extent indices on the plain-data range); paint fan-out to the later covered nodes,
-  drag-across-nodes, and the multi-node copy join are #1326 slice 3c.
+  counts, and Ctrl+Meta does not - the same shape as the copy chord. Implemented (#1326 slice
+  3c): the chord captures the scope at chord time and installs its full extent (first node's
+  bytes in the controller, extent indices on the plain-data range); every covered node paints
+  its segment (first `[begin, size)`, middles whole, last `[0, end)`), and copying joins the
+  live segments - one newline between blocks, none trailing, at most 64 KiB or nothing writes.
+  A press dragged across nodes installs the same extent form; its snapshot is taken at press
+  over the press node's contain scope when it has one, so a drag cannot cross a contain
+  boundary. Still deferred: selection over spanned text, accessibility exposure of the range,
+  and `::selection` text color (section 4 below).
 - **Range across `Text` nodes** inside one scope, in reading order, with a bounded size and a
   plain-text copy that puts a newline between blocks. The controller refuses a range across scopes.
 - **Selection paint and handles**: `::selection` (#1306), and touch handles for static text as for

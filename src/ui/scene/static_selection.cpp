@@ -26,16 +26,20 @@
 // (possibly destroyed) subtree - the surviving decoration is cleared by that same revalidate on
 // the next copy/reset, and the node itself is gone either way.
 //
-// Ctrl+A scope extents (slice 3b, `static_selection_select_all.cpp`): a select-all installs the
-// first covered node's bytes in the controller plus extent indices on the router-visible range.
-// The extent past the first node paints nothing yet (fan-out lands with slice 3c's cross-node
-// controller) and copies nothing: `Copy` below is an honest no-op for an extent, because
-// writing only the first segment while the range claims the whole scope would silently
-// truncate the user's selection. `revalidate` still validates every covered entry, so a scope
-// whose later nodes died drops the whole extent instead of keeping its anchor segment.
-
+// Cross-node extents (issue #1326 slices 3b-3c): a Ctrl+A scope selection and a drag that
+// crossed into another snapshot entry both install the extent form (`static_selection_extent.cpp`
+// owns the shared publish/copy-join rules). The controller holds the extents first-entry segment
+// only - bounds, revalidate, single-node copy machinery all keep reading it - while the extent
+// indices on the router-visible range plus this bridge's snapshot name the whole selection.
+// Copying an extent joins its live segments (slice 3c); a dead covered entry or an oversize
+// join writes nothing and leaves the selection standing. A settled extent whose covered entry
+// left the scene is dropped whole by revalidate (`extent_still_valid` in the select-all TU).
+// The extent past the first node paints through `publish_extent`'s fan-out (slice 3c); the
+// single-node publish below stays for the one-node flow.
 #include "node_lookup.hpp"
 #include "static_selection_bridge.hpp" // src/app, on this target's private include path
+#include "static_selection_drag.hpp"
+#include "static_selection_extent.hpp"
 #include "static_selection_scope.hpp"
 #include "static_selection_state.hpp"
 #include "tessera/hal/clipboard.hpp"
@@ -146,22 +150,6 @@ StaticSelectionRange plain(const SelectionRange& range) {
     return StaticSelectionRange{range.start.node, range.start.offset, range.end.offset};
 }
 
-// The router-visible extent for an installed Ctrl+A scope selection (slice 3b): the controller's
-// anchor-segment range plus the snapshot indices it covers. `begin` is 0 (the snapshot's first
-// entry starts the extent) and `end` is the controller range's end - the first entry's full
-// text, since SelectAll installs the whole first segment. Only called from revalidate while
-// `extent_installed` holds; the caller has already refused a dead extent.
-StaticSelectionRange plain_extent(const BridgeState& state, const SelectionRange& range) {
-    StaticSelectionRange installed;
-    installed.node = range.start.node;
-    installed.begin = range.start.offset;
-    installed.end = range.end.offset;
-    installed.extent = true;
-    installed.scope_first = 0;
-    installed.scope_last = static_cast<std::uint32_t>(state.scope.entries.size()) - 1;
-    return installed;
-}
-
 // Publishes `range` onto `node`'s decoration, clearing whatever this bridge published before.
 // A readable range sets selection_begin/end (the caret sits at the range end, hidden: static
 // text shows no blink caret); anything else removes the decoration entirely, which is also what
@@ -195,18 +183,6 @@ bool publish(Node& node, const SelectionRange& range) {
     return true;
 }
 
-// Clears the decoration this bridge published on an earlier node, resolved by id under `root`.
-// A no-op when that node is gone - nothing of it remains to repaint.
-void clear_decorated(BridgeState& state, Node& root) {
-    if (state.decorated_id == 0) {
-        return;
-    }
-    if (Node* node = find_node_in(root, state.decorated_id)) {
-        (void)publish(*node, SelectionRange{});
-    }
-    state.decorated_id = 0;
-}
-
 // The settled range, re-read against the live scene: the node must still exist under `root`,
 // still be rendered and selectable, still carry the same text (by candidate shape), and the
 // range must still fit it. Anything else drops the selection and clears its decoration. An
@@ -233,14 +209,25 @@ StaticSelectionRange revalidate_state(BridgeState& state, Node& root) {
         state.controller.clear();
         state.extent_installed = false;
         state.gesture_pointer = 0;
-        clear_decorated(state, root);
+        clear_all_decorations(state, root);
+        state.have_press_entry = false;
         return {};
+    }
+    if (state.extent_installed) {
+        // The decoration follows the (possibly re-laid-out) text: republish the fan-out so a
+        // resize or restyle that moved glyphs does not strand fills at old offsets. The gate
+        // inside publish_extent is unconditional (revalidate is a read path, not a move), so
+        // a settled extent always republishes its current tuple here.
+        if (!publish_extent(state, root)) {
+            return {};
+        }
+        return extent_range_of(state);
     }
     // The decoration follows the (possibly re-laid-out) text: republish so a resize or restyle
     // that moved the glyphs does not strand the fill at the old offsets.
     (void)publish(*node, range);
     state.decorated_id = node->id();
-    return state.extent_installed ? plain_extent(state, range) : plain(range);
+    return plain(range);
 }
 
 bool candidate_hook(void* user, const Node& node) {
@@ -253,12 +240,14 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
     auto* state = static_cast<BridgeState*>(user);
     switch (action) {
     case StaticSelectionAction::Press: {
-        // A new press replaces whatever settled before it, wherever it landed: the previous
-        // node's decoration clears first, so two nodes never paint a selection at once. An
-        // installed scope extent (slice 3b) ends here too: the press re-enters the single-node
-        // flow, and its extent indices must not outlive the gesture that installed them.
+        // A new press replaces whatever settled before it, wherever it landed: every node this
+        // bridge decorated clears first (single-node and extent fan-out alike), so two
+        // selections never paint at once. The extent bookkeeping resets with it, so the
+        // single-node flow and the extent form never mix across a press (slice 3c rule:
+        // a fresh press always re-enters the single-node flow).
         state->extent_installed = false;
-        clear_decorated(*state, root);
+        clear_all_decorations(*state, root);
+        state->have_press_entry = false;
         state->gesture_pointer = pointer_id;
         Node* node = nullptr;
         // The press target was hit-tested by the router; re-resolve it under this root by
@@ -267,11 +256,13 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
         node = root.hit_test_deep(x, y);
         if (node == nullptr || !is_candidate(*node)) {
             state->controller.clear();
+            state->scope.clear();
             return {};
         }
         SelectionTarget target = target_for(*state, *node, x, y);
         if (!target.caret.has_value() && target.user_select != UserSelect::All) {
             state->controller.clear();
+            state->scope.clear();
             return {};
         }
         (void)state->controller.press(target, clicks);
@@ -279,62 +270,48 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
         if (state->controller.range().start.node != 0) {
             state->decorated_id = node->id();
         }
-        // Capture the scope snapshot for the cross-node slices (issue #1326 slices 3a-3b). Gated
-        // to presses that actually started a selection on a candidate: a press on chrome or
-        // empty scene must not pay a whole-tree walk. Ctrl+A re-captures at chord time over the
-        // resolved scope (slice 3b), so this press capture only serves a later drag; capture
-        // refusal (too deep, too many candidates) leaves an empty snapshot and changes nothing.
+        // Capture the scope snapshot for cross-node drags (issue #1326 slices 3a-3c). The
+        // capture root is the press node's contain-scope top when it has one, else the scene
+        // root: a drag must not cross a contain boundary the press started inside (the
+        // contain clamp, slice 3c note - the snapshot's index bounds then enforce it for
+        // free). Gated to presses that actually started a selection on a candidate: a press
+        // on chrome or empty scene must not pay a whole-tree walk. Ctrl+A re-captures at
+        // chord time over the resolved scope (slice 3b), so this press capture only serves
+        // this gesture's drag; capture refusal (too deep, too many candidates) leaves an
+        // empty snapshot and changes nothing beyond cross-node drags.
         if (state->controller.range().start.node != 0) {
-            (void)collect_scope_snapshot(state->scope, root, styles_of(*state));
+            Node* capture_root = &root;
+            if (const Node* scope_top = selection_scope_root(*node)) {
+                if (Node* resolved = find_node_in(root, scope_top->id())) {
+                    capture_root = resolved;
+                }
+            }
+            (void)collect_scope_snapshot(state->scope, *capture_root, styles_of(*state));
+            if (const auto press_index = state->scope.index_of(node->id())) {
+                state->press_entry = *press_index;
+                state->press_offset = target.caret.value_or(state->controller.range().start.offset);
+                state->have_press_entry = true;
+            } else {
+                state->have_press_entry = false;
+            }
         } else {
             state->scope.clear();
+            state->have_press_entry = false;
         }
         return plain(state->controller.range());
     }
     case StaticSelectionAction::Drag: {
-        // An installed extent (slice 3b) is not draggable in this slice: the controller is in
-        // its whole-element hold, so `dragging()` is already false for it, and a drag could only
-        // shrink the anchor segment while the extent claims the scope. Report the extent as it
-        // stands; slice 3c's cross-node drag replaces both.
-        if (state->extent_installed) {
-            return plain_extent(*state, state->controller.range());
-        }
-        if (state->gesture_pointer == 0 || pointer_id != state->gesture_pointer ||
-            !state->controller.dragging()) {
-            return plain(state->controller.range());
-        }
-        const NodeId anchor = state->controller.range().start.node;
-        Node* node = find_node_in(root, anchor);
-        if (node == nullptr) {
-            // Removed mid-drag: end the gesture and keep the range readable-by-id only until
-            // revalidate clears it (see the file header). Nothing is dereferenced here.
-            state->controller.release();
-            state->gesture_pointer = 0;
-            return plain(state->controller.range());
-        }
-        if (!is_candidate(*node)) {
-            state->controller.clear();
-            state->gesture_pointer = 0;
-            (void)publish(*node, SelectionRange{});
-            if (state->decorated_id == node->id()) {
-                state->decorated_id = 0;
-            }
-            return {};
-        }
-        SelectionTarget target = target_for(*state, *node, x, y);
-        const bool changed = state->controller.drag(target);
-        if (changed) {
-            (void)publish(*node, state->controller.range());
-        }
-        return plain(state->controller.range());
+        // The cross-node drag (hit resolution, snapshot endpoint, fan-out gate) lives in
+        // static_selection_drag.cpp beside the single-node drag it falls back to; this TU
+        // keeps the press/copy/revalidate brief slice 3b split it for.
+        return drag_extent(*state, root, pointer_id, x, y);
     }
     case StaticSelectionAction::Release: {
         if (pointer_id == state->gesture_pointer) {
             state->gesture_pointer = 0;
         }
         state->controller.release();
-        return state->extent_installed ? plain_extent(*state, state->controller.range())
-                                       : plain(state->controller.range());
+        return state->extent_installed ? extent_range_of(*state) : plain(state->controller.range());
     }
     case StaticSelectionAction::SelectAll: {
         // Routed through the dedicated `select_all` hook, never `apply` (see static_selection.hpp):
@@ -344,14 +321,21 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
     case StaticSelectionAction::Copy: {
         const SelectionRange& range = state->controller.range();
         if (!range.is_readable() || state->clipboard == nullptr) {
-            return state->extent_installed ? plain_extent(*state, range) : plain(range);
+            return state->extent_installed ? extent_range_of(*state) : plain(range);
         }
         if (state->extent_installed) {
-            // Honest no-op until slice 3c's copy-join (see the file header): the range claims the
-            // whole scope, and writing only the anchor segment would silently truncate it. The
-            // clipboard is left untouched and the chord reads as consumed by the router, exactly
-            // as a failed write does - the user selected scope text, and 3c will join it.
-            return plain_extent(*state, range);
+            // Slice 3c copy-join: assemble the owned string from the snapshot's live
+            // segments (see static_selection_extent.cpp for the joining rules). Any dead
+            // covered entry or an oversize join fails the whole copy - the clipboard keeps
+            // its previous contents and the selection stands.
+            std::string joined;
+            if (!join_extent_copy(*state, root, joined) || joined.empty()) {
+                return extent_range_of(*state);
+            }
+            const std::expected<void, hal::ClipboardError> written =
+                state->clipboard->write_text(joined);
+            (void)written;
+            return extent_range_of(*state);
         }
         Node* node = find_node_in(root, range.start.node);
         if (node == nullptr) {
