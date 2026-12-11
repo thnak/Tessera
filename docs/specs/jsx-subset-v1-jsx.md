@@ -111,7 +111,7 @@ Only this form is accepted:
 
 - The receiver is a list-typed name (prop, state, local, or loop item field), a top-level array
   constant, or a `filter`/`slice`/`sort` of one (`rows.filter(r => r.on)`, `rows.slice(0, 5)`,
-  `rows.slice(0, 5).filter(r => r.on)`, `rows.filter(r => r.on).sortBy(r => r.name)`). A `useMemo`
+  `rows.slice(0, 5).filter(r => r.on)`). A `useMemo`
   that returns one of those is inlined into a local, so the loop's receiver is the derived
   expression itself. The callback has one or two parameters (item, optional index) and its body is
   a single JSX element expression (no block body).
@@ -123,12 +123,7 @@ Only this form is accepted:
   source nested inside a loop may read the outer loop item.
 - Other array methods (`reduce`, `forEach`, `reverse`, `concat`, ...) are rejected
   (`TESSERA_JSX_SUBSET_ARRAY_METHOD`).
-- Sorting is a list expression (ADR-132): `rows.sort()` uses the element type's default order
-  (`int`, `float`, `string` byte-wise, `bool`), `rows.sortBy(r => r.name)` (or `rows.sort(r =>
-  r.name)`) sorts by a key expression, and `rows.sort((a, b) => a.age < b.age)` sorts by a
-  strict-less predicate. All three are stable, return a new list, and never mutate the receiver.
-  `sortBy(primary).thenBy(secondary)` refines with a secondary key (stable sorts nest, LINQ's
-  `ThenBy`); `compare(a, b)` is the order as -1/0/1, so `sort((a, b) => compare(a.x, b.x) < 0)`.
+- Sorting (ADR-132): `sort()`, `sortBy(r => key)`, `sort((a, b) => less)` are stable and pure; `sortBy(k).thenBy(k2)` refines, and `compare(a, b)` is the order as -1/0/1.
 - Large collections use `VirtualList`/`VirtualGrid` ([`virtualization-v1.md`](virtualization-v1.md)),
   not `.map`; their item template still requires a plain list reference.
 
