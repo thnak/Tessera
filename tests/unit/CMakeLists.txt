@@ -2254,6 +2254,27 @@ target_link_libraries(animation_timeline_golden_tests PRIVATE
 
 add_test(NAME animation_timeline_golden COMMAND animation_timeline_golden_tests)
 
+# MotionPath (ADR-134 slice 2): arc-length sampling over the path model plus the Timeline bridges.
+add_executable(motion_path_tests
+    motion_path_tests.cpp)
+
+target_link_libraries(motion_path_tests PRIVATE tessera_animation)
+
+add_test(NAME motion_path COMMAND motion_path_tests)
+
+# Golden frames of a dot travelling a MotionPath: the track sample is the path progress.
+# Regenerate: `motion_path_golden_tests --update-goldens`.
+add_executable(motion_path_golden_tests
+    motion_path_golden_tests.cpp)
+
+target_compile_definitions(motion_path_golden_tests PRIVATE
+    TESSERA_MOTION_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/motion_timeline")
+
+target_link_libraries(motion_path_golden_tests PRIVATE
+    tessera_animation tessera_software tessera_golden tessera_stb)
+
+add_test(NAME motion_path_golden COMMAND motion_path_golden_tests)
+
 add_executable(box_shadow_interpolation_tests
     box_shadow_interpolation_tests.cpp)
 

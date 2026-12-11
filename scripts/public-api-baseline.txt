@@ -2944,6 +2944,12 @@ header include/tessera/ui/animation/loop_bridge.hpp
 class include/tessera/ui/animation/loop_bridge.hpp tessera::runtime::RuntimeLoop
 function include/tessera/ui/animation/loop_bridge.hpp tessera::ui::animation::tick_animations
 
+header include/tessera/ui/animation/motion_path.hpp
+class include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionPath
+struct include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionPathOptions
+function include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::motion_dash_offset
+function include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::motion_point_at
+
 header include/tessera/ui/animation/property_dirty.hpp
 function include/tessera/ui/animation/property_dirty.hpp tessera::ui::animation::declarations_dirty_paint_subtree
 function include/tessera/ui/animation/property_dirty.hpp tessera::ui::animation::dirty_for_declarations
