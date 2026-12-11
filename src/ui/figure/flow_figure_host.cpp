@@ -194,6 +194,32 @@ bool FlowFigureHost::click(const Node& node, rendering::path::PointF world_point
     return true;
 }
 
+bool FlowFigureHost::drag_to(const Node& node, rendering::path::PointF world_point) {
+    Entry* entry = const_cast<Entry*>(find(node));
+    if (entry == nullptr || entry->player == nullptr) {
+        return false;
+    }
+    const std::optional<rendering::path::PointF> local = to_local(*entry, world_point);
+    const double duration = entry->player->timeline().duration();
+    if (!local || !(duration > 0.0)) {
+        return false;
+    }
+    // The scrub axis is the figure width; a sizeless figure falls back to the slot width (the
+    // same fallback the task-label flip uses) so the mapping never divides by zero.
+    const float axis = entry->figure.size.width > 0U ? static_cast<float>(entry->figure.size.width)
+                                                     : entry->node->world_bounds().width;
+    if (!(axis > 0.0F)) {
+        return false;
+    }
+    const double ratio =
+        std::clamp(static_cast<double>(local->x) / static_cast<double>(axis), 0.0, 1.0);
+    entry->player->seek(ratio * duration);
+    entry->last_state = flow_figure_sample_state(entry->figure, entry->player->timeline());
+    entry->have_last = true;
+    entry->node->mark_dirty(kRepaint);
+    return true;
+}
+
 bool FlowFigureHost::set_fit(const Node& node, FlowFigureFit fit) {
     Entry* entry = const_cast<Entry*>(find(node));
     if (entry == nullptr) {

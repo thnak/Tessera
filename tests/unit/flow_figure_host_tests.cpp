@@ -360,6 +360,31 @@ bool hit_testing_and_click_seek() {
     return ok;
 }
 
+bool drag_scrubs_the_timeline() {
+    // ADR-135 slice 20: drag_to seeks proportionally across the figure width. The fixture sets
+    // no size, so the builder derives it from the node boxes: the rightmost node ends at 200,
+    // making 200 the scrub axis (not the 210-wide slot).
+    Scene scene;
+    const double duration = scene.player.timeline().duration();
+    bool ok = expect(duration > 0.0, "the fixture has a positive duration");
+    scene.settle();
+    ok = expect(scene.host.drag_to(*scene.figure_node, {100, 45}), "a mid-drag seeks") && ok;
+    ok = expect(near(scene.player.timeline().time(), duration * 0.5),
+                "the middle of the slot is half the timeline") &&
+         ok;
+    ok = expect(has_flag(scene.figure_node->dirty(), tessera::ui::Dirty::Paint),
+                "scrubbing damages the node") &&
+         ok;
+    ok = expect(scene.host.drag_to(*scene.figure_node, {9999, 45}), "an over-drag still seeks") &&
+         ok;
+    ok = expect(near(scene.player.timeline().time(), duration),
+                "past the right edge clamps to the end") &&
+         ok;
+    tessera::ui::Node stranger{88};
+    ok = expect(!scene.host.drag_to(stranger, {10, 10}), "an unattached node cannot scrub") && ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -369,5 +394,6 @@ int main() {
     ok = chart_slot_paints_textures() && ok;
     ok = contain_fit_scales_paint() && ok;
     ok = hit_testing_and_click_seek() && ok;
+    ok = drag_scrubs_the_timeline() && ok;
     return ok ? 0 : 1;
 }

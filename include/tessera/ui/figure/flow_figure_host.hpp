@@ -71,6 +71,11 @@ public:
     // node (drives a "jump to step" interaction without the host owning pointer plumbing).
     // True when a node was hit and the seek happened (the frame is damaged either way).
     bool click(const Node& node, rendering::path::PointF world_point);
+    // Drag scrubbing (ADR-135 slice 20): seeks proportionally to the pointer's figure-local x
+    // across the figure width (the usual timeline-scrub mapping). Stateless like `click` — the
+    // caller owns the gesture and forwards every move; the host seeks, damages, and re-seeds its
+    // frame fingerprint each call. False when unattached or the position cannot be mapped.
+    bool drag_to(const Node& node, rendering::path::PointF world_point);
 
     [[nodiscard]] FlowFigureHostTick tick(double dt);
 
