@@ -18,14 +18,13 @@
 // controller range (so slice 2's decoration publish, revalidate and single-node copy keep
 // working byte-identically on that node), and the rest of the extent is carried as plain-data
 // indices on the router-visible range, resolved against this bridge's snapshot only in this TU.
-// Slice 3c grows the controller to true cross-node ranges; until then the covered nodes past the
-// first paint no selection (paint fans out per node in 3c, not here) and copying an extent is an
-// honest no-op: copying only the first node's segment while claiming the whole extent would
-// silently truncate what the user selected. The extent's copy-join and paint fan-out land with
-// 3c's controller.
+// Slice 3c's fan-out (`publish_extent` in static_selection_extent.cpp) paints every covered
+// node and the copy-join writes the joined text; this TU still installs the same first-segment
+// controller range, now followed by the extent fields + fan-out publish the drag path shares.
 
 #include "node_lookup.hpp"
 #include "static_selection_bridge.hpp" // src/app, on this target's private include path
+#include "static_selection_extent.hpp"
 #include "static_selection_scope.hpp"
 #include "static_selection_state.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -41,49 +40,6 @@ namespace tessera::ui {
 namespace {
 
 using text::SelectionRange;
-
-// Publishes `range` onto `node`'s decoration (the bridge's one publish rule, mirrored from
-// static_selection.cpp): a readable range sets selection_begin/end with the caret hidden at the
-// range end; anything else removes the decoration. Returns true when the payload changed.
-bool publish_selection(Node& node, const SelectionRange& range) {
-    std::optional<PaintData> data = node.paint_data();
-    if (!data.has_value() || data->kind != PaintKind::Text) {
-        return false;
-    }
-    const bool readable =
-        range.is_readable() && range.start.node == node.id() && data->spans().empty();
-    if (!readable) {
-        if (!data->decoration().has_value()) {
-            return false;
-        }
-        data->decoration_mut() = std::nullopt;
-        node.set_paint_data(std::move(*data));
-        return true;
-    }
-    TextDecoration decoration;
-    decoration.caret_byte_offset = range.end.offset;
-    decoration.caret_visible = false;
-    decoration.selection_begin = range.start.offset;
-    decoration.selection_end = range.end.offset;
-    const bool unchanged = data->decoration().has_value() && *data->decoration() == decoration;
-    if (unchanged) {
-        return false;
-    }
-    data->decoration_mut() = std::move(decoration);
-    node.set_paint_data(std::move(*data));
-    return true;
-}
-
-// Clears the decoration this bridge published on an earlier node, resolved by id under `root`.
-void clear_decorated_in(BridgeState& state, Node& root) {
-    if (state.decorated_id == 0) {
-        return;
-    }
-    if (Node* node = find_node_in(root, state.decorated_id)) {
-        (void)publish_selection(*node, SelectionRange{});
-    }
-    state.decorated_id = 0;
-}
 
 // The scope root the chord captures over for `anchor`: its contiguous-contain run top, else the
 // whole window (`root`). `selection_scope_root` walks ancestors by identity, so the result is
@@ -105,10 +61,11 @@ Node& scope_root_for(Node& root, const Node& anchor) {
 // owns, exactly as `apply`'s is.
 StaticSelectionRange select_all_hook(void* user, Node& root, NodeId anchor_id) {
     auto& state = *static_cast<BridgeState*>(user);
-    // A new chord replaces whatever settled before it, wherever it landed: the previous node's
-    // decoration clears first, exactly as a press does, so two nodes never paint at once.
-    clear_decorated_in(state, root);
+    // A new chord replaces whatever settled before it, wherever it landed: every decoration
+    // this bridge published clears first (single-node and extent fan-out alike).
+    clear_all_decorations(state, root);
     state.extent_installed = false;
+    state.have_press_entry = false;
 
     Node* anchor = anchor_id != 0 ? find_node_in(root, anchor_id) : nullptr;
     Node& scope_root = anchor != nullptr ? scope_root_for(root, *anchor) : root;
@@ -150,31 +107,30 @@ StaticSelectionRange select_all_hook(void* user, Node& root, NodeId anchor_id) {
         state.controller.clear();
         return {};
     }
-    (void)publish_selection(*first_node, state.controller.range());
-    state.decorated_id = first_node->id();
+    // The extent fields (slice 3c): the whole snapshot, first segment [0, size). The fan-out
+    // publish paints every covered node; a covered endpoint that gained spans at publish
+    // time drops the whole extent (publish_extent's documented posture).
+    state.extent_first = 0;
+    state.extent_begin = 0;
+    state.extent_last = count - 1;
+    state.extent_end = state.controller.range().end.offset;
     state.extent_installed = true;
-
-    StaticSelectionRange installed;
-    installed.node = first.id;
-    installed.begin = 0;
-    installed.end = state.controller.range().end.offset;
-    installed.extent = true;
-    installed.scope_first = 0;
-    installed.scope_last = count - 1;
-    return installed;
+    if (!publish_extent(state, root)) {
+        return {};
+    }
+    return extent_range_of(state);
 }
 
 bool extent_still_valid(const BridgeState& state, Node& root) {
     if (!state.extent_installed || state.scope.entries.empty()) {
         return false;
     }
-    // The anchor segment only: the installed controller range is the first entry's bytes, and
-    // revalidate_state already judged it (alive, candidate, fits). The extent past it is checked
-    // entry by entry here so revalidate can refuse a scope whose later entries died (left the
-    // scene, rebuilt under the same id) instead of keeping a range that claims text that is no
-    // longer there. An entry whose text shrank still validates (validate clamps); the copy and
-    // paint readers in 3c re-read live text, so a shrink narrows the segment honestly.
-    for (std::uint32_t index = 0; index < state.scope.entries.size(); ++index) {
+    // Every covered entry of the installed extent must still be alive (same node, same serial):
+    // a later entry that left the scene or was rebuilt under the same id kills the whole extent
+    // rather than leaving the anchor segment claiming a scope that no longer holds. An entry
+    // whose text shrank still validates (validate clamps); the copy and paint readers re-read
+    // live text, so a shrink narrows the segment honestly.
+    for (std::uint32_t index = state.extent_first; index <= state.extent_last; ++index) {
         if (!validate_scope_offset(state.scope, root, index, 0).alive) {
             return false;
         }
@@ -212,6 +168,15 @@ ScopeProbeValidation validate_scope_for_test(const StaticSelectionBridge& bridge
     const ScopeValidation validation =
         validate_scope_offset(state->scope, root, entry_index, offset);
     return ScopeProbeValidation{validation.alive, validation.clamped_offset};
+}
+
+ExtentProbe extent_probe_for_test(const StaticSelectionBridge& bridge) {
+    auto* state = static_cast<BridgeState*>(bridge.user);
+    if (state == nullptr) {
+        return {};
+    }
+    return ExtentProbe{state->publish_count, state->press_entry, state->press_offset,
+                       state->have_press_entry, state->scope.entries.size()};
 }
 
 } // namespace detail
