@@ -18,7 +18,102 @@ bool node_visible(const Node& node) noexcept {
     return node.rendered();
 }
 
+// The step a task occupies at time `t` (ADR-135 slice 21), encoded for change detection:
+// -1 before the task begins, -2 after it finishes; otherwise 2*k while resting at step k and
+// 2*k+1 while travelling the leg that leaves step k (all distinct and non-negative, so the
+// sentinels above can never collide with a real state).
+std::int32_t step_key_at(const CompiledTask& task, double t) noexcept {
+    if (t < task.begin) {
+        return -1;
+    }
+    if (t >= task.finish) {
+        return -2;
+    }
+    for (std::size_t leg = 0; leg < task.legs.size(); ++leg) {
+        if (t < task.legs[leg].depart) {
+            return static_cast<std::int32_t>(leg * 2); // resting at the leg's source step
+        }
+        if (t < task.legs[leg].arrive) {
+            return static_cast<std::int32_t>(leg * 2 + 1); // travelling that leg
+        }
+    }
+    return static_cast<std::int32_t>((task.spec.steps.size() - 1) * 2);
+}
+
+std::string_view node_label(const CompiledFlowFigure& figure, FlowNodeId id) {
+    for (const FlowNodeSpec& node : figure.nodes) {
+        if (node.id == id) {
+            return node.label;
+        }
+    }
+    return {};
+}
+
+// The live-region text for the steps occupied at `t`: one clause per active task
+// ("<task>: <node>", or "<task>: <from> to <to>" while travelling), joined with "; ".
+// Allocates; called only when the step keys actually changed.
+std::string announcement_text(const CompiledFlowFigure& figure, double t) {
+    std::string out;
+    for (const CompiledTask& task : figure.tasks) {
+        const std::int32_t key = step_key_at(task, t);
+        if (key == -1 || key == -2 || task.spec.steps.empty()) {
+            continue; // not begun or finished: no clause
+        }
+        const std::string_view task_label = task.spec.label;
+        std::string clause;
+        if (key % 2 != 0) { // travelling leg (key - 1) / 2
+            const std::size_t leg = static_cast<std::size_t>((key - 1) / 2);
+            const std::string_view from = node_label(figure, task.spec.steps[leg].at);
+            const std::string_view to = leg + 1 < task.spec.steps.size()
+                                            ? node_label(figure, task.spec.steps[leg + 1].at)
+                                            : std::string_view{};
+            clause = to.empty() ? std::string(from) : std::string(from) + " to " + std::string(to);
+        } else { // resting at step key / 2
+            clause = std::string(
+                node_label(figure, task.spec.steps[static_cast<std::size_t>(key / 2)].at));
+        }
+        if (clause.empty()) {
+            continue;
+        }
+        if (!out.empty()) {
+            out += "; ";
+        }
+        if (!task_label.empty()) {
+            out += task_label;
+            out += ": ";
+        }
+        out += clause;
+    }
+    return out;
+}
+
 } // namespace
+
+void FlowFigureHost::sync_announcement(Entry& entry) {
+    const double t = entry.player->timeline().time();
+    bool changed = entry.step_keys.size() != entry.figure.tasks.size();
+    if (!changed) {
+        for (std::size_t i = 0; i < entry.figure.tasks.size(); ++i) {
+            if (step_key_at(entry.figure.tasks[i], t) != entry.step_keys[i]) {
+                changed = true;
+                break;
+            }
+        }
+    }
+    if (!changed) {
+        return;
+    }
+    entry.step_keys.clear();
+    entry.step_keys.reserve(entry.figure.tasks.size());
+    for (const CompiledTask& task : entry.figure.tasks) {
+        entry.step_keys.push_back(step_key_at(task, t));
+    }
+    // Budget degrade is silent by design: the figure node may already carry the owner's own
+    // aria pairs, and a full budget must never fail the figure itself (unlike a chart, whose
+    // node exists for the chart). set_aria truncates overlong values for us.
+    entry.announcement = announcement_text(entry.figure, t);
+    (void)entry.node->set_aria("aria-valuetext", entry.announcement);
+}
 
 bool FlowFigureHost::attach(Node& node, CompiledFlowFigure figure,
                             animation::TimelinePlayer& player) {
@@ -32,7 +127,11 @@ bool FlowFigureHost::attach(Node& node, CompiledFlowFigure figure,
     entry.player->set_visible(node_visible(node));
     entry.last_state = flow_figure_sample_state(entry.figure, entry.player->timeline());
     entry.have_last = true;
+    entry.step_keys.assign(entry.figure.tasks.size(), -1);
     entries_.push_back(std::move(entry));
+    // The live region itself is declared once; the value syncs on step transitions only.
+    (void)node.set_aria("aria-live", "polite");
+    sync_announcement(entries_.back());
     refresh_chart_users();
     node.mark_dirty(kRepaint);
     return true;
@@ -188,6 +287,7 @@ bool FlowFigureHost::click(const Node& node, rendering::path::PointF world_point
         return false;
     }
     entry->player->seek(best);
+    sync_announcement(*entry);
     entry->last_state = flow_figure_sample_state(entry->figure, entry->player->timeline());
     entry->have_last = true;
     entry->node->mark_dirty(kRepaint);
@@ -214,6 +314,7 @@ bool FlowFigureHost::drag_to(const Node& node, rendering::path::PointF world_poi
     const double ratio =
         std::clamp(static_cast<double>(local->x) / static_cast<double>(axis), 0.0, 1.0);
     entry->player->seek(ratio * duration);
+    sync_announcement(*entry);
     entry->last_state = flow_figure_sample_state(entry->figure, entry->player->timeline());
     entry->have_last = true;
     entry->node->mark_dirty(kRepaint);
@@ -296,6 +397,9 @@ FlowFigureHostTick FlowFigureHost::tick(double dt) {
         }
         entry.last_state = std::move(state);
         entry.have_last = true;
+        if (advanced || player_result.finished) {
+            sync_announcement(entry);
+        }
     }
     return result;
 }

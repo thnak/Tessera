@@ -385,6 +385,53 @@ bool drag_scrubs_the_timeline() {
     return ok;
 }
 
+std::string aria_value(const Node& node, const char* name) {
+    for (const auto& pair : node.aria_attributes()) {
+        if (pair.name == name) {
+            return std::string(pair.value);
+        }
+    }
+    return {};
+}
+
+bool step_announcements() {
+    // ADR-135 slice 21: aria-live is declared at attach; aria-valuetext follows the resting
+    // step, naming the task and its node, and rewrites only on transitions. The fixture task
+    // "job" rests at "In" (t<0.2), travels, then rests at "Out" (t>=0.7833).
+    Scene scene;
+    bool ok = expect(aria_value(*scene.figure_node, "aria-live") == "polite",
+                     "attach declares the live region");
+    ok = expect(aria_value(*scene.figure_node, "aria-valuetext") == "job: In",
+                "the first rest is announced at attach") &&
+         ok;
+
+    scene.player.play();
+    (void)scene.host.tick(0.5); // travelling In -> Out
+    ok = expect(aria_value(*scene.figure_node, "aria-valuetext") == "job: In to Out",
+                "travelling announces both endpoints") &&
+         ok;
+    (void)scene.host.tick(0.5); // rested at Out
+    ok = expect(aria_value(*scene.figure_node, "aria-valuetext") == "job: Out",
+                "arrival announces the destination rest") &&
+         ok;
+
+    // A seek back rewrites the announcement immediately (same sync as click/drag).
+    ok = expect(scene.host.drag_to(*scene.figure_node, {0, 45}), "scrubbing to the start seeks") &&
+         ok;
+    ok = expect(aria_value(*scene.figure_node, "aria-valuetext") == "job: In",
+                "the seek back re-announces the first rest") &&
+         ok;
+
+    // Steady state rewrites nothing: further ticks at the same rest keep the value, and the
+    // host never grows the node's pair count beyond its own two.
+    (void)scene.host.tick(0.01);
+    ok = expect(aria_value(*scene.figure_node, "aria-valuetext") == "job: In" &&
+                    scene.figure_node->aria_attributes().size() <= 2,
+                "steady ticks do not churn aria pairs") &&
+         ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -395,5 +442,6 @@ int main() {
     ok = contain_fit_scales_paint() && ok;
     ok = hit_testing_and_click_seek() && ok;
     ok = drag_scrubs_the_timeline() && ok;
+    ok = step_announcements() && ok;
     return ok ? 0 : 1;
 }

@@ -11,6 +11,7 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -93,6 +94,16 @@ private:
         animation::TimelinePlayer* player = nullptr;
         FlowFigureFrameState last_state;
         bool have_last = false;
+        // Per-step announcements (ADR-135 slice 21): the resting/travelling step index per
+        // task at the last sync (-1 before begin, -2 after finish). Only a change of these
+        // keys re-writes aria-valuetext, so the steady state allocates nothing and the aria
+        // pair budget (16) is spent on at most two pairs by this host.
+        std::vector<std::int32_t> step_keys;
+        // Owning storage for the aria-valuetext pair: node aria pairs are BORROWED views
+        // (`AriaAttribute` holds string_views), so the string must live here for as long as the
+        // entry does — the same discipline as ChartAccessibilityBinding. Detach destroys the
+        // entry; owners must not query the node's aria after detaching its figure.
+        std::string announcement;
     };
 
     // Bridge installed on every entry's paint options so the painter (which must not link
@@ -104,6 +115,11 @@ private:
     // The painter bridge stores its entry by pointer, and entries_ may move on reallocation or
     // erase, so the stored pointers are re-seated after every structural change.
     void refresh_chart_users() noexcept;
+    // Recomputes the resting-step keys at the player's current time and, only when they
+    // changed, rewrites the node's aria-valuetext announcement. Called after every state
+    // change that can move a step (tick advance, click/drag seek). Allocation happens only on
+    // an actual transition, mirroring ChartAccessibilityBinding's sync discipline.
+    static void sync_announcement(Entry& entry);
     // World -> figure-local through the entry's current fit view over the node's world bounds.
     [[nodiscard]] static std::optional<rendering::path::PointF>
     to_local(const Entry& entry, rendering::path::PointF world_point) noexcept;

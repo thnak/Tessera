@@ -255,5 +255,10 @@ sibling painted later covers it like ordinary content.
   dash operation is needed; per-edge phase offsets are not supported.
 - Interaction: the host offers hit testing, click-to-seek and drag scrubbing (below);
   hover styling is not built.
-- Per-step accessibility announcements: cues and steps are visual only, with no
-  ARIA-style live region integration.
+- Per-step announcements landed with the host: `aria-live="polite"` is declared on the
+  figure node at attach, and `aria-valuetext` names the occupied steps
+  (`"<task>: <node>"`, `"A to B"` while travelling), rewritten only when a step key
+  changes — tick advances, click and drag seeks all sync through the same path. The
+  borrowed aria views are backed by an owning string in the entry (the
+  `ChartAccessibilityBinding` discipline), and a full aria budget degrades silently
+  rather than failing the figure. Cues are not announced.
