@@ -1839,9 +1839,11 @@ FlowFigureHost, the FramePipeline TickHost seam, PaintHookMux, AppHost registrat
 TSX `<FlowFigure>` lowering + codegen + compiled-runtime test, real Step `via` resolution, and the
 dominant-axis orthogonal router. Remaining work, in order: (1) close the stale ADR branch PR #1634
 if still open — ADR-135 here supersedes it; (2) fix the outdated bullet in
-`docs/design/flow-figure.md` that still describes codegen emission as a future slice; (3) widen
-`scripts/check_public_api.py` coverage to `include/tessera/app/host.hpp` (today even
-`set_update_scheduler` is unscanned) and regenerate the baseline; (4) node payloads beyond a
+`docs/design/flow-figure.md` that still describes codegen emission as a future slice; (3) ~~widen `scripts/check_public_api.py` to `include/tessera/app/host.hpp`~~ — investigated
+2026-12-11: the header IS scanned (header + `AppHost` class are in the baseline); member methods
+are out of scope by design in `scripts/public_api_surface.py` ("no class members"), so
+`set_update_scheduler` and the ADR-135 registration forwards are intentionally unrecorded.
+Revisit only as a deliberate gate-policy change, not as a coverage bug; (4) node payloads beyond a
 coloured label: image/vector (`draw_image`/`draw_vector`), chart/texture slot (compose with
 `ChartSurfaceHost` or borrow a surface), gradient fills (sink hooks exist, painter does not use
 them), and a real pattern fill (no sink primitive yet); text stays single-line until then, and
