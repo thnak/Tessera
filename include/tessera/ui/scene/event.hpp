@@ -49,9 +49,25 @@ struct Event {
     float pressure = 0;
     double timestamp_s = 0;
     bool is_primary = false;
-    bool prevent_default = false;
+    // `mutable` for the same reason as `stopped` above: a generated handler asks to suppress
+    // the default action (issue #1327) through the read-only event a binding receives, and the
+    // adapter writes the flag back onto the scene event exactly like `stopped`.
+    mutable bool prevent_default = false;
     // Meaningful for EventType::Click only.
     ClickSource click_source = ClickSource::Pointer;
+    // Meaningful for EventType::ContextMenu only (issue #1327): true when Shift+F10 or the Menu key
+    // asked for the menu at the focused node, false for a secondary-button press and a touch
+    // long-press. One byte beside `click_source` so `sizeof(Event)` does not grow.
+    bool keyboard_triggered = false;
+    // The request position in scene coordinates for EventType::ContextMenu (issue #1327): the
+    // press point, or the node's world-bounds centre for a keyboard request. `x`/`y` above stay
+    // in scene space too for the pre-binding dispatch, but generated bindings receive a copy
+    // mapped into their node's box space (`run_bindings_in_node_space`), which cannot recover
+    // the scene point an `<Overlay anchorPoint>` is placed at (window logical px). These two
+    // floats ride the four padding bytes before `text` (offset 92..96) so `sizeof(Event)` does
+    // not grow and the size invariant in `input_text_tests` still holds.
+    float scene_x = 0;
+    float scene_y = 0;
     // IME/text payload: UTF-8 bytes plus the UTF-8 byte selection range. The bytes are BORROWED
     // (`text`/`text_size`), never copied: the producer keeps the storage alive for the synchronous
     // dispatch, which is the only time any handler runs. This used to be a 256-byte inline

@@ -63,6 +63,16 @@ public:
         return *controller_;
     }
 
+    // Runs one editing command by name through the controller (issue #1327): the default context
+    // menu's items reach the same rules as the key chords, and a committed mutation emits its
+    // `TextChange` and republishes the decoration exactly as `handle_event` does for a chord.
+    // Returns what the controller returns (true when something changed). Not routed through a
+    // scene event binding, for the same slot reason as `delete_surrounding`.
+    bool run_command(EditCommand command, hal::Clipboard* clipboard = nullptr);
+    [[nodiscard]] bool secure() const {
+        return controller_->secure();
+    }
+
     // Offers one scene event to the attached controller. Returns true when the controller consumed
     // it (the event is then marked `handled`). A committed mutation emits one `TextChange` event
     // before returning.

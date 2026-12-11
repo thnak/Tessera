@@ -3,7 +3,8 @@
 /* The Dialog look (ADR-064 tier 6): a raised box in the modal layer, a header row (title and close),
    optional description, body and a right-aligned action row. The scrim belongs to the OverlayHost and
    is not styled here. Widths are shares of the window layer because the theme has no container-size
-   tokens. Theme tokens only. */
+   tokens. `flush` drops the box's inline padding and re-insets the header, description and footer, so
+   the body (a DialogHeroHeader band) bleeds to the box edges. Theme tokens only. */
 
 .tdlg-root {
   display: flex;
@@ -39,6 +40,26 @@
 
 .tdlg-lg {
   width: 75%;
+}
+
+.tdlg-flush {
+  padding-inline-start: 0px;
+  padding-inline-end: 0px;
+}
+
+.tdlg-flush .tdlg-header {
+  padding-inline-start: var(--space-5);
+  padding-inline-end: var(--space-5);
+}
+
+.tdlg-flush .tdlg-description {
+  padding-inline-start: var(--space-5);
+  padding-inline-end: var(--space-5);
+}
+
+.tdlg-flush .tdlg-footer {
+  padding-inline-start: var(--space-5);
+  padding-inline-end: var(--space-5);
 }
 
 .tdlg-header {

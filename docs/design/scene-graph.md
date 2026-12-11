@@ -159,12 +159,16 @@ for `event.type` in registration order, then bubbling continues. A binding recei
 `const Event&`, so it cannot consume the event or change `handled`/`prevent_default`; the one request it may
 make is `stop_propagation()` (a const call on a `mutable` flag; the node-space copy of a pointer event hands
 it back, ADR-100), which a generated `e.stopPropagation()` makes after its handler returns; the route log
-is identical when no binding is installed. `Click` is the one event whose bindings also run on every
-ancestor while it bubbles (see [`click-synthesis.md`](click-synthesis.md)). The hover boundary events
+is identical when no binding is installed. `Click` (and `DoubleClick`/`ContextMenu`, the animation
+and transition events, and `Focus`/`Blur`) also run their bindings on every ancestor while they
+bubble, so a wrapper's `onClick` fires when its label is pressed and its `onFocus` fires when a
+descendant gains focus (see [`click-synthesis.md`](click-synthesis.md)). The hover boundary events
 (`PointerEnter`, `PointerLeave`, `PointerOver`, `PointerOut`) run the bindings of the node they are
 dispatched to (not of the ancestors an over/out bubbles through), so an `onPointerEnter` handler runs;
 a key event reaches only the focused node's bindings, so an ancestor's `onKeyDown` never sees a key
-pressed on a descendant.
+pressed on a descendant. Unlike the web's non-bubbling `focus`/`blur`, Tessera has one bubbling
+`Focus`/`Blur` pair (no separate `focusin`/`focusout`): a capture-phase listener that stops
+propagation prevents the bubble bindings, exactly as it prevents the ancestors' own listeners.
 
 ## Tests
 

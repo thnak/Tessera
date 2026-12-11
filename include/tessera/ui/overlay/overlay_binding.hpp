@@ -10,10 +10,13 @@
 // no second instance exists.
 
 #include "tessera/ui/overlay/overlay.hpp"
+#include "tessera/ui/scene/focus.hpp"
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string_view>
+#include <utility>
 
 namespace tessera::ui {
 
@@ -38,10 +41,21 @@ public:
     // Builds the content; read when the host mounts, so it may be set before or after update().
     void set_content(std::function<void(Node& content)> content);
     // The anchor node of the next open (0: a window anchor when the base has a placement). A change
-    // while open does not move the entry; close and reopen to re-anchor.
+    // while open does not move the entry; close and reopen to re-anchor. A non-zero node also
+    // clears any point anchor (see set_anchor_point), so the last anchor written wins.
     void set_anchor(NodeId node) noexcept {
         anchor_ = node;
+        if (node != 0) {
+            anchor_point_.reset();
+        }
     }
+    // The point anchor of the next open (issue #1327, ADR-081 decision 3): a window-logical point
+    // for a context menu at the pointer, placed with `OverlayAnchor::at(Rect{x, y, 0, 0})` in
+    // preference to the node anchor; it reads like the reactive options below, so a change while
+    // open does not move the entry -- close and reopen to apply it. Setting a point clears the node
+    // anchor; `set_anchor(0)` keeps the point (a generated update writes the ref read and the point
+    // on the same frame, in that order). A non-finite coordinate counts as 0, as placement does.
+    void set_anchor_point(float x, float y);
     // Reactive options (ADR-100): a component whose `<Overlay>` writes `side`, `align`, `gap` or a
     // dismissal flag as an expression calls these with the current value before each update(). Like
     // the anchor, a value is read when the entry opens; a change while open does not move or
@@ -58,6 +72,14 @@ public:
     void set_persistent(bool value) noexcept {
         base_.persistent = value;
     }
+    // The subtree `focus_first` descends into (see OverlaySpec::first_focusable_id). Generated
+    // code writes it before each `update` (the Overlay child's live id, or a `focusScope` ref's
+    // node id), so a request made on the open edge resolves by id. While the entry is open the
+    // write also retargets the live entry, so a descent requested after the subtree inside
+    // changed (a swapped sheet panel) lands in the new interior rather than in the scope
+    // snapshotted at the open edge `update`. Defined out of line: `State` is complete only in
+    // the translation unit.
+    void set_first_focusable_id(NodeId node);
     // Runs with the content root just before the host destroys it, on every close path. The owner
     // takes back what it built into the content here, so its nodes outlive the entry (ADR-081). It
     // is dropped by the destructor, so a close after the owner is gone never calls into it.
@@ -72,6 +94,18 @@ public:
     // true again, which is what a controlled prop that ignored onDismiss means.
     void update(bool open);
 
+    // Moves focus into this entry's content (an `OverlayFocus::First` binding): to the first
+    // focusable node of the subtree `first_focusable_id` names. A handler runs before the
+    // `apply_state` that carries its changes into `update` — the open edge, or a swap of the
+    // content inside an already-open entry — so the request is always kept pending (here before
+    // the handle exists, on the entry once it does) and resolved by the host's per-frame
+    // `apply_focus` after layout, when the new content is in the tree. The host close restores
+    // the previous target while focus is still inside, exactly as for
+    // `OverlayFocus::Content`. `focus_manager` is the component's (borrowed, null quietly
+    // no-ops — and is not remembered, since there is nothing to act through at the edge without
+    // it). A pending request reports false here; the move lands at the next frame drain.
+    bool focus_first(FocusManager* focus_manager);
+
     // True from the request until the entry closes or is dismissed.
     [[nodiscard]] bool is_open() const;
     [[nodiscard]] OverlayHandle handle() const;
@@ -82,7 +116,11 @@ private:
     OverlayHost& host_;
     OverlaySpec base_;
     NodeId anchor_ = 0;
+    std::optional<std::pair<float, float>> anchor_point_;
     bool requested_ = false;
+    // A `focus_first` that arrived before its open edge (the handler runs ahead of the
+    // `apply_state` that calls `update`): applied on the next false-to-true edge in `update`.
+    bool focus_first_pending_ = false;
     std::shared_ptr<State> state_;
 };
 

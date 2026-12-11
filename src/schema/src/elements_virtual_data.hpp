@@ -191,7 +191,10 @@ inline constexpr PropRow kSuspenseProps[] = {
 
 // ADR-081: the declarative overlay element. Closed tokens are checked by lowering when written as
 // literals; `side`, `align`, `gap` and the three dismissal flags also take an expression
-// (ADR-100), read when the entry opens. The engine side
+// (ADR-100), read when the entry opens. #1327: `anchorPoint` (written `anchorPoint={{ x, y }}`, a
+// point in window logical px for a context menu at the pointer) lowers to the two expression props
+// below, because an object literal has no plain IR expression form (expression_lowering.cpp) -- the
+// same split the two-value `viewBox` string and the `sources` record list take. The engine side
 // is `ui::OverlayBinding` (docs/design/overlay-lowering.md).
 inline constexpr EventRow kOverlayEvents[] = {
     {"onDismiss", "",
@@ -217,6 +220,28 @@ inline constexpr PropRow kOverlayProps[] = {
      {},
      {},
      "a ref attached in the same component; absent: a window anchor"},
+    // #1327: the TSX surface is the single prop `anchorPoint={{ x, y }}` (window logical px, for a
+    // context menu at the pointer); lowering splits it into these two expression props, and codegen
+    // hands them to `OverlayBinding::set_anchor_point` every update. There is no TSX `anchorPointX`
+    // attribute -- see the comment above kOverlayProps.
+    {"anchorPointX",
+     "float",
+     ValueKind::Expression,
+     false,
+     "",
+     "props.anchorPointX",
+     {},
+     {},
+     "x of `anchorPoint={{ x, y }}` in window logical px; with `anchorPointY` the point anchor"},
+    {"anchorPointY",
+     "float",
+     ValueKind::Expression,
+     false,
+     "",
+     "props.anchorPointY",
+     {},
+     {},
+     "y of `anchorPoint={{ x, y }}` in window logical px; with `anchorPointX` the point anchor"},
     {"layer",
      "\"overlay\" | \"modal\" | \"tooltip\" | \"toast\"",
      ValueKind::Literal,
@@ -254,14 +279,24 @@ inline constexpr PropRow kOverlayProps[] = {
      {},
      "logical pixels, at least 0"},
     {"focus",
-     "\"content\" | \"none\"",
+     "\"content\" | \"none\" | \"first\"",
      ValueKind::Literal,
      false,
      "",
      "props.focus",
      {},
      {},
-     "absent: the layer default"},
+     "absent: the layer default; \"first\" descends only on a handler's `focusFirst()`"},
+    {"focusScope",
+     "name of a useRef<View>",
+     ValueKind::Name,
+     false,
+     "",
+     "props.focusScope",
+     {},
+     {},
+     "with `focus=\"first\"`: the subtree `focusFirst()` descends into, instead of the whole "
+     "child; absent: the child subtree"},
     {"dismissOnEscape",
      "bool",
      ValueKind::Expression,

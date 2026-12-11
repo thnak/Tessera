@@ -85,6 +85,32 @@ std::string literal_prop(const ir::Node& node, const char* name) {
     return text == nullptr ? std::string() : *text;
 }
 
+// Whether `expr` carries the Dialog `flush` conditional: a template part whose test is the
+// `flush` prop ref and whose then branch is the flush class (docs/specs/components/Dialog.md).
+bool expr_carries_flush(const ir::Expr& expr) {
+    if (expr.kind == ir::ExprKind::Template) {
+        for (const ir::TemplatePart& part : expr.parts) {
+            if (part.expr != nullptr && expr_carries_flush(*part.expr)) {
+                return true;
+            }
+        }
+    }
+    if (expr.kind == ir::ExprKind::Conditional && expr.operands.size() == 3) {
+        const ir::Expr& test = *expr.operands[0];
+        const ir::Expr& then_branch = *expr.operands[1];
+        const auto* text = std::get_if<std::string>(&then_branch.literal);
+        return test.kind == ir::ExprKind::Ref && test.id == "prop::flush" &&
+               then_branch.kind == ir::ExprKind::Literal && text != nullptr &&
+               *text == "tdlg-flush";
+    }
+    for (const ir::ExprPtr& operand : expr.operands) {
+        if (operand != nullptr && expr_carries_flush(*operand)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Lowers, assigns identity, validates and generates; returns the lowered module for inspection.
 std::optional<ir::IrModule> pipeline(const Project& project, const std::string& name) {
     auto result = project.lower(name);
@@ -314,14 +340,16 @@ export function ComboPage() {
     }
     // Dialog, Popover and Tooltip (ADR-100): the dismissal flags and the placement are props, so
     // the Overlay carries expressions where it carried literals, and the module still generates.
+    // Dialog `flush`: a flushed Dialog around a DialogHeroHeader, so the hero band can bleed.
     {
         Project project;
-        for (const char* file : {"Dialog.tsx", "Popover.tsx", "Tooltip.tsx", "Button.tsx",
-                                 "Icon.tsx", "icons/IconGlyph.tsx"}) {
+        for (const char* file : {"Dialog.tsx", "DialogHeroHeader.tsx", "Popover.tsx", "Tooltip.tsx",
+                                 "Button.tsx", "Spinner.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
             add_file(project, file);
         }
         project.add(parse_file("packages/tessera-ui/OverlayPage.tsx", R"(
 import { Dialog } from "./Dialog";
+import { DialogHeroHeader } from "./DialogHeroHeader";
 import { Popover } from "./Popover";
 import { Tooltip } from "./Tooltip";
 import { useState } from "tessera";
@@ -331,6 +359,11 @@ export function OverlayPage() {
     <View>
       <Dialog open={open} title="Delete?" dismissOnEscape={false} onClose={() => setOpen(false)}>
         <Text>Gone for good.</Text>
+      </Dialog>
+      <Dialog open={open} title="Welcome" flush onClose={() => setOpen(false)}>
+        <DialogHeroHeader title="Welcome" tone="accent">
+          <Text>Art</Text>
+        </DialogHeroHeader>
       </Dialog>
       <Popover label="Details" triggerLabel="More" side="end" align="center" gap={10}>
         <Text>Panel</Text>
@@ -363,7 +396,15 @@ export function OverlayPage() {
                 dialog != nullptr ? find_kind(dialog->root, ir::NodeKind::Overlay) : nullptr;
             check(overlay != nullptr && literal_prop(*overlay, "layer") == "modal",
                   "a Dialog stays on the modal layer");
+            const ir::Node* box = overlay != nullptr && overlay->children.size() == 1
+                                      ? &overlay->children.front()
+                                      : nullptr;
+            const auto box_class = box != nullptr ? box->props.find("className") : box->props.end();
+            check(box != nullptr && box_class != box->props.end() && box_class->second &&
+                      expr_carries_flush(*box_class->second),
+                  "the Dialog box carries the flush class when flushed");
         }
+        check_classes("Dialog.tsx", "dialog.css", "tdlg", {});
         check_classes("Popover.tsx", "popover.css", "tpop", {"tpop-closed"});
     }
     return jsx_test::finish("library menu select");

@@ -31,6 +31,10 @@ inline constexpr KeyCode kControl = 0x110;
 inline constexpr KeyCode kAlt = 0x111;
 inline constexpr KeyCode kMeta = 0x112;
 inline constexpr KeyCode kCapsLock = 0x113;
+// The Menu (application) key: the dedicated context-menu key beside the right Control key. It is
+// the keyboard path of the context-menu request (issue #1327), so it sits with the modifier keys
+// it shares a keyboard corner with rather than with the F keys.
+inline constexpr KeyCode kMenu = 0x114;
 // F1..F12 are kF1 + 0..11.
 inline constexpr KeyCode kF1 = 0x120;
 

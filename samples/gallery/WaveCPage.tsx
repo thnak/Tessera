@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 
 // The wave C gallery page: the overlay components (Dialog, Popover, Tooltip, Menu, Select, ComboBox,
-// Toast) and the date components (Calendar, DatePicker). Every overlay opens on the window's overlay
-// host; the page holds only state, no appearance logic. It is `--page wavec`: the gallery's `Scene`
-// mounts it over the window's OverlayHost (`Scene::mount_overlays`, page_table.hpp), and
-// `wavec_runtime_tests` runs it headless.
+// MultiSelector, ComplexSelector, CommandPalette, Toast) and the date components (Calendar,
+// DatePicker). Every overlay opens on the window's overlay host; the page holds only state, no
+// appearance logic. It is `--page wavec`: the gallery's `Scene` mounts it over the window's
+// OverlayHost (`Scene::mount_overlays`, page_table.hpp), and `wavec_runtime_tests` runs it headless.
 
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
+import { DialogHeroHeader } from "./DialogHeroHeader";
 import { AlertDialog } from "./AlertDialog";
 import { Popover } from "./Popover";
 import { Tooltip } from "./Tooltip";
@@ -17,17 +18,25 @@ import { MenuGroup } from "./MenuGroup";
 import { MenuSeparator } from "./MenuSeparator";
 import { Select } from "./Select";
 import { ComboBox } from "./ComboBox";
+import { MultiSelector } from "./MultiSelector";
+import { ComplexSelector } from "./ComplexSelector";
+import { CommandPalette } from "./CommandPalette";
 import { Toast } from "./Toast";
 import { Calendar } from "./Calendar";
 import { DatePicker } from "./DatePicker";
 
 export function WaveCPage() {
   const [dialogOpen, setDialogOpen] = useState<bool>(false);
+  const [heroOpen, setHeroOpen] = useState<bool>(false);
   const [alertOpen, setAlertOpen] = useState<bool>(false);
   const [lockOpen, setLockOpen] = useState<bool>(false);
   const [alertLog, setAlertLog] = useState<string>("none");
   const [picked, setPicked] = useState<string>("none");
   const [fruit, setFruit] = useState<int>(2);
+  const [tags, setTags] = useState<int>(-1);
+  const [plan, setPlan] = useState<int>(0);
+  const [paletteOpen, setPaletteOpen] = useState<bool>(false);
+  const [command, setCommand] = useState<int>(0);
   const [saved, setSaved] = useState<bool>(false);
   const [day, setDay] = useState<int>(20261208);
   return (
@@ -47,6 +56,19 @@ export function WaveCPage() {
         onSecondary={() => setDialogOpen(false)}
       >
         <Text>All files in the project are removed.</Text>
+      </Dialog>
+      <Button label="Welcome" onPress={() => setHeroOpen(true)}><Text>Welcome</Text></Button>
+      <Dialog
+        open={heroOpen}
+        title="Welcome"
+        flush
+        primaryLabel="Start"
+        onClose={() => setHeroOpen(false)}
+        onPrimary={() => setHeroOpen(false)}
+      >
+        <DialogHeroHeader title="Welcome" description="Set up your workspace." tone="accent">
+          <Text>Art</Text>
+        </DialogHeroHeader>
       </Dialog>
       <Popover label="Filters" triggerLabel="Filters" showArrow>
         <Text>Status: any</Text>
@@ -89,6 +111,43 @@ export function WaveCPage() {
         disabledOptions={[4]}
         placeholder="Type or pick"
       />
+      <MultiSelector
+        label="Tags"
+        options={["Bug", "Idea", "Docs"]}
+        disabledOptions={[3]}
+        clearable
+        onChange={(p: int) => setTags(p)}
+      />
+      <Text>{tags}</Text>
+      <ComplexSelector
+        label="Plan"
+        options={[
+          { label: "Free", description: "For one person" },
+          { label: "Pro", description: "For teams" },
+          { label: "Enterprise", description: "" },
+        ]}
+        disabledOptions={[3]}
+        onChange={(v: int) => setPlan(v)}
+      />
+      <Text>{plan}</Text>
+      <Button label="Open commands" onPress={() => setPaletteOpen(true)}>
+        <Text>Open commands</Text>
+      </Button>
+      <CommandPalette
+        open={paletteOpen}
+        label="Commands"
+        items={["Open file", "Save file", "Close tab", "Quit"]}
+        shortcuts={["Ctrl+O", "Ctrl+S", "Ctrl+W"]}
+        groups={["File", "File", "File", "App"]}
+        disabledItems={[4]}
+        footer="Arrows move, Enter runs"
+        onClose={() => setPaletteOpen(false)}
+        onSelect={(i: int) => {
+          setCommand(i);
+          setPaletteOpen(false);
+        }}
+      />
+      <Text>{command}</Text>
       <Calendar
         label="Pick a date"
         controlled

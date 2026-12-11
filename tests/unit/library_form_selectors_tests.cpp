@@ -257,7 +257,8 @@ export function ComplexPage() {
     // TransferList: two roving listboxes, a Set<string> draft, optional Apply and Cancel.
     {
         Project project;
-        for (const char* file : {"TransferList.tsx", "TransferListRow.tsx", "Button.tsx"}) {
+        for (const char* file :
+             {"TransferList.tsx", "TransferListRow.tsx", "Button.tsx", "Spinner.tsx"}) {
             add_file(project, file);
         }
         project.add(parse_file("packages/tessera-ui/TransferPage.tsx", R"(
@@ -294,7 +295,7 @@ export function TransferPage() {
     {
         Project project;
         for (const char* file : {"TransferListSelector.tsx", "TransferList.tsx",
-                                 "TransferListRow.tsx", "Button.tsx"}) {
+                                 "TransferListRow.tsx", "Button.tsx", "Spinner.tsx"}) {
             add_file(project, file);
         }
         project.add(parse_file("packages/tessera-ui/TlsPage.tsx", R"(

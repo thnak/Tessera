@@ -153,5 +153,8 @@ void test_combobox();
 void test_toast();
 void test_calendar();
 void test_datepicker();
+void test_multiselector();
+void test_complexselector();
+void test_commandpalette();
 
 } // namespace wavec

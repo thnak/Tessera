@@ -25,6 +25,7 @@ namespace tessera::ui {
 //   CompositionEvent -> CompositionEvent
 //   ScrollEvent      -> ScrollEventInfo
 //   WheelEvent       -> WheelEventInfo
+//   ContextMenuEvent -> ContextMenuEventInfo
 //   SizeChangeEvent  -> SizeChangeEvent (delivered by layout observation, not an Event)
 //   AnimationEvent   -> AnimationEventInfo   (EventType::Animation*, name in Event::text)
 //   TransitionEvent  -> TransitionEventInfo  (EventType::Transition*, name in Event::text)
@@ -146,6 +147,22 @@ struct WheelEventInfo {
     bool ctrl = false;
     bool alt = false;
     bool meta = false;
+};
+
+// Context-menu payload (EventType::ContextMenu, issue #1327): the request position in node-local
+// logical px (the node center for a keyboard request, where there is no pointer) and whether the
+// keyboard asked (`keyboard: true` in the TSX record). `scene_x`/`scene_y` are the same point in
+// scene (window logical px) coordinates -- the space `<Overlay anchorPoint>` is placed in --
+// carried separately because generated bindings only ever see the node-local copy of `x`/`y`.
+// `prevent_default` is not part of the record: a generated handler asks for it with
+// `e.preventDefault()`, which the adapter reads back onto the scene event exactly like a
+// stop-propagation request.
+struct ContextMenuEventInfo {
+    float x = 0.0f;
+    float y = 0.0f;
+    float scene_x = 0.0f;
+    float scene_y = 0.0f;
+    bool keyboard = false;
 };
 
 // Animation and transition payloads (jsx-intrinsics-v1 common-and-events.md section 5). `name` is
@@ -339,6 +356,11 @@ inline ScrollEventInfo scroll_event_info(const Event& event) {
                            event.scroll_content_width,  event.scroll_content_height};
 }
 
+inline ContextMenuEventInfo context_menu_event_info(const Event& event) {
+    return ContextMenuEventInfo{event.x, event.y, event.scene_x, event.scene_y,
+                                event.keyboard_triggered};
+}
+
 inline WheelEventInfo wheel_event_info(const Event& event) {
     return WheelEventInfo{event.scroll_x,
                           event.scroll_y,
@@ -371,6 +393,7 @@ static_assert(std::is_trivially_copyable_v<TextSelection>);
 static_assert(std::is_trivially_copyable_v<CompositionEvent>);
 static_assert(std::is_trivially_copyable_v<ScrollEventInfo>);
 static_assert(std::is_trivially_copyable_v<WheelEventInfo>);
+static_assert(std::is_trivially_copyable_v<ContextMenuEventInfo>);
 static_assert(std::is_trivially_copyable_v<ErrorInfo>);
 
 } // namespace tessera::ui

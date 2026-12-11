@@ -66,6 +66,7 @@ public:
     [[nodiscard]] std::string_view role() const;
     // Stores or replaces one `aria-*` pair; false at the pair cap or for an empty name.
     bool set_aria(std::string_view name, std::string_view value);
+    bool remove_aria(std::string_view name);
     void clear_aria();
     [[nodiscard]] std::span<const AriaAttribute> aria_attributes() const;
 

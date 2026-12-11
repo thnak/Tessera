@@ -136,7 +136,11 @@ bool FocusManager::typeahead(Node& root, std::uint32_t codepoint, double time_s)
         return false; // control characters and Space are not typeahead
     }
     Node* group = nullptr;
-    for (Node* current = focused_->parent(); current != nullptr; current = current->parent()) {
+    // Start at the focused node itself: a handler may focus the group container directly
+    // (a `tabIndex={-1}` listbox descended into from an input), and the group is then the
+    // focused node, not an ancestor. Rows carry no group of their own, so including self
+    // changes nothing for them.
+    for (Node* current = focused_; current != nullptr; current = current->parent()) {
         if (current->typeahead() && current->focus_group() != Node::FocusGroup::None) {
             group = current;
             break;
@@ -276,7 +280,11 @@ bool FocusManager::move_in_focus_group(Node& root, KeyCode key, bool ctrl) {
     bool forward = true;
     bool edge = false;
     Node* group = nullptr;
-    for (Node* current = focused_->parent(); current != nullptr; current = current->parent()) {
+    // Start at the focused node itself: a handler may focus the group container directly
+    // (a `tabIndex={-1}` listbox descended into from an input), and the group is then the
+    // focused node, not an ancestor. Rows carry no group of their own, so including self
+    // changes nothing for them.
+    for (Node* current = focused_; current != nullptr; current = current->parent()) {
         if (current->focus_group() != Node::FocusGroup::None &&
             group_key(current->focus_group(), key, forward, edge)) {
             group = current;
@@ -303,16 +311,40 @@ bool FocusManager::move_in_focus_group(Node& root, KeyCode key, bool ctrl) {
         return target != nullptr && request_focus(target) && focused_ != before_grid;
     }
     std::size_t index = 0;
+    // `collect_items` includes a focusable group node itself (items[0] when the group is
+    // focused at descent); Home/End and wrapping must never land on it, exactly as
+    // `roving_stop` excludes it from the Tab order.
+    const auto first_item = [&]() {
+        return items.front() == group && items.size() > 1 ? std::size_t{1} : std::size_t{0};
+    };
+    const auto last_item = [&]() {
+        return items.back() == group ? items.size() - 2 : items.size() - 1;
+    };
     if (edge) {
-        index = forward ? 0 : items.size() - 1;
+        index = forward ? first_item() : last_item();
     } else {
+        // `collect_items` includes the group node itself when it is focusable (a listbox with
+        // `tabIndex={-1}` that a handler focused to descend from an input): from the group
+        // node, forward lands on the first item and backward on the last, exactly as if the
+        // group were just before/after the list. The group node is never a roving stop
+        // itself (see `roving_stop`), so it must not be landed on by cycling either.
         std::size_t at = 0;
+        bool found = false;
         for (std::size_t i = 0; i < items.size(); ++i) {
             if (items[i] == focused_) {
                 at = i;
+                found = true;
             }
         }
-        index = forward ? (at + 1) % items.size() : (at + items.size() - 1) % items.size();
+        if (!found) {
+            index = forward ? first_item() : last_item();
+        } else {
+            index = forward ? (at + 1) % items.size() : (at + items.size() - 1) % items.size();
+            if (items[index] == group) {
+                index = forward ? (index + 1) % items.size()
+                                : (index + items.size() - 1) % items.size();
+            }
+        }
     }
     Node* const before = focused_;
     return request_focus(items[index]) && focused_ != before;

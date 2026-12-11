@@ -37,8 +37,8 @@ void test_a_card_with_package_components_builds_and_reacts() {
         return;
     }
     gs::Instance& card = *box.instance;
-    check(card.node_count() == 19,
-          "the card scene has 19 nodes, got " + std::to_string(card.node_count()));
+    check(card.node_count() == 20,
+          "the card scene has 20 nodes, got " + std::to_string(card.node_count()));
     check(has_text(card, "Weekly summary") && has_text(card, "Revenue") &&
               has_text(card, "$12,400"),
           "the card shows its title and values");
@@ -166,7 +166,7 @@ void test_compile_is_deterministic() {
 
 void test_a_failed_rebuild_keeps_the_previous_tree() {
     gs::Instance::Options options;
-    options.limits.max_scene_nodes = 19; // the card has 19 nodes; opening the details makes 20
+    options.limits.max_scene_nodes = 20; // the card has 20 nodes; opening the details makes 21
     Sandbox box = make(gs::fixture("card"), {}, options);
     check(box.ok(), "the card fits its limit");
     if (!box.ok()) {

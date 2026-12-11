@@ -297,7 +297,15 @@ bool OverlayHost::apply_focus() {
         if (entry->closing || entry->content == nullptr) {
             continue;
         }
-        Node* target = overlay_detail::first_focusable(*entry->content);
+        Node* scope = entry->content;
+        if (entry->spec.focus == OverlayFocus::First && entry->spec.first_focusable_id != 0) {
+            if (Node* found =
+                    overlay_detail::find_node(*entry->content, entry->spec.first_focusable_id);
+                found != nullptr) {
+                scope = found;
+            }
+        }
+        Node* target = overlay_detail::first_focusable(*scope);
         if (target == nullptr) {
             continue;
         }
@@ -309,6 +317,53 @@ bool OverlayHost::apply_focus() {
         }
     }
     return moved;
+}
+
+void OverlayHost::request_first_focus(OverlayHandle handle) {
+    Entry* entry = find(handle);
+    if (entry != nullptr && !entry->closing && entry->spec.focus == OverlayFocus::First) {
+        entry->focus_pending = true;
+    }
+}
+
+bool OverlayHost::set_first_focusable_id(OverlayHandle handle, NodeId node) {
+    Entry* entry = find(handle);
+    if (entry == nullptr || entry->closing || node == 0 ||
+        entry->spec.focus != OverlayFocus::First) {
+        return false;
+    }
+    entry->spec.first_focusable_id = node;
+    return true;
+}
+
+bool OverlayHost::focus_first(OverlayHandle handle) {
+    Entry* entry = find(handle);
+    if (entry == nullptr || entry->closing || entry->content == nullptr ||
+        entry->spec.focus != OverlayFocus::First || focus_ == nullptr) {
+        return false;
+    }
+    // Already mounted with a pending request: the per-frame apply_focus is its drain, and the
+    // content is in tree order now, so moving here is the same move a frame earlier.
+    entry->focus_pending = false;
+    Node* scope = entry->content;
+    if (entry->spec.first_focusable_id != 0) {
+        if (Node* found =
+                overlay_detail::find_node(*entry->content, entry->spec.first_focusable_id);
+            found != nullptr) {
+            scope = found;
+        }
+    }
+    Node* target = overlay_detail::first_focusable(*scope);
+    if (target == nullptr) {
+        return false;
+    }
+    const Node* previous = focus_->focused();
+    const NodeId previous_id = previous != nullptr ? previous->id() : 0;
+    if (!focus_->request_focus(target)) {
+        return false;
+    }
+    entry->restore_id = previous_id;
+    return true;
 }
 
 void OverlayHost::unmount_entry(Entry& entry) {

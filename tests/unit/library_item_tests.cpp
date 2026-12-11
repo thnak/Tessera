@@ -4,9 +4,10 @@
 // identity, validates and generates C++. It is presentational (no state, no press state, no copy
 // of the selection) but its required `onSelect` is one handler, so the hook-free
 // `--emit-library-cpp` registry does not carry it; the ordinary path is what `Tab`, `Radio` and
-// `ToggleButton` use too. The test pins the row contract: a focusable `listitem` named by `label`
-// that reports `aria-disabled`, an activation guarded by `disabled`, and a `ti-selected` class
-// (a `listitem` may not carry `aria-selected`). The sheet must style every class the component can
+// `ToggleButton` use too. The test pins the row contract: a focusable row named by `label` that
+// reports `aria-disabled`, an activation guarded by `disabled`, and a `ti-selected` class. The
+// role is the `as` expression (FR6): `row`/anything else is a `listitem` with no `aria-selected`,
+// `option` carries it, `menuitem` never does. The sheet must style every class the component can
 // set, and the `item` and `label` parts are the public styling API.
 
 #include "lowering_module_test_util.hpp"
@@ -16,9 +17,11 @@
 
 #include <fstream>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <utility>
 #include <variant>
+#include <vector>
 
 #ifndef TESSERA_ITEM_TSX
 #error "TESSERA_ITEM_TSX must be defined by the build"
@@ -49,6 +52,44 @@ std::string literal_prop(const ir::Node& node, const char* name) {
     return text == nullptr ? std::string() : *text;
 }
 
+bool contains(const std::string& haystack, std::string_view needle) {
+    return haystack.find(needle) != std::string::npos;
+}
+
+// The string literal an expression carries when it is one (`"option"`, `""`).
+std::optional<std::string> literal_text_of(const ir::Expr* expr) {
+    if (expr == nullptr || expr->kind != ir::ExprKind::Literal) {
+        return std::nullopt;
+    }
+    const auto* text = std::get_if<std::string>(&expr->literal);
+    if (text == nullptr) {
+        return std::nullopt;
+    }
+    return *text;
+}
+
+// Every string literal of a nested conditional, then-branch before else-branch (`option`,
+// `menuitem`, `listitem` for the role; `"true"`/`"false"`/`""` for aria-selected).
+void collect_leaves(const ir::Expr* expr, std::vector<std::string>& leaves) {
+    if (expr == nullptr) {
+        return;
+    }
+    if (expr->kind == ir::ExprKind::Conditional && expr->operands.size() == 3) {
+        collect_leaves(expr->operands[1].get(), leaves);
+        collect_leaves(expr->operands[2].get(), leaves);
+        return;
+    }
+    if (const std::optional<std::string> text = literal_text_of(expr)) {
+        leaves.push_back(*text);
+    }
+}
+
+std::vector<std::string> conditional_leaves(const ir::Expr* expr) {
+    std::vector<std::string> leaves;
+    collect_leaves(expr, leaves);
+    return leaves;
+}
+
 } // namespace
 
 int main() {
@@ -69,20 +110,49 @@ int main() {
     for (const ir::Prop& prop : item->props) {
         props += prop.name + ":" + prop.type + (prop.default_value ? "=" : "") + " ";
     }
-    check(props ==
-              "label:string selected:bool= disabled:bool= onSelect:callback children:children ",
+    check(props == "label:string as:string= selected:bool= disabled:bool= onSelect:callback "
+                   "children:children ",
           "the declared props: " + props);
+
+    // The `as` default is the row form (AR1): ask for anything that is not `option`/`menuitem`
+    // and the row is a `listitem`.
+    const ir::Prop* as_prop = nullptr;
+    for (const ir::Prop& prop : item->props) {
+        if (prop.name == "as") {
+            as_prop = &prop;
+        }
+    }
+    check(as_prop != nullptr && as_prop->default_value != nullptr &&
+              literal_text_of(as_prop->default_value.get()) == std::optional<std::string>("row"),
+          "the `as` default is `row` (AR1)");
     check(item->state.empty() && item->refs.empty() && item->animated_values.empty(),
           "the Item holds no state of its own (FR4, DEC3)");
 
     const ir::Node& root = item->root;
     check(root.kind == ir::NodeKind::View, "the row is a View");
-    check(literal_prop(root, "role") == "listitem", "the default row is a `listitem` (FR6)");
+    // The role is the `as` expression (FR6): `option` and `menuitem` select their roles and
+    // anything else is the `row` form, a `listitem`.
+    const auto role_prop = root.props.find("role");
+    check(role_prop != root.props.end(), "the row carries a role (FR6)");
+    if (role_prop != root.props.end()) {
+        check(conditional_leaves(role_prop->second.get()) ==
+                  std::vector<std::string>{"option", "menuitem", "listitem"},
+              "the role is `option`/`menuitem`/`listitem` by `as`, else the row form: " +
+                  expr_text(role_prop->second.get()));
+    }
     check(literal_prop(root, "part") == "item", "the root declares the `item` part");
     check(root.props.find("aria-label") != root.props.end(), "the row is named by `label` (AR1)");
     check(root.props.find("aria-disabled") != root.props.end(), "the row reports `aria-disabled`");
-    check(root.props.find("aria-selected") == root.props.end(),
-          "a `listitem` carries no `aria-selected` (section 9)");
+    // `aria-selected` belongs only to the `option` form (FR6): it is `"true"`/`"false"` there and
+    // the empty value — no attribute at all — in the `row` and `menuitem` forms.
+    const auto selected_prop = root.props.find("aria-selected");
+    check(selected_prop != root.props.end(), "the row carries `aria-selected` in one form (FR6)");
+    if (selected_prop != root.props.end()) {
+        check(conditional_leaves(selected_prop->second.get()) ==
+                  std::vector<std::string>{"true", "false", ""},
+              "aria-selected is present only in the option form: " +
+                  expr_text(selected_prop->second.get()));
+    }
     check(root.props.find("tabIndex") != root.props.end(), "the row is focusable (FR7)");
     check(root.events.find("onClick") != root.events.end(), "a click activates the row (FR1)");
     check(root.events.find("onKeyDown") != root.events.end(),
@@ -102,7 +172,25 @@ int main() {
     const auto diagnostics = ir::validate(module);
     check(diagnostics.empty(), "the module validates: " +
                                    (diagnostics.empty() ? std::string() : diagnostics[0].message));
-    check(codegen::generate(module, {}, std::nullopt).has_value(), "it generates C++");
+    const auto generated = codegen::generate(module, {}, std::nullopt);
+    check(generated.has_value(), "it generates C++");
+    if (generated) {
+        std::string source;
+        for (const codegen::GeneratedFile& file : *generated) {
+            source += file.text;
+        }
+        // The role is dynamic metadata applied at run time, and the empty aria-selected of the
+        // row/menuitem forms removes the pair instead of storing an empty value.
+        check(contains(source, "set_role(meta_") && contains(source, "\"option\"") &&
+                  contains(source, "\"menuitem\"") && contains(source, "\"listitem\""),
+              "the generated row applies the `as` role at run time (FR6)");
+        check(contains(source, "remove_aria(\"aria-selected\")"),
+              "the generated row drops aria-selected outside the option form (FR6)");
+        check(contains(source, "set_aria(\"aria-selected\""),
+              "the generated row sets aria-selected in the option form (FR6)");
+        check(contains(source, "prevent_default = true"),
+              "the row form claims Enter/Space before selecting (FR1)");
+    }
 
     const std::string css = read(TESSERA_ITEM_CSS);
     for (const char* rule : {".titem", ".titem-label", ".ti-selected", ".ti-disabled"}) {

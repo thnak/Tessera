@@ -77,12 +77,12 @@ Composes `View`, `Text`. Used inside [Dialog](Dialog.md) or [Drawer](Drawer.md).
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1, FR2 | `library_overlay_family` | tones | Heading role or conditional missing |
+| FR1, FR2 | `library_overlay_family`; bleed: `gallery_wavec_runtime` `test_dialog` (flushed Dialog: band flush with body at the content edge) | tones | Heading role or conditional missing; bleed lost |
 | AR1, AR2 | `library_overlay_family` (role literal) | n/a | n/a |
 
 ## 9. Current state
 
-Implemented (lowers, validates, generates). Gaps: the hero cannot bleed to the dialog edge because Dialog pads its body; a bleed variant needs a Dialog `flush` option (not built).
+Implemented (lowers, validates, generates). Bleed: give the Dialog `flush` (`<Dialog flush>`); the body then runs to the box edges and this band's own `--space-4` padding still insets the media. Without `flush` the Dialog's `--space-5` body inset applies as before. In a Drawer the band keeps the drawer's body inset (no flush option there).
 
 ## 10. Decisions and open questions
 

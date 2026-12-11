@@ -90,7 +90,7 @@ Evidence gap: no test yet; the integrator registers the headless expectations in
 
 ## 9. Current state
 
-Implemented without the automatic More menu. Gap (capability): moving the items that do not fit into a More menu needs one Slot rendered into two containers or a slot-children count API (component-model-v1.md section 1: one Slot, no duplicate `{children}`); `useOverflow` only reports a count. Until then the caller wraps the tail in a `Menu`.
+Implemented without the automatic More menu. Gap (capability): moving the items that do not fit into a More menu needs one Slot rendered into two containers or a slot-children count API (component-model-v1.md section 1: one Slot, no duplicate `{children}`); `useOverflow` only reports a count. Until then the caller wraps the tail in a `Menu`. A caller-composed scroll-spy (marking the item for the section in view from the page's `onScroll` offsets, and scrolling with `ref.scrollIntoView()` on selection, issue #1617) is likewise the caller's to write: deliberately no library hook is added.
 
 ## 10. Decisions and open questions
 

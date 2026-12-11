@@ -445,6 +445,7 @@ private:
         if (attach) {
             component.attach_scheduler(scheduler());
         }
+        ui::lend_focus_manager_of(component, pump_.router()); // root lend; attach lends below
         ui::attach_behaviors_of(component, pump_.router());
         behavior_hooks_.push_back(make_behavior_hook(component));
     }

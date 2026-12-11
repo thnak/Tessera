@@ -7,8 +7,8 @@ component: BottomSheetSwitcher
 family: Overlay
 tier: 6
 status: draft
-implementation: partial, packages/tessera-ui/BottomSheetSwitcher.tsx, packages/tessera-ui/bottomsheet-switcher.css (FR3 focus move: section 9)
-verified_by: [library_slots]
+implementation: complete, packages/tessera-ui/BottomSheetSwitcher.tsx, packages/tessera-ui/bottomsheet-switcher.css
+verified_by: [library_slots, library_bottomsheet_switcher_lowering, library_bottomsheet_switcher_runtime]
 ```
 
 ## 1. Contract at a glance
@@ -85,16 +85,17 @@ Reuses the [BottomSheet](BottomSheet.md) parts and the modal layer of `OverlayHo
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1, FR2 | `library_slots` (one modal `Overlay`; the panels are one indexed Slot; the caller's array is the entries) | static | a second overlay or every panel attached |
-| ORD1 | `codegen_slots_runtime` (index change swaps in place, a hidden entry is kept alive); `codegen_list_index_runtime` (`panels.length` is the entry count); `library_slots` (the index expression reads `panels.length`) | swap | rebuilt or leaked entry, wrong panel out of range |
-| FR3, AR2 | Evidence gap: no headless run yet | n/a | n/a |
+| FR1, FR2 | `library_slots` (one modal `Overlay`; the panels are one indexed Slot; the caller's array is the entries); `library_bottomsheet_switcher_runtime` (one modal-layer entry after open and after a swap) | static, swap | a second overlay or every panel attached |
+| FR3 | `library_bottomsheet_switcher_lowering` (one modal `Overlay` with `focus="first"` and `focusScope` on the panel host; the `[active, open, wasActive]` effect over `focusFirst()`); `library_bottomsheet_switcher_runtime` (open at panel 1, swap to panel 2: focus lands on panel 2's first focusable inside the panel host, `onClose` not run, one entry; same-index re-render leaves focus alone; Escape closes and returns focus to the opener); `overlay_binding` (a binding descent stays pending for the frame drain and a live scope write retargets it) | open, swap, same-index, close | focus left on the handle or the old panel, `onClose` run, a second entry |
+| AR2 | `library_bottomsheet_switcher_runtime` (the panel host is a polite live region; the swap queues exactly one polite announcement of the new `panelLabel`; a same-index re-render queues none); `a11y_live` (the collector contract) | swap, same-index | no announcement, a second announcement |
+| ORD1 | `codegen_slots_runtime` (index change swaps in place, a hidden entry is kept alive); `codegen_list_index_runtime` (`panels.length` is the entry count); `library_slots` (the index expression reads `panels.length`); `library_bottomsheet_switcher_runtime` (an out-of-range `active` shows panel 1 and focus follows it) | swap, out of range | rebuilt or leaked entry, wrong panel out of range |
 
 ## 9. Current state
 
-**Partial.** Built on indexed slots (ADR-131): one `<Overlay layer="modal" side="bottom">`, and inside it `{panels[active < 1 || active > panels.length ? 0 : active - 1]}`, so only the active panel is attached and a swap keeps the scrim. Missing: FR3's focus move into a swapped panel (the overlay moves focus on open only, and TSX has no focus call on a slot entry), and a headless run for AR2's polite announcement (the panel host is `aria-live="polite"`).
+**Implemented.** Built on indexed slots (ADR-131): one `<Overlay layer="modal" side="bottom">`, and inside it `{panels[active < 1 || active > panels.length ? 0 : active - 1]}`, so only the active panel is attached and a swap keeps the scrim. The swap effect (the Button edge shape: the `[active, open, wasActive]` effect reads `wasActive` before it writes it) calls `focusFirst()` on an open swap; the Overlay is `focus="first"` with `focusScope` on the panel host, so the descent lands on the new panel's first focusable past the handle, and the request stays pending on the host entry until the per-frame `apply_focus` runs after `apply_state` attached the new panel. The sheet opens through the modal trap, which takes focus on open and restores the opener on close. AR2's announcement is the panel host's polite live region naming the active panel: a caller that changes `panelLabel` per step (as steps name themselves) gets one polite announcement per swap.
 
 ## 10. Decisions and open questions
 
 - DEC1: an indexed slot rather than a hidden-class panel list: a hidden entry is detached, so it is neither laid out nor focusable.
 - DEC2: ORD1 is "out of range shows the first panel" again: the callee reads the entry count as `panels.length` (issue #1610, ADR-134), so it clamps the index itself instead of relying on the indexed-slot rule that shows nothing outside the list.
-- Open: FR3 focus move on swap.
+- DEC3: the swap descent is scoped by a new `<Overlay focusScope={ref}>` prop (a `useRef` name, like `anchor`) rather than a component-side ref focus: the generated scope was always the Overlay's one child, whose first focusable here is the handle before the panel host, so `focusFirst()` needed the narrower subtree to land in the new panel. The binding keeps every `focusFirst()` pending for the host's per-frame drain (a handler runs ahead of the `apply_state` that attaches the swapped content) and a scope write retargets a live entry.

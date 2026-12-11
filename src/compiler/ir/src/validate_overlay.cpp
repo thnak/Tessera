@@ -41,10 +41,21 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
                    "Slot");
         }
     }
-    static const char* const kAllowed[] = {"open",       "anchor",          "layer",
-                                           "side",       "align",           "gap",
-                                           "focus",      "dismissOnEscape", "dismissOnOutside",
-                                           "persistent", "priority",        "id"};
+    static const char* const kAllowed[] = {"open",
+                                           "anchor",
+                                           "anchorPointX",
+                                           "anchorPointY",
+                                           "layer",
+                                           "side",
+                                           "align",
+                                           "gap",
+                                           "focus",
+                                           "focusScope",
+                                           "dismissOnEscape",
+                                           "dismissOnOutside",
+                                           "persistent",
+                                           "priority",
+                                           "id"};
     for (const auto& [name, value] : node.props) {
         (void)value;
         bool allowed = false;
@@ -59,7 +70,7 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
     if (open == node.props.end() || !open->second) {
         report("an Overlay needs the `open` prop");
     }
-    for (const char* literal : {"layer", "focus", "id", "anchor"}) {
+    for (const char* literal : {"layer", "focus", "id", "anchor", "focusScope"}) {
         const auto found = node.props.find(literal);
         std::string_view text;
         if (found != node.props.end() &&
@@ -67,11 +78,17 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
             report(std::string("`") + literal + "` is a literal string");
         }
     }
+    // Issue #1327: `anchorPoint={{ x, y }}` is two numeric props, and a point needs both halves;
+    // one alone is a half-written point, not a defaulted coordinate. Reported once, not per half.
+    if (node.props.count("anchorPointX") != node.props.count("anchorPointY")) {
+        report("`anchorPoint` of an Overlay is `x` and `y` together, not one half");
+    }
     // ADR-100: `side`, `align`, `gap` and the dismissal flags are expressions read when the entry
     // opens. A literal is held to the closed set of its kind; anything else is an expression and
-    // is type-checked like any prop.
-    for (const char* name :
-         {"side", "align", "dismissOnEscape", "dismissOnOutside", "persistent", "gap"}) {
+    // is type-checked like any prop. The `anchorPoint` halves (#1327) are numeric expressions read
+    // the same way, so a numeric literal stands and any other literal kind does not.
+    for (const char* name : {"side", "align", "dismissOnEscape", "dismissOnOutside", "persistent",
+                             "gap", "anchorPointX", "anchorPointY"}) {
         const auto found = node.props.find(name);
         if (found == node.props.end()) {
             continue;
@@ -87,10 +104,11 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
         const std::string_view key = name;
         const bool flag =
             key == "dismissOnEscape" || key == "dismissOnOutside" || key == "persistent";
+        const bool numeric = key == "gap" || key == "anchorPointX" || key == "anchorPointY";
         if (flag ? !std::holds_alternative<bool>(value)
-                 : (key == "gap" ? (!std::holds_alternative<std::int64_t>(value) &&
-                                    !std::holds_alternative<double>(value))
-                                 : !std::holds_alternative<std::string>(value))) {
+                 : (numeric ? (!std::holds_alternative<std::int64_t>(value) &&
+                               !std::holds_alternative<double>(value))
+                            : !std::holds_alternative<std::string>(value))) {
             report(std::string("`") + name + "` is a literal of the wrong kind");
         }
     }
@@ -100,15 +118,31 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
          !std::holds_alternative<std::int64_t>(found->second->literal))) {
         report("`priority` is a literal integer");
     }
-    if (const auto anchor = node.props.find("anchor");
-        anchor != node.props.end() && anchor->second) {
+    // `anchor` and `focusScope` are both `ref::` ids (ADR-081 decision 3, the `focus="first"`
+    // descent subtree): each must name a declared ref of this component.
+    for (const char* ref_prop : {"anchor", "focusScope"}) {
+        const auto found = node.props.find(ref_prop);
+        if (found == node.props.end() || !found->second) {
+            continue;
+        }
         std::string_view id;
         const bool declared =
-            is_literal_string(*anchor->second, id) &&
+            is_literal_string(*found->second, id) &&
             std::any_of(scope.component->refs.begin(), scope.component->refs.end(),
                         [&](const Ref& ref) { return ref.id == id; });
         if (!declared) {
-            report("`anchor` names a `ref::` id of this component");
+            report("`" + std::string(ref_prop) + "` names a `ref::` id of this component");
+        }
+    }
+    // `focusScope` narrows where `focusFirst()` descends; without `focus="first"` nothing
+    // descends, so the prop would silently do nothing.
+    if (node.props.count("focusScope") != 0) {
+        std::string_view focus;
+        const auto found = node.props.find("focus");
+        const bool first = found != node.props.end() && found->second &&
+                           is_literal_string(*found->second, focus) && focus == "first";
+        if (!first) {
+            report("`focusScope` needs `focus=\"first\"` on the same Overlay");
         }
     }
     for (const auto& [name, target] : node.events) {

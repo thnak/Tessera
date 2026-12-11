@@ -55,6 +55,12 @@ public:
         return gpu_ != nullptr;
     }
 
+    // The stack's CPU rasterizer, for a capture lending its device to texture-owning content
+    // (frame_capture.cpp). Null when the stack built none.
+    [[nodiscard]] rendering::path::PathRasterizer* rasterizer() noexcept {
+        return rasterizer_.get();
+    }
+
     // The sink configuration; `device_scale` is the window's, read per frame.
     [[nodiscard]] ui::paint::VectorPaintConfig config(float device_scale);
 

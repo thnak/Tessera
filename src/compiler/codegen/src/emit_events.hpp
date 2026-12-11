@@ -49,6 +49,10 @@ struct PayloadParams {
 // (ADR-100); `owner` is the pointer variable of the component.
 [[nodiscard]] std::string stop_readback(std::string_view owner);
 [[nodiscard]] std::string stop_clear(std::string_view owner);
+// Issue #1327: the same pair for `e.preventDefault()`; the readback writes the scene event's
+// `prevent_default` flag (the field is writable in the adapter even though handlers see a record).
+[[nodiscard]] std::string prevent_readback(std::string_view owner);
+[[nodiscard]] std::string prevent_clear(std::string_view owner);
 [[nodiscard]] std::string method_name(std::string_view id);
 
 // One captured loop name with its IR and C++ types (issue #1196, shared with the item-scoped scene
@@ -93,6 +97,7 @@ struct EventAdapter {
     // `capture_slot` the record member within it (collection order). `handler_id`, `method` and
     // `event_argument` describe the call the item-scoped adapter makes, and `captures` is the
     // resolved capture list (the same records the handler method takes as leading parameters).
+    bool prevents = false; // the handler asks for `e.preventDefault()` (#1327)
     bool item_capture = false;
     // ADR-100: the handler holds `e.stopPropagation()`, so after the call the adapter ends the
     // dispatch when the handler asked for it.

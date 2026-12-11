@@ -25,6 +25,7 @@ add_library(tessera_codegen STATIC
     src/emit_dynamic_plan_query.cpp
     src/emit_dynamic_plan_util.cpp
     src/emit_events.cpp
+    src/emit_event_adapters.cpp
     src/emit_handler_captures.cpp
     src/emit_call_prop.cpp
     # emit_expr.cpp is the expression switch; naming/literal spelling and the action emitter are
@@ -110,6 +111,7 @@ add_library(tessera_codegen STATIC
     src/emit_virtual_scroll.cpp
     src/emit_window.cpp
     src/interpolation.cpp
+    src/interpolation_format.cpp
     src/value_ops.cpp
     src/text_type_declared.cpp)
 
@@ -1686,6 +1688,41 @@ if (TESSERA_BUILD_TESTS)
                     tessera_scene tessera_layout)
                 target_compile_features(library_toggle_uncontrolled_tests PRIVATE cxx_std_23)
                 add_test(NAME library_toggle_uncontrolled COMMAND library_toggle_uncontrolled_tests)
+
+                # The library Thumbnail's frame states (loading/empty/uploading/removable) through
+                # a generated parent, the headless half of PR1.
+                add_executable(library_thumbnail_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/library_thumbnail_emit.cpp)
+                target_include_directories(library_thumbnail_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(library_thumbnail_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                set(_tessera_thumbnail_dir ${CMAKE_CURRENT_BINARY_DIR}/library_thumbnail_states)
+                set(_tessera_thumbnail_srcs
+                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Thumbnail.tsx
+                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Skeleton.tsx)
+                set(_tessera_thumbnail_gen
+                    ${_tessera_thumbnail_dir}/Thumbnail.g.hpp
+                    ${_tessera_thumbnail_dir}/Skeleton.g.hpp
+                    ${_tessera_thumbnail_dir}/Host.g.hpp)
+                add_custom_command(
+                    OUTPUT ${_tessera_thumbnail_gen}
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_thumbnail_dir}
+                    COMMAND library_thumbnail_emit ${_tessera_thumbnail_dir}
+                            ${_tessera_thumbnail_srcs}
+                    DEPENDS library_thumbnail_emit ${_tessera_thumbnail_srcs}
+                    VERBATIM)
+                add_executable(library_thumbnail_states_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/library_thumbnail_states_tests.cpp
+                    ${_tessera_thumbnail_gen})
+                target_include_directories(library_thumbnail_states_tests PRIVATE
+                    ${_tessera_thumbnail_dir}
+                    ${_tessera_codegen_base_dev_dir}/thumbnail_states)
+                target_link_libraries(library_thumbnail_states_tests PRIVATE
+                    tessera_scene tessera_layout tessera_paint)
+                target_compile_features(library_thumbnail_states_tests PRIVATE cxx_std_23)
+                add_test(NAME library_thumbnail_states COMMAND library_thumbnail_states_tests)
             endif ()
 
             # Compile-fail checks, the same shape as the codegen_base_* cases and taking the same
@@ -1884,6 +1921,29 @@ if (TESSERA_BUILD_TESTS)
         tessera_scene
         tessera_style)
     add_test(NAME scene_component COMMAND scene_component_tests)
+
+    # An expression `role` follows state in the preview (Item's `as`, FR6), split from
+    # scene_component_tests by size; same fixtures and link surface.
+    add_executable(scene_role_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scene_role_tests.cpp
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_role_tests PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(scene_role_tests
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_compile_definitions(scene_role_tests PRIVATE
+        TESSERA_REPO_ROOT="${PROJECT_SOURCE_DIR}")
+    target_link_libraries(scene_role_tests PRIVATE
+        tessera_behavior
+        tessera_automation_scene
+        tessera_css_module
+        tessera_ir_eval
+        tessera_text_edit
+        tessera_ir_ids
+        tessera_layout
+        tessera_lowering
+        tessera_scene
+        tessera_style)
+    add_test(NAME scene_role COMMAND scene_role_tests)
 
     # ADR-131: named and indexed slots and slot forwarding in the preview builder.
     add_executable(scene_slots_tests
@@ -2913,6 +2973,28 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME library_button_runtime COMMAND library_button_runtime_tests)
     endif ()
 
+    if (EXISTS ${_tessera_codegen_golden_dir}/pininput/PinInput.g.hpp AND EXISTS
+        ${_tessera_codegen_golden_dir}/pininput/PinDemo.g.hpp)
+        # ADR-040 (#218): the developer classes (tests/unit/codegen_base/fixtures/Pin*.hpp) over
+        # the committed bases, generated from packages/tessera-ui/PinInput.tsx and the demo by
+        # library_pininput_lowering_tests.
+        add_executable(library_pininput_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/library_pininput_runtime_tests.cpp)
+
+        target_include_directories(library_pininput_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}/pininput
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_link_libraries(library_pininput_runtime_tests PRIVATE
+            tessera_scene
+            tessera_behavior
+            tessera_text_edit
+            tessera_animation
+            tessera_style)
+        target_compile_features(library_pininput_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME library_pininput_runtime COMMAND library_pininput_runtime_tests)
+    endif ()
+
     if (EXISTS ${_tessera_codegen_golden_dir}/icon/IconDemo.g.hpp)
         # Issue #530: the library Icon inside a Button, over the committed bases generated from
         # packages/tessera-ui/Icon.tsx and icons/IconGlyph.tsx by library_icon_lowering_tests.
@@ -2958,6 +3040,27 @@ if (TESSERA_BUILD_TESTS)
         target_compile_features(library_safe_area_runtime_tests PRIVATE cxx_std_23)
 
         add_test(NAME library_safe_area_runtime COMMAND library_safe_area_runtime_tests)
+    endif ()
+
+    if (EXISTS ${_tessera_codegen_golden_dir}/BottomSheetSwitcher.g.hpp AND EXISTS
+        ${_tessera_codegen_golden_dir}/BottomSheetSwitcherPage.g.hpp)
+        # BottomSheetSwitcher FR3: the generated two-panel page (library_bottomsheet_switcher_
+        # lowering_tests) over TestApp, so a swap's focus move and announcement run headless.
+        # tessera_testing is declared later, so tests/unit links it onto this target there.
+        add_executable(library_bottomsheet_switcher_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/library_bottomsheet_switcher_runtime_tests.cpp)
+
+        target_include_directories(library_bottomsheet_switcher_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_compile_definitions(library_bottomsheet_switcher_runtime_tests PRIVATE
+            TESSERA_BOTTOMSHEET_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/bottomsheet.css")
+        target_link_libraries(library_bottomsheet_switcher_runtime_tests PRIVATE
+            tessera_accessibility)
+        target_compile_features(library_bottomsheet_switcher_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME library_bottomsheet_switcher_runtime
+            COMMAND library_bottomsheet_switcher_runtime_tests)
     endif ()
 
     add_executable(codegen_size_change_tests

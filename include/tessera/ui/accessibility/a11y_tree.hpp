@@ -51,6 +51,8 @@ enum class Role : std::uint8_t {
     Switch,
     Slider,
     Progress,
+    Meter, // ARIA `meter`: a scalar gauge in a known range (docs/specs/accessibility-v1.md section
+           // 2)
     List,
     ListItem,
     ListBox, // `listbox`: the popup of a Selector/DropdownMenu (ARIA `listbox`)

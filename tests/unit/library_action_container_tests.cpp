@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 // The action and container library components (docs/specs/components/ButtonGroup.md,
-// DropdownMenu.md, MoreMenu.md, Carousel.md, ClickableCard.md, SelectableCard.md,
-// SelectableCardGroup.md): each lowers as a project, gets identity, validates and generates C++,
-// and the sheets style every class the TSX can set with theme tokens. ContextMenu is blocked (no
-// `onContextMenu`, no `anchorPoint`) and has no component to test.
+// DropdownMenu.md, MoreMenu.md, Carousel.md, ContextMenu.md, ClickableCard.md,
+// SelectableCard.md, SelectableCardGroup.md): each lowers as a project, gets identity, validates
+// and generates C++ (the Carousel's nav buttons page through the ref's `scrollBy`, issue #1617;
+// the ContextMenu opens at `anchorPoint` on a surviving gesture, issue #1327), and the sheets
+// style every class the TSX can set with theme tokens.
 
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
@@ -55,7 +56,11 @@ void pipeline(const Project& project, const std::string& name) {
     const auto diagnostics = ir::validate(module);
     check(diagnostics.empty(),
           name + " validates: " + (diagnostics.empty() ? std::string() : diagnostics[0].message));
-    check(codegen::generate(module, {}, std::nullopt).has_value(), name + " generates C++");
+    const auto generated = codegen::generate(module, {}, std::nullopt);
+    check(generated.has_value(),
+          generated ? name + " generates C++"
+                    : name + " generates C++: " +
+                          (generated.error().empty() ? std::string() : generated.error().front()));
 }
 
 // Every class written as a string literal in `tsx_file` with `prefix` must be styled by `css_file`;
@@ -88,6 +93,7 @@ int main() {
     {
         Project project;
         add_file(project, "Button.tsx");
+        add_file(project, "Spinner.tsx");
         add_file(project, "ButtonGroup.tsx");
         project.add(parse_file("packages/tessera-ui/ButtonGroupPage.tsx", R"(
 import { ButtonGroup } from "./ButtonGroup";
@@ -151,6 +157,34 @@ export function CarouselPage() {
 )"));
         pipeline(project, "CarouselPage");
         check_classes("Carousel.tsx", "carousel.css", "tcar", {});
+        const std::string carousel = read(kDir + "/Carousel.tsx");
+        check(carousel.find("scrollBy") != std::string::npos,
+              "Carousel pages through the ref's scrollBy (issue #1617)");
+    }
+    {
+        Project project;
+        add_file(project, "ContextMenu.tsx");
+        add_file(project, "MenuItem.tsx");
+        project.add(parse_file("packages/tessera-ui/ContextMenuPage.tsx", R"(
+import { ContextMenu } from "./ContextMenu";
+import { MenuItem } from "./MenuItem";
+import { useState } from "tessera";
+export function ContextMenuPage() {
+  const [n, setN] = useState<int>(0);
+  return (
+    <ContextMenu label="File" trigger={<Text>File row</Text>}>
+      <MenuItem label="Open" onSelect={() => setN(1)} />
+      <MenuItem label="Rename" onSelect={() => setN(2)} />
+    </ContextMenu>
+  );
+}
+)"));
+        pipeline(project, "ContextMenuPage");
+        const std::string context_menu = read(kDir + "/ContextMenu.tsx");
+        check(context_menu.find("anchorPoint") != std::string::npos,
+              "ContextMenu anchors its popup at the gesture point (issue #1327)");
+        check(context_menu.find("preventDefault") != std::string::npos,
+              "ContextMenu replaces the default text menu");
     }
     {
         Project project;

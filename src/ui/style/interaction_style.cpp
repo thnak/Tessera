@@ -75,6 +75,19 @@ bool style_hidden_value(style::StyleValue value) {
     return equals_lower(normalized, "hidden") || equals_lower(normalized, "collapse");
 }
 
+// `display: none` takes the node (and its subtree) out of painting, hit testing, focus and the
+// accessibility tree — the same hidden state `visibility: hidden` already mirrors onto the node,
+// which is what `rendered()` reads. Layout reads the property separately, so mirroring it here
+// only aligns the interaction/focus view with the layout view; unlike `visibility`, `display`
+// does not inherit, so a hidden ancestor is caught by this node's own value plus the walk
+// stopping at the first hidden node below.
+bool display_none_value(style::StyleValue value) {
+    if (value == nullptr) {
+        return false;
+    }
+    return equals_lower(trim(*value), "none");
+}
+
 // The four values a node takes from its style here, read by name once per shared style instead of
 // once per node: a style is shared by thousands of nodes.
 struct InteractionFacts {
@@ -95,7 +108,8 @@ const InteractionFacts& interaction_facts(const ComputedStyle& style) {
             const auto cursor_value = source.find("cursor");
             facts.cursor =
                 parse_cursor_kind(cursor_value != nullptr ? *cursor_value : std::string_view{});
-            facts.style_hidden = style_hidden_value(source.find("visibility"));
+            facts.style_hidden = style_hidden_value(source.find("visibility")) ||
+                                 display_none_value(source.find("display"));
             return facts;
         });
 }

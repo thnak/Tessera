@@ -1,11 +1,14 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Carousel look (docs/specs/components/Carousel.md): a horizontal row of items that scrolls.
-   Items keep their size (no shrink) so the row overflows into the scroll box. Theme tokens only. */
+/* The Carousel look (docs/specs/components/Carousel.md): a horizontal row of items that scrolls,
+   previous/next buttons paging by one viewport, and fade edges where more content waits. Items
+   keep their size (no shrink) so the row overflows into the scroll box; the root is the positioned
+   ancestor, so the nav buttons and fades sit over the rail itself. Theme tokens only. */
 
 .tcar {
   display: flex;
   flex-direction: column;
+  position: relative;
   font-family: var(--font-sans);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
@@ -23,4 +26,75 @@
   flex-shrink: 0;
   gap: var(--space-3);
   padding: var(--space-1);
+}
+
+.tcar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 50%;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.tcar-nav-prev {
+  left: var(--space-2);
+}
+
+.tcar-nav-next {
+  right: var(--space-2);
+}
+
+.tcar-nav:hover {
+  background-color: var(--surface-hover);
+}
+
+.tcar-nav:active {
+  background-color: var(--surface-pressed);
+}
+
+.tcar-nav:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tcar-nav-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tcar-nav-disabled:hover {
+  background-color: var(--surface-raised);
+}
+
+.tcar-fade {
+  position: absolute;
+  top: 0px;
+  bottom: 0px;
+  width: var(--space-6);
+  pointer-events: none;
+}
+
+.tcar-fade-start {
+  left: 0px;
+  background-image: linear-gradient(to right, var(--surface) 0%, transparent 100%);
+}
+
+.tcar-fade-end {
+  right: 0px;
+  background-image: linear-gradient(to left, var(--surface) 0%, transparent 100%);
+}
+
+.tcar-fade-off {
+  opacity: 0;
 }

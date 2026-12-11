@@ -55,10 +55,15 @@ reads that table, and a change to a value is a change to the table and its test.
   skipped, and a scope selection persists like a drag selection (until the next press, or until a
   covered node leaves the scene, goes hidden, becomes unselectable, or a rebuilt node takes its
   id). The chord is Ctrl+A, and Meta+A with no Control held (the macOS spelling); Alt-held never
-  counts, and Ctrl+Meta does not - the same shape as the copy chord. Implemented so far: the chord
-  captures the scope at chord time and installs its full extent (first node's bytes in the
-  controller, extent indices on the plain-data range); paint fan-out to the later covered nodes,
-  drag-across-nodes, and the multi-node copy join are #1326 slice 3c.
+  counts, and Ctrl+Meta does not - the same shape as the copy chord. Implemented (#1326 slice
+  3c): the chord captures the scope at chord time and installs its full extent (first node's
+  bytes in the controller, extent indices on the plain-data range); every covered node paints
+  its segment (first `[begin, size)`, middles whole, last `[0, end)`), and copying joins the
+  live segments - one newline between blocks, none trailing, at most 64 KiB or nothing writes.
+  A press dragged across nodes installs the same extent form; its snapshot is taken at press
+  over the press node's contain scope when it has one, so a drag cannot cross a contain
+  boundary. Still deferred: selection over spanned text, accessibility exposure of the range,
+  and `::selection` text color (section 4 below).
 - **Range across `Text` nodes** inside one scope, in reading order, with a bounded size and a
   plain-text copy that puts a newline between blocks. The controller refuses a range across scopes.
 - **Selection paint and handles**: `::selection` (#1306), and touch handles for static text as for
@@ -74,7 +79,8 @@ on every platform, themed, operable by keyboard and screen reader, and replaceab
   Select All).
 - Triggers: secondary button, Shift+F10, the Menu key, and long-press on touch (the arena decides
   between the menu and the selection handles).
-- `onContextMenu` on `View` and `Text` carries the position and whether the trigger was the keyboard;
+- `onContextMenu` on `View`, `Text`, `Button`, `TextInput`, `TextArea` and `Scroll` carries the position
+  and whether the trigger was the keyboard (issue #1327, implemented);
   `preventDefault` suppresses the default menu; the `ContextMenu` library component builds app menus.
 - It depends on the overlay work (#1210, #305). Destructive items confirm
   ([platform-shell-v1.md](platform-shell-v1.md) section 4).
@@ -84,10 +90,12 @@ on every platform, themed, operable by keyboard and screen reader, and replaceab
 Open design item #1328, not a rejection (see [react-compat.md](jsx-intrinsics-v1/react-compat.md)):
 `onDoubleClick`, `onLongPress`, `onWheel` on ordinary elements. `onWheel` landed (payload
 `WheelEvent`, [common-and-events.md](jsx-intrinsics-v1/common-and-events.md) section 2), and so did
-`onDoubleClick` (a `ClickEvent` the router synthesizes from two clicks on one node within 500 ms and 8 px);
-`onLongPress` remains open, because the arena reports it through a callback, not a scene dispatch. The recognizers exist
-([scroll-and-gestures-v1.md](scroll-and-gestures-v1.md) section 5); the work is the names, the
-payloads and the click-synthesis rule when a double-click handler is present. Drag is ADR-091.
+`onDoubleClick` (a `ClickEvent` the router synthesizes from two clicks on one node within 500 ms and 8 px).
+`onLongPress` as a handler prop is still not defined: a touch long-press the arena claims is translated
+by the input pump into a context-menu request at the press point (section 5, issue #1327), so it reaches
+scene dispatch only as that request, never as an `onLongPress` event. The recognizers exist
+([scroll-and-gestures-v1.md](scroll-and-gestures-v1.md) section 5); the remaining work is the name and
+the payload if an `onLongPress` prop is ever defined. Drag is ADR-091.
 
 ## 7. Scrolling and overscroll
 

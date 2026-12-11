@@ -10,10 +10,12 @@
 namespace {
 
 using namespace overlay_test;
+using tessera::ui::OverlayAlign;
 using tessera::ui::OverlayAnchor;
 using tessera::ui::OverlayBinding;
 using tessera::ui::OverlayDismissReason;
 using tessera::ui::OverlayPlacement;
+using tessera::ui::OverlaySide;
 
 constexpr NodeId kAnchor = 9;
 constexpr NodeId kContent = 20;
@@ -209,6 +211,137 @@ void test_reactive_options() {
     expect(f.host->overlays().handle_escape(), "dismissOnEscape=true dismisses on Escape");
 }
 
+// Issue #1327: `set_anchor_point` places via a zero-size rect anchor at that window point -- the
+// context menu's press point -- in preference to any node anchor; side/align/gap then place the
+// box against the point exactly as against a node.
+void test_anchor_point() {
+    Fixture f;
+    add_anchor(f);
+    f.frame();
+    OverlayBinding binding(f.host->overlays(), {});
+    binding.set_content([](Node& content) { box(content, kContent); });
+    binding.set_anchor(kAnchor);
+    binding.set_side(OverlaySide::Bottom);
+    binding.set_align(OverlayAlign::Start);
+    binding.set_gap(0.0f);
+    // The point wins over the node anchor written just before it (the last anchor written wins).
+    binding.set_anchor_point(150.0f, 120.0f);
+    binding.update(true);
+    f.frame();
+    Node* content = f.host->overlays().content(binding.handle());
+    expect(content != nullptr, "the point-anchored content mounted");
+    if (content != nullptr) {
+        const auto bounds = content->world_bounds();
+        expect(near(bounds.y, 120.0f), "the content sits below the point (side bottom, gap 0)");
+        expect(near(bounds.x, 150.0f), "the content aligns to the point's x (align start)");
+    }
+
+    // A change while open does not move the entry; close and reopen to apply it (the reactive
+    // options' rule).
+    binding.set_anchor_point(250.0f, 200.0f);
+    f.frame();
+    Node* still = f.host->overlays().content(binding.handle());
+    expect(still != nullptr && near(still->world_bounds().y, 120.0f),
+           "rewriting the point while open leaves the entry where it is");
+
+    binding.update(false);
+    f.frame();
+    binding.update(true);
+    f.frame();
+    Node* moved = f.host->overlays().content(binding.handle());
+    expect(moved != nullptr && near(moved->world_bounds().y, 200.0f) &&
+               near(moved->world_bounds().x, 250.0f),
+           "the new point applies on reopen");
+    binding.update(false);
+    f.frame();
+
+    // set_anchor(0) keeps the point: a generated update writes the ref read and the point on the
+    // same frame, in that order.
+    OverlayBinding keep_point(f.host->overlays(), {});
+    keep_point.set_content([](Node& content) { box(content, kContent); });
+    keep_point.set_anchor_point(80.0f, 60.0f);
+    keep_point.set_anchor(0);
+    keep_point.set_side(OverlaySide::Bottom);
+    keep_point.set_align(OverlayAlign::Start);
+    keep_point.set_gap(0.0f);
+    keep_point.update(true);
+    f.frame();
+    Node* kept = f.host->overlays().content(keep_point.handle());
+    expect(kept != nullptr && near(kept->world_bounds().x, 80.0f) &&
+               near(kept->world_bounds().y, 60.0f),
+           "set_anchor(0) after the point keeps the point anchor");
+}
+
+// The binding's `focus_first` never descends synchronously: a handler runs ahead of the
+// `apply_state` carrying its change, so even on a mounted entry the request stays pending for
+// the host's per-frame `apply_focus`. A scope write while open retargets the live entry, so a
+// descent requested against a subtree that changed inside the open entry (a swapped panel)
+// lands in the new interior, not in the scope snapshotted at the open edge.
+void test_focus_first_defers_and_retargets() {
+    Fixture f;
+    tessera::ui::FocusManager focus;
+    focus.set_root(f.root);
+    f.host->attach_focus_manager(focus);
+    Node* base_button = f.root.children()[0]->children()[0].get();
+    focus.request_focus(base_button);
+
+    constexpr NodeId kScopeA = 40;
+    constexpr NodeId kRowA = 41;
+    constexpr NodeId kScopeB = 42;
+    constexpr NodeId kRowB = 43;
+    bool swapped = false;
+    OverlayBinding binding(f.host->overlays(), [&] {
+        OverlaySpec base;
+        base.layer = OverlayLayer::Overlay;
+        base.focus = tessera::ui::OverlayFocus::First;
+        return base;
+    }());
+    binding.set_content([&](Node& content) {
+        Node& scope = content.add_child(std::make_unique<Node>(swapped ? kScopeB : kScopeA));
+        scope.set_element_kind("View");
+        box(scope, swapped ? kRowB : kRowA, true);
+    });
+    binding.set_first_focusable_id(kScopeA);
+    binding.update(true);
+    f.frame();
+    expect(focus.focused() == base_button, "a First entry opens without taking focus");
+
+    // A descent requested mid-handler stays pending: focus has not moved yet.
+    expect(!binding.focus_first(&focus), "a binding descent reports pending, not moved");
+    expect(focus.focused() == base_button, "a pending descent moves nothing synchronously");
+    // The next frame's drain resolves it, into the scope named at the open edge.
+    expect(f.host->overlays().apply_focus(), "the frame drain moves focus in");
+    expect(focus.focused() != nullptr && focus.focused()->id() == kRowA,
+           "the drain lands on the first focusable of the named scope");
+
+    // The interior swaps while the entry stays open: the handler asks again, and the scope
+    // write that follows it (the generated update's, after apply_state) retargets the entry.
+    // Focus first returns to the input, as the generated update's focused-panel detach would
+    // find it (the manager resolves a detached target by id on its next operation); the new
+    // interior is built beside the old and the old removed after, so the content shell never
+    // holds a scope the pending descent could resolve through mid-swap.
+    focus.request_focus(base_button);
+    Node* content = f.host->overlays().content(binding.handle());
+    expect(content != nullptr, "the entry is still open for the swap");
+    if (content != nullptr) {
+        Node& scope = content->add_child(std::make_unique<Node>(kScopeB));
+        scope.set_element_kind("View");
+        box(scope, kRowB, true);
+        static_cast<void>(content->remove_child(*content->children().front()));
+    }
+    swapped = true;
+    expect(!binding.focus_first(&focus), "the swap descent also stays pending");
+    binding.set_first_focusable_id(kScopeB);
+    expect(f.host->overlays().apply_focus(), "the drain resolves the swap descent");
+    expect(focus.focused() != nullptr && focus.focused()->id() == kRowB,
+           "the descent lands in the swapped-in interior");
+    expect(!f.host->overlays().set_first_focusable_id(binding.handle(), 0),
+           "a zero scope id is refused");
+    binding.update(false);
+    f.frame();
+    expect(focus.focused() == base_button, "the close restores the input");
+}
+
 } // namespace
 
 int main() {
@@ -219,6 +352,8 @@ int main() {
     test_destruction_closes();
     test_unmount_hook_returns_the_content();
     test_reactive_options();
+    test_anchor_point();
+    test_focus_first_defers_and_retargets();
     if (failures != 0) {
         std::cerr << "overlay_binding: " << failures << " failure(s)\n";
         return 1;

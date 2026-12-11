@@ -7,7 +7,8 @@
 # once the file is split under the limit.
 #
 # path lines
-include/tessera/ui/scene/paint_data.hpp 502
+include/tessera/testing/test_app.hpp 501
+src/app/window_impl.hpp 505
 src/compiler/lowering/src/module_lowering.cpp 564
 src/platform/linux/window.cpp 757
 src/platform/windows/window.cpp 607

@@ -95,6 +95,8 @@ const char* type_name(EventType type) {
         return "animation";
     case EventType::DoubleClick:
         return "double-click";
+    case EventType::ContextMenu:
+        return "context-menu";
     }
     return "unknown";
 }

@@ -190,7 +190,20 @@ void test_progress() {
         return;
     }
     const ir::Node& root = progress.component->root;
-    check_eq(prop_text(root, "role"), "progressbar", "Progress is a progressbar");
+    // The role is the caller's prop now (Gauge/Meter pass `meter`); the default keeps the
+    // primitive a progressbar, and the generated code carries that default.
+    check_eq(prop_text(root, "role"), "<expr>", "Progress takes its role from the caller");
+    const ir::Prop* role_prop = nullptr;
+    for (const ir::Prop& prop : progress.component->props) {
+        if (prop.name == "role") {
+            role_prop = &prop;
+        }
+    }
+    check(role_prop != nullptr && role_prop->default_value != nullptr &&
+              role_prop->default_value->kind == ir::ExprKind::Literal &&
+              std::get_if<std::string>(&role_prop->default_value->literal) != nullptr &&
+              *std::get_if<std::string>(&role_prop->default_value->literal) == "progressbar",
+          "Progress defaults to a progressbar");
     check(root.props.count("aria-valuenow") == 1 && root.props.count("aria-valuemin") == 1 &&
               root.props.count("aria-valuemax") == 1,
           "value and bounds are exposed");

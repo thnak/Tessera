@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/overlay/overlay_binding.hpp"
+#include "tessera/ui/scene/node.hpp"
 
+#include <cmath>
 #include <utility>
 
 namespace tessera::ui {
@@ -13,6 +15,13 @@ struct OverlayBinding::State {
     std::function<void(OverlayDismissReason)> on_dismiss;
     std::function<void(Node&)> unmount;
 };
+
+void OverlayBinding::set_first_focusable_id(NodeId node) {
+    base_.first_focusable_id = node;
+    if (state_->handle && node != 0) {
+        host_.set_first_focusable_id(state_->handle, node);
+    }
+}
 
 OverlayBinding::OverlayBinding(OverlayHost& host, OverlaySpec base)
     : host_(host),
@@ -74,6 +83,14 @@ void OverlayBinding::set_align(OverlayAlign align) {
     base_.placement->align = align;
 }
 
+void OverlayBinding::set_anchor_point(float x, float y) {
+    // A non-finite coordinate counts as 0, the rule placement applies in `compute_placement`; the
+    // rect anchor is a zero-size point, so side/align/gap place the box against it as against a
+    // node.
+    anchor_point_ = std::pair{std::isfinite(x) ? x : 0.0f, std::isfinite(y) ? y : 0.0f};
+    anchor_ = 0;
+}
+
 void OverlayBinding::set_gap(float gap) {
     if (!base_.placement) {
         base_.placement = OverlayPlacement{};
@@ -94,6 +111,11 @@ void OverlayBinding::set_on_dismiss(std::function<void(OverlayDismissReason)> ca
 }
 
 void OverlayBinding::update(bool open) {
+    if (!open) {
+        // A close edge forgets a remembered descent: it asked for focus inside a popup that is
+        // not opening, and carrying it to the next open would yank focus months later.
+        focus_first_pending_ = false;
+    }
     if (open == requested_) {
         return;
     }
@@ -109,7 +131,15 @@ void OverlayBinding::update(bool open) {
         return;
     }
     OverlaySpec spec = base_;
-    if (anchor_ != 0) {
+    if (anchor_point_) {
+        // The point anchor (#1327) wins over the node anchor: the same precedence the setters keep
+        // (writing one clears the other), restated here so a base placement's own anchor cannot
+        // outrank it either.
+        OverlayPlacement placement = spec.placement.value_or(OverlayPlacement{});
+        placement.anchor = OverlayAnchor::at(
+            rendering::rhi::Rect{anchor_point_->first, anchor_point_->second, 0.0f, 0.0f});
+        spec.placement = placement;
+    } else if (anchor_ != 0) {
         OverlayPlacement placement = spec.placement.value_or(OverlayPlacement{});
         placement.anchor = OverlayAnchor::of(anchor_);
         spec.placement = placement;
@@ -135,6 +165,33 @@ void OverlayBinding::update(bool open) {
         }
     };
     state_->handle = host_.open(std::move(spec));
+    if (focus_first_pending_) {
+        // The handler asked before this edge existed (see focus_first): the entry is pending
+        // until the host flushes it, so the request goes pending on the entry for apply_focus.
+        focus_first_pending_ = false;
+        host_.request_first_focus(state_->handle);
+    }
+}
+
+bool OverlayBinding::focus_first(FocusManager* focus_manager) {
+    if (focus_manager == nullptr || base_.focus != OverlayFocus::First) {
+        return false;
+    }
+    if (!state_->handle) {
+        // No entry yet: the handler runs ahead of the apply_state whose update() carries the
+        // open edge (set_open(true); focusFirst(); apply_state();), so remember the descent
+        // for that edge instead of dropping it. A following update(false) forgets it again.
+        focus_first_pending_ = true;
+        return false;
+    }
+    // The handle exists, but the handler still runs ahead of the apply_state that carries its
+    // change (a swap inside the open entry): an immediate descent would read the old subtree.
+    // Keep the request pending on the entry and let the host's per-frame `apply_focus` resolve
+    // it after layout, when the new content is in the tree; the `update` that follows this
+    // handler retargets the live entry's scope before that drain. The direct
+    // `OverlayHost::focus_first` stays for callers outside a state handler.
+    host_.request_first_focus(state_->handle);
+    return false;
 }
 
 bool OverlayBinding::is_open() const {

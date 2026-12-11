@@ -131,11 +131,15 @@ void test_combobox() {
     check(f.focused() == input, "combobox: a click focuses the input");
     f.edit_text("Ha");
     check(input_text(*input) == "Ha", "combobox: typing edits the text: " + input_text(*input));
-    check(f.open_in(OverlayLayer::Overlay) == 0, "combobox: typing opens nothing");
+    // Typing a non-empty query opens the popup without taking focus (focus="first"): the user
+    // keeps typing in the input while the filtered list is already there.
+    check(f.open_in(OverlayLayer::Overlay) == 1, "combobox: typing opens the popup");
+    check(f.focused() == input, "combobox: focus stays in the input while typing");
     // The list narrows to the typed text (ADR-100); clear it so the keyboard checks below see every
-    // row, as they did before filtering existed.
+    // row, as they did before filtering existed. Clearing the text closes the popup again.
     f.key(key::kBackspace);
     f.key(key::kBackspace);
+    check(f.open_in(OverlayLayer::Overlay) == 0, "combobox: clearing the text closes the popup");
 
     f.key(key::kArrowDown);
     check(f.open_in(OverlayLayer::Overlay) == 1, "combobox: ArrowDown in the input opens the list");
@@ -176,6 +180,10 @@ void test_combobox() {
 
     f.click(*input);
     f.edit_text("x");
+    // Typing already opened the popup (and cleared the choice); the toggle click closes it, so
+    // one more click reopens it for the aria-selected check below.
+    check(f.open_in(OverlayLayer::Overlay) == 1, "combobox: typing reopens the popup");
+    f.click(*toggle);
     f.click(*toggle);
     popup = f.by_role("listbox", "City", f.layer(OverlayLayer::Overlay));
     hue = option(f, popup, "Hue");

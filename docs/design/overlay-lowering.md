@@ -39,6 +39,7 @@ attach point: the branch slot is attached to `OverlayHost` content, and its cond
 | `open` | reactive boolean | the edge input of `OverlayBinding::update` |
 | `layer` | closed token: `overlay`, `modal`, `tooltip`, `toast` | `OverlaySpec::layer` |
 | `anchor` | a `ref` (see below), absent for a window-anchored or unplaced overlay | `OverlayPlacement::anchor` |
+| `anchorPoint` | `{ x, y }` in window logical px (#1327), lowered to the `anchorPointX`/`anchorPointY` expression props | `OverlayPlacement::anchor` as a rect point (`OverlayAnchor::at`); wins over `anchor` |
 | `side`, `align`, `gap` | closed tokens and a number | `OverlayPlacement` |
 | `focus` | `content` or `none` | `OverlaySpec::focus` |
 | `dismissOnEscape`, `dismissOnOutside`, `persistent` | booleans | the same-named spec fields |
@@ -98,7 +99,7 @@ true until it changes, so the overlay does not reopen until the prop goes false 
 |---|---|
 | **`ref`** (`useRef<View>(null)`, `anchor={triggerRef}`) | Chosen. The same type behavior hooks take as targets ([`behavior-hooks.md`](behavior-hooks.md) section 2); the compiler already checks that a ref is attached; the binding resolves it to a `NodeId` at open, and `OverlayHost` already tracks a node anchor through layout, scroll and resize and closes when the node is removed. |
 | A node id string | Rejected: generated ids are not an authoring surface and are unstable across edits. `automation-id` is for tests ([`automation-ids-v1.md`](../specs/automation-ids-v1.md)), not for layout. |
-| A rect | Kept as a later prop (`anchorPoint`, for a context menu at the pointer), not the general form: a rect cannot follow layout or scroll. |
+| A rect | Kept as a later prop (`anchorPoint`, for a context menu at the pointer), not the general form: a rect cannot follow layout or scroll. Landed with #1327 as the point anchor over the `ref`: `anchorPoint={{ x, y }}` lowers to the two expression props `anchorPointX`/`anchorPointY`, and the binding places `OverlayAnchor::at(Rect{x, y, 0, 0})` in preference to the node anchor. |
 | Window | The default when `side` is set and no `anchor` is given (a top-centre toast). |
 
 Open point (c): a library component such as `Popover` or `Select` receives the trigger's ref as a prop,

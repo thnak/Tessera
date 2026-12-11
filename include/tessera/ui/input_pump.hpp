@@ -152,6 +152,19 @@ public:
         post_dispatch_user_ = user;
     }
 
+    // Issue #1327 hook: runs synchronously after a `ContextMenu` request survives its handlers
+    // (a secondary press, Shift+F10 / Menu key, or a touch long-press the arena claimed and this
+    // pump translated), before the next input event is dispatched. The app host shows the default
+    // text menu for `result.context_menu_target`; `nullptr` clears it. Runs on the pumping thread
+    // and must not block. A long-press request synthesizes its scene event here (the arena has no
+    // scene knowledge), so the hook also sees long-press requests: `result.context_menu_keyboard`
+    // is false and the position is the press point.
+    using ContextMenuHook = void (*)(void* user, Node& root, const InputDispatchResult& result);
+    void set_context_menu_hook(ContextMenuHook hook, void* user = nullptr) {
+        context_menu_hook_ = hook;
+        context_menu_user_ = user;
+    }
+
     // Drops queued events, clears the overflow flag, and resets capture/focus plus any in-flight
     // gesture state (no gesture events are emitted by reset).
     void reset();
@@ -174,6 +187,10 @@ private:
     static void release_pan(Node& container, const PanSlot& slot, double release_t);
 
     void deliver_gestures();
+    // Issue #1327: translate a claimed touch long-press into a ContextMenu request at its press
+    // point. Runs where the arena batch is consumed, before the gesture callback, so a handler's
+    // `preventDefault` is known before observers see the gesture.
+    void apply_context_menu_long_press(Node& root);
     // Applies the current arena event batch to the scroll model (see the class comment). Runs in
     // `pump` only: a NodeId is resolved against the root passed there, and time-driven ticks never
     // emit drag events.
@@ -196,6 +213,8 @@ private:
     std::uint64_t dropped_accelerators_ = 0;
     GestureCallback gesture_callback_ = nullptr;
     void* gesture_user_ = nullptr;
+    ContextMenuHook context_menu_hook_ = nullptr;
+    void* context_menu_user_ = nullptr;
     GestureArena gesture_arena_;
     LongPressRecognizer long_press_recognizer_;
     TapRecognizer tap_recognizer_;

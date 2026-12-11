@@ -107,6 +107,7 @@ int main(int argc, char** argv) {
     const std::string icon_source = read("Icon.tsx");
     const std::string glyph_source = read("icons/IconGlyph.tsx");
     const std::string button_source = read("Button.tsx");
+    const std::string spinner_source = read("Spinner.tsx");
     check(!icon_source.empty() && !glyph_source.empty(),
           "Icon.tsx and the glyph table are readable");
 
@@ -129,6 +130,7 @@ int main(int argc, char** argv) {
     project.add(parse_file("ui/icons/IconGlyph.tsx", glyph_source));
     project.add(parse_file("ui/Icon.tsx", icon_source));
     project.add(parse_file("ui/Button.tsx", button_source));
+    project.add(parse_file("ui/Spinner.tsx", spinner_source));
     project.add(parse_file("ui/IconDemo.tsx", kDemo));
     auto result = project.lower("icon_demo");
     check(result.has_value(), "the demo project lowers: " + first_message(result));

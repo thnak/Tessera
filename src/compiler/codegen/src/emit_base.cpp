@@ -431,7 +431,13 @@ bool emit_generated_base(const ir::Component& component,
     for (Item& item : members) {
         append(out_lines, item.lead);
         std::string& head = item.code.front();
-        head.replace(head.find(name + "::"), name.size() + 2, base + "<Self>::");
+        // A merged item whose head is a body line (no `Name::` before its `(`) is not a
+        // member signature; guard the replace so a missing name cannot throw here. The
+        // grouping fix in emit_base_accessors.cpp keeps such items from forming.
+        if (const std::size_t at = head.find(name + "::");
+            at != std::string::npos && at < head.find('(')) {
+            head.replace(at, name.size() + 2, base + "<Self>::");
+        }
         out_lines.push_back("    template <class Self>");
         item.code.front() = with_inline(item.code.front());
         const bool is_build = head.find(base + "<Self>::build(") != std::string::npos;

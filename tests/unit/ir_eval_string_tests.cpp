@@ -9,7 +9,9 @@
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/expr.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/scene/list_ops.hpp"
 
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -49,6 +51,12 @@ void fails(const ir::ExprPtr& expr, const std::string& code, const std::string& 
     eval::Evaluator ev;
     const auto value = ev.evaluate(*expr, {});
     expect(!value && value.error().code == code, what);
+}
+
+void is_string(const ir::ExprPtr& expr, const std::string& want, const std::string& what) {
+    eval::Evaluator ev;
+    const auto value = ev.evaluate(*expr, {});
+    expect(value && value->as_string() != nullptr && *value->as_string() == want, what);
 }
 
 } // namespace
@@ -102,6 +110,40 @@ int main() {
         is_bool(call("includes", ir::make_call("toLowerCase", std::move(label)),
                      ir::make_call("toLowerCase", std::move(query))),
                 true, "a case-insensitive match is includes over two toLowerCase");
+    }
+    // ADR-066 item 3: the string form of `slice` is byte-based (`text.size()` in
+    // `string_slice`), unlike JavaScript's UTF-16 code units, and the evaluator and the
+    // generated helper agree byte for byte. A slice that lands inside a multi-byte character
+    // returns the raw bytes, so the divergence is pinned, not smoothed over: "héllo" is
+    // `h` + 2 bytes for é + `llo`, and `[0, 2)` keeps the first byte of é only.
+    {
+        const auto slice = [](const std::string& value, std::int64_t start, bool has_end,
+                              std::int64_t end) {
+            std::vector<ir::ExprPtr> args;
+            args.push_back(text(value));
+            args.push_back(ir::make_literal(start));
+            if (has_end) {
+                args.push_back(ir::make_literal(end));
+            }
+            return ir::make_call("slice", std::move(args));
+        };
+        is_string(slice("4821", 0, true, 2), "48", "slice keeps [start, end)");
+        is_string(slice("4821", 2, false, 0), "21", "slice to the end without an end bound");
+        is_string(slice("héllo", 0, true, 2), "h\xC3", "slice counts bytes, not code points");
+        expect(tessera::ui::string_slice("héllo", 0, 2) == "h\xC3",
+               "the generated helper slices bytes too");
+        expect(tessera::ui::string_slice("héllo", 0, 3) == std::string("h\xC3\xA9"),
+               "a byte slice on a character boundary keeps the whole character");
+        // Bounds clamp to the text, as JavaScript does (negative counts from the end there;
+        // here `slice_bounds` clamps negatives to zero, and that is the pinned rule).
+        is_string(slice("4821", -3, true, 2), "48", "a negative start clamps to zero");
+        is_string(slice("4821", 0, true, -1), "", "a negative end clamps to the start");
+        is_string(slice("4821", 3, true, 99), "1", "an oversized end clamps to the size");
+        is_string(slice("4821", 99, false, 0), "", "an oversized start clamps to the size");
+        expect(tessera::ui::string_slice("4821", -3, 2) == "48",
+               "the generated helper clamps a negative start to zero");
+        expect(tessera::ui::string_slice("4821", 0, -1).empty(),
+               "the generated helper clamps a negative end to the start");
     }
     return failures == 0 ? 0 : 1;
 }

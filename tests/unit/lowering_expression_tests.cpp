@@ -241,6 +241,32 @@ void test_references_use_the_resolver_chain() {
           "a loop item chain becomes a dotted local id");
 }
 
+// ADR-066 item 3: `.slice` on a string receiver is the `slice` call, whose bounds clamp in
+// bytes (`string_slice`); on any other receiver it stays the `listSlice` kind. A string literal
+// receiver needs no declared type, so it routes to the string form here; a bare name with no
+// declared type keeps the list form (the `declared_type` seam is exercised by the hooks tests).
+void test_slice_receiver_kind() {
+    const Lowered literal = lower("\"4821\".slice(0, 2)");
+    const ir::Expr* literal_call = expr_of(literal);
+    check(literal_call != nullptr && literal_call->kind == ir::ExprKind::Call &&
+              literal_call->id == "slice",
+          "a string literal `.slice` is the `slice` call");
+    check(literal_call != nullptr && literal_call->operands.size() == 3 &&
+              literal_call->operands[0] && literal_call->operands[0]->kind == ir::ExprKind::Literal,
+          "the literal is the first argument");
+
+    const Lowered concat = lower("(\"48\" + \"21\").slice(1)");
+    const ir::Expr* concat_call = expr_of(concat);
+    check(concat_call != nullptr && concat_call->kind == ir::ExprKind::Call &&
+              concat_call->id == "slice",
+          "a `+` with a string side `.slice` is the `slice` call");
+
+    const Lowered name = lower("s.slice(0, 1)", &kNames);
+    const ir::Expr* name_call = expr_of(name);
+    check(name_call != nullptr && name_call->kind == ir::ExprKind::ListSlice,
+          "an untyped name `.slice` keeps the list form");
+}
+
 void test_serialised_shapes() {
     const Lowered lowered = lower("a + b", &kNames);
     const ir::Expr* sum = expr_of(lowered);
@@ -276,6 +302,7 @@ int main() {
     test_template_parts_interleave();
     test_calls_use_the_allowlist();
     test_references_use_the_resolver_chain();
+    test_slice_receiver_kind();
     test_serialised_shapes();
     return finish("lowering expression tests");
 }

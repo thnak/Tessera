@@ -1,7 +1,7 @@
 corpus: 58 file(s)
 front end accepted: 46 (79.3%), 12 rejected
 front end accepted with a component declaration: 46 (79.3%)
-pipeline accepted: 39 (67.2%)
+pipeline accepted: 40 (69.0%)
 warnings: 2
 
 front-end rejections (code, occurrences, files):
@@ -26,8 +26,8 @@ front-end first rejections (code, files):
 
 pipeline rejections (first blocking code, files):
   TESSERA_JSX_PARSE_UNEXPECTED_TOKEN 4
-  TESSERA_IR_UNSUPPORTED 3
   TESSERA_IR_UNKNOWN_PROP 2
+  TESSERA_IR_UNSUPPORTED 2
   TESSERA_JSX_SUBSET_DOM 2
   TESSERA_IR_BINDING 1
   TESSERA_IR_UNRESOLVED 1
@@ -52,7 +52,7 @@ files:
   accepted react/components/react-namespace-import.tsx components=1 pipeline=ok
   accepted react/components/strict-mode.tsx components=1 pipeline=ok
   accepted react/events/mouse-events.tsx components=1 pipeline=TESSERA_IR_UNKNOWN_PROP
-  accepted react/events/prevent-default.tsx components=1 pipeline=TESSERA_IR_UNSUPPORTED
+  accepted react/events/prevent-default.tsx components=1 pipeline=ok
   accepted react/expressions/array-spread.tsx components=1 pipeline=ok
   accepted react/expressions/conditional-render.tsx components=1 pipeline=ok
   accepted react/expressions/filter-map.tsx components=1 pipeline=ok

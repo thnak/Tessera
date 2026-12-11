@@ -88,7 +88,7 @@ Evidence gap: no test yet; the integrator registers the headless expectations in
 
 ## 9. Current state
 
-Implemented without scroll-spy. Gap: automatically marking the active heading from the scroll position needs a scroll-position observer for a node owned by another component (no hook exists; tracked with the overflow and scroll hooks of ADR-064 item 7). Items are written by hand because the subset has no loop over data.
+Implemented without scroll-spy. Gap: automatically marking the active heading from the scroll position needs a scroll-position observer for a node owned by another component (no hook exists; tracked with the overflow and scroll hooks of ADR-064 item 7). Items are written by hand because the subset has no loop over data. A caller-composed scroll-spy is now possible without a hook: the page reads each `onScroll` event's live offsets and calls `ref.scrollIntoView()` in `onSelect` (issue #1617), and deliberately no library hook is added.
 
 ## 10. Decisions and open questions
 

@@ -385,7 +385,13 @@ HookLoweringResult lower_hooks(const HookLoweringContext& context) {
     LoweredHooks out;
     out.component_id = prefixed("comp::", context.component.name);
     state.states_view = &out.state;
-    const ComponentNames names(context.analysis);
+    ComponentNames names(context.analysis);
+    // The declared prop types ride along so a receiver classification (`slice` on a string prop)
+    // reads the same types the node lowering will. Null keeps every prop chain untyped, exactly
+    // as the single-component entries are today.
+    if (context.declared_props != nullptr) {
+        names.set_declared_props(*context.declared_props);
+    }
     for (std::size_t index = 0; index < context.component.body.size(); ++index) {
         const jsx::Statement& statement = context.component.body[index];
         if (!statement.init) {

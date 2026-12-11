@@ -206,6 +206,9 @@ int main() {
     wavec::test_toast();
     wavec::test_calendar();
     wavec::test_datepicker();
+    wavec::test_multiselector();
+    wavec::test_complexselector();
+    wavec::test_commandpalette();
     if (wavec::failures != 0) {
         std::cerr << wavec::failures << " check(s) failed\n";
         return 1;

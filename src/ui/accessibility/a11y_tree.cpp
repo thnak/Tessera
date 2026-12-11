@@ -404,7 +404,7 @@ private:
         if (role == Role::TextField) {
             return paint_text(node);
         }
-        if (role == Role::Slider || role == Role::Progress) {
+        if (role == Role::Slider || role == Role::Progress || role == Role::Meter) {
             const std::string_view text = aria_value(node, "aria-valuetext");
             if (!text.empty()) {
                 return text;

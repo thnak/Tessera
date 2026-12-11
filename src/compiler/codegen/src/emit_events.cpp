@@ -28,6 +28,7 @@ constexpr PayloadRecord kPayloads[] = {
     {"CompositionEvent", "CompositionEvent", "composition_event"},
     {"ScrollEvent", "ScrollEventInfo", "scroll_event_info"},
     {"WheelEvent", "WheelEventInfo", "wheel_event_info"},
+    {"ContextMenuEvent", "ContextMenuEventInfo", "context_menu_event_info"},
     // Delivered by layout observation, not a scene Event: the converter is never applied.
     {"SizeChangeEvent", "SizeChangeEvent", ""},
     // Delivered by the paint sink through ImageLoadTracker, not a scene Event (#1358).
@@ -61,6 +62,11 @@ constexpr EventTypeMapping kEventTypes[] = {
     {"onKeyDown", "KeyDown"},
     {"onKeyUp", "KeyUp"},
     {"onWheel", "Wheel"},
+    // The container's own Scroll event (emit_scroll_event): a Scroll intrinsic's `onScroll`
+    // binds like any other scene event. VirtualList/VirtualGrid keep their collection-level
+    // path below and never reach this table (#1617: Carousel reads the live offset/metrics).
+    {"onScroll", "Scroll"},
+    {"onContextMenu", "ContextMenu"},
     {"onFocus", "Focus"},
     {"onBlur", "Blur"},
     {"onChange", "EditText"},
@@ -147,6 +153,15 @@ std::string stop_clear(std::string_view owner) {
 std::string stop_readback(std::string_view owner) {
     const std::string flag = std::string(owner) + "->stop_propagation_requested_";
     return "if (" + flag + ") { " + flag + " = false; event.stop_propagation(); }";
+}
+
+std::string prevent_clear(std::string_view owner) {
+    return std::string(owner) + "->prevent_default_requested_ = false;";
+}
+
+std::string prevent_readback(std::string_view owner) {
+    const std::string flag = std::string(owner) + "->prevent_default_requested_";
+    return "if (" + flag + ") { " + flag + " = false; event.prevent_default = true; }";
 }
 
 std::string method_name(std::string_view id) {
@@ -305,6 +320,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         const std::vector<ir::Param>* params = nullptr;
         std::string method;
         bool stops = false;
+        bool prevents = false;
         const ir::Handler* capturing_handler = nullptr;
         if (starts_with(target, "handler::")) {
             const ir::Handler* handler = find_handler(component, target);
@@ -330,6 +346,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
             }
             capturing_handler = handler->captures.empty() ? nullptr : handler;
             stops = handler_stops_propagation(*handler);
+            prevents = handler_prevents_default(*handler);
             params = &handler->params;
             method = method_name(handler->id);
         } else if (starts_with(target, "bind::")) {
@@ -412,10 +429,21 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         adapter.function = adapter_function_name(ordinal, jsx_name);
         adapter.call = "component->" + method + "(" + conversion + ");";
         adapter.stops = stops;
-        if (stops) {
+        adapter.prevents = prevents;
+        if (stops || prevents) {
             // Cleared first: another path (a reducer dispatch) may have run the same handler.
-            adapter.call =
-                stop_clear("component") + " " + adapter.call + " " + stop_readback("component");
+            if (stops) {
+                adapter.call = stop_clear("component") + " " + adapter.call;
+            }
+            if (prevents) {
+                adapter.call = prevent_clear("component") + " " + adapter.call;
+            }
+            if (stops) {
+                adapter.call += " " + stop_readback("component");
+            }
+            if (prevents) {
+                adapter.call += " " + prevent_readback("component");
+            }
         }
         if (capturing_handler != nullptr) {
             // The item-scoped adapter calls the handler with its captures first, so it is never
@@ -462,37 +490,6 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         return false;
     }
     return true;
-}
-
-void emit_event_adapters(CppWriter& writer, std::string_view component_name,
-                         const std::vector<EventAdapter>& adapters) {
-    if (adapters.empty()) {
-        return;
-    }
-    writer.open("namespace");
-    for (const EventAdapter& adapter : adapters) {
-        if (adapter.item_capture) {
-            continue; // emitted by emit_item_capture_adapters, whose context is the item record
-        }
-        const std::string thunk_params =
-            adapter.size_change  ? "(void* context, const tessera::ui::layout::SizeChange& size)"
-            : adapter.image_load ? "(void* context, std::size_t index)"
-            : adapter.image_load_error ? "(void* context)"
-                                       : "(void* context, const tessera::ui::Event& event)";
-        writer.open("void " + adapter.function + thunk_params);
-        writer.line("auto* component = static_cast<" + std::string(component_name) +
-                    "*>(context);");
-        if (adapter.size_change && !adapter.reads_size) {
-            writer.line("(void)size; // the handler takes no payload");
-        }
-        if (adapter.image_load && adapter.call.find("index") == std::string::npos) {
-            writer.line("(void)index; // the handler takes no index");
-        }
-        writer.line(adapter.call);
-        writer.close("");
-    }
-    writer.close("");
-    writer.line("");
 }
 
 } // namespace tessera::compiler::codegen::internal

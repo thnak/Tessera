@@ -75,6 +75,14 @@ public:
         }
         // Services go to the router before the attach: the generated attach reads them from it.
         host.input_router().set_host_services(&services_);
+        // The root focus lend: a component whose only focus need is its own (no behavior seam
+        // forwarding from a parent) still acts through the router's FocusManager. The attach
+        // pass lends descendants the same way; this covers the root itself.
+        if constexpr (requires {
+                          component.set_focus_manager(&host.input_router().focus_manager());
+                      }) {
+            component.set_focus_manager(&host.input_router().focus_manager());
+        }
         ui::attach_behaviors_of(component, host.input_router());
         host.set_input_hook(&HostBehaviorBinding::on_input, this);
         host.set_frame_tick_hook(&HostBehaviorBinding::on_frame_tick, this);
@@ -104,6 +112,10 @@ public:
             host_->set_post_layout_hook(nullptr, nullptr);
         }
         ui::detach_behaviors_of(*component_);
+        // The root lend ends here too (the attach pass already cleared descendants).
+        if constexpr (requires { component_->set_focus_manager(nullptr); }) {
+            component_->set_focus_manager(nullptr);
+        }
         host_->input_router().set_host_services(nullptr);
     }
 

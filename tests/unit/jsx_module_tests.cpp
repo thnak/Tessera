@@ -439,6 +439,33 @@ void test_corpus_gaps_are_accepted() {
              "a `case` after `default` is rejected");
 }
 
+// `as` is lexed as a keyword for import/export renaming and `as const`, but it is also an
+// ordinary identifier in binding positions: a prop named `as` (Item's, ADR-064), a destructured
+// prop or local, and a reference to either. The keyword uses keep working beside it.
+void test_as_is_a_name() {
+    const auto parsed =
+        parse_module("export type P = { as?: string };\n"
+                     "export function A({ as = \"row\" }: P) {\n"
+                     "  const role = as === \"option\" ? \"option\" : \"listitem\";\n"
+                     "  return <View role={role}/>;\n"
+                     "}\n");
+    check(parsed.ok(), "`as` as a prop parses: " + codes(parsed));
+    if (parsed.root != nullptr && parsed.root->items.size() == 2) {
+        const ModuleItem& component_item = parsed.root->items[1];
+        check(component_item.props_destructured, "the props are destructured");
+        check(component_item.props_bindings.size() == 1 &&
+                  component_item.props_bindings[0].name == "as" &&
+                  component_item.props_bindings[0].default_value != nullptr,
+              "the destructured prop is named `as` with its default");
+    }
+
+    check_eq(dump_expr("as"), "(id as)", "a bare `as` reference");
+    check_eq(dump_module("import { A as B } from \"./x\";"), "(module\n  (import \"./x\" A as B))",
+             "the import rename still reads `as` as a keyword");
+    check_eq(codes(parse_module("function A() { return <View>{x as}</View>; }")),
+             "TESSERA_JSX_PARSE_UNEXPECTED_TOKEN;", "a trailing `as` is still refused");
+}
+
 int main() {
     test_imports();
     test_import_rejections();
@@ -454,5 +481,6 @@ int main() {
     test_recovery_rules();
     test_limits_and_edge_files();
     test_determinism();
+    test_as_is_a_name();
     return finish("jsx module tests");
 }

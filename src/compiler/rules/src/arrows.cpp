@@ -67,9 +67,24 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         if (is_dispatch_call(ctx, expr)) {
             return true;
         }
+        // `focusFirst()`: descend into the component's one `focus="first"` Overlay (ArrowDown
+        // into a listbox that opened while typing). No symbol: like `e.stopPropagation` below,
+        // the receiver is the component itself, and lowering rejects it when the component has
+        // no such Overlay (or more than one).
+        if (callee.text == "focusFirst" && expr.operands.size() == 1 &&
+            ctx.out.find(callee.text) == nullptr) {
+            return true;
+        }
         const Symbol* symbol = ctx.out.find(callee.text);
         if (symbol != nullptr && symbol->kind == SymbolKind::TransitionStart) {
             return is_transition_start_call(ctx, expr);
+        }
+        if (symbol != nullptr && symbol->kind == SymbolKind::Prop) {
+            // A callback prop call (`onChange()`): lowering emits it as a `CallProp` action in
+            // an inline handler or effect exactly as in an event handler, so it needs no native
+            // region either. The callback type check (`check_callback_calls`) still owns that
+            // the prop really is a callback and the argument fits it.
+            return true;
         }
         return symbol != nullptr && symbol->kind == SymbolKind::StateSetter;
     }
@@ -88,8 +103,10 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         return symbol != nullptr && symbol->kind == SymbolKind::AnimatedValue;
     }
     // ADR-100: `e.stopPropagation()` on the handler's event parameter (not an analysed symbol);
-    // lowering checks it is the arrow's own first parameter.
-    if (callee.kind == ExprKind::Member && callee.text == "stopPropagation" &&
+    // lowering checks it is the arrow's own first parameter. `e.preventDefault()` (issue #1327)
+    // rides the same gate: a handler asks the dispatcher to skip its default action.
+    if (callee.kind == ExprKind::Member &&
+        (callee.text == "stopPropagation" || callee.text == "preventDefault") &&
         expr.operands.size() == 1 && !callee.operands.empty() &&
         callee.operands[0]->kind == ExprKind::Identifier) {
         return ctx.out.find(callee.operands[0]->text) == nullptr;
