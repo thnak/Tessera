@@ -95,6 +95,12 @@ std::optional<std::string> lower_prop_type(const jsx::TypeNode& type,
         if (type.text == "Children" || type.text == "children") {
             return std::string("children");
         }
+        // ADR-131: the React element types are a named slot (`ReactNode[]` an indexed one).
+        if (type.text == "ReactNode" || type.text == "React.ReactNode" ||
+            type.text == "ReactElement" || type.text == "React.ReactElement" ||
+            type.text == "JSX.Element") {
+            return std::string("element");
+        }
         if (type.text == "boolean" || type.text == "bool") {
             return std::string("bool");
         }
@@ -366,8 +372,11 @@ DeclaredPropsKind lower_declared_props(NodeState& state, std::vector<ir::Prop>& 
             enum_like->push_back(member.name);
         }
         if (member.name == "children") {
-            // Section 3.4: the slot has the `children` type, no default and no `?`.
-            if (member.optional || *type != "children") {
+            // Section 3.4: the slot has the `children` type, no default and no `?`. The React
+            // spelling `children?: ReactNode` is the same slot, and a slot is optional by nature
+            // (ADR-131 decision 1).
+            const bool react_spelling = *type == "element";
+            if ((member.optional && !react_spelling) || (*type != "children" && !react_spelling)) {
                 fail_type(state, "TESSERA_IR_SLOT",
                           "the `children` prop declares the static slot, so it has type "
                           "`Children` and no `?`",
@@ -388,6 +397,20 @@ DeclaredPropsKind lower_declared_props(NodeState& state, std::vector<ir::Prop>& 
                       "prop `" + member.name + "` cannot have the `children` slot type", view.file,
                       member.span);
             return DeclaredPropsKind::Error;
+        }
+        // ADR-131: a named (`element`) or indexed (`list<element>`) slot. `ReactNode | null` is the
+        // same slot, because an absent slot is already empty; a slot takes no default.
+        if (*type == "element" || *type == "list<element>" || *type == "optional<element>") {
+            if (const jsx::PropBinding* binding = find_binding(state, member.name);
+                binding != nullptr && binding->default_value) {
+                fail_node(state, "TESSERA_IR_SLOT",
+                          "prop `" + member.name + "` is a slot, so it has no default value",
+                          binding->span);
+                return DeclaredPropsKind::Error;
+            }
+            const std::string slot_type = *type == "list<element>" ? *type : "element";
+            props.push_back(ir::Prop{member.name, slot_type, nullptr, true});
+            continue;
         }
         // The destructuring on the props parameter is where a default is authored; the alias only
         // carries `?`. Lowering keeps both records: `optional` is the "may be omitted" flag and

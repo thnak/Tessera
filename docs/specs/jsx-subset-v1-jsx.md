@@ -92,6 +92,10 @@ Child       = JsxElement | JsxText | "{" ChildExpr "}" ;
   `children: Children`; the children follow this section and are lowered into the `Component`
   node's `children`. Children on a component without the prop are `TESSERA_JSX_CHILDREN_NOT_ALLOWED`;
   `children=` as an attribute is `TESSERA_JSX_SUBSET_UNKNOWN_PROP`.
+- **Element props** (ADR-131): a `ReactNode` prop takes JSX, a fragment, `cond && <X />`, a ternary
+  of elements and `null`, and the callee places it with `{name}`; a `ReactNode[]` prop takes an array
+  of elements and the callee shows `{name[i]}`. `{children}` and `{name}` may be passed on inside
+  another component's children. Rules: [`ir-v1-slots.md`](ir-v1-slots.md).
 - A string or number directly in a position that does not accept text (for example as a child of
   `Scroll` when the element only accepts nodes) is an error from the element specification.
 

@@ -8,7 +8,7 @@ component: MoreMenu
 family: Action
 tier: 5
 status: draft
-implementation: complete, packages/tessera-ui/MoreMenu.tsx (composes Menu; menu.css)
+implementation: complete, packages/tessera-ui/MoreMenu.tsx (one Menu with its children forwarded into Menu's slot, ADR-131; menu.css)
 verified_by: [library_action_container]
 ---
 ```
@@ -79,13 +79,14 @@ Composes `Menu`. Needs the window's OverlayService like Menu. Family: Action.
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1, FR2, AR1 | `library_action_container` (lowers with a MenuItem page; trigger text and label default) | static | wrong name |
+| FR2 | `library_slots` (MoreMenu is one Menu instance with a forwarded Slot and no markup of its own) | static | duplicated markup |
 | Runtime FR2 | Evidence gap: `menu_headless` pending registration (Menu.md) | open | n/a |
 
 ## 9. Current state
 
-Implemented as a wrapper. The catalogue's icon-resolved trigger icon and caller-rendered trigger content need a `triggerIcon` prop or a second slot; a component has one Children slot, so they are not offered.
+Implemented as a wrapper: `<Menu label triggerLabel="..." ...>{children}</Menu>`, the children forwarded into Menu's slot (ADR-131), so there is no copied markup. The catalogue's icon-resolved trigger icon and caller-rendered trigger content would be a `trigger?: ReactNode` named slot on Menu, which ADR-131 makes expressible; it is not offered yet.
 
 ## 10. Decisions and open questions
 
 - **DEC1:** wrapper over Menu rather than a copy, so fixes land once.
-- **Open:** a named trigger slot (language feature) for caller-rendered trigger content.
+- **Open:** a `trigger` named slot on Menu (ADR-131) for caller-rendered trigger content.

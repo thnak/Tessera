@@ -21,6 +21,7 @@
 #include "emit_props.hpp"
 #include "emit_schedule.hpp"
 #include "emit_services.hpp"
+#include "emit_slots.hpp"
 #include "emit_snapshot.hpp"
 #include "emit_static_names.hpp"
 #include "emit_suspense.hpp"
@@ -68,7 +69,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         }
     }
     for (const ir::Prop& prop : component.props) {
-        if (prop.type != "children" && !is_value_prop_type(prop.type, module.types)) {
+        if (prop.type != "children" && prop.type != "list<element>" &&
+            !is_value_prop_type(prop.type, module.types)) {
             has_callback_props = has_callback_props || !callback_prop_type(prop.type).empty();
         }
     }
@@ -229,8 +231,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     // Props come first: a state/animated initializer may read one (IR allows it), and a
     // member initializer can only name a member declared before it.
     for (const ir::Prop& prop : component.props) {
-        if (prop.type == "children") {
-            continue; // the static slot declaration is not a generated field (ir-v1 section 3.4)
+        if (prop.type == "children" || prop.type == "list<element>") {
+            continue; // a slot declaration is not a generated field (ir-v1 section 3.4, ADR-131)
         }
         std::optional<std::string> type = cpp_type(prop.type, module.types);
         if (!type) {
@@ -384,32 +386,20 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     }
     emit_stop_propagation_field(writer, component);
     writer.line("void build(tessera::ui::Node& parent);");
-    if (component_takes_children(component)) {
-        writer.line(
-            "// Callee side of the static children slot: `slot` is the caller's content and");
-        writer.line("// is attached where this component places its Slot (ir-v1.md section 3.4).");
-        writer.line("void build(tessera::ui::Node& parent, "
-                    "std::vector<std::unique_ptr<tessera::ui::Node>> slot);");
-        if (component_needs_slot_position(module, component)) {
+    if (component_takes_slots(component)) {
+        if (slot_params(component).size() == 1 && component_takes_children(component)) {
             writer.line(
-                "// A caller puts a conditional or list directly in the slot (#1171, #1179), or");
+                "// Callee side of the static children slot: `slot` is the caller's content and");
             writer.line(
-                "// the Slot has dynamic siblings (#1180): where the Slot sits and how many");
+                "// is attached where this component places its Slot (ir-v1.md section 3.4).");
+        } else {
             writer.line(
-                "// nodes it holds, so the caller attaches in place and this walk skips it.");
-            writer.line("tessera::ui::Node* slot_parent_ = nullptr;");
-            writer.line("std::size_t slot_index_ = 0;");
-            writer.line("std::size_t slot_count_ = 0;");
-            writer.line("tessera::ui::Node* slot_parent() const {");
-            writer.line("    return slot_parent_;");
-            writer.line("}");
-            writer.line("std::size_t slot_index() const {");
-            writer.line("    return slot_index_;");
-            writer.line("}");
-            writer.line("void set_slot_count(std::size_t count) {");
-            writer.line("    slot_count_ = count;");
-            writer.line("}");
+                "// Callee side of the slots: one vector of the caller's content per slot,");
+            writer.line("// attached where this component places it (ADR-131, ir-v1-slots.md).");
         }
+        writer.line("void build(tessera::ui::Node& parent, " + slot_parameter_list(component) +
+                    ");");
+        emit_slot_members(writer, module, component);
     }
     writer.line("// Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;");
     writer.line("// unmount() runs cleanups in reverse declaration order.");

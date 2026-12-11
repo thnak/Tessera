@@ -179,6 +179,10 @@ std::optional<ComponentCase> component_case(const PackageSources& package, std::
         } else if (type == "Children") {
             children = true;
             continue;
+        } else if (type == "ReactNode") {
+            value = "{<Text>x</Text>}"; // a named slot (ADR-131)
+        } else if (type == "ReactNode[]") {
+            value = "{[<Text>x</Text>]}"; // an indexed slot (ADR-131)
         } else if (type.starts_with("() =>")) {
             value = "{() => setN(n + 1)}";
         } else if (type.starts_with("(") && type.find("=>") != std::string::npos &&

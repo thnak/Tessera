@@ -112,9 +112,9 @@ bool collect_value(const ir::Component& target, std::string_view name, const ir:
         return fail(error,
                     "component `" + target.name + "` has no prop `" + std::string(name) + "`");
     }
-    if (prop->type == "children") {
-        return fail(error, "`children` of component `" + target.name +
-                               "` is the slot; write the nodes between the tags");
+    if (prop->type == "children" || prop->type == "list<element>") {
+        return fail(error, "`" + prop->name + "` of component `" + target.name +
+                               "` is a slot; pass its content as JSX");
     }
     if (!is_value_prop_type(prop->type, records)) {
         return fail(error, "callback prop `" + std::string(name) + "` of component `" +
@@ -142,7 +142,8 @@ bool collect_callback(const ir::IrModule& module, const ir::Component& owner,
         return fail(error,
                     "component `" + target.name + "` has no prop `" + std::string(name) + "`");
     }
-    if (is_value_prop_type(prop->type) || prop->type == "children") {
+    if (is_value_prop_type(prop->type) || prop->type == "children" ||
+        prop->type == "list<element>") {
         return fail(error, "prop `" + std::string(name) + "` of component `" + target.name +
                                "` is not a callback prop");
     }
@@ -166,9 +167,14 @@ bool collect_callback(const ir::IrModule& module, const ir::Component& owner,
 } // namespace
 
 bool is_value_prop_type(std::string_view ir_type, std::span<const ir::RecordType> records) {
+    // ADR-131: a named slot (`element`) is a value, its presence; an indexed slot is not.
     if (ir_type == "bool" || ir_type == "int" || ir_type == "float" || ir_type == "string" ||
-        ir_type == "color" || ir_type == "length" || ir_type == "node_ref") {
+        ir_type == "color" || ir_type == "length" || ir_type == "node_ref" ||
+        ir_type == "element") {
         return true;
+    }
+    if (ir_type == "list<element>") {
+        return false;
     }
     for (const std::string_view wrapper : {"list<", "optional<"}) {
         if (ir_type.size() > wrapper.size() + 1 && ir_type.rfind(wrapper, 0) == 0 &&

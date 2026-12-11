@@ -1,0 +1,68 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Layout look (ADR-064 tier 6, docs/specs/components/Layout.md): a column of header, body and
+   footer filling its parent; the body is a row of the panel and the growing content area, reversed
+   for a panel on the end edge. Header and footer size to their content (FR3); the content area grows
+   and scrolls on its own (FR1). Theme tokens only. */
+
+.tlay {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0;
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+  background-color: var(--surface);
+}
+
+.tlay-header {
+  display: flex;
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-4);
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+}
+
+.tlay-body {
+  display: flex;
+  flex-grow: 1;
+  min-height: 0;
+}
+
+.tlay-start {
+  flex-direction: row;
+}
+
+.tlay-end {
+  flex-direction: row-reverse;
+}
+
+.tlay-panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: auto;
+  padding: var(--space-2);
+  border-inline-end-width: var(--border-width);
+  border-inline-end-style: solid;
+  border-inline-end-color: var(--border);
+}
+
+.tlay-content {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+.tlay-footer {
+  display: flex;
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top-width: var(--border-width);
+  border-top-style: solid;
+  border-top-color: var(--border);
+}

@@ -52,6 +52,7 @@ set(_tessera_lowering_core_sources
     src/prop_records.cpp
     src/record_lowering.cpp
     src/record_prop_lowering.cpp
+    src/slot_lowering.cpp
     src/record_cost.cpp
     src/record_types.cpp
     src/reference_lowering.cpp

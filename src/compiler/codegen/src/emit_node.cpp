@@ -34,6 +34,7 @@
 #include "emit_node_groups.hpp"
 #include "emit_overlay.hpp"
 #include "emit_props.hpp"
+#include "emit_slots.hpp"
 #include "emit_stage.hpp"
 #include "emit_suspense.hpp"
 
@@ -128,12 +129,25 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
                                           ? state.plan->child_kind(context.ordinal, child_ordinal)
                                           : DynamicChildKind::Static;
         if (child.kind == ir::NodeKind::Slot) {
-            // Section 3.4: the callee's slot position. The caller's nodes were already created and
-            // handed over through the build() parameter, so attaching them is all that happens
-            // here.
-            if (state.slot_variable.empty()) {
+            // Section 3.4 and ADR-131: the callee's slot position. The caller's nodes were already
+            // created and handed over through the build() parameter, so attaching them is all
+            // that happens here.
+            const std::string slot = slot_ident(child.name);
+            if (state.slot_variable.empty() || slot_type(state.component, child.name).empty()) {
                 return fail(error, "a Slot (`" + child.id +
-                                       "`) needs the component's `children` prop declaration");
+                                       "`) needs the component's declaration of its slot prop");
+            }
+            if (child.slot_index) {
+                // An indexed slot: the entries are owned here and apply_state() attaches the one
+                // at the index (emit_conditional.cpp).
+                writer.line("// " + child.id + " (indexed slot `" + child.name +
+                            "`: one entry attaches here)");
+                writer.line("this->" + slot + "_owned_ = std::move(" + slot + ");");
+                writer.line("this->" + slot + "_live_.assign(this->" + slot +
+                            "_owned_.size(), nullptr);");
+                ++state.next_id;
+                ++state.next_var;
+                continue;
             }
             if (kind != DynamicChildKind::Static) {
                 return fail(error,
@@ -141,12 +155,12 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
             }
             writer.line("// " + child.id + " (the caller's slot content attaches here)");
             if (state.module != nullptr &&
-                component_needs_slot_position(*state.module, state.component)) {
-                writer.line("this->slot_parent_ = " + variable + ".get();");
-                writer.line("this->slot_index_ = " + variable + "->children().size();");
-                writer.line("this->slot_count_ = " + state.slot_variable + ".size();");
+                slot_needs_position(*state.module, state.component, child.name)) {
+                writer.line("this->" + slot + "_parent_ = " + variable + ".get();");
+                writer.line("this->" + slot + "_index_ = " + variable + "->children().size();");
+                writer.line("this->" + slot + "_count_ = " + slot + ".size();");
             }
-            writer.open("for (auto& slot_node : " + state.slot_variable + ")");
+            writer.open("for (auto& slot_node : " + slot + ")");
             writer.line(variable + "->add_child(std::move(slot_node));");
             writer.close("");
             ++state.next_id;

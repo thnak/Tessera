@@ -104,9 +104,22 @@ TypePtr Parser::parse_type_primary() {
     }
     TypePtr type;
     if (cur_.kind == TokenKind::Identifier) {
-        const std::string name(cur_.text);
-        const Span name_span = cur_.span;
+        std::string name(cur_.text);
+        Span name_span = cur_.span;
         advance(LexMode::Code);
+        // A qualified type name (`React.ReactNode`, `JSX.Element`, ADR-131) is one name: the
+        // element types a React prop is written with live in a namespace.
+        while (!fatal_ && at_punct(".")) {
+            advance(LexMode::Code);
+            if (cur_.kind != TokenKind::Identifier) {
+                fail_unexpected("a type name after `.`");
+                return nullptr;
+            }
+            name += ".";
+            name += cur_.text;
+            name_span = span_from(begin);
+            advance(LexMode::Code);
+        }
         type = make_type(TypeKind::Name, name_span);
         type->text = name;
         // ADR-058 typing rule 3: the two types a port reaches for first get their own stable code

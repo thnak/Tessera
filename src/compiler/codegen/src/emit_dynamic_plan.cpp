@@ -333,12 +333,10 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         plan.stages.push_back(StageSite{self, static_cast<unsigned>(plan.stages.size()), &node});
         break;
     case ir::NodeKind::Slot:
-        if (is_root) {
-            return fail(error, "a Slot cannot be the component root");
+        if (is_root || node.condition || node.loop) {
+            return fail(error, "a Slot (`" + node.id + "`) is not the root, conditional or looped");
         }
-        if (node.condition || node.loop) {
-            return fail(error, "a Slot (`" + node.id + "`) cannot be conditional or looped");
-        }
+        plan.has_conditionals = plan.has_conditionals || node.slot_index != nullptr; // ADR-131
         break;
     default:
         break;
@@ -410,14 +408,16 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
     bool dynamic_children = false;
     for (const ir::Node& child : node.children) {
         DynamicChild entry;
-        entry.kind = child.condition ? DynamicChildKind::Conditional
-                     : child.loop    ? DynamicChildKind::List
-                                     : DynamicChildKind::Static;
+        entry.kind = child.condition    ? DynamicChildKind::Conditional
+                     : child.loop       ? DynamicChildKind::List
+                     : child.slot_index ? DynamicChildKind::IndexedSlot
+                                        : DynamicChildKind::Static;
         if (entry.kind != DynamicChildKind::Static) {
             entry.node = &child;
             dynamic_children = true;
         }
         entry.slot = child.kind == ir::NodeKind::Slot;
+        entry.slot_name = entry.slot ? child.name : child.slot;
         entry.detached = child.kind == ir::NodeKind::Overlay;
         group.children.push_back(entry);
     }

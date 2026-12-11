@@ -135,10 +135,15 @@ void test_children_slot_rejections() {
     reject("a default value on the children prop",
            "function Card({ children = 1 }: P) { return <View>{children}</View>; }\n",
            "TESSERA_IR_SLOT");
-    reject("a Slot inside slot content",
-           "function Card({ children }: P) { return <View>{children}</View>; }\n"
-           "function App({ children }: P) { return <Card>{children}</Card>; }\n",
-           "TESSERA_IR_SLOT");
+    {
+        // ADR-131: a Slot inside slot content forwards the caller's own children.
+        const auto fixture = parse_file(
+            "ui/App.tsx", "type P = { children: Children };\n"
+                          "function Card({ children }: P) { return <View>{children}</View>; }\n"
+                          "function App({ children }: P) { return <Card>{children}</Card>; }\n");
+        const auto result = lowering::lower_module(fixture->module_source(), "m");
+        check(result.has_value(), "a Slot inside slot content forwards: " + first_message(result));
+    }
     reject("two Slots in one component",
            "function Card({ children }: P) { return <View>{children}{children}</View>; }\n",
            "TESSERA_IR_SLOT");

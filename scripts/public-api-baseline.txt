@@ -6593,6 +6593,18 @@ prop packages/tessera-ui/BottomSheet.tsx BottomSheet.onClose
 prop packages/tessera-ui/BottomSheet.tsx BottomSheet.open
 prop packages/tessera-ui/BottomSheet.tsx BottomSheet.size
 
+component packages/tessera-ui/BottomSheetSwitcher.tsx BottomSheetSwitcher
+prop packages/tessera-ui/BottomSheetSwitcher.tsx BottomSheetSwitcher.active
+prop packages/tessera-ui/BottomSheetSwitcher.tsx BottomSheetSwitcher.dismissOnEscape
+prop packages/tessera-ui/BottomSheetSwitcher.tsx BottomSheetSwitcher.dismissOnOutside
+prop packages/tessera-ui/BottomSheetSwitcher.tsx BottomSheetSwitcher.handleLabel
+prop packages/tessera-ui/BottomSheetSwitcher.tsx BottomSheetSwitcher.label
+prop packages/tessera-ui/BottomSheetSwitcher.tsx BottomSheetSwitcher.onClose
+prop packages/tessera-ui/BottomSheetSwitcher.tsx BottomSheetSwitcher.open
+prop packages/tessera-ui/BottomSheetSwitcher.tsx BottomSheetSwitcher.panelLabel
+prop packages/tessera-ui/BottomSheetSwitcher.tsx BottomSheetSwitcher.panels
+prop packages/tessera-ui/BottomSheetSwitcher.tsx BottomSheetSwitcher.size
+
 component packages/tessera-ui/Breadcrumb.tsx Breadcrumb
 prop packages/tessera-ui/Breadcrumb.tsx Breadcrumb.children
 prop packages/tessera-ui/Breadcrumb.tsx Breadcrumb.label
@@ -7323,6 +7335,18 @@ component packages/tessera-ui/Label.tsx Label
 prop packages/tessera-ui/Label.tsx Label.label
 prop packages/tessera-ui/Label.tsx Label.required
 prop packages/tessera-ui/Label.tsx Label.requiredText
+
+component packages/tessera-ui/Layout.tsx Layout
+prop packages/tessera-ui/Layout.tsx Layout.children
+prop packages/tessera-ui/Layout.tsx Layout.contentLabel
+prop packages/tessera-ui/Layout.tsx Layout.footer
+prop packages/tessera-ui/Layout.tsx Layout.footerLabel
+prop packages/tessera-ui/Layout.tsx Layout.header
+prop packages/tessera-ui/Layout.tsx Layout.headerLabel
+prop packages/tessera-ui/Layout.tsx Layout.panel
+prop packages/tessera-ui/Layout.tsx Layout.panelEdge
+prop packages/tessera-ui/Layout.tsx Layout.panelLabel
+prop packages/tessera-ui/Layout.tsx Layout.panelSize
 
 component packages/tessera-ui/Lightbox.tsx Lightbox
 prop packages/tessera-ui/Lightbox.tsx Lightbox.caption
