@@ -77,6 +77,11 @@ bool same_color(const Color& lhs, const Color& rhs, float tolerance = 1e-5F) {
            near(lhs.b, rhs.b, tolerance) && near(lhs.a, rhs.a, tolerance);
 }
 
+bool intersects(const Rect& lhs, const Rect& rhs) {
+    return lhs.x < rhs.right() && rhs.x < lhs.right() && lhs.y < rhs.bottom() &&
+           rhs.y < lhs.bottom();
+}
+
 enum class Kind : std::uint8_t { FillRect, FillRoundedRect, FillRoundedRing, Text };
 
 // Every paint command the figure emits, flattened in call order.
@@ -409,6 +414,31 @@ void paint_options(const CompiledFlowFigure& figure) {
            "paint_cues=false still paints the node fills");
 }
 
+void clamp_to_border_box(const CompiledFlowFigure& figure) {
+    const Timeline timeline = seeked(figure, 0.0);
+    RecordingSink sink;
+    // A box smaller than the 370x160 figure, so several route stamps and the dots would fall
+    // outside it without clamping. {0,0,200,100} keeps part of the first two edges in view, so
+    // the assertion below is not vacuous.
+    const Rect box{0.0F, 0.0F, 200.0F, 100.0F};
+    paint_flow_figure(figure, timeline, box, 1.0F, sink);
+
+    // Only fill_rect commands are route stamps and task dots. Node fills, labels, cues and
+    // emphasis are figure-anchored rounded shapes, outside this clamp's scope. The clamp skips
+    // empty intersections, so a recorded fill_rect is never zero-size and every one intersects.
+    std::size_t stamps = 0;
+    bool intersects_box = true;
+    for (const RecordingSink::Event& event : sink.events) {
+        if (event.kind != Kind::FillRect) {
+            continue;
+        }
+        ++stamps;
+        intersects_box = intersects(event.rect, box) && intersects_box;
+    }
+    expect(stamps > 0, "the smaller border box still paints route stamps");
+    expect(intersects_box, "every fill_rect stamp and dot intersects the border box");
+}
+
 } // namespace
 
 int main() {
@@ -425,6 +455,7 @@ int main() {
     task_point_sampling(figure);
     frame_state_changes(figure);
     paint_options(figure);
+    clamp_to_border_box(figure);
 
     return failures == 0 ? 0 : 1;
 }

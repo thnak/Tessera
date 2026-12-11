@@ -23,6 +23,20 @@ bool same_point(PointF lhs, PointF rhs) noexcept {
     return lhs.x == rhs.x && lhs.y == rhs.y;
 }
 
+// Intersection of two rects, empty when they do not overlap. Segment stamps and task dots can
+// reach past the figure's border box; clipping keeps neighbour pixels out of the paint cache and
+// skips stamps that wholly miss the box.
+rhi::Rect intersect(rhi::Rect lhs, rhi::Rect rhs) noexcept {
+    const float left = std::max(lhs.x, rhs.x);
+    const float top = std::max(lhs.y, rhs.y);
+    const float right = std::min(lhs.right(), rhs.right());
+    const float bottom = std::min(lhs.bottom(), rhs.bottom());
+    if (right <= left || bottom <= top) {
+        return {};
+    }
+    return {left, top, right - left, bottom - top};
+}
+
 PointF centre(const rhi::Rect& rect) noexcept {
     return {rect.x + rect.width * 0.5F, rect.y + rect.height * 0.5F};
 }
@@ -40,9 +54,12 @@ void draw_segment(paint::PaintSink& sink, PointF from, PointF to, const rhi::Rec
     const int count = static_cast<int>(std::ceil(steps));
     for (int i = 0; i <= count; ++i) {
         const float t = static_cast<float>(i) / static_cast<float>(count);
-        sink.fill_rect(
+        const rhi::Rect stamp = intersect(
             {x0 + (x1 - x0) * t - half, y0 + (y1 - y0) * t - half, half * 2.0F, half * 2.0F},
-            color);
+            origin);
+        if (stamp.width > 0.0F && stamp.height > 0.0F) {
+            sink.fill_rect(stamp, color);
+        }
     }
 }
 
@@ -278,9 +295,13 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
         }
         const float radius = task.spec.radius > 0.0F ? task.spec.radius : theme.task_radius;
         const rhi::Color color = task.spec.color.has_value() ? *task.spec.color : theme.task;
-        sink.fill_rect({border_box.x + point.x - radius, border_box.y + point.y - radius,
-                        radius * 2.0F, radius * 2.0F},
-                       with_opacity(color, alpha));
+        const rhi::Rect dot =
+            intersect({border_box.x + point.x - radius, border_box.y + point.y - radius,
+                       radius * 2.0F, radius * 2.0F},
+                      border_box);
+        if (dot.width > 0.0F && dot.height > 0.0F) {
+            sink.fill_rect(dot, with_opacity(color, alpha));
+        }
     }
 
     // 6. Cue bubbles last, so captions sit above dots and edges.

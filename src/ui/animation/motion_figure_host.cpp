@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace tessera::ui::animation {
 namespace {
@@ -23,6 +24,20 @@ bool finite(rendering::path::PointF point) noexcept {
 
 bool same_point(rendering::path::PointF lhs, rendering::path::PointF rhs) noexcept {
     return lhs.x == rhs.x && lhs.y == rhs.y;
+}
+
+// Intersection of two rects, empty when they do not overlap. A stamp can reach past the node's
+// border box when a path overshoots it; clipping keeps neighbour pixels out of the paint cache
+// and skips stamps that wholly miss the box.
+rendering::rhi::Rect intersect(rendering::rhi::Rect lhs, rendering::rhi::Rect rhs) noexcept {
+    const float left = std::max(lhs.x, rhs.x);
+    const float top = std::max(lhs.y, rhs.y);
+    const float right = std::min(lhs.right(), rhs.right());
+    const float bottom = std::min(lhs.bottom(), rhs.bottom());
+    if (right <= left || bottom <= top) {
+        return {};
+    }
+    return {left, top, right - left, bottom - top};
 }
 
 // `rendered()` already folds in the programmatic visibility gate and CSS
@@ -44,9 +59,11 @@ void draw_segment(paint::PaintSink& sink, rendering::path::PointF from, renderin
     const int count = static_cast<int>(std::ceil(steps));
     for (int i = 0; i <= count; ++i) {
         const float t = static_cast<float>(i) / static_cast<float>(count);
-        sink.fill_rect(
-            {x0 + (x1 - x0) * t - half, y0 + (y1 - y0) * t - half, half * 2.0F, half * 2.0F},
-            color);
+        const rendering::rhi::Rect stamp = intersect(
+            {x0 + (x1 - x0) * t - half, y0 + (y1 - y0) * t - half, half * 2.0F, half * 2.0F}, box);
+        if (stamp.width > 0.0F && stamp.height > 0.0F) {
+            sink.fill_rect(stamp, color);
+        }
     }
 }
 
@@ -97,11 +114,31 @@ void draw_prefix(paint::PaintSink& sink,
 } // namespace
 
 bool MotionFigureHost::attach(Node& node, Figure figure, TimelinePlayer& player) {
-    const auto found = std::find_if(entries_.begin(), entries_.end(),
-                                    [&node](const Entry& entry) { return entry.node == &node; });
-    if (found != entries_.end()) {
+    if (find(node) != nullptr) {
         return false;
     }
+    entries_.push_back(make_entry(node, std::move(figure), player));
+    node.mark_dirty(kRepaint);
+    return true;
+}
+
+std::size_t MotionFigureHost::attach_many(Node& node, std::vector<Figure> figures,
+                                          TimelinePlayer& player) {
+    // A node owns either its existing figure(s) or this batch, never both: replacing is an
+    // explicit detach, which is what keeps the damage and paint order unambiguous.
+    if (figures.empty() || find(node) != nullptr) {
+        return 0;
+    }
+    for (Figure& figure : figures) {
+        entries_.push_back(make_entry(node, std::move(figure), player));
+    }
+    // One mark for the whole batch: the node repaints once, before its first frame.
+    node.mark_dirty(kRepaint);
+    return figures.size();
+}
+
+MotionFigureHost::Entry MotionFigureHost::make_entry(Node& node, Figure figure,
+                                                     TimelinePlayer& player) const {
     Entry entry;
     entry.node = &node;
     entry.figure = std::move(figure);
@@ -116,19 +153,22 @@ bool MotionFigureHost::attach(Node& node, Figure figure, TimelinePlayer& player)
                                                 entry.figure.path.length()
                                    : 0.0F;
     entry.have_last = finite(entry.last_point);
-    entries_.push_back(std::move(entry));
-    node.mark_dirty(kRepaint);
-    return true;
+    return entry;
 }
 
 void MotionFigureHost::detach(const Node& node) {
-    const auto found = std::find_if(entries_.begin(), entries_.end(),
-                                    [&node](const Entry& entry) { return entry.node == &node; });
-    if (found == entries_.end()) {
+    const Entry* found = find(node);
+    if (found == nullptr) {
         return;
     }
-    found->node->mark_dirty(kRepaint);
-    entries_.erase(found);
+    // Remember the node before the batch is erased (remove_if leaves the tail unspecified) and
+    // mark it once: the area repaints once, not once per figure.
+    Node* owner = found->node;
+    const auto removed =
+        std::remove_if(entries_.begin(), entries_.end(),
+                       [&node](const Entry& entry) { return entry.node == &node; });
+    entries_.erase(removed, entries_.end());
+    owner->mark_dirty(kRepaint);
 }
 
 bool MotionFigureHost::animating() const noexcept {
@@ -143,10 +183,49 @@ bool MotionFigureHost::animating() const noexcept {
 
 MotionFigureHostTick MotionFigureHost::tick(double dt) {
     MotionFigureHostTick result;
+    // A player may be shared by several figures on one node (attach_many). Tick each distinct
+    // player exactly once, before sampling any figure, so N figures never advance one timeline
+    // N times per host tick. The per-player result is kept in a tick-local map (pointer keyed,
+    // stack sized by the host's own entry count) so the `finished` edge is reported once, for
+    // the player that finished, rather than once per figure. Visibility is per player and is
+    // synced from the first entry's node; entries sharing a player normally share the node.
+    struct PlayerOutcome {
+        TimelinePlayer* player;
+        TimelineTickResult tick_result;
+        bool advanced;
+    };
+    std::vector<PlayerOutcome> outcomes;
+    outcomes.reserve(entries_.size());
     for (Entry& entry : entries_) {
-        entry.player->set_visible(node_visible(*entry.node));
-        const double before = entry.player->timeline().time();
-        const TimelineTickResult player_result = entry.player->tick(dt);
+        TimelinePlayer* player = entry.player;
+        const bool seen =
+            std::any_of(outcomes.begin(), outcomes.end(), [player](const PlayerOutcome& outcome) {
+                return outcome.player == player;
+            });
+        if (seen) {
+            continue;
+        }
+        player->set_visible(node_visible(*entry.node));
+        const double before = player->timeline().time();
+        const TimelineTickResult player_result = player->tick(dt);
+        const bool advanced = player->visible() && player->timeline().time() != before;
+        outcomes.push_back(PlayerOutcome{player, player_result, advanced});
+        if (advanced) {
+            ++result.advanced;
+        }
+        if (player_result.finished) {
+            ++result.finished;
+        }
+    }
+    const auto outcome_for = [&outcomes](TimelinePlayer* player) -> const PlayerOutcome* {
+        for (const PlayerOutcome& outcome : outcomes) {
+            if (outcome.player == player) {
+                return &outcome;
+            }
+        }
+        return nullptr;
+    };
+    for (Entry& entry : entries_) {
         const MotionPath& route = entry.figure.path;
         const Timeline& timeline = entry.player->timeline();
         const rendering::path::PointF point =
@@ -158,14 +237,9 @@ MotionFigureHostTick MotionFigureHost::tick(double dt) {
                 : 0.0F;
         const bool moved = !entry.have_last || !same_point(entry.last_point, point);
         const bool revealed = dash_progress != entry.last_dash_progress;
-        const bool advanced = entry.player->visible() && timeline.time() != before;
-        if (advanced) {
-            ++result.advanced;
-        }
-        if (player_result.finished) {
-            ++result.finished;
-        }
-        if ((moved || revealed) || player_result.finished) {
+        const PlayerOutcome* outcome = outcome_for(entry.player);
+        const bool finished = outcome != nullptr && outcome->tick_result.finished;
+        if (moved || revealed || finished) {
             entry.node->mark_dirty(kRepaint);
             ++result.damaged;
         }
@@ -181,35 +255,42 @@ void MotionFigureHost::paint_node_content(const Node& node, const rendering::rhi
     if (!node_visible(node)) {
         return;
     }
-    const Entry* entry = find(node);
-    if (entry == nullptr || entry->player == nullptr) {
-        return;
-    }
-    const Figure& figure = entry->figure;
     const float alpha = std::clamp(opacity, 0.0F, 1.0F);
     if (alpha <= 0.0F || border_box.width <= 0.0F || border_box.height <= 0.0F) {
         return;
     }
-    const Timeline& timeline = entry->player->timeline();
 
-    // The full route in the "next" color, then the revealed prefix and the dot on top. Both
-    // polylines come from the attach-time flattened cache: paint allocates nothing.
-    draw_full(sink, entry->flat_route, border_box, with_opacity(figure.next_color, alpha),
-              figure.stroke_width);
-    const float dash_progress =
-        figure.path.length() > 0.0F
-            ? 1.0F - figure.path.dash_offset_at(timeline, figure.track, figure.speed) /
-                         figure.path.length()
-            : 0.0F;
-    draw_prefix(sink, entry->flat_route, figure.path.length(), dash_progress, border_box,
-                with_opacity(figure.route_color, alpha), figure.stroke_width);
+    // Every entry attached to this node draws, in attach order, so a batch layers like ordinary
+    // content. The full route in the "next" color, then the revealed prefix and the dot on top;
+    // all polylines come from the attach-time flattened cache, so paint allocates nothing.
+    for (const Entry& entry : entries_) {
+        if (entry.node != &node || entry.player == nullptr) {
+            continue;
+        }
+        const Figure& figure = entry.figure;
+        const Timeline& timeline = entry.player->timeline();
+        draw_full(sink, entry.flat_route, border_box, with_opacity(figure.next_color, alpha),
+                  figure.stroke_width);
+        const float dash_progress =
+            figure.path.length() > 0.0F
+                ? 1.0F - figure.path.dash_offset_at(timeline, figure.track, figure.speed) /
+                             figure.path.length()
+                : 0.0F;
+        draw_prefix(sink, entry.flat_route, figure.path.length(), dash_progress, border_box,
+                    with_opacity(figure.route_color, alpha), figure.stroke_width);
 
-    const rendering::path::PointF dot = figure.path.point_at(timeline, figure.track, figure.speed);
-    if (finite(dot)) {
-        const float radius = std::max(0.0F, figure.dot_radius);
-        sink.fill_rect({border_box.x + dot.x - radius, border_box.y + dot.y - radius, radius * 2.0F,
-                        radius * 2.0F},
-                       with_opacity(figure.dot_color, alpha));
+        const rendering::path::PointF dot =
+            figure.path.point_at(timeline, figure.track, figure.speed);
+        if (finite(dot)) {
+            const float radius = std::max(0.0F, figure.dot_radius);
+            const rendering::rhi::Rect dot_rect =
+                intersect({border_box.x + dot.x - radius, border_box.y + dot.y - radius,
+                           radius * 2.0F, radius * 2.0F},
+                          border_box);
+            if (dot_rect.width > 0.0F && dot_rect.height > 0.0F) {
+                sink.fill_rect(dot_rect, with_opacity(figure.dot_color, alpha));
+            }
+        }
     }
 }
 

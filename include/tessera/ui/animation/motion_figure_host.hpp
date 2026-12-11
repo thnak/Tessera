@@ -56,7 +56,13 @@ public:
     // Registers `figure` to paint inside `node`, owned by `player`. False when the node is
     // already attached. Marks the node dirty so the first frame paints the figure.
     bool attach(Node& node, Figure figure, TimelinePlayer& player);
-    // Removes the node's figure and marks its box dirty so the area repaints. No-op if absent.
+    // Registers every figure in `figures` to paint inside `node`, in attach order, all owned by
+    // `player`, and returns how many were attached. Returns 0 and attaches nothing when the node
+    // already has any figure or `figures` is empty; detach the node first to replace its figures.
+    // Marks the node dirty once so the first frame paints them all.
+    std::size_t attach_many(Node& node, std::vector<Figure> figures, TimelinePlayer& player);
+    // Removes every figure attached to the node and marks its box dirty once so the area
+    // repaints. No-op if absent.
     void detach(const Node& node);
     [[nodiscard]] std::size_t size() const noexcept {
         return entries_.size();
@@ -70,8 +76,8 @@ public:
     // Call once per frame, before FramePipeline::finish_frame.
     [[nodiscard]] MotionFigureHostTick tick(double dt);
 
-    // NodePaintHook: draws the figure attached to `node` into `border_box`; no-op for any
-    // other node and for invisible/unrendered nodes.
+    // NodePaintHook: draws every figure attached to `node`, in attach order, into `border_box`;
+    // no-op for any other node and for invisible/unrendered nodes.
     void paint_node_content(const Node& node, const rendering::rhi::Rect& border_box, float opacity,
                             paint::PaintSink& sink) const override;
 
@@ -89,6 +95,9 @@ private:
     };
 
     [[nodiscard]] const Entry* find(const Node& node) const noexcept;
+    // Caches one figure's flattened route and seeds its damage-tracking sample. Shared by attach
+    // and attach_many so both set up an entry identically.
+    [[nodiscard]] Entry make_entry(Node& node, Figure figure, TimelinePlayer& player) const;
 
     std::vector<Entry> entries_;
 };

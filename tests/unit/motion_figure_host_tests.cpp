@@ -93,6 +93,102 @@ bool near(float lhs, float rhs) {
     return std::abs(lhs - rhs) <= 0.01F;
 }
 
+bool intersects(const Rect& lhs, const Rect& rhs) {
+    return lhs.x < rhs.right() && rhs.x < lhs.right() && lhs.y < rhs.bottom() &&
+           rhs.y < lhs.bottom();
+}
+
+MotionFigureHost::Figure horizontal_figure(TrackId track, float y) {
+    MotionFigureHost::Figure figure;
+    figure.path = MotionPath(std::vector<path::PathSegment>{
+        {path::SegmentKind::move_to, {0.0F, y}, {}, {}},
+        {path::SegmentKind::line_to, {100.0F, y}, {}, {}},
+    });
+    figure.track = track;
+    figure.speed = MotionSpeed::linear();
+    figure.stroke_width = 2.0F;
+    figure.dot_radius = 3.0F;
+    return figure;
+}
+
+bool attach_many_paints_every_figure_in_order() {
+    Scene scene;
+    // The Scene fixture attaches one figure; a batch is only accepted on a clear node.
+    scene.host.detach(*scene.figure_node);
+    bool ok = expect(scene.host.size() == 0, "the fixture figure is detached first");
+
+    const TrackId second = scene.player.timeline().add_track(ScalarTrack{{0.0, 1.0}, 0.0, 1.0, {}});
+    std::vector<MotionFigureHost::Figure> figures;
+    figures.push_back(horizontal_figure(scene.track, 10.0F));
+    figures.push_back(horizontal_figure(second, 50.0F));
+    ok = expect(scene.host.attach_many(*scene.figure_node, std::move(figures), scene.player) == 2,
+                "attach_many attaches both figures") &&
+         ok;
+    ok = expect(scene.host.size() == 2, "size reflects both figures") && ok;
+
+    // Both entries share one player, so an explicit seek samples them at the same progress
+    // without the per-entry tick advancing the shared timeline twice.
+    scene.player.seek(0.5);
+    const auto rects = paint(scene);
+    bool first_dot = false;
+    bool second_dot = false;
+    for (const Rect& rect : rects) {
+        if (near(rect.width, 6.0F) && near(rect.height, 6.0F)) {
+            // Node box {10,10,120,60} insets the local dot at (50,y) by (10,10).
+            if (near(rect.x, 57.0F) && near(rect.y, 17.0F)) {
+                first_dot = true;
+            }
+            if (near(rect.x, 57.0F) && near(rect.y, 57.0F)) {
+                second_dot = true;
+            }
+        }
+    }
+    ok = expect(first_dot, "the first figure's dot paints") && ok;
+    ok = expect(second_dot, "the second figure's dot paints") && ok;
+
+    // Rejecting rules: a non-empty batch on a node with figures, and an empty batch.
+    ok = expect(scene.host.attach_many(*scene.figure_node, {horizontal_figure(second, 20.0F)},
+                                       scene.player) == 0,
+                "a node with figures rejects another batch") &&
+         ok;
+    ok = expect(scene.host.attach_many(*scene.figure_node, {}, scene.player) == 0,
+                "an empty batch attaches nothing") &&
+         ok;
+    ok = expect(scene.host.size() == 2, "neither rejection changes the host") && ok;
+
+    scene.settle();
+    scene.host.detach(*scene.figure_node);
+    ok = expect(scene.host.size() == 0 &&
+                    has_flag(scene.figure_node->dirty(), tessera::ui::Dirty::Paint),
+                "detach removes every figure and marks the node dirty once") &&
+         ok;
+    return ok;
+}
+
+bool clamps_stamps_to_the_border_box() {
+    Scene scene;
+    scene.host.detach(*scene.figure_node);
+    // The path overshoots the node box {10,10,120,60} on both ends; paint coords are inset by
+    // that box, so local {-20,30} -> {180,30} spans world x -10..190 at world y 40.
+    std::vector<MotionFigureHost::Figure> figures;
+    figures.push_back(horizontal_figure(scene.track, 30.0F));
+    figures.back().path = MotionPath(std::vector<path::PathSegment>{
+        {path::SegmentKind::move_to, {-20.0F, 30.0F}, {}, {}},
+        {path::SegmentKind::line_to, {180.0F, 30.0F}, {}, {}},
+    });
+    (void)scene.host.attach_many(*scene.figure_node, std::move(figures), scene.player);
+    scene.player.seek(0.5);
+
+    const auto rects = paint(scene);
+    const Rect box{10.0F, 10.0F, 120.0F, 60.0F};
+    bool ok = expect(!rects.empty(), "the clamped figure still paints");
+    for (const Rect& rect : rects) {
+        ok = expect(intersects(rect, box), "every recorded rect intersects the node border box") &&
+             ok;
+    }
+    return ok;
+}
+
 bool attach_detach_and_tick_damage() {
     Scene scene;
     bool ok = expect(scene.host.size() == 1, "one figure attached");
@@ -196,10 +292,37 @@ bool paints_in_the_nodes_slot() {
 
 } // namespace
 
+bool shared_player_ticks_once_per_host_tick() {
+    Scene scene;
+    scene.host.detach(*scene.figure_node);
+    bool ok = expect(scene.host.size() == 0, "the fixture figure is detached first");
+
+    const TrackId second = scene.player.timeline().add_track(ScalarTrack{{0.0, 1.0}, 0.0, 1.0, {}});
+    std::vector<MotionFigureHost::Figure> figures;
+    figures.push_back(horizontal_figure(scene.track, 10.0F));
+    figures.push_back(horizontal_figure(second, 50.0F));
+    ok = expect(scene.host.attach_many(*scene.figure_node, std::move(figures), scene.player) == 2,
+                "both figures attach to the shared player") &&
+         ok;
+
+    scene.settle();
+    scene.player.play();
+    const auto tick = scene.host.tick(0.25);
+    // Two figures, one shared player: the timeline must advance by dt once, not twice.
+    ok = expect(near(static_cast<float>(scene.player.timeline().time()), 0.25F),
+                "a shared player advances once per host tick") &&
+         ok;
+    ok = expect(tick.advanced == 1, "advanced counts the shared player once") && ok;
+    return ok;
+}
+
 int main() {
     bool ok = attach_detach_and_tick_damage();
     ok = hidden_node_holds_time() && ok;
+    ok = shared_player_ticks_once_per_host_tick() && ok;
     ok = style_hidden_node_holds_time() && ok;
     ok = paints_in_the_nodes_slot() && ok;
+    ok = attach_many_paints_every_figure_in_order() && ok;
+    ok = clamps_stamps_to_the_border_box() && ok;
     return ok ? 0 : 1;
 }
