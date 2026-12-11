@@ -114,4 +114,23 @@ ChartRasterUpdate SankeyRaster::draw(const SankeyScene& scene, const SankeyDrawO
     return result;
 }
 
+ChartRasterUpdate SankeyRaster::draw_over(std::span<const path::PathShape> shapes,
+                                          const ChartTextOverlay& text) {
+    ChartRasterUpdate result;
+    result.changed = true;
+    result.full = true;
+    result.band_count = 1;
+    result.bands[0] = ChartColumnBand{0, width_};
+    const path::RasterTarget target{std::span<std::uint8_t>(pixels_.data(), pixels_.size()), width_,
+                                    height_, width_ * 4U};
+    if (!shapes.empty() && !rasterizer_->rasterize(shapes, target).has_value()) {
+        result.failed = true;
+        return result;
+    }
+    if (text.backend != nullptr) {
+        draw_chart_text(*text.backend, text.runs, pixels_, width_, height_);
+    }
+    return result;
+}
+
 } // namespace tessera::ui::chart

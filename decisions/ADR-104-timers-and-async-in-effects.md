@@ -57,6 +57,18 @@ state after the dependency changed) are unrepresentable.
    pass before the rules), not as a library hook module: custom hooks are not importable from a package yet, and a
    rewrite adds no runtime. Forms and limits: jsx-subset-v1-jsx.md section 12.1.
 
+7. **Clock (`useNow`, issue #1611).** `const now = useNow(ms);` gives a component a value that refreshes on a
+   schedule (Timer, Timestamp's relative time). It is one more shim rewrite, not a new runtime: a `float` state cell
+   plus an effect whose internal statement `tesseraClock(set, ms)` lowers to `startTimer` with `method` `now`
+   and `result` the cell. The generated code writes `TimerHost::now_ms()` into the cell when the effect runs and
+   arms an interval of `ms` (clamped as above) that writes it again on each deadline; `ms <= 0` reads once and
+   arms nothing. So the effect still owns the tick (a changed `ms` restarts it, unmount cancels it), the wake is
+   the queue's next deadline, and a paused or static component costs no queue entry. `now_ms()` is
+   `floor(clock * 1000)` plus an epoch offset the composition root sets once (`system_epoch_offset_ms`), so the
+   value is Unix milliseconds in an app and exact under a `ManualClock`. Not contentious enough for its own ADR:
+   it adds no capability beyond decision 1 (a reader could write the same effect if a clock read existed in the
+   subset), and ADR-090 stands because the period clamp applies.
+
 ## Decision 2: async effects (design)
 
 1. **Forms.** `useAsyncEffect(async () => { ... }, [deps])` and the equivalent

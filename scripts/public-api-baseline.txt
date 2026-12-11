@@ -830,6 +830,7 @@ header include/tessera/appfw/timer_host.hpp
 class include/tessera/appfw/timer_host.hpp tessera::appfw::TimerHost
 class include/tessera/appfw/timer_host.hpp tessera::runtime::Clock
 struct include/tessera/appfw/timer_host.hpp tessera::appfw::TimerSlot
+function include/tessera/appfw/timer_host.hpp tessera::appfw::system_epoch_offset_ms
 constant include/tessera/appfw/timer_host.hpp tessera::appfw::kMinTimerIntervalMs
 
 header include/tessera/appfw/websocket_frame.hpp
@@ -3836,6 +3837,7 @@ function include/tessera/ui/chart/chart_raster_upload.hpp tessera::ui::chart::up
 header include/tessera/ui/chart/chart_record.hpp
 class include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::record_detail::Sink
 struct include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::ChartRecordResult
+struct include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::record_detail::RecordValue
 function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_color_from_text
 function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_curve_from_name
 function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_fill_type_from_name
@@ -3898,6 +3900,11 @@ function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sank
 function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_hit_test
 function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_ribbon
 function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_ribbon_reach
+
+header include/tessera/ui/chart/chart_sankey_record.hpp
+struct include/tessera/ui/chart/chart_sankey_record.hpp tessera::ui::chart::SankeyRecordResult
+function include/tessera/ui/chart/chart_sankey_record.hpp tessera::ui::chart::is_sankey_type_name
+function include/tessera/ui/chart/chart_sankey_record.hpp tessera::ui::chart::sankey_spec_from_records
 
 header include/tessera/ui/chart/chart_sankey_text.hpp
 struct include/tessera/ui/chart/chart_sankey_text.hpp tessera::ui::chart::SankeyTextOptions
@@ -4239,6 +4246,19 @@ struct include/tessera/ui/chart/pie_chart.hpp tessera::ui::chart::PieChartConfig
 header include/tessera/ui/chart/polar_chart.hpp
 class include/tessera/ui/chart/polar_chart.hpp tessera::ui::chart::PolarChartRaster
 struct include/tessera/ui/chart/polar_chart.hpp tessera::ui::chart::PolarChartConfig
+
+header include/tessera/ui/chart/sankey_chart.hpp
+class include/tessera/ui/chart/sankey_chart.hpp tessera::ui::chart::SankeyChartRaster
+struct include/tessera/ui/chart/sankey_chart.hpp tessera::ui::chart::SankeyChartConfig
+struct include/tessera/ui/chart/sankey_chart.hpp tessera::ui::chart::SankeyChartOptions
+struct include/tessera/ui/chart/sankey_chart.hpp tessera::ui::chart::SankeySpec
+function include/tessera/ui/chart/sankey_chart.hpp tessera::ui::chart::describe_sankey
+function include/tessera/ui/chart/sankey_chart.hpp tessera::ui::chart::sankey_align_from_name
+function include/tessera/ui/chart/sankey_chart.hpp tessera::ui::chart::sankey_data_table_text
+function include/tessera/ui/chart/sankey_chart.hpp tessera::ui::chart::sankey_node_palette_color
+function include/tessera/ui/chart/sankey_chart.hpp tessera::ui::chart::validate_sankey_spec
+constant include/tessera/ui/chart/sankey_chart.hpp tessera::ui::chart::kChartSankeyOption
+constant include/tessera/ui/chart/sankey_chart.hpp tessera::ui::chart::kMaxSankeyDescribedLinks
 
 header include/tessera/ui/chart/sparkline.hpp
 class include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineRaster
@@ -7814,6 +7834,10 @@ prop packages/tessera-ui/SafeArea.tsx SafeArea.minimum
 prop packages/tessera-ui/SafeArea.tsx SafeArea.mode
 prop packages/tessera-ui/SafeArea.tsx SafeArea.sources
 
+component packages/tessera-ui/SankeyChart.tsx SankeyChart
+prop packages/tessera-ui/SankeyChart.tsx SankeyChart.id
+prop packages/tessera-ui/SankeyChart.tsx SankeyChart.label
+
 component packages/tessera-ui/ScrollableArea.tsx ScrollableArea
 prop packages/tessera-ui/ScrollableArea.tsx ScrollableArea.children
 prop packages/tessera-ui/ScrollableArea.tsx ScrollableArea.className
@@ -8142,20 +8166,29 @@ prop packages/tessera-ui/Timer.tsx Timer.elapsed
 prop packages/tessera-ui/Timer.tsx Timer.label
 prop packages/tessera-ui/Timer.tsx Timer.running
 prop packages/tessera-ui/Timer.tsx Timer.showHours
+prop packages/tessera-ui/Timer.tsx Timer.startedAt
 
 component packages/tessera-ui/Timestamp.tsx Timestamp
+prop packages/tessera-ui/Timestamp.tsx Timestamp.agoLabel
 prop packages/tessera-ui/Timestamp.tsx Timestamp.copied
 prop packages/tessera-ui/Timestamp.tsx Timestamp.copyLabel
 prop packages/tessera-ui/Timestamp.tsx Timestamp.copyable
 prop packages/tessera-ui/Timestamp.tsx Timestamp.date
+prop packages/tessera-ui/Timestamp.tsx Timestamp.dayLabel
 prop packages/tessera-ui/Timestamp.tsx Timestamp.emptyLabel
 prop packages/tessera-ui/Timestamp.tsx Timestamp.failed
 prop packages/tessera-ui/Timestamp.tsx Timestamp.format
+prop packages/tessera-ui/Timestamp.tsx Timestamp.hourLabel
+prop packages/tessera-ui/Timestamp.tsx Timestamp.inLabel
 prop packages/tessera-ui/Timestamp.tsx Timestamp.label
+prop packages/tessera-ui/Timestamp.tsx Timestamp.minuteLabel
 prop packages/tessera-ui/Timestamp.tsx Timestamp.months
+prop packages/tessera-ui/Timestamp.tsx Timestamp.nowLabel
 prop packages/tessera-ui/Timestamp.tsx Timestamp.onCopy
+prop packages/tessera-ui/Timestamp.tsx Timestamp.relative
 prop packages/tessera-ui/Timestamp.tsx Timestamp.showTime
 prop packages/tessera-ui/Timestamp.tsx Timestamp.time
+prop packages/tessera-ui/Timestamp.tsx Timestamp.utcOffset
 
 component packages/tessera-ui/Toast.tsx Toast
 prop packages/tessera-ui/Toast.tsx Toast.actionLabel

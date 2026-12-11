@@ -203,5 +203,28 @@ class AggregatorTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
+    def test_parallel_output_keeps_the_documented_order(self) -> None:
+        # The first gate finishes last; its output must still come first, and each gate's output
+        # must sit under its own header.
+        self.build_repo()
+        (self.root / "scripts" / "check_format_version.py").write_text(
+            "import time\ntime.sleep(0.5)\nprint('first-gate-output')\n", encoding="utf-8"
+        )
+        result = self.run_gates("--jobs", "4")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        out = result.stdout
+        self.assertLess(out.index("first-gate-output"), out.index("== gate: dependencies =="))
+        self.assertLess(out.index("== gate: format-version =="), out.index("first-gate-output"))
+
+    def test_parallel_and_sequential_agree_on_failures(self) -> None:
+        self.build_repo(exits={"pins": 1}, message="pins-broke")
+        for jobs in ("1", "8"):
+            result = self.run_gates("--jobs", jobs, "--json", "--quiet")
+            self.assertEqual(result.returncode, 1, jobs + result.stdout + result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertEqual([gate["name"] for gate in payload["gates"]], list(GATE_FILES))
+            failing = [gate["name"] for gate in payload["gates"] if gate["status"] == "fail"]
+            self.assertEqual(failing, ["pins"])
+
 if __name__ == "__main__":
     unittest.main()

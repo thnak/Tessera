@@ -8,6 +8,7 @@
 #include "jsx_test_util.hpp"
 #include "lowering_nodes_test_util.hpp"
 #include "tessera/compiler/ir/ir_json.hpp"
+#include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
@@ -32,17 +33,28 @@ namespace lowering = tessera::compiler::lowering;
 
 // Owns one file's text, parse, map and analysis. Not movable: the SourceMap points into `text`.
 struct FileFixture {
-    FileFixture(std::string path, std::string text)
+    // `expand` runs the front end's source rewrites first (custom hooks and the shim pass, as the
+    // driver does), so a fixture may use sugar such as `useNow`.
+    FileFixture(std::string path, std::string text, bool expand = false)
         : file(std::move(path)),
           source(std::move(text)),
           parsed(jsx::parse_module(source)),
           map(source),
-          analyzed(rules::analyze_module(*parsed.root, map)) {}
+          analyzed(analyze(parsed, map, expand)) {}
     FileFixture(const FileFixture&) = delete;
     FileFixture& operator=(const FileFixture&) = delete;
 
     [[nodiscard]] lowering::ModuleSource module_source() const {
         return lowering::ModuleSource{file, parsed.root.get(), &analyzed, &map};
+    }
+
+    static rules::AnalyzedModule analyze(jsx::ModuleParseResult& parsed, const jsx::SourceMap& map,
+                                         bool expand) {
+        if (expand && parsed.root != nullptr) {
+            jsx::DiagnosticSink sink(map, jsx::Limits{});
+            (void)jsx::expand_custom_hooks(*parsed.root, map, jsx::FrontEndOptions{}, sink);
+        }
+        return rules::analyze_module(*parsed.root, map);
     }
 
     std::string file;
@@ -54,6 +66,18 @@ struct FileFixture {
 
 inline std::unique_ptr<FileFixture> parse_file(std::string path, std::string text) {
     auto fixture = std::make_unique<FileFixture>(std::move(path), std::move(text));
+    check(fixture->parsed.ok(), "fixture parses cleanly: " + codes(fixture->parsed));
+    check(!fixture->analyzed.has_errors(),
+          "fixture analyses cleanly: " +
+              (fixture->analyzed.diagnostics.empty()
+                   ? std::string()
+                   : std::string(fixture->analyzed.diagnostics[0].message)));
+    return fixture;
+}
+
+// `parse_file` after the front end's source rewrites (the shim pass), as the driver runs them.
+inline std::unique_ptr<FileFixture> parse_file_expanded(std::string path, std::string text) {
+    auto fixture = std::make_unique<FileFixture>(std::move(path), std::move(text), true);
     check(fixture->parsed.ok(), "fixture parses cleanly: " + codes(fixture->parsed));
     check(!fixture->analyzed.has_errors(),
           "fixture analyses cleanly: " +

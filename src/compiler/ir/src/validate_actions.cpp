@@ -122,6 +122,33 @@ bool has_dispatch_case(const ComponentScope& scope, const std::string& state_id,
     return table->second.count(action) != 0;
 }
 
+// Issue #1611: a `startTimer` of method `now` (`useNow`) names the float state cell it writes in
+// `result` and has no callback.
+void validate_clock_timer(ValidationContext& context, const ComponentScope& scope,
+                          const Action& action, const SourceSpan& where) {
+    if (!action.callback.empty()) {
+        context.report("TESSERA_IR_MALFORMED", "a `now` timer runs no callback", where);
+    }
+    const State* cell = nullptr;
+    if (scope.component != nullptr) {
+        for (const State& state : scope.component->state) {
+            if (state.id == action.result) {
+                cell = &state;
+            }
+        }
+    }
+    if (cell == nullptr) {
+        context.report("TESSERA_IR_UNRESOLVED",
+                       "the `now` timer writes `" + action.result + "`, which is not a state cell",
+                       where);
+    } else if (cell->type != "float") {
+        context.report("TESSERA_IR_MALFORMED",
+                       "the `now` timer writes milliseconds into `" + action.result +
+                           "`, which must be a `float` state cell",
+                       where);
+    }
+}
+
 } // namespace
 
 void validate_actions(ValidationContext& context, const ComponentScope& scope,
@@ -299,11 +326,19 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
                 }
                 continue;
             }
-            if (action.method != "timeout" && action.method != "interval") {
+            if (action.method != "timeout" && action.method != "interval" &&
+                action.method != "now") {
                 context.report("TESSERA_IR_MALFORMED",
-                               "a `startTimer` action is a `timeout` or an `interval`", where);
+                               "a `startTimer` action is a `timeout`, an `interval` or a `now`",
+                               where);
             }
             require_expr(context, scope, visible, action.value.get(), where, "a timer delay");
+            // Issue #1611: the `now` clock of `useNow` writes the host clock into a float state
+            // cell (its `result`) and runs no handler.
+            if (action.method == "now") {
+                validate_clock_timer(context, scope, action, where);
+                continue;
+            }
             const Handler* callback = nullptr;
             if (scope.component != nullptr) {
                 for (const auto& handler : scope.component->handlers) {

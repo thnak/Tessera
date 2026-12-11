@@ -260,7 +260,7 @@ capability, never by a suppressed diagnostic.
 | LinkProvider | blocked, spec only | a static context carrying a handler (ADR-066) |
 | InternationalizationProvider | blocked, spec only | the i18n runtime and a per-subtree locale scope |
 | BottomSheetSwitcher | partial | named and indexed slots landed (ADR-131); focus move into a swapped panel is not expressible in TSX yet |
-| SankeyChart | blocked, spec only | a Sankey `ChartSurface` factory over `SankeyRaster` |
+| SankeyChart | built (#1614) | `ChartSurface::make_sankey` and the `type: "sankey"` records; node and link keyboard focus, node drag and ribbon grow-in are not built |
 | Carousel | partial | scroll rail only; no `scroll_to` or live offset from TSX |
 | CommandPalette | partial | no per-row shortcut hints (list indexing, jsx-subset-v1 section 8.2); no group headings |
 | Layout | built | named slots landed (ADR-131); panel resizing is composed with Resizable by the caller |
@@ -270,7 +270,9 @@ capability, never by a suppressed diagnostic.
 | FileInput, Typeahead, Tokenizer, ListInput | partial | OS file picker (#1247); non-focus-taking overlay; string payloads (#1091); record lists |
 | MultiSelector, PowerSearch, TransferList, TransferListSelector | partial | sheet/modal overlay for touch; index-based list updates; non-literal Set state |
 | TopNav, Outline | partial | automatic More menu; scroll-spy |
-| Timestamp, Thumbnail, Timer | partial | rich hover card, runtime-sourced Image (#1300), a timer hook |
+| Timer | built | ticks itself with `useNow` (#1611) from `startedAt` while `running` |
+| Timestamp | partial | relative time ticks with `useNow` (#1611); the rich multi-row hover card is still a one-row Tooltip |
+| Thumbnail | partial | runtime-sourced Image (#1300) |
 
 ## 4. Contracts
 

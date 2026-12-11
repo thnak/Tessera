@@ -8,15 +8,15 @@ family: Content
 tier: 4
 status: draft
 implementation: partial (packages/tessera-ui/Timestamp.tsx, timestamp.css; hover card is a one-row Tooltip)
-verified_by: [library_content]
+verified_by: [library_content, codegen_clock_tsx_runtime]
 ```
 
 ## 1. Contract at a glance
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `date`, `time`, `format`, `showTime`, `months`, `emptyLabel`, `copyable`, `copyLabel`, `copied`, `failed`, `onCopy` | section 3 |
-| Behavior | Day, month name, year (and time) from `yyyymmdd`/`hhmm` | FR1 to FR5 |
+| Props | `label`, `date`, `time`, `format`, `showTime`, `months`, `emptyLabel`, `copyable`, `copyLabel`, `copied`, `failed`, `onCopy`, `relative`, `utcOffset`, `nowLabel`, `agoLabel`, `inLabel`, `minuteLabel`, `hourLabel`, `dayLabel` | section 3 |
+| Behavior | Day, month name, year (and time) from `yyyymmdd`/`hhmm`, or the relative time to the app clock | FR1 to FR7 |
 | Accessibility | `group`; tooltip describes only | AR1, AR2 |
 | Theming | Targets `text`, `day`, `month`, `year`, `time`, `copy` | section 6 |
 
@@ -24,8 +24,8 @@ verified_by: [library_content]
 
 Lists and logs show when something happened. The component formats a calendar key consistently and offers the full value on hover.
 
-- **Owns:** formatting a date key and optional time, the empty state and the copy affordance.
-- **Does not own:** time zones, locale and relative time ("3 hours ago"), which need a clock and locale data the component lacks (the owner formats those and uses `Text`), and the clipboard write (the owner, as `CopyButton`).
+- **Owns:** formatting a date key and optional time, the relative time to the app clock ("5 min ago", ticking with `useNow`, #1611), the empty state and the copy affordance.
+- **Does not own:** time-zone rules and locale data (the owner passes the UTC offset and the words), and the clipboard write (the owner, as `CopyButton`).
 
 ## 3. Public concepts
 
@@ -38,16 +38,22 @@ Lists and logs show when something happened. The component formats a calendar ke
 | `months` | string list of 12 | English short names | Localised month names | A short list leaves the month blank |
 | `emptyLabel` | text | "—" | Shown when there is no date | none |
 | `copyable`, `copyLabel`, `copied`, `failed`, `onCopy` | bool, text, bool, bool, () => void | false, "Copy timestamp", false, false, none | `CopyButton` contract | none |
+| `relative` | bool | false | Show the distance to the app clock instead of the date | none |
+| `utcOffset` | int minutes | 0 | `date`/`time` are local at this offset east of UTC | none |
+| `nowLabel`, `agoLabel`, `inLabel` | text | "just now", "ago", "in" | Words of the relative text ("5 min ago", "in 2 h") | none |
+| `minuteLabel`, `hourLabel`, `dayLabel` | text | "min", "h", "d" | Unit words | none |
 
 ## 4. Behavior rules
 
 | Id | Rule | Reason |
 |---|---|---|
-| FR1 | The pieces MUST be derived from the props only; the component MUST NOT read a clock. | Deterministic, testable. |
+| FR1 | The pieces MUST be derived from the props and the `useNow` value only; the component MUST NOT read a wall clock. | Deterministic under `ManualClock`. |
 | FR2 | `format="iso"` MUST draw `yyyy-mm-dd`; `date` draws day, month name and year; `short` omits the year. | Closed formats. |
 | FR3 | `showTime` MUST add `hh:mm` with two-digit fields. | Clock part. |
 | FR4 | With `date` equal to 0 only `emptyLabel` MUST show. | No fake date. |
 | FR5 | Hover MUST show the full `yyyy-mm-dd hh:mm` in a Tooltip; `copyable` MUST add a Copy button that calls `onCopy`. | Detail and copy. |
+| FR6 | `relative` MUST replace the date pieces with one text: under a minute `nowLabel`; else whole minutes (under an hour), hours (under a day) or days, as `<n> <unit> <agoLabel>` in the past and `<inLabel> <n> <unit>` ahead, refreshed on a 30 s timer deadline. | Relative time. |
+| FR7 | Without `relative` it MUST arm no timer; unmount MUST cancel the tick. | Idle at zero presents. |
 | AV1 | A theme may restyle the text and the copy button. | Look only. |
 | PR1 | Integer math per `date` change; no allocation per frame. | Long lists. |
 
@@ -68,7 +74,7 @@ ORD1: `date` 0 wins over `showTime` and `format`.
 
 | Part | Mapping | Notes |
 |---|---|---|
-| Formatted text | target | `tts-text` with `tts-day`, `tts-month`, `tts-year`, `tts-iso`, `tts-time`, `tts-empty`. |
+| Formatted text | target | `tts-text` with `tts-day`, `tts-month`, `tts-year`, `tts-iso`, `tts-time`, `tts-empty`, `tts-relative`. |
 | Hover card | delegatesTo | `Tooltip` (text only). |
 | Hover card row | none | `unsettled`: a rich multi-row card (local time, UTC, relative) needs a rich Tooltip or a Popover with a Children slot; see section 9. |
 | Copy button | delegatesTo | `CopyButton` |
@@ -80,20 +86,21 @@ ORD1: `date` 0 wins over `showTime` and `format`.
 
 ## 7. Relationships
 
-Composes `Tooltip` (an `Overlay`), `CopyButton`, `View`, `Text`. Family: Content.
+Composes `Tooltip` (an `Overlay`), `CopyButton`, `View`, `Text`; uses `useNow` (so it requires the `TimerHost` service, `tessera.timers`). Family: Content.
 
 ## 8. Verification map
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1 to FR5, AR1 | `library_content` (lowers with Tooltip and CopyButton) | empty, filled | Lowering error |
+| FR6, FR7 | `codegen_clock_tsx_runtime` (generated Timestamp on a `ManualClock`: minutes, hours, days ago, ahead, just now, `utcOffset`, absolute arms nothing, unmount) | relative, absolute | Wrong text or a queued deadline |
 | AR2, AV1, PR1 | Evidence gap: no headless test | all | Missing date text |
 
 ## 9. Current state
 
-Implemented as formatted text, a one-row tooltip and an optional copy button. Not done: multi-row hover card, relative time, zones and locales. Blocked on a rich hover-card surface (Popover with hover trigger) and on a clock-free relative-time design.
+Implemented as formatted text or ticking relative time (#1611), a one-row tooltip and an optional copy button. Not done: the multi-row hover card (blocked on a rich hover-card surface, a Popover with hover trigger), zone rules (the owner passes `utcOffset`) and plural-aware locale text.
 
 ## 10. Decisions and open questions
 
 - **DEC1:** Month names are a prop so the owner localises without locale tables in the subset.
-- **Open:** where relative time lives (a pure helper taking `now`, like Countdown's props).
+- **DEC2:** Relative time reads the app clock through `useNow` (30 s tick: minute resolution with at most 30 s lag) and compares Unix milliseconds of the local `date`/`time` at `utcOffset`; the words are props, like the month names.

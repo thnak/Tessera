@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -16,7 +17,8 @@ namespace {
 constexpr std::string_view kForm = "TESSERA_SHIM_FORM";
 
 bool is_timer_hook(std::string_view name) {
-    return name == "useTimeout" || name == "useInterval" || name == "useDebouncedValue";
+    return name == "useTimeout" || name == "useInterval" || name == "useDebouncedValue" ||
+           name == "useNow";
 }
 
 std::string_view callee_of(const Expr& expr) {
@@ -60,12 +62,76 @@ bool fail(DiagnosticSink& sink, const Statement& statement, std::string_view hoo
     return false;
 }
 
+// The names an expression reads, for the effect's dependency list: identifiers, but not a callee
+// (`floor(x)`) nor a member's property name. False when it holds an arrow, which is no period.
+bool collect_reads(const Expr& expr, std::vector<std::string>& deps) {
+    if (expr.kind == ExprKind::Arrow) {
+        return false;
+    }
+    if (expr.kind == ExprKind::Identifier) {
+        if (std::ranges::find(deps, expr.text) == deps.end()) {
+            deps.push_back(expr.text);
+        }
+        return true;
+    }
+    for (std::size_t index = 0; index < expr.operands.size(); ++index) {
+        const ExprPtr& operand = expr.operands[index];
+        const bool callee = expr.kind == ExprKind::Call && index == 0 && is_name(operand);
+        if (operand && !callee && !collect_reads(*operand, deps)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Issue #1611: `const now = useNow(ms);` is a float state cell plus an effect whose one statement
+// is the clock intrinsic `tesseraClock(setter, ms)` (the `startTimer` of method `now`): it writes
+// the host clock into the cell when the effect runs and then every `ms`, or only once for
+// `ms <= 0`. `ms` is an expression of props and state, whose reads are the effect's
+// dependencies, so `useNow(running ? 1000 : 0)` starts and stops the tick.
+std::vector<Statement> expand_now(Statement& statement, DiagnosticSink& sink) {
+    Expr& call = *statement.init;
+    std::vector<Statement> out;
+    const bool plain = statement.kind == StatementKind::Const && !statement.array_pattern &&
+                       statement.object_pattern.empty() && statement.names.size() == 1 &&
+                       call.operands.size() == 2 && call.type_args.empty() && call.operands[1];
+    std::vector<std::string> deps;
+    if (!plain || !collect_reads(*call.operands[1], deps)) {
+        fail(sink, statement, "useNow", "const now = useNow(running ? 1000 : 0);");
+        return out;
+    }
+    const Span span = statement.span;
+    const std::string name = statement.names.front();
+    const std::string setter = "tesseraNow_" + name;
+
+    auto zero = std::make_unique<Expr>();
+    zero->kind = ExprKind::Number;
+    zero->span = span;
+    zero->text = "0.0"; // a float literal: the cell holds milliseconds as `float`
+    auto initial = make_call("useState", span);
+    initial->operands.push_back(std::move(zero));
+    Statement cell = make_const(name, std::move(initial), span);
+    cell.names.push_back(setter);
+    cell.array_pattern = true;
+    out.push_back(std::move(cell));
+
+    auto tick = make_call("tesseraClock", span);
+    tick->operands.push_back(make_identifier(setter, span));
+    tick->height = std::max(tick->height, call.operands[1]->height + 1);
+    tick->operands.push_back(std::move(call.operands[1]));
+    out.push_back(make_effect(std::move(tick), nullptr, deps, span));
+    return out;
+}
+
 // Returns the statements replacing `statement`, or empty (after reporting) to keep it.
 std::vector<Statement> expand(Statement& statement, DiagnosticSink& sink) {
     Expr& call = *statement.init;
     const std::string hook(callee_of(call));
     const Span span = statement.span;
     std::vector<Statement> out;
+    if (hook == "useNow") {
+        return expand_now(statement, sink);
+    }
     if (hook == "useDebouncedValue") {
         const bool plain = statement.kind == StatementKind::Const && !statement.array_pattern &&
                            statement.object_pattern.empty() && statement.names.size() == 1 &&

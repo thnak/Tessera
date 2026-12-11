@@ -139,6 +139,46 @@ void test_ownership() {
         kMalformed);
 }
 
+// Issue #1611: the `now` clock of `useNow` writes a float state cell and runs no callback.
+void add_clock_effect(ir::IrModule& module, const std::string& type,
+                      const std::function<void(ir::Action&)>& tweak = {}) {
+    ir::State cell;
+    cell.id = "state::now";
+    cell.name = "now";
+    cell.type = type;
+    cell.initial = type == "float" ? ir::make_literal(0.0) : ir::make_literal(std::int64_t{0});
+    list(module).state.push_back(std::move(cell));
+    add_timer_effect(module, [&](ir::Handler& body) {
+        body.actions[0].method = "now";
+        body.actions[0].callback.clear();
+        body.actions[0].result = "state::now";
+        if (tweak) {
+            tweak(body.actions[0]);
+        }
+    });
+}
+
+void test_clock() {
+    expect("a clock that writes a float cell", [](auto& m) { add_clock_effect(m, "float"); }, "");
+    expect(
+        "a clock that writes an int cell", [](auto& m) { add_clock_effect(m, "int"); }, kMalformed);
+    expect(
+        "a clock that writes no cell",
+        [](auto& m) { add_clock_effect(m, "float", [](ir::Action& a) { a.result = "state::x"; }); },
+        kUnresolved);
+    expect(
+        "a clock with a callback",
+        [](auto& m) {
+            add_clock_effect(m, "float", [](ir::Action& a) { a.callback = "handler::90"; });
+        },
+        kMalformed);
+    ir::IrModule module = make_valid_module();
+    add_clock_effect(module, "float");
+    const std::string text = ir::to_text(ir::to_json(module));
+    check(text.find("\"timer\": \"now\"") != std::string::npos, "the clock kind is written");
+    check(text.find("\"state\": \"state::now\"") != std::string::npos, "with its state cell");
+}
+
 void test_json() {
     ir::IrModule module = make_valid_module();
     add_timer_effect(module);
@@ -155,5 +195,6 @@ int main() {
     test_start_shape();
     test_ownership();
     test_json();
+    test_clock();
     return finish("ir validate timer tests");
 }

@@ -193,6 +193,21 @@
   bottom: 0;
 }
 
+/* SankeyChart (issue #1614): a box a Sankey ChartSurface paints into; the surface box fills it. */
+.tsankey {
+  position: relative;
+  width: 360px;
+  height: 240px;
+}
+
+.tsankey-surface {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+
 /* PieChart and DonutChart (issue #1076): a square box a pie ChartSurface paints into. */
 .tpiechart,
 .tdonutchart {

@@ -155,6 +155,11 @@ The closest honest form of `<Chart type options series />` that the current subs
 - **Accessibility.** The surface box is a named `img`; its description lists every series with its
   per-point values ("Revenue: Q1 10, Q2 -5, Q3 20"), at most 200 points then "and N more".
 - **Text.** Tick labels, axis titles, the title and subtitle, the legend and data labels are glyph runs composited into this same image when the config names a text backend; see [`chart-text.md`](chart-text.md) for the design (why in the image and not as scene text), the layout rules and the options.
+- **Companion records.** The map types and `type: "sankey"` reuse the same `Chart` props but have their own
+  converters and rasters: `map_spec_from_records` for `ChartSurface::make_map`, and `sankey_spec_from_records`
+  ([`chart_sankey_record.hpp`](../../include/tessera/ui/chart/chart_sankey_record.hpp)) for
+  `ChartSurface::make_sankey` (series `nodes` and `links`, `options.sankey`; typed fields in
+  [`chart-options-typed.md`](../reference/chart-options-typed.md) section 5.6).
 - **Not built here.** Tooltips. Animation of bars and marks is section 4. The
   gallery page `--page chart-options` reserves three boxes; the pixels are the
   `chart_options_golden` goldens in `tests/golden/baseline/chart_options/` (CPU ThorVG bit-exact, plus
