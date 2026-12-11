@@ -2,9 +2,9 @@
 component: PinInput
 family: Form Controls
 tier: 3
-status: implemented-pending-verification
-implementation: partial, implemented-pending-verification, packages/tessera-ui/PinInput.tsx and pin-input.css
-verified_by: []
+status: partial
+implementation: partial, packages/tessera-ui/PinInput.tsx and pin-input.css (pipeline-verified: library_forms_inputs forms_code_entries lowers/validates/generates; pin-input.css in library_controls_style)
+verified_by: [library_forms_inputs, library_controls_style]
 ---
 
 # PinInput
@@ -86,11 +86,11 @@ Pattern of `TextField`. Hooks: `useState`, `useRef`.
 
 ## 8. Verification map
 
-Evidence gap: no test is registered yet. The integrator registers a headless gallery test from `packages/tessera-ui/_registration/PinInput.txt` and the style rows in `library_controls_style`.
+PinInput lowers with its page in `library_forms_inputs` (forms_code_entries: six cell states, TextInputs, group role) and `pin-input.css` is in `library_controls_style`. The gallery/headless expectations in `_registration/PinInput.txt` are not yet run end to end.
 
 ## 9. Current state
 
-Implemented in the package and pending verification (not built or run when written). Gaps: no paste of a whole code across cells (no string split); no digit-only filter or `inputMode` (needs a conditional enum); no `autoFocus`; no default value.
+Verified through the pipeline (lowers, validates, generates C++) and its stylesheet compiles clean; behavior (typing, focus movement, completion) is not yet exercised headless. Gaps: no paste of a whole code across cells (no string split); `numeric` now filters non-digits per cell via `includes`, but the `inputMode="numeric"` keyboard hint needs a conditional enum literal (schema `ValueKind::Literal`); no `autoFocus` (the `TextInput` element has no `autoFocus` prop in the schema — it is a `View`/`Text` prop); no default value (string `.slice()` lowers to the list form, see the slice probe in `library_forms_inputs_tests.cpp`).
 
 ## 10. Decisions and open questions
 

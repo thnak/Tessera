@@ -1684,6 +1684,41 @@ if (TESSERA_BUILD_TESTS)
                     tessera_scene tessera_layout)
                 target_compile_features(library_toggle_uncontrolled_tests PRIVATE cxx_std_23)
                 add_test(NAME library_toggle_uncontrolled COMMAND library_toggle_uncontrolled_tests)
+
+                # The library Thumbnail's frame states (loading/empty/uploading/removable) through
+                # a generated parent, the headless half of PR1.
+                add_executable(library_thumbnail_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/library_thumbnail_emit.cpp)
+                target_include_directories(library_thumbnail_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(library_thumbnail_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                set(_tessera_thumbnail_dir ${CMAKE_CURRENT_BINARY_DIR}/library_thumbnail_states)
+                set(_tessera_thumbnail_srcs
+                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Thumbnail.tsx
+                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Skeleton.tsx)
+                set(_tessera_thumbnail_gen
+                    ${_tessera_thumbnail_dir}/Thumbnail.g.hpp
+                    ${_tessera_thumbnail_dir}/Skeleton.g.hpp
+                    ${_tessera_thumbnail_dir}/Host.g.hpp)
+                add_custom_command(
+                    OUTPUT ${_tessera_thumbnail_gen}
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_thumbnail_dir}
+                    COMMAND library_thumbnail_emit ${_tessera_thumbnail_dir}
+                            ${_tessera_thumbnail_srcs}
+                    DEPENDS library_thumbnail_emit ${_tessera_thumbnail_srcs}
+                    VERBATIM)
+                add_executable(library_thumbnail_states_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/library_thumbnail_states_tests.cpp
+                    ${_tessera_thumbnail_gen})
+                target_include_directories(library_thumbnail_states_tests PRIVATE
+                    ${_tessera_thumbnail_dir}
+                    ${_tessera_codegen_base_dev_dir}/thumbnail_states)
+                target_link_libraries(library_thumbnail_states_tests PRIVATE
+                    tessera_scene tessera_layout tessera_paint)
+                target_compile_features(library_thumbnail_states_tests PRIVATE cxx_std_23)
+                add_test(NAME library_thumbnail_states COMMAND library_thumbnail_states_tests)
             endif ()
 
             # Compile-fail checks, the same shape as the codegen_base_* cases and taking the same

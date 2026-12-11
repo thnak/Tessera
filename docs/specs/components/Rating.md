@@ -2,9 +2,9 @@
 component: Rating
 family: Form Controls
 tier: 2
-status: implemented-pending-verification
-implementation: partial, implemented-pending-verification, packages/tessera-ui/Rating.tsx and rating.css
-verified_by: []
+status: partial
+implementation: partial, packages/tessera-ui/Rating.tsx and rating.css (pipeline-verified: library_forms_inputs forms_code_entries lowers/validates/generates; rating.css in library_controls_style)
+verified_by: [library_forms_inputs, library_controls_style]
 ---
 
 # Rating
@@ -87,11 +87,11 @@ Pattern of `Range` and `primitives/Slider`. Hooks: `useState`. No overlay behavi
 
 ## 8. Verification map
 
-Evidence gap: no test is registered yet. The integrator registers a headless gallery test from `packages/tessera-ui/_registration/Rating.txt` and the style rows in `library_controls_style`.
+Rating lowers with its page in `library_forms_inputs` (forms_code_entries: one value state, slider role) and `rating.css` is in `library_controls_style`. The gallery/headless expectations in `_registration/Rating.txt` are not yet run end to end.
 
 ## 9. Current state
 
-Implemented in the package and pending verification (not built or run when written). Gaps: no `aria-readonly` (not in the attribute set yet); max is capped at 5 (no count loop); the star glyph depends on font coverage; RTL does not mirror the star order.
+Verified through the pipeline (lowers, validates, generates C++) and its stylesheet compiles clean; behavior (keys, clicks, controlled/readOnly/disabled) is not yet exercised headless. `aria-readonly` is now set from the `readOnly` prop (in the schema since common.cpp; the a11y tree has no `ReadOnly` state flag yet, so platform bridges do not report it). Remaining gaps: max is capped at 5 (no count loop); the star glyph depends on font coverage; RTL does not mirror the star order (no `dir` handling in the TSX).
 
 ## 10. Decisions and open questions
 

@@ -6,9 +6,9 @@ A small framed image with placeholder, skeleton, upload overlay and remove butto
 component: Thumbnail
 family: Content
 tier: 3
-status: draft
-implementation: built (packages/tessera-ui/Thumbnail.tsx, thumbnail.css; `src` is an asset path or an https URL, #1300)
-verified_by: [library_content]
+status: built
+implementation: built (packages/tessera-ui/Thumbnail.tsx, thumbnail.css; `src` is an asset path or an https URL, #1300; frame states verified headless by library_thumbnail_states)
+verified_by: [library_content, library_thumbnail_states]
 ```
 
 ## 1. Contract at a glance
@@ -94,11 +94,11 @@ Composes `Skeleton`, `View`, `Text`; Children slot for `Image`. Family: Content.
 |---|---|---|---|
 | FR1 to FR5, AR1 to AR3 | `library_content` (lowers with Skeleton; a call site with an `https://` `src` generates `apply_image_src`) | all | Lowering error |
 | FR6, FR7 | `paint_image_remote`, `remote_image_binding`, `codegen_image_remote_runtime`, `appfw_net_image` (the platform `Image` the picture delegates to) | pending, ready, failed, left the tree | Placeholder stuck, lease leak |
-| PR1 | Evidence gap: no headless test | all | Visible flash |
+| PR1 | `library_thumbnail_states` (generated Host; loading/empty/both/uploading/clamped/remove frames) | all | Visible flash |
 
 ## 9. Current state
 
-Built. `src` takes an asset path or an `https://` URL (also a runtime value) since #1300; the child slot remains for anything else. Gap: no headless test of the frame states (PR1).
+Built and verified: `library_content` lowers it (with the `apply_image_src` call site) and `library_thumbnail_states` runs every frame state headless against generated C++ (loading wins over empty, progress clamps, remove calls `onRemove`). `src` takes an asset path or an `https://` URL (also a runtime value) since #1300; the child slot remains for anything else. No remaining gap in PR1.
 
 ## 10. Decisions and open questions
 

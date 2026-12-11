@@ -29,6 +29,7 @@ export type PinInputProps = {
   error?: string;
   readOnly?: boolean;
   disabled?: boolean;
+  numeric?: boolean;
   onChange?: () => void;
   onComplete?: () => void;
 };
@@ -40,6 +41,7 @@ export function PinInput({
   error = "",
   readOnly = false,
   disabled = false,
+  numeric = false,
   onChange,
   onComplete,
 }: PinInputProps) {
@@ -82,7 +84,7 @@ export function PinInput({
               readOnly={readOnly}
               aria-disabled={disabled}
               onChange={(e: TextChangeEvent) => {
-                setC1(e.value);
+                setC1(!numeric || "0123456789".includes(e.value) ? e.value : c1);
                 if (e.value !== "") {
                   r2.focus();
                 }
@@ -125,7 +127,7 @@ export function PinInput({
               readOnly={readOnly}
               aria-disabled={disabled}
               onChange={(e: TextChangeEvent) => {
-                setC2(e.value);
+                setC2(!numeric || "0123456789".includes(e.value) ? e.value : c2);
                 if (e.value !== "") {
                   r3.focus();
                 }
@@ -168,7 +170,7 @@ export function PinInput({
               readOnly={readOnly}
               aria-disabled={disabled}
               onChange={(e: TextChangeEvent) => {
-                setC3(e.value);
+                setC3(!numeric || "0123456789".includes(e.value) ? e.value : c3);
                 if (e.value !== "") {
                   r4.focus();
                 }
@@ -211,7 +213,7 @@ export function PinInput({
               readOnly={readOnly}
               aria-disabled={disabled}
               onChange={(e: TextChangeEvent) => {
-                setC4(e.value);
+                setC4(!numeric || "0123456789".includes(e.value) ? e.value : c4);
                 if (e.value !== "" && length > 4) {
                   r5.focus();
                 }
@@ -254,7 +256,7 @@ export function PinInput({
               readOnly={readOnly}
               aria-disabled={disabled}
               onChange={(e: TextChangeEvent) => {
-                setC5(e.value);
+                setC5(!numeric || "0123456789".includes(e.value) ? e.value : c5);
                 if (e.value !== "" && length > 5) {
                   r6.focus();
                 }
@@ -294,7 +296,7 @@ export function PinInput({
               readOnly={readOnly}
               aria-disabled={disabled}
               onChange={(e: TextChangeEvent) => {
-                setC6(e.value);
+                setC6(!numeric || "0123456789".includes(e.value) ? e.value : c6);
                 onChange();
                 e.value !== "" &&
                   c1 !== "" &&

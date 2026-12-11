@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MIT
+//
+// Build-time tool of the `library_thumbnail_states` test: compiles the library `Thumbnail.tsx`
+// and `Skeleton.tsx` (argv[2..3]) and the host TSX of `library_thumbnail_fixture.hpp` through the
+// real front end and the ADR-040 generator, writing the headers into argv[1]. Exit 1 with the
+// first diagnostic on any failure.
+
+#include "library_thumbnail_fixture.hpp"
+#include "tessera/compiler/codegen/codegen.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <string>
+
+int main(int argc, char** argv) {
+    if (argc != 4) {
+        std::cerr << "usage: library_thumbnail_emit <out-dir> <Thumbnail.tsx> <Skeleton.tsx>\n";
+        return 2;
+    }
+    namespace fixture = tessera::test::thumbnail_states;
+    const char* names[] = {"ui/Thumbnail.tsx", "ui/Skeleton.tsx"};
+    std::vector<fixture::Source> library;
+    for (int i = 0; i < 2; ++i) {
+        std::ifstream in(argv[2 + i], std::ios::binary);
+        library.push_back(
+            fixture::Source{names[i], std::string((std::istreambuf_iterator<char>(in)),
+                                                  std::istreambuf_iterator<char>())});
+    }
+    std::string error;
+    const auto module = fixture::compile(library, error);
+    if (!module) {
+        std::cerr << error << "\n";
+        return 1;
+    }
+    const auto generated = tessera::compiler::codegen::generate(*module, {}, std::nullopt);
+    if (!generated) {
+        std::cerr << "codegen: " << generated.error().front() << "\n";
+        return 1;
+    }
+    for (const auto& file : *generated) {
+        const std::filesystem::path path = std::filesystem::path(argv[1]) / file.path;
+        std::filesystem::create_directories(path.parent_path());
+        std::ofstream out(path, std::ios::binary);
+        out << file.text;
+    }
+    return 0;
+}

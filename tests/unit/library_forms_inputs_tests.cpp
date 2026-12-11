@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 // The forms-inputs library components (docs/specs/components/InputGroup.md, Typeahead.md,
-// Tokenizer.md, ListInput.md, FileInput.md, CircleCheckIndicator.md): each lowers as a project
+// Tokenizer.md, ListInput.md, FileInput.md, CircleCheckIndicator.md, PinInput.md, RangeSlider.md,
+// Rating.md): each lowers as a project
 // together with a page that uses it, gets identity, validates and generates C++. The test pins the
 // contract that does not need a window: the roles, the overlay popups of Typeahead and Tokenizer,
 // and that every class the TSX can set is styled by its sheet with theme tokens only.
@@ -115,7 +116,8 @@ void check_classes(const std::string& tsx_file, const std::string& css_file,
     check(css.find("color: #") == std::string::npos, css_file + " has no hard-coded colors");
 }
 
-void check_overlay_picker(const ir::IrModule& module, const char* name) {
+void check_overlay_picker(const ir::IrModule& module, const char* name, const char* focus,
+                          const char* focus_what) {
     const ir::Component* c = component(module, name);
     check(c != nullptr, std::string("the ") + name + " component exists");
     if (c == nullptr) {
@@ -125,7 +127,7 @@ void check_overlay_picker(const ir::IrModule& module, const char* name) {
     check(overlay != nullptr, std::string(name) + ": the popup is one Overlay (ADR-081)");
     if (overlay != nullptr) {
         check(literal_prop(*overlay, "layer") == "overlay", std::string(name) + ": overlay layer");
-        check(literal_prop(*overlay, "focus") == "content", std::string(name) + ": focus moves in");
+        check(literal_prop(*overlay, "focus") == focus, std::string(name) + ": " + focus_what);
         check(overlay->props.count("anchor") == 1, std::string(name) + ": anchored to the field");
         check(overlay->events.count("onDismiss") == 1, std::string(name) + ": dismissal handled");
         check(overlay->children.size() == 1 &&
@@ -196,8 +198,32 @@ export function PickerPage() {
 )"));
         const auto module = pipeline(project, "forms_pickers");
         if (module) {
-            check_overlay_picker(*module, "Typeahead");
-            check_overlay_picker(*module, "Tokenizer");
+            // Typeahead opens while typing: `focus="first"` never steals focus at open, and
+            // ArrowDown descends through the generated `focusFirst()` action.
+            check_overlay_picker(*module, "Typeahead", "first",
+                                 "opens without taking focus (focus=first)");
+            check_overlay_picker(*module, "Tokenizer", "content", "focus moves in");
+            // The generated base carries the open-on-change wiring: the `focus="first"` policy,
+            // the live-id write before the open edge, and the `focusFirst()` descent helper the
+            // ArrowDown handler calls.
+            const auto generated = codegen::generate(*module, {}, std::nullopt);
+            check(generated.has_value(), "forms_pickers regenerates for the focus checks");
+            if (generated) {
+                bool policy = false;
+                bool live_id = false;
+                bool helper = false;
+                bool descent = false;
+                for (const codegen::GeneratedFile& file : *generated) {
+                    policy = policy || file.text.find("OverlayFocus::First") != std::string::npos;
+                    live_id =
+                        live_id || file.text.find("set_first_focusable_id(") != std::string::npos;
+                    helper = helper || file.text.find("overlay_focus_first_") != std::string::npos;
+                    descent = descent ||
+                              file.text.find("->focus_first(focus_manager_)") != std::string::npos;
+                }
+                check(policy && live_id && helper && descent,
+                      "Typeahead generates the open-while-typing focus wiring");
+            }
         }
         check_classes("Typeahead.tsx", "typeahead.css", "ttyp",
                       {"ttyp-closed", "ttyp-free", "ttyp-enabled"});
@@ -234,6 +260,121 @@ export function ListPage() {
                       {"tlinp-valid", "tlinp-enabled", "tlinp-add-on"});
         check_classes("ListInputRow.tsx", "list-input.css", "tlinp",
                       {"tlinp-row-enabled", "tlinp-action-on"});
+    }
+    {
+        Project project;
+        for (const char* file : {"PinInput.tsx", "RangeSlider.tsx", "Rating.tsx"}) {
+            add_file(project, file);
+        }
+        project.add(parse_file("packages/tessera-ui/CodeEntriesPage.tsx", R"(
+import { PinInput } from "./PinInput";
+import { RangeSlider } from "./RangeSlider";
+import { Rating } from "./Rating";
+import { useState } from "tessera";
+export function CodeEntriesPage() {
+  const [lo, setLo] = useState<int>(20);
+  const [hi, setHi] = useState<int>(80);
+  const [score, setScore] = useState<float>(2.5);
+  return (
+    <View>
+      <PinInput label="Code" />
+      <PinInput label="PIN" length={4} mask={true} error="Bad" onComplete={() => setLo(0)} />
+      <RangeSlider label="Price" defaultLow={20} defaultHigh={80} />
+      <RangeSlider label="Stepped" min={0} max={50} step={5} defaultLow={10} defaultHigh={40}
+        onChangeLow={(v: int) => setLo(v)} onChangeHigh={(v: int) => setHi(v)} />
+      <RangeSlider label="Locked" disabled={true} defaultLow={30} defaultHigh={60} />
+      <Rating label="Quality" defaultValue={3} />
+      <Rating label="Half steps" half={true} defaultValue={2.5} />
+      <Rating label="Three stars" max={3} defaultValue={2} />
+      <Rating label="Read only" readOnly={true} defaultValue={4} />
+      <Rating label="Locked" disabled={true} defaultValue={2} />
+      <Rating label="Score" controlled={true} value={score} onChange={(v: float) => setScore(v)} />
+    </View>
+  );
+}
+)"));
+        const auto module = pipeline(project, "forms_code_entries");
+        if (module) {
+            const ir::Component* pin = component(*module, "PinInput");
+            check(pin != nullptr, "the PinInput component exists");
+            if (pin != nullptr) {
+                check(pin->state.size() == 6, "PinInput keeps six cell states");
+                check(find_kind(pin->root, ir::NodeKind::TextInput) != nullptr,
+                      "PinInput holds TextInputs");
+                check(literal_prop(pin->root, "role") == "group", "PinInput is a group");
+            }
+            const ir::Component* range = component(*module, "RangeSlider");
+            check(range != nullptr, "the RangeSlider component exists");
+            if (range != nullptr) {
+                check(range->state.size() == 4,
+                      "RangeSlider keeps low, high, width and active state");
+                check(find_kind(range->root, ir::NodeKind::View) != nullptr,
+                      "RangeSlider is a View tree (no intrinsic slider)");
+            }
+            const ir::Component* rating = component(*module, "Rating");
+            check(rating != nullptr, "the Rating component exists");
+            if (rating != nullptr) {
+                check(rating->state.size() == 1, "Rating keeps one value state");
+                check(literal_prop(rating->root, "role") == "slider", "Rating is a slider");
+            }
+        }
+        check_classes("PinInput.tsx", "pin-input.css", "tpin", {"tpin-valid", "tpin-enabled"});
+        check_classes("RangeSlider.tsx", "range-slider.css", "trs", {"trs-enabled"});
+        check_classes("Rating.tsx", "rating.css", "trt",
+                      {"trt-enabled", "trt-glyph-l", "trt-half-l", "trt-half-r"});
+    }
+    {
+        // Probe (PinInput section 9): does a string receiver survive `.slice()` lowering, and
+        // does `includes` lower for the digit filter? Kept as a permanent probe: when slice on a
+        // string lowers to the string form, PinInput gains `defaultValue` from it.
+        Project project;
+        project.add(parse_file("packages/tessera-ui/SliceProbe.tsx", R"(
+import { useState } from "tessera";
+export function SliceProbe() {
+  const [code, setCode] = useState<string>("4821");
+  const [cell, setCell] = useState<string>(code.slice(0, 1));
+  const [digit, setDigit] = useState<bool>("0123456789".includes(cell));
+  return (<View><Text>{cell}</Text><Text>{digit ? "d" : "x"}</Text></View>);
+}
+)"));
+        auto result = project.lower("slice_probe");
+        check(result.has_value(), "slice probe lowers: " + first_message(result));
+        if (result) {
+            ir::IrModule module;
+            module.name = result->name;
+            module.components = std::move(result->components);
+            module.bindings = std::move(result->bindings);
+            module.stylesheets = std::move(result->stylesheets);
+            module.types = std::move(result->types);
+            check(ids::assign_identity(module, "tessera-ui-test").has_value(),
+                  "slice probe: identity assigns");
+            const auto diagnostics = ir::validate(module);
+            check(diagnostics.empty(),
+                  "slice probe validates: " +
+                      (diagnostics.empty() ? std::string() : diagnostics[0].message));
+            const auto generated = codegen::generate(module, {}, std::nullopt);
+            check(generated.has_value(),
+                  "slice probe generates C++: " +
+                      (generated ? std::string() : generated.error().front()));
+            if (generated) {
+                bool slices_string = false;
+                bool slices_list = false;
+                bool includes_digit = false;
+                for (const codegen::GeneratedFile& file : *generated) {
+                    slices_string =
+                        slices_string || file.text.find("string_slice(") != std::string::npos;
+                    slices_list = slices_list || file.text.find("slice_list(") != std::string::npos;
+                    includes_digit =
+                        includes_digit || file.text.find("string_includes(") != std::string::npos;
+                }
+                // Today a string `.slice()` lowers to the list form (`slice_list`), which has no
+                // std::string overload, so PinInput cannot seed cells from a `defaultValue`
+                // string. When lowering routes a string receiver to the string form this check
+                // goes red and the component gains the prop. `includes` already lowers.
+                check(!slices_string && slices_list && includes_digit,
+                      "probe pins the slice gap: string .slice() still emits slice_list");
+            }
+        }
     }
     return jsx_test::finish("library forms inputs");
 }
