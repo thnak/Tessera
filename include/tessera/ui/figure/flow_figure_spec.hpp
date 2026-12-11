@@ -68,6 +68,10 @@ struct FlowNodeSpec {
     std::optional<rhi::Color> fill{};
     std::optional<rhi::Color> border{};
     std::optional<rhi::Color> label_color{};
+    // Embedded-asset names painted into the node box (after the fill, under the border and label).
+    // Empty draws nothing, exactly like an empty label; the sink resolves and fits the asset.
+    std::string image_asset{};  // raster image (draw_image)
+    std::string vector_asset{}; // vector asset (draw_vector)
 };
 
 struct FlowEdgeSpec {

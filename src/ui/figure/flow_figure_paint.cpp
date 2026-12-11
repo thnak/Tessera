@@ -228,6 +228,22 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
             node.corner_radius.has_value() ? *node.corner_radius : theme.node_radius;
         const rhi::Color fill = node.fill.has_value() ? *node.fill : theme.node_fill;
         sink.fill_rounded_rect(rect, with_opacity(fill, alpha), std::max(0.0F, radius));
+        // Media payloads sit in the node box under its border and label: the fill is their
+        // backdrop, and a missing/corrupt asset is the sink's silent no-op, like scene images.
+        if (!node.image_asset.empty()) {
+            paint::ImageDraw draw;
+            draw.rect = rect;
+            draw.asset = node.image_asset;
+            draw.tint = with_opacity(rhi::Color{1.0F, 1.0F, 1.0F, 1.0F}, alpha);
+            sink.draw_image(draw);
+        }
+        if (!node.vector_asset.empty()) {
+            paint::VectorDraw draw;
+            draw.rect = rect;
+            draw.asset = node.vector_asset;
+            draw.tint = with_opacity(rhi::Color{1.0F, 1.0F, 1.0F, 1.0F}, alpha);
+            sink.draw_vector(draw);
+        }
         const rhi::Color border = node.border.has_value() ? *node.border : theme.node_border;
         if (theme.node_border_width > 0.0F) {
             sink.fill_rounded_ring(rect, with_opacity(border, alpha), std::max(0.0F, radius),
