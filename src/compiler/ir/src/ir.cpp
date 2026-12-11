@@ -211,6 +211,15 @@ ExprPtr make_list_sort(ExprPtr list, std::string mode, std::string item, std::st
     return expr;
 }
 
+ExprPtr make_list_index(ExprPtr list, ExprPtr index, ExprPtr fallback, std::string path) {
+    auto expr = make_expr(ExprKind::ListIndex);
+    expr->id = std::move(path);
+    expr->operands.push_back(std::move(list));
+    expr->operands.push_back(std::move(index));
+    expr->operands.push_back(std::move(fallback));
+    return expr;
+}
+
 bool is_list_source(const Expr& expr) {
     switch (expr.kind) {
     case ExprKind::Ref:

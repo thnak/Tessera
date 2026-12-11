@@ -15,7 +15,12 @@
 // `Overlay` with `focus="content"` takes focus from the input; opening without stealing it needs a
 // non-focus-taking overlay policy (the spec, section 9).
 //
-// Parts: `ttyp`, `ttyp-label`, `ttyp-field`, `ttyp-input`, `ttyp-clear`, `ttyp-empty`
+// Result groups: `groups` runs parallel to `options` and is read by position (list indexing, ADR-134; a
+// missing entry reads ""). The rows of one group are adjacent, and a heading with the group name is
+// drawn above the first row of each run; it hides while the text matches no row of its run.
+//
+// Parts: `ttyp`, `ttyp-label`, `ttyp-field`, `ttyp-input`, `ttyp-clear`, `ttyp-entry`, `ttyp-group`,
+// `ttyp-empty`
 // from `typeahead.css`; the popup and rows reuse `tsel-popup` and `tsel-opt` from `select.css`, which
 // must be registered too.
 //
@@ -30,6 +35,7 @@ import { Spinner } from "./Spinner";
 export type TypeaheadProps = {
   label: string;
   options?: string[];
+  groups?: string[];
   disabledOptions?: int[];
   defaultText?: string;
   placeholder?: string;
@@ -44,6 +50,7 @@ export type TypeaheadProps = {
 export function Typeahead({
   label,
   options = [],
+  groups = [],
   disabledOptions = [],
   defaultText = "",
   placeholder = "",
@@ -114,19 +121,28 @@ export function Typeahead({
           className="tsel-popup"
         >
           {options.map((option, i) => (
-            <SelectOption
-              key={i}
-              label={option}
-              selected={i + 1 === chosen}
-              hidden={chosen === 0 && !option.toLowerCase().includes(text.toLowerCase())}
-              disabled={length(disabledOptions.filter((d) => d === i + 1)) > 0}
-              onSelect={() => {
-                setText(option);
-                setChosen(i + 1);
-                onChange(i + 1);
-                setOpen(false);
-              }}
-            />
+            <View key={i} className="ttyp-entry">
+              {groups[i] !== "" && groups[i - 1] !== groups[i] && (
+                chosen > 0 ||
+                  length(
+                    options.slice(i, i + length(groups.filter((g) => g === groups[i]))).filter((
+                      o
+                    ) => o.toLowerCase().includes(text.toLowerCase()))
+                  ) > 0
+              ) && <Text aria-hidden={true} className="ttyp-group">{groups[i]}</Text>}
+              <SelectOption
+                label={option}
+                selected={i + 1 === chosen}
+                hidden={chosen === 0 && !option.toLowerCase().includes(text.toLowerCase())}
+                disabled={length(disabledOptions.filter((d) => d === i + 1)) > 0}
+                onSelect={() => {
+                  setText(option);
+                  setChosen(i + 1);
+                  onChange(i + 1);
+                  setOpen(false);
+                }}
+              />
+            </View>
           ))}
           {chosen === 0 && length(
             options.filter((o) => o.toLowerCase().includes(text.toLowerCase()))

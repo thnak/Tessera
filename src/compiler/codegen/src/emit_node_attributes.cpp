@@ -188,7 +188,7 @@ bool emit_node_creation(NodeEmitContext& context) {
 }
 
 bool emit_element_kind(NodeEmitContext& context) {
-    // A Stage is an ordinary box in the 2D scene (ADR-126); a FlowFigure is too (ADR-134). Their
+    // A Stage is an ordinary box in the 2D scene (ADR-126); a FlowFigure is too (ADR-135). Their
     // data subtrees live in the generated base, not in scene nodes.
     const std::string kind =
         context.node.kind == ir::NodeKind::Stage || context.node.kind == ir::NodeKind::FlowFigure

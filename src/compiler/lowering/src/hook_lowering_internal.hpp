@@ -63,6 +63,9 @@ struct HookState {
     // ADR-104 decision 2: true while the body of an async effect is lowered, the only place an
     // `await` is a statement.
     bool in_async_effect = false;
+    // Issue #1610: the states lowered so far, so an index read in a hook knows a state list's
+    // element type. Null outside `lower_hooks`.
+    const std::vector<ir::State>* states_view = nullptr;
 };
 
 // Lowers the arrows queued by `lower_behavior_hook`, filling each behavior arg's handler id.

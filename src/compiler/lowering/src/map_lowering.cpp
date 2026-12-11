@@ -84,15 +84,6 @@ ir::ExprPtr lower_map_object(LoweringState& state, const jsx::Expr& object) {
     return chain;
 }
 
-ir::ExprPtr lower_map_index(LoweringState& state, const jsx::Expr& expr) {
-    ir::ExprPtr base = lower_expr(state, *expr.operands[0]);
-    ir::ExprPtr key = base ? lower_expr(state, *expr.operands[1]) : nullptr;
-    if (!key) {
-        return nullptr;
-    }
-    return map_call("mapGet", std::move(base), std::move(key));
-}
-
 bool is_map_builder(const jsx::Expr& expr) {
     if (expr.kind != jsx::ExprKind::Call || expr.operands.empty() || !expr.operands[0]) {
         return false;

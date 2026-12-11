@@ -10,7 +10,7 @@
 
 namespace tessera::ui::paint {
 
-// Fans one node's paint slot out to several NodePaintHooks (ADR-134: more than one figure host can
+// Fans one node's paint slot out to several NodePaintHooks (ADR-135: more than one figure host can
 // occupy a window). Hooks are borrowed, never owned; the vector grows only at add(), so a paint
 // allocates nothing. Registration dedupes by pointer identity, like FramePipeline::add_tick_host.
 //

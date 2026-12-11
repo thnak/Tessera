@@ -217,6 +217,17 @@ export function SwitcherPage() {
             const ir::Node* panels = find_slot(sheet->root, "panels");
             check(panels != nullptr && panels->slot_index != nullptr,
                   "the panels are one indexed Slot (FR2)");
+            // ORD1 (issue #1610, ADR-134): the index clamps with the caller's entry count.
+            const ir::Expr* index = panels != nullptr ? panels->slot_index.get() : nullptr;
+            const ir::Expr* test = index != nullptr && index->kind == ir::ExprKind::Conditional
+                                       ? index->operands[0].get()
+                                       : nullptr;
+            const ir::Expr* above = test != nullptr && test->operands.size() == 2
+                                        ? test->operands[1]->operands[1].get()
+                                        : nullptr;
+            check(above != nullptr && above->kind == ir::ExprKind::Call && above->id == "length" &&
+                      above->operands.size() == 1 && above->operands[0]->id == "prop::panels",
+                  "an active past panels.length shows the first panel (ORD1)");
         }
         const ir::Component* page = module ? component(*module, "SwitcherPage") : nullptr;
         if (page != nullptr) {

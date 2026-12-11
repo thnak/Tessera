@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// PaintHookMux (ADR-134): several NodePaintHooks paint one node's slot in a deterministic order.
+// PaintHookMux (ADR-135): several NodePaintHooks paint one node's slot in a deterministic order.
 // The mux is exercised directly and through FramePipeline, so the documented order contract
 // (registered hooks in add order, then the direct hook) is pinned where callers observe it.
 

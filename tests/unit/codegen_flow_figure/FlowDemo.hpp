@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Developer class of the `FlowDemo` fixture (ADR-040, ADR-134): a page whose `<FlowFigure>` is
+// Developer class of the `FlowDemo` fixture (ADR-040, ADR-135): a page whose `<FlowFigure>` is
 // compiled into a figure by the generated base.
 #pragma once
 

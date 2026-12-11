@@ -342,6 +342,9 @@ void ReadCollector::add_ref_id(const std::string& id) {
     }
     const bool namespace_cell = starts_with(base, "state::") || starts_with(base, "prop::") ||
                                 starts_with(base, "anim::") || starts_with(base, "env::");
+    if (namespace_cell && cell_type(component_, base) == "list<element>") {
+        return; // issue #1610: an indexed slot's entry count is fixed at build, never dirty
+    }
     if (!namespace_cell || cell_type(component_, base).empty()) {
         all_ = true; // not a cell this component declares and not a local: assume everything
         return;
@@ -379,6 +382,8 @@ void ReadCollector::add(const ir::Expr* expr) {
     case ir::ExprKind::ListSlice:
     // ADR-111 item 3: `[...a, x]` reads every part.
     case ir::ExprKind::ListConcat:
+    // Issue #1610: `list[i]` reads the list, the index and (when out of range) the fallback.
+    case ir::ExprKind::ListIndex:
         for (const ir::ExprPtr& operand : expr->operands) {
             add(operand.get());
         }

@@ -197,7 +197,7 @@ struct StageSite {
     const ir::Node* node = nullptr; // the IR node, for its props and its Stage3D subtree
 };
 
-// One `<FlowFigure>` element (ADR-134). Like a Stage it owns no scene node for its data subtree;
+// One `<FlowFigure>` element (ADR-135). Like a Stage it owns no scene node for its data subtree;
 // its box is an ordinary node and the `FlowFigureItem` descendants are data the generated base
 // compiles into one `figure::CompiledFlowFigure`.
 struct FlowFigureSite {
@@ -209,7 +209,7 @@ struct FlowFigureSite {
 struct DynamicPlan {
     std::vector<OverlaySite> overlays;        // ascending ordinal
     std::vector<StageSite> stages;            // ascending ordinal
-    std::vector<FlowFigureSite> flow_figures; // ascending ordinal (ADR-134)
+    std::vector<FlowFigureSite> flow_figures; // ascending ordinal (ADR-135)
     std::vector<DynamicGroup> groups;         // ascending parent ordinal (IR walk order)
     std::vector<ListTemplate> lists;          // ascending template ordinal
     std::vector<SuspenseSite> suspenses;      // ascending boundary ordinal

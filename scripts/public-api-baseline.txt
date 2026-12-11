@@ -5271,8 +5271,11 @@ function include/tessera/ui/scene/list_ops.hpp tessera::ui::compare_values
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::concat_list
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::filter_list
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::length_of
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_at
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_at_or
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_detail::append_part
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_items
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_member_or
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::parse_number_or
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_bounds
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_list
@@ -7000,6 +7003,7 @@ prop packages/tessera-ui/CommandPalette.tsx CommandPalette.dismissOnEscape
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.dismissOnOutside
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.emptyLabel
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.footer
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.groups
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.items
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.label
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.loading
@@ -7007,6 +7011,7 @@ prop packages/tessera-ui/CommandPalette.tsx CommandPalette.onClose
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.onSelect
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.open
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.placeholder
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.shortcuts
 
 component packages/tessera-ui/ComplexSelector.tsx ComplexSelector
 prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.controlled
@@ -8501,6 +8506,7 @@ prop packages/tessera-ui/Typeahead.tsx Typeahead.defaultText
 prop packages/tessera-ui/Typeahead.tsx Typeahead.disabled
 prop packages/tessera-ui/Typeahead.tsx Typeahead.disabledOptions
 prop packages/tessera-ui/Typeahead.tsx Typeahead.emptyText
+prop packages/tessera-ui/Typeahead.tsx Typeahead.groups
 prop packages/tessera-ui/Typeahead.tsx Typeahead.label
 prop packages/tessera-ui/Typeahead.tsx Typeahead.loading
 prop packages/tessera-ui/Typeahead.tsx Typeahead.onChange

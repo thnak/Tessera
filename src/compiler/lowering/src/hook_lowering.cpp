@@ -15,6 +15,7 @@
 #include <string_view>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace tessera::compiler::lowering {
 namespace {
@@ -75,6 +76,13 @@ bool validate_list_initial(HookState& state, std::string_view type, const ir::Ex
                                 ">` state initial must be an array literal or a list reference",
                             span, "write `useState<" + std::string(element) + "[]>([])`");
         return false;
+    }
+    // Issue #1610: an array of record values of the element record (lowered from object literals).
+    if (!initial.operands.empty() &&
+        std::all_of(initial.operands.begin(), initial.operands.end(), [&](const ir::ExprPtr& item) {
+            return item && item->kind == ir::ExprKind::Record && item->type == element;
+        })) {
+        return true;
     }
     if (!initial.operands.empty() && !printable_element_type(element)) {
         internal::fail_hook(state, "TESSERA_IR_UNSUPPORTED",
@@ -179,6 +187,38 @@ void lower_state(HookState& state, std::size_t index, LoweredHooks& out,
             }
             return;
         }
+    } else if (const ir::RecordType* element =
+                   state.context.records == nullptr || !is_list_type(type)
+                       ? nullptr
+                       : internal::find_record(*state.context.records,
+                                               internal::list_element_of(type).value_or(""));
+               element != nullptr && call.operands[1]->kind == jsx::ExprKind::Array) {
+        // Issue #1610: `useState<Row[]>([{...}, {...}])` is an array of record values, each lowered
+        // against the element record like a single record initial.
+        std::vector<ir::ExprPtr> rows;
+        for (const jsx::ExprPtr& item : call.operands[1]->operands) {
+            internal::RecordLoweringState record_state{state.context.source_map, state.context.file,
+                                                       std::nullopt};
+            ir::ExprPtr row = item && item->kind == jsx::ExprKind::Object
+                                  ? internal::lower_record_value(record_state, *item, *element,
+                                                                 *state.context.records)
+                                  : nullptr;
+            if (!row) {
+                if (!state.error && record_state.error) {
+                    state.error = std::move(record_state.error);
+                }
+                if (!state.error) {
+                    internal::fail_hook(state, "TESSERA_IR_RECORD_VALUE",
+                                        "an element of a `" + type +
+                                            "` initial is an object literal of `" + element->name +
+                                            "`",
+                                        item ? item->span : statement.span);
+                }
+                return;
+            }
+            rows.push_back(std::move(row));
+        }
+        initial = ir::make_array(std::move(rows));
     } else if (type.rfind("map<string,", 0) == 0 &&
                call.operands[1]->kind == jsx::ExprKind::Object &&
                call.operands[1]->spread_base == nullptr) {
@@ -344,6 +384,7 @@ HookLoweringResult lower_hooks(const HookLoweringContext& context) {
     }
     LoweredHooks out;
     out.component_id = prefixed("comp::", context.component.name);
+    state.states_view = &out.state;
     const ComponentNames names(context.analysis);
     for (std::size_t index = 0; index < context.component.body.size(); ++index) {
         const jsx::Statement& statement = context.component.body[index];

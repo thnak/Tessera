@@ -95,7 +95,7 @@ This page is the map and reading order for the framework.
   capabilities, mobile/foldables
 - [`specs/ir-v1.md`](specs/ir-v1.md) — compiler IR: module, components, nodes, record types, validation; named and indexed slots in [`specs/ir-v1-slots.md`](specs/ir-v1-slots.md) (ADR-131); multi-root components in [`specs/ir-v1-multi-root.md`](specs/ir-v1-multi-root.md) (ADR-133)
 - [`specs/ir-v1-expr.md`](specs/ir-v1-expr.md) — compiler IR part 2: expressions (including the
-  `record` value), loops, bindings, spans, validation and versioning [`specs/ir-v1-stage.md`](specs/ir-v1-stage.md) holds the `Stage` node (ADR-126). [`specs/ir-v1-flowfigure.md`](specs/ir-v1-flowfigure.md) holds the `FlowFigure` node (ADR-134).
+  `record` value), loops, bindings, spans, validation and versioning [`specs/ir-v1-stage.md`](specs/ir-v1-stage.md) holds the `Stage` node (ADR-126). [`specs/ir-v1-flowfigure.md`](specs/ir-v1-flowfigure.md) holds the `FlowFigure` node (ADR-135).
 - [`specs/ir-v1-example.md`](specs/ir-v1-example.md) — the worked Counter `ir.json` example
 - [`specs/component-model-v1.md`](specs/component-model-v1.md) — JSX/hooks subset, lifecycle,
   reconciliation, generated C++
@@ -218,7 +218,7 @@ This page is the map and reading order for the framework.
 - [`design/dials-and-gauges.md`](design/dials-and-gauges.md) — dials and gauges: the conic-gradient-then-mask-then-filter decision, and what a live `Path` would need (#617)
 - [`design/activity-and-idle.md`](design/activity-and-idle.md) — user inactivity as one shared seam: a per-window activity tracker plus an idle deadline the runtime loop parks against (proposed; no code yet)
 - [`design/decorative-animation.md`](design/decorative-animation.md) — ambient/decorative animation: optionality declared not inferred, the ambient gate, and the wake bound (proposed; `non_essential` classification implemented)
-- [`design/flow-figure.md`](design/flow-figure.md) — declarative flow figures (ADR-134 sample slice): spec data compiled to Timeline tracks + MotionPaths, allocation-free painter, whole-frame damage host
+- [`design/flow-figure.md`](design/flow-figure.md) — declarative flow figures (ADR-135 sample slice): spec data compiled to Timeline tracks + MotionPaths, allocation-free painter, whole-frame damage host
 - [`design/rendering-production-plan.md`](design/rendering-production-plan.md) — production plan: static-linking and license gates, rendering workstreams, dependency matrix
 - [`design/thorvg-spike/README.md`](design/thorvg-spike/README.md) — ThorVG P1 spike and the path pipeline: pinned bring-up, `PathRasterizer`, texture cache, SVG decode/document cache, measurements, Go decision
 - [`design/gpu/README.md`](design/gpu/README.md) — GPU docs index: RHI, frames/sync, resources,

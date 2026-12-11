@@ -2,7 +2,9 @@
 
 #pragma once
 
+#include "tessera/compiler/ir/component.hpp"
 #include "tessera/compiler/ir/expr.hpp"
+#include "tessera/compiler/ir/types.hpp"
 #include "tessera/compiler/jsx/ast.hpp"
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/source_map.hpp"
@@ -24,6 +26,12 @@ struct ExpressionLoweringContext {
     // bare `sin(x)`) lowers to the frame functions of ir::is_frame_function; elsewhere those names
     // stay unsupported.
     bool frame_functions = false;
+    // Issue #1610 (ADR-134): the declared types an index read dispatches on. `a[i]` over a declared
+    // `list<T>` is a list read whose out-of-range value is T's zero value; over a `map<string,V>`
+    // it is a map read. Null when unknown (the single-expression entry points).
+    const std::vector<ir::Prop>* props = nullptr;
+    const std::vector<ir::State>* states = nullptr;
+    const std::vector<ir::RecordType>* records = nullptr;
 };
 
 // The lowerer stops at the first error, so this holds exactly one entry today. It is a vector so

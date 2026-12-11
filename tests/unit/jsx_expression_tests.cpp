@@ -161,7 +161,7 @@ void test_subset_rejections_keep_parsing() {
         {"--i", "TESSERA_JSX_SUBSET_MUTATION;"},
         {"x = 1", "TESSERA_JSX_SUBSET_MUTATION;"},
         {"x += 1", "TESSERA_JSX_SUBSET_MUTATION;"},
-        {"a[0]", "TESSERA_JSX_SUBSET_MEMBER;"},
+        {"a[1.5]", "TESSERA_JSX_SUBSET_MEMBER;"},
         {"await x", "TESSERA_JSX_SUBSET_ASYNC;"},
     };
     for (const auto& test : cases) {

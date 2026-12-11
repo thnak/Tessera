@@ -1,6 +1,6 @@
 # Declarative flow figures
 
-Status: implemented sample slice on the motion-timeline work (ADR-134). This document
+Status: implemented sample slice on the motion-timeline work (ADR-135). This document
 explains the declarative figure module under `include/tessera/ui/figure/` and
 `src/ui/figure/`: how a flow chart is authored as data, compiled once into motion paths
 and timeline tracks, painted without allocation, and hosted as ordinary node content
@@ -209,7 +209,7 @@ sibling painted later covers it like ordinary content.
 
 ## What is deliberately deferred
 
-- TSX `FlowFigure` lowering is implemented (ADR-134): `<FlowFigure>` and its items lower to the
+- TSX `FlowFigure` lowering is implemented (ADR-135): `<FlowFigure>` and its items lower to the
   additive `FlowFigure` / `FlowFigureItem` IR nodes with literal-only props (section 3.9 of
   [`ir-v1.md`](../specs/ir-v1.md)); emission of those nodes to the builder is the next slice, so
   codegen does not consume them yet.

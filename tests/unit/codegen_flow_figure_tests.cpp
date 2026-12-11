@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-134 codegen: a `<FlowFigure>` is data, so codegen emits `FlowFigureBuilder` calls in
+// ADR-135 codegen: a `<FlowFigure>` is data, so codegen emits `FlowFigureBuilder` calls in
 // `build_flow_figure_<k>()` instead of scene nodes. This test runs the real front end (parse,
 // analyse, lower) over a tiny figure (two nodes, one edge, one task with two steps, one cue) and
 // pins the emitted source: the builder calls in order, the numeric ids the string ids map to by

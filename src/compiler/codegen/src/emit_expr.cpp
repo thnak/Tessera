@@ -247,7 +247,9 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         LocalBindings inner = locals;
         // The predicate's item name is a real C++ local, so it is bound for the predicate's
         // emission and shadows any outer name of the same spelling.
-        inner.push_back(LocalBinding{expr.id, expr.id, "string"});
+        const std::string element =
+            list_element_ir_type(*expr.operands[0], component, records, locals);
+        inner.push_back(LocalBinding{expr.id, expr.id, element.empty() ? "string" : element});
         ExprEmission predicate = emit_expr(*expr.operands[1], component, inner, records);
         if (!predicate.error.empty()) {
             return predicate;
@@ -285,6 +287,8 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
     }
     case ir::ExprKind::ListSort:
         return emit_list_sort(expr, component, locals, records);
+    case ir::ExprKind::ListIndex: // issue #1610 (ADR-134), emit_list_sort.cpp
+        return emit_list_index(expr, component, locals, records);
     case ir::ExprKind::ListConcat:
         return emit_list_concat(expr, component, locals, records);
     case ir::ExprKind::Message:
@@ -334,6 +338,10 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         if (expr.id == "length") {
             if (expr.operands.size() != 1 || !expr.operands[0]) {
                 return fail("`length` takes one argument");
+            }
+            if (std::string entries = slot_entries_count(*expr.operands[0], component);
+                !entries.empty()) {
+                return ExprEmission{std::move(entries), {}}; // ADR-131/134: `panels.length`
             }
             ExprEmission receiver = emit_expr(*expr.operands[0], component, locals, records);
             if (!receiver.error.empty()) {

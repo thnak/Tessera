@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// FlowFigureHost (ADR-134 sample slice): a compiled FlowFigure hosted as in-pass node
+// FlowFigureHost (ADR-135 sample slice): a compiled FlowFigure hosted as in-pass node
 // content. The host syncs visibility from node.rendered(), holds hidden figures, applies
 // the reduced-motion poster through the player, damages only when the whole sampled
 // frame changed, and goes quiet once the animation settles.

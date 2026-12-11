@@ -17,7 +17,7 @@ namespace tessera::ui::figure {
 namespace rhi = rendering::rhi;
 namespace anim = animation;
 
-// Declarative flow-figure authoring (ADR-134 sample slice). A figure is data: boxes, edges,
+// Declarative flow-figure authoring (ADR-135 sample slice). A figure is data: boxes, edges,
 // travelling tasks made of steps, timed cues, and emphasis windows. The builder compiles that
 // data to Timeline tracks + MotionPaths, so neither a hand-written render loop nor a JS engine
 // is needed to animate it. Names avoid the existing tessera-ui `Timeline` widget and generic

@@ -49,12 +49,28 @@ std::vector<PathSegment> segments_from_points(std::span<const PointF> points) {
     return out;
 }
 
-// Orthogonal portal: leave the source box on the side facing the target centre, travel at
-// mid-gap, then enter the target side. Opposite-side boxes get a clean two-bend route.
+// Orthogonal portal: leave the source box on the side facing the target, travel at mid-gap,
+// then enter the target side. The dominant axis picks the portal pair: a mostly-horizontal
+// relation leaves through a vertical side and bends at mid-gap x; a mostly-vertical one
+// leaves through a horizontal side and bends at mid-gap y. Picking by dx alone sent a
+// vertically stacked pair out of the right sides, so the route hugged the right edges and
+// its end stamps poked past the boxes as stray dots.
 std::vector<PointF> orthogonal_points(const rhi::Rect& from, const rhi::Rect& to) {
     const PointF fc = centre(from);
     const PointF tc = centre(to);
-    const bool to_right = tc.x >= fc.x;
+    const float dx = tc.x - fc.x;
+    const float dy = tc.y - fc.y;
+    if (std::abs(dy) > std::abs(dx)) {
+        const bool downward = dy > 0.0F;
+        const PointF a{fc.x, downward ? from.bottom() : from.y};
+        const PointF b{tc.x, downward ? to.y : to.bottom()};
+        const float mid_y = (a.y + b.y) * 0.5F;
+        if (std::abs(b.x - a.x) < 0.01F) {
+            return {a, b};
+        }
+        return {a, {a.x, mid_y}, {b.x, mid_y}, b};
+    }
+    const bool to_right = dx >= 0.0F;
     const PointF a{to_right ? from.right() : from.x, fc.y};
     const PointF b{to_right ? to.x : to.right(), tc.y};
     const float mid_x = (a.x + b.x) * 0.5F;

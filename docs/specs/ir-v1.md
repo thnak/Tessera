@@ -439,7 +439,7 @@ overlay content root while `open` holds ([`overlay-lowering.md`](../design/overl
 
 The `Stage` node (the declarative 3D scene element) is specified in [`ir-v1-stage.md`](ir-v1-stage.md).
 
-## 3.9 FlowFigure nodes (additive, ADR-134)
+## 3.9 FlowFigure nodes (additive, ADR-135)
 
 The `FlowFigure` node (the declarative animated-flow element) is specified in [`ir-v1-flowfigure.md`](ir-v1-flowfigure.md).
 

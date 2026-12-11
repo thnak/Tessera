@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// The direct-paint half of `AppHost` (issue #1112, ADR-134): `paint_scene` builds the one
+// The direct-paint half of `AppHost` (issue #1112, ADR-135): `paint_scene` builds the one
 // PaintContext the host paints with — the pipeline's animated view, canvas colour, background
 // layers, effective node paint hook, and media snapshot. Split out of `host.cpp`, which is at
 // its size budget, in the same way as `host_appearance.cpp` and `host_viewport.cpp`.
@@ -22,7 +22,7 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
     if (context.background_layers == nullptr) {
         context.background_layers = impl_->pipeline->background_layer_cache();
     }
-    // Content hooks of hosted nodes (#1112, ADR-134): the pipeline's effective hook (registered
+    // Content hooks of hosted nodes (#1112, ADR-135): the pipeline's effective hook (registered
     // hooks in add order, then the direct one) is what paint_frame forwards, so a figure host shows
     // up on this path too. A caller-supplied hook wins, mirroring how `view` and `canvas` fill only
     // when unset.

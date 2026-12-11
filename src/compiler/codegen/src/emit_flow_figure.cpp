@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-134: see emit_flow_figure.hpp. This TU owns the plan-facing pieces (collection, members,
+// ADR-135: see emit_flow_figure.hpp. This TU owns the plan-facing pieces (collection, members,
 // declarations, accessors) and `build_flow_figure_<k>()`; the builder statements of the figure
 // itself live in emit_flow_figure_emit.cpp.
 
@@ -37,7 +37,7 @@ std::vector<const ir::Node*> collect_flow_figure_nodes(const ir::Node& root) {
 void emit_flow_figure_fields(CppWriter& writer, const DynamicPlan& plan) {
     for (const FlowFigureSite& site : plan.flow_figures) {
         const std::string k = std::to_string(site.index);
-        writer.line("// ADR-134: `<FlowFigure>` " + site.node->id +
+        writer.line("// ADR-135: `<FlowFigure>` " + site.node->id +
                     ". The figure is compiled once by build_flow_figure_" + k + "().");
         writer.line("tessera::ui::figure::CompiledFlowFigure flow_figure_" + k + "_figure_;");
         writer.line("tessera::ui::animation::TimelinePlayer flow_figure_" + k + "_player_;");
@@ -56,7 +56,7 @@ void emit_flow_figure_accessors(CppWriter& writer, const ir::Node& root) {
     const std::vector<const ir::Node*> figures = collect_flow_figure_nodes(root);
     for (std::size_t i = 0; i < figures.size(); ++i) {
         const std::string k = std::to_string(i);
-        writer.line("// ADR-134: the compiled figure of `<FlowFigure>` " + figures[i]->id +
+        writer.line("// ADR-135: the compiled figure of `<FlowFigure>` " + figures[i]->id +
                     ". Its player starts playing in build().");
         writer.line("[[nodiscard]] const tessera::ui::figure::CompiledFlowFigure& flow_figure_" +
                     k + "() const { return flow_figure_" + k + "_figure_; }");

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 
-# Declarative flow figures (ADR-134 sample slice): spec -> compiled Timeline + MotionPaths ->
+# Declarative flow figures (ADR-135 sample slice): spec -> compiled Timeline + MotionPaths ->
 # allocation-free painter, plus a NodePaintHook host. The core target needs only animation,
 # paint-sink types and text measurement; the host additionally needs complete scene nodes, so
 # it stays separate like tessera_motion_figure_host.

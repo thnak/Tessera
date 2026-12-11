@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// FlowFigureBuilder / build_flow_figure (ADR-134): declarative nodes/edges/tasks/cues/emphasis
+// FlowFigureBuilder / build_flow_figure (ADR-135): declarative nodes/edges/tasks/cues/emphasis
 // compile to a Timeline, MotionPaths, derived leg/reveal windows and measured labels. Every
 // assertion is a pure function of the authored data, so no clock, font file or GPU is involved.
 
@@ -11,7 +11,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <expected>
+#include <iomanip>
+#include <iostream>
 #include <utility>
 
 namespace {
@@ -44,7 +47,8 @@ using tessera::ui::figure::kNoFlowNode;
 constexpr std::uint32_t kWidth = 370;
 constexpr std::uint32_t kHeight = 160;
 constexpr double kHold = 0.5;
-constexpr double kTaskAFinish = 4.516666666666667;
+constexpr double kTaskAFinish = 3.65; // 0.2+120/120 +0.3 +66/120 +0.2 +120/120 +0.4
+                                      // (e2 is the vertical portal: length 66)
 
 int failures = 0;
 
@@ -253,6 +257,19 @@ void derived_reveals(const Fixture& f) {
            "task A traverses e1 before task B");
     expect(task.legs[1].depart < figure.tasks[1].legs[1].depart,
            "task A traverses e2 before task B");
+    // e2 joins the vertically stacked Hop->Check pair: the dominant axis is vertical, so the
+    // portal must leave through Hop's bottom side and enter Check's top side (the gap is
+    // 113 - (13+34) = 66 units). Leaving through the right sides instead hugged the right
+    // edges and left stamp dots poking past the boxes.
+    if (!e2->flat.empty() && !e2->flat.front().empty() && !e2->flat.back().empty()) {
+        const auto& first = e2->flat.front().front();
+        const auto& last = e2->flat.back().back();
+        expect(near(first.x, 185.0F) && near(first.y, 47.0F),
+               "the vertical orthogonal route starts at the source bottom-centre");
+        expect(near(last.x, 185.0F) && near(last.y, 113.0F),
+               "the vertical orthogonal route ends at the target top-centre");
+        expect(near(e2->length, 66.0F), "the vertical portal is the straight gap length");
+    }
 }
 
 void duration_derivation() {

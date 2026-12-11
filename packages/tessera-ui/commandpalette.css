@@ -52,7 +52,21 @@
 .tcmd-list {
   display: flex;
   flex-direction: column;
-  row-gap: var(--space-1);
+}
+
+/* One row and the group heading above it (issue #1610). The spacing sits on the row, not the list,
+   so a filtered-out row and its empty entry leave no gap. */
+.tcmd-entry {
+  display: flex;
+  flex-direction: column;
+}
+
+.tcmd-group {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-1);
+  padding-inline-start: var(--space-3);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
 }
 
 .tcmd-item {
@@ -64,6 +78,7 @@
   min-height: var(--control-height);
   padding-inline-start: var(--space-3);
   padding-inline-end: var(--space-3);
+  margin-bottom: var(--space-1);
   border-radius: var(--radius-md);
   cursor: pointer;
 }

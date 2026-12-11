@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// MotionFigureHost (ADR-134 slice 4): a TimelinePlayer + MotionPath figure hosted as in-pass
+// MotionFigureHost (ADR-135 slice 4): a TimelinePlayer + MotionPath figure hosted as in-pass
 // node content. The host ticks visible players, holds hidden ones, damages only nodes whose
 // sampled dot moved, and paints the route + revealed prefix inside the node's own paint slot
 // so a later sibling covers it like ordinary content.

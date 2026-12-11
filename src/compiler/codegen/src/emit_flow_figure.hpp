@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-134: the generated half of the `<FlowFigure>` element.
+// ADR-135: the generated half of the `<FlowFigure>` element.
 //
 // A FlowFigure is a 2D box in the scene (a View node with the usual attributes, emitted by the
 // ordinary node path) plus a data-only figure compiled once by `figure::FlowFigureBuilder`. Its

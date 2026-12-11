@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// TickHost integration (ADR-134): FramePipeline owns a borrowed list of per-frame content hosts,
+// TickHost integration (ADR-135): FramePipeline owns a borrowed list of per-frame content hosts,
 // pushes the animation runtime's reduced-motion flag before advancing them, ticks each exactly
 // once with the frame's dt, and wakes the loop while any host still owes a frame.
 

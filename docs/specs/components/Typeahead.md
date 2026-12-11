@@ -17,7 +17,7 @@ verified_by: [library_forms_inputs]
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `options`, `disabledOptions`, `defaultText`, `placeholder`, `emptyText`, `clearLabel`, `loading`, `disabled`, `onChange`, `onClear` | section 3 |
+| Props | `label`, `options`, `groups`, `disabledOptions`, `defaultText`, `placeholder`, `emptyText`, `clearLabel`, `loading`, `disabled`, `onChange`, `onClear` | section 3 |
 | Behavior | Text filters the list on an overlay popup; choosing writes the label into the input | FR1 to FR7 |
 | Accessibility | `textbox`, `listbox` popup, `button` clear, `status` empty | AR1 to AR5 |
 | Theming | Parts `ttyp*`; `typeahead.css`, `select.css` | section 6 |
@@ -28,7 +28,7 @@ verified_by: [library_forms_inputs]
 A field where the user searches a result list. It owns the text, the chosen position, the open state, the loading spinner, the clear button and the empty state.
 
 - **Owns:** Text, chosen position, open state, filtering, empty state.
-- **Does not own:** Placement and dismissal (the overlay host), the results data and async loading (the caller sets `options` and `loading`), grouped results (section 9).
+- **Does not own:** Placement and dismissal (the overlay host), the results data, its grouping and async loading (the caller sets `options`, `groups` and `loading`).
 
 ## 3. Public concepts
 
@@ -36,6 +36,7 @@ A field where the user searches a result list. It owns the text, the chosen posi
 |---|---|---|---|---|
 | `label` | text | required | Visible label, input name, listbox name | Compile error when missing |
 | `options` | `string[]` | `[]` | The results | n/a |
+| `groups` | `string[]` | `[]` | Group name of result i (`groups[i]`, ADR-134), parallel to `options`; results of one group are adjacent | A missing or empty entry is ungrouped |
 | `disabledOptions` | `int[]` | `[]` | 1-based positions that cannot be chosen | Out of range ignored |
 | `defaultText` | string | `""` | Initial input text | n/a |
 | `placeholder` | string | `""` | Placeholder | n/a |
@@ -117,7 +118,7 @@ ORD1: disabled beats open and loading.
 
 Implemented without open-while-typing and without grouped results.
 
-**Blocked capabilities.** (1) Opening the popup while the user types: an `Overlay` with `focus="content"` takes focus from the input, so the popup opens on ArrowDown only. It needs a non-focus-taking overlay policy (`FocusPolicy` without content focus, [overlays-and-layers-v1](../overlays-and-layers-v1.md)) exposed on the intrinsic; no issue is filed. (2) Result group headings and a separate selected token need a record-typed list or a typed slot.
+**Blocked capabilities.** (1) Opening the popup while the user types: an `Overlay` with `focus="content"` takes focus from the input, so the popup opens on ArrowDown only. It needs a non-focus-taking overlay policy (`FocusPolicy` without content focus, [overlays-and-layers-v1](../overlays-and-layers-v1.md)) exposed on the intrinsic; no issue is filed. (2) A separate selected token needs a typed slot. Result group headings are built: a `ttyp-group` heading is drawn above the first result of each run of equal non-empty `groups[i]` and hides while the text matches no result of the run (list indexing, ADR-134).
 
 ## 10. Decisions and open questions
 

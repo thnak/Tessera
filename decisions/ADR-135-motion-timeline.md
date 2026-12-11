@@ -1,4 +1,4 @@
-# ADR-134: A declarative motion timeline for animated figures
+# ADR-135: A declarative motion timeline for animated figures
 
 - Status: Proposed (direction chosen; the timeline core, motion path, player and TSX surface are not implemented)
 - Date: 2026-12-11

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// paint_flow_figure / flow_task_point / flow_figure_sample_state (ADR-134): a recording sink
+// paint_flow_figure / flow_task_point / flow_figure_sample_state (ADR-135): a recording sink
 // captures the flat paint commands so ordering, opacity, cue/emphasis windows and the task sample
 // point are asserted without a GPU. Time is always an explicit seek on a copied Timeline.
 

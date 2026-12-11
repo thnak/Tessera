@@ -196,6 +196,7 @@ export function CommandPage() {
   return (
     <View>
       <CommandPalette open={open} label="Commands" items={["Open file", "Save", "Close tab"]}
+                      shortcuts={["Ctrl+O", "Ctrl+S"]} groups={["File", "File", "Tabs"]}
                       disabledItems={[3]}
                       onClose={() => setOpen(false)} onSelect={(i: int) => setOpen(false)} />
     </View>
@@ -222,6 +223,12 @@ export function CommandPage() {
             check(json.find("\"callee\":\"includes\"") != std::string::npos &&
                       json.find("\"callee\":\"toLowerCase\"") != std::string::npos,
                   "each row's hidden is an includes over lowercased text");
+            // Issue #1610 (ADR-134): `shortcuts[i]` and `groups[i]` are total list reads; the
+            // heading compares `groups[i - 1]`, whose read before row 0 is the zero value "".
+            check(json.find("\"kind\":\"listIndex\"") != std::string::npos &&
+                      json.find("\"prop::shortcuts\"") != std::string::npos &&
+                      json.find("\"prop::groups\"") != std::string::npos,
+                  "the key hint and the group heading read the parallel lists by position");
         }
         check_classes("CommandPalette.tsx", "commandpalette.css", "tcmd", {});
         check_classes("CommandItem.tsx", "commandpalette.css", "tcmd",

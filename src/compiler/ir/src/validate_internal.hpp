@@ -117,7 +117,7 @@ void validate_span(ValidationContext& context, const SourceSpan& span, const std
 // `validate_stage_node` for a Stage or Stage3D itself.
 void validate_stage_children(ValidationContext& context, const Node& node);
 void validate_stage_node(ValidationContext& context, const Node& node);
-// ADR-134: the structural rules of the FlowFigure nodes (validate_flow_figure.cpp).
+// ADR-135: the structural rules of the FlowFigure nodes (validate_flow_figure.cpp).
 // `validate_flow_figure_children` runs for every node (a FlowFigureItem belongs inside its figure);
 // `validate_flow_figure_node` for a FlowFigure or FlowFigureItem itself.
 void validate_flow_figure_children(ValidationContext& context, const Node& node);
@@ -198,6 +198,10 @@ void validate_record_position(ValidationContext& context, const ComponentScope& 
                                                   const LocalNames& locals, const Node& node,
                                                   const std::string& name, const Expr& value);
 // Section 4.3: a dotted `ref` into a declared record must name a member the record has.
+// Issue #1610 (ADR-134): a `listIndex` over a declared list reads a value list (not an element
+// list or a map) and its member path names record members.
+void validate_list_index_path(ValidationContext& context, const ComponentScope& scope,
+                              const Expr& list, std::string_view path, const SourceSpan& where);
 void validate_reference_member(ValidationContext& context, const ComponentScope& scope,
                                std::string_view id, const SourceSpan& where);
 // Section 2.3 (issue #1102): the zustand-shim stores. Runs after the record table so the state type

@@ -146,7 +146,7 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
 void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
     emit_overlay_fields(writer, plan);     // ADR-081: the `<Overlay>` ownership slots
     emit_stage_fields(writer, plan);       // ADR-126: the `<Stage>` scenes
-    emit_flow_figure_fields(writer, plan); // ADR-134: the `<FlowFigure>` compiled figures
+    emit_flow_figure_fields(writer, plan); // ADR-135: the `<FlowFigure>` compiled figures
     for (const DynamicGroup& group : plan.groups) {
         if (group.in_template()) {
             continue; // the item record owns a template's branch slots and group parents

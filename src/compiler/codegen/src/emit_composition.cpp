@@ -160,7 +160,7 @@ std::vector<std::string> component_includes(const ir::IrModule& module,
         names.push_back("tessera/stage/builder"); // ADR-126: the Stage builder
     }
     if (!collect_flow_figure_nodes(component.root).empty()) {
-        // ADR-134: the compiled figure, its player and its error type.
+        // ADR-135: the compiled figure, its player and its error type.
         names.push_back("tessera/ui/animation/timeline_player");
         names.push_back("tessera/ui/figure/flow_figure");
     }

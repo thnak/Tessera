@@ -60,6 +60,48 @@ template<typename T>
     return std::vector<T>(list.begin() + bounds[0], list.begin() + bounds[1]);
 }
 
+// `list[i]` (issue #1610, ADR-134): the element at `index`, or the element type's zero value (`0`,
+// `""`, `false`, a default record) when the index is outside the list, so the read is total. The
+// zero is one static per element type, so neither the hit nor the miss allocates. A list of
+// `bool` returns by value (`std::vector<bool>` has no element references).
+template<typename T>
+[[nodiscard]] std::conditional_t<std::is_same_v<T, bool>, bool, const T&>
+list_at(const std::vector<T>& list, std::int64_t index) {
+    if constexpr (std::is_same_v<T, bool>) {
+        return index >= 0 && static_cast<std::uint64_t>(index) < list.size() &&
+               list[static_cast<std::size_t>(index)];
+    } else {
+        static const T zero{};
+        if (index < 0 || static_cast<std::uint64_t>(index) >= list.size()) {
+            return zero;
+        }
+        return list[static_cast<std::size_t>(index)];
+    }
+}
+
+// `list[i] ?? fallback` (ADR-134): the element, or `fallback` converted to the element type when
+// the index is outside the list. Returns a copy: the fallback is a value the caller wrote.
+template<typename T, typename F>
+[[nodiscard]] T list_at_or(const std::vector<T>& list, std::int64_t index, const F& fallback) {
+    if (index < 0 || static_cast<std::uint64_t>(index) >= list.size()) {
+        return static_cast<T>(fallback);
+    }
+    return list[static_cast<std::size_t>(index)];
+}
+
+// `list[i]?.member ?? fallback` (ADR-134): `read` picks the member from the element; outside the
+// list the fallback is the result.
+template<typename T, typename Read, typename F>
+[[nodiscard]] auto list_member_or(const std::vector<T>& list, std::int64_t index, Read read,
+                                  const F& fallback)
+    -> std::remove_cvref_t<decltype(read(std::declval<const T&>()))> {
+    using Member = std::remove_cvref_t<decltype(read(std::declval<const T&>()))>;
+    if (index < 0 || static_cast<std::uint64_t>(index) >= list.size()) {
+        return static_cast<Member>(fallback);
+    }
+    return read(list[static_cast<std::size_t>(index)]);
+}
+
 // `compare(a, b)` (issue #1625): -1, 0 or 1 with the total order `list.sort` uses. Numbers compare
 // by value with NaN last, strings byte-wise (locale-independent), bools false < true. A pair that
 // is not two scalars of one kind does not compile, like any other ill-typed call.

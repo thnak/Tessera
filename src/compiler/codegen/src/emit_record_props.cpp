@@ -80,6 +80,15 @@ void emit_record_instance_prop(CppWriter& writer, std::span<const ir::RecordType
         note_leaves();
         writer.line(schedule);
         writer.close("");
+    } else if (binding.value->kind == ir::ExprKind::Ref) {
+        // Issue #1610: a list (or record) the caller holds, such as a `list<Row>` state, is
+        // compared in place and copied only when it differs, so an unchanged list allocates nothing
+        // even when the caller's gate opens.
+        writer.open("if (!(" + member + " == " + value_text + "))");
+        writer.line(member + " = " + value_text + ";");
+        note_leaves();
+        writer.line(schedule);
+        writer.close("");
     } else {
         // A dynamic value is rebuilt only when a cell it reads is dirty (the caller's gate),
         // compared with the generated defaulted `operator==`, and moved in only when different.

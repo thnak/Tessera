@@ -117,6 +117,9 @@ struct HookLoweringContext {
     // ADR-103: the declared props of every project component, so an object literal (or an array of
     // them) on a component reference lowers against the callee's record-typed prop.
     const CalleeProps* callee_props = nullptr;
+    // Issue #1610: the component's lowered states, once the hooks are lowered, so an index read
+    // in a node or a handler knows a state list's element type. Null while the hooks lower.
+    const std::vector<ir::State>* states = nullptr;
 };
 
 // What an event attribute value resolves to (docs/specs/ir-v1.md sections 2.1 and 6).

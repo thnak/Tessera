@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-134: the TSX front end of the declarative motion figure. `<FlowFigure>` lowers to the
+// ADR-135: the TSX front end of the declarative motion figure. `<FlowFigure>` lowers to the
 // additive IR `FlowFigure` node and each item to a `FlowFigureItem` named by its catalog id;
 // literal-only props, the closed item catalog and its containment are front-end diagnostics; the
 // IR validates the same shape. Codegen emission is a later slice.

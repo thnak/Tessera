@@ -164,6 +164,17 @@ JsonValue expr_to_json(const Expr* expr) {
             json.set("value", expr_to_json(operand(*expr, 1)));
         }
         break;
+    case ExprKind::ListIndex:
+        // Issue #1610 (ADR-134): `list[i]`. `field` is the optional member path read from the
+        // element, `fallback` the value of an index outside the list.
+        json.set("kind", JsonValue::string("listIndex"));
+        json.set("list", expr_to_json(operand(*expr, 0)));
+        json.set("index", expr_to_json(operand(*expr, 1)));
+        if (!expr->id.empty()) {
+            json.set("field", JsonValue::string(expr->id));
+        }
+        json.set("fallback", expr_to_json(operand(*expr, 2)));
+        break;
     case ExprKind::Message: {
         // Issue #1046: `id` is the catalog message id, `args` the named placeholder values in
         // written order.

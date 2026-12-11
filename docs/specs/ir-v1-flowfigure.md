@@ -2,7 +2,7 @@
 
 Status: normative, part of [`ir-v1.md`](ir-v1.md) (split out to keep that file under the documentation size limit; section numbering is unchanged).
 
-## 3.9 FlowFigure nodes (additive, ADR-134)
+## 3.9 FlowFigure nodes (additive, ADR-135)
 
 A `FlowFigure` is a box root in the 2D tree that owns a data-only animated figure. Its children are
 `FlowFigureItem` nodes. It is additive: a module without one writes the same bytes as before.

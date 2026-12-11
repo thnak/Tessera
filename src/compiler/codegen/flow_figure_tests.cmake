@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 
-# ADR-134: the compiled half of the `<FlowFigure>` test. `codegen_flow_figure_emit` compiles a tiny
+# ADR-135: the compiled half of the `<FlowFigure>` test. `codegen_flow_figure_emit` compiles a tiny
 # TSX sample through the real front end and writes FlowDemo.g.hpp; the runtime test compiles that
 # header and exercises the compiled figure. Slice 1 has no golden-directory check: the emitted text
 # is already pinned by tests/unit/codegen_flow_figure_tests.cpp, so only the runtime test is

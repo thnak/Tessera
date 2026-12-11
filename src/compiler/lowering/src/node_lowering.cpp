@@ -146,7 +146,7 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
     if (is_stage_element(state, element)) {
         return lower_stage_node(state, element);
     }
-    // ADR-134: `<FlowFigure>` owns its whole subtree of data items.
+    // ADR-135: `<FlowFigure>` owns its whole subtree of data items.
     if (is_flow_figure_element(state, element)) {
         return lower_flow_figure_node(state, element);
     }
@@ -308,6 +308,7 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
     if (!hooks) {
         return std::unexpected(std::move(hooks.error()));
     }
+    context.states = &hooks->state; // issue #1610: handlers lowered with the nodes see them
     internal::NodeState state{context, *hooks};
     for (jsx::Diagnostic& warning : hooks->warnings) {
         state.warnings.push_back(std::move(warning));

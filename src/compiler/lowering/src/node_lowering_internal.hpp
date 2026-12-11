@@ -213,7 +213,7 @@ struct AttributeInfo {
 [[nodiscard]] std::optional<ir::Node> lower_stage_node(NodeState& state,
                                                        const jsx::JsxNode& element);
 
-// ADR-134 (node_flow_figure.cpp): `<FlowFigure>` and its data items. `is_flow_figure_element` is
+// ADR-135 (node_flow_figure.cpp): `<FlowFigure>` and its data items. `is_flow_figure_element` is
 // true for a `FlowFigure` tag that no component of the file shadows; `lower_flow_figure_node`
 // builds the whole subtree (a `FlowFigure` root with `FlowFigureItem` children), or reports and
 // returns nothing. `is_flow_figure_tag` answers whether a tag is any element of the closed catalog

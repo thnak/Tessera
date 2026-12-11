@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// The FlowFigure node kinds (ADR-134, docs/specs/ir-v1.md section 3.9): a `FlowFigure` is a 2D box
+// The FlowFigure node kinds (ADR-135, docs/specs/ir-v1.md section 3.9): a `FlowFigure` is a 2D box
 // root that owns a data-only figure, a `FlowFigureItem` is one node, edge, task, step, cue or
 // emphasis. The item catalog and its props are validated by lowering and by the figure builder,
 // which see the spec; the IR checks the shape: who may contain whom, the closed item catalog, and

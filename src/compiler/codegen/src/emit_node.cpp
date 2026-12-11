@@ -146,7 +146,7 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
         emit_virtual_item_template_skip(context);
         return true;
     }
-    // ADR-134: a FlowFigure's descendants are data (FlowFigureItem nodes), not scene nodes; the
+    // ADR-135: a FlowFigure's descendants are data (FlowFigureItem nodes), not scene nodes; the
     // generated base compiles them into the figure in build(). The counters advance past them so
     // ordinals stay aligned with the plan walk, exactly as for a Stage.
     if (node.kind == ir::NodeKind::FlowFigure) {

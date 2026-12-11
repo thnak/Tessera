@@ -48,7 +48,7 @@ bool check_table_names_match_the_ir() {
 }
 
 bool check_every_kind_is_reachable() {
-    // The last enumerator is FlowFigureItem (ADR-134), so a table of the right length covers every
+    // The last enumerator is FlowFigureItem (ADR-135), so a table of the right length covers every
     // kind exactly once.
     return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::FlowFigureItem) + 1,
                   "one row per kind") &&

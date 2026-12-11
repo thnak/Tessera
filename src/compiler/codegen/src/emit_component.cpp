@@ -211,6 +211,12 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         writer.open("void " + component.name + "::build(tessera::ui::Node& parent)");
     }
     for (const SlotParam& param : slot_list) {
+        if (param.indexed) {
+            // Issue #1610: `panels.length` is the caller's entry count, known from here on.
+            writer.line("this->" + slot_ident(param.name) +
+                        "_entries_ = static_cast<std::int32_t>(" + slot_ident(param.name) +
+                        ".size());");
+        }
         if (!tree_places_slot(component.root, param.name)) {
             writer.line("(void)" + slot_ident(param.name) + "; // the component declares `" +
                         (param.name.empty() ? std::string("children") : param.name) +
@@ -269,7 +275,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         writer.line("parent.add_child(std::move(" + root_variable +
                     "));"); // ADR-133: else appended
     }
-    // ADR-134: a `<FlowFigure>` is static data, so its figure is compiled once here; a later slice
+    // ADR-135: a `<FlowFigure>` is static data, so its figure is compiled once here; a later slice
     // that lets it read state adds an update pass beside this build call.
     emit_flow_figure_build(writer, plan);
     if (has_update) {

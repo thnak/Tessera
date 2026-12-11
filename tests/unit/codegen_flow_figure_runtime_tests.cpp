@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// The compiled side of the ADR-134 `<FlowFigure>` sample. Unlike codegen_flow_figure_tests (which
+// The compiled side of the ADR-135 `<FlowFigure>` sample. Unlike codegen_flow_figure_tests (which
 // only pins the generated text), this file includes the generated developer header `FlowDemo.hpp`,
 // builds the real component against the scene, and runs the compiled figure through the public
 // runtime it produces:

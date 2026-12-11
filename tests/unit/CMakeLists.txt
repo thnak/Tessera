@@ -2233,7 +2233,7 @@ target_link_libraries(animation_tests PRIVATE tessera_animation)
 
 add_test(NAME animation COMMAND animation_tests)
 
-# The motion timeline (ADR-134): pure-time track sampling, envelopes, stagger and playback state.
+# The motion timeline (ADR-135): pure-time track sampling, envelopes, stagger and playback state.
 add_executable(animation_timeline_tests
     animation_timeline_tests.cpp)
 
@@ -2254,7 +2254,7 @@ target_link_libraries(animation_timeline_golden_tests PRIVATE
 
 add_test(NAME animation_timeline_golden COMMAND animation_timeline_golden_tests)
 
-# MotionPath (ADR-134 slice 2): arc-length sampling over the path model plus the Timeline bridges.
+# MotionPath (ADR-135 slice 2): arc-length sampling over the path model plus the Timeline bridges.
 add_executable(motion_path_tests
     motion_path_tests.cpp)
 
@@ -2409,7 +2409,7 @@ target_link_libraries(animation_loop_tests PRIVATE tessera_animation_loop)
 
 add_test(NAME animation_loop COMMAND animation_loop_tests)
 
-# TimelinePlayer + the timeline loop bridge (ADR-134 slice 3a): wake, visibility hold and poster.
+# TimelinePlayer + the timeline loop bridge (ADR-135 slice 3a): wake, visibility hold and poster.
 add_executable(timeline_player_tests
     timeline_player_tests.cpp)
 
@@ -2417,7 +2417,7 @@ target_link_libraries(timeline_player_tests PRIVATE tessera_animation_loop)
 
 add_test(NAME timeline_player COMMAND timeline_player_tests)
 
-# MotionFigureHost (ADR-134 slice 4): TimelinePlayer + MotionPath as in-pass node content.
+# MotionFigureHost (ADR-135 slice 4): TimelinePlayer + MotionPath as in-pass node content.
 add_executable(motion_figure_host_tests
     motion_figure_host_tests.cpp)
 
@@ -2427,7 +2427,7 @@ target_link_libraries(motion_figure_host_tests PRIVATE tessera_motion_figure_hos
 
 add_test(NAME motion_figure_host COMMAND motion_figure_host_tests)
 
-# FlowFigureHost (ADR-134 sample slice): compiled declarative figures as node content.
+# FlowFigureHost (ADR-135 sample slice): compiled declarative figures as node content.
 add_executable(flow_figure_host_tests
     flow_figure_host_tests.cpp)
 
@@ -2467,7 +2467,7 @@ target_link_libraries(flow_figure_paint_tests PRIVATE tessera_flow_figure)
 
 add_test(NAME flow_figure_paint COMMAND flow_figure_paint_tests)
 
-# PaintHookMux (ADR-134): registered hooks forward in add order, then the direct hook, both
+# PaintHookMux (ADR-135): registered hooks forward in add order, then the direct hook, both
 # directly and through FramePipeline's paint_frame.
 add_executable(paint_hook_mux_tests
     paint_hook_mux_tests.cpp)
@@ -3519,6 +3519,11 @@ target_link_libraries(codegen_string_concat_tests PRIVATE tessera_codegen tesser
 
 add_test(NAME codegen_string_concat COMMAND codegen_string_concat_tests)
 
+# Issue #1610, ADR-134: list indexing and record lists as prop arguments, through the front end.
+add_executable(lowering_list_index_tests lowering_list_index_tests.cpp)
+target_link_libraries(lowering_list_index_tests PRIVATE tessera_lowering tessera_ir_ids)
+add_test(NAME lowering_list_index COMMAND lowering_list_index_tests)
+
 # ADR-066 item 3: `filter`, `slice`, `.length` and the total string methods.
 add_executable(lowering_list_ops_tests
     lowering_list_ops_tests.cpp)
@@ -3608,6 +3613,11 @@ add_executable(ir_validate_slots_tests
 target_link_libraries(ir_validate_slots_tests PRIVATE tessera_lowering tessera_ir_ids)
 
 add_test(NAME ir_validate_slots COMMAND ir_validate_slots_tests)
+
+# Issue #1610, ADR-134: the IR rules of `listIndex`, one mutation per rule.
+add_executable(ir_validate_list_index_tests ir_validate_list_index_tests.cpp)
+target_link_libraries(ir_validate_list_index_tests PRIVATE tessera_lowering tessera_ir_ids)
+add_test(NAME ir_validate_list_index COMMAND ir_validate_list_index_tests)
 
 # ADR-133: multi-root components through lowering and validation.
 add_executable(lowering_multi_root_tests
@@ -4442,6 +4452,11 @@ target_link_libraries(ir_eval_string_tests PRIVATE tessera_ir_eval)
 
 add_test(NAME ir_eval_string COMMAND ir_eval_string_tests)
 
+# Issue #1610, ADR-134: the evaluator's `listIndex` (range, path, lazy fallback, scope changes).
+add_executable(ir_eval_list_index_tests ir_eval_list_index_tests.cpp)
+target_link_libraries(ir_eval_list_index_tests PRIVATE tessera_ir_eval)
+add_test(NAME ir_eval_list_index COMMAND ir_eval_list_index_tests)
+
 # Issue #1625: the `list.sort()` forms. Split out of ir_eval_tests.cpp (source-size limit).
 add_executable(ir_eval_list_sort_tests
     ir_eval_list_sort_tests.cpp)
@@ -4552,7 +4567,7 @@ target_link_libraries(frame_pipeline_spring_tests PRIVATE tessera_frame tessera_
 
 add_test(NAME frame_pipeline_spring COMMAND frame_pipeline_spring_tests)
 
-# TickHost integration (ADR-134): the pipeline advances registered content hosts, pushes reduced
+# TickHost integration (ADR-135): the pipeline advances registered content hosts, pushes reduced
 # motion ahead of them, and wakes the loop while a host still owes a frame.
 add_executable(frame_pipeline_tick_host_tests
     frame_pipeline_tick_host_tests.cpp)
@@ -5793,12 +5808,12 @@ target_compile_definitions(lowering_stage_tests PRIVATE
     TESSERA_IR_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/ir")
 add_test(NAME lowering_stage COMMAND lowering_stage_tests)
 
-# ADR-134: the TSX front end of the motion figure (lowering, validation, containment).
+# ADR-135: the TSX front end of the motion figure (lowering, validation, containment).
 add_executable(flow_figure_lowering_tests flow_figure_lowering_tests.cpp)
 target_link_libraries(flow_figure_lowering_tests PRIVATE tessera_lowering tessera_ir tessera_ir_ids)
 add_test(NAME flow_figure_lowering COMMAND flow_figure_lowering_tests)
 
-# ADR-134 codegen: the emitted FlowFigureBuilder calls of a tiny `<FlowFigure>`.
+# ADR-135 codegen: the emitted FlowFigureBuilder calls of a tiny `<FlowFigure>`.
 add_executable(codegen_flow_figure_tests codegen_flow_figure_tests.cpp)
 target_link_libraries(codegen_flow_figure_tests PRIVATE
     tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)

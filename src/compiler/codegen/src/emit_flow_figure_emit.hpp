@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-134: the builder-call emitter of one `<FlowFigure>` body, split from emit_flow_figure.cpp
+// ADR-135: the builder-call emitter of one `<FlowFigure>` body, split from emit_flow_figure.cpp
 // so each file stays under the 500-line hard limit. `emit_flow_figure_body` writes the
 // `FlowFigureBuilder` statements of a figure root; the caller owns the surrounding function and the
 // player start.

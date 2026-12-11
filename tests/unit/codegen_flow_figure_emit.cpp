@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Build-time tool of the compiled `<FlowFigure>` test (ADR-134). It compiles a tiny TSX sample
+// Build-time tool of the compiled `<FlowFigure>` test (ADR-135). It compiles a tiny TSX sample
 // through the real front end and writes the generated header (the compiled side) into the output
 // directory. `codegen_flow_figure_runtime_tests` compiles that header and runs it. There is no
 // evaluated side: a figure is data, so the expected builder calls are already pinned by

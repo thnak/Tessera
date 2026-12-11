@@ -305,11 +305,13 @@ ExprPtr Parser::parse_postfix() {
             if (!index || !expect_punct("]", LexMode::Code)) {
                 return nullptr;
             }
-            // ADR-111 item 4: `record[key]` reads a `Record<string, T>`, so only a number literal
-            // index (the list form) is refused here; whether the base is a map is checked later.
-            if (index->kind == ExprKind::Number) {
-                report("TESSERA_JSX_SUBSET_MEMBER", "indexing is not supported", bracket,
-                       "use `.map` in JSX for lists");
+            // Issue #1610 (ADR-134): `list[i]` reads a list element and `record[key]` a
+            // `Record<string, T>` (ADR-111 item 4); the lowering tells them apart by the declared
+            // type. A number literal index must be a whole number, as a list position is.
+            if (index->kind == ExprKind::Number &&
+                (index->text.find_first_of(".eE") != std::string::npos || index->number < 0)) {
+                report("TESSERA_JSX_SUBSET_MEMBER", "a list index is a whole number", bracket,
+                       "write a non-negative integer, or an `int` expression");
             }
             operands.push_back(std::move(expr));
             operands.push_back(std::move(index));

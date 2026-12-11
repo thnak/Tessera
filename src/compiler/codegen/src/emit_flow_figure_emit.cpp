@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-134: the `FlowFigureBuilder` statements of one `<FlowFigure>`. The figure is data, so this is
+// ADR-135: the `FlowFigureBuilder` statements of one `<FlowFigure>`. The figure is data, so this is
 // a straight walk of the literal item tree: every prop is read as a literal, string ids are
 // resolved to the numeric ids the builder's `add_node` calls return, and nothing here evaluates a
 // component expression.
@@ -284,7 +284,7 @@ struct Emitter {
             if (any_via) {
                 // No codegen remark sink exists in this slice; the builder's own find_edge derives
                 // the edge from the (at, next) pair when via is 0, so the step is still complete.
-                writer.line("// ADR-134: a Step `via` string is not resolved to an edge id yet; "
+                writer.line("// ADR-135: a Step `via` string is not resolved to an edge id yet; "
                             "the builder derives the unique edge between the two nodes.");
             }
             std::string spec = "tessera::ui::figure::FlowTaskSpec{";

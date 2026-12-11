@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-134: the TSX front end of the declarative motion figure. `<FlowFigure>` lowers to an IR
+// ADR-135: the TSX front end of the declarative motion figure. `<FlowFigure>` lowers to an IR
 // `FlowFigure` node (a 2D box root) and every item written inside it to a `FlowFigureItem` whose
 // `element` names the item kind (`Node`, `Edge`, `Task`, `Step`, `Cue`, `Emphasis`). The figure is
 // data the build compiles to `FlowFigureBuilder` calls, so:
