@@ -90,6 +90,9 @@ struct CompiledFlowFigure {
     std::vector<CompiledLabel> node_labels; // parallel to nodes; empty text draws nothing
     std::vector<CompiledEdge> edges;
     std::vector<CompiledTask> tasks;
+    // Parallel to tasks; only text/font_size/color and the measured size in `rect` are
+    // meaningful (the position rides beside the moving dot, resolved by the painter).
+    std::vector<CompiledLabel> task_labels;
     std::vector<CompiledCue> cues;
     std::vector<FlowEmphasisSpec> emphasis;
     double content_end = 0.0;

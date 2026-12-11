@@ -138,7 +138,9 @@ the compiled figure and a timeline at its current time and paints into a `PaintS
 4. Node labels, when text is enabled.
 5. Emphasis: `Highlight` draws a static rounded ring; `Ring` grows outward and fades
    as its window progresses.
-6. Task dots, drawn as small filled rects of `2 * radius`, above nodes and edges.
+6. Task dots, drawn as small filled rects of `2 * radius`, above nodes and edges, each
+   followed by its label when it has one: the text is measured at build time and painted
+   right of the dot (flipped to the left when the right edge would leave the figure).
 7. Cue bubbles last, so captions sit above everything else, with their text inside.
 
 Edges are drawn without a stroke primitive: each segment is stamped as overlapping

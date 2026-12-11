@@ -375,6 +375,37 @@ void clamp_to_border_box(const CompiledFlowFigure& figure) {
     expect(intersects_box, "every fill_rect stamp and dot intersects the border box");
 }
 
+void task_labels(const CompiledFlowFigure& figure) {
+    // Task labels ride beside their dot: painted right after it, flipped left at the right
+    // edge, and suppressed with the rest of the text. The fixture's tasks are "A" and "B".
+    const RecordingSink at_zero = paint_at(figure, 0.0);
+    expect(at_zero.has_text("A"), "task A label paints at t=0");
+    const std::size_t dot_a = at_zero.first(Kind::FillRect, figure.theme.task);
+    std::size_t label_a = kNpos;
+    for (std::size_t i = 0; i < at_zero.events.size(); ++i) {
+        if (at_zero.events[i].kind == Kind::Text && at_zero.events[i].text == "A") {
+            label_a = i;
+            break;
+        }
+    }
+    expect(dot_a != kNpos && label_a != kNpos && dot_a < label_a,
+           "the label paints right after its dot");
+    if (label_a != kNpos) {
+        // Task A rests at the first node's centre (45, 80) at t=0; the label sits right of it.
+        expect(at_zero.events[label_a].rect.x > 45.0F, "the label starts right of the dot at t=0");
+    }
+
+    // At the end both dots rest near the last nodes; labels must still be present (task B
+    // stops at Hop, task A at Done near the right edge, where its label flips left).
+    const RecordingSink at_end = paint_at(figure, figure.timeline.duration());
+    expect(at_end.has_text("A") && at_end.has_text("B"), "both task labels paint at the end frame");
+
+    FlowFigurePaintOptions no_text;
+    no_text.paint_text = false;
+    const RecordingSink textless = paint_at(figure, 0.0, 1.0F, no_text);
+    expect(!textless.has_text("A"), "paint_text=false suppresses task labels");
+}
+
 } // namespace
 
 int main() {
@@ -392,6 +423,7 @@ int main() {
     frame_state_changes(figure);
     paint_options(figure);
     clamp_to_border_box(figure);
+    task_labels(figure);
     node_media_payloads();
     node_gradient_fills();
 

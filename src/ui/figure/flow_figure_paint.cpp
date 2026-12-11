@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace tessera::ui::figure {
 namespace {
@@ -343,8 +344,9 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
         }
     }
 
-    // 5. Task dots on top of nodes/edges.
-    for (const CompiledTask& task : figure.tasks) {
+    // 5. Task dots on top of nodes/edges, each label riding beside its dot.
+    for (std::size_t task_index = 0; task_index < figure.tasks.size(); ++task_index) {
+        const CompiledTask& task = figure.tasks[task_index];
         const PointF point = flow_task_point(figure, task, timeline);
         if (!finite(point)) {
             continue;
@@ -357,6 +359,31 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
                       border_box);
         if (dot.width > 0.0F && dot.height > 0.0F) {
             sink.fill_rect(dot, with_opacity(color, alpha));
+        }
+        if (options.paint_text && task_index < figure.task_labels.size()) {
+            const CompiledLabel& label = figure.task_labels[task_index];
+            if (!label.text.empty() && label.rect.width > 0.0F && label.rect.height > 0.0F) {
+                // Right of the dot by default; flip to the left when the right edge would
+                // leave the figure (a long label at the last node).
+                constexpr float kGap = 4.0F;
+                float lx = point.x + radius + kGap;
+                if (lx + label.rect.width > border_box.width &&
+                    point.x - radius - kGap - label.rect.width >= 0.0F) {
+                    lx = point.x - radius - kGap - label.rect.width;
+                }
+                const float ly = point.y - label.rect.height * 0.5F;
+                const rhi::Rect run_rect = intersect(
+                    {border_box.x + lx, border_box.y + ly, label.rect.width, label.rect.height},
+                    border_box);
+                if (run_rect.width > 0.0F && run_rect.height > 0.0F) {
+                    paint::TextDraw run;
+                    run.rect = run_rect;
+                    run.text = label.text;
+                    run.font_size = label.font_size;
+                    run.color = with_opacity(label.color, alpha);
+                    sink.draw_text(run);
+                }
+            }
         }
     }
 

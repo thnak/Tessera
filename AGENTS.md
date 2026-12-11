@@ -1848,7 +1848,8 @@ coloured label: image/vector (`draw_image`/`draw_vector`, runtime + TSX props) l
 fills landed at runtime (TSX gradient props not yet), and the chart/texture slot landed as a
 host-level borrowed attach (`attach_chart`, deliberately no TSX prop: a surface is a runtime
 object); remaining in this item are a real pattern fill (no sink primitive yet), TSX gradient
-props, and painting `FlowTaskSpec::label`. Text stays single-line until then; (5) scale-to-fit/responsive rebuild instead of 1:1
+props. Task labels (`FlowTaskSpec::label`) now paint beside their dot (runtime; the TSX `label`
+prop already lowered into the spec). Text stays single-line until then; (5) scale-to-fit/responsive rebuild instead of 1:1
 painting; (6) curved/bezier edge authoring beyond waypoints and automatic edge avoidance;
 (7) true dashed strokes; (8) interaction/scrubbing and access-node hit testing; (9) per-step ARIA
 announcements for cues/steps.
