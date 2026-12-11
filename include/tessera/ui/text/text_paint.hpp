@@ -79,10 +79,13 @@ struct PaintedEllipsis {
 // whitespace-only line box from painting its trimmed spaces). `pre` and `break-spaces` never trim,
 // so the flag changes nothing for them. A bidi visual-run call passes false: a run boundary may cut
 // a separator run, and only the run that owns the run's first byte paints the collapsed space.
+// `white_space_collapse: preserve` (issue #1252) paints a collapsing mode's range verbatim, like
+// the preserving modes, so the edge blanks the wrap kept are the blanks paint draws.
 class PaintedSegmentCursor {
 public:
     PaintedSegmentCursor(std::string_view text, std::size_t begin, std::size_t end, WhiteSpace mode,
-                         bool trim_edges = false) noexcept;
+                         bool trim_edges = false,
+                         WhiteSpaceCollapse collapse = WhiteSpaceCollapse::Collapse) noexcept;
 
     // Writes the next segment and returns false once the range is exhausted.
     [[nodiscard]] bool next(PaintedSegment& out) noexcept;

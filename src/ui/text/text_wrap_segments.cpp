@@ -116,9 +116,12 @@ std::vector<Segment> paragraph_segments(std::string_view text, std::size_t begin
             continue;
         }
         Segment segment{previous, at};
-        // Normal and pre-wrap trim both edges. NoWrap never reaches this loop (the caller takes the
-        // single-line path) and break-spaces returned above, so the guard documents the contract.
-        if (white_space_trims_edges(mode)) {
+        // Normal and pre-wrap trim both edges, except under `white-space-collapse: preserve`
+        // (issue #1252), which keeps the edges literal. NoWrap never reaches this loop (the caller
+        // takes the single-line path) and break-spaces returned above, so the guard documents the
+        // contract.
+        if (white_space_trims_edges(mode) &&
+            style.white_space_collapse != WhiteSpaceCollapse::Preserve) {
             while (segment.core_begin < segment.core_end &&
                    is_collapsible_space(text[segment.core_begin])) {
                 ++segment.core_begin;

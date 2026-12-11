@@ -124,6 +124,11 @@ float parse_length(std::string_view value, float relative_to) {
 // The line-breaking properties (docs/design/text-line-flow.md). Unknown keywords stay tolerant
 // like `white-space`; the declaration validator already rejected them.
 void parse_text_flow(const style::ComputedStyle& computed, float font_size, TextStyle& result) {
+    if (const auto collapse = computed.find(style::PropertyId::WhiteSpaceCollapse)) {
+        result.white_space_collapse = lower(trim(*collapse)) == "preserve"
+                                          ? WhiteSpaceCollapse::Preserve
+                                          : WhiteSpaceCollapse::Collapse;
+    }
     if (const auto wrap = computed.find(style::PropertyId::OverflowWrap)) {
         result.overflow_wrap =
             lower(trim(*wrap)) == "normal" ? OverflowWrap::Normal : OverflowWrap::Break;

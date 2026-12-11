@@ -206,7 +206,8 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         bool identity = false;
         if (!truncate && line.visual_runs.empty()) {
             text::PaintedSegmentCursor cursor(data->text, line.begin, line.end,
-                                              text_style.white_space, true);
+                                              text_style.white_space, true,
+                                              text_style.white_space_collapse);
             text::PaintedSegment only;
             text::PaintedSegment extra;
             identity = cursor.next(only) && !cursor.next(extra) && only.source_begin == 0 &&

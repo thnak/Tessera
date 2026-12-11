@@ -191,6 +191,7 @@ longhand text-align typography
 longhand text-align-last typography
 longhand text-transform typography
 longhand white-space typography
+longhand white-space-collapse typography
 longhand text-overflow typography
 longhand text-indent typography
 longhand text-wrap typography
