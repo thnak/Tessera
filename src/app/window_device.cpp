@@ -6,6 +6,7 @@
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_device.hpp"
+#include "tessera/appfw/net_image_host.hpp" // complete for the network-image member's destructor
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
 #include "window_config.hpp"
@@ -33,9 +34,11 @@ WindowDevice::WindowDevice(const WindowDeviceOptions& options)
     loop_->set_timer_queue(&timers_);
     recovery_ = std::make_unique<runtime::DeviceRecoveryController>(*device_);
     loop_->set_device_recovery(recovery_.get());
+    install_network_images(options);
 }
 
 WindowDevice::~WindowDevice() {
+    uninstall_network_images();
     // The loop borrows the recovery controller, so it is detached before the controller dies. A
     // window that outlives its group is a caller bug, but the detach keeps teardown from reading a
     // freed controller rather than turning that bug into a crash.

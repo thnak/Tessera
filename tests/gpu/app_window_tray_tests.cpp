@@ -22,10 +22,12 @@
 
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_device.hpp"
+#include "tessera/appfw/net_image_host.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/paint/remote_image.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -130,6 +132,30 @@ void test_a_hidden_window_presents_nothing() {
     // not a window that simply never got a turn.
     expect(window.host->stats().paused_iterations > 0,
            "the hidden iterations were counted as paused");
+}
+
+// Network images (#1300): the device installs its lazy image host for an app that wired nothing,
+// and a static scene never builds it, so the hidden window still presents nothing.
+void test_a_static_app_builds_no_network_stack() {
+    {
+        TrayWindow window;
+        if (!window.ready) {
+            tessera::testing::out() << "app_window_tray: skipped (no presentation surface)\n";
+            return;
+        }
+        tessera::appfw::NetImageHost* images = window.group.network_images();
+        expect(images != nullptr && tessera::ui::paint::RemoteImageSource::current() == images,
+               "the device installed its network-image host");
+        window.host->set_visible(false);
+        for (int iteration = 0; iteration < 4; ++iteration) {
+            (void)window.group.pump_windows_once();
+        }
+        expect(images != nullptr && !images->started(),
+               "no network image: no transport, executor or cache was built");
+        expect(window.host->stats().presented == 0, "and the hidden window presented nothing");
+    }
+    expect(tessera::ui::paint::RemoteImageSource::current() == nullptr,
+           "the host uninstalled itself with its device");
 }
 
 void test_an_offscreen_window_still_paints() {
@@ -337,6 +363,7 @@ void test_a_tray_app_activates_into_a_window() {
 
 int main() {
     test_a_hidden_window_presents_nothing();
+    test_a_static_app_builds_no_network_stack();
     test_an_offscreen_window_still_paints();
     test_showing_the_window_paints_it();
     test_hiding_again_stops_presenting();

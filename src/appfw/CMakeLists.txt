@@ -247,11 +247,15 @@ target_link_libraries(tessera_appfw_net
 add_library(tessera_appfw_net_image STATIC
     net_image_entry.cpp
     net_image_fetch.cpp
+    # The lazily built stack an app host installs (the window device owns one): nothing is created
+    # until the first network image, so an app without one starts no thread and opens no socket.
+    net_image_host.cpp
     net_image_loader.cpp)
 target_include_directories(tessera_appfw_net_image PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(tessera_appfw_net_image PUBLIC cxx_std_23)
 target_link_libraries(tessera_appfw_net_image
-    PUBLIC tessera_appfw_net tessera_appfw_storage tessera_image)
+    PUBLIC tessera_appfw_net tessera_appfw_storage tessera_image
+    PRIVATE tessera_hal_filesystem)
 
 # ADR-050 layer 1 module: `tessera_appfw_live` (issue #1535, ADR-112). The live connection service:
 # a transport seam (no socket anywhere in it), two wire dialects, reconnect/polling, topic observables
@@ -740,6 +744,13 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(appfw_net_image_disk_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_net_image_disk_tests PRIVATE tessera_appfw_net_image tessera_runtime)
     add_test(NAME appfw_net_image_disk COMMAND appfw_net_image_disk_tests)
+    # The app host's lazy stack: nothing built until the first network image, then built once.
+    add_executable(appfw_net_image_host_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_net_image_host_tests.cpp)
+    target_include_directories(appfw_net_image_host_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_net_image_host_tests PRIVATE tessera_appfw_net_image tessera_paint
+                                                             tessera_scene tessera_runtime)
+    add_test(NAME appfw_net_image_host COMMAND appfw_net_image_host_tests)
 
     # The real-back-end lane (issues #835 and #836, networking-v1 section 5): one contract file, run
     # against whichever OS back end this build has (WinHTTP on Windows, libcurl on Linux) and an

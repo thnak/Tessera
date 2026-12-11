@@ -30,7 +30,26 @@ RemoteImageSource* RemoteImageSource::install_current(RemoteImageSource* source)
 
 RemoteImageBinding::RemoteImageBinding(Node* node, RemoteImageSource* source) noexcept
     : node_(node),
-      source_(source) {}
+      source_(source),
+      ambient_(source == nullptr) {}
+
+RemoteImageSource* RemoteImageBinding::active() noexcept {
+    if (!ambient_) {
+        return source_;
+    }
+    RemoteImageSource* now = RemoteImageSource::current();
+    if (source_ == nullptr) {
+        source_ = now;
+        return now;
+    }
+    if (now != source_) {
+        // The ambient source went away (the window device that installed it was destroyed): its
+        // leases died with it, so they are forgotten, never released into a freed object.
+        leases_.clear();
+        source_ = now;
+    }
+    return source_;
+}
 
 RemoteImageBinding::~RemoteImageBinding() {
     detach();
@@ -43,29 +62,30 @@ RemoteImageView RemoteImageBinding::resolve(std::string_view url) {
     if (classify_image_src(url) != ImageSrcKind::network) {
         return RemoteImageView{RemoteImageState::failed, RemoteImageFailure::rejected, {}, 0};
     }
-    if (source_ == nullptr) {
+    RemoteImageSource* source = active();
+    if (source == nullptr) {
         return RemoteImageView{RemoteImageState::failed, RemoteImageFailure::no_source, {}, 0};
     }
     for (const Lease& lease : leases_) {
         if (lease.url == url) {
-            return source_->view(lease.id);
+            return source->view(lease.id);
         }
     }
     if (leases_.size() >= kMaxLeases) {
         return RemoteImageView{RemoteImageState::failed, RemoteImageFailure::refused, {}, 0};
     }
-    const std::uint64_t id = source_->acquire(url, this);
+    const std::uint64_t id = source->acquire(url, this);
     if (id == 0) {
         return RemoteImageView{RemoteImageState::failed, RemoteImageFailure::rejected, {}, 0};
     }
     leases_.push_back(Lease{std::string(url), id});
-    return source_->view(id);
+    return source->view(id);
 }
 
 void RemoteImageBinding::detach() noexcept {
-    if (source_ != nullptr) {
+    if (RemoteImageSource* source = active(); source != nullptr) {
         for (const Lease& lease : leases_) {
-            source_->release(lease.id);
+            source->release(lease.id);
         }
     }
     leases_.clear();
@@ -74,6 +94,7 @@ void RemoteImageBinding::detach() noexcept {
 }
 
 void RemoteImageBinding::retain_only(std::string_view keep) noexcept {
+    RemoteImageSource* source = active();
     std::size_t kept = 0;
     for (std::size_t index = 0; index < leases_.size(); ++index) {
         if (leases_[index].url == keep) {
@@ -81,8 +102,8 @@ void RemoteImageBinding::retain_only(std::string_view keep) noexcept {
                 leases_[kept] = std::move(leases_[index]);
             }
             ++kept;
-        } else if (source_ != nullptr) {
-            source_->release(leases_[index].id);
+        } else if (source != nullptr) {
+            source->release(leases_[index].id);
         }
     }
     leases_.resize(kept);

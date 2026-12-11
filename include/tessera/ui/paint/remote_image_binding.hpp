@@ -29,7 +29,11 @@ public:
     static constexpr std::size_t kMaxLeases = 9;
 
     // `node` is the node whose payload holds this binding (marked Paint dirty when a lease
-    // changes); `source` is borrowed and must outlive every binding made against it.
+    // changes). A non-null `source` is borrowed and must outlive the binding. A null `source` is
+    // the ambient one: `RemoteImageSource::current()` at the first fetch, used only while it is
+    // still current. That is what generated code asks for, so the app host's loader (installed by
+    // the window device, which may be destroyed before the scene) can never be called after it is
+    // gone: its leases are simply dropped.
     RemoteImageBinding(Node* node, RemoteImageSource* source) noexcept;
     ~RemoteImageBinding() override;
 
@@ -53,6 +57,9 @@ public:
     [[nodiscard]] RemoteImageSource* source() const noexcept {
         return source_;
     }
+    [[nodiscard]] bool ambient() const noexcept {
+        return ambient_;
+    }
 
 private:
     struct Lease {
@@ -61,23 +68,28 @@ private:
     };
 
     Node* node_ = nullptr;
+    // The source to call now, or null: an ambient binding adopts `current()` on first use and
+    // drops its leases (without calling anyone) once that source is no longer current.
+    [[nodiscard]] RemoteImageSource* active() noexcept;
+
     RemoteImageSource* source_ = nullptr;
     std::vector<Lease> leases_;
+    bool ambient_ = false;
     bool detached_ = false;
 };
 
-// Gives `data` (an Image payload) a binding to `node` and the current source when it has none, and
-// starts the fetch of an `https://` `asset` now unless the payload is `lazy`. Called by generated
-// code while the node is built; a no-op for a payload whose sources are all assets.
-void bind_remote_image(PaintData& data, Node* node,
-                       RemoteImageSource* source = RemoteImageSource::current());
+// Gives `data` (an Image payload) a binding to `node` when it has none, and starts the fetch of an
+// `https://` `asset` now unless the payload is `lazy`. Called by generated code while the node is
+// built; a no-op for a payload whose sources are all assets. A null `source` (the default) binds
+// to the ambient source (see `RemoteImageBinding`): with none installed yet, the fetch starts at
+// the first paint instead.
+void bind_remote_image(PaintData& data, Node* node, RemoteImageSource* source = nullptr);
 
 // A dynamic `src` (#1300 decision 4): validates `src` with the scheme rule at run time and stores
 // it as the node's single source. `src` must outlive the payload (generated code passes its own
 // member string). An `https://` value gets a binding (eager fetch unless `lazy`), an asset name is
 // looked up in the bundle, a rejected scheme fails at paint time and reports `onError`. Leases for
 // the previous URL are released. A node without an Image payload is left alone.
-void apply_image_src(Node& node, std::string_view src,
-                     RemoteImageSource* source = RemoteImageSource::current());
+void apply_image_src(Node& node, std::string_view src, RemoteImageSource* source = nullptr);
 
 } // namespace tessera::ui::paint
