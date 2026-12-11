@@ -49,13 +49,15 @@ class include/tessera/app/host.hpp tessera::app::WindowChrome
 class include/tessera/app/host.hpp tessera::hal::Clipboard
 class include/tessera/app/host.hpp tessera::ui::InputRouter
 class include/tessera/app/host.hpp tessera::ui::text::TextMeasurer
-struct include/tessera/app/host.hpp tessera::app::AdaptiveQualityPolicy
-struct include/tessera/app/host.hpp tessera::app::HostConfig
 struct include/tessera/app/host.hpp tessera::app::HostFrame
 struct include/tessera/app/host.hpp tessera::app::WindowChromeOptions
 struct include/tessera/app/host.hpp tessera::ui::InputDispatchResult
 enum include/tessera/app/host.hpp tessera::app::BackDispatch
 alias include/tessera/app/host.hpp tessera::app::BackHandler
+
+header include/tessera/app/host_config.hpp
+struct include/tessera/app/host_config.hpp tessera::app::AdaptiveQualityPolicy
+struct include/tessera/app/host_config.hpp tessera::app::HostConfig
 
 header include/tessera/app/idle_policy.hpp
 class include/tessera/app/idle_policy.hpp tessera::app::LiveRecreateBudget
@@ -7466,6 +7468,7 @@ part packages/tessera-ui/InputGroup.tsx InputGroup::field-label
 part packages/tessera-ui/InputGroup.tsx InputGroup::field-status
 
 component packages/tessera-ui/Item.tsx Item
+prop packages/tessera-ui/Item.tsx Item.as
 prop packages/tessera-ui/Item.tsx Item.children
 prop packages/tessera-ui/Item.tsx Item.disabled
 prop packages/tessera-ui/Item.tsx Item.label

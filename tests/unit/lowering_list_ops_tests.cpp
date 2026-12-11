@@ -52,6 +52,45 @@ void test_slice_lowers_to_list_slice() {
           "the value is a list slice: " + text);
 }
 
+// ADR-066 item 3: `.slice` on a declared string state is the `slice` call, so the PinInput
+// seeding idiom (`code.slice(0, 1)`) generates `string_slice` instead of the list form. The
+// declared type comes from the `useState<string>` argument, read through the resolver seam.
+void test_string_slice_lowers_to_string_call() {
+    const auto fixture = parse("function A() {\n"
+                               "  const [code, setCode] = useState<string>(\"4821\");\n"
+                               "  const [cell, setCell] = useState<string>(code.slice(0, 1));\n"
+                               "  return <View label={cell} />;\n"
+                               "}");
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the component lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("\"callee\":\"slice\"") != std::string::npos,
+          "a string state's `.slice` is the `slice` call: " + text);
+    check(text.find("listSlice") == std::string::npos,
+          "no list slice for a string receiver: " + text);
+}
+
+// The negative control: a declared list state keeps the list form byte for byte.
+void test_list_state_slice_keeps_list_slice() {
+    const auto fixture = parse("function A() {\n"
+                               "  const [rows, setRows] = useState<string[]>([]);\n"
+                               "  const act = () => { setRows(rows.slice(0, 2)); };\n"
+                               "  return <View onClick={act} />;\n"
+                               "}");
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the component lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("listSlice") != std::string::npos ||
+              text.find("\"kind\":\"listSlice\"") != std::string::npos,
+          "a list state's `.slice` stays a list slice: " + text);
+}
+
 void test_length_is_the_pure_function() {
     // `.length` is `length(list)`, not a member read, so it lowers to a call.
     const auto fixture =
@@ -194,6 +233,8 @@ void test_unknown_method_is_rejected() {
 int main() {
     test_filter_lowers_to_list_filter();
     test_slice_lowers_to_list_slice();
+    test_string_slice_lowers_to_string_call();
+    test_list_state_slice_keeps_list_slice();
     test_length_is_the_pure_function();
     test_string_methods_lower_to_calls();
     test_list_includes_lowers_to_a_call();

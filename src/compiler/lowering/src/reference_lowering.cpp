@@ -126,6 +126,16 @@ ir::ExprPtr resolve_name(LoweringState& state, std::string_view name, jsx::Span 
     }
     std::optional<std::string> id = state.context.names->resolve(name);
     if (!id || id->empty()) {
+        // A name a nested expression scope binds (`state.scope`, checked above) shadows a `const`
+        // local of the same spelling, exactly as a handler parameter does in `local_binding`: it
+        // resolves to itself, so it must not inline the outer initializer. The resolver's own
+        // locals never reach this branch (they answer `resolve` first), so this only fires for a
+        // name this state bound around the expression.
+        for (const std::string& bound : state.scope) {
+            if (bound == base) {
+                return ir::make_ref(std::string(name));
+            }
+        }
         // Not a prop, state, ref or animated value: it may still be a `const` local, which the IR
         // inlines instead of referencing (decision 8).
         if (ir::ExprPtr inlined = inline_local(state, name, span)) {
@@ -145,6 +155,17 @@ ir::ExprPtr resolve_name(LoweringState& state, std::string_view name, jsx::Span 
 }
 
 } // namespace
+
+// The dotted source chain of an identifier/member expression (`a.b.c`), or empty when the
+// expression is not one. Shared with call lowering, which classifies a method receiver by the
+// chain exactly as reference lowering resolves it, so the two never read a chain differently.
+std::string reference_chain(const jsx::Expr& expr) {
+    std::string chain;
+    if (append_chain(expr, chain) != ChainStatus::Ok) {
+        return {};
+    }
+    return chain;
+}
 
 ir::ExprPtr lower_reference(LoweringState& state, const jsx::Expr& expr) {
     // ADR-066 item 3: `list.length` is the `length(list)` pure function, not a field read. The

@@ -65,6 +65,8 @@ std::string walk(const ExpressionLoweringContext& context, std::string type,
     return type;
 }
 
+} // namespace
+
 // The declared IR type of a lowered expression, as far as the lowering can tell without a type
 // pass: a prop or state (and a member path into it), a list operation's list, an index read's
 // element, or a literal. Empty when unknown (a loop local, a call).
@@ -135,6 +137,8 @@ std::string static_type(const ExpressionLoweringContext& context, const ir::Expr
         return {};
     }
 }
+
+namespace {
 
 // The zero value of `type` (ADR-134): what an index outside the list reads. Null when the type has
 // no zero value in the IR (an optional, a node ref, an unknown name).

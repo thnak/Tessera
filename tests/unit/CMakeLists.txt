@@ -3444,6 +3444,13 @@ target_link_libraries(lowering_nodes_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_nodes COMMAND lowering_nodes_tests)
 
+add_executable(lowering_nodes_role_tests
+    lowering_nodes_role_tests.cpp)
+
+target_link_libraries(lowering_nodes_role_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_nodes_role COMMAND lowering_nodes_role_tests)
+
 add_executable(lowering_style_keys_tests
     lowering_style_keys_tests.cpp)
 
@@ -4495,7 +4502,7 @@ add_test(NAME ir_eval COMMAND ir_eval_tests)
 add_executable(ir_eval_string_tests
     ir_eval_string_tests.cpp)
 
-target_link_libraries(ir_eval_string_tests PRIVATE tessera_ir_eval)
+target_link_libraries(ir_eval_string_tests PRIVATE tessera_ir_eval tessera_scene)
 
 add_test(NAME ir_eval_string COMMAND ir_eval_string_tests)
 

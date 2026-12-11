@@ -322,6 +322,11 @@ template<typename T> [[nodiscard]] std::int32_t length_of(const std::vector<T>& 
     return length_of(std::string_view(text));
 }
 
+// `text.slice(start[, end])`: the bytes in `[start, end)`, clamped by `slice_bounds` exactly as
+// the list form clamps. The unit is the byte of the UTF-8 text, not a code point and not
+// JavaScript's UTF-16 code unit, so a bound inside a multi-byte character returns the raw bytes;
+// a negative bound clamps to zero rather than counting from the end. The IR evaluator's `slice`
+// implements the same byte rule, so generated code and the designer agree.
 [[nodiscard]] inline std::string string_slice(const std::string& text, std::int64_t start) {
     const std::vector<std::int32_t> bounds = slice_bounds(
         start, static_cast<std::int64_t>(text.size()), static_cast<std::int64_t>(text.size()));

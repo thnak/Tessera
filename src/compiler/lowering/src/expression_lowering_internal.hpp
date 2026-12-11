@@ -29,8 +29,30 @@ struct LoweringState {
 [[nodiscard]] ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_literal(LoweringState& state, const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_reference(LoweringState& state, const jsx::Expr& expr);
+// The dotted source chain of an identifier/member expression (`a.b.c`), or empty when the
+// expression is not one (reference_lowering.cpp). Call lowering classifies a method receiver
+// through it, so a receiver is read exactly as reference lowering resolves it.
+[[nodiscard]] std::string reference_chain(const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_template(LoweringState& state, const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr);
+
+// ADR-066 item 3 / issue #1625: the receiver-taking pure methods and the `tesseraMessage` form
+// (method_lowering.cpp, split out of call_lowering.cpp at the size limit).
+[[nodiscard]] ir::ExprPtr lower_filter(LoweringState& state, const jsx::Expr& call,
+                                       const jsx::Expr& receiver);
+[[nodiscard]] ir::ExprPtr lower_list_slice(LoweringState& state, const jsx::Expr& call,
+                                           const jsx::Expr& receiver);
+[[nodiscard]] ir::ExprPtr lower_list_slice_from(LoweringState& state, const jsx::Expr& call,
+                                                ir::ExprPtr list);
+[[nodiscard]] ir::ExprPtr lower_sort(LoweringState& state, const jsx::Expr& call,
+                                     const jsx::Expr& receiver, bool key_only);
+[[nodiscard]] ir::ExprPtr lower_then_by(LoweringState& state, const jsx::Expr& call,
+                                        const jsx::Expr& receiver);
+[[nodiscard]] ir::ExprPtr lower_string_method(LoweringState& state, const jsx::Expr& call,
+                                              const jsx::Expr& receiver);
+[[nodiscard]] ir::ExprPtr lower_string_slice_from(LoweringState& state, const jsx::Expr& call,
+                                                  ir::ExprPtr base);
+[[nodiscard]] ir::ExprPtr lower_message(LoweringState& state, const jsx::Expr& call);
 
 // ADR-111 item 4: `Record<string, T>` / `Map` forms (map_lowering.cpp).
 [[nodiscard]] bool is_map_object(const jsx::Expr& object);
@@ -47,6 +69,12 @@ struct LoweringState {
 [[nodiscard]] const jsx::Expr* index_read_base(const jsx::Expr& expr, std::string& path);
 [[nodiscard]] ir::ExprPtr lower_index_read(LoweringState& state, const jsx::Expr& expr,
                                            const jsx::Expr* fallback);
+// The declared IR type of a lowered expression, as far as the lowering can tell without a type
+// pass (index_lowering.cpp): a prop/state ref (and a member path into it), a list operation's
+// list, an index read's element, or a literal. Empty when unknown. Call lowering reads it for a
+// `slice` receiver whose source shape names no kind.
+[[nodiscard]] std::string static_type(const ExpressionLoweringContext& context,
+                                      const ir::Expr& expr);
 
 // Numeric literal typing (jsx-subset-v1.md section 5, "Literal types"; ir-v1.md section 4.1).
 // Shared by literal lowering and the single minimum-int fold of the unary minus.

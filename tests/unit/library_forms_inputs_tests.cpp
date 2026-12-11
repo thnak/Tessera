@@ -17,6 +17,7 @@
 #include <regex>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #ifndef TESSERA_LIBRARY_DIR
@@ -325,21 +326,17 @@ export function CodeEntriesPage() {
     }
     {
         // Probe (PinInput section 9): does a string receiver survive `.slice()` lowering, and
-        // does `includes` lower for the digit filter? Kept as a permanent probe: when slice on a
-        // string lowers to the string form, PinInput gains `defaultValue` from it.
-        Project project;
-        project.add(parse_file("packages/tessera-ui/SliceProbe.tsx", R"(
-import { useState } from "tessera";
-export function SliceProbe() {
-  const [code, setCode] = useState<string>("4821");
-  const [cell, setCell] = useState<string>(code.slice(0, 1));
-  const [digit, setDigit] = useState<bool>("0123456789".includes(cell));
-  return (<View><Text>{cell}</Text><Text>{digit ? "d" : "x"}</Text></View>);
-}
-)"));
-        auto result = project.lower("slice_probe");
-        check(result.has_value(), "slice probe lowers: " + first_message(result));
-        if (result) {
+        // does `includes` lower for the digit filter? Kept as a permanent probe: a string
+        // `.slice()` lowers to the string form (`string_slice`), a list `.slice()` to the list
+        // form (`slice_list`), and PinInput seeds its cells from a `defaultValue` string.
+        const auto slice_probe = [](std::string source, std::string_view module_name) {
+            Project project;
+            project.add(parse_file("packages/tessera-ui/SliceProbe.tsx", std::move(source)));
+            auto result = project.lower(module_name);
+            check(result.has_value(), "slice probe lowers: " + first_message(result));
+            if (!result) {
+                return std::pair<bool, bool>{false, false};
+            }
             ir::IrModule module;
             module.name = result->name;
             module.components = std::move(result->components);
@@ -356,10 +353,10 @@ export function SliceProbe() {
             check(generated.has_value(),
                   "slice probe generates C++: " +
                       (generated ? std::string() : generated.error().front()));
+            bool slices_string = false;
+            bool slices_list = false;
+            bool includes_digit = false;
             if (generated) {
-                bool slices_string = false;
-                bool slices_list = false;
-                bool includes_digit = false;
                 for (const codegen::GeneratedFile& file : *generated) {
                     slices_string =
                         slices_string || file.text.find("string_slice(") != std::string::npos;
@@ -367,14 +364,35 @@ export function SliceProbe() {
                     includes_digit =
                         includes_digit || file.text.find("string_includes(") != std::string::npos;
                 }
-                // Today a string `.slice()` lowers to the list form (`slice_list`), which has no
-                // std::string overload, so PinInput cannot seed cells from a `defaultValue`
-                // string. When lowering routes a string receiver to the string form this check
-                // goes red and the component gains the prop. `includes` already lowers.
-                check(!slices_string && slices_list && includes_digit,
-                      "probe pins the slice gap: string .slice() still emits slice_list");
             }
-        }
+            if (std::string(module_name) == "slice_probe") {
+                check(includes_digit, "slice probe: `includes` lowers for the digit filter");
+            }
+            return std::pair<bool, bool>{slices_string, slices_list};
+        };
+        const auto string_slice = slice_probe(R"(
+import { useState } from "tessera";
+export function SliceProbe() {
+  const [code, setCode] = useState<string>("4821");
+  const [cell, setCell] = useState<string>(code.slice(0, 1));
+  const [digit, setDigit] = useState<bool>("0123456789".includes(cell));
+  return (<View><Text>{cell}</Text><Text>{digit ? "d" : "x"}</Text></View>);
+}
+)",
+                                              "slice_probe");
+        check(string_slice.first && !string_slice.second,
+              "string .slice() emits string_slice and no slice_list");
+        const auto list_slice = slice_probe(R"(
+import { useState } from "tessera";
+export function ListSliceProbe({ rows }: { rows: string[] }) {
+  const [page, setPage] = useState<string[]>([]);
+  const first = rows.slice(0, 2);
+  return (<View><Text>{length(first)}</Text><Text>{length(page)}</Text></View>);
+}
+)",
+                                            "slice_probe_list");
+        check(list_slice.second && !list_slice.first,
+              "list .slice() still emits slice_list and no string_slice");
     }
     return jsx_test::finish("library forms inputs");
 }
