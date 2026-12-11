@@ -50,6 +50,7 @@ using tessera::ui::paint::PaintView;
 using tessera::ui::paint::RoundedClip;
 using tessera::ui::paint::StyleProvider;
 using tessera::ui::paint::TextDraw;
+using tessera::ui::paint::TextureDraw;
 using tessera::ui::paint::VectorDraw;
 using tessera::ui::style::ComputedStyle;
 using tessera::ui::text::FontMetrics;
@@ -119,6 +120,7 @@ struct Call {
         Text,
         Vector,
         Image,
+        Texture,
     };
 
     Kind kind = Kind::Rect;
@@ -281,6 +283,14 @@ public:
         call.raster_width = draw.raster_width;
         call.raster_height = draw.raster_height;
         call.scale = draw.scale;
+        calls.push_back(std::move(call));
+    }
+
+    void draw_texture(const TextureDraw& draw) override {
+        Call call;
+        call.kind = Call::Kind::Texture;
+        call.rect = draw.rect;
+        call.color = draw.tint;
         calls.push_back(std::move(call));
     }
 

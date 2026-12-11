@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/chart/chart_surface_scene.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/figure/flow_figure_host.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -32,8 +33,84 @@ bool FlowFigureHost::attach(Node& node, CompiledFlowFigure figure,
     entry.last_state = flow_figure_sample_state(entry.figure, entry.player->timeline());
     entry.have_last = true;
     entries_.push_back(std::move(entry));
+    refresh_chart_users();
     node.mark_dirty(kRepaint);
     return true;
+}
+
+bool FlowFigureHost::attach_chart(const Node& node, FlowNodeId node_id,
+                                  chart::ChartSurface& surface) {
+    const Entry* entry = find(node);
+    if (entry == nullptr) {
+        return false;
+    }
+    bool known = false;
+    for (const FlowNodeSpec& node_spec : entry->figure.nodes) {
+        if (node_spec.id == node_id) {
+            known = true;
+            break;
+        }
+    }
+    if (!known) {
+        return false;
+    }
+    Entry* mutable_entry = const_cast<Entry*>(entry);
+    for (auto& chart : mutable_entry->charts) {
+        if (chart.first == node_id) {
+            chart.second = &surface;
+            mutable_entry->node->mark_dirty(kRepaint);
+            return true;
+        }
+    }
+    mutable_entry->charts.emplace_back(node_id, &surface);
+    mutable_entry->node->mark_dirty(kRepaint);
+    return true;
+}
+
+bool FlowFigureHost::detach_chart(const Node& node, FlowNodeId node_id) {
+    Entry* entry = const_cast<Entry*>(find(node));
+    if (entry == nullptr) {
+        return false;
+    }
+    const auto found =
+        std::find_if(entry->charts.begin(), entry->charts.end(),
+                     [node_id](const std::pair<FlowNodeId, chart::ChartSurface*>& c) {
+                         return c.first == node_id;
+                     });
+    if (found == entry->charts.end()) {
+        return false;
+    }
+    entry->charts.erase(found);
+    entry->node->mark_dirty(kRepaint);
+    return true;
+}
+
+bool FlowFigureHost::has_chart(const Node& node, FlowNodeId node_id) const noexcept {
+    const Entry* entry = find(node);
+    if (entry == nullptr) {
+        return false;
+    }
+    for (const auto& chart : entry->charts) {
+        if (chart.first == node_id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void FlowFigureHost::paint_chart_into(void* user, FlowNodeId node_id,
+                                      const rendering::rhi::Rect& rect, float opacity,
+                                      paint::PaintSink& sink) {
+    const Entry* entry = static_cast<const Entry*>(user);
+    if (entry == nullptr) {
+        return;
+    }
+    for (const auto& chart : entry->charts) {
+        if (chart.first == node_id && chart.second != nullptr) {
+            (void)chart::paint_chart_surface(*chart.second, rect, sink, opacity);
+            return;
+        }
+    }
 }
 
 void FlowFigureHost::detach(const Node& node) {
@@ -44,6 +121,7 @@ void FlowFigureHost::detach(const Node& node) {
     }
     found->node->mark_dirty(kRepaint);
     entries_.erase(found);
+    refresh_chart_users();
 }
 
 bool FlowFigureHost::animating() const noexcept {
@@ -127,6 +205,12 @@ void FlowFigureHost::paint_node_content(const Node& node, const rendering::rhi::
     }
     paint_flow_figure(entry->figure, entry->player->timeline(), border_box, opacity, sink,
                       entry->paint_options);
+}
+
+void FlowFigureHost::refresh_chart_users() noexcept {
+    for (Entry& entry : entries_) {
+        entry.paint_options.chart = {&FlowFigureHost::paint_chart_into, &entry};
+    }
 }
 
 const FlowFigureHost::Entry* FlowFigureHost::find(const Node& node) const noexcept {

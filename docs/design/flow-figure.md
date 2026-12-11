@@ -131,8 +131,10 @@ the compiled figure and a timeline at its current time and paints into a `PaintS
    activates.
 2. Revealed prefixes in the active colour, walking the flattened polyline and
    stopping exactly at `progress * length`.
-3. Node fills, then node borders (rounded; the border is skipped when the theme
-   width is zero).
+3. Node fills (solid, or the node's gradient fill when it has one), then media:
+   a node's image or vector asset fills its box, and an attached chart surface (below)
+   paints over that. Node borders come after the media (rounded; the border is
+   skipped when the theme width is zero).
 4. Node labels, when text is enabled.
 5. Emphasis: `Highlight` draws a static rounded ring; `Ring` grows outward and fades
    as its window progresses.
@@ -179,6 +181,16 @@ Each `tick(dt)`:
   Damage is therefore whole-frame: a frame where only a cue fades still repaints
   even if every dot is still.
 - reports counts in `FlowFigureHostTick` (`advanced`, `finished`, `damaged`).
+
+A node can also borrow a chart surface: `attach_chart(node, node_id, surface)` paints a
+[`ChartSurface`](../specs/chart-line-v1.md) into that figure node's box after its media and
+under its border and label, via `paint_chart_surface`. The surface is not part of the compiled
+spec — it is a runtime object that needs a device and a series, so it attaches at the host,
+like `ChartSurfaceHost` attaches one to a scene node; the caller keeps it alive while
+attached, and detaching paints nothing. The painter itself stays chart-free:
+`FlowFigurePaintOptions.chart` is an optional function-pointer callback the host installs, so
+`tessera_flow_figure` gains no chart dependency while `tessera_flow_figure_host` links
+`tessera_chart`. There is no TSX prop for it, by the same reasoning.
 
 Reduced motion is not reimplemented in the host. It delegates to the
 `TimelinePlayer` ([`timeline_player.hpp`](../../include/tessera/ui/animation/timeline_player.hpp)),

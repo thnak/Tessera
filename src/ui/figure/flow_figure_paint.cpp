@@ -281,6 +281,9 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
             draw.tint = with_opacity(rhi::Color{1.0F, 1.0F, 1.0F, 1.0F}, alpha);
             sink.draw_vector(draw);
         }
+        if (options.chart.paint != nullptr) {
+            options.chart.paint(options.chart.user, node.id, rect, alpha, sink);
+        }
         const rhi::Color border = node.border.has_value() ? *node.border : theme.node_border;
         if (theme.node_border_width > 0.0F) {
             sink.fill_rounded_ring(rect, with_opacity(border, alpha), std::max(0.0F, radius),

@@ -1844,10 +1844,11 @@ if still open — ADR-135 here supersedes it; (2) fix the outdated bullet in
 are out of scope by design in `scripts/public_api_surface.py` ("no class members"), so
 `set_update_scheduler` and the ADR-135 registration forwards are intentionally unrecorded.
 Revisit only as a deliberate gate-policy change, not as a coverage bug; (4) node payloads beyond a
-coloured label: image/vector (`draw_image`/`draw_vector`), chart/texture slot (compose with
-`ChartSurfaceHost` or borrow a surface), gradient fills (sink hooks exist, painter does not use
-them), and a real pattern fill (no sink primitive yet); text stays single-line until then, and
-`FlowTaskSpec::label` is not painted yet; (5) scale-to-fit/responsive rebuild instead of 1:1
+coloured label: image/vector (`draw_image`/`draw_vector`, runtime + TSX props) landed, gradient
+fills landed at runtime (TSX gradient props not yet), and the chart/texture slot landed as a
+host-level borrowed attach (`attach_chart`, deliberately no TSX prop: a surface is a runtime
+object); remaining in this item are a real pattern fill (no sink primitive yet), TSX gradient
+props, and painting `FlowTaskSpec::label`. Text stays single-line until then; (5) scale-to-fit/responsive rebuild instead of 1:1
 painting; (6) curved/bezier edge authoring beyond waypoints and automatic edge avoidance;
 (7) true dashed strokes; (8) interaction/scrubbing and access-node hit testing; (9) per-step ARIA
 announcements for cues/steps.

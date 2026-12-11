@@ -4489,6 +4489,7 @@ class include/tessera/ui/figure/flow_figure_host.hpp tessera::ui::figure::FlowFi
 struct include/tessera/ui/figure/flow_figure_host.hpp tessera::ui::figure::FlowFigureHostTick
 
 header include/tessera/ui/figure/flow_figure_painter.hpp
+struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureChartPainter
 struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureFrameState
 struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigurePaintOptions
 function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_figure_frame_changed

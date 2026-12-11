@@ -2447,7 +2447,8 @@ add_executable(flow_figure_host_tests
 
 target_include_directories(flow_figure_host_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
 
-target_link_libraries(flow_figure_host_tests PRIVATE tessera_flow_figure_host tessera_paint)
+target_link_libraries(flow_figure_host_tests PRIVATE
+    tessera_chart tessera_flow_figure_host tessera_paint tessera_rhi_null)
 
 add_test(NAME flow_figure_host COMMAND flow_figure_host_tests)
 

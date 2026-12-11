@@ -5,7 +5,10 @@
 // the reduced-motion poster through the player, damages only when the whole sampled
 // frame changed, and goes quiet once the animation settles.
 
+#include "chart_line_support.hpp"
 #include "paint_cache_test_support.hpp"
+#include "tessera/rendering/null/null_device.hpp"
+#include "tessera/ui/chart/chart_surface.hpp"
 #include "tessera/ui/figure/flow_figure.hpp"
 #include "tessera/ui/figure/flow_figure_host.hpp"
 
@@ -15,12 +18,16 @@
 namespace {
 
 using namespace paint_cache_test;
+using tessera::test::chart_line::ColumnRasterizer;
 using tessera::ui::has_flag;
 using tessera::ui::animation::TimelinePlayer;
 using tessera::ui::figure::CompiledFlowFigure;
 using tessera::ui::figure::FlowFigureBuilder;
 using tessera::ui::figure::FlowFigureHost;
 using tessera::ui::figure::FlowFigureSpec;
+
+namespace chart = tessera::ui::chart;
+namespace rhi = tessera::rendering::rhi;
 
 using tessera::ui::figure::FlowEdgeSpec;
 using tessera::ui::figure::FlowNodeSpec;
@@ -183,11 +190,64 @@ bool hidden_and_reduced_motion() {
     return ok;
 }
 
+bool chart_slot_paints_textures() {
+    // Chart slot (ADR-135 slice 12): a borrowed ChartSurface attached to a figure node paints
+    // its texture quads into that node's box, under the border and label. Unknown figure nodes
+    // refuse, re-attach replaces, and detach stops the texture.
+    auto device = tessera::rendering::null::create_null_device(rhi::DeviceDesc{});
+    ColumnRasterizer fake;
+    chart::LineChartConfig config;
+    config.width = 64;
+    config.height = 32;
+    config.pixels_per_second = 8.0;
+    auto surface = chart::ChartSurface::make_line(*device, fake, config, 4096, "cpu");
+    std::uint64_t index = 0;
+    tessera::test::chart_line::feed(surface->series(), index, 32, 0.0625);
+    (void)surface->update();
+
+    Scene scene;
+    // The fixture's first node ("In") is builder id 1; 99 does not exist.
+    bool ok = expect(scene.host.attach_chart(*scene.figure_node, 1, *surface),
+                     "a chart attaches to a figure node");
+    ok = expect(scene.host.has_chart(*scene.figure_node, 1), "the chart is recorded") && ok;
+    ok = expect(!scene.host.attach_chart(*scene.figure_node, 99, *surface),
+                "an unknown figure node refuses the chart") &&
+         ok;
+    ok = expect(has_flag(scene.figure_node->dirty(), tessera::ui::Dirty::Paint),
+                "attaching damages the node") &&
+         ok;
+
+    scene.settle();
+    RecordingSink sink;
+    scene.host.paint_node_content(*scene.figure_node, {0, 0, 210, 90}, 1.0F, sink);
+    std::size_t textures = 0;
+    for (const auto& call : sink.calls) {
+        if (call.kind == Call::Kind::Texture) {
+            ++textures;
+        }
+    }
+    ok = expect(textures == 1, "the chart node paints one texture quad") && ok;
+
+    ok = expect(scene.host.detach_chart(*scene.figure_node, 1), "the chart detaches") && ok;
+    ok = expect(!scene.host.has_chart(*scene.figure_node, 1), "the chart is gone") && ok;
+    sink.calls.clear();
+    scene.host.paint_node_content(*scene.figure_node, {0, 0, 210, 90}, 1.0F, sink);
+    textures = 0;
+    for (const auto& call : sink.calls) {
+        if (call.kind == Call::Kind::Texture) {
+            ++textures;
+        }
+    }
+    ok = expect(textures == 0, "a detached chart paints no texture") && ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
     bool ok = attach_detach_and_settled_idle();
     ok = whole_frame_damage_during_cue() && ok;
     ok = hidden_and_reduced_motion() && ok;
+    ok = chart_slot_paints_textures() && ok;
     return ok ? 0 : 1;
 }
