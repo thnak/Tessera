@@ -37,6 +37,7 @@
 #include "form_binding.hpp"
 #include "interpolation.hpp"
 
+#include <algorithm>
 #include <string>
 #include <string_view>
 #include <utility>
