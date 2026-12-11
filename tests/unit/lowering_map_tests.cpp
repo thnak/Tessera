@@ -94,7 +94,7 @@ void test_unsupported_forms_stay_rejected() {
           "a Record without arguments is TESSERA_JSX_TYPE_MAP");
     const auto fixture = parse_raw(component_with("    setN(m[0]);\n"));
     check(!lower(*fixture).has_value() || !fixture->analyzed.diagnostics.empty(),
-          "indexing by a number literal stays rejected");
+          "indexing a map by a number literal stays rejected (ADR-134 keeps it for lists)");
 }
 
 } // namespace

@@ -94,7 +94,7 @@ export function A() {
   const [rows, setRows] = useState<Row[]>([{ id: 1, name: "a" }, { id: 2, name: "b" }]);
   return <View>{rows.map((r) => <Text key={r.id}>{r.name}</Text>)}</View>;
 })tsx",
-     "", "compile:TESSERA_IR_UNSUPPORTED"},
+     "", "ok"},
     {"loop_item_in_handler", "a loop item read inside an event handler",
      R"tsx(import { useState } from "tessera";
 export function A() {
@@ -114,7 +114,7 @@ export function A() {
   const [names, setNames] = useState<string[]>(["a", "b"]);
   return <Text>{names[0]}</Text>;
 })tsx",
-     "", "compile:TESSERA_JSX_SUBSET_MEMBER"},
+     "", "ok"},
     {"array_methods", "array and number helpers (length, filter, join, toFixed, Math.max)",
      R"tsx(import { useState } from "tessera";
 export function A() {

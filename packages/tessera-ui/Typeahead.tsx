@@ -122,18 +122,14 @@ export function Typeahead({
         >
           {options.map((option, i) => (
             <View key={i} className="ttyp-entry">
-              {groups[i] !== "" &&
-                groups[i - 1] !== groups[i] &&
-                (chosen > 0 ||
+              {groups[i] !== "" && groups[i - 1] !== groups[i] && (
+                chosen > 0 ||
                   length(
-                    options
-                      .slice(i, i + length(groups.filter((g) => g === groups[i])))
-                      .filter((o) => o.toLowerCase().includes(text.toLowerCase())),
-                  ) > 0) && (
-                  <Text aria-hidden={true} className="ttyp-group">
-                    {groups[i]}
-                  </Text>
-                )}
+                    options.slice(i, i + length(groups.filter((g) => g === groups[i]))).filter((
+                      o
+                    ) => o.toLowerCase().includes(text.toLowerCase()))
+                  ) > 0
+              ) && <Text aria-hidden={true} className="ttyp-group">{groups[i]}</Text>}
               <SelectOption
                 label={option}
                 selected={i + 1 === chosen}

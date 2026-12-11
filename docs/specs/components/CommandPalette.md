@@ -37,7 +37,7 @@ Power users reach any action by name. It is not a Select (a value picker anchore
 | `label` | string | required | Name of the region, input and list | n/a |
 | `items` | string[] | `[]` | Command labels | n/a |
 | `shortcuts` | string[] | `[]` | Key hint of row i (`shortcuts[i]`), parallel to `items` | A missing entry reads `""` and draws no hint (ADR-134) |
-| `groups` | string[] | `[]` | Group name of row i, parallel to `items`; rows of one group are adjacent | A missing or empty entry is ungrouped; a name repeated after another group starts a new run |
+| `groups` | string[] | `[]` | Group name of row i, parallel to `items`; rows of one group are adjacent | A missing or empty entry is ungrouped; a name reused for a second run draws a second heading, and each heading's FR8 visibility counts the rows of both runs |
 | `disabledItems` | int[] | `[]` | 1-based positions that cannot be chosen | n/a |
 | `placeholder` | string | `"Type a command"` | Input placeholder | n/a |
 | `emptyLabel` | string | `"No results"` | Shown when no row matches | n/a |

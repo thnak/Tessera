@@ -102,17 +102,10 @@ export function CommandPalette({
           >
             {items.map((item, i) => (
               <View key={i} className="tcmd-entry">
-                {groups[i] !== "" &&
-                  groups[i - 1] !== groups[i] &&
-                  length(
-                    items
-                      .slice(i, i + length(groups.filter((g) => g === groups[i])))
-                      .filter((x) => x.toLowerCase().includes(query.toLowerCase())),
-                  ) > 0 && (
-                    <Text aria-hidden={true} className="tcmd-group">
-                      {groups[i]}
-                    </Text>
-                  )}
+                {groups[i] !== "" && groups[i - 1] !== groups[i] && length(
+                  items.slice(i, i + length(groups.filter((g) => g === groups[i]))).filter((x) =>
+                    x.toLowerCase().includes(query.toLowerCase()))
+                ) > 0 && <Text aria-hidden={true} className="tcmd-group">{groups[i]}</Text>}
                 <CommandItem
                   label={item}
                   shortcut={shortcuts[i]}

@@ -231,6 +231,12 @@ ir::ExprPtr lower_index_read(LoweringState& state, const jsx::Expr& expr,
     // fallback (the map form came first, so an unknown base keeps it).
     if (is_map ||
         (!is_list && !literal_index && !list_operation && path.empty() && fallback == nullptr)) {
+        if (literal_index) {
+            fail(state, kUnsupported,
+                 "a map is read by a string key, not a number (ADR-111 item 4)", expr.span,
+                 "write `m[\"key\"]` or `m[k]` with a string `k`");
+            return nullptr;
+        }
         if (!path.empty() || fallback != nullptr) {
             fail(state, kUnsupported,
                  "a map read has no member path or `??` fallback; it reads the zero value of an "
