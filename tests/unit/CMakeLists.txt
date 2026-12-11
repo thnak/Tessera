@@ -2885,6 +2885,15 @@ add_executable(text_input_submit_tests
 target_link_libraries(text_input_submit_tests PRIVATE tessera_text_edit)
 
 add_test(NAME text_input_submit COMMAND text_input_submit_tests)
+
+# Single-line horizontal scroll following the caret (text-editing-v1 section 7): split out of
+# text_input_runtime_tests.cpp so each file stays within the source-size limit.
+add_executable(text_input_scroll_tests
+    text_input_scroll_tests.cpp)
+
+target_link_libraries(text_input_scroll_tests PRIVATE tessera_text_edit)
+
+add_test(NAME text_input_scroll COMMAND text_input_scroll_tests)
 add_executable(caret_blink_tests
     caret_blink_tests.cpp)
 
