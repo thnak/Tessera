@@ -77,6 +77,7 @@ A `call` expression may name only the functions in this table. They are pure, to
 | Function | Signature | Result |
 |---|---|---|
 | `min(a, b)`, `max(a, b)` | `(int, int) -> int`; otherwise `(float, float) -> float` | Smaller / larger value. With `NaN`, the result is the other operand; both `NaN` gives `NaN` |
+| `compare(a, b)` | two scalars of one orderable kind, `int`/`float` mixing as numbers, `string` or `bool` | `-1`, `0` or `1`, the total order `list.sort` uses (ADR-131): numbers by value with `NaN` last, strings byte-wise and locale-independent, `bool` false < true. A record, a list or two different kinds is `TESSERA_IR_EVAL_TYPE` |
 | `clamp(x, lo, hi)` | same typing as `min` | `min(max(x, lo), hi)` |
 | `abs(x)` | `int -> int`, `float -> float` | Absolute value; the minimum `int` stays the minimum `int` |
 | `floor(x)`, `ceil(x)`, `round(x)` | `float -> float` | Round toward minus infinity, plus infinity, or to nearest with ties away from zero |

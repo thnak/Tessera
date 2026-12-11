@@ -31,6 +31,13 @@ new names the IR must bind explicitly.
 | `list.sortBy(item => <key>)` | Stable sort by a key expression of `int`/`float`/`string`/`bool`; `list.sort(item => <key>)` is the same form. |
 | `list.sort((a, b) => <bool>)` | Stable sort by a strict-less predicate, the C++ convention. |
 
+`rows.sortBy(primary).thenBy(secondary)` refines a key sort with a secondary key: a stable sort
+applied after another is the *more* significant key, so `thenBy` inserts the new key as the inner
+sort and keeps the receiver's key as the outer one, giving the order (primary, secondary) that
+LINQ's `ThenBy` has. It is lowering sugar over two nested `listSort` nodes, not a new IR kind.
+`compare(a, b)` is the pure function behind the order (`-1`/`0`/`1`), so a comparator can be
+`rows.sort((a, b) => compare(a.name, b.name) < 0)` even though binary `<` rejects strings.
+
 Every form returns a **new list** and never mutates the receiver, unlike JS
 `Array.prototype.sort`. String order is byte-wise and locale-independent, matching
 `startsWith`/`endsWith`/`includes`; `localeCompare` stays unavailable because it is
@@ -86,6 +93,4 @@ derived loop source and is cached under the loop's own dirty mask like a `filter
 
 ## Follow-up
 
-- A `compare(a, b)` pure function for a locale-independent total order, if the comparator form
-  proves too narrow.
-- `sortDescending`/`thenBy` only if the coverage data asks for them.
+- `sortDescending` only if the coverage data asks for it; `thenBy` is part of this decision.

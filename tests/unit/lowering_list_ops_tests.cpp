@@ -155,6 +155,32 @@ void test_sort_comparator_must_be_an_expression() {
     check(!lowered.has_value(), "a block comparator is rejected");
 }
 
+// Issue #1625: compare is a pure function like min/max.
+void test_compare_lowers_to_a_call() {
+    const auto fixture =
+        parse(component_with_list_handler("    setItems(rows.slice(compare(0, 1)));\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (lowered) {
+        check(describe(*lowered).find("\"callee\":\"compare\"") != std::string::npos,
+              "compare is a call: " + describe(*lowered));
+    }
+}
+
+// Issue #1625: thenBy nests two stable sorts, the receiver's key outside the new one.
+void test_then_by_nests_stable_sorts() {
+    const auto fixture =
+        parse(component_with_list_handler("    setItems(rows.sortBy(a => a).thenBy(b => b));\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("\"item\":\"a\"") != std::string::npos, "the primary binding: " + text);
+    check(text.find("\"item\":\"b\"") != std::string::npos, "the secondary binding: " + text);
+}
+
 void test_unknown_method_is_rejected() {
     // `reverse` mutates its receiver, so it has no pure IR form.
     const auto parsed =
@@ -177,6 +203,8 @@ int main() {
     test_sort_by_lowers_to_a_key();
     test_sort_comparator_lowers_to_less();
     test_sort_comparator_must_be_an_expression();
+    test_compare_lowers_to_a_call();
+    test_then_by_nests_stable_sorts();
     test_unknown_method_is_rejected();
     return finish("lowering list ops tests");
 }

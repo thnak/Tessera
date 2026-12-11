@@ -5,6 +5,7 @@
 #include "tessera/compiler/eval/evaluator.hpp"
 
 #include <expected>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -20,6 +21,11 @@ namespace tessera::compiler::eval::detail {
 
 // `!`, `-` and `+`.
 [[nodiscard]] std::expected<Value, EvalError> apply_unary(std::string_view op, const Value& value);
+
+// The total order of `list.sort` and `compare` (issue #1625): numbers by value with NaN last,
+// strings byte-wise (locale-independent), bool false < true. Null when the two values are not
+// orderable together.
+[[nodiscard]] std::optional<int> compare_order(const Value& left, const Value& right);
 
 // The allowlisted pure functions of ir-v1 section 4.2.
 [[nodiscard]] std::expected<Value, EvalError> call_function(std::string_view name,

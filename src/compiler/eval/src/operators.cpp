@@ -174,6 +174,38 @@ std::expected<Value, EvalError> apply_unary(std::string_view op, const Value& va
                 "`" + std::string(op) + "` needs a number, got " + std::string(type_name(value)));
 }
 
+std::optional<int> compare_order(const Value& left, const Value& right) {
+    if (left.is_number() && right.is_number()) {
+        const double a = left.number();
+        const double b = right.number();
+        if (std::isnan(a) || std::isnan(b)) {
+            if (std::isnan(a) && std::isnan(b)) {
+                return 0;
+            }
+            return std::isnan(a) ? 1 : -1;
+        }
+        if (a < b) {
+            return -1;
+        }
+        return b < a ? 1 : 0;
+    }
+    const std::string* left_text = left.as_string();
+    const std::string* right_text = right.as_string();
+    if (left_text != nullptr && right_text != nullptr) {
+        const int order = left_text->compare(*right_text);
+        return order < 0 ? -1 : (order > 0 ? 1 : 0);
+    }
+    const bool* left_flag = left.as_bool();
+    const bool* right_flag = right.as_bool();
+    if (left_flag != nullptr && right_flag != nullptr) {
+        if (*left_flag == *right_flag) {
+            return 0;
+        }
+        return *left_flag ? 1 : -1;
+    }
+    return std::nullopt;
+}
+
 std::expected<std::string, EvalError> template_text(const Value& value) {
     if (const std::string* text = value.as_string()) {
         return *text;

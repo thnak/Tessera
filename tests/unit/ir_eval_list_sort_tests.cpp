@@ -43,6 +43,12 @@ ir::ExprPtr call(const std::string& name, ir::ExprPtr a) {
     args.push_back(std::move(a));
     return ir::make_call(name, std::move(args));
 }
+ir::ExprPtr call(const std::string& name, ir::ExprPtr a, ir::ExprPtr b) {
+    std::vector<ir::ExprPtr> args;
+    args.push_back(std::move(a));
+    args.push_back(std::move(b));
+    return ir::make_call(name, std::move(args));
+}
 
 // A list literal from individual expressions: an initializer list cannot hold move-only ExprPtrs.
 template<typename... Items> ir::ExprPtr list_of(Items&&... items) {
@@ -93,6 +99,11 @@ bool is_text_list(const ir::ExprPtr& expr, const std::vector<std::string>& want,
     return true;
 }
 
+bool is_int(const ir::ExprPtr& expr, std::int32_t want, const std::string& what) {
+    const auto value = run(expr);
+    return expect(value && value->as_int() != nullptr && *value->as_int() == want, what);
+}
+
 bool fails(const ir::ExprPtr& expr, const std::string& code, const std::string& what) {
     const auto value = run(expr);
     return expect(!value && value.error().code == code, what);
@@ -120,6 +131,23 @@ bool sort_forms() {
          ok;
     ok = fails(ir::make_list_sort(list_of(lit(1), lit(2)), "less", "a", "b", lit(1)),
                "TESSERA_IR_EVAL_TYPE", "a comparator must be a bool") &&
+         ok;
+    // thenBy is nested stable sorts: the outer key is primary. [12,11,22,21] sorted by tens then
+    // units is [11,21,12,22].
+    ok = is_int_list(ir::make_list_sort(
+                         ir::make_list_sort(list_of(lit(12), lit(11), lit(22), lit(21)), "key", "y",
+                                            "", bin("/", ir::make_ref("y"), lit(10))),
+                         "key", "x", "", bin("%", ir::make_ref("x"), lit(10))),
+                     {11, 21, 12, 22}, "thenBy is the secondary key") &&
+         ok;
+    // compare is the order the sort uses.
+    ok = is_int(call("compare", lit(1), lit(2)), -1, "compare numbers") && ok;
+    ok = is_int(call("compare", lit(2), lit(1)), 1, "compare numbers") && ok;
+    ok = is_int(call("compare", lit(1), lit(1)), 0, "compare equal numbers") && ok;
+    ok = is_int(call("compare", text("b"), text("a")), 1, "compare strings byte-wise") && ok;
+    ok = is_int(call("compare", lit(true), lit(false)), 1, "compare bools") && ok;
+    ok = fails(call("compare", lit(1), text("a")), "TESSERA_IR_EVAL_TYPE",
+               "compare needs one orderable kind") &&
          ok;
     return ok;
 }
