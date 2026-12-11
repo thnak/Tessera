@@ -48,18 +48,24 @@ bool check_table_names_match_the_ir() {
 }
 
 bool check_every_kind_is_reachable() {
-    // The last enumerator is Fragment (ADR-133), so a table of the right length covers every kind
-    // exactly once.
-    return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::Fragment) + 1,
+    // The last enumerator is FlowFigureItem (ADR-134), so a table of the right length covers every
+    // kind exactly once.
+    return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::FlowFigureItem) + 1,
                   "one row per kind") &&
            expect(node_kind_traits(NodeKind::Fragment).name == std::string_view("Fragment"),
-                  "the last row is Fragment") &&
+                  "Fragment has a row") &&
            expect(!node_kind_traits(NodeKind::Fragment).has_style, "a Fragment has no style") &&
            expect(node_kind_traits(NodeKind::Stage3D).name == std::string_view("Stage3D"),
-                  "the last row is Stage3D") &&
+                  "Stage3D has a row") &&
            expect(node_kind_traits(NodeKind::Stage3D).has_element, "Stage3D has `element`") &&
            expect(!node_kind_traits(NodeKind::Stage3D).has_style, "Stage3D has no style") &&
-           expect(node_kind_traits(NodeKind::Stage).has_style, "Stage is a box with style");
+           expect(node_kind_traits(NodeKind::Stage).has_style, "Stage is a box with style") &&
+           expect(node_kind_traits(NodeKind::FlowFigure).has_style,
+                  "FlowFigure is a box with style") &&
+           expect(node_kind_traits(NodeKind::FlowFigureItem).has_element,
+                  "FlowFigureItem has `element`") &&
+           expect(!node_kind_traits(NodeKind::FlowFigureItem).has_style,
+                  "FlowFigureItem has no style");
 }
 
 bool check_field_groups_match_the_validator() {

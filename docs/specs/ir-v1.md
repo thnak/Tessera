@@ -314,7 +314,7 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 | `id` | string | yes | Debug key, unique within the component |
 | `uiId` | string | yes | uint64 decimal string; stable automation/trace identity |
 | `automationId` | string/null | no | Explicit uint64 override; must equal `uiId` |
-| `kind` | string | yes | `View`, `Text`, `Button`, `TextInput`, `TextArea`, `Image`, `Path`, `Scroll`, `Spacer`, `VirtualList`, `VirtualGrid`, `ErrorBoundary`, `Suspense`, `Overlay`, `CustomElement`, `Component`, `Slot`, `Stage`, `Stage3D` |
+| `kind` | string | yes | `View`, `Text`, `Button`, `TextInput`, `TextArea`, `Image`, `Path`, `Scroll`, `Spacer`, `VirtualList`, `VirtualGrid`, `ErrorBoundary`, `Suspense`, `Overlay`, `CustomElement`, `Component`, `Slot`, `Stage`, `Stage3D`, `FlowFigure`, `FlowFigureItem` |
 | `component` | string | for `Component` | Id of the referenced component (section 3.4) |
 | `mount` | string | no | Only on a `Component` that carries `condition` ([ADR-087](../../decisions/ADR-087-dormant-subtrees-and-windowing.md) slice 6): absent builds the branch on its first show, `eager` builds it with its owner, `idle` builds it when the scene is quiet. Additive, `irVersion` stays `1` |
 | `element` | string | for `CustomElement` and `Stage3D` | Static element id from `ui/elements.json` (`CustomElement`), or the Stage catalog id from `src/stage/stage_elements.json` (`Stage3D`, section 3.8) |

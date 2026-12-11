@@ -49,6 +49,10 @@ std::string_view node_kind_name(NodeKind kind) {
         return "Stage3D";
     case NodeKind::Fragment:
         return "Fragment";
+    case NodeKind::FlowFigure:
+        return "FlowFigure";
+    case NodeKind::FlowFigureItem:
+        return "FlowFigureItem";
     }
     return "";
 }
