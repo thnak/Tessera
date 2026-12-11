@@ -382,6 +382,9 @@ public:
     [[nodiscard]] bool caret_visible() const;
 
     [[nodiscard]] const WindowFrameStats& stats() const;
+    // The built-in services of this window's device group (`WindowDevice::services()`, #1611):
+    // mount a root with it, or make it the parent of the app's own scope.
+    [[nodiscard]] const appfw::ServiceContext& services() const;
     // The host the driver feeds; expose for tests and late root style changes. Reference is stable
     // for the WindowHost lifetime.
     [[nodiscard]] AppHost& host();

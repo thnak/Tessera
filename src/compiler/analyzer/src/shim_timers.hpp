@@ -10,7 +10,7 @@
 //     ->  const [d, tesseraDebounce_d] = useState<T>(v);
 //         useEffect(() => { setTimeout(() => tesseraDebounce_d(v), ms); }, [v, ms]);
 //   const now = useNow(ms);
-//     ->  const [now, tesseraNow_now] = useState(0.0);
+//     ->  const [now, tesseraNow_now] = useState(1767225600000.0); // the preview instant
 //         useEffect(() => { tesseraClock(tesseraNow_now, ms); }, [ms]);
 //
 // The effect owns the timer, so a change of `ms` (or `v`) cancels the pending one and starts it

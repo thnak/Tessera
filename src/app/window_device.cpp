@@ -21,6 +21,10 @@ namespace tessera::app {
 
 WindowDevice::WindowDevice(const WindowDeviceOptions& options)
     : pacer_(runtime::FramePacerConfig{0.0, 0.0, false}) {
+    // Issue #1611: the one wall-clock read of the timer path, so `useNow` reads Unix ms.
+    timer_host_.set_epoch_offset_ms(appfw::system_epoch_offset_ms(clock_));
+    (void)services_.provide<appfw::TimerHost>(timer_host_);
+    (void)services_.freeze();
     device_ = detail::create_device(options.validation, options.surface, options.backend);
     if (device_ == nullptr) {
         return;
