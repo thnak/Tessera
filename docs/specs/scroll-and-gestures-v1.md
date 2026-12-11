@@ -213,7 +213,9 @@ struct OverscrollState {
 bind to the controller through `scroll_snap.hpp`. The style sync records a snap container (axis,
 `mandatory` or `proximity`, padding) and each snap area (block and inline alignment, margin) in a
 thread-local side table keyed by node, so a plain node pays no byte and the node ledger does not
-move; the Node destructor drops a node's records through the scroll registry.
+move; the Node destructor drops a node's records through the scroll registry. The paint style sync
+re-asserts the records on every memo hit (they live outside the memo's proof), so a restyle, a
+hidden pass, or a memo eviction can never leave a stale or missing role behind.
 
 - **Target:** a container at rest at offset `(x, y)` settles, per snapping axis, on the nearest snap
   position among its areas (descendants with a `scroll-snap-align`, not looking inside a nested scroll

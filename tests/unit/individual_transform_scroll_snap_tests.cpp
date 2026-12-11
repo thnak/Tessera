@@ -2,7 +2,8 @@
 //
 // Issue #1308: the individual `translate`/`rotate`/`scale` properties (composition order,
 // grammar, 3D rejection) and the CSS Scroll Snap properties (grammar, shorthand expansion,
-// initial values, `@supports`). The scroll-snap family is validated and computed only.
+// initial values, `@supports`). `scroll-snap-stop` is validated and computed only; the rest of
+// the family drives the controller (see scroll_snap_tests).
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/property_registry.hpp"
