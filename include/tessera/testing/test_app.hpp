@@ -31,6 +31,7 @@
 #include "tessera/appfw/filesystem_fake.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/service_runner.hpp"
+#include "tessera/appfw/timer_host.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/synthetic_events.hpp"
 #include "tessera/runtime/async.hpp"
@@ -144,10 +145,8 @@ public:
     // Builds the stack, lays out one frame, and runs `Config`'s stylesheet. The component's build
     // hook is not run yet: call `build()` once.
     //
-    // Two constructors instead of `Config = {}`: a default argument would have to name the nested
-    // `AdvanceConfig`'s default member initializer while `TestApp` is still incomplete, which GCC
-    // rejects (MSVC accepts it, so only a second compiler catches it). The same workaround and the
-    // same reason as `EngineAutomationHost` in `include/tessera/automation/engine_host.hpp`.
+    // Two constructors, not `Config = {}`: GCC rejects a default argument naming the nested
+    // `AdvanceConfig` initializer while `TestApp` is incomplete (as `EngineAutomationHost`).
     TestApp();
     explicit TestApp(Config config);
     ~TestApp();
@@ -273,6 +272,10 @@ public:
     [[nodiscard]] runtime::TimerQueue& timers() noexcept {
         return timers_;
     }
+    // The app's `TimerHost` (#1611), already in `services()`: timers and `useNow` need no wiring.
+    [[nodiscard]] appfw::TimerHost& timer_host() noexcept {
+        return timer_host_;
+    }
     [[nodiscard]] runtime::RuntimeLoop& loop() noexcept {
         return loop_;
     }
@@ -299,12 +302,8 @@ public:
     [[nodiscard]] appfw::ServiceRunner* runner() noexcept {
         return prepared_ ? &runner_ : nullptr;
     }
-    // The two fakes this target owns outright. `files()` is the AF7 in-memory file system that
-    // ships with the storage module; `os_events()` is the synthetic injector of os-events-v1.md
-    // sections 3 and 12. The network and shell fakes already ship with their modules and need
-    // constructor arguments (the completion queue and the clock), so a test that wants one
-    // constructs it from `completions()` and `clock()` and hands it to `attach(fake)`, which is
-    // what lets `settle` deliver its due work; they are not duplicated here.
+    // Owned fakes: `files()` (AF7) and `os_events()` (os-events-v1.md 3, 12). Net and shell fakes
+    // need `completions()` and `clock()`: build one and hand it to `attach(fake)`.
     [[nodiscard]] appfw::FakeFileSystem& files() noexcept {
         return files_;
     }
@@ -469,6 +468,7 @@ private:
     runtime::CompletionQueue completions_;
     runtime::ManualIoExecutor executor_;
     runtime::TimerQueue timers_;
+    appfw::TimerHost timer_host_{clock_, timers_};
     runtime::RuntimeLoopConfig loop_config_;
     runtime::RuntimeLoop loop_;
     app::AppHost host_;

@@ -307,11 +307,16 @@ useEffect(() => { setInterval(tick, 1000); }, []); // `tick` is a declared inlin
   `ManualClock` in tests). The clock is read when the effect runs (mount and every change of `ms`) and then on a
   timer deadline every `ms`; `ms <= 0` reads once and arms nothing, so `useNow(running ? 1000 : 0)` starts and
   stops the tick and a static screen schedules no wake and presents nothing between changes. Unmount cancels the
-  tick. It is rewritten by the shim pass, like the sugar above, to `const [now, set] = useState(0.0)` plus an
-  effect holding the internal statement `tesseraClock(set, ms)`, which lowers to a `startTimer` of method `now`
+  tick. It is rewritten by the shim pass, like the sugar above, to `const [now, set] = useState(<preview
+  instant>)` plus an effect holding the internal statement `tesseraClock(set, ms)`, which lowers to a `startTimer` of method `now`
   (ir-v1.md section 2.1); `ms` is a pure expression of props and state whose names are the effect's dependencies
-  (a local constant cannot be one, so write the condition inline). Any other shape is `TESSERA_SHIM_FORM`. The period clamp and its warning apply to a positive literal. It is not a
-  frame driver (ADR-090): animate with CSS or `useAnimatedValue`.
+  (a local constant cannot be one, so write the condition inline). Any other shape is `TESSERA_SHIM_FORM`.
+  The initial value is the fixed preview instant 2026-01-01T00:00:00Z (1767225600000 ms): a design-time preview runs
+  no effect and has no clock, so it renders that deterministic "now"; at run time the effect replaces it on mount.
+  The app provides the host: a window's device group (`WindowDevice::services()`, also `WindowHost::services()`,
+  anchored to the Unix epoch once at startup) and `TestApp` (`timer_host()`, on its `ManualClock`), so an app does no
+  timer wiring beyond mounting with those services or a scope whose parent they are. The period clamp and its
+  warning apply to a positive literal. It is not a frame driver (ADR-090): animate with CSS or `useAnimatedValue`.
 - **Clamp warning.** A literal `setInterval` delay below 50 ms (the `TimerHost` clamp) lowers with the warning
   `TESSERA_JSX_TIMER_INTERVAL_CLAMPED`; an expression delay is clamped silently.
 - **Not yet** (ADR-104 follow-up): the occlusion pause and its `keepAlive` opt-out.

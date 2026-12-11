@@ -94,6 +94,9 @@ public:
     [[nodiscard]] TimerQueue* timer_queue() const {
         return config_.timers;
     }
+    [[nodiscard]] CompletionQueue* completion_queue() const {
+        return config_.completion_queue;
+    }
     // Seconds the host may park before the next timer comes due, or `kNoDeadline` when nothing is
     // scheduled (or no queue is attached). Never negative: a due timer asks for 0, so a host that
     // clamps its platform wait to the minimum of this and the pacer's deadline cannot oversleep a

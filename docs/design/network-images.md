@@ -31,6 +31,7 @@ too; each candidate is one source of the fallback chain (#1299 decision 5).
 | sink | `Batched2DSink::draw_image` pending/ready/failed, placeholder | `src/ui/paint/paint_sink_image.cpp` |
 | loader | `appfw::NetImageLoader` (`tessera_appfw_net_image`) | `include/tessera/appfw/net_image_loader.hpp` |
 | disk entry | `NetImageEntry` codec, cache name, `no-store` | `include/tessera/appfw/net_image_entry.hpp` |
+| app host | `appfw::NetImageHost` (lazy stack), installed by `app::WindowDevice` | `include/tessera/appfw/net_image_host.hpp` |
 
 The paint layer knows no HTTP: it asks for encoded bytes and gets `pending`, `ready` (a borrowed span)
 or `failed`. The loader knows no nodes: it hands out leases. Decoding stays in the sink's
@@ -97,19 +98,43 @@ entry (checksum or entry codec) is removed and the image fetched again.
 
 ## 7. Wiring an app
 
-The app's composition root owns the transport and installs the loader for the UI thread:
+**Nothing to wire.** The window device (`app::WindowDevice`, and so every `WindowHost`) installs an
+`appfw::NetImageHost` as the UI thread's `RemoteImageSource` when none is installed
+(`include/tessera/appfw/net_image_host.hpp`, `src/app/window_net_images.cpp`). The host is lazy:
+
+- **Construction** stores the device's clock and timers and a queue provider. It creates no thread,
+  socket, file or wake source, so an app without a network image idles at zero presents exactly as
+  before.
+- **The first `acquire`** builds the stack once: the platform `NetTransport` (libcurl on Linux,
+  WinHTTP on Windows; none means every network image fails with `onError`), a one-worker
+  `WorkerIoExecutor`, a `NetClient`, the disk `CacheStore` and the `NetImageLoader`. Completions
+  go to the queue the loop already drains (an app's own, attached before the first image), or to a
+  queue the device then creates, attaches and joins to its wake.
+- **The cache directory** is `WindowDeviceOptions::image_cache_directory`, else
+  `platform_cache_root(app_name)`: `%LOCALAPPDATA%/<app>` on Windows, `$XDG_CACHE_HOME/<app>` or
+  `$HOME/.cache/<app>` elsewhere, with the single-window host's title as the app name; the entries go
+  in its `images` subdirectory, which the executor creates (never the UI thread). No cache base means
+  memory only.
+- **Opting out:** `WindowDeviceOptions::network_images = false`, or install a source first.
+
+Generated code binds to the *ambient* source (`bind_remote_image` and `apply_image_src` with no
+source argument): a binding adopts `RemoteImageSource::current()` at its first fetch, so an image
+built before the window exists starts loading at its first paint. When the device is destroyed
+before the scene (the order a generated `main` has), the host uninstalls itself and an ambient
+binding forgets its leases instead of calling a freed object. Tests and composition roots that own
+their loader still install it themselves:
 
 ```cpp
 tessera::appfw::NetClient net(config, transport, io, completions, timers, clock);
 tessera::appfw::CacheStore disk(tessera::appfw::net_image_cache_config(cache_dir), io, files);
 tessera::appfw::NetImageLoader images({}, net, &disk);
-tessera::ui::paint::ScopedRemoteImageSource install(&images); // before the scene is built
+tessera::ui::paint::ScopedRemoteImageSource install(&images); // the device then installs nothing
 ```
 
-Without an installed source every network image fails with `no_source` and falls through its chain.
-The scene must be destroyed before the loader (the bindings hold leases on it). Tests install a
-scripted source or a `NetImageLoader` over `FakeNet` and `FakeFileSystem`; see
-[`testing-your-app.md`](../guides/testing-your-app.md) section "Network images".
+A source passed explicitly to `bind_remote_image` must outlive the scene. Without any source every
+network image fails with `no_source` and falls through its chain. Tests install a scripted source or
+a `NetImageLoader` over `FakeNet` and `FakeFileSystem`; `appfw_net_image_host` covers the lazy
+host. See [`testing-your-app.md`](../guides/testing-your-app.md) section "Network images".
 
 ## 8. Not in V1
 

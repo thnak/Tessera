@@ -26,6 +26,8 @@
 
 #pragma once
 
+#include "tessera/appfw/service_context.hpp"
+#include "tessera/appfw/timer_host.hpp"
 #include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
@@ -64,6 +66,17 @@ class TextStack;
 class VectorStack;
 class ImageStack;
 } // namespace detail
+} // namespace tessera::app
+
+namespace tessera::appfw {
+class NetImageHost;
+} // namespace tessera::appfw
+
+namespace tessera::ui::paint {
+class RemoteImageSource;
+} // namespace tessera::ui::paint
+
+namespace tessera::app {
 
 // What a shared `WindowDevice` is created with (issue #228, docs/design/multi-window.md). It is the
 // subset of `WindowOptions` that describes the *device* rather than a window: the validation layer,
@@ -92,6 +105,18 @@ struct WindowDeviceOptions {
     // surface. A null-backend group still creates a real platform window (the HAL is independent of
     // the RHI), so the window lifecycle, input and metrics paths are exercised for real.
     rhi::Backend backend = rhi::Backend::Vulkan;
+    // Network images (#1300, docs/design/network-images.md section 7): the device installs a lazy
+    // `appfw::NetImageHost` as the UI thread's `RemoteImageSource` when none is installed, so an
+    // `https://` Image works with no wiring in the app. It builds its transport, executor and
+    // cache only for the first network image: an app without one starts no thread and opens no
+    // socket. False leaves the source to the app (a test's `ScopedRemoteImageSource`).
+    bool network_images = true;
+    // Names the app's directory under the platform cache base (`platform_cache_root`). The
+    // single-window `WindowHost` passes its title.
+    std::string app_name;
+    // Overrides the cache directory. Empty means `platform_cache_root(app_name)`, and memory only
+    // when the platform has no cache base.
+    std::string image_cache_directory;
 };
 
 // How many windows one `WindowDevice` may serve. It bounds the renderer's frame ring
@@ -145,6 +170,19 @@ public:
     }
     [[nodiscard]] runtime::DeviceRecoveryController* recovery() noexcept {
         return recovery_.get();
+    }
+
+    // The built-in services of the group (ADR-104 follow-up 3, issue #1611): today the
+    // `TimerHost` (`tessera.timers`) that timer effects and `useNow` require, on this group's
+    // clock and timer queue and anchored to the Unix epoch once at construction. Frozen, so a
+    // root component can `mount(services())` directly, or an app passes it as the parent of its
+    // own scope (`ServiceContext(capacity, &group.services())`). An armed timer is the loop's
+    // next deadline; with none armed nothing is scheduled, so a static app still idles.
+    [[nodiscard]] const appfw::ServiceContext& services() const noexcept {
+        return services_;
+    }
+    [[nodiscard]] appfw::TimerHost& timer_host() noexcept {
+        return timer_host_;
     }
 
     // Installs the cross-thread wake a parked run joins (issue #842). Passing the group's
@@ -320,6 +358,12 @@ public:
         return stop_requested_;
     }
 
+    // The network-image host this device installed, or null (`network_images` off, another source
+    // already installed, or no device). It is built lazily; see `appfw::NetImageHost::started()`.
+    [[nodiscard]] appfw::NetImageHost* network_images() noexcept {
+        return network_images_.get();
+    }
+
 private:
     std::unique_ptr<rhi::Device> device_;
     // The loop's timer wake source (ADR-050 section 5 item 2): a host schedules a one-shot for the
@@ -330,6 +374,10 @@ private:
     runtime::FramePacer pacer_;
     std::unique_ptr<runtime::DeviceRecoveryController> recovery_;
     runtime::SteadyClock clock_;
+    // Issue #1611: borrows `clock_` and `timers_`, so it is declared after both; `services_`
+    // holds a pointer to it, so it is declared after it.
+    appfw::TimerHost timer_host_{clock_, timers_};
+    appfw::ServiceContext services_{4};
     // The cross-thread wake a parked run joins (issue #842). Created lazily by
     // `set_completion_wake`, null until then so a device that never opts in keeps today's sleep.
     std::unique_ptr<hal::WakeSource> wake_;
@@ -366,6 +414,15 @@ private:
     std::size_t window_list_size_ = 0;
     // Set by `request_stop()` and consumed by the run that observes it (issue #181).
     bool stop_requested_ = false;
+
+    // Network images (#1300): the lazy host (declared last, so it is destroyed first, before the
+    // loop, timers and clock it borrows), the queue it posts to when the app attached none, and the
+    // source it displaced as `current()`. window_net_images.cpp.
+    void install_network_images(const WindowDeviceOptions& options);
+    void uninstall_network_images() noexcept;
+    runtime::CompletionQueue& network_image_queue();
+    std::unique_ptr<runtime::CompletionQueue> image_completions_;
+    std::unique_ptr<appfw::NetImageHost> network_images_;
 };
 
 } // namespace tessera::app

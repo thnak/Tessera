@@ -145,8 +145,18 @@
   display: flex;
   flex-direction: column;
   flex-grow: 1;
+  min-height: 0px;
   color: var(--on-surface);
   font-family: var(--font-sans);
+}
+
+/* The Scroll's one content column (the ScrollableArea pattern): it never shrinks to the viewport,
+   so the scroller measures the card at its natural height and the rows below the fold stay
+   reachable by wheel, keys and focus. */
+.s-card {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
 }
 
 .body.view-settings .listpane {

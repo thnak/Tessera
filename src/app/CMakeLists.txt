@@ -183,7 +183,10 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         window_vector.hpp
         # The raster-image stack: decode and texture caches for `Image` nodes (#1299).
         window_image.cpp
-        window_image.hpp)
+        window_image.hpp
+        # The lazy network-image host the device installs (#1300): no thread or socket until the
+        # first `https://` Image.
+        window_net_images.cpp)
 
     target_include_directories(tessera_app_window PUBLIC
         ${PROJECT_SOURCE_DIR}/include)
@@ -193,6 +196,8 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
     target_link_libraries(tessera_app_window PUBLIC
         tessera_accessibility
         tessera_app
+        # Issue #1611: the group's built-in TimerHost service (WindowDevice::services()).
+        tessera_appfw_core
         # `bind_behaviors` (tessera/app/behavior_host.hpp) and every generated component that uses a
         # behavior hook (issue #1183): a window app links the behavior engine through the driver.
         tessera_behavior
@@ -210,6 +215,8 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         tessera_text
         tessera_text_edit
         tessera_text_render)
+    # Network images (#1300): the device's lazy `NetImageHost` and the platform transport.
+    target_link_libraries(tessera_app_window PRIVATE tessera_appfw_net_image)
 
     # The Direct3D 12 backend (Windows, TESSERA_BUILD_D3D12): selected per group with
     # WindowDeviceOptions::backend = rhi::Backend::D3D12.

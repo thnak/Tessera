@@ -12,7 +12,9 @@
   flex-shrink: 0;
   flex-direction: row;
   align-items: center;
-  min-height: var(--control-height-compact);
+  /* A settings row, not a 24 px toolbar control: the full control height leaves room for the
+     label's line box and the thumb's travel without the row reading as cramped. */
+  min-height: var(--control-height);
   font-family: var(--font-sans);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);

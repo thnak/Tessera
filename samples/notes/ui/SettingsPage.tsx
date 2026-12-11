@@ -4,7 +4,9 @@
 // RadioGroup, Radio, Button) driving real things: the theme (the store's `dark` flag; main.cpp applies it with `AppHost::set_theme`), the language, the font
 // scale (a class on the root that rescales the type tokens), the notebook new notes go to, and
 // Export/Import of the whole library as JSON through the Storage service. Each choice is persisted
-// (src/persistence.cpp).
+// (src/persistence.cpp). The card rides in a real `<Scroll>` (not `overflow-y: auto`, which only
+// clips in this engine): focusing or tabbing to a control scrolls it into view, so a window
+// shorter than the card still reaches every row.
 
 import { useService, useObservable } from "tessera";
 import { useTranslation } from "react-i18next";
@@ -30,117 +32,119 @@ export function SettingsPage() {
   const setLang = useNotesUi((s) => s.setLang);
   const setScale = useNotesUi((s) => s.setScale);
   return (
-    <View className="s-page">
-      <Card>
-        <Stack gap="md">
-          <Heading level={1}>{t("settings.title")}</Heading>
-          <Divider />
-          <Stack>
-            <Heading>{t("settings.appearance")}</Heading>
-            <Switch
-              label={t("settings.dark")}
-              controlled={true}
-              checked={dark}
-              onToggle={() => setDark(!dark)}
-            >
-              <Text>{t("settings.dark")}</Text>
-            </Switch>
-            <RadioGroup label={t("settings.scale")}>
-              <Radio
-                label={t("settings.scale_s")}
-                selected={scale === "s"}
-                onSelect={() => setScale("s")}
+    <Scroll axis="y" className="s-page">
+      <View className="s-card">
+        <Card>
+          <Stack gap="lg">
+            <Heading level={1}>{t("settings.title")}</Heading>
+            <Divider />
+            <Stack>
+              <Heading>{t("settings.appearance")}</Heading>
+              <Switch
+                label={t("settings.dark")}
+                controlled={true}
+                checked={dark}
+                onToggle={() => setDark(!dark)}
               >
-                <Text>{t("settings.scale_s")}</Text>
-              </Radio>
-              <Radio
-                label={t("settings.scale_m")}
-                selected={scale === "m"}
-                onSelect={() => setScale("m")}
-              >
-                <Text>{t("settings.scale_m")}</Text>
-              </Radio>
-              <Radio
-                label={t("settings.scale_l")}
-                selected={scale === "l"}
-                onSelect={() => setScale("l")}
-              >
-                <Text>{t("settings.scale_l")}</Text>
-              </Radio>
-            </RadioGroup>
-          </Stack>
-          <Divider />
-          <Stack>
-            <Heading>{t("settings.language")}</Heading>
-            <RadioGroup label={t("settings.language")}>
-              <Radio
-                label="English"
-                selected={i18n.language === "en"}
-                onSelect={() => {
-                  setLang("en");
-                  i18n.changeLanguage("en");
-                }}
-              >
-                <Text>English</Text>
-              </Radio>
-              <Radio
-                label="Tiếng Việt"
-                selected={i18n.language === "vi"}
-                onSelect={() => {
-                  setLang("vi");
-                  i18n.changeLanguage("vi");
-                }}
-              >
-                <Text>Tiếng Việt</Text>
-              </Radio>
-            </RadioGroup>
-          </Stack>
-          <Divider />
-          <Stack>
-            <Heading>{t("settings.default_notebook")}</Heading>
-            <RadioGroup label={t("settings.default_notebook")}>
-              {folders.map((f, i) => (
+                <Text>{t("settings.dark")}</Text>
+              </Switch>
+              <RadioGroup label={t("settings.scale")}>
                 <Radio
-                  key={f.id}
-                  label={f.name}
-                  selected={f.id === info.default_notebook}
-                  onSelect={() => notes.set_default_notebook(i)}
+                  label={t("settings.scale_s")}
+                  selected={scale === "s"}
+                  onSelect={() => setScale("s")}
                 >
-                  <Text>{f.name}</Text>
+                  <Text>{t("settings.scale_s")}</Text>
                 </Radio>
-              ))}
-            </RadioGroup>
+                <Radio
+                  label={t("settings.scale_m")}
+                  selected={scale === "m"}
+                  onSelect={() => setScale("m")}
+                >
+                  <Text>{t("settings.scale_m")}</Text>
+                </Radio>
+                <Radio
+                  label={t("settings.scale_l")}
+                  selected={scale === "l"}
+                  onSelect={() => setScale("l")}
+                >
+                  <Text>{t("settings.scale_l")}</Text>
+                </Radio>
+              </RadioGroup>
+            </Stack>
+            <Divider />
+            <Stack>
+              <Heading>{t("settings.language")}</Heading>
+              <RadioGroup label={t("settings.language")}>
+                <Radio
+                  label="English"
+                  selected={i18n.language === "en"}
+                  onSelect={() => {
+                    setLang("en");
+                    i18n.changeLanguage("en");
+                  }}
+                >
+                  <Text>English</Text>
+                </Radio>
+                <Radio
+                  label="Tiếng Việt"
+                  selected={i18n.language === "vi"}
+                  onSelect={() => {
+                    setLang("vi");
+                    i18n.changeLanguage("vi");
+                  }}
+                >
+                  <Text>Tiếng Việt</Text>
+                </Radio>
+              </RadioGroup>
+            </Stack>
+            <Divider />
+            <Stack>
+              <Heading>{t("settings.default_notebook")}</Heading>
+              <RadioGroup label={t("settings.default_notebook")}>
+                {folders.map((f, i) => (
+                  <Radio
+                    key={f.id}
+                    label={f.name}
+                    selected={f.id === info.default_notebook}
+                    onSelect={() => notes.set_default_notebook(i)}
+                  >
+                    <Text>{f.name}</Text>
+                  </Radio>
+                ))}
+              </RadioGroup>
+            </Stack>
+            <Divider />
+            <Stack>
+              <Heading>{t("settings.data")}</Heading>
+              <Text className="muted">{t("settings.data_hint")}</Text>
+              <Text className="muted">{t("settings.data_hint2")}</Text>
+              <View className="actions">
+                <Button
+                  label={t("settings.export")}
+                  variant="secondary"
+                  onPress={() => notes.export_notes()}
+                >
+                  <Text>{t("settings.export")}</Text>
+                </Button>
+                <Button
+                  label={t("settings.import")}
+                  variant="secondary"
+                  onPress={() => notes.import_notes()}
+                >
+                  <Text>{t("settings.import")}</Text>
+                </Button>
+              </View>
+            </Stack>
+            <Divider />
+            <Stack>
+              <Heading>{t("settings.keys")}</Heading>
+              <Text className="muted">{t("settings.keys_list")}</Text>
+              <Text className="muted">{t("settings.keys_list2")}</Text>
+            </Stack>
           </Stack>
-          <Divider />
-          <Stack>
-            <Heading>{t("settings.data")}</Heading>
-            <Text className="muted">{t("settings.data_hint")}</Text>
-            <Text className="muted">{t("settings.data_hint2")}</Text>
-            <View className="actions">
-              <Button
-                label={t("settings.export")}
-                variant="secondary"
-                onPress={() => notes.export_notes()}
-              >
-                <Text>{t("settings.export")}</Text>
-              </Button>
-              <Button
-                label={t("settings.import")}
-                variant="secondary"
-                onPress={() => notes.import_notes()}
-              >
-                <Text>{t("settings.import")}</Text>
-              </Button>
-            </View>
-          </Stack>
-          <Divider />
-          <Stack>
-            <Heading>{t("settings.keys")}</Heading>
-            <Text className="muted">{t("settings.keys_list")}</Text>
-            <Text className="muted">{t("settings.keys_list2")}</Text>
-          </Stack>
-        </Stack>
-      </Card>
-    </View>
+        </Card>
+      </View>
+    </Scroll>
   );
 }

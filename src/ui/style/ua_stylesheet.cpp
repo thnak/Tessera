@@ -28,7 +28,10 @@ std::string_view ua_stylesheet_text() noexcept {
     // `TextInput`/`TextArea` stay `content-box` like Chrome's text fields (only buttons, selects
     // and checkboxes are border-box there), so an authored `height: 36px` plus a 1px border is a
     // 38px field in both (issue #973); the minimums are the border-box 176x22 / 161x38 less padding
-    // and border.
+    // and border. They also clip their own text (`overflow: hidden`): a field's glyphs paint
+    // inside its box, so a single-line value longer than the field scrolls under the caret
+    // (text-editing-v1 section 7) instead of spilling past the border; an author `overflow`
+    // still wins by the cascade.
     //
     // Controls: a browser's `button`/`input`/`textarea` do not inherit `line-height` (Chrome's
     // sheet sets `font: -webkit-small-control`, which resets it to `normal`), so a page with
@@ -106,11 +109,11 @@ std::string_view ua_stylesheet_text() noexcept {
            "background-color: rgba(239, 239, 239, 0.3); border-color: rgba(118, 118, 118, 0.3); }\n"
            "TextInput { min-width: 168px; "
            "min-height: 16px; padding: 2px 3px; font-size: 13.3333px; color: #000000; "
-           "background-color: #ffffff; "
+           "background-color: #ffffff; overflow: hidden; "
            "border: 1px solid #767676; border-radius: 2px; }\n"
            "TextArea { min-width: 153px; "
            "min-height: 32px; padding: 2px 3px; font-size: 13.3333px; color: #000000; "
-           "background-color: #ffffff; "
+           "background-color: #ffffff; overflow: hidden; "
            "border: 1px solid #767676; border-radius: 2px; }\n";
 }
 

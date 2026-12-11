@@ -193,6 +193,13 @@ int main() {
     ok &= value_is(input, "border-top-width", "1px");
     ok &= value_is(input, "font-size", "13.3333px");
     ok &= value_is(compute_for("TextArea", ""), "min-width", "153px");
+    // A field clips its own text, so a long value scrolls under the caret inside the box
+    // instead of painting past the border; an author `overflow` still wins.
+    ok &= value_is(input, "overflow-x", "hidden");
+    ok &= value_is(input, "overflow-y", "hidden");
+    ok &= value_is(compute_for("TextArea", ""), "overflow-x", "hidden");
+    ok &= value_is(compute_for("TextInput", "TextInput { overflow: visible; }"), "overflow-x",
+                   "visible");
 
     // States (issue #606): a disabled control is faded like Chrome's, and does not take the hover
     // colour; a keyboard-focused control gets the focus ring.

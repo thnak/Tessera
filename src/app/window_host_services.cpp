@@ -8,6 +8,10 @@
 
 namespace tessera::app {
 
+const appfw::ServiceContext& WindowHost::services() const {
+    return impl_->group->services();
+}
+
 std::string WindowHost::title() const {
     return impl_->options.title;
 }
