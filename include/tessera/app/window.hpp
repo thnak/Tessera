@@ -20,6 +20,7 @@
 #include "tessera/ui/accessibility/snapshot_provider.hpp"
 #include "tessera/ui/input/key_bindings.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
+#include "tessera/ui/style/prepared_stylesheet.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -28,6 +29,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 namespace tessera::rendering::rhi {
@@ -228,6 +230,17 @@ public:
     // most `kMaxWindowsPerDevice` windows. The single-window constructor builds a private group.
     WindowHost(ui::Node& root, ui::style::CompiledStyleSheet sheet, WindowOptions options,
                WindowDevice& group, ui::UpdateScheduler* scheduler = nullptr);
+    // The re-resolvable forms (issue #1251): a media-independent `PreparedStyleSheet`
+    // (`ui::style::prepare_stylesheet(css)`) is resolved against the window's own size and
+    // re-resolved when a resize crosses an `@media` breakpoint, through `AppHost`'s prepared path
+    // (issue #436). A `CompiledStyleSheet` is resolved once, at whatever context the caller
+    // compiled it against; the overloads above freeze that answer, so a viewport rule compiled at
+    // the default 1280x720 never follows the window. `sheet` is taken by const reference and
+    // copied by the host, which keeps it for every re-resolve.
+    WindowHost(ui::Node& root, const ui::style::PreparedStyleSheet& sheet, WindowOptions options,
+               ui::UpdateScheduler* scheduler = nullptr);
+    WindowHost(ui::Node& root, const ui::style::PreparedStyleSheet& sheet, WindowOptions options,
+               WindowDevice& group, ui::UpdateScheduler* scheduler = nullptr);
     ~WindowHost();
 
     WindowHost(const WindowHost&) = delete;
@@ -406,6 +419,15 @@ public:
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
+
+    // The one body behind the four constructors above: validates the pacing options, builds the
+    // private one-window group when none was handed over, constructs the Impl and re-registers the
+    // window with the group (registration inside Impl precedes `impl_`, see window.cpp).
+    void
+    construct_impl(ui::Node& root,
+                   std::variant<ui::style::CompiledStyleSheet, ui::style::PreparedStyleSheet> sheet,
+                   WindowOptions options, WindowDevice* shared_group,
+                   ui::UpdateScheduler* scheduler);
 
     // The group drives this window's iteration (issue #180). `WindowDevice::pump_windows_once()`
     // walks its window list and calls this form with the tick it already took:

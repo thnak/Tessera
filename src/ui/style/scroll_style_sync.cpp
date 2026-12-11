@@ -109,8 +109,7 @@ ScrollbarLook scrollbar_look_value(const ComputedStyle& style) {
 } // namespace
 
 bool apply_scroll_style(Node& node, const ComputedStyle& style) {
-    apply_scroll_snap_style(node, style);
-    bool changed = false;
+    bool changed = apply_scroll_snap_style(node, style);
     const ScrollBehavior behavior = scroll_behavior_value(style);
     if (behavior != node.scroll_behavior()) {
         node.set_scroll_behavior(behavior);

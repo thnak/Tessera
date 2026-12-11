@@ -111,6 +111,7 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
                 clear_hover(true, input);
             }
         }
+        static_selection_release(root, input);
         clicks_.cancel(input.pointer_id);
         remove_capture(input.pointer_id);
         promote_primary_after(input.pointer_id);
@@ -120,6 +121,9 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         // Window focus changes cancel every in-flight press and drop the hover chain (out/leave
         // fire) plus active: no pointer can be considered over the scene any more. Scene
         // Focus/Blur are owned by FocusManager and are not synthesized here.
+        InputEvent release = input;
+        release.pointer_id = static_selection_pointer_;
+        static_selection_release(root, release);
         clear_captures();
         clicks_.clear();
         clear_hover(true, input);
@@ -153,6 +157,29 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
             const BindingId fired = accelerators_.dispatch(input);
             if (fired != kInvalidBindingId) {
                 result.accelerator_fired = fired;
+            }
+        }
+
+        // Default action: the static copy and select-all chords (issue #1326 slices 2 and 3b).
+        // They run after the focused node's handler and the accelerators, and only for a KeyDown
+        // nobody consumed - so a focused editable's own Ctrl+C/Ctrl+A (which consumed the key)
+        // always wins, and an app accelerator bound to the same chord keeps it. A copied range
+        // or an installed scope extent reads as consumed for the defaults after it, like a fired
+        // accelerator does.
+        bool static_copied = false;
+        bool static_selected_all = false;
+        if (type == EventType::KeyDown && !consumed && !prevent_default &&
+            result.accelerator_fired == kInvalidBindingId) {
+            static_copied = static_selection_copy(root, input);
+            if (static_copied) {
+                consumed = true;
+            }
+        }
+        if (type == EventType::KeyDown && !consumed && !prevent_default &&
+            result.accelerator_fired == kInvalidBindingId) {
+            static_selected_all = static_selection_select_all(root, input);
+            if (static_selected_all) {
+                consumed = true;
             }
         }
 
@@ -277,6 +304,11 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         // Bounded implicit capture; a press beyond the bound still dispatches uncaptured.
         set_pointer_capture(target, input.pointer_id);
         clicks_.press(*target, input, primary);
+        // Static selection starts on the press itself (issue #1326 slice 2): the bridge peeks
+        // nothing - the streak was peeked from the synthesizer above, which still owns the
+        // release-time count. A press outside a candidate still clears any settled selection
+        // through the bridge, so the previous node's decoration never outlives its replacement.
+        static_selection_press(root, *target, input, primary);
         if (target->focusable()) {
             // request_focus rejects targets outside the active modal subtree.
             if (focus_manager_.request_focus(target)) {
@@ -293,6 +325,7 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
 
     if (input.type == InputEventType::PointerMove) {
         clicks_.move(input);
+        static_selection_drag(root, input);
         const bool primary = input.pointer_id == primary_pointer_id_;
         // Touch contacts never hover (there is no pre-contact position); mouse and pen do when
         // they are the primary pointer. A captured pointer freezes hover: moves are dispatched to
@@ -330,6 +363,9 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         Event event = make_pointer_event(type, input);
         dispatched = dispatch_to_target(*target, event);
     }
+    // The gesture ends here; the range stays (issue #1326 slice 2). Released after the PointerUp
+    // dispatch so a handler that reads the selection during the up event still sees the gesture.
+    static_selection_release(root, input);
     synthesize_pointer_click(root, input);
     remove_capture(input.pointer_id);
     promote_primary_after(input.pointer_id);
@@ -337,6 +373,12 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
 }
 
 void InputRouter::reset() {
+    // The settled selection re-reads against the last scene before the router forgets it: a node
+    // removed since the release loses its decoration here instead of painting a stale range.
+    if (root_ != nullptr) {
+        static_selection_revalidate(*root_);
+    }
+    static_selection_pointer_ = 0;
     clear_captures();
     clicks_.clear();
     // Reset drops state without synthesizing boundary events; there is no input being dispatched.

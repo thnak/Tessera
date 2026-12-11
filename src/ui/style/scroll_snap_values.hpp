@@ -8,8 +8,8 @@ namespace tessera::ui::style {
 
 // CSS Scroll Snap 1 grammars (issue #1308): `scroll-snap-type`, `scroll-snap-align`,
 // `scroll-snap-stop` and the `scroll-margin-*` / `scroll-padding-*` longhands. V1 validates and
-// computes them (the cascade, `@supports` and the property status table all agree) but no scroll
-// controller reads them yet, because the controller has no snap physics to bind them to.
+// computes them (the cascade, `@supports` and the property status table all agree); all but
+// `scroll-snap-stop` also drive the controller through `scroll_snap_style.cpp`.
 [[nodiscard]] bool is_scroll_snap_property(std::string_view property) noexcept;
 
 // `property` is a `scroll-margin-*` or `scroll-padding-*` longhand or either shorthand.

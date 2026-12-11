@@ -57,6 +57,7 @@ constexpr std::string_view kInherited[] = {
     "user-select",
     "visibility",
     "white-space",
+    "white-space-collapse",
     "word-break",
     "word-spacing",
     "writing-mode",

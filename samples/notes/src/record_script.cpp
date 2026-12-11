@@ -85,7 +85,7 @@ void record_step(AppRoot& root, std::uint32_t frame, std::uint32_t fps) {
     }
 }
 
-int run_record(tessera::ui::Node& root, tessera::ui::style::CompiledStyleSheet sheet,
+int run_record(tessera::ui::Node& root, const tessera::ui::style::PreparedStyleSheet& sheet,
                tessera::app::CaptureOptions shot, AppRoot& app_root,
                tessera::ui::UpdateScheduler& scheduler, const RecordOptions& options,
                const std::function<void()>& start_scene,
@@ -102,7 +102,7 @@ int run_record(tessera::ui::Node& root, tessera::ui::style::CompiledStyleSheet s
     bool failed = false;
     std::uint32_t written = 0;
     const auto produced = tessera::app::capture_sequence(
-        root, std::move(sheet), shot, frames, 1.0 / static_cast<double>(options.fps),
+        root, sheet, shot, frames, 1.0 / static_cast<double>(options.fps),
         [&](std::uint32_t index) {
             record_step(app_root, index, options.fps);
             (void)scheduler.flush();

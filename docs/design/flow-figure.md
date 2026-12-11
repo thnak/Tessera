@@ -40,7 +40,7 @@ five collections.
 
 | Struct | Role |
 |---|---|
-| `FlowNodeSpec` | A box in figure-local pixels with an id, a single-line label, label alignment, and per-node overrides for corner radius, fill, border and label colour. |
+| `FlowNodeSpec` | A box in figure-local pixels with an id, a label (wrapped to the box width when it does not fit, see Text below), label alignment, and per-node overrides for corner radius, fill, border and label colour. |
 | `FlowEdgeSpec` | A directed connection (`from` → `to`) with a route kind, optional explicit waypoints, colour/width overrides, and an optional reveal window and easing. |
 | `FlowTaskSpec` | A travelling dot: a list of `FlowStepSpec`s, a start time, label, colour and radius. |
 | `FlowStepSpec` | A dwell at node `at`, a hold, an optional travel duration, an optional `via` edge and travel easing. |
@@ -111,10 +111,13 @@ Compilation proceeds in dependency order:
 7. **Text.** [`measure_labels_and_cues`](../../src/ui/figure/flow_figure_labels.cpp)
    measures every node label and cue bubble once, using
    `FlowFigureBuildOptions::measurer` or the deterministic `StubTextMeasurer` when
-   none is supplied. Labels are single-line, no-wrap; cue bubbles are anchored
-   above/below/left/right of the target (or a free position) and clamped to the
-   figure size. Measurement can be disabled for tests. Paint later consumes only the
-   stored rects and strings.
+   none is supplied. Labels wrap greedily through that measurer when they exceed their
+   box (words are never split; hard newlines are kept), storing per-line rects the
+   painter emits one run per line; a label that fits keeps the single-run form. Cue
+   bubbles anchor above/below/left/right of the target (or a free position), wrap to
+   the figure width, and are clamped to the figure size. Task labels stay single-line
+   (they ride a moving dot with no box to wrap into). Measurement can be disabled for
+   tests. Paint later consumes only the stored rects and strings.
 
 The compiled result keeps the theme and size, the resolved nodes and labels, the
 edges with their flattened routes, the tasks with their legs, the cues with their
@@ -131,7 +134,11 @@ the compiled figure and a timeline at its current time and paints into a `PaintS
    activates.
 2. Revealed prefixes in the active colour, walking the flattened polyline and
    stopping exactly at `progress * length`.
-3. Node fills (solid, or the node's gradient fill when it has one), then media:
+3. Node fills (solid, or the node's gradient fill when it has one), then the pattern
+   fill (the node's pattern asset tiled in square cells, edge cells sampled through an
+   explicit uv crop so they clip rather than stretch; `ImageDraw.uv` is the small sink
+   addition that makes this possible without a pattern primitive — its GPU honouring is
+   pinned by the lavapipe pixel test `flow_pattern_uv_gpu`), then media:
    a node's image or vector asset fills its box, and an attached chart surface (below)
    paints over that. The gradient fill is authored in TSX too: `gradient="linear"|"radial"`,
    a `stops` string of `offset:#rrggbb[aa]` entries (at most 32, the sink cap), `angle` for
@@ -187,6 +194,16 @@ Each `tick(dt)`:
   even if every dot is still.
 - reports counts in `FlowFigureHostTick` (`advanced`, `finished`, `damaged`).
 
+Interaction follows the `ChartSurfaceHost` precedent: the caller forwards world-space
+pointer positions and the host maps them through the same view transform the painter used
+(`flow_figure_view_transform`, the one source of truth for fit math). `node_at` resolves the
+topmost figure node under a point; `click` additionally seeks the player to the earliest
+moment any task rests at that node (a step's begin, or the previous leg's arrival), so a "jump
+to step" interaction needs no extra plumbing in the host. `drag_to` scrubs proportionally
+across the figure width (stateless: the caller owns the gesture and forwards every move).
+Hover styling draws a static Highlight ring on the hovered node (host `pointer_move` /
+`pointer_leave`, painter option `hover_node`), independent of the timeline emphasis.
+
 A node can also borrow a chart surface: `attach_chart(node, node_id, surface)` paints a
 [`ChartSurface`](../specs/chart-line-v1.md) into that figure node's box after its media and
 under its border and label, via `paint_chart_surface`. The surface is not part of the compiled
@@ -231,13 +248,28 @@ sibling painted later covers it like ordinary content.
   [`ir-v1.md`](../specs/ir-v1.md)), codegen emits the builder calls into the generated base, and
   the compiled-runtime test compiles the generated header and drives it through a host. A Step
   `via` names a `FlowEdge` by its `id` prop and resolves to that edge's numeric id at codegen.
-- Scale-to-fit and responsive rebuild: figures carry an intrinsic size and paint
-  1:1; there is no layout-driven rescale or recompile.
-- Curved-edge authoring beyond explicit waypoints: routes are straight or orthogonal
-  polylines; no spline controls or automatic edge avoidance.
-- True dashed strokes: the painter stamps continuous segments, so a dash pattern
-  would need a new sink operation.
-- Interaction and scrubbing: no hit-testing of nodes, hover/click, or user-driven
-  seek; playback is host- and player-driven.
-- Per-step accessibility announcements: cues and steps are visual only, with no
-  ARIA-style live region integration.
+- Scale-to-fit is opt-in per host (`FlowFigureHost::set_fit` with
+  `FlowFigureFit::Contain`): one uniform scale centres the intrinsic figure in the
+  node box at paint time. There is still no layout-driven recompile; labels measured
+  at build time simply scale with the figure.
+- Curved edges exist as one cubic between the orthogonal portals (control points half
+  the portal distance out along the exit/entry directions). Waypoint smoothing also
+  exists: `route="smooth"` compiles three or more authored waypoints (the TSX
+  `waypoints` string of `x,y` points) into a Catmull-Rom spline at build time, while one
+  or two waypoints stay a polyline and zero falls back to the orthogonal portals.
+  Arbitrary spline controls remain deferred. Automatic avoidance exists only as a
+  one-step local heuristic for portal routes: when a third node's interior blocks the
+  dominant-axis orthogonal route, the other axis' portals are tried once (kept only if
+  clear); straight, curved and waypoint routes never reroute.
+- Dashed strokes are painter-level: `dash_on`/`dash_off` runs are honoured by the same
+  stamps (phase from the route start, shared by track and revealed prefix), so no sink
+  dash operation is needed; per-edge phase offsets are not supported.
+- Interaction: the host offers hit testing, click-to-seek, drag scrubbing and a hover
+  ring (below); there is no hover-driven data readout.
+- Per-step announcements landed with the host: `aria-live="polite"` is declared on the
+  figure node at attach, and `aria-valuetext` names the occupied steps
+  (`"<task>: <node>"`, `"A to B"` while travelling), rewritten only when a step key
+  changes — tick advances, click and drag seeks all sync through the same path. The
+  borrowed aria views are backed by an owning string in the entry (the
+  `ChartAccessibilityBinding` discipline), and a full aria budget degrades silently
+  rather than failing the figure. Cues are not announced.

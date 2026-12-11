@@ -57,22 +57,6 @@ std::vector<Notebook> NotesService::notebooks_in_order() const {
     return ordered;
 }
 
-namespace {
-
-// A text node's layout drops the blank at its edge, so the words around a highlight would run
-// together; a no-break space survives.
-std::string keep_edge_blanks(std::string text, bool leading) {
-    constexpr std::string_view kNoBreak = "\xC2\xA0";
-    if (!text.empty() && leading && text.front() == ' ') {
-        text.replace(0, 1, kNoBreak);
-    } else if (!text.empty() && !leading && text.back() == ' ') {
-        text.replace(text.size() - 1, 1, kNoBreak);
-    }
-    return text;
-}
-
-} // namespace
-
 Row NotesService::make_row(const Entry& entry, int index) const {
     Row row = title_row(entry);
     row.mark = index == cursor_ ? kCursor : "";
@@ -90,15 +74,15 @@ Row NotesService::make_row(const Entry& entry, int index) const {
         const Match in_title = find_match(entry.title, query_, kContext);
         const Match in_body = find_match(entry.body, query_, kContext);
         if (in_title.found) {
-            row.tpre = keep_edge_blanks(in_title.pre, false);
+            row.tpre = in_title.pre;
             row.thit = in_title.hit;
-            row.tpost = keep_edge_blanks(in_title.post, true);
+            row.tpost = in_title.post;
             row.title.clear();
         }
         if (in_body.found) {
-            row.pre = keep_edge_blanks(in_body.pre, false);
+            row.pre = in_body.pre;
             row.hit = in_body.hit;
-            row.post = keep_edge_blanks(in_body.post, true);
+            row.post = in_body.post;
             row.snippet.clear();
         }
     }
@@ -198,7 +182,7 @@ void NotesService::build_preview() {
     for (const Run& run : parse_markdown(shown.body)) {
         Block block;
         block.kind = run.kind;
-        block.text = keep_edge_blanks(keep_edge_blanks(run.text, true), false);
+        block.text = run.text;
         blocks.push_back(std::move(block));
     }
     blocks_.set(std::move(blocks));

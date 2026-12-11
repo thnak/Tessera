@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: MIT
+//
+// Makes the static-text selection bridge for one router (issue #1326 slice 2). Not a public
+// header: only the app hosts that own the style provider, the paint metrics source and the
+// clipboard may build one, which is exactly why the implementation lives in `tessera_app` - the
+// library that links `tessera_paint` (the geometry), `tessera_text_edit` (the controller) and
+// `tessera_hal_clipboard` together while `tessera_scene` (the router) stays downstream of none
+// of them. The returned bridge borrows its state: the caller owns it and must clear the bridge
+// from the router (and call `destroy_static_selection_bridge`) before the state dies - the same
+// borrowed contract as `InputRouter::set_host_services`.
+//
+// `styles_slot` points at the host's provider slot (`&impl_->provider`), never at the provider
+// object itself: AppHost replaces the SceneStyleProvider on every style-tree rebuild, so the
+// object pointer would dangle while the slot stays valid for the host's lifetime.
+
+#pragma once
+
+#include "tessera/hal/clipboard.hpp"
+#include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/paint/paint_text_metrics.hpp"
+#include "tessera/ui/scene/static_selection.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+namespace tessera::ui {
+
+[[nodiscard]] StaticSelectionBridge
+make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
+                             const paint::PaintTextMetricsSource* metrics,
+                             hal::Clipboard* clipboard);
+
+// Deletes the state behind `bridge` and resets it. The router must no longer hold the bridge.
+void destroy_static_selection_bridge(StaticSelectionBridge& bridge);
+
+namespace detail {
+
+// Test-only seam (issue #1326 slice 3a): runs a scope capture against `root` through the same
+// collector the press path uses and returns the entries as (id, serial, text_bytes, block_before)
+// tuples in document order, so tests can pin capture behaviour without reaching into BridgeState.
+// The press-time capture itself is covered through the router (a candidate press leaves a
+// snapshot the next capture replaces); this hook only makes the collector directly drivable.
+struct ScopeProbeEntry {
+    NodeId id = 0;
+    std::uint32_t serial = 0;
+    std::uint32_t text_bytes = 0;
+    bool block_before = false;
+};
+
+// Captures with `bridge`'s style provider. Returns false (and an empty vector) when the collector
+// refused (depth/entry caps, duplicate ids).
+[[nodiscard]] bool capture_scope_for_test(const StaticSelectionBridge& bridge, const Node& root,
+                                          std::vector<ScopeProbeEntry>& entries);
+
+// Validates `offset` for the entry at `entry_index` of the probe capture against the live scene.
+// `alive` is false for a gone node or a serial mismatch (a rebuilt node wearing the id);
+// `clamped_offset` fits the node's live text length when alive.
+struct ScopeProbeValidation {
+    bool alive = false;
+    std::size_t clamped_offset = 0;
+};
+[[nodiscard]] ScopeProbeValidation validate_scope_for_test(const StaticSelectionBridge& bridge,
+                                                           const Node& root,
+                                                           std::uint32_t entry_index,
+                                                           std::size_t offset);
+
+} // namespace detail
+
+} // namespace tessera::ui

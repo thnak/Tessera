@@ -91,6 +91,8 @@ public:
         Rect rect;
         Color color;
         std::string text;
+        // The explicit uv of an Image event (slice 17 pattern tiles); full-range when unset.
+        Rect uv{0.0F, 0.0F, 1.0F, 1.0F};
     };
 
     void fill_rect(const Rect& rect, const Color& color) override {
@@ -107,7 +109,11 @@ public:
         events.push_back({Kind::Text, run.rect, run.color, std::string(run.text)});
     }
     void draw_image(const tessera::ui::paint::ImageDraw& draw) override {
-        events.push_back({Kind::Image, draw.rect, draw.tint, std::string(draw.asset)});
+        RecordingSink::Event event{Kind::Image, draw.rect, draw.tint, std::string(draw.asset)};
+        if (draw.uv) {
+            event.uv = *draw.uv;
+        }
+        events.push_back(std::move(event));
     }
     void fill_linear_gradient(const tessera::ui::paint::GradientDraw& draw) override {
         for (std::size_t i = 0; i < draw.stop_count; ++i) {

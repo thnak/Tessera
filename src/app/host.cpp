@@ -137,6 +137,7 @@ AppHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime
     rebuild_cascade();
     tree = std::make_unique<ui::style::SceneStyleTree>(root);
     provider = std::make_unique<ui::paint::SceneStyleProvider>(this->sheet, *tree);
+    provider_view = provider.get();
     pipeline = std::make_unique<ui::frame::FramePipeline>(animations, this->loop, tracker, *damage,
                                                           dirty, this->config.pipeline);
     // `@keyframes` for the animation half of the style bridge. The pipeline borrows the vector, so
@@ -309,6 +310,13 @@ AppHost::~AppHost() {
     if (impl_) {
         impl_->root.remove_inline_style("width");
         impl_->root.remove_inline_style("height");
+        // The selection bridge borrows this host's styles and clipboard: destroy its state
+        // before either member dies with `impl_`. The router that holds a copy of the bridge is
+        // owned by the same driver that owns this host and is gone by now in every shipped
+        // configuration; clearing the stored copy at least leaves no usable dangling hooks.
+        if (impl_->selection_bridge.user != nullptr) {
+            ui::destroy_static_selection_bridge(impl_->selection_bridge);
+        }
     }
 }
 
