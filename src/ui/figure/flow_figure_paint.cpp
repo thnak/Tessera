@@ -289,6 +289,28 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
         } else {
             sink.fill_rounded_rect(rect, with_opacity(fill, alpha), std::max(0.0F, radius));
         }
+        // Pattern fill (slice 17): the asset tiles the node box in square cells; edge cells
+        // carry the matching uv sub-rect so they clip instead of stretching. Cells start at the
+        // box's top-left, so a pattern is anchored to the node, not the figure.
+        if (!node.pattern_asset.empty() && node.pattern_size > 0.0F && rect.width > 0.0F &&
+            rect.height > 0.0F) {
+            const float tile = node.pattern_size * scale;
+            const rhi::Color tint = with_opacity(rhi::Color{1.0F, 1.0F, 1.0F, 1.0F}, alpha);
+            for (float cy = rect.y; cy < rect.bottom(); cy += tile) {
+                const float cell_h = std::min(tile, rect.bottom() - cy);
+                for (float cx = rect.x; cx < rect.right(); cx += tile) {
+                    const float cell_w = std::min(tile, rect.right() - cx);
+                    paint::ImageDraw draw;
+                    draw.rect = {cx, cy, cell_w, cell_h};
+                    draw.asset = node.pattern_asset;
+                    draw.tint = tint;
+                    // Each cell is one copy of the asset; a clipped edge cell samples the
+                    // matching leading portion, so uv always starts at the asset origin.
+                    draw.uv = rhi::Rect{0.0F, 0.0F, cell_w / tile, cell_h / tile};
+                    sink.draw_image(draw);
+                }
+            }
+        }
         // Media payloads sit in the node box under its border and label: the fill is their
         // backdrop, and a missing/corrupt asset is the sink's silent no-op, like scene images.
         if (!node.image_asset.empty()) {

@@ -13,7 +13,7 @@ layout box or paint: `element` names one of the closed item kinds and `props` ho
 
 | `element` | TSX tag | Props (literals only) |
 |---|---|---|
-| `Node` | `FlowNode` | `id` (string, required), `x`, `y`, `width`, `height` (numbers, required), `label` (string), `image` / `vector` (strings naming embedded assets painted into the box), `gradient` (`linear`/`radial`) with `stops` (a string of comma-separated `offset:#rrggbb[aa]` entries, offsets in [0, 1], at most 32), `angle` (linear only), `cx`/`cy`/`rx`/`ry` (radial only) |
+| `Node` | `FlowNode` | `id` (string, required), `x`, `y`, `width`, `height` (numbers, required), `label` (string), `image` / `vector` (strings naming embedded assets painted into the box), `pattern` (string) with `patternSize` (number, the square tile cell in px), `gradient` (`linear`/`radial`) with `stops` (a string of comma-separated `offset:#rrggbb[aa]` entries, offsets in [0, 1], at most 32), `angle` (linear only), `cx`/`cy`/`rx`/`ry` (radial only) |
 | `Edge` | `FlowEdge` | `id` (string; names the edge for a Step `via`), `from`, `to` (strings, required), `route` (`straight` \| `orthogonal` \| `curved`, default `orthogonal`; `curved` is one cubic between the dominant-axis portals, and explicit `waypoints` still stay polylines) |
 | `Task` | `FlowTask` | `label` (string), `start` (number) |
 | `Step` | `FlowStep` | `at` (string, required), `hold`, `travel` (numbers), `via` (string) |

@@ -2487,6 +2487,12 @@ target_link_libraries(flow_figure_paint_tests PRIVATE tessera_flow_figure)
 
 add_test(NAME flow_figure_paint COMMAND flow_figure_paint_tests)
 
+add_executable(flow_figure_paint_fit_pattern_tests
+    flow_figure_paint_fit_pattern_tests.cpp)
+target_include_directories(flow_figure_paint_fit_pattern_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+target_link_libraries(flow_figure_paint_fit_pattern_tests PRIVATE tessera_flow_figure)
+add_test(NAME flow_figure_paint_fit_pattern COMMAND flow_figure_paint_fit_pattern_tests)
+
 # PaintHookMux (ADR-135): registered hooks forward in add order, then the direct hook, both
 # directly and through FramePipeline's paint_frame.
 add_executable(paint_hook_mux_tests

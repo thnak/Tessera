@@ -154,6 +154,8 @@ struct Emitter {
             std::optional<std::string> label;
             std::optional<std::string> image;
             std::optional<std::string> vector;
+            std::optional<std::string> pattern;
+            std::optional<double> pattern_size;
             std::optional<std::string> gradient;
             std::optional<std::string> stops;
             std::optional<double> angle;
@@ -165,6 +167,8 @@ struct Emitter {
                 !number(item, "y", true, y) || !number(item, "width", true, width) ||
                 !number(item, "height", true, height) || !string(item, "label", false, label) ||
                 !string(item, "image", false, image) || !string(item, "vector", false, vector) ||
+                !string(item, "pattern", false, pattern) ||
+                !number(item, "patternSize", false, pattern_size) ||
                 !string(item, "gradient", false, gradient) ||
                 !string(item, "stops", false, stops) || !number(item, "angle", false, angle) ||
                 !number(item, "cx", false, cx) || !number(item, "cy", false, cy) ||
@@ -201,6 +205,16 @@ struct Emitter {
             }
             if (vector) {
                 spec += ", .vector_asset = " + literal_text(ir::LiteralValue{*vector});
+            }
+            if (pattern) {
+                spec += ", .pattern_asset = " + literal_text(ir::LiteralValue{*pattern});
+            }
+            if (pattern_size) {
+                std::string size_text;
+                if (!float_text(*pattern_size, size_text)) {
+                    return fail(where(item, "patternSize") + " has a non-finite value");
+                }
+                spec += ", .pattern_size = " + size_text;
             }
             if (!gradient_fill.empty()) {
                 spec += ", .gradient_fill = " + gradient_fill;

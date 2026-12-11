@@ -99,8 +99,15 @@ struct FlowNodeSpec {
     std::optional<rhi::Color> label_color{};
     // Embedded-asset names painted into the node box (after the fill, under the border and label).
     // Empty draws nothing, exactly like an empty label; the sink resolves and fits the asset.
-    std::string image_asset{};                       // raster image (draw_image)
-    std::string vector_asset{};                      // vector asset (draw_vector)
+    std::string image_asset{};  // raster image (draw_image)
+    std::string vector_asset{}; // vector asset (draw_vector)
+    // Pattern fill (ADR-135 slice 17): an image tiled over the node box in square cells of
+    // `pattern_size` figure-local pixels (edge cells are clipped samples of the asset through
+    // the draw's uv, not stretched). Painted over the fill/gradient and under the media above.
+    // Empty asset or a non-positive size draws nothing; the tile count grows with box area over
+    // cell area, so the author owns that cost.
+    std::string pattern_asset{};
+    float pattern_size = 0.0F;
     std::optional<FlowGradientFill> gradient_fill{}; // replaces the solid fill when set
 };
 

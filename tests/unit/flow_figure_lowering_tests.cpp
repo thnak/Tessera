@@ -243,7 +243,8 @@ void test_node_media_props() {
 export function A() {
   return (
     <FlowFigure width={320} height={200}>
-      <FlowNode id="a" x={0} y={0} width={100} height={40} image="hero.png" vector="icon.svg" />
+      <FlowNode id="a" x={0} y={0} width={100} height={40} image="hero.png" vector="icon.svg"
+                pattern="tiles.png" patternSize={24} />
       <FlowNode id="b" x={0} y={100} width={100} height={40} />
     </FlowFigure>
   );
@@ -266,6 +267,10 @@ export function A() {
              "the node image literal is preserved");
     check_eq(text_prop(root.children[0], "vector"), "icon.svg",
              "the node vector literal is preserved");
+    check_eq(text_prop(root.children[0], "pattern"), "tiles.png",
+             "the node pattern literal is preserved");
+    check(number_prop(root.children[0], "patternSize").value_or(-1.0) == 24.0,
+          "the node patternSize literal");
     check_eq(text_prop(root.children[1], "image"), "", "no image prop stays empty");
     check_eq(text_prop(root.children[1], "vector"), "", "no vector prop stays empty");
 }

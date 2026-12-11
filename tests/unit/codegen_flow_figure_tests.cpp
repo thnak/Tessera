@@ -86,7 +86,8 @@ constexpr const char* kViaSource =
     "  return (\n"
     "    <View>\n"
     "      <FlowFigure width={320} height={200}>\n"
-    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} image=\"hero.png\" />\n"
+    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} image=\"hero.png\" "
+    "pattern=\"tiles.png\" patternSize={24} />\n"
     "        <FlowNode id=\"b\" x={140} y={20} width={60} height={30} vector=\"icon.svg\" />\n"
     "        <FlowEdge id=\"main\" from=\"a\" to=\"b\" route=\"straight\" />\n"
     "        <FlowTask label=\"job\">\n"
@@ -264,6 +265,8 @@ void test_via_resolves_edge_id() {
     check(!contains(text, "not resolved"), "no unresolved-via comment is emitted");
     check(contains(text, ".image_asset = \"hero.png\""), "the node image prop is emitted");
     check(contains(text, ".vector_asset = \"icon.svg\""), "the node vector prop is emitted");
+    check(contains(text, ".pattern_asset = \"tiles.png\""), "the node pattern prop is emitted");
+    check(contains(text, ".pattern_size = 24.0F"), "the node patternSize prop is emitted");
 }
 
 void test_gradient_fill_emission() {

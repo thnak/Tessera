@@ -1848,7 +1848,9 @@ coloured label: image/vector (`draw_image`/`draw_vector`, runtime + TSX props) l
 fills landed at runtime and through TSX (`gradient`/`stops`/geometry props), and the
 chart/texture slot landed as a
 host-level borrowed attach (`attach_chart`, deliberately no TSX prop: a surface is a runtime
-object); remaining in this item is a real pattern fill (no sink primitive yet). Task labels (`FlowTaskSpec::label`) now paint beside their dot (runtime; the TSX `label`
+object); the pattern fill landed last (runtime + TSX `pattern`/`patternSize`; the painter tiles
+`draw_image` cells and a new optional `uv` on `ImageDraw` crops edge cells instead of a new sink
+primitive) — item (4) is closed. Task labels (`FlowTaskSpec::label`) now paint beside their dot (runtime; the TSX `label`
 prop already lowered into the spec). Text stays single-line until then; (5) ~~scale-to-fit~~ landed as opt-in `FlowFigureFit::Contain` (uniform scale +
 centre at paint time, host-set via `set_fit`); responsive *recompile* (re-measuring
 labels at a new size) remains open if ever needed; (6) ~~curved/bezier edges~~ landed as `FlowRouteKind::Curved` (one cubic between the

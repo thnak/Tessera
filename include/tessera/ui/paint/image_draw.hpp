@@ -59,6 +59,12 @@ struct ImageDraw {
     // matches the pre-fit contract. The placement itself (`image_fit.hpp`) is resolved by the sink
     // from the decoded extent, so no aspect field is carried here.
     ImageFit fit = ImageFit::Contain;
+    // An explicit normalized uv sub-rectangle of the decoded texture to sample into `rect`
+    // (ADR-135 slice 17; the flow-figure pattern fill tiles clipped cells with it). When set it
+    // overrides the `fit` placement's uv: the caller, not the fit, owns the crop. Empty means the
+    // historical fit-derived placement. A sink that cannot honour a crop (no uv path) degrades to
+    // drawing the whole texture into `rect`, like every other optional draw field.
+    std::optional<rhi::Rect> uv;
     // `object-position`, in the draw's own pixel space; the initial value centres the content.
     ObjectPosition position;
     // Responsive candidates (#1299 decision 5). When non-empty, `asset` is the candidate the paint

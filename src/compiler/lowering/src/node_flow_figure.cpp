@@ -47,6 +47,7 @@ constexpr FlowPropSpec kNodeProps[] = {
     {"height", FlowPropType::Number, true},    {"label", FlowPropType::String, false},
     {"image", FlowPropType::String, false},    {"vector", FlowPropType::String, false},
     {"gradient", FlowPropType::String, false}, {"stops", FlowPropType::Stops, false},
+    {"pattern", FlowPropType::String, false},  {"patternSize", FlowPropType::Number, false},
     {"angle", FlowPropType::Number, false},    {"cx", FlowPropType::Number, false},
     {"cy", FlowPropType::Number, false},       {"rx", FlowPropType::Number, false},
     {"ry", FlowPropType::Number, false},
