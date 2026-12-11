@@ -35,7 +35,9 @@ struct StageClock {
 // True when a program reads the clock (otherwise it is a constant expression).
 [[nodiscard]] bool reads_clock(const FrameProgram& program) noexcept;
 
-// Evaluates a validated program. Allocation free; the result is always finite.
+// Evaluates a program. Allocation free; the result is always finite. A program that
+// validate_program refuses evaluates to 0 (never out of bounds): build_stage evaluates initial
+// values before its validation reports the problem.
 [[nodiscard]] double evaluate_program(const FrameProgram& program,
                                       const StageClock& clock) noexcept;
 

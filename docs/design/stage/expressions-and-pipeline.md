@@ -23,7 +23,9 @@ Grammar of a frame expression (anything else is the diagnostic `TESSERA_STAGE_FR
 
 **Cost model.** A program has at most 64 operations (a compile error above). The per-step budget of a Stage is a number of
 operations (**target**: 4,096 at Tier 1, 16,384 at Tier 2, 65,536 at Tier 3, lowered by the generative UI grant). Evaluation is
-a tight loop over a contiguous program array, no allocation. An over-budget Stage evaluates programs in slot order until the
+a tight loop over a contiguous program array, no allocation, and it is total: a malformed program (one that underflows or
+overflows the 64-entry stack, which validation refuses) evaluates to 0 instead of indexing outside the stack, because the
+builder evaluates initial values before it reports the validation diagnostic. An over-budget Stage evaluates programs in slot order until the
 budget ends, leaves the rest at their last value for this step and raises a diagnostic counter (deterministic, not random
 shedding). Results are written through the same `set` path, so only changed transforms raise the transform domain. A Stage with
 at least one active program is "clock driven": it needs a continuous frame at the tier's cap while visible (section 8);

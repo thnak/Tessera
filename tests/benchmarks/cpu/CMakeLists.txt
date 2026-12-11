@@ -66,5 +66,6 @@ add_test(NAME cpu_stage_profile COMMAND tessera_benchmark --profile-check)
 
 # The budgets are wall-clock milliseconds measured on an uninstrumented Release build. Sanitizer
 # instrumentation multiplies them, so the comparison is meaningless there; the sanitizer presets
-# exclude the label (CMakePresets.json).
-set_tests_properties(cpu_benchmark PROPERTIES LABELS uninstrumented_baseline)
+# exclude the label (CMakePresets.json). A Debug build measures a different claim, so the benchmark
+# skips there (exit 77) instead of failing a dev-preset ctest run.
+set_tests_properties(cpu_benchmark PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)

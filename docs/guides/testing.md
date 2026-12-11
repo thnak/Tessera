@@ -558,7 +558,8 @@ validation layers are mandatory in debug builds; clang-tidy/format are gates. Tw
 - A static scene must produce zero presents/submissions after settling.
 - Record baselines and compare with a tolerance (value not specified in any doc); do not gate on noisy wall-clock numbers.
 - `tests/benchmarks/cpu/` (CTest `cpu_benchmark`, issue #241) is the V1 timing evidence: it runs in
-  the default suite with order-of-magnitude budgets, so a regression fails a normal `ctest` run.
+  the default suite with order-of-magnitude budgets, so a regression fails a normal `ctest` run
+  (Release timings: a Debug build skips it, exit 77 as CTest `SKIP_RETURN_CODE`).
 - `tests/benchmarks/stylesheet/` (CTest `stylesheet_startup_benchmark`, label `benchmark`, issue
   #201) is counter-only and opt-in: one stylesheet through the embedded-blob path and the run-time
   parse+compile path, compared against `tests/golden/perf/stylesheet_benchmark.json` (structural
@@ -577,7 +578,7 @@ validation layers are mandatory in debug builds; clang-tidy/format are gates. Tw
   `tests/golden/perf/memory_budget.json` two-sided. `sizeof`/allocation rows are **enforced** at 0%
   (the probe must agree with itself across two runs); resident bytes **warn** in a wide band, because
   RSS differs between lanes; Android PSS and GPU/VMA are `unmeasured`. CTest runs it where a build
-  tree exists; `gates.py` uses `--no-build`.
+  tree exists (`--skip-other-config`: a Debug tree skips it, exit 77); `gates.py` uses `--no-build`.
 ## 8. Fuzzing
 
 - CSS tokenizer/parser, JSX/TSX parser, IR validation, manifest/IPC parsers, asset decoders.

@@ -3,7 +3,9 @@
 #include "tessera/stage/frame.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <utility>
 
 namespace tessera::stage {
@@ -147,6 +149,15 @@ double evaluate_program(const FrameProgram& program, const StageClock& clock) no
     std::array<double, kMaxFrameOps> stack{};
     std::size_t sp = 0;
     for (const FrameOp& op : program.ops) {
+        // The builder evaluates initial values before its walk validates the programs, and a host
+        // may call this with any program, so a malformed one (underflow, or more pushes than the
+        // stack holds) evaluates to 0 instead of indexing outside the stack.
+        const Arity arity = arity_of(op.code);
+        if (sp < static_cast<std::size_t>(arity.pops) ||
+            sp - static_cast<std::size_t>(arity.pops) + static_cast<std::size_t>(arity.pushes) >
+                stack.size()) {
+            return 0.0;
+        }
         switch (op.code) {
         case FrameOpCode::constant:
             stack[sp++] = op.value;

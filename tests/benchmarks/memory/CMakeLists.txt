@@ -65,12 +65,14 @@ if (Python3_EXECUTABLE AND NOT APPLE)
             "${PROJECT_SOURCE_DIR}/scripts/check_memory_budget.py"
             --check
             --sizes-only
+            --skip-other-config
             --build-dir "${PROJECT_BINARY_DIR}")
     # The budget is recorded from a Release build, and the gate itself refuses to compare across
-    # configurations (sizeof and allocation counts differ). The sanitizer presets are RelWithDebInfo
-    # with instrumentation, so they exclude the label (CMakePresets.json) rather than re-record a
-    # budget that would then be wrong for the gating lanes.
-    set_tests_properties(memory_budget PROPERTIES LABELS uninstrumented_baseline)
+    # configurations (sizeof and allocation counts differ); `--skip-other-config` turns that refusal
+    # into exit 77, a CTest skip, so a Debug (dev preset) run is green. The sanitizer presets are
+    # RelWithDebInfo with instrumentation, so they exclude the label (CMakePresets.json) rather than
+    # re-record a budget that would then be wrong for the gating lanes.
+    set_tests_properties(memory_budget PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)
 elseif (NOT APPLE)
     # A missing interpreter is reported, not silently skipped: a gate that does not run is worse
     # than a gate that fails.
