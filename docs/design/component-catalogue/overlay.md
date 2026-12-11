@@ -11,7 +11,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 |---|---|---|---|
 | `AlertDialog` | core | Title; Description; Cancel button; Action button; Backdrop; Dialog surface | Built — AlertDialog |
 | `BottomSheet` | core | Sheet panel; Content area; Handle; Scrim | Built — BottomSheet |
-| `BottomSheetSwitcher` | core | Sheet dialogs; Sheet panels; Scrim | Blocked — BottomSheetSwitcher (named slots) |
+| `BottomSheetSwitcher` | core | Sheet dialogs; Sheet panels; Scrim | Partial — [BottomSheetSwitcher](../../specs/components/BottomSheetSwitcher.md) (indexed slots, ADR-131) |
 | `CommandPalette` | core | Dialog; Input; Search glyph; Query field; Loading spinner; List; Item; Group; Group heading; Empty; Footer; Keyboard shortcut | Built (partial) — CommandPalette (no per-row shortcut hints) |
 | `Dialog` | core | Header; Body; Footer; Backdrop | Built — Dialog |
 | `DialogHeroHeader` | lab | — | Built — DialogHeroHeader |

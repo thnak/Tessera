@@ -381,18 +381,24 @@ void test_slots() {
         "a Slot as the component root",
         [&](auto& m) { m.components[1].root = leaf(ir::NodeKind::Slot, "node::2", "11"); },
         "TESSERA_IR_SLOT;");
+    // ADR-131: a Slot inside another component's slot content forwards the forwarder's own slot, so
+    // the forwarder (List) must declare it.
+    const auto forward = [&](ir::IrModule& m) {
+        ir::Node& content_root = row_node(m);
+        content_root.loop.reset();
+        content_root.key.reset();
+        content_root.condition.reset();
+        content_root.props.clear();
+        content_root.children.push_back(leaf(ir::NodeKind::Slot, "node::91", "91"));
+    };
     expect(
-        "a Slot inside another component's slot content",
+        "a forwarded Slot inside another component's slot content",
         [&](auto& m) {
             m.components[0].props.push_back({"children", "children", nullptr});
-            ir::Node& content_root = row_node(m);
-            content_root.loop.reset();
-            content_root.key.reset();
-            content_root.condition.reset();
-            content_root.props.clear();
-            content_root.children.push_back(leaf(ir::NodeKind::Slot, "node::91", "91"));
+            forward(m);
         },
-        "TESSERA_IR_SLOT;");
+        "");
+    expect("a forwarded Slot in a component without a children prop", forward, "TESSERA_IR_SLOT;");
     expect(
         "a Slot inside a loop template",
         [&](auto& m) {

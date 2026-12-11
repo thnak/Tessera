@@ -1,0 +1,13 @@
+Layout
+(a) CSS: packages/tessera-ui/page-layout.css (file: Layout.tsx). Named slots (ADR-131).
+(b) Gallery page:
+  import { Layout } from "tessera-ui/Layout";
+  <Layout header={<Text>Title</Text>} panel={<Text>Nav</Text>} footer={<Text>v1</Text>}
+          contentLabel="Content">
+    <Text>Body</Text>
+  </Layout>
+  panelEdge="start" (default) | "end"; panelSize={240}.
+(c) Headless expectations: landmarks banner, complementary, main "Content", contentinfo; a region whose
+  prop is absent or null has no node; panelEdge="end" puts the panel after the content.
+(d) Verified: ctest library_slots (lowering, validation, generation, sheet coverage).
+(e) Docs: docs/specs/components/Layout.md.

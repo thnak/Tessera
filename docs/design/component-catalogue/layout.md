@@ -15,7 +15,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `Divider` | core | Divider group; Rule; Label | Built — Divider |
 | `FormLayout` | core | Layout container; Form title; Fields; Footer | Built — Form |
 | `Grid` | core | Grid container; Spanning item | Built — Grid |
-| `Layout` | core | Layout container; Header; Panel; Content area; Footer | Spec — Layout (blocked: named slots) |
+| `Layout` | core | Layout container; Header; Panel; Content area; Footer | Built — [Layout](../../specs/components/Layout.md) (named slots, ADR-131) |
 | `LineClamp` | lab | — | Built — LineClamp |
 | `Resizable` | core | Handle; Grip pill; Grab zone | Built — Resizable |
 | `ScrollableArea` | core | Viewport; Content box | Built — ScrollableArea |

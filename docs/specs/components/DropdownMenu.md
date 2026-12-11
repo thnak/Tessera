@@ -11,8 +11,8 @@ component: DropdownMenu
 family: Navigation
 tier: 5
 status: draft
-implementation: partial, packages/tessera-ui/DropdownMenu.tsx is an alias of Menu (Menu.md); the Item-based rows and `wrap: false` below remain target contract
-verified_by: [library_action_container]
+implementation: partial, packages/tessera-ui/DropdownMenu.tsx renders one Menu (Menu.md) and forwards its children into Menu's slot (ADR-131); the Item-based rows and `wrap: false` below remain target contract
+verified_by: [library_action_container, library_slots]
 ```
 
 ## 1. Contract at a glance
@@ -145,7 +145,12 @@ token (section 9).
 
 ## 9. Current state
 
-`packages/tessera-ui/` has no `DropdownMenu.tsx` (`ls` confirms). The nearest shipped pieces are
+**Shipped as a forwarding alias.** `DropdownMenu.tsx` is `<Menu ...>{children}</Menu>`: the
+children are forwarded into Menu's Children slot ([ADR-131](../../../decisions/ADR-131-named-and-indexed-slots.md)),
+so the component has no markup or state of its own and every Menu fix applies to it
+(`library_slots` pins the shape). The gaps below are the target contract this spec adds over Menu.
+
+The original survey, kept for the gaps: `packages/tessera-ui/` had no `DropdownMenu.tsx`. The nearest shipped pieces are
 presentational: `List`/`ListItem` (no interaction) and `DismissableLayer.tsx`, a `dialog` that closes
 on Escape and draws nothing. `DismissableLayer` is not reused here: a menu is a non-modal overlay,
 not a dialog, and focus restore is the host's.

@@ -1,6 +1,6 @@
 # Layout
 
-**Blocked: named slots.** The page-region layout (Layout container, Header, Panel, Content area, Footer) from the [Layout catalogue row](../../design/component-catalogue/layout.md). A V1 component has one Children slot, so four caller-supplied regions cannot be expressed. This spec fixes the contract so the build is mechanical once the capability lands.
+The page-region layout (Layout container, Header, Panel, Content area, Footer) from the [Layout catalogue row](../../design/component-catalogue/layout.md). Its regions are named slots ([ADR-131](../../../decisions/ADR-131-named-and-indexed-slots.md)): the caller passes each as JSX, `<Layout header={<Toolbar />} panel={<Nav />}>...</Layout>`.
 
 ```text
 ---
@@ -8,8 +8,8 @@ component: Layout
 family: Layout
 tier: 6
 status: draft
-implementation: none (blocked on named slots / element-typed props, [component-model-v1.md](../component-model-v1.md) section 1 "Reserved: named slots"; no issue number found)
-verified_by: [none]
+implementation: packages/tessera-ui/Layout.tsx, packages/tessera-ui/page-layout.css
+verified_by: [library_slots]
 ---
 ```
 
@@ -17,27 +17,28 @@ verified_by: [none]
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `header`, `panel`, `footer` (element slots), `children` (content), `panelEdge`, `panelSize` | section 3 |
+| Props | `header`, `panel`, `footer` (named slots), `children` (content), `panelEdge`, `panelSize`, region labels | section 3 |
 | Behavior | Header on top, footer at the bottom, a side panel and a growing content area | FR1 to FR4 |
 | Accessibility | Landmarks: `banner`, `complementary`, `main`, `contentinfo` | AR1 |
-| Theming | Five targets | section 6 |
+| Theming | Seven targets | section 6 |
 | Compatibility | Slots are optional; an absent one is not drawn | FR4 |
 
 ## 2. Intent and ownership
 
-Layout is the tier 6 composite that arranges an app region: header, optional panel, content and footer. It needs more than one caller-filled slot, which the IR reserves but does not enable (`TESSERA_IR_SLOT` for a named Slot).
+Layout is the tier 6 composite that arranges an app region: header, optional panel, content and footer.
 
 - **Owns:** the region arrangement, the content area growing, and the landmark roles.
-- **Does not own:** what each region contains, panel resizing (compose [Resizable](Resizable.md)), or page routing.
+- **Does not own:** what each region contains, panel resizing (compose [Resizable](Resizable.md) inside `panel`), or page routing.
 
 ## 3. Public concepts
 
 | Concept | Closed values or type | Default | Meaning | Invalid value |
 |---|---|---|---|---|
-| `header`, `panel`, `footer` | element slots (blocked) | absent | Region content | n/a |
+| `header`, `panel`, `footer` | `ReactNode` (named slots) | absent | Region content: JSX, `cond && <X />`, a ternary or `null` | A string is a compile error (`TESSERA_IR_SLOT`); wrap it in `Text` |
 | `children` | nodes | empty | The content area | n/a |
 | `panelEdge` | `start`, `end` | `start` | Side of the panel | Unknown acts as `start` |
 | `panelSize` | int px | `240` | Panel width | Clamped by the caller |
+| `headerLabel`, `panelLabel`, `contentLabel`, `footerLabel` | text | `""` | Landmark names (AR1) | n/a |
 
 ## 4. Behavior rules
 
@@ -51,7 +52,9 @@ Layout is the tier 6 composite that arranges an app region: header, optional pan
 
 | State | Carried by | Painted by |
 |---|---|---|
-| rest | class `tlay-<panelEdge>` | `container` |
+| rest | class `tlay-start` or `tlay-end` on `tlay-body` | `container` |
+
+FR4 reads each slot's presence (`{header && ...}`): a region whose prop the caller left out, or set to `null`, `false` or a false condition, has no node at all.
 
 ## 5. Accessibility rules
 
@@ -65,6 +68,7 @@ Layout is the tier 6 composite that arranges an app region: header, optional pan
 |---|---|---|
 | Layout container | target | `tlay` |
 | Header | target | `tlay-header` |
+| Body | target | `tlay-body` with `tlay-start` or `tlay-end` |
 | Panel | target | `tlay-panel` |
 | Content area | target | `tlay-content` |
 | Footer | target | `tlay-footer` |
@@ -72,23 +76,25 @@ Layout is the tier 6 composite that arranges an app region: header, optional pan
 - **Attributes:** none.
 - **Variables:** none.
 - **Theme keys:** `base`.
-- **Tokens read:** `--surface`, `--border`, `--border-width`, space tokens.
+- **Tokens read:** `--surface`, `--on-surface`, `--border`, `--border-width`, `--font-sans`, space tokens.
 
 ## 7. Relationships
 
-- **Composes:** Resizable (optional panel). **Families:** Layout; with Section, Sidebar, AppBar.
+- **Composes:** Resizable (optional, inside the panel). **Families:** Layout; with Section, Sidebar, AppBar.
 
 ## 8. Verification map
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 to FR4, AR1 | Evidence gap: not implemented (blocked) | n/a | n/a |
+| FR4, AR1 | `library_slots` (three named Slots; each landmark region except `main` is conditional on its presence) | static | a region drawn without content |
+| FR1 to FR3 | `library_slots` (every class is styled by `page-layout.css` with theme tokens) | static | unstyled part |
+| Runtime FR1 to FR4 | Evidence gap: no gallery page or golden yet | n/a | n/a |
 
 ## 9. Current state
 
-Not built. **Missing capability:** named slots (an `element`-typed prop lowering to a named IR `Slot`). Interim: callers compose `Stack`, `Section` and `Sidebar` by hand.
+Built on named slots (ADR-131). The slot machinery has its own runtime proof (`codegen_slots_runtime`: a named slot's wrapper appears and disappears with the caller's content). Not yet covered: a gallery page, a pixel golden, and a headless landmark check.
 
 ## 10. Decisions and open questions
 
-- **DEC1:** do not fake regions with string props; the contract needs real element slots.
-- **Open:** the issue that enables named slots (none found).
+- **DEC1:** real element slots, never string props, for the regions.
+- **DEC2:** landmark names are props with an empty default; an unnamed landmark is still a landmark.

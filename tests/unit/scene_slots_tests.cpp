@@ -98,10 +98,10 @@ void test_named_and_indexed() {
     const std::string hidden = painted("false", "0");
     const std::string shown = painted("true", "1");
     const std::string outside = painted("false", "5");
-    expect(hidden.find("top") == std::string::npos && hidden.find("rule|") == std::string::npos,
+    expect(hidden.find("top") == std::string::npos &&
+               hidden.find("rule | body-start | inside") == std::string::npos,
            "a false presence skips the header wrapper: " + hidden);
-    expect(shown.find("top, rule, body-start, inside") != std::string::npos ||
-               shown.find("top|rule|body-start|inside") != std::string::npos,
+    expect(shown.find("top | rule | body-start | inside") != std::string::npos,
            "header content is placed where the callee writes {header}: " + shown);
     expect(hidden.find("p0") != std::string::npos && hidden.find("p1") == std::string::npos,
            "entry 0 shows for index 0: " + hidden);

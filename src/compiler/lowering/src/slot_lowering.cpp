@@ -35,6 +35,12 @@ std::string_view callee_type(const NodeState& state, const ir::Node& node, std::
     return {};
 }
 
+// True when the callee table lists the callee, so a prop it does not declare is not a slot.
+bool callee_known(const NodeState& state, const ir::Node& node) {
+    return state.context.callee_props != nullptr &&
+           state.context.callee_props->contains(node.component);
+}
+
 bool is_slot_type(std::string_view type) {
     return type == "element" || type == "list<element>";
 }
@@ -116,8 +122,9 @@ std::optional<bool> lower_slot_attribute(NodeState& state, std::string_view name
             }
             return std::nullopt;
         }
-        // An unknown callee: JSX, an element array or an own slot prop is slot content by syntax.
-        if (!jsx_value && own_type.empty()) {
+        // A listed callee without the prop rejects it on the ordinary path. An unlisted callee:
+        // JSX, an element array or an own slot prop is slot content by syntax.
+        if (callee_known(state, node) || (!jsx_value && own_type.empty())) {
             return std::nullopt;
         }
     }
