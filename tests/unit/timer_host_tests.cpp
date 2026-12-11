@@ -163,6 +163,19 @@ void test_paused_queue_holds_timers() {
 
 } // namespace
 
+// Issue #1611: `now_ms` is the clock in whole milliseconds plus the anchor a root sets, so
+// `useNow` is exact under a ManualClock and an anchored clock reads Unix milliseconds.
+void test_now_reads_the_injected_clock() {
+    Rig rig;
+    check(rig.host.now_ms() == 10000.0, "unanchored, it is the clock's own scale in ms");
+    rig.clock.advance(0.0019);
+    check(rig.host.now_ms() == 10001.0, "fractions of a millisecond are floored");
+    rig.host.set_epoch_offset_ms(1'765'000'000'000.0);
+    check(rig.host.now_ms() == 1'765'000'010'001.0, "the anchor is added");
+    rig.host.set_epoch_offset_ms(std::numeric_limits<double>::infinity());
+    check(rig.host.epoch_offset_ms() == 1'765'000'000'000.0, "a non-finite anchor is ignored");
+}
+
 int main() {
     test_timeout_fires_once_at_its_deadline();
     test_negative_delay_is_due_now();
@@ -171,6 +184,7 @@ int main() {
     test_interval_cadence_and_clamp();
     test_refusals();
     test_paused_queue_holds_timers();
+    test_now_reads_the_injected_clock();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

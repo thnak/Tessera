@@ -444,15 +444,15 @@ void report_unknown_hook(Context& ctx, std::string_view name, jsx::Span span) {
                   "may be `{ const a = ...; return expr; }` (no other statement, no markup)");
         return;
     }
-    // ADR-104: the timer hooks are not built in; the shim pass rewrites them to the timer forms of
-    // an effect, so one that reaches the rules is written in a place the rewrite does not cover.
-    if (name == "useTimeout" || name == "useInterval" || name == "useDebouncedValue") {
-        ctx.error(
-            "TESSERA_REACT_UNKNOWN_HOOK", "`" + std::string(name) + "` is not a built-in hook",
-            span,
-            "call it as a statement of a component body, `useInterval(tick, ms);`, or start the "
-            "timer in an effect: `useEffect(() => { setInterval(tick, ms); }, [ms]);` (ADR-104, "
-            "jsx-subset-v1-jsx.md section 12.1)");
+    // ADR-104 (and useNow, #1611): the shim pass rewrites these sugar hooks, so one that reaches
+    // the rules is written in a place the rewrite does not cover.
+    if (name == "useTimeout" || name == "useInterval" || name == "useDebouncedValue" ||
+        name == "useNow") {
+        ctx.error("TESSERA_REACT_UNKNOWN_HOOK",
+                  "`" + std::string(name) + "` is not a built-in hook", span,
+                  "write it as a component-body statement (`useInterval(tick, ms);`, `const now = "
+                  "useNow(ms);`), or start the timer in an effect: `useEffect(() => { "
+                  "setInterval(tick, ms); }, [ms]);` (ADR-104, jsx-subset-v1-jsx.md section 12.1)");
         return;
     }
     // ADR-090: a per-frame hook is the `requestAnimationFrame` family, not a typo.

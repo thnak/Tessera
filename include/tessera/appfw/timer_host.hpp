@@ -79,9 +79,31 @@ public:
         return *clock_;
     }
 
+    // The value `useNow` reads (issue #1611): whole milliseconds, `floor(clock seconds * 1000)`
+    // plus the epoch offset. With the offset left at 0 it is the host clock's own (monotonic)
+    // scale; the composition root anchors it to the Unix epoch once with `set_epoch_offset_ms`, so
+    // a relative time ("3 min ago") compares it with a calendar instant. Reads the injected clock
+    // only: under a `ManualClock` it is exact, and it never jumps when the wall clock is corrected
+    // later.
+    [[nodiscard]] double now_ms() const noexcept;
+
+    // Milliseconds added to the host clock's scale by `now_ms`. A root computes it once as
+    // `unix_ms_now - floor(clock.now_seconds() * 1000)` (`system_epoch_offset_ms` does that from
+    // the system clock); a test passes a fixed value. A non-finite offset is ignored.
+    void set_epoch_offset_ms(double offset_ms) noexcept;
+    [[nodiscard]] double epoch_offset_ms() const noexcept {
+        return epoch_offset_ms_;
+    }
+
 private:
     runtime::Clock* clock_;
     runtime::TimerQueue* timers_;
+    double epoch_offset_ms_ = 0.0;
 };
+
+// The offset that anchors `clock` to the Unix epoch, read from the system clock once. This is the
+// one wall-clock read of the timer path and belongs to a composition root at startup, never to a
+// test or a frame.
+[[nodiscard]] double system_epoch_offset_ms(const runtime::Clock& clock);
 
 } // namespace tessera::appfw

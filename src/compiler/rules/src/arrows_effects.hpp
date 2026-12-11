@@ -15,6 +15,8 @@ namespace tessera::compiler::rules::arrow_detail {
 [[nodiscard]] bool is_timer_start_call(const Context& ctx, const jsx::Expr& expr);
 [[nodiscard]] bool is_timer_clear_call(const Context& ctx, const jsx::Expr& expr,
                                        const std::vector<std::string>& handles);
+// Issue #1611: `tesseraClock(setter, ms)`, the clock intrinsic `useNow` rewrites to.
+[[nodiscard]] bool is_clock_call(const Context& ctx, const jsx::Expr& expr);
 [[nodiscard]] bool is_await_sleep(const Context& ctx, const jsx::Expr& expr);
 [[nodiscard]] bool is_awaited_service_call(const Context& ctx, const jsx::Expr& expr);
 [[nodiscard]] bool is_try_statement(const Context& ctx, const jsx::Expr& statement);
