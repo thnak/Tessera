@@ -11,8 +11,8 @@ its named anatomy parts, and the Tessera component that fills the role today.
 |---|---|---|---|
 | `AlertDialog` | core | Title; Description; Cancel button; Action button; Backdrop; Dialog surface | Built — AlertDialog |
 | `BottomSheet` | core | Sheet panel; Content area; Handle; Scrim | Built — BottomSheet |
-| `BottomSheetSwitcher` | core | Sheet dialogs; Sheet panels; Scrim | Partial — [BottomSheetSwitcher](../../specs/components/BottomSheetSwitcher.md) (indexed slots, ADR-131) |
-| `CommandPalette` | core | Dialog; Input; Search glyph; Query field; Loading spinner; List; Item; Group; Group heading; Empty; Footer; Keyboard shortcut | Built (partial) — CommandPalette (no per-row shortcut hints) |
+| `BottomSheetSwitcher` | core | Sheet dialogs; Sheet panels; Scrim | Partial — [BottomSheetSwitcher](../../specs/components/BottomSheetSwitcher.md) (indexed slots, ADR-131; `panels.length`, ADR-134; no focus move on swap) |
+| `CommandPalette` | core | Dialog; Input; Search glyph; Query field; Loading spinner; List; Item; Group; Group heading; Empty; Footer; Keyboard shortcut | Built — CommandPalette (per-row shortcut hints and group headings read by position, ADR-134) |
 | `Dialog` | core | Header; Body; Footer; Backdrop | Built — Dialog |
 | `DialogHeroHeader` | lab | — | Built — DialogHeroHeader |
 | `Drawer` | core | Panel; Content area; Header; Scrim | Built — Drawer |

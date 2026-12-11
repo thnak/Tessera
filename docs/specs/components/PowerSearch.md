@@ -91,7 +91,7 @@ Composes `PowerSearchToken`, `TextInput`; hooks `useState`. No overlay.
 Implemented, not run headless. Gaps:
 
 - **End content and sheet trigger are blocked.** An optional trailing slot and the touch filter sheets need a sheet overlay (no issue yet); the slot itself is not built to avoid an untested `Children` path.
-- **Filter editor is the input.** The catalogue's popup filter editor (field, operator, value pickers) is not built: it needs a typed filter model, and a token is one string (a record list state cannot be updated by index, ADR-111).
+- **Filter editor is the input.** The catalogue's popup filter editor (field, operator, value pickers) is not built: it needs a typed filter model, and a token is one string. A record token list could now be read and rebuilt by index (ADR-134: `tokens[i].op`, `[...tokens.slice(0, i), next, ...tokens.slice(i + 1)]`); the field, operator and value pickers are the missing part.
 - **The token texts are not readable by the caller**, only the count (#1091); a caller that needs them uses a custom element or waits for `callback<string>`.
 - **No seed from a prop** (jsx-subset-v1 section 8.3).
 

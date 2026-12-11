@@ -210,7 +210,8 @@ inline const std::vector<Case> kCases = {
     fixture("TESSERA_JSX_SUBSET_LITERAL", "subset-literal", Entry::kExpression, "{a:1,...b}", 5, 3),
     fixture("TESSERA_JSX_SUBSET_LOOSE_EQUALITY", "subset-loose-equality", Entry::kExpression,
             "a == b", 2, 2),
-    fixture("TESSERA_JSX_SUBSET_MEMBER", "subset-member", Entry::kExpression, "a[0]", 1, 1),
+    // ADR-134 accepts `a[i]` (list indexing), so the fixture uses a fractional literal index.
+    fixture("TESSERA_JSX_SUBSET_MEMBER", "subset-member", Entry::kExpression, "a[0.5]", 1, 1),
     fixture("TESSERA_JSX_SUBSET_MUTATION", "subset-mutation", Entry::kExpression, "a = 1", 2, 1),
     // ADR-066 item 1 accepts `??` and `?.`, so the fixture uses `**`, which stays rejected.
     fixture("TESSERA_JSX_SUBSET_OPERATOR", "subset-operator", Entry::kExpression, "a ** b", 2, 2),

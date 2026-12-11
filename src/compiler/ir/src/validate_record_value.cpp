@@ -85,10 +85,8 @@ bool value_matches(const ValidationContext& context, const Expr& value, std::str
     return scalar_literal_matches(value, type);
 }
 
-// Section 4.3: a field value is a literal, a nested record, an array of literals, or (ADR-066
-// item 4) a pure expression of the member type. The field has always been an Expression in the
-// format, so the last form is the one the spec already reserved; what a value may *be* is checked
-// against the member type below.
+// Section 4.3: a field value is a literal, a nested record, an array of literals, or (ADR-066 item
+// 4) a pure expression of the member type, checked against the member type below.
 bool supported_field_value(const Expr& value) {
     switch (value.kind) {
     case ExprKind::Literal:
@@ -116,6 +114,7 @@ bool supported_field_value(const Expr& value) {
     case ExprKind::ListSlice:
     case ExprKind::ListConcat:
     case ExprKind::ListSort:
+    case ExprKind::ListIndex:
     case ExprKind::Message:
         return true;
     case ExprKind::RecordUpdate:
@@ -125,9 +124,8 @@ bool supported_field_value(const Expr& value) {
     return false;
 }
 
-// The static type a field value's *literal* form has, or nullopt when the value is not a literal.
-// A dynamic value is checked by the expression validator against the member type, so only the
-// literal and array forms need a value-vs-type answer here.
+// The static type a field value's literal (or array) form has, or nullopt for a dynamic value,
+// which the expression validator checks against the member type.
 std::optional<std::string> literal_type(const Expr& value) {
     if (value.kind == ExprKind::Literal) {
         if (std::holds_alternative<bool>(value.literal)) {
@@ -298,17 +296,27 @@ void validate_record_position(ValidationContext& context, const ComponentScope& 
         return;
     }
     // A `list<Record>`/`optional<Record>` position takes an ordinary expression (an array, a list
-    // ref, a null); only a bare record-typed position requires a record value. Issue #834: a list
-    // of records is a value list like any other, so it is not a record *value* position even
-    // though its innermost type is a record.
+    // ref, a null); only a bare record-typed position requires a record value (issue #834).
     const bool wrapper = innermost_type(declared_type) != std::string_view(declared_type);
+    // Issue #1610: an array of object literals for a `list<Record>` holds element record values.
+    const std::optional<std::string_view> element = unwrap(declared_type, "list<");
+    if (element && expr->kind == ExprKind::Array && find_declared_type(context, *element)) {
+        const std::string element_type(*element);
+        for (const ExprPtr& item : expr->operands) {
+            if (item && item->kind == ExprKind::Record) {
+                validate_record_expr(context, scope, {}, *item, &element_type, where);
+            } else {
+                validate_expr(context, scope, {}, item.get(), where);
+            }
+        }
+        return;
+    }
     if (wrapper) {
         validate_expr(context, scope, {}, expr, where);
         return;
     }
-    // Only a *project* record has a value form: a framework payload record is a valid type name but
-    // its values come from the runtime, so a payload-typed position takes any ordinary expression
-    // and never a `record` value.
+    // Only a project record has a value form: a framework payload's values come from the runtime,
+    // so a payload-typed position takes any ordinary expression and never a `record` value.
     if (find_declared_type(context, innermost_type(declared_type)) != nullptr) {
         if (expr->kind != ExprKind::Record) {
             context.report("TESSERA_IR_RECORD_VALUE",
@@ -455,6 +463,37 @@ void validate_reference_member(ValidationContext& context, const ComponentScope&
         return;
     }
     walk_record_path(context, id, declared->second, id.substr(dot + 1), where);
+}
+
+void validate_list_index_path(ValidationContext& context, const ComponentScope& scope,
+                              const Expr& list, std::string_view path, const SourceSpan& where) {
+    // Issue #1610 (ADR-134): a declared list read by index is a value list; a path names members.
+    const Expr* ref = list_source_ref(list);
+    if (ref == nullptr || ref->id.find('.') != std::string::npos) {
+        return; // a literal, a concat, a loop local or a dotted member: not typed here
+    }
+    const auto declared = scope.declared_types.find(ref->id);
+    if (declared == scope.declared_types.end()) {
+        return;
+    }
+    const std::optional<std::string_view> element = unwrap(declared->second, "list<");
+    if (!element || *element == "element") {
+        context.report(element ? "TESSERA_IR_SLOT" : "TESSERA_IR_UNSUPPORTED",
+                       "`" + ref->id + "` is `" + declared->second + "`; a list index reads " +
+                           (element ? "an element list only as a child, `{list[i]}`"
+                                    : "a value list (`list<T>`)"),
+                       where);
+        return;
+    }
+    if (!path.empty() && element->find('<') == std::string_view::npos &&
+        find_declared_type(context, *element) == nullptr) {
+        context.report("TESSERA_IR_UNRESOLVED",
+                       "`" + ref->id + "` holds `" + std::string(*element) +
+                           "`, which has no member `" + std::string(path) + "`",
+                       where);
+    } else if (!path.empty()) {
+        walk_record_path(context, ref->id + "[]." + std::string(path), *element, path, where);
+    }
 }
 
 } // namespace tessera::compiler::ir

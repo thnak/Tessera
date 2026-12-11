@@ -162,19 +162,17 @@ ir::ExprPtr lower_reference(LoweringState& state, const jsx::Expr& expr) {
     }
     std::string chain;
     const ChainStatus status = append_chain(expr, chain);
-    // ADR-111 item 4: `record[key]` with a key that is not a number literal is a map read; the
-    // declared type is checked by codegen.
-    if (status == ChainStatus::Index && expr.kind == jsx::ExprKind::Member && expr.text == "[]" &&
-        expr.operands.size() == 2 && expr.operands[0] && expr.operands[1] &&
-        expr.operands[1]->kind != jsx::ExprKind::Number) {
-        return lower_map_index(state, expr);
-    }
+    // Issue #1610 (ADR-134): `list[i]` (and a member path over it) is a list read, and
+    // `record[key]` over a map the map read of ADR-111 item 4; the receiver's type decides.
     if (status == ChainStatus::Index) {
-        fail(state, kUnsupported,
-             "indexing `a[i]` is not an IR expression; V1 accepts it only where the list form "
-             "defines it (jsx-subset-v1.md sections 8.2 and 10.5)",
-             expr.span, "use `.map` in JSX for lists");
-        return nullptr;
+        std::string path;
+        if (index_read_base(expr, path) == nullptr) {
+            fail(state, kUnsupported,
+                 "this indexing form has no IR expression (jsx-subset-v1.md section 8.2)",
+                 expr.span, "index a list or a map: `list[i]`, `list[i].field`");
+            return nullptr;
+        }
+        return lower_index_read(state, expr, nullptr);
     }
     if (status == ChainStatus::Malformed) {
         fail(state, kMalformed, "a reference is missing a name or an operand", expr.span);

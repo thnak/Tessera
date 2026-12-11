@@ -7,8 +7,10 @@
 #include "tessera/compiler/eval/evaluator.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -210,6 +212,54 @@ std::expected<Value, EvalError> Evaluator::eval_list_sort(const ir::Expr& expr, 
         return Value::of_list(std::move(values));
     }
     return bad("TESSERA_IR_EVAL_MALFORMED", "a list sort mode is `default`, `key` or `less`");
+}
+
+std::expected<Value, EvalError> Evaluator::eval_list_index(const ir::Expr& expr, const Scope& scope,
+                                                           std::size_t depth) {
+    // Issue #1610 (ADR-134): `list[i]`. An index outside the list reads the fallback, which only
+    // runs then (like a conditional's other branch); in range, the element and then the member
+    // path.
+    if (expr.operands.size() != 3 || !expr.operands[0] || !expr.operands[1] || !expr.operands[2]) {
+        return bad("TESSERA_IR_EVAL_MALFORMED",
+                   "a list index needs a list, an index and a fallback");
+    }
+    auto list = eval(*expr.operands[0], scope, depth + 1);
+    if (!list) {
+        return list;
+    }
+    const List* items = list->as_list();
+    if (items == nullptr) {
+        return bad("TESSERA_IR_EVAL_TYPE",
+                   "an index reads a list, got " + std::string(type_name(*list)));
+    }
+    auto index = eval(*expr.operands[1], scope, depth + 1);
+    if (!index) {
+        return index;
+    }
+    const std::int32_t* at = index->as_int();
+    if (at == nullptr) {
+        return bad("TESSERA_IR_EVAL_TYPE",
+                   "a list index must be an int, got " + std::string(type_name(*index)));
+    }
+    if (*at < 0 || static_cast<std::size_t>(*at) >= items->size()) {
+        return eval(*expr.operands[2], scope, depth + 1);
+    }
+    Value value = (*items)[static_cast<std::size_t>(*at)];
+    std::string_view path = expr.id;
+    while (!path.empty()) {
+        const std::size_t dot = path.find('.');
+        const std::string name(path.substr(0, dot));
+        const Record* record = value.as_record();
+        const Value* member = record != nullptr ? record->find(name) : nullptr;
+        if (member == nullptr) {
+            return bad("TESSERA_IR_EVAL_UNKNOWN_REF", "a list element has no member `" + name +
+                                                          "` (" + std::string(type_name(value)) +
+                                                          ")");
+        }
+        value = *member;
+        path = dot == std::string_view::npos ? std::string_view() : path.substr(dot + 1);
+    }
+    return value;
 }
 
 std::expected<void, EvalError> Evaluator::run_for_each(const ir::Action& action, Scope& scope) {

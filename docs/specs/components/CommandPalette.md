@@ -7,7 +7,7 @@ component: CommandPalette
 family: Overlay
 tier: 6
 status: current
-implementation: partial (no group headings), packages/tessera-ui/CommandPalette.tsx, CommandItem.tsx, commandpalette.css
+implementation: packages/tessera-ui/CommandPalette.tsx, CommandItem.tsx, commandpalette.css
 verified_by: [library_overlay_family]
 ```
 
@@ -15,7 +15,7 @@ verified_by: [library_overlay_family]
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `open`, `label`, `items`, `disabledItems`, `placeholder`, `emptyLabel`, `footer`, `loading`, dismissal flags, `onClose`, `onSelect(index)` | section 3 |
+| Props | `open`, `label`, `items`, `shortcuts`, `groups`, `disabledItems`, `placeholder`, `emptyLabel`, `footer`, `loading`, dismissal flags, `onClose`, `onSelect(index)` | section 3 |
 | Behavior | Controlled open in the modal layer; typing filters rows case-insensitively; choosing reports a 1-based index | FR1 to FR5 |
 | Dismissal | Escape, Back, scrim press (default on) | FR3 |
 | Accessibility | Region, textbox, `listbox` of `option`s, polite empty status | AR1 to AR4 |
@@ -36,6 +36,8 @@ Power users reach any action by name. It is not a Select (a value picker anchore
 | `open` | bool | required | The only input that opens or closes | n/a |
 | `label` | string | required | Name of the region, input and list | n/a |
 | `items` | string[] | `[]` | Command labels | n/a |
+| `shortcuts` | string[] | `[]` | Key hint of row i (`shortcuts[i]`), parallel to `items` | A missing entry reads `""` and draws no hint (ADR-134) |
+| `groups` | string[] | `[]` | Group name of row i, parallel to `items`; rows of one group are adjacent | A missing or empty entry is ungrouped; a name reused for a second run draws a second heading, and each heading's FR8 visibility counts the rows of both runs |
 | `disabledItems` | int[] | `[]` | 1-based positions that cannot be chosen | n/a |
 | `placeholder` | string | `"Type a command"` | Input placeholder | n/a |
 | `emptyLabel` | string | `"No results"` | Shown when no row matches | n/a |
@@ -55,6 +57,8 @@ Power users reach any action by name. It is not a Select (a value picker anchore
 | FR4 | A row whose label does not contain the query (case-insensitive `includes`) MUST be hidden, not removed, so `onSelect` positions stay those of `items`. | Stable indexes, as ComboBox |
 | FR5 | Choosing a row MUST call `onSelect(i)` once and clear the query; a disabled row MUST NOT. | Caller owns the meaning |
 | FR6 | When every row is hidden the `emptyLabel` MUST be shown. | Feedback for an empty result |
+| FR7 | A row with a non-empty `shortcuts[i]` MUST draw it as `tcmd-item-shortcut`; it is text, never a registered hotkey. | Discoverable shortcuts |
+| FR8 | A heading with `groups[i]` MUST be drawn above the first row of each run of equal non-empty names, and MUST be hidden while no row of the run matches the query. | cmdk's groups in source order |
 
 | State | Carried by | Painted by |
 |---|---|---|
@@ -87,7 +91,7 @@ ORD1: a disabled row that matches is shown and skipped by activation. AV1: a the
 | Empty | target (`tcmd-empty`) |  |
 | Footer | target (`tcmd-footer`) |  |
 | Keyboard shortcut | target (`tcmd-item-shortcut`) | Text hint, not a registered hotkey |
-| Group, Group heading | none (unsettled) | Needs nested data (items per group) or per-row group names with change detection; neither is in the JSX subset today (section 9) |
+| Group, Group heading | target (`tcmd-entry`, `tcmd-group`) | One entry per row holds the optional heading and the row; the heading is decorative text (`aria-hidden`), the rows keep their names |
 | scrim | none (intentional) | Owned by the host |
 
 - **Tokens read:** surface-raised, border, radius-xl/md, on-surface(-muted), surface-hover, focus-ring, space-1..3, shadow-floating-*, control-height, font tokens.
@@ -101,15 +105,15 @@ Composes `View`, `Text`, `TextInput`, CommandItem. Hooks: `useState`. Layer: the
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1, FR2 | `library_overlay_family` | open | Overlay kind or `onDismiss` missing |
-| FR4, FR6 | `library_overlay_family` (filter expression pinned in the IR); runtime Evidence gap: headless runtime test pending a gallery page (see `_registration`) | typed, empty | Wrong rows hidden |
+| FR4, FR6, FR7, FR8 | `library_overlay_family` (filter expression pinned in the IR; `shortcuts[i]` and `groups[i]` are `listIndex` reads); runtime Evidence gap: headless runtime test pending a gallery page (see `_registration`) | typed, empty | Wrong rows hidden |
 | FR3, FR5, AR1 to AR4 | Evidence gap: headless runtime test pending a gallery page (see `_registration`) | open | Focus escapes, wrong index |
 
 ## 9. Current state
 
-Implemented (lowers, validates, generates; no runtime run). Gaps: group headings (section 6); the query is local state, so a caller cannot prefill it; no async source beyond the `loading` marker; no gallery page.
+Implemented (lowers, validates, generates; no runtime run). Per-row key hints and group headings read `shortcuts[i]` and `groups[i]` (list indexing, ADR-134). Gaps: the query is local state, so a caller cannot prefill it; no async source beyond the `loading` marker; group headings are not announced as groups (a run is not one `group` node); no gallery page.
 
 ## 10. Decisions and open questions
 
 - DEC1: data-driven (`items`) rather than a slot of rows, because filtering needs the labels, as in Select.
 - DEC2: `onSelect` reports an index, a string payload is not a V1 callback payload (#1091).
-- Open: groups once nested props or named slots exist.
+- DEC3: groups are a parallel `groups` list over adjacent runs rather than nested data, so `onSelect` positions stay those of `items` and the heading rule is one index comparison (`groups[i] !== groups[i - 1]`; the read before row 0 is `""`).

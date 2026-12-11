@@ -343,14 +343,14 @@ Each is a minimal source in `genui_gaps.hpp` and pinned by `genui_spike_gaps_tes
 | `CustomElement` | `<native-chart kind="bar" />` | `TESSERA_JSX_SUBSET_HTML_TAG`: a native element needs `ui/elements.json` staged, which the sandbox has no way to grant |
 | virtual collection | `<VirtualList itemSize={24}>{rows.map(...)}</VirtualList>` | lowers, then `TESSERA_SCENE_UNSUPPORTED` in the scene build |
 | nested list template | a `.map` inside a `.map` | lowers, then `TESSERA_SCENE_UNSUPPORTED` ("deferred") |
-| list of records in state | `useState<Row[]>([{ id: 1, name: "a" }])` | `TESSERA_IR_UNSUPPORTED`: an object literal is not an IR expression. **A model writes this first** |
-| array indexing | `names[0]` | `TESSERA_JSX_SUBSET_MEMBER` |
+| list of records in state | `useState<Row[]>([{ id: 1, name: "a" }])` | works (#1610, ADR-134: an array of record values) |
+| array indexing | `names[0]` | works (#1610, ADR-134: `listIndex`, the zero value outside the list) |
 | `join`, `Math.max` | `xs.join(", ")`, `Math.max(1, 2)` | `TESSERA_JSX_SUBSET_ARRAY_METHOD`, `TESSERA_IR_UNSUPPORTED` |
 | loop item in a handler | `{names.map((n) => <View onClick={() => setSel(n)} />)}` | works (#1196, #1199) |
 
-Priority for a model-facing sandbox: (1) object literals and list-of-record state, (2) dynamic inline style,
-(3) `join` and `Math`, (4) indexing, (5) nested list templates, (6) text input events, (7) virtual
-collections. `CustomElement` is a host capability, not an evaluator gap.
+Priority for a model-facing sandbox: (1) object literals (list-of-record state and indexing landed with
+#1610), (2) dynamic inline style, (3) `join` and `Math`, (4) nested list templates, (5) text input
+events, (6) virtual collections. `CustomElement` is a host capability, not an evaluator gap.
 
 ## 11. Decisions the spike made (for the owner)
 

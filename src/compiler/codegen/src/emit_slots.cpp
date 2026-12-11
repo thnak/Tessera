@@ -138,6 +138,18 @@ std::string slot_ident(std::string_view name) {
     return name.empty() ? std::string("slot") : "slot_" + std::string(name);
 }
 
+std::string slot_entries_count(const ir::Expr& expr, const ir::Component& component) {
+    if (expr.kind != ir::ExprKind::Ref || expr.id.rfind("prop::", 0) != 0) {
+        return {};
+    }
+    for (const ir::Prop& prop : component.props) {
+        if ("prop::" + prop.name == expr.id && prop.type == "list<element>") {
+            return slot_ident(prop.name) + "_entries_";
+        }
+    }
+    return {};
+}
+
 std::string slot_parameter_list(const ir::Component& component) {
     std::string list;
     for (const SlotParam& param : slot_params(component)) {
@@ -201,6 +213,9 @@ void emit_slot_members(CppWriter& writer, const ir::IrModule& module,
                         "` (ADR-131): the caller's entries, owned here while detached;");
             writer.line("// apply_state() attaches the one at the index.");
             writer.line("std::vector<std::unique_ptr<tessera::ui::Node>> " + ident + "_owned_;");
+            writer.line("// The entry count (`" + param.name +
+                        ".length`, issue #1610), fixed when build() takes the entries.");
+            writer.line("std::int32_t " + ident + "_entries_ = 0;");
             writer.line("std::vector<tessera::ui::Node*> " + ident + "_live_;");
             writer.line("int " + ident + "_shown_ = -1;");
             continue;
