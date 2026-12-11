@@ -137,7 +137,8 @@ the compiled figure and a timeline at its current time and paints into a `PaintS
 3. Node fills (solid, or the node's gradient fill when it has one), then the pattern
    fill (the node's pattern asset tiled in square cells, edge cells sampled through an
    explicit uv crop so they clip rather than stretch; `ImageDraw.uv` is the small sink
-   addition that makes this possible without a pattern primitive), then media:
+   addition that makes this possible without a pattern primitive — its GPU honouring is
+   pinned by the lavapipe pixel test `flow_pattern_uv_gpu`), then media:
    a node's image or vector asset fills its box, and an attached chart surface (below)
    paints over that. The gradient fill is authored in TSX too: `gradient="linear"|"radial"`,
    a `stops` string of `offset:#rrggbb[aa]` entries (at most 32, the sink cap), `angle` for
