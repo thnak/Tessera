@@ -24,6 +24,7 @@ using flow_detail::literal_number;
 using flow_detail::literal_string;
 using flow_detail::prop;
 using flow_detail::uint32_text;
+using flow_detail::waypoints_text;
 
 struct Emitter {
     CppWriter& writer;
@@ -216,6 +217,7 @@ struct Emitter {
     static std::string route_text(const std::string& route) {
         const char* name = route == "straight" ? "Straight"
                            : route == "curved" ? "Curved"
+                           : route == "smooth" ? "Smooth"
                                                : "Orthogonal";
         return "tessera::ui::figure::FlowRouteKind::" + std::string(name);
     }
@@ -230,11 +232,13 @@ struct Emitter {
             std::optional<std::string> route;
             std::optional<double> dash_on;
             std::optional<double> dash_off;
+            std::optional<std::string> waypoints;
             std::optional<std::string> edge_id;
             if (!string(item, "from", true, from) || !string(item, "to", true, to) ||
                 !string(item, "route", false, route) || !string(item, "id", false, edge_id) ||
                 !number(item, "dashOn", false, dash_on) ||
-                !number(item, "dashOff", false, dash_off)) {
+                !number(item, "dashOff", false, dash_off) ||
+                !string(item, "waypoints", false, waypoints)) {
                 return false;
             }
             const std::optional<std::string> from_var = resolve(*from);
@@ -256,6 +260,13 @@ struct Emitter {
             }
             if (!flow_detail::append_dash_fields(spec, error, where(item), dash_on, dash_off)) {
                 return false;
+            }
+            if (waypoints) {
+                const std::optional<std::string> points = waypoints_text(*waypoints);
+                if (!points) {
+                    return fail(where(item, "waypoints") + " is not a valid point list");
+                }
+                spec += ", .waypoints = " + *points;
             }
             spec += "}";
             // The returned id is always captured: a later Step may name this edge through `via`,

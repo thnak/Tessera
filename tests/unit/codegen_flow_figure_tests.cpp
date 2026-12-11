@@ -129,6 +129,21 @@ constexpr const char* kCurvedSource =
     "  );\n"
     "}\n";
 
+// A figure whose only edge smooths through authored waypoints (ADR-135 slice 25).
+constexpr const char* kSmoothSource =
+    "export function Figure() {\n"
+    "  return (\n"
+    "    <View>\n"
+    "      <FlowFigure width={320} height={200}>\n"
+    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} />\n"
+    "        <FlowNode id=\"b\" x={140} y={60} width={60} height={30} />\n"
+    "        <FlowEdge from=\"a\" to=\"b\" route=\"smooth\" "
+    "waypoints=\"40,35 75,10.5 110,35\" />\n"
+    "      </FlowFigure>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
 // Same fixture with a `via` that names no edge, so codegen must reject it rather than emit a step
 // that silently falls back to the derived edge.
 constexpr const char* kUnknownViaSource =
@@ -299,6 +314,17 @@ void test_curved_route_emission() {
     check(contains(text, ".dash_off = 4.0F"), "dashOff emits .dash_off");
 }
 
+void test_smooth_route_emission() {
+    const std::string text = generated_header(kSmoothSource);
+    check(!text.empty(), "a generated header was produced for the smooth fixture");
+    check(contains(text, ".route = tessera::ui::figure::FlowRouteKind::Smooth"),
+          "route=\"smooth\" emits the Smooth kind");
+    check(contains(text, ".waypoints = {tessera::rendering::path::PointF{40.0F, 35.0F}, "
+                         "tessera::rendering::path::PointF{75.0F, 10.5F}, "
+                         "tessera::rendering::path::PointF{110.0F, 35.0F}}"),
+          "the waypoints literal emits PointF values in order");
+}
+
 void test_unknown_via_is_codegen_error() {
     const codegen::CodegenResult result = generate_from(kUnknownViaSource);
     check(!result.has_value(), "codegen rejects an unknown via id");
@@ -319,6 +345,7 @@ int main() {
     test_via_resolves_edge_id();
     test_gradient_fill_emission();
     test_curved_route_emission();
+    test_smooth_route_emission();
     test_unknown_via_is_codegen_error();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

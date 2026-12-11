@@ -27,6 +27,8 @@ std::vector<rendering::path::PointF> orthogonal_points(const rendering::rhi::Rec
                                                        const rendering::rhi::Rect& to);
 std::vector<rendering::path::PointF> straight_points(const rendering::rhi::Rect& from,
                                                      const rendering::rhi::Rect& to);
+std::vector<rendering::path::PathSegment>
+smooth_waypoint_segments(std::span<const rendering::path::PointF> points);
 std::vector<rendering::path::PathSegment> curved_segments(const rendering::rhi::Rect& from,
                                                           const rendering::rhi::Rect& to);
 std::vector<rendering::path::PathSegment>

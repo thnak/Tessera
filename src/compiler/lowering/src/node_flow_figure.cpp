@@ -54,9 +54,10 @@ constexpr FlowPropSpec kNodeProps[] = {
 };
 
 constexpr FlowPropSpec kEdgeProps[] = {
-    {"id", FlowPropType::String, false},     {"from", FlowPropType::String, true},
-    {"to", FlowPropType::String, true},      {"route", FlowPropType::String, false},
-    {"dashOn", FlowPropType::Number, false}, {"dashOff", FlowPropType::Number, false},
+    {"id", FlowPropType::String, false},        {"from", FlowPropType::String, true},
+    {"to", FlowPropType::String, true},         {"route", FlowPropType::String, false},
+    {"dashOn", FlowPropType::Number, false},    {"dashOff", FlowPropType::Number, false},
+    {"waypoints", FlowPropType::Points, false},
 };
 
 constexpr FlowPropSpec kTaskProps[] = {
@@ -112,7 +113,7 @@ bool is_blank_text(const jsx::JsxNode& node) {
     return true;
 }
 
-constexpr std::string_view kRoutes[] = {"straight", "orthogonal", "curved"};
+constexpr std::string_view kRoutes[] = {"straight", "orthogonal", "curved", "smooth"};
 constexpr std::string_view kPlacements[] = {"above", "below", "left", "right"};
 constexpr std::string_view kEmphasisKinds[] = {"ring", "highlight"};
 constexpr std::string_view kGradientShapes[] = {"linear", "radial"};

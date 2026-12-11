@@ -353,4 +353,119 @@ inline bool append_dash_fields(std::string& spec, std::string& error, const std:
     return field("dashOn", "dash_on", dash_on) && field("dashOff", "dash_off", dash_off);
 }
 
+namespace waypoint_text_detail {
+
+inline bool is_digit(char c) noexcept {
+    return c >= '0' && c <= '9';
+}
+
+inline bool is_space(char c) noexcept {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+}
+
+// The same signed-decimal grammar as the lowering parser (flow_waypoints_literal.hpp): codegen
+// is a separate target and defends the IR it is handed, so the grammar is duplicated on purpose.
+inline std::optional<double> parse_coordinate(std::string_view text) noexcept {
+    if (text.empty()) {
+        return std::nullopt;
+    }
+    std::size_t i = 0;
+    bool negative = false;
+    if (text[i] == '-') {
+        negative = true;
+        ++i;
+    }
+    if (i >= text.size() || !is_digit(text[i])) {
+        return std::nullopt;
+    }
+    double value = 0.0;
+    while (i < text.size() && is_digit(text[i])) {
+        value = value * 10.0 + static_cast<double>(text[i] - '0');
+        ++i;
+    }
+    if (i < text.size()) {
+        if (text[i] != '.') {
+            return std::nullopt;
+        }
+        ++i;
+        if (i >= text.size() || !is_digit(text[i])) {
+            return std::nullopt;
+        }
+        double scale = 0.1;
+        while (i < text.size() && is_digit(text[i])) {
+            value += static_cast<double>(text[i] - '0') * scale;
+            scale *= 0.1;
+            ++i;
+        }
+    }
+    if (i != text.size() || !std::isfinite(value)) {
+        return std::nullopt;
+    }
+    return negative ? -value : value;
+}
+
+inline std::string_view trim(std::string_view text) noexcept {
+    while (!text.empty() && is_space(text.front())) {
+        text.remove_prefix(1);
+    }
+    while (!text.empty() && is_space(text.back())) {
+        text.remove_suffix(1);
+    }
+    return text;
+}
+
+} // namespace waypoint_text_detail
+
+// The C++ spelling of a `waypoints` literal (ADR-135 slice 25) as a braced PointF list, or
+// nullopt for anything the lowering would have rejected. At most 64 points, matching lowering.
+inline std::optional<std::string> waypoints_text(std::string_view text) {
+    using namespace waypoint_text_detail;
+    constexpr std::size_t kMaxWaypoints = 64;
+    std::string out = "{";
+    std::size_t count = 0;
+    std::size_t begin = 0;
+    while (begin <= text.size()) {
+        while (begin < text.size() && is_space(text[begin])) {
+            ++begin;
+        }
+        if (begin >= text.size()) {
+            break;
+        }
+        std::size_t end = begin;
+        while (end < text.size() && !is_space(text[end])) {
+            ++end;
+        }
+        const std::string_view token = text.substr(begin, end - begin);
+        const std::size_t comma = token.find(',');
+        if (comma == std::string_view::npos ||
+            token.find(',', comma + 1) != std::string_view::npos) {
+            return std::nullopt;
+        }
+        const std::optional<double> x = parse_coordinate(trim(token.substr(0, comma)));
+        const std::optional<double> y = parse_coordinate(trim(token.substr(comma + 1)));
+        if (!x || !y) {
+            return std::nullopt;
+        }
+        std::string x_text;
+        std::string y_text;
+        if (!float_text(*x, x_text) || !float_text(*y, y_text)) {
+            return std::nullopt;
+        }
+        if (count > 0) {
+            out += ", ";
+        }
+        out += "tessera::rendering::path::PointF{" + x_text + ", " + y_text + "}";
+        ++count;
+        if (count > kMaxWaypoints) {
+            return std::nullopt;
+        }
+        begin = end;
+    }
+    if (count == 0) {
+        return std::nullopt;
+    }
+    out += "}";
+    return out;
+}
+
 } // namespace tessera::compiler::codegen::internal::flow_detail

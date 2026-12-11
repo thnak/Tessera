@@ -1854,7 +1854,9 @@ primitive) — item (4) is closed. Task labels (`FlowTaskSpec::label`) now paint
 prop already lowered into the spec). Multiline labels/cues landed in slice 23 (greedy wrap through the build measurer, per-line runs at paint; task labels stay single-line); (5) ~~scale-to-fit~~ landed as opt-in `FlowFigureFit::Contain` (uniform scale +
 centre at paint time, host-set via `set_fit`); responsive *recompile* (re-measuring
 labels at a new size) remains open if ever needed; (6) ~~curved/bezier edges~~ landed as `FlowRouteKind::Curved` (one cubic between the
-dominant-axis portals; runtime + TSX `route="curved"`); spline controls through waypoints
+dominant-axis portals; runtime + TSX `route="curved"`); waypoint smoothing landed in slice 25 (`FlowRouteKind::Smooth`: Catmull-Rom through >= 3
+authored waypoints, runtime + TSX `route="smooth"` with the `waypoints` point-list literal;
+1-2 points stay a polyline, zero falls back to orthogonal portals); arbitrary spline controls
 and automatic edge avoidance remain open;
 (7) ~~true dashed strokes~~ landed painter-level (`dash_on`/`dash_off` on the edge spec + TSX `dashOn`/`dashOff`; stamps skip off-runs with route-start phase; solid unless both positive); (8) interaction part-landed: host hit testing (`node_at`) and click-to-seek (`click`, earliest task rest at the node) through the shared fit view transform, ChartSurfaceHost-style caller-forwarded points, plus stateless `drag_to` proportional scrubbing and a static hover ring (`pointer_move`/`pointer_leave`); (9) ~~per-step ARIA announcements~~ landed: host declares `aria-live=polite` at attach and rewrites `aria-valuetext` only on step-key transitions (tick/click/drag), backed by owning storage since node aria pairs are borrowed views; cues not announced.
 

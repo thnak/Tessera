@@ -125,10 +125,86 @@ void curved_route() {
     expect(near_mid, "the flattened curve passes through the portal midpoint region");
 }
 
+void smooth_waypoints() {
+    // ADR-135 slice 25: Smooth is a Catmull-Rom spline through authored waypoints. It
+    // interpolates every waypoint, flattens densely, and cuts the corner that the raw
+    // polyline through the same points would take.
+    FlowFigureSpec spec;
+    spec.size = {220, 120};
+    spec.nodes = {box_node(1, 0.0F, 40.0F, 20.0F, 20.0F), box_node(2, 200.0F, 40.0F, 20.0F, 20.0F)};
+    FlowEdgeSpec smooth = edge_of(1, 1, 2, FlowRouteKind::Smooth);
+    smooth.waypoints = {{10.0F, 50.0F}, {60.0F, 5.0F}, {120.0F, 95.0F}, {210.0F, 50.0F}};
+    FlowEdgeSpec bent = edge_of(2, 1, 2, FlowRouteKind::Orthogonal);
+    bent.waypoints = smooth.waypoints;
+    FlowEdgeSpec pair = edge_of(3, 1, 2, FlowRouteKind::Smooth);
+    pair.waypoints = {{10.0F, 50.0F}, {210.0F, 50.0F}};
+    FlowEdgeSpec portal = edge_of(4, 1, 2, FlowRouteKind::Orthogonal);
+    FlowEdgeSpec smooth_portal = edge_of(5, 1, 2, FlowRouteKind::Smooth);
+    spec.edges = {smooth, bent, pair, portal, smooth_portal};
+    auto built = build_flow_figure(spec);
+    if (!expect(built.has_value(), "the smooth fixture builds")) {
+        return;
+    }
+    const CompiledEdge* spline = edge_by_id(*built, 1);
+    const CompiledEdge* polyline = edge_by_id(*built, 2);
+    const CompiledEdge* two_points = edge_by_id(*built, 3);
+    const CompiledEdge* orthogonal = edge_by_id(*built, 4);
+    const CompiledEdge* smooth_without = edge_by_id(*built, 5);
+    if (!expect(spline != nullptr && polyline != nullptr && two_points != nullptr &&
+                    orthogonal != nullptr && smooth_without != nullptr,
+                "all smooth variants compile")) {
+        return;
+    }
+    expect(spline->length > 0.0F && polyline->length > 0.0F, "both waypoint routes have length");
+    std::size_t spline_points = 0;
+    for (const auto& subpath : spline->flat) {
+        spline_points += subpath.size();
+    }
+    expect(spline_points > polyline->flat.front().size() + 4,
+           "the spline flattens more densely than the raw polyline");
+
+    const auto near_point = [](const CompiledEdge& edge, float x, float y) {
+        for (const auto& subpath : edge.flat) {
+            for (const auto& point : subpath) {
+                if (std::abs(point.x - x) < 2.0F && std::abs(point.y - y) < 2.0F) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+    expect(near_point(*spline, 60.0F, 5.0F) && near_point(*spline, 120.0F, 95.0F),
+           "the spline interpolates its interior waypoints");
+    // The second span's cubic midpoint is (87.5, 55.6) by the Catmull-Rom control formula,
+    // visibly off the straight P1->P2 segment (y ~= 46 there), unlike the raw polyline.
+    bool near_spline_mid = false;
+    bool near_polyline_mid = false;
+    for (const auto& subpath : spline->flat) {
+        for (const auto& point : subpath) {
+            if (std::abs(point.x - 87.5F) < 4.0F && std::abs(point.y - 55.6F) < 4.0F) {
+                near_spline_mid = true;
+            }
+        }
+    }
+    for (const auto& subpath : polyline->flat) {
+        for (const auto& point : subpath) {
+            if (std::abs(point.x - 87.5F) < 4.0F && std::abs(point.y - 55.6F) < 4.0F) {
+                near_polyline_mid = true;
+            }
+        }
+    }
+    expect(near_spline_mid && !near_polyline_mid, "the spline bows off the raw waypoint polyline");
+    expect(std::abs(two_points->length - 200.0F) < 1e-3F,
+           "two waypoints stay a plain segment under Smooth");
+    expect(std::abs(smooth_without->length - orthogonal->length) < 1e-3F,
+           "Smooth without waypoints falls back to the orthogonal portals");
+}
+
 } // namespace
 
 int main() {
     straight_vs_orthogonal();
     curved_route();
+    smooth_waypoints();
     return failures == 0 ? 0 : 1;
 }

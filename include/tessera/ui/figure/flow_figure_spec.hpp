@@ -39,7 +39,12 @@ enum class FlowRouteKind : std::uint8_t {
     // control points leave the source portal along its exit direction and enter the target
     // portal along its entry direction, each offset by half the portal distance (the usual
     // elbow-curve shape). Explicit waypoints still win and stay a polyline.
-    Curved
+    Curved,
+    // Catmull-Rom spline through explicit waypoints (>= 3), flattened by MotionPath at build
+    // time. With fewer than three waypoints it is the plain waypoint polyline; with none the
+    // builder falls back to the orthogonal portal route, so `Smooth` alone never invents a
+    // curve between portals (that is what `Curved` already does).
+    Smooth
 };
 enum class FlowLabelAlign : std::uint8_t { Start, Center, End };
 enum class FlowCuePlacement : std::uint8_t { Above, Below, Left, Right };

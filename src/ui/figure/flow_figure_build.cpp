@@ -218,7 +218,10 @@ build_flow_figure(FlowFigureSpec spec, const FlowFigureBuildOptions& options) {
             points = edge_spec.waypoints;
         } else if (edge_spec.route == FlowRouteKind::Straight) {
             points = straight_points(out.nodes[from_it->second].box, out.nodes[to_it->second].box);
-        } else if (edge_spec.route == FlowRouteKind::Orthogonal) {
+        } else if (edge_spec.route == FlowRouteKind::Orthogonal ||
+                   edge_spec.route == FlowRouteKind::Smooth) {
+            // Smooth without waypoints has no spline to smooth, so it shares the orthogonal
+            // portal route instead of inventing a curve (Curved is the portal-cubic route).
             points =
                 orthogonal_points(out.nodes[from_it->second].box, out.nodes[to_it->second].box);
         }
@@ -239,6 +242,8 @@ build_flow_figure(FlowFigureSpec spec, const FlowFigureBuildOptions& options) {
         if (edge_spec.route == FlowRouteKind::Curved && edge_spec.waypoints.empty()) {
             edge.path = anim::MotionPath(
                 curved_segments(out.nodes[from_it->second].box, out.nodes[to_it->second].box));
+        } else if (edge_spec.route == FlowRouteKind::Smooth && points.size() >= 3) {
+            edge.path = anim::MotionPath(smooth_waypoint_segments(points));
         } else {
             edge.path = anim::MotionPath(segments_from_points(points));
         }

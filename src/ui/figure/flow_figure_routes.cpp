@@ -8,6 +8,7 @@
 #include "flow_figure_internal.hpp"
 
 #include <cmath>
+#include <cstddef>
 #include <span>
 #include <vector>
 
@@ -102,6 +103,43 @@ std::vector<PathSegment> curved_segments(const rhi::Rect& from, const rhi::Rect&
     const PointF c2{b.x - entry_dir.x * reach, b.y - entry_dir.y * reach};
     return {PathSegment{SegmentKind::move_to, a, {}, {}},
             PathSegment{SegmentKind::cubic_to, c1, c2, b}};
+}
+
+// Catmull-Rom through explicit waypoints (ADR-135 slice 25): each span becomes one cubic
+// segment whose controls are the neighbouring points pulled one sixth of the way across the
+// span. Endpoints use reflected phantom points, so the spline interpolates every authored
+// waypoint and starts/ends with the first/last span's direction. Two points are a plain line
+// (MotionPath would flatten the collinear cubic identically, but the segment list stays honest).
+std::vector<PathSegment> smooth_waypoint_segments(std::span<const PointF> points) {
+    std::vector<PathSegment> out;
+    if (points.size() < 2) {
+        return out;
+    }
+    out.reserve(points.size());
+    out.push_back(PathSegment{SegmentKind::move_to, points.front(), {}, {}});
+    auto at = [&](std::ptrdiff_t index) -> PointF {
+        if (index < 0) {
+            const PointF& first = points.front();
+            const PointF& second = points[1];
+            return {2.0F * first.x - second.x, 2.0F * first.y - second.y};
+        }
+        if (index >= static_cast<std::ptrdiff_t>(points.size())) {
+            const PointF& last = points.back();
+            const PointF& before_last = points[points.size() - 2];
+            return {2.0F * last.x - before_last.x, 2.0F * last.y - before_last.y};
+        }
+        return points[static_cast<std::size_t>(index)];
+    };
+    for (std::size_t i = 0; i + 1 < points.size(); ++i) {
+        const PointF p0 = at(static_cast<std::ptrdiff_t>(i) - 1);
+        const PointF p1 = points[i];
+        const PointF p2 = points[i + 1];
+        const PointF p3 = at(static_cast<std::ptrdiff_t>(i) + 2);
+        const PointF c1{(p1.x + (p2.x - p0.x) / 6.0F), (p1.y + (p2.y - p0.y) / 6.0F)};
+        const PointF c2{(p2.x - (p3.x - p1.x) / 6.0F), (p2.y - (p3.y - p1.y) / 6.0F)};
+        out.push_back(PathSegment{SegmentKind::cubic_to, c1, c2, p2});
+    }
+    return out;
 }
 
 std::vector<PointF> straight_points(const rhi::Rect& from, const rhi::Rect& to) {

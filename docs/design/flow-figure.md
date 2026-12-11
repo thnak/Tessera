@@ -253,8 +253,11 @@ sibling painted later covers it like ordinary content.
   node box at paint time. There is still no layout-driven recompile; labels measured
   at build time simply scale with the figure.
 - Curved edges exist as one cubic between the orthogonal portals (control points half
-  the portal distance out along the exit/entry directions); arbitrary spline controls,
-  waypoint smoothing and automatic edge avoidance remain deferred.
+  the portal distance out along the exit/entry directions). Waypoint smoothing also
+  exists: `route="smooth"` compiles three or more authored waypoints (the TSX
+  `waypoints` string of `x,y` points) into a Catmull-Rom spline at build time, while one
+  or two waypoints stay a polyline and zero falls back to the orthogonal portals.
+  Arbitrary spline controls and automatic edge avoidance remain deferred.
 - Dashed strokes are painter-level: `dash_on`/`dash_off` runs are honoured by the same
   stamps (phase from the route start, shared by track and revealed prefix), so no sink
   dash operation is needed; per-edge phase offsets are not supported.

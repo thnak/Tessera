@@ -180,6 +180,16 @@ void test_diagnostics() {
            "TESSERA_FLOWFIGURE_BAD_VALUE", "a route outside the enum");
     expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"curved\" />"), "",
            "the curved route is in the enum");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"smooth\" />"), "",
+           "the smooth route is in the enum");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"10,20 100,25.5 180,90\" />"), "",
+           "a signed decimal point list is accepted");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"10,20 30\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "a point needs both coordinates");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"10;20\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "points are whitespace-separated");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"1e2,20\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "coordinates have no exponent spelling");
     expect(figure("<FlowEdge from=\"a\" to=\"b\" route={\"straight\"} />"), "",
            "a braced string literal is still a literal");
     expect(figure("<FlowEdge from=\"a\" to=\"b\" route={1 + 1} />"), "TESSERA_FLOWFIGURE_PROP_TYPE",

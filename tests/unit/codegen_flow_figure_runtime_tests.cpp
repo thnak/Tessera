@@ -78,6 +78,23 @@ void test_builds_figure() {
     check(compiled.edges.size() == 1, "the figure has one edge");
     check(compiled.tasks.size() == 1, "the figure has one task");
     check(compiled.tasks[0].legs.size() == 1, "two steps make one travelling leg");
+    // Slice 25: the TSX smooth edge and its waypoint literal survive into the compiled spec.
+    check(compiled.edges.size() == 1 &&
+              compiled.edges[0].spec.route == figure::FlowRouteKind::Smooth,
+          "the compiled edge takes the Smooth route");
+    if (compiled.edges.size() == 1) {
+        const auto& waypoints = compiled.edges[0].spec.waypoints;
+        check(waypoints.size() == 3, "all three waypoints survive codegen");
+        if (waypoints.size() == 3) {
+            check(near(waypoints[1].x, 75.0) && near(waypoints[1].y, 10.0),
+                  "the middle waypoint survives codegen");
+        }
+        std::size_t flat_points = 0;
+        for (const auto& subpath : compiled.edges[0].flat) {
+            flat_points += subpath.size();
+        }
+        check(flat_points > waypoints.size(), "the compiled spline flattens beyond its waypoints");
+    }
     check(compiled.cues.size() == 1, "the figure has one cue");
     // Slice 14: the TSX gradient on the first node compiles into its spec.
     check(compiled.nodes[0].gradient_fill.has_value(), "the first node carries a gradient fill");
