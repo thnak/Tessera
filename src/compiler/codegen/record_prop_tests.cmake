@@ -91,3 +91,33 @@ target_link_libraries(codegen_chart_map_runtime_tests PRIVATE
     tessera_testing)
 target_compile_features(codegen_chart_map_runtime_tests PRIVATE cxx_std_23)
 add_test(NAME codegen_chart_map_runtime COMMAND codegen_chart_map_runtime_tests)
+
+# The Sankey records and the SankeyChart frame (issue #1614): the real Chart.tsx and SankeyChart.tsx
+# compiled at build time, built under TestApp, mapped with sankey_spec_from_records and hosted by real
+# Sankey surfaces on a null device.
+add_executable(codegen_chart_sankey_emit
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_chart_sankey_emit.cpp)
+target_compile_definitions(codegen_chart_sankey_emit PRIVATE
+    TESSERA_CHART_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Chart.tsx"
+    TESSERA_SANKEY_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/SankeyChart.tsx")
+target_link_libraries(codegen_chart_sankey_emit PRIVATE
+    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+set(_tessera_chart_sankey_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_chart_sankey)
+add_custom_command(
+    OUTPUT ${_tessera_chart_sankey_dir}/ChartSankeyPage.g.hpp
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_chart_sankey_dir}
+    COMMAND codegen_chart_sankey_emit ${_tessera_chart_sankey_dir}
+    DEPENDS codegen_chart_sankey_emit ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Chart.tsx
+            ${PROJECT_SOURCE_DIR}/packages/tessera-ui/SankeyChart.tsx
+    VERBATIM)
+add_executable(codegen_chart_sankey_runtime_tests
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_chart_sankey_runtime_tests.cpp
+    ${_tessera_chart_sankey_dir}/ChartSankeyPage.g.hpp)
+target_include_directories(codegen_chart_sankey_runtime_tests PRIVATE
+    ${_tessera_chart_sankey_dir}
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_chart_sankey)
+target_link_libraries(codegen_chart_sankey_runtime_tests PRIVATE
+    tessera_scene tessera_appfw_core tessera_chart tessera_chart_host tessera_rhi_null
+    tessera_testing)
+target_compile_features(codegen_chart_sankey_runtime_tests PRIVATE cxx_std_23)
+add_test(NAME codegen_chart_sankey_runtime COMMAND codegen_chart_sankey_runtime_tests)

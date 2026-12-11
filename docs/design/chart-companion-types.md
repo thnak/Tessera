@@ -181,8 +181,10 @@ Flows between nodes.
 
 ### 5.1 Status
 
-The foundation is a pure layout unit plus drawing, probe, hover data, an update tween and text (node labels and the hover readout). Node dragging,
-keyboard focus and the ribbon grow-in are not built. Evidence per row (ctest names `chart_sankey`,
+The foundation is a pure layout unit plus drawing, probe, hover data, an update tween and text (node labels and the hover readout).
+`SankeyChartRaster` (`sankey_chart.hpp`) joins them behind `ChartSurface::make_sankey`, the typed
+`type: "sankey"` records map to it (`chart_sankey_record.hpp`), and the `SankeyChart` TSX frame hosts it
+(#1614). Node dragging, keyboard focus and the ribbon grow-in are not built. Evidence per row (ctest names `chart_sankey`,
 `chart_sankey_draw`, `chart_sankey_tween`, `chart_sankey_golden`, `chart_sankey_text`; the text pixels of
 all four companions are the goldens of `chart_companion_text_golden`):
 
@@ -202,6 +204,8 @@ all four companions are the goldens of `chart_companion_text_golden`):
 | Retained raster through the path seam: source-to-target stepped gradient (`chart_gradient`) or solid fallback, nodes as rects | done | `chart_sankey_draw` (`raster`), `chart_sankey_golden` (`analytic`, golden `sankey_panel`) |
 | Update tween by node id (move, grow in, shrink out), hover dimming tween, reduced motion, idle zero-wake | done | `chart_sankey_tween` (all functions) |
 | Node labels (beside the node, flipped or cut at the edges, one per column slot, optional values), hover readout lines (node in and out, link value and share of the source), composited by `SankeyRaster::draw` | done | `chart_sankey_text.hpp`; `chart_sankey_text` (sides, values_and_ids, flipping_and_trimming, overlap_rule, tooltips, raster_overlay), goldens `sankey_light`, `sankey_dark` |
+| Surface: `SankeyChartRaster` (retained redraw, labels, hover dimming tween and readout box, update tween, reduced motion, describe and data table), `ChartSurface::make_sankey` and `sankey()` | done | `sankey_chart` (all functions); golden `sankey_surface` in `chart_sankey_golden` |
+| Typed records: series `nodes`, `links`, `options.sankey` (`sankey_spec_from_records`); the `SankeyChart` frame (group, img box), attach by id, value text on the box | done | `codegen_chart_sankey_runtime` |
 | Node dragging, keyboard focus, ribbon grow-in from the source | planned | needs the interaction layer |
 
 ## 6. Order of work and evidence

@@ -92,11 +92,11 @@ becomes `options.animations` — two deliberate spelling differences, noted per 
 
 | Reference group | Tessera typed member | C++ carrier | TSX |
 |---|---|---|---|
-| `series` | `ChartSeriesRec[]` | `ChartSpec::series` | supported (`name`, `data`, `points`) |
+| `series` | `ChartSeriesRec[]` | `ChartSpec::series` | supported (`name`, `data`, `points`; map `regions`, `flows`; Sankey `nodes`, `links`, section 5.6) |
 | `chart` | `type` prop + `options.*` | `ChartSpec::type`, `ChartOptions` | partial (`type`; some `chart.*` keys) |
 | `xaxis` | `options.xaxis: ChartAxisRec` | `ChartXAxisOptions` | partial |
 | `yaxis` | `options.yaxis: ChartAxisRec` | `ChartYAxisOptions` | partial |
-| `plotOptions` | `options.bar`, `options.polar` | `ChartBarOptions`, `ChartPolarOptions` | partial (`bar`) |
+| `plotOptions` | `options.bar`, `options.polar`, `options.sankey` | `ChartBarOptions`, `ChartPolarOptions`, `SankeyChartOptions` | partial (`bar`, `sankey`) |
 | `stroke` | `options.stroke: ChartStrokeRec` | `ChartStrokeOptions` | partial |
 | `fill` | `options.fill: ChartFillRec` | `ChartFillOptions` | partial |
 | `markers` | `options.markers: ChartMarkersRec` | `ChartMarkerOptions` | partial |
@@ -208,6 +208,44 @@ seam has no gradient paint and `url()` in `background-image` is not supported (#
 `animations` is **off by default** in Tessera, unlike the reference: an animating chart must be
 driven by the fixed-step clock, and a golden or headless test that never advances would otherwise
 stay on the first frame ([`chart-options-api.md`](../design/chart-options-api.md) section 4).
+
+### 5.6 Sankey: `type: "sankey"`, series `nodes` and `links`, `sankey`
+
+A Sankey diagram is a companion type with its own raster, like the maps: `chart_spec_from_records`
+does not read it. `sankey_spec_from_records` ([`chart_sankey_record.hpp`](../../include/tessera/ui/chart/chart_sankey_record.hpp))
+maps the same `Chart` props to a `SankeySpec` for `ChartSurface::make_sankey`
+([`sankey_chart.hpp`](../../include/tessera/ui/chart/sankey_chart.hpp)); the
+[`SankeyChart`](../specs/components/SankeyChart.md) frame hosts the surface. The data is in the
+series (every series' nodes and links, concatenated); the diagram options are in `options.sankey`.
+
+```tsx
+<Chart label="Budget" id="budget" type="sankey"
+  series={[{ name: "Budget",
+    nodes: [{ id: "wages", label: "Wages" }, { id: "budget", color: "#facc15" }, { id: "rent" }],
+    links: [{ source: "wages", target: "budget", value: 60 }, { source: "budget", target: "rent", value: 35 }] }]}
+  options={{ sankey: { align: "left", nodeWidth: 12, showValues: true }, theme: { mode: "dark" } }} />
+```
+
+| Record | Field | Type | Default | C++ |
+|---|---|---|---|---|
+| `ChartSankeyNodeRec` | `id` | `string` | required | `SankeyNode::id` |
+| `ChartSankeyNodeRec` | `label` | `string` | the id | `SankeyNode::label` |
+| `ChartSankeyNodeRec` | `color` | `string` colour | `options.colors` cycled by node index, else the theme palette | `SankeyNode::color` |
+| `ChartSankeyLinkRec` | `source`, `target` | `string` node ids | required | `SankeyLink` |
+| `ChartSankeyLinkRec` | `value` | `float` (finite, >= 0) | required | `SankeyLink::value` |
+| `sankey` | `align` | `"left" \| "right" \| "center" \| "justify"` | `"justify"` | `align` |
+| `sankey` | `nodeWidth`, `nodePadding` | `float` px | `16`, `8` | `node_width`, `node_padding` |
+| `sankey` | `loops` | `boolean` | `false` | `loop_back_edges` |
+| `sankey` | `gradient` | `boolean` | `true` | `gradient` |
+| `sankey` | `linkOpacity` | `float` (0..1) | `0.5` | `link_opacity` |
+| `sankey` | `showValues` | `boolean` | `false` | `show_values` |
+
+Shared groups read by the Sankey: `theme.mode` (text and tooltip colours), `tooltip.enabled` (the
+hover readout), `dataLabels.enabled` (node labels, on by default for a Sankey), `animations` (naming
+the group turns the update and hover tween on; `speed` is the update duration) and `colors`. Data
+the layout drops (unknown or duplicate ids, self links, bad values, cycle back edges) and option
+values out of range are Warning diagnostics (`validate_sankey_spec`); a node colour that does not
+parse is `TESSERA_CHART_RECORD_VALUE` and keeps the palette colour.
 
 ## 6. Rules for a typed option
 

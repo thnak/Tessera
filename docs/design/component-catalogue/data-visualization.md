@@ -27,7 +27,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `ChartSwatch` | charts | Series swatch | Built — ChartSwatch |
 | `ChartTooltip` | charts | Layer host; Tooltip card; Series row; Hover indicator; Hover dot | Partial — C++ chart tooltip |
 | `RadialChart` | lab | — | Built — Gauge / polar |
-| `SankeyChart` | lab | — | Spec — SankeyChart (blocked: no Sankey ChartSurface factory) |
+| `SankeyChart` | lab | — | Spec — SankeyChart (built: frame over `ChartSurface::make_sankey`, #1614) |
 | `ThreeDBar` | lab | — | Planned (post-V1) |
 | `ThreeDChart` | lab | — | Planned (post-V1) |
 | `ThreeDScatter` | lab | — | Planned (post-V1) |

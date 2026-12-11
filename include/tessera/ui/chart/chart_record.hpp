@@ -73,10 +73,18 @@ private:
     std::vector<ChartDiagnostic>& out_;
 };
 
+// The value type a target holds: an optional C++ member converts to its contents explicitly.
+template<class T> struct RecordValue {
+    using type = T;
+};
+template<class T> struct RecordValue<std::optional<T>> {
+    using type = T;
+};
+
 // `to = *from` when the record member is set (an optional member of the generated aggregate).
 template<class From, class To> void set(const std::optional<From>& from, To& to) {
     if (from.has_value()) {
-        to = static_cast<To>(*from);
+        to = static_cast<typename RecordValue<To>::type>(*from);
     }
 }
 
@@ -98,7 +106,11 @@ template<class List> void set_floats(const std::optional<List>& from, std::vecto
     if (!from.has_value()) {
         return;
     }
-    to.assign(from->begin(), from->end());
+    to.clear();
+    to.reserve(from->size());
+    for (const auto value : *from) {
+        to.push_back(static_cast<float>(value)); // the record carries doubles
+    }
 }
 
 template<class Axis, class Target> void set_axis(const std::optional<Axis>& from, Target& to) {
