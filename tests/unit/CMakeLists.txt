@@ -2417,6 +2417,16 @@ target_link_libraries(timeline_player_tests PRIVATE tessera_animation_loop)
 
 add_test(NAME timeline_player COMMAND timeline_player_tests)
 
+# MotionFigureHost (ADR-134 slice 4): TimelinePlayer + MotionPath as in-pass node content.
+add_executable(motion_figure_host_tests
+    motion_figure_host_tests.cpp)
+
+target_include_directories(motion_figure_host_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+
+target_link_libraries(motion_figure_host_tests PRIVATE tessera_motion_figure_host tessera_paint)
+
+add_test(NAME motion_figure_host COMMAND motion_figure_host_tests)
+
 add_executable(animation_callback_tests
     animation_callback_tests.cpp)
 

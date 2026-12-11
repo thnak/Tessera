@@ -2945,6 +2945,10 @@ class include/tessera/ui/animation/loop_bridge.hpp tessera::runtime::RuntimeLoop
 function include/tessera/ui/animation/loop_bridge.hpp tessera::ui::animation::tick_animations
 function include/tessera/ui/animation/loop_bridge.hpp tessera::ui::animation::tick_timeline
 
+header include/tessera/ui/animation/motion_figure_host.hpp
+class include/tessera/ui/animation/motion_figure_host.hpp tessera::ui::animation::MotionFigureHost
+struct include/tessera/ui/animation/motion_figure_host.hpp tessera::ui::animation::MotionFigureHostTick
+
 header include/tessera/ui/animation/motion_path.hpp
 class include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionPath
 struct include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionPathOptions

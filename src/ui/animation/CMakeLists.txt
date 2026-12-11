@@ -45,3 +45,16 @@ target_include_directories(tessera_animation_loop PUBLIC
 target_link_libraries(tessera_animation_loop PUBLIC tessera_animation tessera_runtime)
 
 target_compile_features(tessera_animation_loop PUBLIC cxx_std_23)
+
+# Scene/paint host for TimelinePlayer + MotionPath figures. Separate from tessera_animation so
+# the pure timeline core keeps no scene or paint dependency, like tessera_chart_host.
+add_library(tessera_motion_figure_host STATIC
+    motion_figure_host.cpp)
+
+target_include_directories(tessera_motion_figure_host PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+
+target_link_libraries(tessera_motion_figure_host PUBLIC
+    tessera_animation tessera_paint tessera_scene)
+
+target_compile_features(tessera_motion_figure_host PUBLIC cxx_std_23)
