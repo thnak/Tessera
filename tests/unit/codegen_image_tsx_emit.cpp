@@ -56,6 +56,19 @@ constexpr const char* kSource =
     "      <Image src=\"assets/scenes/missing.png\" alt=\"B\" onError={() => setFailed(true)} />\n"
     "    </View>\n"
     "  );\n"
+    "}\n"
+    // Network images (#1300): a literal https src (eager, with a colour placeholder) and a dynamic
+    // src from state (lazy). The first image's onLoad swaps the URL, so the runtime test drives a
+    // dynamic src change through the generated apply_state.
+    "export function NetworkImageProbe() {\n"
+    "  const [url, setUrl] = useState<string>(\"https://img.example/a.png\");\n"
+    "  return (\n"
+    "    <View className=\"root\">\n"
+    "      <Image src=\"https://img.example/hero.png\" alt=\"Hero\" placeholder=\"#336699\"\n"
+    "        onLoad={() => setUrl(\"https://img.example/b.png\")} />\n"
+    "      <Image src={url} alt=\"Dynamic\" loading=\"lazy\" placeholder=\"assets/blur.png\" />\n"
+    "    </View>\n"
+    "  );\n"
     "}\n";
 
 } // namespace

@@ -45,6 +45,17 @@
   height: 100%;
 }
 
+/* The `src` picture (#1300) covers the frame; with no `src` it paints nothing and a child shows. */
+.tth-picture {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  right: 0px;
+  bottom: 0px;
+  width: 100%;
+  height: 100%;
+}
+
 .tth-placeholder-text {
   font-size: var(--font-size-title);
   line-height: var(--line-height-title);

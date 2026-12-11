@@ -353,7 +353,7 @@ bool image_load_outcome_readback() {
             good ? "images/checker.png" : "images/also_missing.png", 1.0f, 0, "", true};
         sources.count = 2;
         data.image_mut().sources = sources;
-        data.image_mut().load_observer = &tracker;
+        data.image_mut().extras_mut().load_observer = &tracker;
         node.set_paint_data(std::move(data));
     };
     {

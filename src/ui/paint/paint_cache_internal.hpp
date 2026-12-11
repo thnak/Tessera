@@ -236,13 +236,33 @@ inline SubtreeRecord make_subtree_record(PaintCache::Recorder& recorder, const P
     record.stats.culled_nodes = current.culled_nodes - before.culled_nodes;
     record.stats.layers = current.layers - before.layers;
     record.stats.culled_subtrees = current.culled_subtrees - before.culled_subtrees;
-    if (captured.ops.size() < kMinSubtreeOps) {
+    // A subtree holding a network image (#1300) is walked, not replayed: the image resolves through
+    // its node's handle at draw time. Its tombstone goes when the image changes and marks the path.
+    if (captured.ops.size() < kMinSubtreeOps || recorder.has_remote_image()) {
         record.tombstone = true;
         return record;
     }
     record.ops = std::move(captured.ops);
     record.gradients = std::move(captured.gradients_mut());
     return record;
+}
+
+// Stores a node's own record. A network image (#1300) resolves through its node's handle at draw
+// time, so its paint is never replayed: the node is painted live and its old entry is dropped.
+inline void commit_paint_record(PaintCache& cache, PaintCache::Recorder& recording,
+                                PaintCacheSignature signature, const Node& node,
+                                const PaintCounts& counts, bool pushed_clip,
+                                const RoundedClip& clip, float effective_opacity) {
+    if (recording.has_remote_image()) {
+        cache.erase(node.id());
+        return;
+    }
+    PaintRecord record = recording.finish();
+    record.set_counts(counts);
+    record.pushed_clip = pushed_clip;
+    record.set_clip(clip);
+    record.effective_opacity = effective_opacity;
+    cache.insert(std::move(signature), node.paint_data(), std::move(record));
 }
 
 inline ClipScope pushed_clip_scope(const ClipScope& parent, const RoundedClip& clip) {

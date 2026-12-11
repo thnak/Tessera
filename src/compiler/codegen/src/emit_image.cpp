@@ -86,17 +86,22 @@ bool charset_ok(std::string_view name) {
     return !name.empty();
 }
 
-// A literal `src` is a project-relative path. Windows style backslashes are normalized to the '/'
-// the bundle name rule requires, the optional leading '/' is dropped, and the segment/charset rule
-// is checked. A value with a scheme (or any ':' before the first '/') is a URL: network sources are
-// issue #1300, so it is rejected here with a message that names the follow-up.
+// A literal `src` is a project-relative path or an `https://` URL (#1300 decision 1: the scheme
+// decides). A path has Windows style backslashes normalized to the '/' the bundle name rule
+// requires, the optional leading '/' dropped, and the segment/charset rule checked. A URL is kept
+// verbatim for the runtime's network source; any other scheme (`http:`, `file:`, `data:`, a
+// protocol-relative `//host`) is rejected here.
 bool normalize_src(std::string_view src, std::string& out, std::string& error) {
-    const std::size_t slash = src.find('/');
-    const std::size_t colon = src.find(':');
-    if (colon != std::string_view::npos && (slash == std::string_view::npos || colon < slash)) {
+    switch (classify_image_src_literal(src)) {
+    case ImageSrcClass::network:
+        out = std::string(src);
+        return true;
+    case ImageSrcClass::rejected:
         return fail(error, "`Image` node `src` `" + std::string(src) +
-                               "` is a URL; network image sources are issue #1300, so this build "
-                               "accepts a project-relative path only");
+                               "` names a scheme V1 does not load; use an `https://` URL or a "
+                               "project-relative asset path (http, file and data are rejected)");
+    case ImageSrcClass::asset:
+        break;
     }
     std::string path(src);
     for (char& c : path) {
@@ -262,11 +267,15 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
         if (!normalize_src(*src, asset, error)) {
             return false;
         }
-    } else if (!structured && !literal_text_of(prop_of(node, "srcSet"))) {
-        return fail(error, "`Image` node `" + node.id +
-                               "` needs a literal `src` or `srcSet`; a dynamic source is deferred "
-                               "(write the asset path as a string literal)");
+    } else if (!structured && !literal_text_of(prop_of(node, "srcSet")) &&
+               !image_src_is_dynamic(node)) {
+        return fail(error, "`Image` node `" + node.id + "` needs a `src` or a literal `srcSet`");
     }
+    // A dynamic `src` (#1300 decision 4) is validated and applied at run time by apply_state
+    // (`apply_image_src`); a literal `https://` one binds here. Both need the node binding.
+    const bool remote_src =
+        image_src_is_dynamic(node) ||
+        (src.has_value() && classify_image_src_literal(*src) == ImageSrcClass::network);
     // `fit` maps to the draw's `ImageFit` (issue #1311): `contain` (the CSS default for `img`), and
     // `cover`/`fill`/`none` now that the draw carries a fit mode the sink resolves against the
     // decoded extent (`image_fit.hpp`). The schema validator has already narrowed the value; a
@@ -392,6 +401,9 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
                                                        : "None";
         writer.line(paint + ".image_mut().fit = tessera::ui::paint::ImageFit::" + name + ";");
     }
+    if (!emit_image_remote_options(writer, node, paint, variable, remote_src, error)) {
+        return false;
+    }
     if (image_load_ordinal != 0) {
         // The sink reports the load outcome through this borrowed tracker (#1358, ADR-098). The
         // tracker OUTLIVES the node (it is a member of the component, built in place and never
@@ -409,7 +421,7 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
                     "_ = index; this->schedule_update(); },");
         writer.line("    [this]() { this->image_error_pending_" + suffix +
                     "_ = true; this->schedule_update(); });");
-        writer.line(paint + ".image_mut().load_observer = &*" + tracker + ";");
+        writer.line(paint + ".image_mut().extras_mut().load_observer = &*" + tracker + ";");
     }
     writer.line(std::string(variable) + "->set_paint_data(std::move(" + paint + "));");
     return true;

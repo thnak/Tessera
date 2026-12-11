@@ -3418,10 +3418,10 @@
         {
           "lowersTo": "props.src",
           "name": "src",
-          "note": "project-relative literal path; the file must exist and be PNG/JPEG/WebP",
+          "note": "a project-relative asset path (the file must exist and be PNG/JPEG/WebP) or an https:// URL (#1300); http, file and data are rejected; an expression is checked at run time",
           "required": true,
           "type": "string",
-          "value": "literal"
+          "value": "expr"
         },
         {
           "lowersTo": "props.alt",
@@ -3459,6 +3459,21 @@
           "name": "sizes",
           "note": "the width a `w` descriptor is measured against, as HTML `img sizes` (`(min-width: 800px) 50vw, 100vw`); only meaningful with a `w` `srcSet` (#1299)",
           "type": "string",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.placeholder",
+          "name": "placeholder",
+          "note": "shown until the image is decoded (#1300): a hex colour (#rgb, #rrggbb, #rrggbbaa) or a project-relative asset path; never a URL",
+          "type": "string",
+          "value": "literal"
+        },
+        {
+          "default": "eager",
+          "lowersTo": "props.loading",
+          "name": "loading",
+          "note": "lazy starts a network fetch when the image first comes near the viewport (#1300)",
+          "type": "\"eager\" | \"lazy\"",
           "value": "literal"
         },
         {

@@ -5,8 +5,10 @@
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/image_load.hpp"
 #include "tessera/ui/paint/image_source.hpp"
+#include "tessera/ui/paint/remote_image.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -67,6 +69,14 @@ struct ImageDraw {
     // Outcome sink (#1358): when set, the sink reports once per draw whether a candidate painted
     // (and which) or the whole chain failed. Borrowed; the paint pass copies it from the node.
     ImageLoadObserver* load_observer = nullptr;
+    // Network sources (#1300): the node's handle, which resolves an `https://` candidate to its
+    // encoded bytes or to pending/failed. Null for a node with no network source; a network
+    // candidate on a draw without a handle fails. Borrowed for the draw call.
+    RemoteImageHandle* remote = nullptr;
+    // What shows while no candidate has painted (pending, or the chain failed): an embedded asset
+    // when set, else the colour when set, else nothing (the node's own background shows through).
+    std::optional<rhi::Color> placeholder;
+    std::string_view placeholder_asset;
 };
 
 } // namespace tessera::ui::paint

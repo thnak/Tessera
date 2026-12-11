@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 // `Thumbnail`, the small framed image of the Instrument library (docs/specs/components/Thumbnail.md). The
-// Children slot holds the owner's `<Image src="..." alt="" />` (an Image `src` must be a compile-time
-// literal until network images land, #1300, so the picture is a child, never a prop). States: `loading`
+// picture is `src` (an asset path or an `https://` URL, also a runtime value; #1300), drawn with
+// `fit="cover"` and `loading="lazy"` so a grid of thumbnails fetches only what comes near the
+// viewport; `onLoad`/`onError` report the outcome. The Children slot still takes an owner's
+// `<Image />` (or anything else) for a picture `src` cannot express. States: `loading`
 // shows a `Skeleton` instead of the image, `empty` shows the placeholder glyph (`placeholder`, default a
 // picture mark), `uploading` dims the frame under an overlay with `progress` (0 to 100), and
 // `removable` adds a remove button that calls `onRemove`. `size` is `sm` (48 px), `md` (default,
@@ -20,6 +22,9 @@ import { Skeleton } from "./Skeleton";
 export type ThumbnailProps = {
   label: string;
   children: Children;
+  src?: string;
+  onLoad?: () => void;
+  onError?: () => void;
   size?: string;
   loading?: boolean;
   empty?: boolean;
@@ -35,6 +40,9 @@ export type ThumbnailProps = {
 export function Thumbnail({
   label,
   children,
+  src = "",
+  onLoad,
+  onError,
   size = "md",
   loading = false,
   empty = false,
@@ -54,6 +62,15 @@ export function Thumbnail({
       className={`tth tth-${size} ${uploading ? "tth-uploading" : "tth-idle"}`}
     >
       <View className="tth-image" style={{ display: loading || empty ? "none" : "flex" }}>
+        <Image
+          src={src}
+          alt=""
+          className="tth-picture"
+          fit="cover"
+          loading="lazy"
+          onLoad={() => onLoad && onLoad()}
+          onError={() => onError && onError()}
+        />
         {children}
       </View>
       <View

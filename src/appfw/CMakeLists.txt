@@ -240,6 +240,19 @@ target_compile_features(tessera_appfw_net PUBLIC cxx_std_23)
 target_link_libraries(tessera_appfw_net
     PUBLIC tessera_appfw_core tessera_runtime)
 
+# Network images (#1300, docs/design/network-images.md): the `RemoteImageSource` a network `Image`
+# binds to. It joins net (the fetch), storage (the disk cache) and the image codec's header probe, so
+# it is its own target: an app without network images links none of it. The paint seam it implements
+# is a header (include/tessera/ui/paint/remote_image.hpp), so nothing here links the UI.
+add_library(tessera_appfw_net_image STATIC
+    net_image_entry.cpp
+    net_image_fetch.cpp
+    net_image_loader.cpp)
+target_include_directories(tessera_appfw_net_image PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_appfw_net_image PUBLIC cxx_std_23)
+target_link_libraries(tessera_appfw_net_image
+    PUBLIC tessera_appfw_net tessera_appfw_storage tessera_image)
+
 # ADR-050 layer 1 module: `tessera_appfw_live` (issue #1535, ADR-112). The live connection service:
 # a transport seam (no socket anywhere in it), two wire dialects, reconnect/polling, topic observables
 # and invalidation into `QueryClient`. A separate library so an app without live data links none of
@@ -714,6 +727,19 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_net_tests PRIVATE tessera_appfw_net tessera_runtime)
     add_test(NAME appfw_net COMMAND appfw_net_tests)
+
+    # Network images (#1300): FakeNet behind a real NetClient, FakeFileSystem behind a CacheStore,
+    # ManualClock for every deadline. One binary per half so a failure names the rule.
+    add_executable(appfw_net_image_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_net_image_tests.cpp)
+    target_include_directories(appfw_net_image_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_net_image_tests PRIVATE tessera_appfw_net_image tessera_runtime)
+    add_test(NAME appfw_net_image COMMAND appfw_net_image_tests)
+    add_executable(appfw_net_image_disk_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_net_image_disk_tests.cpp)
+    target_include_directories(appfw_net_image_disk_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_net_image_disk_tests PRIVATE tessera_appfw_net_image tessera_runtime)
+    add_test(NAME appfw_net_image_disk COMMAND appfw_net_image_disk_tests)
 
     # The real-back-end lane (issues #835 and #836, networking-v1 section 5): one contract file, run
     # against whichever OS back end this build has (WinHTTP on Windows, libcurl on Linux) and an

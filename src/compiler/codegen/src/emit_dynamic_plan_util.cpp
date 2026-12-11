@@ -120,6 +120,8 @@ ListMetadataSite metadata_site(unsigned ordinal, unsigned site, std::string_view
         entry.field = MetadataField::Role;
     } else if (starts_with(name, "aria-")) {
         entry.field = MetadataField::Aria;
+    } else if (name == "src") {
+        entry.field = MetadataField::ImageSrc; // collected for Image nodes only (#1300)
     } else {
         entry.field = MetadataField::Style;
     }

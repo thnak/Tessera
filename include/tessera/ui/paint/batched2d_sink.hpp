@@ -65,6 +65,7 @@ struct VectorPaintConfig {
 // also be set on the cache config and must match the destination color space (authored sRGB images:
 // UNORM for UNORM targets, sRGB for sRGB targets so sampling/target encoding round-trips).
 struct ImagePaintConfig {
+    // May be null for an app with network images only (#1300): asset sources then fail as missing.
     const ui::assets::AssetBundle* bundle = nullptr;
     rendering::image::ImageDecodeCache* decoded = nullptr;
     rendering::image::ImageTextureCache* textures = nullptr;
@@ -80,6 +81,9 @@ struct ImagePaintStats {
     std::uint64_t corrupted_assets = 0;
     std::uint64_t missing_resources = 0;
     std::uint64_t texture_failures = 0;
+    std::uint64_t remote_pending = 0;  // a network source with no bytes yet (#1300)
+    std::uint64_t remote_failures = 0; // a network source that failed or had no handle
+    std::uint64_t placeholders = 0;    // placeholder draws (colour or embedded asset)
 };
 
 // Counting outcomes for tests/diagnostics. A vector draw either draws one textured quad or is a
@@ -188,10 +192,14 @@ public:
     }
 
 private:
-    // One decode -> texture -> draw attempt for `asset` (#1299 fallback chain). Returns true when
-    // the draw was issued; false when the asset is missing/corrupt/too big, which lets draw_image
-    // advance to the next matching candidate.
-    [[nodiscard]] bool draw_image_attempt(const ImageDraw& draw, std::string_view asset);
+    // One decode -> texture -> draw attempt for `asset` (#1299 fallback chain): `drawn` when the
+    // draw was issued; `failed` when the source is missing/corrupt/too big/rejected, which lets
+    // draw_image advance to the next matching candidate; `pending` when a network source (#1300)
+    // has no bytes yet, which ends the walk and shows the placeholder.
+    enum class ImageAttempt : std::uint8_t { drawn, failed, pending };
+    [[nodiscard]] ImageAttempt draw_image_attempt(const ImageDraw& draw, std::string_view asset);
+    // The `placeholder` of a draw whose chain did not paint: an embedded asset, else a colour.
+    void draw_image_placeholder(const ImageDraw& draw);
     rendering::gpu::Batched2DRenderer* renderer_ = nullptr;
     text::TextRenderer* text_renderer_ = nullptr;
     text::TextShaper* shaper_ = nullptr;

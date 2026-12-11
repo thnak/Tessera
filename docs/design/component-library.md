@@ -255,7 +255,7 @@ capability, never by a suppressed diagnostic.
 | Component | Status | Missing capability |
 | --- | --- | --- |
 | ContextMenu | blocked, spec only | `onContextMenu` on View/Text (#1327); `anchorPoint` on `Overlay` (ADR-081) |
-| Markdown | blocked, spec only | heterogeneous child lists from `.map`; a runtime Markdown parser; runtime Image (#1300) |
+| Markdown | blocked, spec only | heterogeneous child lists from `.map`; a runtime Markdown parser (runtime and network Image sources landed with #1300) |
 | Tour | blocked, spec only | overlay anchor to a foreign node id; anchor ring; scrim cutout; steps as data |
 | Layout | blocked, spec only | named slots (`component-model-v1.md` section 1) |
 | LinkProvider | blocked, spec only | a static context carrying a handler (ADR-066) |
@@ -272,7 +272,7 @@ capability, never by a suppressed diagnostic.
 | TopNav, Outline | partial | automatic More menu; scroll-spy |
 | Timer | built | ticks itself with `useNow` (#1611) from `startedAt` while `running` |
 | Timestamp | partial | relative time ticks with `useNow` (#1611); the rich multi-row hover card is still a one-row Tooltip |
-| Thumbnail | partial | runtime-sourced Image (#1300) |
+| Thumbnail | built | `src` takes an asset path or an `https://` URL, lazy, with `onLoad`/`onError` (#1300) |
 
 ## 4. Contracts
 

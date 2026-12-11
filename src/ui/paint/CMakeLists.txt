@@ -20,6 +20,9 @@ add_library(tessera_paint STATIC
     clip_path.cpp
     paint_shadow.cpp
     paint_sinks.cpp
+    # Raster-image draws of the GPU sink: source chain, network pending state, placeholder (#1300).
+    paint_sink_image.cpp
+    remote_image_binding.cpp
     # Gradient fills of the GPU sink: one quad per layer, banded fallback (ADR-076).
     paint_sink_gradient.cpp
     paint_text.cpp
@@ -218,6 +221,18 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME paint_image COMMAND paint_image_tests)
 
     # Responsive image source selection and fallback (#1299 decisions 4-5): a pure header, no GPU.
+    # Network image sources (#1300): the sink's pending/ready/failed chain and the node binding.
+    add_executable(paint_image_remote_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/paint_image_remote_tests.cpp)
+    target_include_directories(paint_image_remote_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(paint_image_remote_tests PRIVATE tessera_paint tessera_rhi_null)
+    add_test(NAME paint_image_remote COMMAND paint_image_remote_tests)
+    add_executable(remote_image_binding_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/remote_image_binding_tests.cpp)
+    target_include_directories(remote_image_binding_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(remote_image_binding_tests PRIVATE tessera_paint)
+    add_test(NAME remote_image_binding COMMAND remote_image_binding_tests)
+
     add_executable(image_source_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/image_source_tests.cpp)
     target_link_libraries(image_source_tests PRIVATE tessera_paint)
