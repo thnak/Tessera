@@ -79,6 +79,22 @@ void test_builds_figure() {
     check(compiled.tasks.size() == 1, "the figure has one task");
     check(compiled.tasks[0].legs.size() == 1, "two steps make one travelling leg");
     check(compiled.cues.size() == 1, "the figure has one cue");
+    // Slice 14: the TSX gradient on the first node compiles into its spec.
+    check(compiled.nodes[0].gradient_fill.has_value(), "the first node carries a gradient fill");
+    if (compiled.nodes[0].gradient_fill) {
+        const figure::FlowGradientFill& fill = *compiled.nodes[0].gradient_fill;
+        check(fill.shape == figure::FlowGradientShape::Linear, "the gradient is linear");
+        check(fill.stops.size() == 2, "the gradient has two stops");
+        if (fill.stops.size() == 2) {
+            check(near(fill.stops[0].offset, 0.0) && near(fill.stops[1].offset, 1.0),
+                  "stop offsets survive codegen");
+            // Codegen prints the double spelling of 128/255 as a float literal, so the stored
+            // alpha is the nearest float to the quotient; compare at float precision.
+            check(std::abs(static_cast<double>(fill.stops[1].color.a) - 128.0 / 255.0) < 1e-6,
+                  "the alpha stop survives codegen");
+        }
+    }
+    check(!compiled.nodes[1].gradient_fill.has_value(), "the second node has no gradient fill");
     check(near(compiled.timeline.duration(), 4.0), "the authored duration is 4.0 seconds");
     check(f.page.flow_figure_0_player().playing(),
           "the generated build() starts the figure player");

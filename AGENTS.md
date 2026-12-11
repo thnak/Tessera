@@ -1845,10 +1845,10 @@ are out of scope by design in `scripts/public_api_surface.py` ("no class members
 `set_update_scheduler` and the ADR-135 registration forwards are intentionally unrecorded.
 Revisit only as a deliberate gate-policy change, not as a coverage bug; (4) node payloads beyond a
 coloured label: image/vector (`draw_image`/`draw_vector`, runtime + TSX props) landed, gradient
-fills landed at runtime (TSX gradient props not yet), and the chart/texture slot landed as a
+fills landed at runtime and through TSX (`gradient`/`stops`/geometry props), and the
+chart/texture slot landed as a
 host-level borrowed attach (`attach_chart`, deliberately no TSX prop: a surface is a runtime
-object); remaining in this item are a real pattern fill (no sink primitive yet), TSX gradient
-props. Task labels (`FlowTaskSpec::label`) now paint beside their dot (runtime; the TSX `label`
+object); remaining in this item is a real pattern fill (no sink primitive yet). Task labels (`FlowTaskSpec::label`) now paint beside their dot (runtime; the TSX `label`
 prop already lowered into the spec). Text stays single-line until then; (5) scale-to-fit/responsive rebuild instead of 1:1
 painting; (6) curved/bezier edge authoring beyond waypoints and automatic edge avoidance;
 (7) true dashed strokes; (8) interaction/scrubbing and access-node hit testing; (9) per-step ARIA

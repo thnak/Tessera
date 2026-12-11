@@ -133,7 +133,10 @@ the compiled figure and a timeline at its current time and paints into a `PaintS
    stopping exactly at `progress * length`.
 3. Node fills (solid, or the node's gradient fill when it has one), then media:
    a node's image or vector asset fills its box, and an attached chart surface (below)
-   paints over that. Node borders come after the media (rounded; the border is
+   paints over that. The gradient fill is authored in TSX too: `gradient="linear"|"radial"`,
+   a `stops` string of `offset:#rrggbb[aa]` entries (at most 32, the sink cap), `angle` for
+   linear and `cx`/`cy`/`rx`/`ry` for radial; the combination is validated at lowering and
+   again at codegen, which emits a `FlowGradientFill` into the node spec. Node borders come after the media (rounded; the border is
    skipped when the theme width is zero).
 4. Node labels, when text is enabled.
 5. Emphasis: `Highlight` draws a static rounded ring; `Ring` grows outward and fades
