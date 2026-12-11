@@ -82,8 +82,8 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
         callee.operands[0]->kind == jsx::ExprKind::Identifier && !arrow.params.empty() &&
         arrow.params.front() == callee.operands[0]->text) {
         if (statement.operands.size() != 1) {
-            fail_hook(state, "TESSERA_IR_UNSUPPORTED",
-                      "`" + callee.text + "()` takes no arguments", statement.span, kBodyRule);
+            fail_hook(state, "TESSERA_IR_UNSUPPORTED", "`" + callee.text + "()` takes no arguments",
+                      statement.span, kBodyRule);
             return std::nullopt;
         }
         ir::Action action;

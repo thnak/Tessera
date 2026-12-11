@@ -138,10 +138,11 @@ const jsx::Expr* object_member(const jsx::Expr& object, std::string_view key) {
 // `anchorPoint={{ x, y }}` of an `<Overlay>` (issue #1327, ADR-081 decision 3): a point in window
 // logical px for a context menu at the pointer. An object literal has no plain IR expression form
 // (expression_lowering.cpp rejects one outside `style`/`props`/record props), so -- like `sources`
-// (node_image_sources.cpp) -- it lowers structurally: each coordinate is a numeric expression stored
-// as its own prop, `anchorPointX`/`anchorPointY`, which codegen hands to
+// (node_image_sources.cpp) -- it lowers structurally: each coordinate is a numeric expression
+// stored as its own prop, `anchorPointX`/`anchorPointY`, which codegen hands to
 // `OverlayBinding::set_anchor_point` on every update. A coordinate that is a string or boolean
-// literal is not a number and is refused here; a non-finite runtime value counts as 0 in the binding.
+// literal is not a number and is refused here; a non-finite runtime value counts as 0 in the
+// binding.
 bool lower_overlay_anchor_point(NodeState& state, const jsx::Expr& value, jsx::Span span,
                                 ir::Node& node) {
     constexpr std::string_view kHint = "write `anchorPoint={{ x: menuX, y: menuY }}`";
@@ -166,7 +167,7 @@ bool lower_overlay_anchor_point(NodeState& state, const jsx::Expr& value, jsx::S
     for (std::size_t index = 0; index < 2; ++index) {
         if (coordinates[index] == nullptr) {
             fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                  "`anchorPoint` of `<Overlay>` needs both an `x` and a `y`", span, kHint);
+                      "`anchorPoint` of `<Overlay>` needs both an `x` and a `y`", span, kHint);
             return false;
         }
         ir::ExprPtr lowered = lower_node_expression(state, *coordinates[index]);

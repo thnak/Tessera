@@ -46,7 +46,7 @@ class Clipboard;
 namespace tessera::ui {
 class InputRouter;
 struct InputDispatchResult;
-}
+} // namespace tessera::ui
 
 namespace tessera::ui::text {
 class TextMeasurer;

@@ -69,8 +69,7 @@ constexpr TypeField kWheelFields[] = {
 // scene (window logical px) coordinates, the space `<Overlay anchorPoint>` is placed in; they
 // ride along because a generated handler only ever sees the node-local copy of `x`/`y`.
 constexpr TypeField kContextMenuFields[] = {
-    {"x", "float"},      {"y", "float"},      {"sceneX", "float"}, {"sceneY", "float"},
-    {"keyboard", "bool"},
+    {"x", "float"}, {"y", "float"}, {"sceneX", "float"}, {"sceneY", "float"}, {"keyboard", "bool"},
 };
 
 constexpr TypeField kSizeChangeFields[] = {

@@ -119,8 +119,7 @@ void auto_jump_emits_one_scroll_with_the_applied_delta() {
     check(scene.container->scroll_behavior() == ui::ScrollBehavior::Auto,
           "the scene starts on auto behaviour");
 
-    check(ui::scroll_to_programmatic(*scene.container, 30.0f, 50.0f),
-          "the auto request applies");
+    check(ui::scroll_to_programmatic(*scene.container, 30.0f, 50.0f), "the auto request applies");
     check_near(scene.container->scroll_x(), 30.0f, "the x offset jumps to the request");
     check_near(scene.container->scroll_y(), 50.0f, "the y offset jumps to the request");
     check(!scene.container->scroll_animation_active(), "the auto request starts no animation");

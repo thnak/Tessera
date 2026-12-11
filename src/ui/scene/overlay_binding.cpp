@@ -77,7 +77,8 @@ void OverlayBinding::set_align(OverlayAlign align) {
 
 void OverlayBinding::set_anchor_point(float x, float y) {
     // A non-finite coordinate counts as 0, the rule placement applies in `compute_placement`; the
-    // rect anchor is a zero-size point, so side/align/gap place the box against it as against a node.
+    // rect anchor is a zero-size point, so side/align/gap place the box against it as against a
+    // node.
     anchor_point_ = std::pair{std::isfinite(x) ? x : 0.0f, std::isfinite(y) ? y : 0.0f};
     anchor_ = 0;
 }

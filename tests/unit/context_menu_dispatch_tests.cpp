@@ -172,10 +172,12 @@ void right_press_orders_context_menu_before_pointer_down() {
     std::size_t down_index = menu_at_pointer_down;
     for (std::size_t i = 0; i < scene.log.size(); ++i) {
         if (scene.log[i].node == 2 && scene.log[i].phase == ui::EventPhase::Target) {
-            if (scene.log[i].type == ui::EventType::ContextMenu && menu_index == menu_at_pointer_down) {
+            if (scene.log[i].type == ui::EventType::ContextMenu &&
+                menu_index == menu_at_pointer_down) {
                 menu_index = i;
             }
-            if (scene.log[i].type == ui::EventType::PointerDown && down_index == menu_at_pointer_down) {
+            if (scene.log[i].type == ui::EventType::PointerDown &&
+                down_index == menu_at_pointer_down) {
                 down_index = i;
             }
         }
@@ -231,7 +233,8 @@ void context_menu_bubbles_to_the_parent() {
         if (seen.type != ui::EventType::ContextMenu) {
             continue;
         }
-        if (seen.node == 2 && seen.phase == ui::EventPhase::Target && target_index == bubble_index) {
+        if (seen.node == 2 && seen.phase == ui::EventPhase::Target &&
+            target_index == bubble_index) {
             target_index = i;
             saw_target = true;
         }
@@ -256,8 +259,8 @@ void shift_f10_asks_at_the_focused_centre() {
     PressScene scene;
     ui::InputRouter router;
     focus_child(router, scene);
-    const ui::InputDispatchResult result = router.dispatch(
-        *scene.root, key_down(ui::key::kF1 + 9, ui::Modifier::Shift, 2.0));
+    const ui::InputDispatchResult result =
+        router.dispatch(*scene.root, key_down(ui::key::kF1 + 9, ui::Modifier::Shift, 2.0));
 
     check(result.context_menu_requested, "Shift+F10 requests the menu");
     check(result.context_menu_target == scene.child, "the request names the focused child");
@@ -268,8 +271,8 @@ void shift_f10_asks_at_the_focused_centre() {
     bool saw_centre = false;
     for (const SeenEvent& seen : scene.log) {
         if (seen.type == ui::EventType::ContextMenu && seen.node == 2 &&
-            seen.phase == ui::EventPhase::Target && seen.keyboard &&
-            near(seen.x, 60.0f) && near(seen.y, 60.0f)) {
+            seen.phase == ui::EventPhase::Target && seen.keyboard && near(seen.x, 60.0f) &&
+            near(seen.y, 60.0f)) {
             saw_centre = true;
         }
     }

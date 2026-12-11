@@ -131,9 +131,8 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
             }
             arguments += (index == 0 ? "" : ", ") + argument.text;
         }
-        const char* callee = action.kind == ir::ActionKind::ScrollTo
-                                 ? "scroll_to_programmatic"
-                                 : "scroll_by_programmatic";
+        const char* callee = action.kind == ir::ActionKind::ScrollTo ? "scroll_to_programmatic"
+                                                                     : "scroll_by_programmatic";
         body += "if (" + node + " != nullptr) {\n(void)tessera::ui::" + callee + "(*" + node +
                 ", " + arguments + ");\n}\n";
         return true;

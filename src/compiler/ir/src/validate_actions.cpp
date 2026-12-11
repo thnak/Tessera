@@ -275,7 +275,8 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             continue;
         }
         if (action.kind == ActionKind::Focus || action.kind == ActionKind::Blur ||
-            action.kind == ActionKind::ScrollIntoView || action.kind == ActionKind::PreventDefault) {
+            action.kind == ActionKind::ScrollIntoView ||
+            action.kind == ActionKind::PreventDefault) {
             if (action.kind != ActionKind::PreventDefault &&
                 (!starts_with(action.target, "ref::") || scope.ids.count(action.target) == 0)) {
                 context.report("TESSERA_IR_UNRESOLVED",

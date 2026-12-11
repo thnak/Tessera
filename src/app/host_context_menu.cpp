@@ -133,8 +133,8 @@ bool DefaultContextMenu::open(ui::Node& target, float x, float y, bool keyboard)
         for (const RowSpec& row : kRows) {
             const ContextMenuItem* item = rows_model.find(row.command);
             const bool enabled = item != nullptr && item->enabled;
-            auto row_owned = std::make_unique<ui::Node>(
-                ui::OverlayHost::kFirstNodeId + 0xC1000ULL + self->next_row_serial_++);
+            auto row_owned = std::make_unique<ui::Node>(ui::OverlayHost::kFirstNodeId + 0xC1000ULL +
+                                                        self->next_row_serial_++);
             ui::Node& item_node = *row_owned;
             item_node.set_element_kind("View");
             item_node.set_role("menuitem");
@@ -213,9 +213,8 @@ bool AppHost::handle_context_menu_request(const ui::InputDispatchResult& result)
     // or long-press request, the target centre for a keyboard one (already in world bounds).
     // Anchoring there (not at a re-derived bound corner) is what puts the menu under the cursor
     // for a field nested in a scroller or under a transform.
-    const bool opened =
-        state.context_menu->open(*target, result.context_menu_x, result.context_menu_y,
-                                 result.context_menu_keyboard);
+    const bool opened = state.context_menu->open(
+        *target, result.context_menu_x, result.context_menu_y, result.context_menu_keyboard);
     if (opened) {
         state.loop.mark_render_dirty();
     }

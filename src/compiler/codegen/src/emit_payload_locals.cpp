@@ -93,7 +93,8 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
                 {param.name + ".viewportWidth", param.name + ".viewport_width", "float"});
             locals.push_back(
                 {param.name + ".viewportHeight", param.name + ".viewport_height", "float"});
-            locals.push_back({param.name + ".contentWidth", param.name + ".content_width", "float"});
+            locals.push_back(
+                {param.name + ".contentWidth", param.name + ".content_width", "float"});
             locals.push_back(
                 {param.name + ".contentHeight", param.name + ".content_height", "float"});
             continue;

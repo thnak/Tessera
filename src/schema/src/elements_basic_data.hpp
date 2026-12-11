@@ -20,7 +20,8 @@ inline constexpr EventRow kViewEvents[] = {
     {"onPointerCancel", "PointerEvent", ""},
     {"onWheel", "WheelEvent", ""},
     {"onContextMenu", "ContextMenuEvent",
-     "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the default menu (#1327)"},
+     "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the "
+     "default menu (#1327)"},
     {"onKeyDown", "KeyEvent", "delivered while this node or a descendant holds focus"},
     {"onKeyUp", "KeyEvent", ""},
     {"onFocus", "FocusEvent", "a focusable node only: `tabIndex` is set"},
@@ -94,7 +95,8 @@ inline constexpr EventRow kButtonEvents[] = {
     {"onPointerCancel", "PointerEvent", ""},
     {"onWheel", "WheelEvent", ""},
     {"onContextMenu", "ContextMenuEvent",
-     "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the default menu (#1327)"},
+     "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the "
+     "default menu (#1327)"},
     {"onKeyDown", "KeyEvent", ""},
     {"onKeyUp", "KeyEvent", ""},
     {"onFocus", "FocusEvent", ""},

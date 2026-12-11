@@ -68,8 +68,7 @@ void find_row_rec(ui::Node& node, text::EditCommand command, ui::Node*& found) {
     if (found != nullptr) {
         return;
     }
-    if (node.automation_id() == static_cast<std::uint64_t>(command) &&
-        node.role() == "menuitem") {
+    if (node.automation_id() == static_cast<std::uint64_t>(command) && node.role() == "menuitem") {
         found = &node;
         return;
     }
@@ -119,8 +118,8 @@ struct FieldFixture {
             controller.set_secure(true);
         }
 
-        host = std::make_unique<tessera::app::AppHost>(
-            root, ui::style::compile_stylesheet(""), loop, config());
+        host = std::make_unique<tessera::app::AppHost>(root, ui::style::compile_stylesheet(""),
+                                                       loop, config());
         host->set_clipboard(&clipboard);
 
         frame();
@@ -352,8 +351,10 @@ void keyboard_request_anchors_at_the_centre() {
     text::ContextMenuModel model;
     check(f.model_for(result, model), "the keyboard request builds a model");
     check(model.keyboard, "the model records the keyboard path");
-    check_near(model.x, bounds.x + bounds.width / 2.0f, "the keyboard menu anchors at the centre x");
-    check_near(model.y, bounds.y + bounds.height / 2.0f, "the keyboard menu anchors at the centre y");
+    check_near(model.x, bounds.x + bounds.width / 2.0f,
+               "the keyboard menu anchors at the centre x");
+    check_near(model.y, bounds.y + bounds.height / 2.0f,
+               "the keyboard menu anchors at the centre y");
     check(model_item_enabled(model, text::EditCommand::Copy),
           "Copy is enabled on the keyboard menu too");
 

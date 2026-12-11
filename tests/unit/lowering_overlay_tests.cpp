@@ -379,11 +379,13 @@ void test_reactive_rejections() {
            "TESSERA_IR_UNSUPPORTED", "a point without `y` is refused");
     expect("", "<View><Overlay open={open} anchorPoint={{ y: 20 }}><View /></Overlay></View>",
            "TESSERA_IR_UNSUPPORTED", "a point without `x` is refused");
-    expect("", "<View><Overlay open={open} anchorPoint={{ x: 10, y: 20, z: 30 }}><View />"
-               "</Overlay></View>",
+    expect("",
+           "<View><Overlay open={open} anchorPoint={{ x: 10, y: 20, z: 30 }}><View />"
+           "</Overlay></View>",
            "TESSERA_IR_UNSUPPORTED", "a point with a third key is refused");
-    expect("", "<View><Overlay open={open} anchorPoint={{ x: \"10\", y: 20 }}><View />"
-               "</Overlay></View>",
+    expect("",
+           "<View><Overlay open={open} anchorPoint={{ x: \"10\", y: 20 }}><View />"
+           "</Overlay></View>",
            "TESSERA_IR_UNSUPPORTED", "a string coordinate is not a number");
     expect("", "<View><Overlay open={open} anchorPoint={10}><View /></Overlay></View>",
            "TESSERA_IR_UNSUPPORTED", "the point is an object literal, not a bare number");

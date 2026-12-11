@@ -41,11 +41,9 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
                    "Slot");
         }
     }
-    static const char* const kAllowed[] = {"open",         "anchor",     "anchorPointX",
-                                           "anchorPointY", "layer",      "side",
-                                           "align",        "gap",        "focus",
-                                           "dismissOnEscape", "dismissOnOutside",
-                                           "persistent",   "priority",   "id"};
+    static const char* const kAllowed[] = {
+        "open", "anchor", "anchorPointX",    "anchorPointY",     "layer",      "side",     "align",
+        "gap",  "focus",  "dismissOnEscape", "dismissOnOutside", "persistent", "priority", "id"};
     for (const auto& [name, value] : node.props) {
         (void)value;
         bool allowed = false;
