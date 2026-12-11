@@ -38,12 +38,13 @@ bool expect(bool condition, const char* message) {
 
 // FlowNodeSpec: id, box, label, align, corner_radius, fill, border, label_color.
 FlowNodeSpec box_node(FlowNodeId id, float x, float y, float w, float h) {
-    return FlowNodeSpec{id, {x, y, w, h}, "", FlowLabelAlign::Center, {}, {}, {}, {}};
+    return FlowNodeSpec{
+        .id = id, .box = {x, y, w, h}, .label = "", .label_align = FlowLabelAlign::Center};
 }
 
 // FlowEdgeSpec: id, from, to, route, waypoints, color, width, reveal, reveal_easing.
 FlowEdgeSpec edge_of(FlowEdgeId id, FlowNodeId from, FlowNodeId to, FlowRouteKind route) {
-    return FlowEdgeSpec{id, from, to, route, {}, {}, 0.0F, {}, {}};
+    return FlowEdgeSpec{.id = id, .from = from, .to = to, .route = route, .width = 0.0F};
 }
 
 const CompiledEdge* edge_by_id(const CompiledFlowFigure& figure, FlowEdgeId id) {

@@ -48,8 +48,15 @@ CompiledFlowFigure make_figure() {
     node_b.box = {140, 30, 60, 30};
     node_b.label = "Out";
     const auto b = builder.add_node(node_b);
-    builder.add_edge(FlowEdgeSpec{
-        0, a, b, tessera::ui::figure::FlowRouteKind::Orthogonal, {}, {}, 0.0F, {0.0, 0.0}, {}});
+    builder.add_edge(FlowEdgeSpec{.id = 0,
+                                  .from = a,
+                                  .to = b,
+                                  .route = tessera::ui::figure::FlowRouteKind::Orthogonal,
+                                  .waypoints = {},
+                                  .color = {},
+                                  .width = 0.0F,
+                                  .reveal = {0.0, 0.0},
+                                  .reveal_easing = {}});
     builder.add_task(
         FlowTaskSpec{0,
                      "job",
