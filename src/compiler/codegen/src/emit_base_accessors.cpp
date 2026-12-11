@@ -109,10 +109,25 @@ std::vector<Item> group_items(const std::vector<std::string>& lines) {
         current.code.push_back(line);
         const int delta = brace_delta(line);
         depth += delta;
-        seen_open = seen_open || line.find('{') != std::string::npos;
+        // A line that nets positive on its own opened a brace that outlives the line;
+        // remember it. The item then ends only when the depth returns to zero AND the
+        // closing line itself carries a `}` (a one-line body such as
+        // `void X::mount() {}` balances on its head line and ends there, at depth zero
+        // with no later close). An initializer pair `of({0, 2})` inside a detail
+        // constant nets zero, so it never marks the item opened and the constant ends
+        // at its `;` -- without this, the constant swallows every following declaration
+        // and the base reshaping prefixes `inline` onto a body line.
+        seen_open = seen_open || (delta > 0 && line.find('{') != std::string::npos);
+        // A one-line body (`void X::mount() {}`) balances its own pair on the head line
+        // and ends there; it never set seen_open, so the balanced-close test below must
+        // also accept a self-balanced pair on the closing line itself.
+        const bool balanced_pair = delta == 0 && line.find('{') != std::string::npos &&
+                                   line.find('}') != std::string::npos;
+        const bool balanced_close =
+            depth == 0 && ((seen_open && line.find('}') != std::string::npos) || balanced_pair);
         // A declaration ends when its braces balance (a trailing `// namespace` comment must not
         // matter) or, with no brace at all, at its `;`.
-        if (depth == 0 && (seen_open || (!text.empty() && text.back() == ';'))) {
+        if (balanced_close || (depth == 0 && !text.empty() && text.back() == ';')) {
             items.push_back(std::move(current));
             current = Item{};
             seen_open = false;

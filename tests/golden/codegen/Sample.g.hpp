@@ -404,7 +404,11 @@ namespace demo {
             if (meta_1_aria_aria_label_value_ != next_meta_1_aria_aria_label) {
               std::string previous_meta_1_aria_aria_label = std::move(meta_1_aria_aria_label_value_);
               meta_1_aria_aria_label_value_ = std::move(next_meta_1_aria_aria_label);
-              meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+              if (meta_1_aria_aria_label_value_.empty()) {
+                meta_1_aria_aria_label_node_->remove_aria("aria-label");
+              } else {
+                meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+              }
           }
         }
       }
@@ -610,6 +614,7 @@ namespace demo {
       schedule_update();
       }
       }
+      update_effects();
       apply_state();
     }
     template <class Self>
@@ -629,6 +634,7 @@ namespace demo {
       schedule_update();
       }
       }
+      update_effects();
       apply_state();
     }
     template <class Self>
@@ -649,6 +655,7 @@ namespace demo {
       schedule_update();
       }
       }
+      update_effects();
       apply_state();
     }
     template <class Self>
@@ -657,6 +664,7 @@ namespace demo {
       (void)event;
       state_count_ = 7;
       dirty_.set(kBit_state_count_);
+      update_effects();
       apply_state();
     }
   }

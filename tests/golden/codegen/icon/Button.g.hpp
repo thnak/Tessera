@@ -486,7 +486,11 @@ namespace icon_demo {
             if (meta_1_aria_aria_busy_value_ != next_meta_1_aria_aria_busy) {
               std::string previous_meta_1_aria_aria_busy = std::move(meta_1_aria_aria_busy_value_);
               meta_1_aria_aria_busy_value_ = std::move(next_meta_1_aria_aria_busy);
-              meta_1_aria_aria_busy_node_->set_aria("aria-busy", meta_1_aria_aria_busy_value_);
+              if (meta_1_aria_aria_busy_value_.empty()) {
+                meta_1_aria_aria_busy_node_->remove_aria("aria-busy");
+              } else {
+                meta_1_aria_aria_busy_node_->set_aria("aria-busy", meta_1_aria_aria_busy_value_);
+              }
           }
         }
       }
@@ -502,7 +506,11 @@ namespace icon_demo {
             if (meta_1_aria_aria_disabled_value_ != next_meta_1_aria_aria_disabled) {
               std::string previous_meta_1_aria_aria_disabled = std::move(meta_1_aria_aria_disabled_value_);
               meta_1_aria_aria_disabled_value_ = std::move(next_meta_1_aria_aria_disabled);
-              meta_1_aria_aria_disabled_node_->set_aria("aria-disabled", meta_1_aria_aria_disabled_value_);
+              if (meta_1_aria_aria_disabled_value_.empty()) {
+                meta_1_aria_aria_disabled_node_->remove_aria("aria-disabled");
+              } else {
+                meta_1_aria_aria_disabled_node_->set_aria("aria-disabled", meta_1_aria_aria_disabled_value_);
+              }
           }
         }
       }
@@ -518,7 +526,11 @@ namespace icon_demo {
             if (meta_1_aria_aria_label_value_ != next_meta_1_aria_aria_label) {
               std::string previous_meta_1_aria_aria_label = std::move(meta_1_aria_aria_label_value_);
               meta_1_aria_aria_label_value_ = std::move(next_meta_1_aria_aria_label);
-              meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+              if (meta_1_aria_aria_label_value_.empty()) {
+                meta_1_aria_aria_label_node_->remove_aria("aria-label");
+              } else {
+                meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+              }
           }
         }
       }
@@ -734,6 +746,7 @@ namespace icon_demo {
       state_wasLoading_ = prop_loading_;
       dirty_.set(kBit_state_wasLoading_);
       update_behavior_options();
+      update_effects();
       apply_state();
     }
     template <class Self>
@@ -746,6 +759,7 @@ namespace icon_demo {
       }
       }
       update_behavior_options();
+      update_effects();
       apply_state();
     }
   }

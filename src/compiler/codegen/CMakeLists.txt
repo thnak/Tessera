@@ -111,6 +111,7 @@ add_library(tessera_codegen STATIC
     src/emit_virtual_scroll.cpp
     src/emit_window.cpp
     src/interpolation.cpp
+    src/interpolation_format.cpp
     src/value_ops.cpp
     src/text_type_declared.cpp)
 
