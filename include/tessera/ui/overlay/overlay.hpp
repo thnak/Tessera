@@ -87,8 +87,10 @@ struct OverlaySpec {
     OverlayFocus focus = OverlayFocus::Default;
     // With `focus == OverlayFocus::First`: the subtree the host looks for the first focusable
     // node in when `focus_first()` is called, as a node id (the content root when unset; a
-    // generated `<Overlay focus="first">` writes its one child's live id here, so the request
-    // lands in the listbox rather than the host's content root wrapper).
+    // generated `<Overlay focus="first">` writes its one child's live id here by default, so
+    // the request lands in the listbox rather than the host's content root wrapper, and a
+    // `focusScope` ref names a narrower subtree inside that child instead). An id that does
+    // not resolve inside the entry's content falls back to the whole content root.
     NodeId first_focusable_id = 0;
     // Failed mount (section 10.3): when set, runs on a content root emptied of whatever the failed
     // mount built, and the entry stays open with that content. When unset, or when it throws too,
@@ -157,6 +159,10 @@ public:
     // Keeps a `focus_first` request pending on an entry that has not mounted yet, so the next
     // `apply_focus()` (once per frame, after layout) moves focus in. No-op for any other entry.
     void request_first_focus(OverlayHandle handle);
+    // Retargets the pending and immediate descents of a live `OverlayFocus::First` entry (a
+    // subtree whose interior changed while the entry stayed open, e.g. a swapped panel).
+    // False for any other entry, and for an id of 0 (the content root stays the scope).
+    bool set_first_focusable_id(OverlayHandle handle, NodeId node);
 
     // Applies pending opens and closes. True when the tree changed.
     bool flush();

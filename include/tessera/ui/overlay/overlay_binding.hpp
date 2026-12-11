@@ -73,11 +73,13 @@ public:
         base_.persistent = value;
     }
     // The subtree `focus_first` descends into (see OverlaySpec::first_focusable_id). Generated
-    // code writes the Overlay child's live node id before each `update` (the owned subtree while
-    // closed, the mounted one while open), so a request made on the open edge resolves by id.
-    void set_first_focusable_id(NodeId node) noexcept {
-        base_.first_focusable_id = node;
-    }
+    // code writes it before each `update` (the Overlay child's live id, or a `focusScope` ref's
+    // node id), so a request made on the open edge resolves by id. While the entry is open the
+    // write also retargets the live entry, so a descent requested after the subtree inside
+    // changed (a swapped sheet panel) lands in the new interior rather than in the scope
+    // snapshotted at the open edge `update`. Defined out of line: `State` is complete only in
+    // the translation unit.
+    void set_first_focusable_id(NodeId node);
     // Runs with the content root just before the host destroys it, on every close path. The owner
     // takes back what it built into the content here, so its nodes outlive the entry (ADR-081). It
     // is dropped by the destructor, so a close after the owner is gone never calls into it.
@@ -93,14 +95,15 @@ public:
     void update(bool open);
 
     // Moves focus into this entry's content (an `OverlayFocus::First` binding): to the first
-    // focusable node of the subtree `first_focusable_id` names once the entry has mounted. A
-    // handler runs before the `apply_state` that carries its `open` edge into `update`, so the
-    // request usually arrives with no handle yet: it is remembered here and applied on that edge
-    // (pending on the entry until the host mounts it, resolved by the per-frame `apply_focus`
-    // after layout). The host close restores the previous target while focus is still inside,
-    // exactly as for `OverlayFocus::Content`. `focus_manager` is the component's (borrowed, null
-    // quietly no-ops — and is not remembered, since there is nothing to act through at the edge
-    // without it). True when focus moved now; a pending request reports false here.
+    // focusable node of the subtree `first_focusable_id` names. A handler runs before the
+    // `apply_state` that carries its changes into `update` — the open edge, or a swap of the
+    // content inside an already-open entry — so the request is always kept pending (here before
+    // the handle exists, on the entry once it does) and resolved by the host's per-frame
+    // `apply_focus` after layout, when the new content is in the tree. The host close restores
+    // the previous target while focus is still inside, exactly as for
+    // `OverlayFocus::Content`. `focus_manager` is the component's (borrowed, null quietly
+    // no-ops — and is not remembered, since there is nothing to act through at the edge without
+    // it). A pending request reports false here; the move lands at the next frame drain.
     bool focus_first(FocusManager* focus_manager);
 
     // True from the request until the entry closes or is dismissed.

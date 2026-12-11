@@ -122,6 +122,29 @@ bool lower_overlay_anchor(NodeState& state, const jsx::Expr& value, jsx::Span sp
     return true;
 }
 
+// `focusScope={ref}` of an `<Overlay focus="first">`: the subtree a handler's `focusFirst()`
+// descends into, instead of the whole child — a sheet's panel host inside a child that also
+// carries a handle, whose first button would otherwise take the descent. The IR keeps the ref
+// id as a literal string, like `anchor`; whether the ref is attached inside the child is
+// checked once the tree is lowered (node_lowering.cpp, the `overlay_anchors` pass).
+bool lower_overlay_focus_scope(NodeState& state, const jsx::Expr& value, jsx::Span span,
+                               ir::Node& node) {
+    if (value.kind != jsx::ExprKind::Identifier) {
+        fail_node(state, "TESSERA_IR_UNSUPPORTED", "`focusScope` must name a `useRef`", span,
+                  "write `focusScope={panelRef}` with `const panelRef = useRef<View>(null)`");
+        return false;
+    }
+    const NamedRef* ref = state.hooks.find_ref(value.text);
+    if (ref == nullptr) {
+        fail_node(state, "TESSERA_IR_UNRESOLVED",
+                  "`" + value.text + "` is not a `useRef` of this component", span);
+        return false;
+    }
+    state.overlay_anchors.push_back({ref->id, span});
+    node.props["focusScope"] = ir::make_literal(ref->id);
+    return true;
+}
+
 namespace {
 
 // The `{ key: value }` member `key` of an object literal, or null when absent (the same lookup

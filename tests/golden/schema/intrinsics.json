@@ -4225,9 +4225,16 @@
         {
           "lowersTo": "props.focus",
           "name": "focus",
-          "note": "absent: the layer default",
-          "type": "\"content\" | \"none\"",
+          "note": "absent: the layer default; \"first\" descends only on a handler's `focusFirst()`",
+          "type": "\"content\" | \"none\" | \"first\"",
           "value": "literal"
+        },
+        {
+          "lowersTo": "props.focusScope",
+          "name": "focusScope",
+          "note": "with `focus=\"first\"`: the subtree `focusFirst()` descends into, instead of the whole child; absent: the child subtree",
+          "type": "name of a useRef<View>",
+          "value": "name"
         },
         {
           "lowersTo": "props.dismissOnEscape",

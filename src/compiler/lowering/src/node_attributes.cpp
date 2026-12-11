@@ -189,6 +189,10 @@ bool apply_expression_attribute(NodeState& state, const ElementInfo& element, st
     case AttributeInfo::Kind::CommonProp:
         return apply_prop_value(state, element, *info.prop, value, span, node);
     case AttributeInfo::Kind::ElementProp:
+        if (info.prop->value == schema::ValueKind::Name && element.row->tag == "Overlay" &&
+            info.prop->name == "focusScope") {
+            return lower_overlay_focus_scope(state, value, span, node);
+        }
         if (info.prop->value == schema::ValueKind::Name && element.row->tag == "Overlay") {
             return lower_overlay_anchor(state, value, span, node);
         }

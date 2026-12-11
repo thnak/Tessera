@@ -381,11 +381,24 @@ bool emit_overlay_update(CppWriter& writer, const ir::Component& component, cons
                         option.wrap_close + ");");
         }
         if (string_prop(node, "focus") == "first") {
+            // `focusScope={ref}` narrows the descent subtree to the ref's node (a sheet's panel
+            // host inside a child that also carries a handle); without it the scope is the
+            // Overlay's one child, as before. The ref read falls back to the child while the
+            // ref is unassigned, and the binding forwards a live entry's scope on the same
+            // write, so a descent requested after the subtree changed sees the new interior.
             const std::string live_now = "this->" + live_member(site.ordinal);
             const std::string owned_now = "this->" + owned_slot(site.ordinal);
-            writer.line(binding + "->set_first_focusable_id(" + owned_now + " != nullptr ? " +
-                        owned_now + "->id() : (" + live_now + " != nullptr ? " + live_now +
-                        "->id() : tessera::ui::NodeId{0}));");
+            const std::string scope_ref = string_prop(node, "focusScope");
+            const std::string fallback = owned_now + " != nullptr ? " + owned_now + "->id() : (" +
+                                         live_now + " != nullptr ? " + live_now +
+                                         "->id() : tessera::ui::NodeId{0})";
+            if (!scope_ref.empty()) {
+                const std::string ref = "this->" + member_name(scope_ref);
+                writer.line(binding + "->set_first_focusable_id(" + ref + " != nullptr ? " + ref +
+                            "->id() : (" + fallback + "));");
+            } else {
+                writer.line(binding + "->set_first_focusable_id(" + fallback + ");");
+            }
         }
         writer.line(binding + "->update(static_cast<bool>(" + condition.text + "));");
         writer.close("");

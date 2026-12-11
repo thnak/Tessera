@@ -427,7 +427,9 @@ overlay content root while `open` holds ([`overlay-lowering.md`](../design/overl
 ```
 
 - `props` is the closed set `open` (Expression, required), `anchor` (literal string: the `ref::` id of a
-  component ref that has a `target`), `layer`, `focus`, `id` (literal strings),
+  component ref that has a `target`), `focusScope` (literal string: the `ref::` id of a component ref
+  that has a `target`, only with `focus="first"`; the subtree a handler's `focusFirst()` descends
+  into), `layer`, `focus`, `id` (literal strings),
   `priority` (a literal integer) and, since ADR-100, `side`, `align`, `gap`, `dismissOnEscape`,
   `dismissOnOutside` and `persistent`, each of which is either a literal of its kind (a closed token, a
   number of at least 0, a boolean) or any pure Expression, read when the entry opens. Since #1327 the set

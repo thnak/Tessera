@@ -326,6 +326,16 @@ void OverlayHost::request_first_focus(OverlayHandle handle) {
     }
 }
 
+bool OverlayHost::set_first_focusable_id(OverlayHandle handle, NodeId node) {
+    Entry* entry = find(handle);
+    if (entry == nullptr || entry->closing || node == 0 ||
+        entry->spec.focus != OverlayFocus::First) {
+        return false;
+    }
+    entry->spec.first_focusable_id = node;
+    return true;
+}
+
 bool OverlayHost::focus_first(OverlayHandle handle) {
     Entry* entry = find(handle);
     if (entry == nullptr || entry->closing || entry->content == nullptr ||

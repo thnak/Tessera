@@ -519,7 +519,8 @@ export interface OverlayProps extends CommonProps {
   side?: "top" | "bottom" | "start" | "end" | "center";
   align?: "start" | "center" | "end";
   gap?: number;
-  focus?: "content" | "none";
+  focus?: "content" | "none" | "first";
+  focusScope?: name of a useRef<View>;
   dismissOnEscape?: boolean;
   dismissOnOutside?: boolean;
   persistent?: boolean;

@@ -210,6 +210,7 @@ overlay content root while `open` is true.
 | `align` | `"start"`, `"center"`, `"end"` | no | `"center"` | E | `props.align` | As `side` |
 | `gap` | number | no | `0` | E | `props.gap` | Logical pixels, at least 0 (a negative runtime value is clamped to 0; a negative literal is `TESSERA_IR_UNSUPPORTED`) |
 | `focus` | `"content"`, `"none"`, `"first"` | no | layer default | L | `props.focus` | `"first"` opens without taking focus (`OverlayFocus::First`); a handler's `focusFirst()` then descends into the content (see below) |
+| `focusScope` | name of a `useRef` | no | - | N | `props.focusScope` (the `ref::` id, a literal) | With `focus="first"`: the subtree `focusFirst()` descends into, instead of the whole child. The ref must be attached inside this Overlay's child in the same component (`TESSERA_IR_UNRESOLVED`); an unassigned ref falls back to the child |
 | `dismissOnEscape`, `dismissOnOutside` | bool | no | layer default | E | `props.<name>` | A bool expression (ADR-100), so a Dialog can take them as props. Absent: the layer default |
 | `persistent` | bool | no | `false` | E | `props.persistent` | A bool expression (ADR-100) |
 | `priority` | int | no | `0` | L | `props.priority` | Orders entries of one layer |
@@ -231,6 +232,17 @@ overlay content root while `open` is true.
   host's per-frame `apply_focus` resolves it after layout. Lowering accepts it in any handler;
   codegen rejects it (`TESSERA_CODEGEN_UNSUPPORTED`) when the component has no `focus="first"`
   Overlay. Closing while focus is inside returns it to where it was, exactly as for `"content"`.
+  A binding's `focusFirst()` always stays pending for that drain (a handler runs ahead of the
+  `apply_state` carrying its change, so an immediate descent would read the old subtree); the
+  direct `OverlayHost::focus_first` still descends synchronously for callers outside a handler.
+- `focusScope={ref}`: with `focus="first"`, the subtree `focusFirst()` descends into, instead of
+  the Overlay's one child — for a child whose first focusable sits before the content a swap
+  targets (a sheet's handle before its panel host). Codegen writes the ref's live node id as the
+  descent scope before every update (falling back to the child while the ref is unassigned), and
+  the binding retargets a live entry on the same write, so a descent requested after the subtree
+  inside changed lands in the new interior. An id that does not resolve inside the entry's
+  content falls back to the whole content root. Without `focus="first"` the prop is
+  `TESSERA_IR_OVERLAY`.
 - Placement: an `Overlay` is a child of a container, never the component root, and never inside a
   `.map` list template (the host owns one content root per entry). Each `<Overlay>` of a component is
   its own binding.

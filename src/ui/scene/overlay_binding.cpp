@@ -16,6 +16,13 @@ struct OverlayBinding::State {
     std::function<void(Node&)> unmount;
 };
 
+void OverlayBinding::set_first_focusable_id(NodeId node) {
+    base_.first_focusable_id = node;
+    if (state_->handle && node != 0) {
+        host_.set_first_focusable_id(state_->handle, node);
+    }
+}
+
 OverlayBinding::OverlayBinding(OverlayHost& host, OverlaySpec base)
     : host_(host),
       base_(std::move(base)),
@@ -177,14 +184,12 @@ bool OverlayBinding::focus_first(FocusManager* focus_manager) {
         focus_first_pending_ = true;
         return false;
     }
-    if (host_.focus_first(state_->handle)) {
-        return true;
-    }
-    // Not mounted yet (the open edge was recorded this frame and the host flushes at the frame
-    // boundary): keep the request pending on the entry, and the host's per-frame `apply_focus`
-    // resolves it once the content is in the tree. The subtree id the update wrote before the
-    // open edge says where to descend; without one the whole content root is the scope and a
-    // mounted entry would already have moved above, so only a pending entry defers.
+    // The handle exists, but the handler still runs ahead of the apply_state that carries its
+    // change (a swap inside the open entry): an immediate descent would read the old subtree.
+    // Keep the request pending on the entry and let the host's per-frame `apply_focus` resolve
+    // it after layout, when the new content is in the tree; the `update` that follows this
+    // handler retargets the live entry's scope before that drain. The direct
+    // `OverlayHost::focus_first` stays for callers outside a state handler.
     host_.request_first_focus(state_->handle);
     return false;
 }

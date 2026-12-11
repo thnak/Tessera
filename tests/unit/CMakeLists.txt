@@ -4448,6 +4448,9 @@ endif ()
 if (TARGET library_pininput_runtime_tests AND TARGET tessera_testing)
     target_link_libraries(library_pininput_runtime_tests PRIVATE tessera_testing)
 endif ()
+if (TARGET library_bottomsheet_switcher_runtime_tests AND TARGET tessera_testing)
+    target_link_libraries(library_bottomsheet_switcher_runtime_tests PRIVATE tessera_testing)
+endif ()
 
 # App-level test support (issue #454): the `tessera_testing` kit's own contract and its acceptance
 # tests. Own directory for the same reason as the others: one `add_subdirectory` here keeps this file
@@ -5209,6 +5212,16 @@ target_compile_definitions(library_safe_area_lowering_tests PRIVATE
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME library_safe_area_lowering COMMAND library_safe_area_lowering_tests)
 
+# BottomSheetSwitcher FR3: the switcher TSX lowers, validates under a salt and generates C++
+# (the panel-scoped focus wiring), and the demo page's goldens feed its runtime test.
+add_executable(library_bottomsheet_switcher_lowering_tests
+    library_bottomsheet_switcher_lowering_tests.cpp)
+target_link_libraries(library_bottomsheet_switcher_lowering_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_bottomsheet_switcher_lowering_tests PRIVATE
+    TESSERA_BOTTOMSHEET_SWITCHER_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/BottomSheetSwitcher.tsx"
+    TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
+add_test(NAME library_bottomsheet_switcher_lowering COMMAND library_bottomsheet_switcher_lowering_tests)
 
 # Border widths snap to whole device pixels at paint time (display-aware-rendering.md S3).
 add_executable(paint_border_snap_tests
