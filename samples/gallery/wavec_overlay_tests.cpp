@@ -60,6 +60,7 @@ void test_dialog() {
               aria(*region, "aria-describedby") != "",
           "dialog: aria-describedby is set for a non-empty description");
     check(has_class(*region, "tdlg-md"), "dialog: the default size class is tdlg-md");
+    check(!has_class(*region, "tdlg-flush"), "dialog: the default dialog is not flushed");
     const ui::Node* heading =
         f.find([](const ui::Node& n) { return n.role() == "heading"; }, region);
     check(heading != nullptr && aria(*heading, "aria-level") == "2", "dialog: a level 2 heading");
@@ -107,6 +108,55 @@ void test_dialog() {
               std::string("dialog: ") + name + " closes it");
         f.click(*opener);
     }
+
+    // `flush`: the hero band bleeds to the box edges while text regions keep their inset.
+    f.key(key::kEscape);
+    check(f.open_in(OverlayLayer::Modal) == 0, "dialog flush: the padded dialog closes first");
+    ui::Node* welcome = f.by_role("button", "Welcome");
+    check(welcome != nullptr, "dialog flush: the hero opener exists");
+    if (welcome == nullptr) {
+        return;
+    }
+    f.click(*welcome);
+    check(f.open_in(OverlayLayer::Modal) == 1, "dialog flush: one modal entry");
+    layer = f.layer(OverlayLayer::Modal);
+    ui::Node* flushed = layer != nullptr ? f.by_role("region", "Welcome", layer) : nullptr;
+    check(flushed != nullptr && has_class(*flushed, "tdlg-flush"),
+          "dialog flush: the region carries tdlg-flush");
+    if (flushed == nullptr) {
+        return;
+    }
+    ui::Node* hero = f.by_class("tdhh", flushed);
+    ui::Node* header = f.by_class("tdlg-header", flushed);
+    ui::Node* body = f.by_class("tdlg-body", flushed);
+    check(hero != nullptr && header != nullptr && body != nullptr,
+          "dialog flush: the hero band, header and body exist");
+    if (hero != nullptr && header != nullptr && body != nullptr) {
+        const auto box = flushed->world_bounds();
+        const auto band = hero->world_bounds();
+        const auto head = header->world_bounds();
+        const auto body_box = body->world_bounds();
+        // The band is flush with the body (its left edge is the body's, and both start at the
+        // box's content edge), while the header keeps its --space-5 inset inside the content.
+        const auto near = [](float a, float b) { return a > b - 1.0f && a < b + 1.0f; };
+        check(near(band.x, body_box.x) && near(band.x, box.x + 1.0f),
+              "dialog flush: the band bleeds to the box edge: band.x=" + std::to_string(band.x) +
+                  " body.x=" + std::to_string(body_box.x) + " box.x=" + std::to_string(box.x));
+        // The header box spans the content width; its padding insets its content (the title).
+        ui::Node* title = f.by_class("tdlg-title", header);
+        check(title != nullptr, "dialog flush: the header title exists");
+        if (title != nullptr) {
+            const auto title_box = title->world_bounds();
+            check(
+                near(title_box.x, box.x + 1.0f + 20.0f) && near(title_box.x, head.x + 20.0f),
+                "dialog flush: the header keeps its inset: title.x=" + std::to_string(title_box.x) +
+                    " head.x=" + std::to_string(head.x) + " box.x=" + std::to_string(box.x));
+        }
+        check(near(band.width, body_box.width - 6.0f),
+              "dialog flush: the band spans the body less its own padding: band.w=" +
+                  std::to_string(band.width) + " body.w=" + std::to_string(body_box.width));
+    }
+    f.key(key::kEscape);
 }
 
 void test_popover() {

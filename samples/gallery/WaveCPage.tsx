@@ -8,6 +8,7 @@
 
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
+import { DialogHeroHeader } from "./DialogHeroHeader";
 import { AlertDialog } from "./AlertDialog";
 import { Popover } from "./Popover";
 import { Tooltip } from "./Tooltip";
@@ -23,6 +24,7 @@ import { DatePicker } from "./DatePicker";
 
 export function WaveCPage() {
   const [dialogOpen, setDialogOpen] = useState<bool>(false);
+  const [heroOpen, setHeroOpen] = useState<bool>(false);
   const [alertOpen, setAlertOpen] = useState<bool>(false);
   const [lockOpen, setLockOpen] = useState<bool>(false);
   const [alertLog, setAlertLog] = useState<string>("none");
@@ -47,6 +49,21 @@ export function WaveCPage() {
         onSecondary={() => setDialogOpen(false)}
       >
         <Text>All files in the project are removed.</Text>
+      </Dialog>
+      <Button label="Welcome" onPress={() => setHeroOpen(true)}>
+        <Text>Welcome</Text>
+      </Button>
+      <Dialog
+        open={heroOpen}
+        title="Welcome"
+        flush
+        primaryLabel="Start"
+        onClose={() => setHeroOpen(false)}
+        onPrimary={() => setHeroOpen(false)}
+      >
+        <DialogHeroHeader title="Welcome" description="Set up your workspace." tone="accent">
+          <Text>Art</Text>
+        </DialogHeroHeader>
       </Dialog>
       <Popover label="Filters" triggerLabel="Filters" showArrow>
         <Text>Status: any</Text>
