@@ -69,12 +69,9 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
         }
     }
     // Issue #1327: `anchorPoint={{ x, y }}` is two numeric props, and a point needs both halves;
-    // one alone is a half-written point, not a defaulted coordinate.
-    for (const char* half : {"anchorPointX", "anchorPointY"}) {
-        const char* other = half[11] == 'X' ? "anchorPointY" : "anchorPointX";
-        if (node.props.count(half) != node.props.count(other)) {
-            report(std::string("`anchorPoint` of an Overlay is `x` and `y` together, not one half"));
-        }
+    // one alone is a half-written point, not a defaulted coordinate. Reported once, not per half.
+    if (node.props.count("anchorPointX") != node.props.count("anchorPointY")) {
+        report("`anchorPoint` of an Overlay is `x` and `y` together, not one half");
     }
     // ADR-100: `side`, `align`, `gap` and the dismissal flags are expressions read when the entry
     // opens. A literal is held to the closed set of its kind; anything else is an expression and

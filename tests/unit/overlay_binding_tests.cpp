@@ -10,10 +10,12 @@
 namespace {
 
 using namespace overlay_test;
+using tessera::ui::OverlayAlign;
 using tessera::ui::OverlayAnchor;
 using tessera::ui::OverlayBinding;
 using tessera::ui::OverlayDismissReason;
 using tessera::ui::OverlayPlacement;
+using tessera::ui::OverlaySide;
 
 constexpr NodeId kAnchor = 9;
 constexpr NodeId kContent = 20;
@@ -220,6 +222,7 @@ void test_anchor_point() {
     binding.set_content([](Node& content) { box(content, kContent); });
     binding.set_anchor(kAnchor);
     binding.set_side(OverlaySide::Bottom);
+    binding.set_align(OverlayAlign::Start);
     binding.set_gap(0.0f);
     // The point wins over the node anchor written just before it (the last anchor written wins).
     binding.set_anchor_point(150.0f, 120.0f);
@@ -259,6 +262,7 @@ void test_anchor_point() {
     keep_point.set_anchor_point(80.0f, 60.0f);
     keep_point.set_anchor(0);
     keep_point.set_side(OverlaySide::Bottom);
+    keep_point.set_align(OverlayAlign::Start);
     keep_point.set_gap(0.0f);
     keep_point.update(true);
     f.frame();
