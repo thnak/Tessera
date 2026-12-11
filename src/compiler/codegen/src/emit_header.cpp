@@ -321,7 +321,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     }
     bool router_declared = false;
     for (const ComponentInstance& instance : instances) {
-        if (instance.in_template() && instance.behaviors) {
+        if (instance.in_template() && (instance.behaviors || instance.focus) &&
+            has_behavior_seam(component, instances)) {
             // A per-item instance created after attach_behaviors() joins through this router.
             if (!router_declared) {
                 writer.line("// The router attach_behaviors() was given, so an item created later "
@@ -386,6 +387,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("}");
     }
     emit_stop_propagation_field(writer, component);
+    emit_prevent_default_field(writer, component);
     writer.line("void build(tessera::ui::Node& parent);");
     if (component_takes_slots(component)) {
         if (slot_params(component).size() == 1 && component_takes_children(component)) {

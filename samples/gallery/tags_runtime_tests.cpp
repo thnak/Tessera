@@ -151,7 +151,7 @@ enum Index {
 };
 
 void collect_bars(ui::Node& node, std::vector<ui::Node*>& out) {
-    if (node.role() == "progressbar") {
+    if (node.role() == "progressbar" || node.role() == "meter") {
         out.push_back(&node);
     }
     for (const auto& child : node.children()) {
@@ -288,7 +288,8 @@ int main() {
     // Progress and meter: the bounds and value are exposed, and they are not focusable.
     check(aria(*f.bars[0], "aria-valuenow") == "25" && aria(*f.bars[0], "aria-valuemax") == "100",
           "progress exposes its value and max");
-    check(aria(*f.bars[3], "aria-valuenow") == "50", "meter exposes its value");
+    check(aria(*f.bars[3], "aria-valuenow") == "50" && f.bars[3]->role() == "meter",
+          "meter exposes its value under the meter role");
     check(!f.bars[0]->focusable(), "a progress bar is not focusable");
 
     // details: open became defaultOpen; the summary is the button, Space and Enter flip it.

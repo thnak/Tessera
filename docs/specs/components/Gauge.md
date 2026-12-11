@@ -6,9 +6,9 @@ A scalar reading in a known range with a large readout. Drawn as a bar gauge, no
 component: Gauge
 family: Feedback and Status
 tier: 2
-status: implemented-pending-verification
+status: current
 implementation: complete (packages/tessera-ui/Gauge.tsx, gauge.css)
-verified_by: []
+verified_by: [gallery_wavea_runtime, gallery_golden_wavea_light, a11y_tree, schema_golden]
 ```
 
 ## 1. Contract at a glance
@@ -17,7 +17,7 @@ verified_by: []
 |---|---|---|
 | Props | `label`, `value`, `min`, `max`, `low`, `high`, `optimum`, `valueText` | section 3 |
 | Behavior | Readout, zone-coloured bar, min and max scale labels | FR1 to FR4 |
-| Accessibility | `progressbar` named "label: readout" with valuenow/min/max | AR1 to AR4 |
+| Accessibility | `meter` named "label: readout" with valuenow/min/max | AR1 to AR4 |
 | Theming | Theme tokens only, no colour literals; parts in section 6 | section 6 |
 | Compatibility | Closed prop values are never removed in a minor release | AV1 |
 
@@ -53,7 +53,7 @@ verified_by: []
 
 | Id | Rule | Criterion |
 |---|---|---|
-| AR1 | Role is `progressbar` (no `meter` role exists) with `aria-valuenow/min/max`. | 4.1.2 |
+| AR1 | Role is `meter` with `aria-valuenow/min/max`. | 4.1.2 |
 | AR2 | Name is "label: readout". | 4.1.2 |
 | AR3 | Zone is colour only; callers who need it spoken put it in `valueText`. | 1.4.1 |
 | AR4 | Not focusable. | 2.1.1 |
@@ -68,7 +68,7 @@ verified_by: []
 | `tgau-track`, `tgau-fill`, `tgau-rest` | target | Bar |
 | `tgau-scale` | target | Min and max labels |
 
-- **Attributes:** `role="progressbar"`, `aria-valuenow/min/max`, `aria-label`.
+- **Attributes:** `role="meter"`, `aria-valuenow/min/max`, `aria-label`.
 - **Variables:** none.
 - **Theme keys:** `base`, `zone:good`, `zone:warn`, `zone:bad`.
 - **Tokens read:** `--surface-sunken`, `--accent`, `--success`, `--warning`, `--danger`, `--on-surface`, `--on-surface-muted`, font tokens.
@@ -81,14 +81,18 @@ Composes `Progress` (primitives/Progress.tsx). Sibling of `Meter`.
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 to FR4, AR1 to AR4 | Evidence gap: headless test and gallery page pending (see `packages/tessera-ui/_registration/Gauge.txt`) | all | Wrong role, name, state or class without a rule |
+| FR1 to FR4, AR1 to AR4 | `gallery_wavea_runtime` (headless through `WaveAPage`: the meter role, "CPU: 62%" name, value 62 in 0..100, not focusable, warn zone class); `gallery_golden_wavea_light` (lavapipe pixels of the readout bar, warn fill 62% of the track, 0/100 scale labels); `library_controls_style` for `gauge.css`; `a11y_tree` and `schema_golden` for the `meter` role and token | warn (62 with low 50, high 80, optimum 20) | Wrong role, name, value, zone class or fill without a rule |
 
 ## 9. Current state
 
-`packages/tessera-ui/Gauge.tsx, gauge.css` implement the component; nothing is built or registered yet (status: implemented-pending-verification).
+Implemented and verified: `packages/tessera-ui/Gauge.tsx, gauge.css` over the `Progress` primitive
+with the engine `meter` role (trait row, schema token, TSX `role` prop). The wave A gallery page
+draws the warn state (62 % with low 50, high 80, optimum 20); `gallery_wavea_runtime` checks the
+role, name, range and zone class, and `gallery_golden_wavea_light` pins the pixels on lavapipe.
+Chrome headless was unavailable on the verifying host, so no browser comparison is claimed; the
+lavapipe golden is the visual evidence.
 
 - Semicircular or ring arc not drawn (engine gap: needs an int division or a path/arc primitive).
-- `meter` role missing in the engine.
 
 ## 10. Decisions and open questions
 

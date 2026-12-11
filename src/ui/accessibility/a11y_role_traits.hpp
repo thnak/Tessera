@@ -147,6 +147,14 @@ inline constexpr std::array<RoleTraits, static_cast<std::size_t>(Role::kCount)> 
      .uia = UiaControlType::ProgressBar,
      .layer = AtspiLayer::Widget,
      .range_value = true},
+    // Meter (ARIA `meter`): a scalar reading against low/high/optimum. AT-SPI and UIA have no
+    // meter control type, so both report it as a progress bar carrying the same range value.
+    {.name = "meter",
+     .atspi = AtspiRole::ProgressBar,
+     .atspi_name = "meter",
+     .uia = UiaControlType::ProgressBar,
+     .layer = AtspiLayer::Widget,
+     .range_value = true},
     // List
     {.name = "list",
      .atspi = AtspiRole::List,

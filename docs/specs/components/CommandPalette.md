@@ -8,7 +8,7 @@ family: Overlay
 tier: 6
 status: current
 implementation: packages/tessera-ui/CommandPalette.tsx, CommandItem.tsx, commandpalette.css
-verified_by: [library_overlay_family]
+verified_by: [library_overlay_family (lowering); gallery_wavec_runtime (headless runtime)]
 ```
 
 ## 1. Contract at a glance
@@ -98,19 +98,19 @@ ORD1: a disabled row that matches is shown and skipped by activation. AV1: a the
 
 ## 7. Relationships
 
-Composes `View`, `Text`, `TextInput`, CommandItem. Hooks: `useState`. Layer: the modal layer.
+Composes `View`, `Text`, `TextInput`, CommandItem. Hooks: `useState`, `useRef` (the listbox the input's ArrowDown handler focuses). Layer: the modal layer.
 
 ## 8. Verification map
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1, FR2 | `library_overlay_family` | open | Overlay kind or `onDismiss` missing |
-| FR4, FR6, FR7, FR8 | `library_overlay_family` (filter expression pinned in the IR; `shortcuts[i]` and `groups[i]` are `listIndex` reads); runtime Evidence gap: headless runtime test pending a gallery page (see `_registration`) | typed, empty | Wrong rows hidden |
-| FR3, FR5, AR1 to AR4 | Evidence gap: headless runtime test pending a gallery page (see `_registration`) | open | Focus escapes, wrong index |
+| FR4, FR6, FR7, FR8 | `library_overlay_family` (filter expression pinned in the IR); `gallery_wavec_runtime` (`test_commandpalette`: typed filtering, empty status, shortcut hints, group headings) | typed, empty | Wrong rows hidden |
+| FR3, FR5, AR1 to AR4 | `gallery_wavec_runtime` (`test_commandpalette`: initial focus, ArrowDown descent, roving/wrap/Home/End, Enter reports once, Escape and scrim close) | open | Focus escapes, wrong index |
 
 ## 9. Current state
 
-Implemented (lowers, validates, generates; no runtime run). Per-row key hints and group headings read `shortcuts[i]` and `groups[i]` (list indexing, ADR-134). Gaps: the query is local state, so a caller cannot prefill it; no async source beyond the `loading` marker; group headings are not announced as groups (a run is not one `group` node); no gallery page.
+Implemented, and run headless (`gallery_wavec_runtime`, `test_commandpalette` in `samples/gallery/wavec_selector_tests.cpp`, over the WaveC gallery page): the input takes initial focus in the modal trap, typing filters rows case-insensitively (non-matches hidden with `tcmd-item-hidden`, positions stable), the empty status shows when nothing matches, shortcut hints and group headings draw and hide with their runs, ArrowDown in the input descends into the list (the handler focuses the `tabIndex={-1}` listbox and the group move lands on the first visible row), arrows rove wrapping past disabled rows with Home/End jumps, Enter reports the 1-based index once and the caller closes, and Escape/scrim close with the query cleared. Per-row key hints and group headings read `shortcuts[i]` and `groups[i]` (list indexing, ADR-134). Gaps: the query is local state, so a caller cannot prefill it; no async source beyond the `loading` marker; group headings are not announced as groups (a run is not one `group` node).
 
 ## 10. Decisions and open questions
 

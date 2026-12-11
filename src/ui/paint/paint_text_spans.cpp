@@ -189,7 +189,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
         // The layout already trims the line edges; the cursor is asked to trim only at the real
         // line edges so a collapsed run stays one space.
         text::PaintedSegmentCursor cursor(data->text, line.begin, line.end, base_style.white_space,
-                                          true);
+                                          true, base_style.white_space_collapse);
         text::PaintedSegment segment;
         while (cursor.next(segment)) {
             const auto emit_slice = [&](std::string_view painted, std::size_t source_begin,

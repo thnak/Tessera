@@ -422,14 +422,18 @@ ListRow {
   font-weight: 700;
 }
 
+/* Issue #1252: a search hit's neighbour pieces keep their edge blank, so the words around the
+   highlight do not run together (no U+00A0 workaround needed in the service any more). */
 .row-title {
   font-size: var(--font-size-body);
   font-weight: 600;
+  white-space-collapse: preserve;
 }
 
 .row-snippet {
   color: var(--on-surface-muted);
   font-size: var(--font-size-label);
+  white-space-collapse: preserve;
 }
 
 .row-meta,
@@ -442,6 +446,7 @@ ListRow {
   color: var(--accent);
   font-weight: 700;
   font-size: var(--font-size-body);
+  white-space-collapse: preserve;
 }
 
 .grow {

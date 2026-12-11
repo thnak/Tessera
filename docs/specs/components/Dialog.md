@@ -15,7 +15,7 @@ verified_by: [Evidence gap: lowers and generates C++ (tessera_codegen); headless
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `open`, `title`, `description`, `size`, `dismissOnEscape`, `dismissOnOutside`, `closeLabel`, `primaryLabel`, `secondaryLabel`, `onClose`, `onPrimary`, `onSecondary`, Children body | section 3 |
+| Props | `open`, `title`, `description`, `size`, `flush`, `dismissOnEscape`, `dismissOnOutside`, `closeLabel`, `primaryLabel`, `secondaryLabel`, `onClose`, `onPrimary`, `onSecondary`, Children body | section 3 |
 | Behavior | Controlled open in the modal layer; the host supplies scrim, inert base, focus trap and restore | FR1 to FR5 |
 | Dismissal | Escape and Back close and an outside press does not, unless `dismissOnEscape`/`dismissOnOutside` say otherwise; explicit close and action buttons | FR4, FR5, ORD1 |
 | Accessibility | Region named by `title`, heading, described by `description`, named close button | AR1 to AR5 |
@@ -40,6 +40,7 @@ not a mandatory acknowledgement (AlertDialog), an inline message (Banner) or a n
 | `title` | string | required | Visible heading and accessible name | n/a |
 | `description` | string | empty | Supporting text; empty draws nothing | n/a |
 | `size` | `sm`, `md`, `lg` | `md` | Width tier (30%, 50%, 75% of the window) | Unknown class, no width |
+| `flush` | bool | false | Body bleeds to the box edges (leading [DialogHeroHeader](DialogHeroHeader.md) band); header, description and footer keep their inset | n/a |
 | `dismissOnEscape` | bool | true | Escape and Back dismiss the dialog (`onClose` runs). An alert dialog that only its buttons may close sets it false (ADR-100) | n/a |
 | `dismissOnOutside` | bool | false | A press outside the box dismisses it; the modal layer's default is not to | n/a |
 | `closeLabel` | string | `"Close"` | Name of the close button; empty hides it | n/a |
@@ -63,6 +64,7 @@ not a mandatory acknowledgement (AlertDialog), an inline message (Banner) or a n
 |---|---|---|
 | closed | no host entry | nothing |
 | open | entry in the modal layer | `tdlg`, `tdlg-<size>` |
+| open, flushed | entry in the modal layer | `tdlg-flush` (body to the edges; header, description, footer re-inset) |
 | focus-visible (close) | engine | focus ring on `tdlg-close` |
 
 ORD1: a missing `onClose` leaves the host's dismissal as a no-op, so the Dialog stays closed in the host
@@ -85,6 +87,7 @@ padding, shadow; it may not change the layer, the regions or their order.
 |---|---|---|
 | `tdlg-root` | target | Placeholder where the element is written; draws nothing |
 | `tdlg`, `tdlg-sm`, `tdlg-md`, `tdlg-lg` | target | The box |
+| `tdlg-flush` | target | Box modifier: body bleeds; header, description and footer keep `--space-5` inset |
 | `tdlg-header`, `tdlg-title`, `tdlg-close` | target | Header row |
 | `tdlg-description`, `tdlg-body`, `tdlg-footer` | target | Regions |
 | scrim | none (host) | Not a part |
@@ -102,6 +105,7 @@ Composes `View`, `Text`, [Button](Button.md); hooks `useId`. Layer: the modal la
 | Rule | Test | Failure signal |
 |---|---|---|
 | Dismiss props (ADR-100) | `library_menu_select` (Dialog `dismissOnEscape`/`dismissOnOutside` are expressions on the modal Overlay), `lowering_overlay`, `overlay_binding` | flags stay fixed |
+| `flush` | `library_menu_select` (box carries the conditional flush class, flushed page lowers), `gallery_wavec_runtime` `test_dialog` (band flush with body at the content edge; header title inset 20px) | bleed or inset lost |
 | FR1 to FR6, AR1 to AR5 | Evidence gap: headless test pending registration; host half in `overlay_host`, `overlay_dismiss`, `overlay_binding`, `codegen_overlay_runtime` | Base takes a hit, focus escapes, Escape ignored |
 
 ## 9. Current state and JSX-subset limits
@@ -116,6 +120,7 @@ Implemented, and run headless (see the runtime run at the end of this section).
 - `<Overlay id>` is a literal, so the host's content root is labelled `dialog`, not by the title; the title
   names the inner region.
 - No `aria-modal` prop on `View`; the host's modal root carries it.
+- `flush` is a class on the box, not a layout mode: with it the body's left edge is the box's content edge (border inside), so a leading [DialogHeroHeader](DialogHeroHeader.md) band reaches the edges; header, description and footer regain `--space-5` inline padding. It composes with every `size` and never changes a padded dialog.
 
 **Runtime run (`samples/gallery/wavec_runtime_tests.cpp`, the page `wavec`).** Verified over a real `AppHost`, `OverlayHost` and `OverlayService`: closed means no modal entry; open mounts one entry whose region is named by the title with `aria-describedby`, a level 2 heading and the buttons Close, Cancel, Delete in that order; focus moves inside (the frame after the entry mounts, when the window loop's per-frame `sync_focus_trap` sees the trap); Tab and Shift+Tab stay inside; Escape reaches `onClose` and closes; a press outside does not dismiss; Close, Cancel and Delete each close it. The page does not exercise `size` other than `md`, an empty `closeLabel` or the footer-less form, or the once-each count of the three callbacks (the page maps all to one flag). Engine finding: a pointer press on a Button's label focuses nothing (the hit target is the non-focusable child `Text`, and the router clears focus instead of focusing the nearest focusable ancestor), so a mouse-opened Dialog has no opener to return focus to; opened from the keyboard, focus returns.
 

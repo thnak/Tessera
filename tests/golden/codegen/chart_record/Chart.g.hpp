@@ -220,7 +220,11 @@ namespace demo {
             if (meta_1_aria_aria_label_value_ != next_meta_1_aria_aria_label) {
               std::string previous_meta_1_aria_aria_label = std::move(meta_1_aria_aria_label_value_);
               meta_1_aria_aria_label_value_ = std::move(next_meta_1_aria_aria_label);
-              meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+              if (meta_1_aria_aria_label_value_.empty()) {
+                meta_1_aria_aria_label_node_->remove_aria("aria-label");
+              } else {
+                meta_1_aria_aria_label_node_->set_aria("aria-label", meta_1_aria_aria_label_value_);
+              }
           }
         }
       }
@@ -253,7 +257,11 @@ namespace demo {
             if (meta_2_aria_aria_label_value_ != next_meta_2_aria_aria_label) {
               std::string previous_meta_2_aria_aria_label = std::move(meta_2_aria_aria_label_value_);
               meta_2_aria_aria_label_value_ = std::move(next_meta_2_aria_aria_label);
-              meta_2_aria_aria_label_node_->set_aria("aria-label", meta_2_aria_aria_label_value_);
+              if (meta_2_aria_aria_label_value_.empty()) {
+                meta_2_aria_aria_label_node_->remove_aria("aria-label");
+              } else {
+                meta_2_aria_aria_label_node_->set_aria("aria-label", meta_2_aria_aria_label_value_);
+              }
           }
         }
       }

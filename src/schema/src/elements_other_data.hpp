@@ -26,6 +26,9 @@ inline constexpr EventRow kScrollEvents[] = {
     {"onLongPress", "LongPressEvent",
      "fires once when the press has been held for the long-press threshold (500 ms default); "
      "a long-press-only action needs a keyboard or menu alternative"},
+    {"onContextMenu", "ContextMenuEvent",
+     "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the "
+     "default menu (#1327)"},
     {"onSizeChange", "SizeChangeEvent", "layout observation; no bubbling, not a pointer event"},
 };
 

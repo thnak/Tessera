@@ -2,13 +2,16 @@
 
 // `ComboBox`, the editable select of the Instrument library (docs/specs/components/ComboBox.md,
 // ADR-081): a text input plus a popup `listbox` of `SelectOption`s (SelectOption.tsx) on the overlay
-// host, anchored to the field the component owns. The text is free: typing edits it and clears the
-// chosen option; choosing an option writes its label into the input, reports its 1-based position
+// host, anchored to the field the component owns. The text is free: typing edits it, clears the
+// chosen option and — while the query is non-empty — opens the popup without taking focus (the
+// Overlay is `focus="first"`: opening never steals it, so the user keeps typing; clearing the text
+// closes it). Choosing an option writes its label into the input, reports its 1-based position
 // through `onChange(index: int)` (0 when the text is edited by hand; a string is not a callback
 // payload in V1, #1091) and closes the popup. ArrowDown in the input or a click on the chevron button
-// opens it; focus then moves into the listbox (a `focusGroup="vertical"` with `typeahead`: arrows
-// rove, Home and End jump), returns to where it was on close, and Escape, an outside press and a
-// blur dismiss it.
+// opens it; ArrowDown also moves focus into the listbox (a `focusGroup="vertical"` with
+// `typeahead`: arrows rove, Home and End jump), which returns to the input on close, and Escape, an
+// outside press and a blur dismiss it. There is no `aria-activedescendant`: while the popup is open
+// on typing the input keeps focus and the listbox is pointer-only until ArrowDown moves in.
 //
 // Filtering (ADR-100): while the text was typed by hand (`chosen` is 0) a row whose label does not
 // contain the text, compared case-insensitively with `includes`, gets `tsel-opt-hidden`
@@ -61,8 +64,14 @@ export function ComboBox({
           onChange={(e: TextChangeEvent) => {
             setText(e.value);
             setChosen(0);
+            setOpen(e.value !== "" && !disabled);
           }}
-          onKeyDown={(e: KeyEvent) => e.key === "ArrowDown" && !disabled && setOpen(true)}
+          onKeyDown={(e: KeyEvent) => {
+            if (e.key === "ArrowDown" && !disabled) {
+              setOpen(true);
+              focusFirst();
+            }
+          }}
         />
         <View
           role="button"
@@ -72,7 +81,14 @@ export function ComboBox({
           aria-haspopup="listbox"
           aria-disabled={disabled}
           className="tcbx-toggle"
-          onClick={() => !disabled && setOpen(!open)}
+          onClick={() => {
+            if (!disabled) {
+              setOpen(!open);
+              if (!open) {
+                focusFirst();
+              }
+            }
+          }}
         >
           <Text aria-hidden={true}>v</Text>
         </View>
@@ -84,7 +100,7 @@ export function ComboBox({
         side="bottom"
         align="start"
         gap={4}
-        focus="content"
+        focus="first"
         id="listbox"
         onDismiss={() => setOpen(false)}
       >

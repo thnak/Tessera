@@ -89,7 +89,13 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     const style::ComputedStyle& style = styles.resolve(node);
     ++result.nodes;
     if (memo != nullptr && memo->hit(node.id(), style, node.bounds().width, node.bounds().height)) {
-        // Applied already with this exact style and box: only the subtree walk is left.
+        // Applied already with this exact style and box: only the subtree walk is left. One
+        // exception, and it is also the recovery path: the snap records live outside the memo,
+        // so a hit must still re-assert them (a no-op walk per node, an erase for a plain one).
+        // That is what puts a node's snap role back after a memo eviction, a hidden pass, or a
+        // style swap that kept the memo entry's identity: `apply_scroll_style` reports no
+        // change when the record already matches, so this costs the side-table lookups only.
+        (void)style::apply_scroll_style(node, style);
         SubtreeLayers layers{node.glass_blur_sigma() > 0.0f, node.filter_reach() > 0.0f};
         result.glass_nodes += layers.glass ? 1 : 0;
         result.filter_nodes += layers.filter ? 1 : 0;

@@ -164,6 +164,11 @@ void walk(Walk& state, const Node& node, const Node* block_ancestor, std::size_t
 } // namespace
 
 std::optional<std::uint32_t> ScopeSnapshot::index_of(NodeId id) const {
+    // A heterogenous lower_bound: the search value is a bare NodeId, the range holds
+    // (id, index) pairs. The comparator must take the pair first (element < value); the
+    // standard's partition predicate then stays consistent over the sorted table. (Slice
+    // 3c's cross-node drag was the first caller to look up a hit node's id mid-gesture;
+    // the press path's own lookup had been passing by luck of layout order.)
     const auto it = std::lower_bound(by_id.begin(), by_id.end(), id,
                                      [](const std::pair<NodeId, std::uint32_t>& entry,
                                         NodeId value) { return entry.first < value; });

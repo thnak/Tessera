@@ -116,6 +116,20 @@ int main() {
     check(current_step, "the current step reports aria-current=step");
     check(current_page, "the current page button reports aria-current=page");
 
+    // Gauge: a `meter` named by its readout, with the value in range and the warn zone class
+    // (62 sits between low 50 and high 80; its optimum 20 is below low, a neighbouring region).
+    bool gauge_ok = false;
+    for (const ui::Node* node : nodes) {
+        if (node->role() == "meter") {
+            gauge_ok = aria(*node, "aria-label") == "CPU: 62%" &&
+                       aria(*node, "aria-valuenow") == "62" &&
+                       aria(*node, "aria-valuemin") == "0" &&
+                       aria(*node, "aria-valuemax") == "100" && !node->focusable();
+        }
+    }
+    check(gauge_ok, "the Gauge is a meter named CPU: 62% with its value in range");
+    check(count_class(nodes, "tgau-warn") == 1, "the Gauge fill carries the warn zone class");
+
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n" << dump_roles(nodes) << "\n";
         return 1;

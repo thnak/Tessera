@@ -322,19 +322,24 @@ template<typename T> [[nodiscard]] std::int32_t length_of(const std::vector<T>& 
     return length_of(std::string_view(text));
 }
 
-[[nodiscard]] inline std::string string_slice(const std::string& text, std::int64_t start) {
+// `text.slice(start[, end])`: the bytes in `[start, end)`, clamped by `slice_bounds` exactly as
+// the list form clamps. The unit is the byte of the UTF-8 text, not a code point and not
+// JavaScript's UTF-16 code unit, so a bound inside a multi-byte character returns the raw bytes;
+// a negative bound clamps to zero rather than counting from the end. The IR evaluator's `slice`
+// implements the same byte rule, so generated code and the designer agree.
+[[nodiscard]] inline std::string string_slice(std::string_view text, std::int64_t start) {
     const std::vector<std::int32_t> bounds = slice_bounds(
         start, static_cast<std::int64_t>(text.size()), static_cast<std::int64_t>(text.size()));
-    return text.substr(static_cast<std::size_t>(bounds[0]),
-                       static_cast<std::size_t>(bounds[1] - bounds[0]));
+    return std::string(text.substr(static_cast<std::size_t>(bounds[0]),
+                                   static_cast<std::size_t>(bounds[1] - bounds[0])));
 }
 
-[[nodiscard]] inline std::string string_slice(const std::string& text, std::int64_t start,
+[[nodiscard]] inline std::string string_slice(std::string_view text, std::int64_t start,
                                               std::int64_t end) {
     const std::vector<std::int32_t> bounds =
         slice_bounds(start, end, static_cast<std::int64_t>(text.size()));
-    return text.substr(static_cast<std::size_t>(bounds[0]),
-                       static_cast<std::size_t>(bounds[1] - bounds[0]));
+    return std::string(text.substr(static_cast<std::size_t>(bounds[0]),
+                                   static_cast<std::size_t>(bounds[1] - bounds[0])));
 }
 
 // `n.toFixed(d)`: `d` decimals, ties away from zero, no thousands separator. `d` is clamped to

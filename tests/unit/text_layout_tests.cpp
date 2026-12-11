@@ -164,6 +164,45 @@ TextLayout layout_mode(std::string_view text, float max_width, WhiteSpace mode) 
     return layout_text(text, value, kMetrics, TextConstraints{max_width, true});
 }
 
+bool preserved_edge_blanks() {
+    // `white-space-collapse: preserve` (issue #1252): the edge blank of an inline piece - the
+    // trailing blank of "a " before a bold run, the leading blank after it - advances the line
+    // instead of being trimmed, so adjacent pieces do not run together.
+    const auto preserve = [](std::string_view text, float width, WhiteSpace mode) {
+        TextStyle value = style();
+        value.white_space = mode;
+        value.white_space_collapse = tessera::ui::text::WhiteSpaceCollapse::Preserve;
+        return layout_text(text, value, kMetrics, TextConstraints{width, true});
+    };
+    bool ok = true;
+    const TextLayout trailing = preserve("a ", 200.0f, WhiteSpace::Normal);
+    ok = expect(trailing.lines.size() == 1 && trailing.lines[0].begin == 0 &&
+                    trailing.lines[0].end == 2 && near(trailing.lines[0].width, 16.0f),
+                "preserve keeps the trailing blank of an inline piece") &&
+         ok;
+    const TextLayout leading = preserve(" second", 200.0f, WhiteSpace::Normal);
+    ok = expect(leading.lines.size() == 1 && leading.lines[0].begin == 0 &&
+                    leading.lines[0].end == 7 && near(leading.lines[0].width, 56.0f),
+                "preserve keeps the leading blank of an inline piece") &&
+         ok;
+    const TextLayout collapsed = preserve("foo   bar", 200.0f, WhiteSpace::Normal);
+    ok = expect(collapsed.lines.size() == 1 && near(collapsed.lines[0].width, 72.0f),
+                "preserve advances an interior run literally") &&
+         ok;
+    const TextLayout nowrap = preserve("hello world   ", 200.0f, WhiteSpace::NoWrap);
+    ok = expect(nowrap.lines.size() == 1 && nowrap.lines[0].end == 14 &&
+                    near(nowrap.lines[0].width, 112.0f),
+                "preserve keeps the blanks of a nowrap line") &&
+         ok;
+    // The default (collapse) is unchanged in both directions.
+    const TextLayout trimmed = layout_mode("a ", 200.0f, WhiteSpace::Normal);
+    ok = expect(trimmed.lines.size() == 1 && trimmed.lines[0].end == 1 &&
+                    near(trimmed.lines[0].width, 8.0f),
+                "collapse still trims the trailing blank by default") &&
+         ok;
+    return ok;
+}
+
 bool expect_lines(std::string_view text, float max_width, WhiteSpace mode,
                   std::initializer_list<ExpectedLine> expected, const char* what) {
     const TextLayout layout = layout_mode(text, max_width, mode);
@@ -322,6 +361,9 @@ int main() {
     }
     if (!white_space_mode_matrix()) {
         return 13;
+    }
+    if (!preserved_edge_blanks()) {
+        return 14;
     }
     const TextLayout wrapped =
         layout_text("hello world", style(), kMetrics, TextConstraints{50.0f, true});

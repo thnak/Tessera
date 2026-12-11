@@ -2,15 +2,15 @@
 
 One of the tier-5 collection specs written in the [template](_template.md) format against the target
 contract of [ADR-064](../../../decisions/ADR-064-astryx-style-component-system.md) items 3 and 4.
-Section 9 records that the component does not exist and the engine gaps that block it.
+Section 9 records the engine gaps that remain.
 
 ```text
 component: Item
 family: Table and List
 tier: 5
 status: draft
-implementation: partial (packages/tessera-ui/Item.tsx, item.css; the `row` form only)
-verified_by: [library_item]
+implementation: partial (packages/tessera-ui/Item.tsx, item.css; all three `as` forms)
+verified_by: [library_item, scene_component, lowering_nodes]
 ```
 
 ## 1. Contract at a glance
@@ -41,29 +41,27 @@ it, and not a control with a value of its own.
 | Concept | Closed values or type | Default | Meaning | Invalid value |
 |---|---|---|---|---|
 | `label` | text | required | Accessible name and the typeahead key | Compile error when missing |
-| `as` | `row`, `option`, `menuitem` | `row` | The role and selection attribute the Item takes from its parent | Falls back to `row` with a dev diagnostic |
+| `as` | `row`, `option`, `menuitem` | `row` | The role and selection attribute the Item takes from its parent | Any other value falls back to `row` |
 | `selected` | boolean | false | The caller's selection value for this row | n/a |
 | `disabled` | boolean | false | Not activatable; stays in the tree and focusable | n/a |
 | `onSelect` | `() => void` | required | Called once per activation | Compile error |
 | `children` | `Children` | required | The visible content of the row | Compile error |
 | `leading` | a slot (one node) | none | Optional leading content, for example an Icon | `TESSERA_IR_SLOT` today: a component has at most one Slot (section 9) |
 
-Implemented today: `label`, `selected`, `disabled`, `onSelect`, `children`, in the default `row`
-form. `as` and `leading` are specified but not expressible (section 9): `as` would need a role
-expression or a branch on a literal-only `role`, and `leading` would need a second Slot. A caller
-that needs the `option`/`menuitem` role or a leading node uses the intrinsic directly until the
-engine gaps close.
+Implemented today: `label`, `as`, `selected`, `disabled`, `onSelect`, `children`, in all three
+`as` forms. `leading` is specified but not expressible (section 9): it would need a second Slot. A
+caller that needs a leading node uses the intrinsic directly until the engine gap closes.
 
 ## 4. Behavior rules
 
 | Id | Rule | Reason |
 |---|---|---|
-| FR1 | An Item MUST report exactly one activation per pointer click, Enter or Space. | `ClickSynthesizer::keyboard_activatable` excludes `menuitem` and `option`, so no click is synthesized for a key; the Item's own key handler is the one path (section 9). |
+| FR1 | An Item MUST report exactly one activation per pointer click, Enter or Space. | In the `option`/`menuitem` forms the runtime synthesizes the keyboard click (`ClickSynthesizer::keyboard_activatable`), so the Item's key handler must not also select: it claims nothing there. In the `row` (`listitem`) form no click is synthesized, so the key handler calls `preventDefault` (consuming the gesture) and reports the activation itself; a click always routes through `onClick` (section 9). |
 | FR2 | A pointer press MUST activate only when press and release share the Item; leaving before release MUST cancel. | The runtime synthesizes a click on the press/release common ancestor, so leaving fires on an ancestor, not the Item. |
 | FR3 | While `disabled`, `onSelect` MUST never be called and the Item MUST NOT report pressed. | A disabled row gives no false feedback. |
 | FR4 | `selected` MUST be the caller's value; selecting an already-selected Item MUST still report, so the caller owns idempotence. | Matches `Radio`, which reports a repeated selection. |
 | FR5 | The Item MUST lay out as one flex row: the `leading` slot, then the label content; the text MUST NOT wrap and MUST truncate with an ellipsis. | A row height that does not change with text stays scannable; `text-overflow: ellipsis` is implemented. The leading slot is absent until a second Slot exists (section 9). |
-| FR6 | `as` MUST decide the role and the selection attribute: `row` is `listitem` with no ARIA selection state, `option` is `option` with `aria-selected`, `menuitem` is `menuitem` with no selection attribute. | `aria-selected` is invalid on a `listitem`; plain `menuitem` has no selection state. `as` is not expressible today, so only `row` is built (section 9). |
+| FR6 | `as` MUST decide the role and the selection attribute: `row` is `listitem` with no ARIA selection state, `option` is `option` with `aria-selected`, `menuitem` is `menuitem` with no selection attribute. | `aria-selected` is invalid on a `listitem`; plain `menuitem` has no selection state. `role` is an expression attribute (common-and-events section 1), so one root forwards the mapped token and the empty dynamic `aria-selected` of the other forms is no attribute at all. |
 | FR7 | Inside a focus group the Item MUST be focusable and MUST NOT add a second Tab stop; the group exposes exactly one. | The library invariant "a composite control has one tab stop" (ADR-064 item 9). |
 | FR8 | The Item MUST expose pressed, hovered and focused through `usePressFeedback` classes and MUST NOT hold press state itself. | The same contract as Button after #1189. |
 | AV1 | A theme may change the row height within the element-size scale, the colours, the radius and the selected marker. It may not change which states exist or the 24 px minimum target. | Keeps behavior portable across themes. |
@@ -76,7 +74,7 @@ engine gaps close.
 | hover | `:hover` (pointer devices only) | `base` |
 | pressed | `:active` (pointer), the `ti-pressed` class (key, from `usePressFeedback`) | `base` |
 | focus-visible | `:focus-visible` | the shared focus ring tokens |
-| selected | `aria-selected="true"` (`option`), the `ti-selected` class (`row`, `menuitem`; no ARIA state, see section 9) | `state:selected` |
+| selected | `aria-selected` (`option` only; absent in `row`/`menuitem`), the `ti-selected` class (all forms) | `state:selected` |
 | disabled | `aria-disabled="true"`, the `ti-disabled` class | `base` |
 
 | Id | Rule |
@@ -89,7 +87,7 @@ engine gaps close.
 
 | Id | Rule | Criterion |
 |---|---|---|
-| AR1 | The role is the one `as` selects (today always `listitem`), and the accessible name is `label`. | 4.1.2 |
+| AR1 | The role is the one `as` selects (`row`/unknown is `listitem`, `option` is `option`, `menuitem` is `menuitem`), and the accessible name is `label`. | 4.1.2 |
 | AR2 | A disabled Item reports `aria-disabled` and stays in the accessibility tree and the name computation; it is never removed. | 2.1.1 |
 | AR3 | The focus ring is at least 2 px, offset from the edge, 3:1 against both the row and the surface, and visible in every theme. | 1.4.11, 2.4.7 |
 | AR4 | The target is at least 24 by 24 px; the default row is 32 px high. | 2.5.8 |
@@ -103,9 +101,10 @@ engine gaps close.
 | `leading` | target | The box of the optional leading slot; absent when there is no leading content (and absent today, section 9). |
 | `label` | inherits | Takes the body font and text colour from the host; drawn as the `titem-label` class, not a part. |
 
-- **Attributes:** `role="listitem"`, `aria-label`, `aria-disabled`; the state classes
-  `ti-selected`, `ti-disabled`. `aria-selected` is not carried (a `listitem` may not have it), and
-  `data-selected`/`data-disabled` are the ADR-064 item 5 target (section 9).
+- **Attributes:** `role` (the `as` token: `listitem`, `option` or `menuitem`), `aria-label`,
+  `aria-disabled`, and `aria-selected` in the `option` form only; the state classes
+  `ti-selected`, `ti-disabled`. `data-selected`/`data-disabled` are the ADR-064 item 5 target
+  (section 9).
 - **Variables:** none in this slice. `--item-marker-width` (specified default `3px`) and
   `--item-focus-offset` (specified default `var(--focus-ring-offset)`) are not read yet, because a
   stylesheet custom property must be defined on a theme scope to resolve and the built row uses
@@ -131,41 +130,39 @@ engine gaps close.
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 | `library_item` (the sheet's `onClick` and `onKeyDown` are present; the row's role is `listitem`, so the runtime synthesizes no keyboard click) | rest, pressed | Activation count wrong |
+| FR1 | `library_item` (the sheet's `onClick` and `onKeyDown` are present; the generated row-form key handler reads back `prevent_default`) | rest, pressed | Activation count wrong |
 | FR2 | Evidence gap: the press/release common-ancestor rule is the runtime's (`ClickSynthesizer`); no pointer test for the component | rest, pressed | Leaving does not cancel |
 | FR3 | `library_item` (the `onClick` and `onKeyDown` arrows are guarded by `disabled`); evidence gap: no runtime activation count | disabled | `onSelect` fires while disabled |
-| FR4, FR6 | `library_item` (no state; `aria-selected` absent on the `listitem`; the `ti-selected` class is the visual state) | selected | Wrong role or missing state |
+| FR4, FR6 | `library_item` (no state; the `as` default is `row`; the role conditional is `option`/`menuitem`/`listitem`; `aria-selected` is `"true"`/`"false"` only in the option form and empty — no attribute — in the other two; the generated C++ applies the role at run time and removes the pair outside the option form); `scene_component` (an expression role on a mounted View follows state, with `aria-selected` absent before and present after); `lowering_nodes` (an expression role lowers as the conditional, literal spellings unchanged, an off-list token untouched) | selected | Wrong role or missing state |
 | FR5 | `library_item` (one content column, `text-overflow: ellipsis` in the sheet); evidence gap: no golden | rest | Wrapped or clipped row |
 | FR7 | `library_item` (the row is focusable); the group behavior is covered by `roving_focus` | focus | Two Tab stops |
 | FR8 | Evidence gap: no `usePressFeedback` and no press class; `:active` is the pointer style; the hook is covered by `press_feedback` | hover, pressed | No pressed class |
 | ORD1 to ORD3 | Evidence gap: no precedence golden; the sheet orders the selected rules after disabled | hover+disabled, hover+selected | Two states painted at once |
 | PR1, PR2 | Evidence gap: no allocation or dirty-domain test for the component | hover, selected | Allocation per event, layout on hover |
-| AR1 to AR5 | `library_item` (role `listitem`, named by `label`, `aria-disabled`, focusable, a 3 px leading-edge marker besides colour); evidence gap: no accessibility snapshot | all | Unnamed row, invisible ring |
+| AR1 to AR5 | `library_item` (role by `as`, named by `label`, `aria-disabled`, focusable, a 3 px leading-edge marker besides colour); evidence gap: no accessibility snapshot of the Item itself | all | Unnamed row, invisible ring |
 
 ## 9. Current state
 
-`packages/tessera-ui/Item.tsx` and `item.css` implement the default `row` form: a focusable
-`listitem` named by `label` that reports `aria-disabled`, activates on a click, Enter or Space
-through one guarded handler, and paints its selected state with a raised surface and a 3 px
-accent leading edge (the non-colour marker of AR5). `library_item` re-lowers the TSX, assigns
-identity, validates, generates C++ and checks the role, the state attributes, the two handlers,
-the guard and every class the sheet must draw. The component is presentational (no state), but its
-required `onSelect` is one handler, so it lowers through the ordinary codegen path like `Tab` and
-`Radio`, not the hook-free `--emit-library-cpp` registry (which carries only `Field` and `Form`).
+`packages/tessera-ui/Item.tsx` and `item.css` implement all three `as` forms. The role is the
+expression the common `role` attribute now accepts: `row` (the default) and any unknown value are
+a `listitem`, `option` is `option`, `menuitem` is `menuitem`. `aria-selected` is carried only in
+the `option` form; in the other two the dynamic value is empty, which codegen applies as no
+attribute (the pair is removed). A click activates through `onClick`; Enter and Space activate
+through the runtime's synthesized keyboard click in the `option`/`menuitem` forms, and through the
+Item's own key handler — which claims the gesture with `preventDefault` — in the `row` form, where
+no click is synthesized. `library_item` re-lowers the TSX, assigns identity, validates, generates
+C++ and checks the props (including the `as` default), the role and `aria-selected` conditionals,
+the generated run-time role application and pair removal, and every class the sheet must draw. The
+component is presentational (no state), but its required `onSelect` is one handler, so it lowers
+through the ordinary codegen path like `Tab` and `Radio`, not the hook-free `--emit-library-cpp`
+registry (which carries only `Field` and `Form`).
 
 Gaps against sections 3 to 6:
 
-- **`as` is not a prop.** `role` is a literal-only attribute ([common-and-events](../../specs/jsx-intrinsics-v1/common-and-events.md)
-  section 1), and a component cannot forward a prop into a literal attribute (the same rule
-  ScrollableArea records for `axis`). A single-return component cannot select one of three literal
-  roles without branching the whole tree. The `option` and `menuitem` forms wait for a role
-  expression or named slots; this file is `row` (`listitem`) only.
 - **`leading` is not a prop.** A component has at most one Slot and a second slot prop is
   `TESSERA_IR_SLOT` ([ir-v1](../../specs/ir-v1.md) section 3.4), so `children` and `leading`
   cannot both exist. The `leading` part and its gap are absent; the label column takes the whole
   row.
-- **`selected` is visual only here.** `aria-selected` is forbidden on a `listitem` (ARIA), so the
-  `row` form carries the `ti-selected` class and no ARIA state. `ListItem.tsx` records the same.
 - **No `usePressFeedback`.** The component declares no hook, so pressed is `:active` only; the
   `ti-pressed` keyboard class of FR8 needs a behaviour the owner attaches (Button forwarded its
   `usePressFeedback` output, the pattern to follow).
@@ -199,12 +196,13 @@ Gaps against sections 3 to 6:
   so a list with a caller-owned value needs no second copy of it.
 - **DEC4:** a disabled Item stays in the tree and focusable, so a tooltip or an announcement can
   explain it (ADR-064 item 9), even though the roving group skips it today.
-- **DEC5 (implementation):** the built form is `row` with one `item` part. `as` and `leading` are
-  deferred, not stubbed: a prop routed into the literal-only `role` is rejected by the subset, and
-  a second slot cannot coexist with `children`. The row activates through its own `onKeyDown`
-  because a `listitem` is not in `ClickSynthesizer::keyboard_activatable`, so no keyboard click is
-  synthesized (FR1). Selection is the `ti-selected` class plus the accent leading edge (AR5), and
-  no `aria-selected` is set on a `listitem`.
+- **DEC5 (implementation):** all three `as` forms are built on the one `item` part; `leading` is
+  deferred, not stubbed, because a second slot cannot coexist with `children`. The common `role`
+  attribute is an expression (common-and-events section 1), so the form forwards its mapped token
+  instead of branching the tree. Exactly one activation path reports per form (FR1): the runtime
+  synthesizes the keyboard click for `option`/`menuitem`, and the `row` form's own `onKeyDown`
+  reports it with `preventDefault`. Selection is the `ti-selected` class plus the accent leading
+  edge (AR5) in every form, and `aria-selected` only in `option`.
 - **Open:** how a disabled Item is reached by the keyboard, given that the roving group skips
   `aria-disabled`; whether `leading` ships after named slots or as an element-typed prop; whether a
   `row` with a caller-owned selection should instead use `aria-current`, since ARIA forbids

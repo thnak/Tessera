@@ -11,6 +11,8 @@
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/gesture.hpp"
 #include "tessera/ui/input_pump.hpp"
+#include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
@@ -18,11 +20,14 @@
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 #include "tessera/ui/style/scroll_style_sync.hpp"
+#include "tessera/ui/style/sync_memo.hpp"
 
 #include <cmath>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -263,6 +268,123 @@ InputEvent touch(InputEventType type, float y, double t) {
     return event;
 }
 
+// A fixed style per node id, the way the paint-sync tests stub a provider (filter_damage_tests).
+class StubStyles final : public tessera::ui::paint::StyleProvider {
+public:
+    void set(NodeId id, tessera::ui::style::ComputedStyle style) {
+        styles_[id] = std::move(style);
+    }
+    tessera::ui::style::ComputedStyle compute(const Node& node) override {
+        const auto found = styles_.find(node.id());
+        return found == styles_.end() ? tessera::ui::style::ComputedStyle{} : found->second;
+    }
+
+private:
+    std::map<NodeId, tessera::ui::style::ComputedStyle> styles_;
+};
+
+tessera::ui::style::ComputedStyle
+styled(std::initializer_list<std::pair<const char*, const char*>> values) {
+    tessera::ui::style::ComputedStyle style;
+    for (const auto& [property, value] : values) {
+        style.set(property, value);
+    }
+    return style;
+}
+
+// The paint style sync is the live path a window uses (`sync_scene_style` calls
+// `apply_scroll_style` per node): a restyle there must move the snap records, including the
+// axis and strictness, and a memo hit must re-assert them rather than trust that they were
+// applied before — the records live outside the memo, and a hidden pass never applied them.
+void style_sync_restyle_and_memo() {
+    Node root(1);
+    root.set_bounds({0, 0, 200, 200});
+    auto owner = std::make_unique<Node>(2);
+    owner->set_bounds({0, 0, 100, 100});
+    owner->set_scrollable_y(true);
+    owner->set_content_size(100.0f, 400.0f);
+    Node& scroller = root.add_child(std::move(owner));
+    auto band = std::make_unique<Node>(3);
+    band->set_bounds({0, 100, 100, 100});
+    Node& item = scroller.add_child(std::move(band));
+
+    StubStyles styles;
+    styles.set(1, styled({}));
+    styles.set(2, styled({{"scroll-snap-type", "y mandatory"}}));
+    styles.set(3, styled({{"scroll-snap-align", "start"}}));
+    tessera::ui::style::SyncMemo memo;
+    (void)tessera::ui::paint::sync_scene_style(root, styles, {}, &memo);
+    check(scroll_snap::container(scroller) != nullptr &&
+              scroll_snap::container(scroller)->axis == SnapAxis::Y,
+          "the paint sync records the container");
+    check(scroll_snap::area(item) != nullptr, "the paint sync records the area");
+
+    // Restyle to proximity: the next settle must not snap from 130 (30 px past the 100 edge,
+    // beyond the quarter-port reach).
+    styles.set(2, styled({{"scroll-snap-type", "y proximity"}}));
+    (void)tessera::ui::paint::sync_scene_style(root, styles, {}, &memo);
+    check(scroll_snap::container(scroller) != nullptr &&
+              scroll_snap::container(scroller)->strictness == SnapStrictness::Proximity,
+          "a restyle changes the strictness the next settle reads");
+    float x = 0.0f;
+    float y = 0.0f;
+    check(!scroll_snap::target(scroller, 0.0f, 130.0f, x, y),
+          "proximity after the restyle leaves the far rest alone");
+
+    // A memo hit with the record gone (the hidden pass below) puts it back.
+    scroll_snap::set_container(scroller, SnapContainer{});
+    check(scroll_snap::container(scroller) == nullptr, "the record is gone before the hit");
+    (void)tessera::ui::paint::sync_scene_style(root, styles, {}, &memo);
+    check(scroll_snap::container(scroller) != nullptr, "a memo hit re-asserts the snap record");
+
+    // A hidden pass never applies, and the memo sweep drops the entry: the next visible sync
+    // (a miss for the node) applies the style again.
+    scroller.set_visible(false);
+    (void)tessera::ui::paint::sync_scene_style(root, styles, {}, &memo);
+    scroll_snap::set_container(scroller, SnapContainer{});
+    scroller.set_visible(true);
+    (void)tessera::ui::paint::sync_scene_style(root, styles, {}, &memo);
+    check(scroll_snap::container(scroller) != nullptr,
+          "the sync after a hidden pass re-applies the snap style");
+
+    // `apply_scroll_style` reports a snap change, so a steady scene stays clean and a real
+    // restyle is visible to the caller.
+    const tessera::ui::style::ComputedStyle& same = styles.compute(scroller);
+    check(!tessera::ui::style::apply_scroll_style(scroller, same),
+          "a steady snap style reports no change");
+    styles.set(2, styled({{"scroll-snap-type", "none"}}));
+    check(tessera::ui::style::apply_scroll_style(scroller, styles.compute(scroller)),
+          "dropping the snap type reports a change");
+    check(scroll_snap::container(scroller) == nullptr, "scroll-snap-type: none erases");
+}
+
+// The inline axis end to end through the style path: `x mandatory` with a centre-aligned
+// column snaps on x and leaves y alone.
+void horizontal_axis() {
+    Node root(1);
+    root.set_bounds({0, 0, 300, 200});
+    auto owner = std::make_unique<Node>(2);
+    owner->set_class_name("hscroll");
+    owner->set_bounds({0, 0, 100, 100});
+    owner->set_scrollable_x(true);
+    owner->set_content_size(400.0f, 100.0f);
+    Node& scroller = root.add_child(std::move(owner));
+    for (int i = 0; i < 4; ++i) {
+        auto item = std::make_unique<Node>(static_cast<NodeId>(10 + i));
+        item->set_class_name("col");
+        item->set_bounds({100.0f * static_cast<float>(i), 0, 100, 100});
+        scroller.add_child(std::move(item));
+    }
+    const auto sheet = tessera::ui::style::compile_stylesheet(
+        ".hscroll { scroll-snap-type: x mandatory; }\n.col { scroll-snap-align: center; }\n");
+    tessera::ui::style::SceneStyleTree tree(root);
+    (void)tessera::ui::style::sync_scroll_style(root, tree, sheet);
+    float x = 0.0f;
+    float y = 0.0f;
+    check(scroll_snap::target(scroller, 130.0f, 40.0f, x, y) && near(x, 100.0f) && near(y, 40.0f),
+          "x mandatory snaps the inline axis and leaves the block axis alone");
+}
+
 void settle_after_slow_release() {
     Scene scene(5, 100, 100);
     configure(scene, SnapStrictness::Mandatory, SnapAlign::Start);
@@ -302,6 +424,8 @@ void settle_after_slow_release() {
 int main() {
     selection();
     style_path();
+    style_sync_restyle_and_memo();
+    horizontal_axis();
     cleanup();
     settle_after_fling();
     settle_after_slow_release();

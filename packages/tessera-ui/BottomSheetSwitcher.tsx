@@ -12,9 +12,18 @@
 // `tbsw` and `tbsw-panel` from `bottomsheet-switcher.css`.
 //
 // Accessibility: the entry is one region named `label`; the active panel is a sub-region named
-// `panelLabel` and announced politely when it changes (AR1, AR2).
+// `panelLabel` and announced politely when it changes (AR1, AR2). A swap while open moves focus
+// into the new panel (`focus="first"`, `focusScope` on the panel host, plus the
+// `[active, open, wasActive]` effect's `focusFirst()`): the effect reads `wasActive` before it
+// writes it (Button's edge shape), so the generated handler tests the old panel, requests the
+// descent, and only then records the new one; the request stays pending on the host entry and
+// resolves at the per-frame `apply_focus`, after `apply_state` has attached the swapped panel,
+// landing on its first focusable. The sheet opens through the modal trap, which takes focus on
+// open and restores the opener on close (FR3). Announcing the swap itself is the host's live
+// region naming it (`panelLabel`) — the caller changes that name per step.
 
 import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "tessera";
 
 export type BottomSheetSwitcherProps = {
   open: boolean;
@@ -41,6 +50,14 @@ export function BottomSheetSwitcher({
   onClose,
   panels,
 }: BottomSheetSwitcherProps) {
+  const panelRef = useRef<View>(null);
+  const [wasActive, setWasActive] = useState<int>(active);
+  useEffect(() => {
+    if (open && active !== wasActive) {
+      focusFirst();
+    }
+    setWasActive(active);
+  }, [active, open, wasActive]);
   return (
     <View className="tbsh-root tbsw">
       <Overlay
@@ -48,7 +65,8 @@ export function BottomSheetSwitcher({
         layer="modal"
         side="bottom"
         align="center"
-        focus="content"
+        focus="first"
+        focusScope={panelRef}
         dismissOnEscape={dismissOnEscape}
         dismissOnOutside={dismissOnOutside}
         id="bottomsheetswitcher"
@@ -71,6 +89,7 @@ export function BottomSheetSwitcher({
             </View>
           )}
           <View
+            ref={panelRef}
             role="region"
             aria-label={panelLabel}
             aria-live="polite"

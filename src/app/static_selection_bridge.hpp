@@ -65,6 +65,21 @@ struct ScopeProbeValidation {
                                                            std::uint32_t entry_index,
                                                            std::size_t offset);
 
+// Test-only seam (issue #1326 slice 3c): the bridge's extent publish counter, so a test can
+// pin the fan-out gate ("unchanged endpoints do not republish") without a publish hook. The
+// counter increments once per successful fan-out publish (Ctrl+A install, cross-node drag
+// endpoint change, revalidate republish of a settled extent).
+struct ExtentProbe {
+    std::uint64_t publish_count = 0;
+    // Diagnostic (slice 3c tests): the bridge's recorded press anchor + scope size, so a
+    // failing cross-node test can say WHICH half of the drag path lost the endpoint.
+    std::uint32_t press_entry = 0;
+    std::size_t press_offset = 0;
+    bool have_press_entry = false;
+    std::size_t scope_entries = 0;
+};
+[[nodiscard]] ExtentProbe extent_probe_for_test(const StaticSelectionBridge& bridge);
+
 } // namespace detail
 
 } // namespace tessera::ui

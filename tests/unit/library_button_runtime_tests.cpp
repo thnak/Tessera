@@ -1,18 +1,25 @@
 // SPDX-License-Identifier: MIT
 
 // Headless interaction test of the library Button (issue #239, ADR-047 item 10): the generated
-// `ButtonDemo` instantiates `<Button>` three times (enabled, disabled, small danger), and keyboard
-// and pointer input through the real `InputRouter` reach the caller's `onPress`. No GPU, no clock.
+// `ButtonDemo` instantiates `<Button>` four times (enabled, disabled, small danger alias, loading
+// destructive large), and keyboard and pointer input through the real `InputRouter` reach the
+// caller's `onPress`. The loading Button blocks exactly like a disabled one, shows a Spinner and
+// reports `aria-busy`, and its load start/stop edges announce through the router's host services.
+// No GPU, no clock.
 
 #include "ButtonDemo.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/accessibility/announcement_queue.hpp"
+#include "tessera/ui/behavior/host_services.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 
+#include <array>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -70,8 +77,43 @@ bool has_class(const ui::Node& node, const std::string& name) {
     return classes.find(" " + name + " ") != std::string::npos;
 }
 
+std::string aria(const ui::Node& node, std::string_view name) {
+    for (const ui::AriaAttribute& attribute : node.aria_attributes()) {
+        if (attribute.name == name) {
+            return std::string(attribute.value);
+        }
+    }
+    return "<absent>";
+}
+
+void collect_class(const ui::Node& node, const std::string& name,
+                   std::vector<const ui::Node*>& out) {
+    if (has_class(node, name)) {
+        out.push_back(&node);
+    }
+    for (const auto& child : node.children()) {
+        collect_class(*child, name, out);
+    }
+}
+
+bool contains(const ui::Node& node, const ui::Node* target) {
+    if (&node == target) {
+        return true;
+    }
+    for (const auto& child : node.children()) {
+        if (contains(*child, target)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 struct Fixture {
     Fixture() {
+        // The host supplies the announcement queue the Buttons' `useAnnounce` behaviors announce
+        // through (Button.md AR4); without it they would stay silent and untestable.
+        host_services.announcements = &announcements;
+        router.set_host_services(&host_services);
         demo.build(root);
         demo.apply_props();
         collect_buttons(root, buttons);
@@ -86,6 +128,9 @@ struct Fixture {
             button->set_bounds({0, 0, 120, 32});
             for (const auto& child : button->children()) {
                 child->set_bounds({0, 0, 120, 32});
+                for (const auto& grandchild : child->children()) {
+                    grandchild->set_bounds({0, 0, 120, 32});
+                }
             }
             y += 40.0f;
         }
@@ -109,25 +154,31 @@ struct Fixture {
     button_demo::ButtonDemo demo;
     std::vector<ui::Node*> buttons;
     ui::InputRouter router;
+    ui::accessibility::AnnouncementQueue announcements;
+    ui::behavior::Services host_services;
 };
 
 } // namespace
 
 int main() {
     Fixture fixture;
-    check(fixture.buttons.size() == 3, "three Buttons are focusable `button` nodes");
+    check(fixture.buttons.size() == 4, "four Buttons are focusable `button` nodes");
     // Instances of one component own distinct NodeIds (issue #295), or focus and input would
     // resolve to the first Button.
-    check(fixture.buttons.size() == 3 && fixture.buttons[0]->id() != fixture.buttons[1]->id() &&
-              fixture.buttons[1]->id() != fixture.buttons[2]->id() &&
-              fixture.buttons[0]->id() != fixture.buttons[2]->id(),
-          "each Button instance has its own NodeId");
-    if (fixture.buttons.size() != 3) {
+    bool distinct_ids = fixture.buttons.size() == 4;
+    for (std::size_t i = 0; distinct_ids && i < fixture.buttons.size(); ++i) {
+        for (std::size_t j = i + 1; j < fixture.buttons.size(); ++j) {
+            distinct_ids = distinct_ids && fixture.buttons[i]->id() != fixture.buttons[j]->id();
+        }
+    }
+    check(distinct_ids, "each Button instance has its own NodeId");
+    if (fixture.buttons.size() != 4) {
         return 1;
     }
     ui::Node& enabled = *fixture.buttons[0];
     ui::Node& disabled = *fixture.buttons[1];
     ui::Node& danger = *fixture.buttons[2];
+    ui::Node& loading_button = *fixture.buttons[3];
     auto& demo = fixture.demo;
     auto& router = fixture.router;
 
@@ -182,9 +233,93 @@ int main() {
           "the enabled Button carries its variant and size classes: " +
               std::string(enabled.class_name()));
     check(has_class(disabled, "tbtn-disabled"), "the disabled Button carries tbtn-disabled");
-    check(has_class(danger, "tbtn-danger") && has_class(danger, "tbtn-sm"),
-          "the danger Button carries its variant and size classes: " +
-              std::string(danger.class_name()));
+    // The deprecated `danger` variant normalizes to `destructive` but keeps working (spec AV1).
+    check(has_class(danger, "tbtn-destructive") && has_class(danger, "tbtn-sm") &&
+              !has_class(danger, "tbtn-danger"),
+          "the danger alias styles as destructive: " + std::string(danger.class_name()));
+
+    // Pending (FR6, ORD1, AR4): the loading Button draws a Spinner over transparent-but-present
+    // content, reports aria-busy, carries the destructive and large classes, and never activates.
+    check(loading_button.role() == "button" && loading_button.focusable(),
+          "the loading Button is a focusable button");
+    check(has_class(loading_button, "tbtn-loading") &&
+              has_class(loading_button, "tbtn-destructive") &&
+              has_class(loading_button, "tbtn-lg") && !has_class(loading_button, "tbtn-disabled"),
+          "the loading Button carries its pending, variant and size classes: " +
+              std::string(loading_button.class_name()));
+    check(aria(loading_button, "aria-busy") == "true", "a loading Button reports aria-busy");
+    check(aria(enabled, "aria-busy") == "false", "an enabled Button reports aria-busy=false");
+    std::vector<const ui::Node*> content_rows;
+    collect_class(loading_button, "tbtn-content-hidden", content_rows);
+    check(content_rows.size() == 1, "the loading content row is hidden but present (FR6)");
+    std::vector<const ui::Node*> spinners;
+    collect_class(loading_button, "tbtn-spinner", spinners);
+    check(spinners.size() == 1, "one spinner overlay inside the loading Button");
+    std::vector<const ui::Node*> enabled_spinners;
+    collect_class(enabled, "tbtn-spinner", enabled_spinners);
+    check(enabled_spinners.empty(), "no spinner overlay inside an enabled Button");
+    std::vector<const ui::Node*> progressbars;
+    collect_class(loading_button, "tspn", progressbars);
+    check(progressbars.size() == 1 && progressbars[0]->role() == "progressbar" &&
+              aria(*progressbars[0], "aria-label") == "Loading",
+          "the overlay draws the library Spinner");
+    check(!spinners.empty() && !progressbars.empty() && contains(*spinners[0], progressbars[0]),
+          "the Spinner sits inside the overlay");
+    // The outer size is the content's size: the Button box did not grow for the overlay.
+    check(loading_button.bounds().width == enabled.bounds().width &&
+              loading_button.bounds().height == enabled.bounds().height,
+          "loading does not change the outer size (FR6)");
+
+    // Loading blocks activation exactly like disabled: neither key nor pointer reaches onPress,
+    // and it never shows as pressed.
+    router.focus_manager().request_focus(&loading_button);
+    fixture.send(keyboard(ui::InputEventType::KeyDown, key::kEnter));
+    fixture.send(keyboard(ui::InputEventType::KeyUp, key::kEnter));
+    fixture.send(keyboard(ui::InputEventType::KeyDown, key::kSpace));
+    fixture.send(keyboard(ui::InputEventType::KeyUp, key::kSpace));
+    fixture.send(pointer(ui::InputEventType::PointerDown, 20, 140));
+    fixture.send(pointer(ui::InputEventType::PointerUp, 20, 140));
+    check(demo.count() == 12, "a loading Button never calls onPress");
+    check(!demo.child_8().beh_press_pressed(), "a loading Button is never pressed");
+    check(!has_class(loading_button, "tbtn-pressed"), "a loading Button never shows pressed");
+
+    // ORD1: loading wins over disabled for painting, and both still block. Flip the loading
+    // Button's props to disabled+loading and confirm the spinner and busy state survive while
+    // activation stays blocked; clearing loading then announces the stop edge (AR4).
+    auto& loading_child = demo.child_8();
+    loading_child.prop_disabled_ = true;
+    loading_child.mark_all_dirty();
+    loading_child.flush_update();
+    check(has_class(loading_button, "tbtn-loading") && aria(loading_button, "aria-busy") == "true",
+          "loading wins over disabled for painting");
+    fixture.send(keyboard(ui::InputEventType::KeyDown, key::kEnter));
+    fixture.send(keyboard(ui::InputEventType::KeyUp, key::kEnter));
+    check(demo.count() == 12, "disabled+loading still never calls onPress");
+
+    loading_child.prop_loading_ = false;
+    loading_child.prop_disabled_ = false;
+    loading_child.mark_all_dirty();
+    loading_child.flush_update();
+    check(aria(loading_button, "aria-busy") == "false", "the settled Button clears aria-busy");
+    collect_class(loading_button, "tbtn-spinner", enabled_spinners);
+    check(enabled_spinners.empty(), "the spinner leaves with the pending state");
+
+    // The announcement queue carries exactly the stop edge: an initially-loading Button announces
+    // nothing on mount, and re-renders of the same edge do not repeat themselves.
+    std::vector<std::string> announced;
+    ui::accessibility::Announcement next;
+    while (fixture.announcements.take_next(next)) {
+        announced.push_back(next.text);
+    }
+    check(announced.size() == 1 && announced[0] == "Saving ready",
+          "only the loading stop is announced, politely and once");
+
+    // A pointer press on the (non-focusable) overlay cleared focus, as a press on any button
+    // label does; the keyboard user tabs back, exactly as before each keyboard block above.
+    router.focus_manager().request_focus(&loading_button);
+    fixture.send(keyboard(ui::InputEventType::KeyDown, key::kEnter));
+    fixture.send(keyboard(ui::InputEventType::KeyUp, key::kEnter));
+    check(demo.count() == 1012, "the settled Button activates again");
 
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

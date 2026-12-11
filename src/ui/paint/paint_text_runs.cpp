@@ -36,7 +36,8 @@ void emit_range_segments(std::string_view text, const text::TextLine& line, std:
                          const text::TextStyle& text_style, const PaintTextMetricsSource& source,
                          float& x, float line_top, const rhi::Color& color, PaintSink& sink,
                          PaintStats& stats) {
-    text::PaintedSegmentCursor cursor(text, begin, end, text_style.white_space, trim_edges);
+    text::PaintedSegmentCursor cursor(text, begin, end, text_style.white_space, trim_edges,
+                                      text_style.white_space_collapse);
     text::PaintedSegment first;
     if (!cursor.next(first)) {
         return;
@@ -132,7 +133,8 @@ float line_offset_x(std::string_view text, const text::TextLine& line, std::size
     if (line.visual_runs.empty()) {
         const std::size_t clamped = std::min(std::max(offset, line.begin), line.end);
         float x = 0.0f;
-        text::PaintedSegmentCursor cursor(text, line.begin, clamped, style.white_space);
+        text::PaintedSegmentCursor cursor(text, line.begin, clamped, style.white_space, false,
+                                          style.white_space_collapse);
         text::PaintedSegment segment;
         while (cursor.next(segment)) {
             x += source.advance(segment.source, style);
@@ -216,7 +218,8 @@ CaretBox caret_box(std::string_view text, const text::TextLayout& layout, std::s
     const std::size_t untrimmed_end =
         line_index + 1 < layout.lines.size() ? layout.lines[line_index + 1].begin : text.size();
     std::size_t usable_end = caret_line->end;
-    if (caret > caret_line->end && text::white_space_trims_edges(style.white_space)) {
+    if (caret > caret_line->end && text::white_space_trims_edges(style.white_space) &&
+        style.white_space_collapse != text::WhiteSpaceCollapse::Preserve) {
         usable_end = std::max(caret_line->end, std::min(caret, untrimmed_end));
     }
     const std::size_t clamped = std::min(caret, usable_end);

@@ -89,7 +89,8 @@ ExprPtr Parser::parse_const_in_block() {
     advance(LexMode::Code);
     if (at_punct(":")) {
         advance(LexMode::Code);
-        if (!parse_type_expr()) {
+        expr->type_annotation = parse_type_expr();
+        if (!expr->type_annotation) {
             return nullptr;
         }
     }

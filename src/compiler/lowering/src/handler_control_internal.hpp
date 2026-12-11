@@ -22,6 +22,11 @@ namespace tessera::compiler::lowering::internal {
                                                            ComponentNames& names);
 [[nodiscard]] std::optional<ir::Action> lower_ref_focus(HookState& state, const jsx::Expr& call,
                                                         const jsx::Expr& callee);
+// Issue #1617: `r.scrollTo(x, y)` / `r.scrollBy(dx, dy)` on a `useRef` name; the coordinates are
+// pure expressions carried in the action's `args`.
+[[nodiscard]] std::optional<ir::Action> lower_ref_scroll(HookState& state, const jsx::Expr& call,
+                                                         const jsx::Expr& callee,
+                                                         ComponentNames& names);
 [[nodiscard]] std::optional<ir::Action> lower_callback_call(HookState& state, const jsx::Expr& call,
                                                             const jsx::Expr& callee,
                                                             const jsx::Expr& arrow,

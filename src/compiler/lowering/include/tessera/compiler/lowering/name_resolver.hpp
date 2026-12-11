@@ -47,6 +47,18 @@ public:
     [[nodiscard]] virtual std::optional<LocalBinding> local_binding(std::string_view) const {
         return std::nullopt;
     }
+
+    // The declared IR type (`string`, `list<string>`, a record name) of the chain `source_name`,
+    // exactly as `resolve` receives it, or nullopt when the resolver does not know one. Lowering
+    // has no general type checker, so this is the declared subset only: a `useState<T>` cell and
+    // its setter's target, a destructured prop or a `props.x` field from the declared props, and
+    // a `const` local's declared type. It exists for the two shapes where one written method name
+    // means different things on different receivers (`slice` on a string and on a list, call
+    // lowering), never as expression typing: a caller that gets nullopt must keep its existing
+    // behaviour, not guess.
+    [[nodiscard]] virtual std::optional<std::string> declared_type(std::string_view) const {
+        return std::nullopt;
+    }
 };
 
 } // namespace tessera::compiler::lowering

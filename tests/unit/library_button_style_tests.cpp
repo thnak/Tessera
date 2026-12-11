@@ -76,10 +76,31 @@ int main() {
 
     // The classes the Button sets (packages/tessera-ui/Button.tsx) each have a rule.
     for (const char* selector :
-         {".tbtn ", ".tbtn-sm", ".tbtn-primary", ".tbtn-secondary", ".tbtn-ghost", ".tbtn-danger",
-          ".tbtn-pressed", ".tbtn-disabled", ".tbtn:focus-visible", ".tbtn:hover"}) {
+         {".tbtn ", ".tbtn-sm", ".tbtn-lg", ".tbtn-primary", ".tbtn-secondary", ".tbtn-ghost",
+          ".tbtn-danger", ".tbtn-destructive", ".tbtn-pressed", ".tbtn-disabled", ".tbtn-loading",
+          ".tbtn-content", ".tbtn-content-hidden", ".tbtn-spinner", ".tbtn:focus-visible",
+          ".tbtn:hover"}) {
         check(css.find(selector) != std::string::npos, std::string("a rule for ") + selector);
     }
+
+    // The deprecated `danger` alias paints identically to `destructive`: both classes share the
+    // base fill and the pressed fill, so a caller still passing variant="danger" (normalized by
+    // the Button, or written by hand) never loses the look.
+    check(css.find(".tbtn-danger,\n.tbtn-destructive") != std::string::npos,
+          "danger and destructive share the base fill");
+    check(css.find(
+              ".tbtn-danger:active,\n.tbtn-destructive.tbtn-pressed,\n.tbtn-destructive:active") !=
+              std::string::npos,
+          "danger and destructive share the pressed fill");
+
+    // Pending (FR6): the content stays in layout but transparent, and the spinner overlay is out
+    // of flow over a positioned Button, so the outer size cannot change while loading.
+    check(css.find(".tbtn-content-hidden {\n  opacity: 0;") != std::string::npos,
+          "the loading content paints nothing");
+    check(css.find("position: relative;") != std::string::npos &&
+              css.find(".tbtn-spinner {") != std::string::npos &&
+              css.find("position: absolute;") != std::string::npos,
+          "the spinner overlays a positioned Button out of flow");
 
     if (failures != 0) {
         return 1;

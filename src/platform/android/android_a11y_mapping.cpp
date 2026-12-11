@@ -52,6 +52,7 @@ const char* class_name_for(Role role) noexcept {
     case Role::Slider:
         return "android.widget.SeekBar";
     case Role::Progress:
+    case Role::Meter:
         return "android.widget.ProgressBar";
     case Role::List:
         return "android.widget.ListView";

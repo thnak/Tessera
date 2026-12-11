@@ -53,6 +53,7 @@ export function Rating({
       tabIndex={0}
       aria-label={label}
       aria-disabled={disabled}
+      aria-readonly={readOnly}
       aria-valuenow={current}
       aria-valuemin={0.0}
       aria-valuemax={top}

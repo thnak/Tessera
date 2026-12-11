@@ -118,6 +118,40 @@ std::optional<ir::Action> lower_ref_focus(HookState& state, const jsx::Expr& cal
     return action;
 }
 
+// `r.scrollTo(x, y)` / `r.scrollBy(dx, dy)` on a `useRef` name (issue #1617): the coordinates are
+// pure expressions like a service call's arguments; a missing axis lowers to the literal 0, so
+// `scrollTo` always carries exactly two arguments (the validator requires it).
+std::optional<ir::Action> lower_ref_scroll(HookState& state, const jsx::Expr& call,
+                                           const jsx::Expr& callee, ComponentNames& names) {
+    const rules::Symbol* ref = state.context.analysis.find(callee.operands[0]->text);
+    if (ref == nullptr || ref->kind != rules::SymbolKind::Ref) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED", kBodyRule, call.span);
+        return std::nullopt;
+    }
+    if (call.operands.size() > 3) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "`" + callee.text + "()` takes at most two arguments", call.span, kBodyRule);
+        return std::nullopt;
+    }
+    ir::Action action;
+    action.kind = callee.text == "scrollTo" ? ir::ActionKind::ScrollTo : ir::ActionKind::ScrollBy;
+    action.target = "ref::" + ref->name;
+    for (std::size_t axis = 0; axis < 2; ++axis) {
+        const jsx::Expr* argument =
+            call.operands.size() > axis + 1 ? call.operands[axis + 1].get() : nullptr;
+        if (argument == nullptr) {
+            action.args.push_back(ir::make_literal(std::int64_t{0}));
+            continue;
+        }
+        ir::ExprPtr lowered = lower_component_expression(state, *argument, names);
+        if (!lowered) {
+            return std::nullopt;
+        }
+        action.args.push_back(std::move(lowered));
+    }
+    return action;
+}
+
 // `onPress()` / `onChange(e)` / `onChange(value + 1)`: a call of a callback prop of the component
 // (issues #286, #1069). The argument is checked against the prop's type later, by
 // `check_callback_calls`, once the handler's parameter types are known.
@@ -240,7 +274,10 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
                 }
                 continue;
             }
-            names.add_const_local(statement_ptr->text, statement_ptr->operands[0].get());
+            names.add_const_local(statement_ptr->text, statement_ptr->operands[0].get(),
+                                  statement_ptr->type_annotation
+                                      ? lower_written_type(*statement_ptr->type_annotation)
+                                      : std::nullopt);
             continue;
         }
         // An early `return;` ends the list. A value is only allowed in a preview body, which

@@ -55,6 +55,13 @@ namespace button_demo {
       std::uint64_t child_6_prop_variant_hash_ = 0;
       std::uint64_t child_6_prop_size_hash_ = 0;
       bool child_6_prop_onPress_bound_ = false;
+      // Component instance `comp::Button` for the node with pre-order index 8 (the instance owns its own state).
+      Button child_8_;
+      std::uint64_t child_8_prop_label_hash_ = 0;
+      std::uint64_t child_8_prop_variant_hash_ = 0;
+      std::uint64_t child_8_prop_size_hash_ = 0;
+      std::uint64_t child_8_prop_loading_hash_ = 0;
+      bool child_8_prop_onPress_bound_ = false;
     public:
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
@@ -108,6 +115,7 @@ namespace button_demo {
       void handler_1(const tessera::ui::Event& event);
       void handler_2(const tessera::ui::Event& event);
       void handler_3(const tessera::ui::Event& event);
+      void handler_4(const tessera::ui::Event& event);
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
@@ -121,6 +129,9 @@ namespace button_demo {
       // Component instance `comp::Button`: the caller's developer code writes the child's props through it.
       [[nodiscard]] Button& child_6() { return child_6_; }
       [[nodiscard]] const Button& child_6() const { return child_6_; }
+      // Component instance `comp::Button`: the caller's developer code writes the child's props through it.
+      [[nodiscard]] Button& child_8() { return child_8_; }
+      [[nodiscard]] const Button& child_8() const { return child_8_; }
     };
     template <class Self>
     concept ButtonDemoContract = true;
@@ -131,6 +142,8 @@ namespace button_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_5 = tessera::ui::DirtyMask<2>::of({1});
       // text binding of node::7 reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_7 = tessera::ui::DirtyMask<2>::of({1});
+      // text binding of node::9 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_9 = tessera::ui::DirtyMask<2>::of({1});
       // prop binding of node::2 `label` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_2_label = tessera::ui::DirtyMask<2>::of({1});
       // prop binding of node::4 `disabled` reads: nothing.
@@ -143,6 +156,14 @@ namespace button_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_6_size = tessera::ui::DirtyMask<2>::of({1});
       // prop binding of node::6 `variant` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_6_variant = tessera::ui::DirtyMask<2>::of({1});
+      // prop binding of node::8 `label` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_8_label = tessera::ui::DirtyMask<2>::of({1});
+      // prop binding of node::8 `loading` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_8_loading = tessera::ui::DirtyMask<2>::of({1});
+      // prop binding of node::8 `size` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_8_size = tessera::ui::DirtyMask<2>::of({1});
+      // prop binding of node::8 `variant` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_8_variant = tessera::ui::DirtyMask<2>::of({1});
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::build(tessera::ui::Node& parent) {
@@ -203,6 +224,23 @@ namespace button_demo {
       this->child_6_.node_id_base_ = static_cast<tessera::ui::NodeId>(11838183623928592169ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_6_.build(*node_6, std::move(slot_6));
       node_1->add_child(std::move(node_6));
+      // node::8 ("comp::Button" instance, slot children: 1)
+      auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(17602300053559611415ull + node_id_base_));
+      node_8->set_element_kind("Component");
+      node_8->set_component_name("Button");
+      node_8->set_automation_id(17602300053559611415ull);
+      std::vector<std::unique_ptr<tessera::ui::Node>> slot_8;
+      // node::9
+      auto node_9 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14357986176007382852ull + node_id_base_));
+      node_9->set_element_kind("Text");
+      node_9->set_automation_id(14357986176007382852ull);
+      tessera::ui::PaintData paint_node_9;
+      paint_node_9.text = "Saving";
+      node_9->set_paint_data(std::move(paint_node_9));
+      slot_8.push_back(std::move(node_9));
+      this->child_8_.node_id_base_ = static_cast<tessera::ui::NodeId>(17602300053559611415ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
+      this->child_8_.build(*node_8, std::move(slot_8));
+      node_1->add_child(std::move(node_8));
       parent.add_child(std::move(node_1));
       apply_state();
     }
@@ -296,6 +334,57 @@ namespace button_demo {
           this->handler_3(tessera::ui::Event{});
         };
       }
+      // comp::Button instance (pre-order index 8) props.
+      if (dirty_.intersects(kDirty_prop_8_label)) {
+        TESSERA_BINDING_RAN(this, "prop:8:label");
+        std::uint64_t prop_8_label_hash = tessera::ui::kEffectHashSeed;
+        prop_8_label_hash = tessera::ui::effect_hash(prop_8_label_hash, std::string_view("Saving"));
+        if (prop_8_label_hash != child_8_prop_label_hash_) {
+          child_8_prop_label_hash_ = prop_8_label_hash;
+          this->child_8_.prop_label_ = "Saving";
+          this->child_8_.note_dirty(Button::kBit_prop_label_);
+          this->child_8_.schedule_update();
+        }
+      }
+      if (dirty_.intersects(kDirty_prop_8_variant)) {
+        TESSERA_BINDING_RAN(this, "prop:8:variant");
+        std::uint64_t prop_8_variant_hash = tessera::ui::kEffectHashSeed;
+        prop_8_variant_hash = tessera::ui::effect_hash(prop_8_variant_hash, std::string_view("destructive"));
+        if (prop_8_variant_hash != child_8_prop_variant_hash_) {
+          child_8_prop_variant_hash_ = prop_8_variant_hash;
+          this->child_8_.prop_variant_ = "destructive";
+          this->child_8_.note_dirty(Button::kBit_prop_variant_);
+          this->child_8_.schedule_update();
+        }
+      }
+      if (dirty_.intersects(kDirty_prop_8_size)) {
+        TESSERA_BINDING_RAN(this, "prop:8:size");
+        std::uint64_t prop_8_size_hash = tessera::ui::kEffectHashSeed;
+        prop_8_size_hash = tessera::ui::effect_hash(prop_8_size_hash, std::string_view("lg"));
+        if (prop_8_size_hash != child_8_prop_size_hash_) {
+          child_8_prop_size_hash_ = prop_8_size_hash;
+          this->child_8_.prop_size_ = "lg";
+          this->child_8_.note_dirty(Button::kBit_prop_size_);
+          this->child_8_.schedule_update();
+        }
+      }
+      if (dirty_.intersects(kDirty_prop_8_loading)) {
+        TESSERA_BINDING_RAN(this, "prop:8:loading");
+        std::uint64_t prop_8_loading_hash = tessera::ui::kEffectHashSeed;
+        prop_8_loading_hash = tessera::ui::effect_hash(prop_8_loading_hash, true);
+        if (prop_8_loading_hash != child_8_prop_loading_hash_) {
+          child_8_prop_loading_hash_ = prop_8_loading_hash;
+          this->child_8_.prop_loading_ = true;
+          this->child_8_.note_dirty(Button::kBit_prop_loading_);
+          this->child_8_.schedule_update();
+        }
+      }
+      if (!child_8_prop_onPress_bound_) {
+        child_8_prop_onPress_bound_ = true;
+        this->child_8_.prop_onPress_ = [this]() {
+          this->handler_4(tessera::ui::Event{});
+        };
+      }
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::apply_state() {
@@ -310,6 +399,7 @@ namespace button_demo {
       child_2_.mount();
       child_4_.mount();
       child_6_.mount();
+      child_8_.mount();
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::update_effects() {
@@ -318,6 +408,7 @@ namespace button_demo {
     template <class Self>
     inline void ButtonDemoBase<Self>::unmount() {
       using namespace ButtonDemo_detail;
+      child_8_.unmount();
       child_6_.unmount();
       child_4_.unmount();
       child_2_.unmount();
@@ -355,10 +446,12 @@ namespace button_demo {
       child_2_.attach_scheduler(scheduler);
       child_4_.attach_scheduler(scheduler);
       child_6_.attach_scheduler(scheduler);
+      child_8_.attach_scheduler(scheduler);
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ButtonDemo_detail;
+      child_8_.detach_scheduler(scheduler);
       child_6_.detach_scheduler(scheduler);
       child_4_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);
@@ -392,6 +485,7 @@ namespace button_demo {
       child_2_.attach_behaviors(router);
       child_4_.attach_behaviors(router);
       child_6_.attach_behaviors(router);
+      child_8_.attach_behaviors(router);
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::refresh_behaviors() {
@@ -399,6 +493,7 @@ namespace button_demo {
       child_2_.refresh_behaviors();
       child_4_.refresh_behaviors();
       child_6_.refresh_behaviors();
+      child_8_.refresh_behaviors();
     }
     template <class Self>
     inline bool ButtonDemoBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
@@ -412,11 +507,15 @@ namespace button_demo {
       if (tessera::ui::dispatch_behavior_accelerator_of(child_6_, fired)) {
           return true;
       }
+      if (tessera::ui::dispatch_behavior_accelerator_of(child_8_, fired)) {
+          return true;
+      }
       return false;
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::detach_behaviors() {
       using namespace ButtonDemo_detail;
+      child_8_.detach_behaviors();
       child_6_.detach_behaviors();
       child_4_.detach_behaviors();
       child_2_.detach_behaviors();
@@ -427,6 +526,7 @@ namespace button_demo {
       child_2_.tick_behaviors(now_s);
       child_4_.tick_behaviors(now_s);
       child_6_.tick_behaviors(now_s);
+      child_8_.tick_behaviors(now_s);
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::handler_1(const tessera::ui::Event& event) {
@@ -452,6 +552,14 @@ namespace button_demo {
       dirty_.set(kBit_state_count_);
       apply_state();
     }
+    template <class Self>
+    inline void ButtonDemoBase<Self>::handler_4(const tessera::ui::Event& event) {
+      using namespace ButtonDemo_detail;
+      (void)event;
+      state_count_ = (state_count_ + 1000);
+      dirty_.set(kBit_state_count_);
+      apply_state();
+    }
   }
   namespace ButtonDemo_ids {
     inline constexpr std::uint64_t view_1 = 17104933563789827965ull;
@@ -461,5 +569,7 @@ namespace button_demo {
     inline constexpr std::uint64_t off_text = 16247030352891061697ull;
     inline constexpr std::uint64_t delete_component = 11838183623928592169ull;
     inline constexpr std::uint64_t delete_text = 14567286272406559274ull;
+    inline constexpr std::uint64_t saving_component = 17602300053559611415ull;
+    inline constexpr std::uint64_t saving_text = 14357986176007382852ull;
   }
 }

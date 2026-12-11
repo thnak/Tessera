@@ -562,6 +562,7 @@ namespace pending {
       pending_transition_.begin(res_row_view_.read().epoch);
       }
       pending_sync();
+      update_effects();
       apply_state();
     }
   }

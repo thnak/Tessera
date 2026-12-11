@@ -534,6 +534,14 @@ target_link_libraries(event_stop_propagation_tests PRIVATE tessera_scene)
 
 add_test(NAME event_stop_propagation COMMAND event_stop_propagation_tests)
 
+# Focus/Blur bindings bubble to a wrapper (the Tooltip trigger); key bindings stay Target-only.
+add_executable(event_focus_bubble_tests
+    event_focus_bubble_tests.cpp)
+
+target_link_libraries(event_focus_bubble_tests PRIVATE tessera_scene)
+
+add_test(NAME event_focus_bubble COMMAND event_focus_bubble_tests)
+
 add_executable(double_click_tests
     double_click_tests.cpp)
 
@@ -1159,6 +1167,31 @@ add_executable(scene_scroll_event_tests
 target_link_libraries(scene_scroll_event_tests PRIVATE tessera_scene)
 
 add_test(NAME scene_scroll_event COMMAND scene_scroll_event_tests)
+
+add_executable(context_menu_dispatch_tests
+    context_menu_dispatch_tests.cpp)
+
+target_link_libraries(context_menu_dispatch_tests PRIVATE tessera_input_pump)
+
+add_test(NAME context_menu_dispatch COMMAND context_menu_dispatch_tests)
+
+# Issue #1327: the AppHost/DefaultContextMenu integration -- a surviving context-menu request
+# opens the default menu, Copy/Paste round-trip through the window clipboard, user-select:none
+# and secure fields trim it, and a keyboard request anchors at the node centre.
+add_executable(host_context_menu_tests
+    host_context_menu_tests.cpp)
+
+target_link_libraries(host_context_menu_tests PRIVATE tessera_app tessera_runtime tessera_text_edit
+    tessera_hal_clipboard)
+
+add_test(NAME host_context_menu COMMAND host_context_menu_tests)
+
+add_executable(ref_scroll_tests
+    ref_scroll_tests.cpp)
+
+target_link_libraries(ref_scroll_tests PRIVATE tessera_scene)
+
+add_test(NAME ref_scroll COMMAND ref_scroll_tests)
 
 add_executable(dirty_pass_tests
     dirty_pass_tests.cpp)
@@ -3441,6 +3474,13 @@ target_link_libraries(lowering_nodes_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_nodes COMMAND lowering_nodes_tests)
 
+add_executable(lowering_nodes_role_tests
+    lowering_nodes_role_tests.cpp)
+
+target_link_libraries(lowering_nodes_role_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_nodes_role COMMAND lowering_nodes_role_tests)
+
 add_executable(lowering_style_keys_tests
     lowering_style_keys_tests.cpp)
 
@@ -4442,6 +4482,12 @@ add_subdirectory(scale)
 if (TARGET codegen_live_tsx_runtime_tests AND TARGET tessera_testing)
     target_link_libraries(codegen_live_tsx_runtime_tests PRIVATE tessera_testing)
 endif ()
+if (TARGET library_pininput_runtime_tests AND TARGET tessera_testing)
+    target_link_libraries(library_pininput_runtime_tests PRIVATE tessera_testing)
+endif ()
+if (TARGET library_bottomsheet_switcher_runtime_tests AND TARGET tessera_testing)
+    target_link_libraries(library_bottomsheet_switcher_runtime_tests PRIVATE tessera_testing)
+endif ()
 
 # App-level test support (issue #454): the `tessera_testing` kit's own contract and its acceptance
 # tests. Own directory for the same reason as the others: one `add_subdirectory` here keeps this file
@@ -4499,7 +4545,7 @@ add_test(NAME ir_eval COMMAND ir_eval_tests)
 add_executable(ir_eval_string_tests
     ir_eval_string_tests.cpp)
 
-target_link_libraries(ir_eval_string_tests PRIVATE tessera_ir_eval)
+target_link_libraries(ir_eval_string_tests PRIVATE tessera_ir_eval tessera_scene)
 
 add_test(NAME ir_eval_string COMMAND ir_eval_string_tests)
 
@@ -4900,6 +4946,7 @@ target_link_libraries(behavior_forward_tests PRIVATE
     tessera_lowering tessera_codegen tessera_ir_ids)
 target_compile_definitions(behavior_forward_tests PRIVATE
     TESSERA_BUTTON_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Button.tsx"
+    TESSERA_SPINNER_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Spinner.tsx"
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME behavior_forward COMMAND behavior_forward_tests)
 
@@ -4917,8 +4964,20 @@ target_link_libraries(library_button_lowering_tests PRIVATE
     tessera_lowering tessera_codegen tessera_ir_ids)
 target_compile_definitions(library_button_lowering_tests PRIVATE
     TESSERA_BUTTON_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Button.tsx"
+    TESSERA_SPINNER_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Spinner.tsx"
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME library_button_lowering COMMAND library_button_lowering_tests)
+
+# The library PinInput lowers with its demo; `--write` owns the committed goldens under
+# tests/golden/codegen/pininput that the runtime test compiles.
+add_executable(library_pininput_lowering_tests
+    library_pininput_lowering_tests.cpp)
+target_link_libraries(library_pininput_lowering_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_pininput_lowering_tests PRIVATE
+    TESSERA_PININPUT_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/PinInput.tsx"
+    TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
+add_test(NAME library_pininput_lowering COMMAND library_pininput_lowering_tests)
 
 # Issue #997: the library CapsuleStatus slot content lowers, validates and generates C++.
 add_executable(library_capsule_status_tests
@@ -5190,6 +5249,17 @@ target_compile_definitions(library_safe_area_lowering_tests PRIVATE
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME library_safe_area_lowering COMMAND library_safe_area_lowering_tests)
 
+# BottomSheetSwitcher FR3: the switcher TSX lowers, validates under a salt and generates C++
+# (the panel-scoped focus wiring), and the demo page's goldens feed its runtime test.
+add_executable(library_bottomsheet_switcher_lowering_tests
+    library_bottomsheet_switcher_lowering_tests.cpp)
+target_link_libraries(library_bottomsheet_switcher_lowering_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_bottomsheet_switcher_lowering_tests PRIVATE
+    TESSERA_BOTTOMSHEET_SWITCHER_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/BottomSheetSwitcher.tsx"
+    TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
+add_test(NAME library_bottomsheet_switcher_lowering COMMAND library_bottomsheet_switcher_lowering_tests)
+
 # Border widths snap to whole device pixels at paint time (display-aware-rendering.md S3).
 add_executable(paint_border_snap_tests
     paint_border_snap_tests.cpp)
@@ -5290,6 +5360,23 @@ target_include_directories(static_selection_select_all_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/src/app)
 target_link_libraries(static_selection_select_all_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
 add_test(NAME static_selection_select_all COMMAND static_selection_select_all_tests)
+
+# Cross-node drag, paint fan-out and the extent copy join (issue #1326 slice 3c): same link
+# shape as the registrations above. The join/containment cases live in the copy suite (the
+# pair would exceed the 500-line source cap).
+add_executable(static_selection_cross_node_tests
+    static_selection_cross_node_tests.cpp)
+target_include_directories(static_selection_cross_node_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_cross_node_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
+add_test(NAME static_selection_cross_node COMMAND static_selection_cross_node_tests)
+
+add_executable(static_selection_cross_node_copy_tests
+    static_selection_cross_node_copy_tests.cpp)
+target_include_directories(static_selection_cross_node_copy_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_cross_node_copy_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
+add_test(NAME static_selection_cross_node_copy COMMAND static_selection_cross_node_copy_tests)
 
 # The `ui/services.json` reader (docs/specs/services-manifest-v1.md, issue #177).
 add_executable(services_manifest_tests

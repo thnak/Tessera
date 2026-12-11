@@ -97,6 +97,8 @@ const char* type_name(EventType type) {
         return "double-click";
     case EventType::LongPress:
         return "long-press";
+    case EventType::ContextMenu:
+        return "context-menu";
     }
     return "unknown";
 }

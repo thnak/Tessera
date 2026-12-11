@@ -42,11 +42,18 @@ void emit_image_load_declarations(CppWriter& writer, const std::vector<EventAdap
     // tracker's address is stable (emplace() once, a node never moves while mounted), so the
     // payload's borrowed observer pointer holds.
     writer.line("// Image load outcome (onLoad/onError): one tracker per image node (#1358).");
+    std::vector<unsigned> seen;
     for (const EventAdapter& adapter : adapters) {
         if (!adapter.image_load && !adapter.image_load_error) {
             continue;
         }
+        // `onLoad` and `onError` on one Image are two adapters for one node and share its
+        // tracker; emit the members once per ordinal.
         const unsigned ordinal = adapter.ordinal;
+        if (std::find(seen.begin(), seen.end(), ordinal) != seen.end()) {
+            continue;
+        }
+        seen.push_back(ordinal);
         writer.line("std::optional<tessera::ui::paint::ImageLoadTracker> " +
                     image_load_tracker_member(ordinal) + ";");
         writer.line("bool " + image_load_pending_member(ordinal) + " = false;");

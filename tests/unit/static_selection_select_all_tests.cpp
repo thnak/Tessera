@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 //
-// Ctrl+A scope selection (issue #1326 slice 3b): `user-select: contain` plumbing end to end,
-// the run-top scope-root rule, and the select-all chord installed as a snapshot extent.
-// Driven through the real router + bridge (same harness shape as static_selection_tests);
-// the extent past the first node is pinned as plain data, because paint fan-out and the
-// copy-join are slice 3c. Deterministic stub styles throughout - no wall clock, no fonts.
+// Ctrl+A scope selection (issue #1326 slices 3b-3c): `user-select: contain` plumbing end to
+// end, the run-top scope-root rule, the select-all chord installed as a snapshot extent,
+// and (slice 3c) its paint fan-out + copy join. Driven through the real router + bridge
+// (same harness shape as static_selection_tests). Deterministic stub styles throughout -
+// no wall clock, no fonts.
 
 #include "static_selection_bridge.hpp"
 #include "tessera/hal/clipboard.hpp"
@@ -295,8 +295,10 @@ bool test_ctrl_a_installs_scope_extent() {
                     a->paint_data()->decoration()->selection_end == 5,
                 "the first node's decoration publishes its whole text") &&
          ok;
-    ok = expect(!b->paint_data()->decoration().has_value(),
-                "later covered nodes paint nothing yet (fan-out deferred to 3c)") &&
+    ok = expect(b->paint_data()->decoration().has_value() &&
+                    b->paint_data()->decoration()->selection_begin == 0 &&
+                    b->paint_data()->decoration()->selection_end == 5,
+                "fan-out paints the later covered node with its whole text (slice 3c)") &&
          ok;
     ok = expect(!outside->paint_data()->decoration().has_value(),
                 "text outside the scope is untouched") &&
@@ -392,26 +394,54 @@ bool test_ctrl_a_unconsumed_gating() {
     return ok;
 }
 
-// Copy of an extent in this slice: honest no-op. The clipboard keeps its previous contents
-// until slice 3c's join lands, because writing only the anchor segment would truncate what
-// the range claims.
-bool test_copy_of_extent_is_honest_noop() {
+// Copy of an extent joins its scope segments (slice 3c): the two window texts copy with
+// exactly one newline between blocks and none trailing when the snapshot stamps a block
+// boundary (two block containers); inline siblings in one block concatenate directly.
+// A dead covered entry fails the whole copy (clipboard untouched, range dropped).
+bool test_copy_of_extent_joins() {
     Fixture fixture;
-    fixture.add_text(fixture.root, 10, {0, 0, 300, 24}, "alpha");
-    fixture.add_text(fixture.root, 11, {0, 40, 300, 24}, "bravo");
+    Node* block_a = fixture.add_box(fixture.root, 10, {0, 0, 400, 60});
+    fixture.styles.set(10, styled({{"display", "block"}}));
+    fixture.add_text(*block_a, 11, {0, 0, 300, 24}, "alpha");
+    Node* block_b = fixture.add_box(fixture.root, 12, {0, 80, 400, 60});
+    fixture.styles.set(12, styled({{"display", "block"}}));
+    Node* bravo = fixture.add_text(*block_b, 13, {0, 80, 300, 24}, "bravo");
     fixture.select_all_chord(2.0);
     bool ok = expect(fixture.router.static_selection().extent, "extent installed");
-    (void)fixture.clipboard.write_text("sentinel");
     fixture.copy_chord(3.0);
-    ok = expect(fixture.clipboard.text() == "sentinel",
-                "copying an extent writes nothing in this slice (3c joins)") &&
+    ok = expect(fixture.clipboard.text() == "alpha\nbravo",
+                "copying an extent joins blocks with one newline between them (slice 3c)") &&
          ok;
     ok = expect(fixture.router.static_selection().extent,
-                "the extent still stands after the no-op copy") &&
+                "the extent still stands after the copy") &&
+         ok;
+    // Kill the second covered node: the whole extent becomes unreadable, so the copy
+    // writes nothing (the previous clipboard contents stand) and the range drops.
+    (void)block_b->remove_child(*bravo);
+    (void)fixture.clipboard.write_text("sentinel");
+    fixture.copy_chord(4.0);
+    ok =
+        expect(fixture.clipboard.text() == "sentinel", "a dead covered entry copies nothing") && ok;
+    ok = expect(fixture.router.static_selection().node == 0,
+                "revalidate drops the extent whose later entry died") &&
+         ok;
+
+    // Same-block segments concatenate directly (no newline): two inline texts inside one
+    // block container join with nothing between them.
+    Fixture inline_fixture;
+    Node* one_block = inline_fixture.add_box(inline_fixture.root, 10, {0, 0, 400, 60});
+    inline_fixture.styles.set(10, styled({{"display", "block"}}));
+    inline_fixture.add_text(*one_block, 11, {0, 0, 300, 24}, "alpha");
+    inline_fixture.add_text(*one_block, 12, {0, 30, 300, 24}, "bravo");
+    inline_fixture.select_all_chord(2.0);
+    ok = expect(inline_fixture.router.static_selection().extent, "same-block extent installed") &&
+         ok;
+    inline_fixture.copy_chord(3.0);
+    ok = expect(inline_fixture.clipboard.text() == "alphabravo",
+                "same-block segments concatenate without a newline") &&
          ok;
     return ok;
 }
-
 // The installed extent's snapshot, read back through the probe seam: the bridge's entries name
 // the window's selectable texts in document order with the `none` island absent. (The chord
 // above anchored on the window fallback - no focus, no hover - so the snapshot is the root's;
@@ -445,7 +475,7 @@ int main() {
     ok = test_ctrl_a_editable_priority() && ok;
     ok = test_ctrl_a_spellings() && ok;
     ok = test_ctrl_a_unconsumed_gating() && ok;
-    ok = test_copy_of_extent_is_honest_noop() && ok;
+    ok = test_copy_of_extent_joins() && ok;
     ok = test_extent_snapshot_entries() && ok;
     if (!ok) {
         tessera::testing::err() << "static_selection_select_all: failed\n";

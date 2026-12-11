@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 //
-// The bridge's shared state (issue #1326 slices 2-3b), named by the two bridge TUs:
-// `static_selection.cpp` (press/drag/copy/revalidate) and `static_selection_select_all.cpp`
-// (Ctrl+A scope extents). The state outlives the bridge - the installing host owns it and clears
-// the bridge from the router before destroying it - so it is a plain struct, never a singleton.
+// The bridge's shared state (issue #1326 slices 2-3c), named by the bridge TUs:
+// `static_selection.cpp` (press/drag/copy/revalidate), `static_selection_select_all.cpp`
+// (Ctrl+A scope extents), `static_selection_extent.cpp` (extent publish/copy-join/drag
+// resolution, slice 3c) and `static_selection_scope.cpp` (the collector). The state outlives
+// the bridge - the installing host owns it and clears the bridge from the router before
+// destroying it - so it is a plain struct, never a singleton.
 #pragma once
 
 #include "static_selection_scope.hpp"
@@ -14,6 +16,7 @@
 #include "tessera/ui/text/selection_controller.hpp"
 
 #include <cstdint>
+#include <vector>
 
 namespace tessera::ui {
 
@@ -43,17 +46,47 @@ struct BridgeState {
     // Cleared on a press that names no candidate, so a stale snapshot never outlives the gesture
     // that took it; capacity is retained across captures (clear() keeps it).
     ScopeSnapshot scope;
-    // The installed scope-extent selection (slice 3b): true while the controller's range is the
-    // anchor segment of a multi-node extent rather than a single-node selection. Set only by
-    // SelectAll and cleared by every press/drag path that re-enters the single-node flow and by
-    // revalidate when the extent dies, so the two forms never mix. The extent indices themselves
-    // live on the router-visible `StaticSelectionRange`; this bit is how copy and revalidate know
-    // to read them.
+    // The installed scope-extent selection (slices 3b-3c): true while the controller's range is
+    // the anchor segment of a multi-node extent rather than a single-node selection. Set only by
+    // SelectAll and by a cross-node drag (slice 3c), and cleared by every press that re-enters
+    // the single-node flow and by revalidate when the extent dies, so the two forms never mix.
+    // The extent indices themselves live on the router-visible `StaticSelectionRange`; this bit
+    // is how copy and revalidate know to read them.
     bool extent_installed = false;
+    // ---- Slice 3c extent gesture state -----------------------------------------------
+    // The snapshot entry index the press landed in (the drag anchor), plus its byte offset:
+    // a cross-node drag resolves the pointer's endpoint against the press-time snapshot, and
+    // the anchor never moves for the gesture's duration (even when a drag re-enters the anchor
+    // node's own bytes, normalization reads the anchor from here, not from the controller).
+    std::uint32_t press_entry = 0;
+    std::size_t press_offset = 0;
+    bool have_press_entry = false;
+    // The extent currently installed and painted, as {first, first_begin, last, last_end}
+    // snapshot indices/offsets, plus the last extent this bridge published decorations for.
+    // `published_*` is the drag gate: fan-out republishes only when the tuple changes, so a
+    // pointer move inside the same covered set costs nothing (one snapshot binary search for
+    // the hit entry, no scene walk). `have_published` distinguishes "never published" from a
+    // published tuple that happens to read {0,0,0,0}.
+    std::uint32_t extent_first = 0;
+    std::size_t extent_begin = 0;
+    std::uint32_t extent_last = 0;
+    std::size_t extent_end = 0;
+    std::uint32_t published_first = 0;
+    std::size_t published_begin = 0;
+    std::uint32_t published_last = 0;
+    std::size_t published_end = 0;
+    bool have_published = false;
+    // Every node id this bridge has decorated for the current extent, in snapshot order
+    // (first entry first). Fan-out clear resolves each by id under the current root; a node
+    // that left the scene is a no-op. Capacity retained across publishes.
+    std::vector<NodeId> decorated_ids;
+    // Test-only seam: counted by the fan-out gate each time it republishes a changed extent,
+    // so a test can pin "unchanged endpoints do not republish" without a publish hook.
+    std::uint64_t publish_count = 0;
 };
 
 // The host's current provider through the slot (BridgeState::styles_slot): re-read on every call
-// because rebuilds replace the object. Null when no host lent one. Shared by the two bridge TUs.
+// because rebuilds replace the object. Null when no host lent one. Shared by the bridge TUs.
 [[nodiscard]] paint::StyleProvider* styles_of(const BridgeState& state);
 
 } // namespace tessera::ui

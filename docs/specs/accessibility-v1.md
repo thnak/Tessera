@@ -35,7 +35,7 @@ struct SemanticsNode {
 ## 2. Roles, states, actions
 
 - Roles: generic, button, link, text, heading, image, text field, checkbox, radio, switch, slider,
-  progress, list, list item, list box, option, tab, tab list, tab panel, dialog, menu, menu item,
+  progress, meter, list, list item, list box, option, tab, tab list, tab panel, dialog, menu, menu item,
   group, scroll view, tooltip, alert, status, table, row, cell, column header ([table-layout.md](../design/table-layout.md) section 6).
 - States: focused, focusable, disabled, checked/mixed, selected, expanded/collapsed, busy,
   invalid, read-only, required.

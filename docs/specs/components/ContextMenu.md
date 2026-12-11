@@ -1,6 +1,6 @@
 # ContextMenu
 
-The pointer/touch context menu of the Action family, against the [template](_template.md). **Blocked, not implemented.** Catalogue row: [action.md](../../design/component-catalogue/action.md) (Trigger area; menu surface; action rows; touch sheet).
+The pointer/touch context menu of the Action family, against the [template](_template.md). Catalogue row: [action.md](../../design/component-catalogue/action.md) (Trigger area; menu surface; action rows; touch sheet).
 
 ```text
 ---
@@ -8,8 +8,8 @@ component: ContextMenu
 family: Action
 tier: 5
 status: draft
-implementation: none (blocked: no `onContextMenu` handler and no `anchorPoint` on `<Overlay>`)
-verified_by: []
+implementation: complete (packages/tessera-ui/ContextMenu.tsx; `onContextMenu` dispatch + `anchorPoint` on `<Overlay>` landed with issue #1327)
+verified_by: [context_menu_dispatch, library_menu_select]
 ---
 ```
 
@@ -17,7 +17,7 @@ verified_by: []
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `children` (MenuItems), `disabled`; the trigger area is the Children of a wrapper | section 3 |
+| Props | `label`, `trigger` (the wrapped area, named slot), `children` (MenuItems), `disabled` | section 3 |
 | Behavior | Right-click, long-press or Shift+F10 opens a menu at the pointer | FR1 to FR4 |
 | Accessibility | `menu`/`menuitem`; keyboard opens at the focused node | AR1 |
 | Overlay | One overlay entry anchored to a point | section 7 |
@@ -36,6 +36,7 @@ Secondary actions at the place of the click (a file row, a canvas). It reuses [M
 |---|---|---|---|---|
 | `label` | text | required | Name of the menu | Compile error when missing |
 | `disabled` | boolean | false | Never opens | n/a |
+| `trigger` | ReactNode | required | The wrapped trigger area (named slot) | n/a |
 | `children` | MenuItem, MenuGroup, MenuSeparator | required | The popup content | n/a |
 
 ## 4. Behavior rules
@@ -80,11 +81,18 @@ Would compose `Menu` parts and one `<Overlay>`; hooks: none.
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 to FR4 | Evidence gap: blocked, no component | n/a | n/a |
+| FR1 to FR4 | `context_menu_dispatch` (router synthesis, suppression, long-press), `library_menu_select` (popup) | open | gesture does not open / does not suppress |
 
 ## 9. Current state
 
-**BLOCKED.** (1) `onContextMenu` is not a V1 handler: jsx-intrinsics-v1/common-and-events.md section 3 rejects it, tracked as #1327 (the ADR-064 library name is reserved in interaction-defaults-v1 section 6). (2) `<Overlay>` anchors only to a `ref`; the point anchor `anchorPoint` is a recorded later prop (ADR-081, overlay-lowering.md). Unblock both and the component is a ~40-line wrapper over Menu's popup.
+**Implemented (#1327).** `onContextMenu` dispatch and the `anchorPoint` prop on `<Overlay>` landed
+(spec section 3 of jsx-intrinsics-v1 common-and-events and elements-other); this component is a
+wrapper over Menu's popup that tracks the gesture point in state and calls `preventDefault` so the
+default text menu never shows. The trigger area is the `trigger` named slot (ADR-131); `children`
+are the popup's MenuItems, exactly as in Menu. The tracked point is `e.sceneX`/`e.sceneY` (scene,
+window logical px), not `e.x`/`e.y`: a generated handler receives `x`/`y` already mapped into the
+wrapper's box space, and `anchorPoint` is placed in window coordinates, so the box-space point
+would misplace the popup wherever the trigger area is not at the window origin.
 
 ## 10. Decisions and open questions
 

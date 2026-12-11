@@ -22,6 +22,9 @@ inline constexpr EventRow kViewEvents[] = {
     {"onLongPress", "LongPressEvent",
      "fires once when the press has been held for the long-press threshold (500 ms default); "
      "a long-press-only action needs a keyboard or menu alternative"},
+    {"onContextMenu", "ContextMenuEvent",
+     "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the "
+     "default menu (#1327)"},
     {"onKeyDown", "KeyEvent", "delivered while this node or a descendant holds focus"},
     {"onKeyUp", "KeyEvent", ""},
     {"onFocus", "FocusEvent", "a focusable node only: `tabIndex` is set"},
@@ -97,6 +100,9 @@ inline constexpr EventRow kButtonEvents[] = {
     {"onLongPress", "LongPressEvent",
      "fires once when the press has been held for the long-press threshold (500 ms default); "
      "a long-press-only action needs a keyboard or menu alternative"},
+    {"onContextMenu", "ContextMenuEvent",
+     "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the "
+     "default menu (#1327)"},
     {"onKeyDown", "KeyEvent", ""},
     {"onKeyUp", "KeyEvent", ""},
     {"onFocus", "FocusEvent", ""},
@@ -107,6 +113,8 @@ inline constexpr EventRow kButtonEvents[] = {
 inline constexpr EventRow kTextInputEvents[] = {
     {"onChange", "TextChangeEvent", "not while composing; the commit fires once"},
     {"onSubmit", "TextSubmitEvent", "TextInput: Enter; TextArea trigger [Q5]"},
+    {"onContextMenu", "ContextMenuEvent",
+     "the default text menu request; `preventDefault` suppresses it (#1327)"},
     {"onFocus", "FocusEvent", ""},
     {"onBlur", "FocusEvent", ""},
     {"onKeyDown", "KeyEvent", "before the default editing command"},

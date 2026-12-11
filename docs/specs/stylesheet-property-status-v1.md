@@ -183,7 +183,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `font-feature-settings` | applied | `text_measure.cpp` `text_style_from` -> `font_features.cpp` -> `TextStyle::features` -> `harfbuzz_shaper.cpp` hb_feature_t; `font_features` |
 | `font-variant-ligatures` | applied | same path (`none`, `[no-]common-ligatures`, `[no-]discretionary-ligatures`, `[no-]historical-ligatures`, `[no-]contextual`); `font_features` |
 | `font-variant-numeric` | applied | same path (`lining-nums`, `oldstyle-nums`, `proportional-nums`, `tabular-nums`, fractions, `ordinal`, `slashed-zero`); `font_features` |
-| `font-variant-caps` | applied | same path; keyword grammar and tags in `font_variant.cpp`, invalid or conflicting values rejected whole; the `font-variant` shorthand expands to the five longhands in `property_font_variant.cpp`; `font_features` |
+| `font-variant-caps` | applied | same path (`normal`, `small-caps` = `smcp`, `all-small-caps` = `smcp` + `c2sc`, `petite-caps` = `pcap`, `all-petite-caps` = `pcap` + `c2pc`, `unicase` = `unic`, `titling-caps` = `titl`); keyword grammar and tags in `font_variant.cpp`, invalid or conflicting values rejected whole; the `font-variant` shorthand expands to the six longhands in `property_font_variant.cpp`; no synthesis, so a face without the feature (the bundled fixture has `smcp`/`c2sc` only) leaves the run unchanged; `font_features` |
 | `font-variant-east-asian` | applied | same path as `font-variant-caps`; `font_features` |
 | `font-variant-position` | applied | same path as `font-variant-caps`; `font_features` |
 | `font-variant-alternates` | applied | `font_variant_alternates.cpp` grammar (functions at most once, name arguments valid but unresolved); `font_features` |
@@ -197,6 +197,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `text-align-last` | applied | `auto` (initial) keeps the last line at `text-align`; `start`/`end`/`left`/`right`/`center` move the last line only. Layout and line breaking are unchanged, so the caret and IME box follow the same offset (`paint_text.cpp`, `paint_text_flex.cpp`); `paint_text_wrap` |
 | `text-transform` | applied | `text_measure.cpp` `parse_text_transform`; `text_transform` |
 | `white-space` | applied | `text_measure.cpp` `parse_white_space`; `text_measure` |
+| `white-space-collapse` | applied | `collapse` (initial) or `preserve`: `text_measure.cpp` `parse_text_flow` maps it into `TextStyle`, and the wrap and paint keep a collapsing mode's edge blanks literal under `preserve` (`text_wrap.cpp`, `text_wrap_segments.cpp`, `text_paint.cpp`); `breaks`/`preserve-breaks`/`preserve-spaces` compute as `collapse` in V1; `text_flow`, `text_layout`, `text_paint` |
 | `text-overflow` | applied | `text_measure.cpp` `parse_text_overflow` → `paint_text_runs.cpp` emits the fitted prefix plus `…`; `property_effects` |
 | `text-indent` | applied | one length (`px`/`em`/`rem`, negative hangs) in `text_measure.cpp` `parse_text_flow`, first line only in `text_wrap.cpp`; percentages, `hanging` and `each-line` are rejected; `text_flow` |
 | `text-wrap` | applied | `nowrap` folds into `white-space`, `balance` re-wraps 2-6 line texts at the narrowest width (`text_wrap.cpp`); `pretty` and `stable` compute as `wrap`; `text_flow` |
@@ -456,6 +457,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `text-align-last` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-transform` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `white-space` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `white-space-collapse` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-overflow` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-indent` | interpolated | `length` | CSS `<length-percentage>`: same-unit lengths interpolate; the indent re-wraps each frame | `animation_tests` |
 | `text-wrap` | discrete | - | CSS discrete: keyword flips at 50% | - |

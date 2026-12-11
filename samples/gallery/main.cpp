@@ -43,6 +43,7 @@
 //   initial state
 
 #include "args.hpp"
+#include "charts_host.hpp"
 #include "form_module.hpp"
 #include "gallery_vector_assets.hpp"
 #include "golden.hpp"
@@ -231,6 +232,7 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
         std::cout << "gallery: skipped golden (" << unavailable << ")\n";
         return 0;
     }
+    std::unique_ptr<gallery::ChartsHost> charts;
     tessera::app::CaptureOptions options;
     options.width = static_cast<std::uint32_t>(args.width);
     options.height = static_cast<std::uint32_t>(args.height);
@@ -239,12 +241,32 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
     options.scheduler = &scene.scheduler;
     const tessera::ui::assets::AssetBundle vector_bundle = gallery::gen::vector_assets::bundle();
     options.vector_assets = &vector_bundle;
+    tessera::app::AppHost* chart_host = nullptr;
     options.configure_host = [&](tessera::app::AppHost& host) {
+        chart_host = &host;
         configure(host, resources, args);
         // An overlay page (wavec) mounts over the host's overlay layer; other pages ignore it.
         scene.mount_overlays(host.overlays());
     };
-    options.before_teardown = [&](tessera::app::AppHost&) { scene.unmount_overlays(); };
+    options.lend_device = [&](tessera::rendering::rhi::Device& device,
+                              tessera::rendering::path::PathRasterizer& rasterizer) {
+        if constexpr (std::is_same_v<decltype(scene.page), gallery::ChartsPage>) {
+            charts = std::make_unique<gallery::ChartsHost>(device, rasterizer, scene.root);
+            if (chart_host != nullptr) {
+                (void)chart_host->add_tick_host(*charts);
+                (void)chart_host->add_node_paint_hook(*charts->paint_hook());
+            }
+        }
+    };
+    options.before_teardown = [&](tessera::app::AppHost& host) {
+        scene.unmount_overlays();
+        if (charts != nullptr) {
+            (void)host.remove_node_paint_hook(*charts->paint_hook());
+            (void)host.remove_tick_host(*charts);
+            charts->detach(scene.root);
+            charts.reset();
+        }
+    };
     options.advance_seconds = static_cast<double>(args.advance_ms) / 1000.0;
     const std::optional<tessera::app::CapturedFrame> frame =
         tessera::app::capture_frame(scene.root, make_sheet(resources), options, [&] {
@@ -289,6 +311,22 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
     configure(host.host(), resources, args);
     // Declared after the window so it unmounts first: the entries close on the window's host.
     const gallery::OverlayMount overlay_mount(scene, host.host().overlays());
+    std::unique_ptr<gallery::ChartsHost> charts;
+    std::unique_ptr<tessera::rendering::path::PathRasterizer> chart_rasterizer;
+    if constexpr (std::is_same_v<decltype(scene.page), gallery::ChartsPage>) {
+#if defined(TESSERA_VULKAN_TEST_HOOKS)
+        // The window path has no public device seam; the test-hooks accessor is the one the
+        // driver already uses, and the gallery is built with it on every lane.
+        chart_rasterizer = tessera::rendering::path::make_path_rasterizer(
+            tessera::rendering::path::PathBackend::thorvg);
+        if (chart_rasterizer != nullptr) {
+            charts = std::make_unique<gallery::ChartsHost>(host.device_for_testing(),
+                                                           *chart_rasterizer, scene.root);
+            (void)host.host().add_tick_host(*charts);
+            (void)host.host().add_node_paint_hook(*charts->paint_hook());
+        }
+#endif
+    }
     apply_state(scene.root, args.state);
     // The library controls (Button on usePressFeedback) are inert until attached to the window's
     // input router; the binding also refreshes them after every input batch (issue #1183).

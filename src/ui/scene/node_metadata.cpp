@@ -81,6 +81,28 @@ bool NodeMetadata::set_aria(std::string_view name, std::string_view value) {
     return true;
 }
 
+bool NodeMetadata::remove_aria(std::string_view name) {
+    if (!aria_) {
+        return false;
+    }
+    for (std::size_t i = 0; i < aria_->count; ++i) {
+        if (aria_->items[i].name != name) {
+            continue;
+        }
+        const bool was_modal = aria_->items[i].name == kAriaModal;
+        for (std::size_t j = i + 1; j < aria_->count; ++j) {
+            aria_->items[j - 1] = aria_->items[j];
+        }
+        --aria_->count;
+        aria_->items[aria_->count] = AriaAttribute{};
+        if (was_modal) {
+            note_aria_modal_change(false);
+        }
+        return true;
+    }
+    return false;
+}
+
 void NodeMetadata::clear_aria() {
     if (aria_) {
         if (aria_holds_modal(*aria_)) {
@@ -419,6 +441,11 @@ void NodeMetadataApi::clear_inline_style() {
 
 bool NodeMetadataApi::set_aria(std::string_view name, std::string_view value) {
     return node().slot<NodeMetadata>().set_aria(name, value);
+}
+
+bool NodeMetadataApi::remove_aria(std::string_view name) {
+    NodeMetadata* attached = node().parts_->find<NodeMetadata>();
+    return attached != nullptr && attached->remove_aria(name);
 }
 
 void NodeMetadataApi::clear_aria() {

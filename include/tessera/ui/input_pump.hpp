@@ -159,6 +159,19 @@ public:
         post_dispatch_user_ = user;
     }
 
+    // Issue #1327 hook: runs synchronously after a `ContextMenu` request survives its handlers
+    // (a secondary press, Shift+F10 / Menu key, or a touch long-press the arena claimed and this
+    // pump translated), before the next input event is dispatched. The app host shows the default
+    // text menu for `result.context_menu_target`; `nullptr` clears it. Runs on the pumping thread
+    // and must not block. A long-press request synthesizes its scene event here (the arena has no
+    // scene knowledge), so the hook also sees long-press requests: `result.context_menu_keyboard`
+    // is false and the position is the press point.
+    using ContextMenuHook = void (*)(void* user, Node& root, const InputDispatchResult& result);
+    void set_context_menu_hook(ContextMenuHook hook, void* user = nullptr) {
+        context_menu_hook_ = hook;
+        context_menu_user_ = user;
+    }
+
     // Drops queued events, clears the overflow flag, and resets capture/focus plus any in-flight
     // gesture state (no gesture events are emitted by reset).
     void reset();
@@ -185,7 +198,12 @@ private:
     // the recognizer's stored target id against `gesture_root_`; a removed subtree or an unhosted
     // chain (no LongPress binding/listener) dispatches nothing.
     void dispatch_long_press(const GestureEvent& event);
-    [[nodiscard]] static bool chain_has_long_press_binding(const Node& target);
+    [[nodiscard]] static bool chain_has_long_press_binding(
+        const Node& target); // Issue #1327: translate a claimed touch long-press into a ContextMenu
+                             // request at its press
+    // point. Runs where the arena batch is consumed, before the gesture callback, so a handler's
+    // `preventDefault` is known before observers see the gesture.
+    void apply_context_menu_long_press(Node& root);
     // Applies the current arena event batch to the scroll model (see the class comment). Runs in
     // `pump` only: a NodeId is resolved against the root passed there, and time-driven ticks never
     // emit drag events.
@@ -211,6 +229,8 @@ private:
     // The root last passed to pump(): tick()-driven gestures resolve their PointerDown target id
     // against it (the arena stores only the id, never a pointer).
     Node* gesture_root_ = nullptr;
+    ContextMenuHook context_menu_hook_ = nullptr;
+    void* context_menu_user_ = nullptr;
     GestureArena gesture_arena_;
     LongPressRecognizer long_press_recognizer_;
     TapRecognizer tap_recognizer_;

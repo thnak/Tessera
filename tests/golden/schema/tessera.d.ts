@@ -10,7 +10,7 @@ export interface ElementRef<T> {
   readonly current: T | null;
 }
 
-export type RoleToken = "generic" | "presentation" | "none" | "button" | "link" | "heading" | "img" | "textbox" | "checkbox" | "radio" | "switch" | "slider" | "progressbar" | "list" | "listitem" | "tab" | "tabpanel" | "dialog" | "menu" | "menuitem" | "tooltip" | "alert" | "alertdialog" | "paragraph" | "table" | "row" | "cell" | "columnheader" | "rowheader" | "rowgroup" | "group" | "radiogroup" | "status" | "tablist" | "listbox" | "option" | "grid" | "gridcell";
+export type RoleToken = "generic" | "presentation" | "none" | "button" | "link" | "heading" | "img" | "textbox" | "checkbox" | "radio" | "switch" | "slider" | "progressbar" | "meter" | "list" | "listitem" | "tab" | "tabpanel" | "dialog" | "menu" | "menuitem" | "tooltip" | "alert" | "alertdialog" | "paragraph" | "table" | "row" | "cell" | "columnheader" | "rowheader" | "rowgroup" | "group" | "radiogroup" | "status" | "tablist" | "listbox" | "option" | "grid" | "gridcell";
 
 export interface ViewElement {
   readonly kind: "View";
@@ -127,6 +127,14 @@ export interface ScrollEvent {
   contentHeight: number;
 }
 
+export interface ContextMenuEvent {
+  x: number;
+  y: number;
+  sceneX: number;
+  sceneY: number;
+  keyboard: boolean;
+}
+
 export interface WheelEvent {
   deltaX: number;
   deltaY: number;
@@ -239,6 +247,7 @@ export interface ViewProps extends CommonProps {
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
   onLongPress?: (e: LongPressEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
@@ -271,6 +280,7 @@ export interface TextProps extends CommonProps {
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
   onLongPress?: (e: LongPressEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
@@ -300,6 +310,7 @@ export interface ButtonProps extends CommonProps {
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
   onLongPress?: (e: LongPressEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
@@ -330,6 +341,7 @@ export interface TextInputProps extends CommonProps {
   scrollPolicy?: "caret" | "none" | "always";
   onChange?: (e: TextChangeEvent) => void;
   onSubmit?: (e: TextSubmitEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
@@ -365,6 +377,7 @@ export interface TextAreaProps extends CommonProps {
   wrap?: "word" | "none";
   onChange?: (e: TextChangeEvent) => void;
   onSubmit?: (e: TextSubmitEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
@@ -444,6 +457,7 @@ export interface ScrollProps extends CommonProps {
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
   onLongPress?: (e: LongPressEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;
@@ -517,11 +531,14 @@ export interface SuspenseProps extends CommonProps {
 export interface OverlayProps extends CommonProps {
   open: boolean;
   anchor?: name of a useRef<View>;
+  anchorPointX?: number;
+  anchorPointY?: number;
   layer?: "overlay" | "modal" | "tooltip" | "toast";
   side?: "top" | "bottom" | "start" | "end" | "center";
   align?: "start" | "center" | "end";
   gap?: number;
-  focus?: "content" | "none";
+  focus?: "content" | "none" | "first";
+  focusScope?: name of a useRef<View>;
   dismissOnEscape?: boolean;
   dismissOnOutside?: boolean;
   persistent?: boolean;

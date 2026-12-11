@@ -26,7 +26,10 @@ bool plan_has_item_instances(const DynamicPlan& plan) {
 bool instance_has_behaviors(const std::vector<ComponentInstance>& instances, unsigned ordinal) {
     for (const ComponentInstance& instance : instances) {
         if (instance.ordinal == ordinal) {
-            return instance.behaviors;
+            // Focus-only instances join the attach/detach pass too: it lends them the router's
+            // FocusManager, which their focus actions need, exactly like a behavior needs the
+            // router itself.
+            return instance.behaviors || instance.focus;
         }
     }
     return false;

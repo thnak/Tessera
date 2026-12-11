@@ -3,6 +3,7 @@
 // Slice 5's NameResolver seam, implemented from the analysis symbol table (docs/design/
 // jsx-ir-lowering.md section 3), plus decision 8's local table.
 
+#include "hook_lowering_internal.hpp"
 #include "tessera/compiler/lowering/component_names.hpp"
 
 #include <cstddef>
@@ -37,9 +38,28 @@ ComponentNames::ComponentNames(const rules::ComponentAnalysis& analysis) {
         case rules::SymbolKind::Prop:
             entries_.push_back({symbol.name, "prop::" + symbol.name});
             break;
-        case rules::SymbolKind::State:
+        case rules::SymbolKind::State: {
             entries_.push_back({symbol.name, "state::" + symbol.name});
+            // `declared_type`: the cell's written type, or the type of a literal initial when
+            // `<T>` is omitted (the same inference `lower_state` makes). A dynamic initial has
+            // no declared type here, so the name stays untyped rather than guessed.
+            if (analysis.item != nullptr && symbol.statement < analysis.item->body.size()) {
+                const jsx::Statement& declaration = analysis.item->body[symbol.statement];
+                if (declaration.init != nullptr && declaration.init->operands.size() == 2 &&
+                    declaration.init->operands[1]) {
+                    std::optional<std::string> type;
+                    if (!declaration.init->type_args.empty() && declaration.init->type_args[0]) {
+                        type = internal::lower_written_type(*declaration.init->type_args[0]);
+                    } else {
+                        type = internal::initial_literal_type(*declaration.init->operands[1]);
+                    }
+                    if (type && !symbol.name.empty()) {
+                        typed_names_.push_back({symbol.name, std::move(*type)});
+                    }
+                }
+            }
             break;
+        }
         case rules::SymbolKind::Ref:
             entries_.push_back({symbol.name, "ref::" + symbol.name});
             break;
@@ -62,6 +82,18 @@ ComponentNames::ComponentNames(const rules::ComponentAnalysis& analysis) {
             // instead of `entries_`. The analysis already gives the statement that declares it.
             if (analysis.item != nullptr && symbol.statement < analysis.item->body.size()) {
                 record_const_local(analysis.item->body[symbol.statement], symbol.name);
+                // `declared_type`: a written annotation (`const s: string = ...`) is the local's
+                // declared type. An unannotated local stays untyped; its initializer's shape is
+                // classified by the caller instead (a string literal receiver needs no table).
+                const jsx::Statement& declaration = analysis.item->body[symbol.statement];
+                if (declaration.type != nullptr && !symbol.name.empty() &&
+                    declaration.object_pattern.empty() && !declaration.array_pattern) {
+                    if (const std::optional<std::string> type =
+                            internal::lower_written_type(*declaration.type);
+                        type) {
+                        typed_names_.push_back({symbol.name, *type});
+                    }
+                }
             }
             break;
         case rules::SymbolKind::TransitionPending:
@@ -135,9 +167,13 @@ void ComponentNames::add_local(std::string name) {
     locals_.push_back(std::move(name));
 }
 
-void ComponentNames::add_const_local(std::string name, const jsx::Expr* initializer) {
+void ComponentNames::add_const_local(std::string name, const jsx::Expr* initializer,
+                                     std::optional<std::string> type) {
     if (initializer == nullptr) {
         return;
+    }
+    if (type && !name.empty()) {
+        typed_names_.push_back({name, std::move(*type)});
     }
     const_locals_.push_back({std::move(name), initializer, std::string()});
 }
@@ -258,6 +294,58 @@ std::optional<LocalBinding> ComponentNames::local_binding(std::string_view sourc
         return binding;
     }
     return std::nullopt;
+}
+
+std::optional<std::string> ComponentNames::declared_type(std::string_view source_name) const {
+    // A handler parameter or a loop variable shadows every declaration of the same spelling, and
+    // its type is not declared here, so the answer is the caller's fallback (the same rule
+    // `local_binding` follows). A dotted chain of a shadowed base is shadowed too.
+    const std::string_view base = source_name.substr(0, source_name.find('.'));
+    for (const std::string& local : locals_) {
+        if (local == base) {
+            return std::nullopt;
+        }
+    }
+    // `props.x` of a non-destructured parameter: the field's declared type, as `resolve` reads
+    // the same chain. A deeper field (`props.row.label`) has no declared type without the record
+    // table, so it stays with the fallback.
+    if (!props_param_.empty() && source_name.size() > props_param_.size() + 1 &&
+        source_name.compare(0, props_param_.size(), props_param_) == 0 &&
+        source_name[props_param_.size()] == '.') {
+        const std::string_view field = source_name.substr(props_param_.size() + 1);
+        if (field.find('.') == std::string_view::npos) {
+            for (const TypedName& prop : declared_props_) {
+                if (prop.name == field) {
+                    return prop.type;
+                }
+            }
+        }
+        return std::nullopt;
+    }
+    // A bare name only: a record field (`state.name`, `prop.name`) has no declared type here
+    // without the record table, so a field read keeps the caller's fallback.
+    if (source_name.find('.') != std::string_view::npos) {
+        return std::nullopt;
+    }
+    for (const TypedName& typed : typed_names_) {
+        if (typed.name == source_name) {
+            return typed.type;
+        }
+    }
+    for (const TypedName& prop : declared_props_) {
+        if (prop.name == source_name) {
+            return prop.type;
+        }
+    }
+    return std::nullopt;
+}
+
+void ComponentNames::set_declared_props(std::span<const ir::Prop> props) {
+    declared_props_.clear();
+    declared_props_.reserve(props.size());
+    for (const ir::Prop& prop : props) {
+        declared_props_.push_back({prop.name, prop.type});
+    }
 }
 
 } // namespace tessera::compiler::lowering

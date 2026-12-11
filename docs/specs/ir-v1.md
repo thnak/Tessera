@@ -194,6 +194,12 @@ it is an IR record of its own, referenced from `events`:
   of the handler has run. The evaluator has no scene, so it is a no-op there; generated C++ records the
   request and the event adapter ends the dispatch. A handler that is not bound to a scene event (a
   callback prop, a reducer case) ignores it.
+- `overlayFocusFirst` (additive) is `focusFirst()` in a handler body: it carries no `target` and no
+  `value` (`TESSERA_IR_MALFORMED` if it does) and may carry a `guard`; under an `if` it is the same
+  action in a branch list. Generated C++ calls the component's one `focus="first"` Overlay binding's
+  `focus_first` through its FocusManager (moving focus to the first focusable node of the popup
+  content, pending on the entry until it mounts); a component with no such Overlay is
+  `TESSERA_CODEGEN_UNSUPPORTED` at generation time. The evaluator has no scene, so it is a no-op there.
 - An `animSet` may carry literal timing, omitted when absent (default 200 ms `ease-out`): `durationMs`
   (0..60000), `easing` (a CSS keyword or `cubic-bezier(x1, y1, x2, y2)` with x in [0, 1]) or, exclusive with both and with `animate: false`, `spring` `{stiffness, damping, mass}` in (0, 1e5], [0, 1e4], (0, 1000]; invalid timing is `TESSERA_IR_ANIMATION`.
   `onComplete` (additive) is the `handler::N` of a parameterless handler of the component, run once when the value reaches that set's target (a snap completes at once); unknown: `TESSERA_IR_UNRESOLVED`, with parameters or on a `set`: `TESSERA_IR_ANIMATION`.
@@ -421,10 +427,15 @@ overlay content root while `open` holds ([`overlay-lowering.md`](../design/overl
 ```
 
 - `props` is the closed set `open` (Expression, required), `anchor` (literal string: the `ref::` id of a
-  component ref that has a `target`), `layer`, `focus`, `id` (literal strings),
+  component ref that has a `target`), `focusScope` (literal string: the `ref::` id of a component ref
+  that has a `target`, only with `focus="first"`; the subtree a handler's `focusFirst()` descends
+  into), `layer`, `focus`, `id` (literal strings),
   `priority` (a literal integer) and, since ADR-100, `side`, `align`, `gap`, `dismissOnEscape`,
   `dismissOnOutside` and `persistent`, each of which is either a literal of its kind (a closed token, a
-  number of at least 0, a boolean) or any pure Expression, read when the entry opens. `events` may carry
+  number of at least 0, a boolean) or any pure Expression, read when the entry opens. Since #1327 the set
+  also carries `anchorPointX`/`anchorPointY` (the two numeric halves of the TSX `anchorPoint={{ x, y }}`
+  prop, in window logical px, written together or not at all), each a numeric literal or any pure
+  Expression, read when the entry opens. `events` may carry
   `onDismiss` only (no payload).
 - Exactly one child, with no `condition` or `loop`, and not a `Slot`. The node has no `style`, `text`,
   `key`, `condition`, `loop`, `fallback` or `itemTemplate`; it is not the component root and not inside

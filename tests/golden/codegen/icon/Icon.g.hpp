@@ -356,7 +356,11 @@ namespace icon_demo {
             if (meta_2_aria_aria_label_value_ != next_meta_2_aria_aria_label) {
               std::string previous_meta_2_aria_aria_label = std::move(meta_2_aria_aria_label_value_);
               meta_2_aria_aria_label_value_ = std::move(next_meta_2_aria_aria_label);
-              meta_2_aria_aria_label_node_->set_aria("aria-label", meta_2_aria_aria_label_value_);
+              if (meta_2_aria_aria_label_value_.empty()) {
+                meta_2_aria_aria_label_node_->remove_aria("aria-label");
+              } else {
+                meta_2_aria_aria_label_node_->set_aria("aria-label", meta_2_aria_aria_label_value_);
+              }
           }
         }
       }
@@ -372,7 +376,11 @@ namespace icon_demo {
             if (meta_4_aria_aria_hidden_value_ != next_meta_4_aria_aria_hidden) {
               std::string previous_meta_4_aria_aria_hidden = std::move(meta_4_aria_aria_hidden_value_);
               meta_4_aria_aria_hidden_value_ = std::move(next_meta_4_aria_aria_hidden);
-              meta_4_aria_aria_hidden_node_->set_aria("aria-hidden", meta_4_aria_aria_hidden_value_);
+              if (meta_4_aria_aria_hidden_value_.empty()) {
+                meta_4_aria_aria_hidden_node_->remove_aria("aria-hidden");
+              } else {
+                meta_4_aria_aria_hidden_node_->set_aria("aria-hidden", meta_4_aria_aria_hidden_value_);
+              }
           }
         }
       }

@@ -7,8 +7,8 @@ component: Tooltip
 family: Overlay
 tier: 6
 status: current
-implementation: partial (hover only), packages/tessera-ui/Tooltip.tsx, tooltip.css
-verified_by: [Evidence gap: lowers and generates C++ (tessera_codegen); headless test pending registration, see packages/tessera-ui/_registration/Tooltip.txt]
+implementation: packages/tessera-ui/Tooltip.tsx, tooltip.css
+verified_by: [gallery_wavec_runtime `test_tooltip`; see packages/tessera-ui/_registration/Tooltip.txt]
 ```
 
 ## 1. Contract at a glance
@@ -16,7 +16,7 @@ verified_by: [Evidence gap: lowers and generates C++ (tessera_codegen); headless
 | Aspect | Contract | Rules |
 |---|---|---|
 | Props | `text`, `delay`, `side`, Children trigger | section 3 |
-| Behavior | Hover shows a hint above the trigger (or on `side`) in the tooltip layer | FR1 to FR4 |
+| Behavior | Hover or keyboard focus on the wrapped control shows a hint above the trigger (or on `side`) in the tooltip layer | FR1 to FR6 |
 | Delay | `fast`, `normal`, `slow`, applied as a stylesheet fade-in delay | FR3 |
 | Accessibility | Trigger `aria-describedby` the hint (`role="tooltip"`); no focus taken | AR1 to AR3 |
 | Theming | `tooltip.css`, theme tokens only | section 6 |
@@ -27,7 +27,7 @@ verified_by: [Evidence gap: lowers and generates C++ (tessera_codegen); headless
 A short supplementary description of a control. It is never the only source of a name or of required
 information, and it never takes focus.
 
-- **Owns:** the hover state, the hint box and its fade-in.
+- **Owns:** the hover and focus state, the hint box and its fade-in.
 - **Does not own:** the layer (the host's tooltip layer), the trigger's name and role (the child), colours (the theme).
 
 ## 3. Public concepts
@@ -44,9 +44,10 @@ information, and it never takes focus.
 | Id | Rule | Reason |
 |---|---|---|
 | FR1 | A Tooltip MUST be one `<Overlay layer="tooltip" anchor={trigger} side="top" align="center" gap={6} focus="none">`. | ADR-081; tooltips never take focus |
-| FR2 | Pointer enter on the trigger MUST show the hint; pointer leave MUST hide it. | Hover disclosure |
+| FR2 | Pointer enter on the trigger MUST show the hint; pointer leave MUST hide it, unless the trigger still holds keyboard focus. | Hover disclosure |
 | FR3 | The hint MUST stay transparent until the `delay` passes (stylesheet animation delay); reduced motion MUST show it at once. | No TSX timer in V1 |
-| FR4 | Escape MUST hide it (host dismissal calls `onDismiss`, which sets the state false). | WCAG 1.4.13 dismissible |
+| FR4 | Escape MUST hide it (host dismissal calls `onDismiss`, which clears both hover and focus state). | WCAG 1.4.13 dismissible |
+| FR6 | Keyboard focus on a wrapped control MUST show the hint; focus leaving MUST hide it, unless the pointer is still over the trigger. Hover and focus are independent booleans and the hint shows while either holds. | Keyboard disclosure (WCAG 1.4.13) |
 | FR5 | A hidden Tooltip MUST cost no layer node. | Detached owned subtree |
 
 | State | Carried by | Painted by |
@@ -81,25 +82,27 @@ Composes `View`, `Text`; hooks `useRef`, `useState`, `useId`. Layer: tooltip lay
 
 | Rule | Test | Failure signal |
 |---|---|---|
-| FR1 to FR5, AR1 to AR3 | Evidence gap: headless test pending registration; `var()` in `animation-delay` unverified by a test | Hint shows with no delay, takes focus |
+| FR1 to FR6, AR1 to AR3 | `gallery_wavec_runtime` `test_tooltip`; `var()` in `animation-delay` unverified by a test | Hint shows with no delay, takes focus |
 
 ## 9. Current state and JSX-subset limits
 
-Partial (hover only), and run headless (see the runtime run at the end of this section).
+Current, and run headless (see the runtime run at the end of this section). Keyboard focus now shows
+the hint: `Focus`/`Blur` generated bindings bubble through ancestors like `Click` (the Tooltip
+trigger pattern; see [`common-and-events.md`](../jsx-intrinsics-v1/common-and-events.md) section 4),
+so the wrapper's `onFocus`/`onBlur` sees a wrapped control's focus. Hover and focus are independent
+booleans (`shown = hovered || focused`), so the pointer leaving while focused (or focus leaving
+while hovered) does not hide the hint under the other.
 
-- Hover only: `onFocus`/`onBlur` reach a focusable node only and do not bubble from a wrapped control, so the hint
-  does not show on keyboard focus (a WCAG 1.4.13 gap for keyboard users). Needs bubbling focus events or
-  a `focus-within` style on the wrapper.
 - The delay is a CSS animation delay, not a timer (no `useTimeout` in the TSX subset): the entry is mounted at once
-  and transparent for the delay, so it is in the accessibility tree during it.
+  and transparent for the delay, so it is in the accessibility tree during it. Escape still dismisses.
 - `side` is a prop (ADR-100), read when the hint opens; the host flips it when the side does not fit. It is
   above by default.
-- Keyboard focus is still not a trigger (ADR-100 did not change focus delivery): `onFocus`/`onBlur` do not bubble from a
-  wrapped control. A bubbling focus event or a `focus-within` style is the follow-up.
 
-**Runtime run (`wavec_runtime_tests`).** Verified: at rest no tooltip entry and the wrapper's `aria-describedby` names the hint id; pointer enter opens one tooltip-layer entry whose `ttip-normal` node carries that id and the text; leave and Escape close it; the layer never holds focus. Engine fix that this needed: hover boundary events (`PointerEnter`, `PointerLeave`, `PointerOver`, `PointerOut`) ran only a node's own listeners, never its generated bindings, so no `onPointerEnter` or `onPointerLeave` handler ever ran; `hover_dispatch.cpp` now runs the bindings of the target node (Target only, like every non-click event). The `fast` and `slow` delay classes are not on the page and are not covered.
+**Runtime run (`wavec_runtime_tests`).** Verified: at rest no tooltip entry and the wrapper's `aria-describedby` names the hint id; pointer enter opens one tooltip-layer entry whose `ttip-normal` node carries that id and the text; leave and Escape close it; the layer never holds focus; keyboard focus on the wrapped Save button opens the hint, pointer leave while focused keeps it, and blur closes it. Engine fix that this needed: hover boundary events (`PointerEnter`, `PointerLeave`, `PointerOver`, `PointerOut`) ran only a node's own listeners, never its generated bindings, so no `onPointerEnter` or `onPointerLeave` handler ever ran; `hover_dispatch.cpp` now runs the bindings of the target node (Target only, like every non-click event). The `fast` and `slow` delay classes are not on the page and are not covered.
 
 ## 10. Decisions and open questions
 
 - DEC1: wrap the trigger (Children) rather than take a ref prop, which is unspecified.
-- Open: a timer hook, bubbling focus events.
+- DEC2: hover and focus are independent booleans (`shown = hovered || focused`), so neither
+  dismisses the hint while the other still holds.
+- Open: a timer hook.

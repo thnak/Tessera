@@ -29,7 +29,7 @@ constexpr std::uint64_t kFnvPrime = 1099511628211ULL;
 // scroll style properties (`scroll-behavior`, `overscroll-behavior`, `overscroll-effect`) are
 // runtime inputs for the scroll controller and are deliberately absent so changing one never
 // reflows.
-constexpr std::array<std::string_view, 96> kLayoutProperties = {{
+constexpr std::array<std::string_view, 97> kLayoutProperties = {{
     "align-content",
     "align-items",
     "align-self",
@@ -123,6 +123,7 @@ constexpr std::array<std::string_view, 96> kLayoutProperties = {{
     "top",
     "vertical-align",
     "white-space",
+    "white-space-collapse",
     "width",
     "word-break",
     "word-spacing",
