@@ -283,6 +283,8 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         text += ")";
         return ExprEmission{std::move(text), {}};
     }
+    case ir::ExprKind::ListSort:
+        return emit_list_sort(expr, component, locals, records);
     case ir::ExprKind::ListConcat:
         return emit_list_concat(expr, component, locals, records);
     case ir::ExprKind::Message:

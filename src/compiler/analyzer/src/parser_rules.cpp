@@ -12,14 +12,15 @@ namespace {
 
 bool is_rejected_array_method(std::string_view name) {
     // ADR-066 item 3 removed `filter` and `slice` from this list: both are pure and total, so they
-    // lower to the `listFilter` and `listSlice` IR kinds. The rest stay rejected, because each
-    // either mutates its receiver or has no total result type in v1. `includes` left it too: it is
-    // the total string form `s.includes(part)` (ADR-100), and the list form is the same call with
-    // the list as receiver (ADR-111).
+    // lower to the `listFilter` and `listSlice` IR kinds. Issue #1625 removed `sort`, which lowers
+    // to `listSort` and returns a new list instead of mutating its receiver. The rest stay
+    // rejected, because each either mutates its receiver or has no total result type in v1.
+    // `includes` left it too: it is the total string form `s.includes(part)` (ADR-100), and the
+    // list form is the same call with the list as receiver (ADR-111).
     static constexpr std::string_view kMethods[] = {
-        "reduce", "reduceRight", "forEach", "splice",  "sort", "reverse", "concat",
-        "find",   "findIndex",   "some",    "every",   "flat", "flatMap", "push",
-        "pop",    "shift",       "unshift", "indexOf", "join", "fill",    "at",
+        "reduce",    "reduceRight", "forEach", "splice", "reverse", "concat", "find",
+        "findIndex", "some",        "every",   "flat",   "flatMap", "push",   "pop",
+        "shift",     "unshift",     "indexOf", "join",   "fill",    "at",
     };
     for (const auto method : kMethods) {
         if (name == method) {
@@ -110,8 +111,10 @@ void Parser::check_call_rules(const Expr& call) {
     }
     if (is_rejected_array_method(method)) {
         report("TESSERA_JSX_SUBSET_ARRAY_METHOD",
-               "array method `." + method + "` is not supported; only `.map` is", call.span,
-               "filter or sort in a state setter or in developer C++");
+               "array method `." + method +
+                   "` is not supported; `.map`, `.filter`, `.slice` and "
+                   "`.sort` are",
+               call.span, "compute the list into a local, or do it in developer C++");
         return;
     }
     if (method != "map") {

@@ -450,8 +450,8 @@ An array literal is accepted only as a `useState` initial value of a declared ar
 (`useState<string[]>([])`, `useState<int[]>([1, 2])`) — elements must be literals of the declared
 element type; a dynamic element, a nested array, a record element type and a scalar initial for a
 list type are rejected as `TESSERA_IR_UNSUPPORTED`. A top-level constant list is not accepted yet.
-A list-loop source (section 10.5) is a list reference **or** a `filter`/`slice` of one, and a
-`useMemo` inlines to a local so a memoized filter lowers to `listFilter`; anything else is rejected.
+A list-loop source (section 10.5) is a list reference **or** a `filter`/`slice`/`sort` of one, and
+a `useMemo` inlines to a local so a memoized filter lowers to `listFilter`; anything else is rejected.
 
 An object literal is accepted only as: the `style` attribute value (section 10.3), the `props`
 attribute of `CustomElement` ([`custom-elements-v1.md`](custom-elements-v1.md)), the `initial`

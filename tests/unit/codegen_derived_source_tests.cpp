@@ -163,11 +163,25 @@ void test_derived_source_shapes() {
     }
 }
 
+// Issue #1625: a `sort` source is a derived source too, with the same cache and element type.
+void test_sort_source() {
+    ir::IrModule module = make_filtered_module();
+    module.components[0].root.children[0].loop->source =
+        ir::make_list_sort(ir::make_ref("prop::rows"), "default", "", "", nullptr);
+    const auto result = generate_base(module);
+    check(result.has_value(), "a `sort` source generates");
+    if (result) {
+        check((*result)[0].text.find("tessera::ui::sorted_list(prop_rows_)") != std::string::npos,
+              "a `sort` source emits the sort helper over the ref");
+    }
+}
+
 } // namespace
 
 int main() {
     test_derived_source_shape();
     test_derived_source_shapes();
+    test_sort_source();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

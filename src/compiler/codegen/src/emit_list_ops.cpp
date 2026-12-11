@@ -52,7 +52,7 @@ bool uses_list_ops_in(const ir::Expr* expr) {
 
 bool uses_list_ops(const ir::Expr& expr) {
     if (expr.kind == ir::ExprKind::ListFilter || expr.kind == ir::ExprKind::ListSlice ||
-        expr.kind == ir::ExprKind::ListConcat) {
+        expr.kind == ir::ExprKind::ListConcat || expr.kind == ir::ExprKind::ListSort) {
         return true;
     }
     if (expr.kind == ir::ExprKind::Call) {

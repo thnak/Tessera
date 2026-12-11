@@ -4294,6 +4294,14 @@ target_link_libraries(ir_eval_string_tests PRIVATE tessera_ir_eval)
 
 add_test(NAME ir_eval_string COMMAND ir_eval_string_tests)
 
+# Issue #1625: the `list.sort()` forms. Split out of ir_eval_tests.cpp (source-size limit).
+add_executable(ir_eval_list_sort_tests
+    ir_eval_list_sort_tests.cpp)
+
+target_link_libraries(ir_eval_list_sort_tests PRIVATE tessera_ir_eval)
+
+add_test(NAME ir_eval_list_sort COMMAND ir_eval_list_sort_tests)
+
 # ADR-051 slice 5: record values in the evaluator. Split out of ir_eval_tests.cpp when that file
 # crossed the 500-line hard limit.
 add_executable(ir_eval_record_tests

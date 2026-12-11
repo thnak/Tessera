@@ -148,6 +148,22 @@ JsonValue expr_to_json(const Expr* expr) {
         json.set("parts", std::move(parts));
         break;
     }
+    case ExprKind::ListSort:
+        // Issue #1625: `list.sort(...)`. `mode` is `default`, `key` or `less`; `item`/`other` are
+        // the names the value expression binds, and `value` is the key or the less predicate.
+        json.set("kind", JsonValue::string("listSort"));
+        json.set("mode", JsonValue::string(expr->op));
+        json.set("list", expr_to_json(operand(*expr, 0)));
+        if (!expr->id.empty()) {
+            json.set("item", JsonValue::string(expr->id));
+        }
+        if (!expr->id2.empty()) {
+            json.set("other", JsonValue::string(expr->id2));
+        }
+        if (expr->operands.size() > 1) {
+            json.set("value", expr_to_json(operand(*expr, 1)));
+        }
+        break;
     case ExprKind::Message: {
         // Issue #1046: `id` is the catalog message id, `args` the named placeholder values in
         // written order.

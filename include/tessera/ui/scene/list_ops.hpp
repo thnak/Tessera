@@ -60,6 +60,44 @@ template<typename T>
     return std::vector<T>(list.begin() + bounds[0], list.begin() + bounds[1]);
 }
 
+// `list.sort()` (issue #1625): a new list in the element type's default order (`<`), stably
+// sorted. The source is not mutated, unlike JS `Array.prototype.sort`.
+template<typename T> [[nodiscard]] std::vector<T> sorted_list(const std::vector<T>& list) {
+    std::vector<T> out = list;
+    std::stable_sort(out.begin(), out.end());
+    return out;
+}
+
+// `list.sort((a, b) => <bool>)` (issue #1625): a new list stably sorted by the strict-less
+// predicate, the same contract as `std::sort`'s comparator.
+template<typename T, typename Less>
+[[nodiscard]] std::vector<T> sort_list(const std::vector<T>& list, Less less) {
+    std::vector<T> out = list;
+    std::stable_sort(out.begin(), out.end(), less);
+    return out;
+}
+
+// `list.sortBy(item => <key>)` (issue #1625): a new list stably sorted by a key expression. The
+// key is evaluated once per element (decorate-sort-undecorate), not once per comparison, and keys
+// compare with `operator<` (byte-wise for `std::string`, so locale-independent).
+template<typename T, typename Key>
+[[nodiscard]] std::vector<T> sort_by(const std::vector<T>& list, Key key) {
+    std::vector<std::pair<Key, T>> decorated;
+    decorated.reserve(list.size());
+    for (const T& item : list) {
+        decorated.emplace_back(key(item), item);
+    }
+    std::stable_sort(
+        decorated.begin(), decorated.end(),
+        [](const std::pair<Key, T>& a, const std::pair<Key, T>& b) { return a.first < b.first; });
+    std::vector<T> out;
+    out.reserve(decorated.size());
+    for (auto& entry : decorated) {
+        out.push_back(std::move(entry.second));
+    }
+    return out;
+}
+
 // `[...a, x, ...b]` (ADR-111 item 3). A spread part is a vector; an element part is wrapped by
 // `list_items`, so the two are told apart by type. The result's element type is the first vector
 // part's, and an element converts to it as a C++ assignment would (`int` to `double`, a literal to

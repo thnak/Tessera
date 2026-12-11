@@ -109,10 +109,56 @@ void test_filter_needs_one_parameter() {
     check(!lowered.has_value(), "a predicate with no parameter is rejected");
 }
 
+// Issue #1625: the three sort forms lower to one `listSort` kind, distinguished by its mode.
+void test_sort_lowers_to_list_sort() {
+    const auto fixture = parse(component_with_list_handler("    setItems(rows.sort());\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("listSort") != std::string::npos, "the value is a list sort: " + text);
+    check(text.find("\"mode\":\"default\"") != std::string::npos, "the mode: " + text);
+}
+
+void test_sort_by_lowers_to_a_key() {
+    const auto fixture = parse(component_with_list_handler("    setItems(rows.sortBy(r => r));\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("\"mode\":\"key\"") != std::string::npos, "the mode: " + text);
+    check(text.find("\"item\":\"r\"") != std::string::npos, "the binding: " + text);
+}
+
+void test_sort_comparator_lowers_to_less() {
+    const auto fixture =
+        parse(component_with_list_handler("    setItems(rows.sort((a, b) => a === b));\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("\"mode\":\"less\"") != std::string::npos, "the mode: " + text);
+    check(text.find("\"item\":\"a\"") != std::string::npos, "the first binding: " + text);
+    check(text.find("\"other\":\"b\"") != std::string::npos, "the second binding: " + text);
+}
+
+void test_sort_comparator_must_be_an_expression() {
+    const auto fixture =
+        parse(component_with_list_handler("    setItems(rows.sort((a, b) => { return a; }));\n"));
+    const auto lowered = lower(*fixture);
+    check(!lowered.has_value(), "a block comparator is rejected");
+}
+
 void test_unknown_method_is_rejected() {
-    // `sort` is still a parser rejection, because it mutates its receiver.
+    // `reverse` mutates its receiver, so it has no pure IR form.
     const auto parsed =
-        jsx::parse_module(component_with_list_handler("    setItems(rows.sort());\n"));
+        jsx::parse_module(component_with_list_handler("    setItems(rows.reverse());\n"));
     check(!parsed.ok(), "an unsupported method is rejected");
     check_eq(codes(parsed), "TESSERA_JSX_SUBSET_ARRAY_METHOD;", "the code");
 }
@@ -127,6 +173,10 @@ int main() {
     test_list_includes_lowers_to_a_call();
     test_filter_predicate_must_be_an_expression();
     test_filter_needs_one_parameter();
+    test_sort_lowers_to_list_sort();
+    test_sort_by_lowers_to_a_key();
+    test_sort_comparator_lowers_to_less();
+    test_sort_comparator_must_be_an_expression();
     test_unknown_method_is_rejected();
     return finish("lowering list ops tests");
 }

@@ -404,6 +404,32 @@ void ReadCollector::add(const ir::Expr* expr) {
         }
         return;
     }
+    case ir::ExprKind::ListSort: {
+        // Issue #1625: `list.sort(...)` reads the list and whatever the key or comparator reads.
+        // The bindings are locals, not cells, for the same reason as a filter's item (issue #830).
+        if (!expr->operands.empty()) {
+            add(expr->operands[0].get());
+        }
+        if (expr->operands.size() < 2) {
+            return;
+        }
+        const bool had_item = !expr->id.empty();
+        if (had_item) {
+            locals_.push_back(expr->id);
+        }
+        const bool had_other = !expr->id2.empty();
+        if (had_other) {
+            locals_.push_back(expr->id2);
+        }
+        add(expr->operands[1].get());
+        if (had_other) {
+            locals_.pop_back();
+        }
+        if (had_item) {
+            locals_.pop_back();
+        }
+        return;
+    }
     case ir::ExprKind::RecordUpdate:
         add_ref_id(expr->id);
         for (const ir::RecordField& field : expr->fields) {
