@@ -12,6 +12,7 @@
 //   data-only figure.
 // This mirrors the Stage front end (node_stage.cpp), which is data-shaped for the same reasons.
 
+#include "flow_figure_prop_checks.hpp"
 #include "node_lowering_internal.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
 
@@ -27,14 +28,6 @@
 namespace tessera::compiler::lowering::internal {
 namespace {
 
-enum class FlowPropType : std::uint8_t { Number, String, Boolean };
-
-struct FlowPropSpec {
-    std::string_view name;
-    FlowPropType type = FlowPropType::String;
-    bool required = false;
-};
-
 struct FlowElementSpec {
     std::string_view tag;     // the TSX tag (`FlowNode`)
     std::string_view element; // the IR `element` value (`Node`); empty for the root
@@ -49,16 +42,22 @@ constexpr FlowPropSpec kFigureProps[] = {
 };
 
 constexpr FlowPropSpec kNodeProps[] = {
-    {"id", FlowPropType::String, true},     {"x", FlowPropType::Number, true},
-    {"y", FlowPropType::Number, true},      {"width", FlowPropType::Number, true},
-    {"height", FlowPropType::Number, true}, {"label", FlowPropType::String, false},
+    {"id", FlowPropType::String, true},        {"x", FlowPropType::Number, true},
+    {"y", FlowPropType::Number, true},         {"width", FlowPropType::Number, true},
+    {"height", FlowPropType::Number, true},    {"label", FlowPropType::String, false},
+    {"image", FlowPropType::String, false},    {"vector", FlowPropType::String, false},
+    {"gradient", FlowPropType::String, false}, {"stops", FlowPropType::Stops, false},
+    {"pattern", FlowPropType::String, false},  {"patternSize", FlowPropType::Number, false},
+    {"angle", FlowPropType::Number, false},    {"cx", FlowPropType::Number, false},
+    {"cy", FlowPropType::Number, false},       {"rx", FlowPropType::Number, false},
+    {"ry", FlowPropType::Number, false},
 };
 
 constexpr FlowPropSpec kEdgeProps[] = {
-    {"id", FlowPropType::String, false},
-    {"from", FlowPropType::String, true},
-    {"to", FlowPropType::String, true},
-    {"route", FlowPropType::String, false},
+    {"id", FlowPropType::String, false},        {"from", FlowPropType::String, true},
+    {"to", FlowPropType::String, true},         {"route", FlowPropType::String, false},
+    {"dashOn", FlowPropType::Number, false},    {"dashOff", FlowPropType::Number, false},
+    {"waypoints", FlowPropType::Points, false},
 };
 
 constexpr FlowPropSpec kTaskProps[] = {
@@ -114,107 +113,10 @@ bool is_blank_text(const jsx::JsxNode& node) {
     return true;
 }
 
-// A negative literal is written `-1`: a unary minus over a number literal, folded for the check.
-bool literal_number(const ir::Expr& e, double& out) {
-    if (e.kind == ir::ExprKind::Unary && e.op == "-" && e.operands.size() == 1 && e.operands[0]) {
-        double inner = 0.0;
-        if (literal_number(*e.operands[0], inner)) {
-            out = -inner;
-            return true;
-        }
-        return false;
-    }
-    if (e.kind != ir::ExprKind::Literal) {
-        return false;
-    }
-    if (const auto* i = std::get_if<std::int64_t>(&e.literal)) {
-        out = static_cast<double>(*i);
-        return true;
-    }
-    if (const auto* d = std::get_if<double>(&e.literal)) {
-        out = *d;
-        return true;
-    }
-    return false;
-}
-
-bool literal_string(const ir::Expr& e, std::string_view& out) {
-    if (e.kind != ir::ExprKind::Literal) {
-        return false;
-    }
-    const auto* text = std::get_if<std::string>(&e.literal);
-    if (text == nullptr) {
-        return false;
-    }
-    out = *text;
-    return true;
-}
-
-// Literal-only, unlike Stage's numeric props: an item has no place to evaluate an expression, so a
-// non-literal is the same front-end error as a mistyped literal.
-bool check_prop_type(NodeState& state, const FlowPropSpec& spec, std::string_view element,
-                     const ir::Expr& value, jsx::Span span) {
-    const std::string where =
-        "prop `" + std::string(spec.name) + "` of `<" + std::string(element) + ">`";
-    switch (spec.type) {
-    case FlowPropType::Number: {
-        double v = 0.0;
-        if (!literal_number(value, v)) {
-            fail_node(state, "TESSERA_FLOWFIGURE_PROP_TYPE", where + " expects a number literal",
-                      span, "a flow figure is data: props are literals, not run-time expressions");
-            return false;
-        }
-        return true;
-    }
-    case FlowPropType::String: {
-        std::string_view text;
-        if (!literal_string(value, text)) {
-            fail_node(state, "TESSERA_FLOWFIGURE_PROP_TYPE", where + " expects a string literal",
-                      span, "a flow figure is data: props are literals, not run-time expressions");
-            return false;
-        }
-        return true;
-    }
-    case FlowPropType::Boolean:
-        if (value.kind != ir::ExprKind::Literal || !std::holds_alternative<bool>(value.literal)) {
-            fail_node(state, "TESSERA_FLOWFIGURE_PROP_TYPE", where + " expects true or false",
-                      span);
-            return false;
-        }
-        return true;
-    }
-    return true;
-}
-
-// A closed string enum (`route`, `placement`, `kind`): a literal outside the set is a front-end
-// error here, so the builder never receives a value it would reject at run time.
-bool check_enum(NodeState& state, std::string_view element, std::string_view name,
-                const ir::Expr& value, std::span<const std::string_view> allowed, jsx::Span span) {
-    std::string_view text;
-    if (!literal_string(value, text)) {
-        return true; // the type check already reported it
-    }
-    for (const std::string_view option : allowed) {
-        if (text == option) {
-            return true;
-        }
-    }
-    std::string joined;
-    for (const std::string_view option : allowed) {
-        if (!joined.empty()) {
-            joined += ", ";
-        }
-        joined += std::string(option);
-    }
-    fail_node(state, "TESSERA_FLOWFIGURE_BAD_VALUE",
-              "prop `" + std::string(name) + "` of `<" + std::string(element) + ">` is " + joined,
-              span);
-    return false;
-}
-
-constexpr std::string_view kRoutes[] = {"straight", "orthogonal"};
+constexpr std::string_view kRoutes[] = {"straight", "orthogonal", "curved", "smooth"};
 constexpr std::string_view kPlacements[] = {"above", "below", "left", "right"};
 constexpr std::string_view kEmphasisKinds[] = {"ring", "highlight"};
+constexpr std::string_view kGradientShapes[] = {"linear", "radial"};
 
 ir::ExprPtr lower_prop_value(NodeState& state, const FlowPropSpec& spec, std::string_view element,
                              const jsx::JsxAttribute& attribute) {
@@ -272,6 +174,9 @@ bool lower_item_attributes(NodeState& state, const jsx::JsxNode& element,
         } else if (element.tag == "FlowCue" && attribute.name == "placement") {
             ok =
                 check_enum(state, element.tag, attribute.name, *value, kPlacements, attribute.span);
+        } else if (element.tag == "FlowNode" && attribute.name == "gradient") {
+            ok = check_enum(state, element.tag, attribute.name, *value, kGradientShapes,
+                            attribute.span);
         } else if (element.tag == "FlowEmphasis" && attribute.name == "kind") {
             ok = check_enum(state, element.tag, attribute.name, *value, kEmphasisKinds,
                             attribute.span);
@@ -343,6 +248,42 @@ bool lower_children(NodeState& state, const jsx::JsxNode& element, std::string_v
 
 // One item and its subtree. Containment is checked here against the parent tag, so the closed
 // catalog lives in one predicate (`allowed_child`) instead of being re-derived at each level.
+// The gradient props are one authored fill, so their combination is checked together: `stops`
+// belongs to `gradient`, `angle` only sizes a linear ramp, `cx`/`cy`/`rx`/`ry` only size a
+// radial one. Defaults live in FlowGradientFill, so an absent geometry prop emits nothing.
+bool check_gradient_props(NodeState& state, const jsx::JsxNode& element, const ir::Node& node) {
+    const bool has_gradient = node.props.contains("gradient");
+    const bool radial = has_gradient && [&] {
+        std::string_view text;
+        return literal_string(*node.props.at("gradient"), text) && text == "radial";
+    }();
+    auto bad = [&](std::string_view message) {
+        fail_node(state, "TESSERA_FLOWFIGURE_BAD_VALUE",
+                  "`<" + element.tag + ">` " + std::string(message), element.tag_span);
+        return false;
+    };
+    if (has_gradient && !node.props.contains("stops")) {
+        return bad("needs `stops` with its `gradient`");
+    }
+    if (!has_gradient && node.props.contains("stops")) {
+        return bad("has `stops` without a `gradient`");
+    }
+    if (!has_gradient) {
+        return true;
+    }
+    if (radial && node.props.contains("angle")) {
+        return bad("takes `angle` only on a linear gradient");
+    }
+    if (!radial) {
+        for (const char* name : {"cx", "cy", "rx", "ry"}) {
+            if (node.props.contains(name)) {
+                return bad(std::string("takes `") + name + "` only on a radial gradient");
+            }
+        }
+    }
+    return true;
+}
+
 bool lower_item_into(NodeState& state, const jsx::JsxNode& element, std::string_view parent,
                      ir::Node& node) {
     const FlowElementSpec* spec = find_spec(element.tag);
@@ -363,7 +304,8 @@ bool lower_item_into(NodeState& state, const jsx::JsxNode& element, std::string_
     node.source = to_source_span(state.context.source_map, element.span, state.context.file);
     node.element = std::string(spec->element);
     if (!lower_item_attributes(state, element, *spec, node) ||
-        !check_required(state, element, *spec, node)) {
+        !check_required(state, element, *spec, node) ||
+        (element.tag == "FlowNode" && !check_gradient_props(state, element, node))) {
         return false;
     }
     return lower_children(state, element, element.tag, node);

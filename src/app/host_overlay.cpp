@@ -70,6 +70,22 @@ void AppHost::attach_focus_manager(ui::FocusManager& focus) {
 void AppHost::attach_input_router(ui::InputRouter& router) {
     attach_focus_manager(router.focus_manager());
     router.set_wheel_smoothing(true);
+    // Static-text selection (issue #1326 slice 2): this host is the established owner of the
+    // router's collaborators (wheel smoothing and the focus manager above, the behavior services
+    // through `set_host_services`), so it lends the selection bridge the same way - built from
+    // this host's styles and one native clipboard, owned by `impl_` and cleared in the
+    // destructor before either dies. The paint metrics source stays null here: the host paints
+    // through the driver's `PaintContext`, and a real-face source reaches the bridge only when a
+    // driver installs one (a later slice); the deterministic stub keeps headless hosts exact.
+    if (!impl_->selection_clipboard) {
+        impl_->selection_clipboard = hal::create_native_clipboard();
+    }
+    // The bridge takes the address of the provider_view slot, not the provider object:
+    // rebuild_style_tree replaces the object (and republishes the slot), and a captured raw
+    // pointer would dangle on the first press after a rebuild.
+    impl_->selection_bridge = ui::make_static_selection_bridge(&impl_->provider_view, nullptr,
+                                                               impl_->selection_clipboard.get());
+    router.set_static_selection_bridge(impl_->selection_bridge);
 }
 
 ui::OverlayHandle AppHost::open_overlay(ui::OverlaySpec spec) {

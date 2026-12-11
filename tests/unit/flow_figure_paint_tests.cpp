@@ -4,6 +4,7 @@
 // captures the flat paint commands so ordering, opacity, cue/emphasis windows and the task sample
 // point are asserted without a GPU. Time is always an explicit seek on a copied Timeline.
 
+#include "flow_figure_paint_test_support.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/timeline.hpp"
 #include "tessera/ui/figure/flow_figure.hpp"
@@ -23,6 +24,8 @@
 
 namespace {
 
+using namespace flow_paint_test;
+
 using tessera::rendering::rhi::Color;
 using tessera::rendering::rhi::Rect;
 using tessera::testing::err;
@@ -40,6 +43,9 @@ using tessera::ui::figure::FlowEmphasisSpec;
 using tessera::ui::figure::FlowFigureBuilder;
 using tessera::ui::figure::FlowFigureError;
 using tessera::ui::figure::FlowFigurePaintOptions;
+using tessera::ui::figure::FlowGradientFill;
+using tessera::ui::figure::FlowGradientShape;
+using tessera::ui::figure::FlowGradientStop;
 using tessera::ui::figure::FlowLabelAlign;
 using tessera::ui::figure::FlowNodeId;
 using tessera::ui::figure::FlowNodeSpec;
@@ -48,11 +54,6 @@ using tessera::ui::figure::FlowStepSpec;
 using tessera::ui::figure::FlowTaskSpec;
 using tessera::ui::figure::paint_flow_figure;
 using tessera::ui::paint::TextDraw;
-
-constexpr std::uint32_t kWidth = 370;
-constexpr std::uint32_t kHeight = 160;
-constexpr double kHold = 0.5;
-constexpr std::size_t kNpos = static_cast<std::size_t>(-1);
 
 int failures = 0;
 
@@ -64,220 +65,155 @@ bool expect(bool condition, const char* message) {
     return condition;
 }
 
-bool near(double lhs, double rhs, double tolerance = 1e-5) {
-    return std::abs(lhs - rhs) <= tolerance;
-}
-
-bool near(float lhs, float rhs, float tolerance = 1e-5F) {
-    return std::abs(lhs - rhs) <= tolerance;
-}
-
-bool same_color(const Color& lhs, const Color& rhs, float tolerance = 1e-5F) {
-    return near(lhs.r, rhs.r, tolerance) && near(lhs.g, rhs.g, tolerance) &&
-           near(lhs.b, rhs.b, tolerance) && near(lhs.a, rhs.a, tolerance);
-}
-
-bool intersects(const Rect& lhs, const Rect& rhs) {
-    return lhs.x < rhs.right() && rhs.x < lhs.right() && lhs.y < rhs.bottom() &&
-           rhs.y < lhs.bottom();
-}
-
-enum class Kind : std::uint8_t { FillRect, FillRoundedRect, FillRoundedRing, Text };
-
-// Every paint command the figure emits, flattened in call order.
-class RecordingSink final : public tessera::ui::paint::PaintSink {
-public:
-    struct Event {
-        Kind kind = Kind::FillRect;
-        Rect rect;
-        Color color;
-        std::string text;
-    };
-
-    void fill_rect(const Rect& rect, const Color& color) override {
-        events.push_back({Kind::FillRect, rect, color, {}});
-    }
-    void fill_rounded_rect(const Rect& rect, const Color& color, float /*radius*/) override {
-        events.push_back({Kind::FillRoundedRect, rect, color, {}});
-    }
-    void fill_rounded_ring(const Rect& rect, const Color& color, float /*radius*/,
-                           float /*width*/) override {
-        events.push_back({Kind::FillRoundedRing, rect, color, {}});
-    }
-    void draw_text(const TextDraw& run) override {
-        events.push_back({Kind::Text, run.rect, run.color, std::string(run.text)});
-    }
-
-    [[nodiscard]] std::size_t count(Kind kind, const Color& color) const {
-        std::size_t total = 0;
-        for (const Event& event : events) {
-            if (event.kind == kind && same_color(event.color, color)) {
-                ++total;
-            }
-        }
-        return total;
-    }
-
-    [[nodiscard]] std::size_t count_color(const Color& color) const {
-        std::size_t total = 0;
-        for (const Event& event : events) {
-            if (same_color(event.color, color)) {
-                ++total;
-            }
-        }
-        return total;
-    }
-
-    [[nodiscard]] std::size_t first(Kind kind, const Color& color) const {
-        for (std::size_t i = 0; i < events.size(); ++i) {
-            if (events[i].kind == kind && same_color(events[i].color, color)) {
-                return i;
-            }
-        }
-        return kNpos;
-    }
-
-    [[nodiscard]] std::size_t first_kind(Kind kind) const {
-        for (std::size_t i = 0; i < events.size(); ++i) {
-            if (events[i].kind == kind) {
-                return i;
-            }
-        }
-        return kNpos;
-    }
-
-    [[nodiscard]] std::size_t last(Kind kind, const Color& color) const {
-        for (std::size_t i = events.size(); i > 0; --i) {
-            if (events[i - 1].kind == kind && same_color(events[i - 1].color, color)) {
-                return i - 1;
-            }
-        }
-        return kNpos;
-    }
-
-    [[nodiscard]] bool has_text(std::string_view text) const {
-        for (const Event& event : events) {
-            if (event.kind == Kind::Text && event.text == text) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    std::vector<Event> events;
-};
-
 // The same four-box fixture the golden test pins.
-std::expected<CompiledFlowFigure, FlowFigureError> make_figure() {
+
+// Media payloads: an image asset and a vector asset paint inside their node boxes, in the
+// documented slot order (fill, media, border, label), with opacity folded into the tint.
+void node_media_payloads() {
     FlowFigureBuilder builder;
-    builder.set_size({kWidth, kHeight});
-    builder.set_hold(kHold);
+    builder.set_size({220U, 90U});
+    FlowNodeSpec media_node;
+    media_node.box = {10.0F, 10.0F, 60.0F, 40.0F};
+    media_node.label = "Pic";
+    media_node.image_asset = "hero.png";
+    (void)builder.add_node(media_node);
+    FlowNodeSpec vector_node;
+    vector_node.box = {120.0F, 10.0F, 60.0F, 40.0F};
+    vector_node.label = "Glyph";
+    vector_node.vector_asset = "icon.svg";
+    (void)builder.add_node(vector_node);
+    FlowNodeSpec plain_node;
+    plain_node.box = {10.0F, 60.0F, 60.0F, 20.0F};
+    (void)builder.add_node(plain_node);
 
-    const FlowNodeId n1 = builder.add_node(FlowNodeSpec{.box = {10.0F, 63.0F, 70.0F, 34.0F},
-                                                        .label = "Feed",
-                                                        .corner_radius = {},
-                                                        .fill = {},
-                                                        .border = {},
-                                                        .label_color = {}});
-    const FlowNodeId n2 = builder.add_node(FlowNodeSpec{.box = {150.0F, 13.0F, 70.0F, 34.0F},
-                                                        .label = "Hop",
-                                                        .corner_radius = {},
-                                                        .fill = {},
-                                                        .border = {},
-                                                        .label_color = {}});
-    const FlowNodeId n3 = builder.add_node(FlowNodeSpec{.box = {150.0F, 113.0F, 70.0F, 34.0F},
-                                                        .label = "Check",
-                                                        .corner_radius = {},
-                                                        .fill = {},
-                                                        .border = {},
-                                                        .label_color = {}});
-    const FlowNodeId n4 = builder.add_node(FlowNodeSpec{.box = {290.0F, 63.0F, 70.0F, 34.0F},
-                                                        .label = "Done",
-                                                        .corner_radius = {},
-                                                        .fill = {},
-                                                        .border = {},
-                                                        .label_color = {}});
+    auto built = builder.build();
+    if (!expect(built.has_value(), "the media fixture builds")) {
+        return;
+    }
+    const CompiledFlowFigure& figure = *built;
+    const RecordingSink sink = paint_at(figure, 0.0, 0.5F);
 
-    builder.add_edge(FlowEdgeSpec{.from = n1,
-                                  .to = n2,
-                                  .route = FlowRouteKind::Orthogonal,
-                                  .waypoints = {},
-                                  .color = {},
-                                  .width = 0.0F,
-                                  .reveal = {},
-                                  .reveal_easing = {}});
-    builder.add_edge(FlowEdgeSpec{.from = n2,
-                                  .to = n3,
-                                  .route = FlowRouteKind::Orthogonal,
-                                  .waypoints = {},
-                                  .color = {},
-                                  .width = 0.0F,
-                                  .reveal = {},
-                                  .reveal_easing = {}});
-    builder.add_edge(FlowEdgeSpec{.from = n3,
-                                  .to = n4,
-                                  .route = FlowRouteKind::Orthogonal,
-                                  .waypoints = {},
-                                  .color = {},
-                                  .width = 0.0F,
-                                  .reveal = {},
-                                  .reveal_easing = {}});
-
-    builder.add_task(FlowTaskSpec{
-        .label = "A",
-        .steps =
-            {FlowStepSpec{.at = n1, .hold = 0.2, .travel = 0.0, .via = {}, .travel_easing = {}},
-             FlowStepSpec{.at = n2, .hold = 0.3, .travel = 0.0, .via = {}, .travel_easing = {}},
-             FlowStepSpec{.at = n3, .hold = 0.2, .travel = 0.0, .via = {}, .travel_easing = {}},
-             FlowStepSpec{.at = n4, .hold = 0.4, .travel = 0.0, .via = {}, .travel_easing = {}}},
-        .start = 0.0,
-        .color = {},
-        .radius = 0.0F});
-    builder.add_task(FlowTaskSpec{
-        .label = "B",
-        .steps =
-            {FlowStepSpec{.at = n1, .hold = 0.1, .travel = 0.0, .via = {}, .travel_easing = {}},
-             FlowStepSpec{.at = n2, .hold = 0.2, .travel = 0.0, .via = {}, .travel_easing = {}},
-             FlowStepSpec{.at = n3, .hold = 0.3, .travel = 0.0, .via = {}, .travel_easing = {}}},
-        .start = 1.2,
-        .color = {},
-        .radius = 0.0F});
-
-    builder.add_cue(FlowCueSpec{.target = n2,
-                                .placement = tessera::ui::figure::FlowCuePlacement::Above,
-                                .window = {0.8, 2.0},
-                                .fade_in = 0.15,
-                                .fade_out = 0.15,
-                                .text = "Routing"});
-    builder.add_emphasis(FlowEmphasisSpec{.target = n4,
-                                          .kind = FlowEmphasisKind::Ring,
-                                          .window = {2.6, 3.4},
-                                          .easing = {},
-                                          .color = {},
-                                          .width = 0.0F});
-    builder.add_emphasis(FlowEmphasisSpec{.target = n2,
-                                          .kind = FlowEmphasisKind::Highlight,
-                                          .window = {0.4, 1.2},
-                                          .easing = {},
-                                          .color = {},
-                                          .width = 0.0F});
-    return builder.build();
+    std::size_t image_at = sink.events.size();
+    std::size_t vector_at = sink.events.size();
+    std::size_t fills = 0;
+    std::size_t borders = 0;
+    for (std::size_t i = 0; i < sink.events.size(); ++i) {
+        const RecordingSink::Event& event = sink.events[i];
+        if (event.kind == Kind::Image && event.text == "hero.png") {
+            image_at = i;
+            expect(near(event.rect.x, 10.0F) && near(event.rect.y, 10.0F) &&
+                       near(event.rect.width, 60.0F) && near(event.rect.height, 40.0F),
+                   "the image fills its node box");
+            expect(near(event.color.a, 0.5F), "half opacity reaches the image tint");
+        }
+        if (event.kind == Kind::Vector && event.text == "icon.svg") {
+            vector_at = i;
+            expect(near(event.rect.x, 120.0F) && near(event.rect.y, 10.0F),
+                   "the vector fills its node box");
+            expect(near(event.color.a, 0.5F), "half opacity reaches the vector tint");
+        }
+        if (event.kind == Kind::FillRoundedRect) {
+            ++fills;
+        }
+        if (event.kind == Kind::FillRoundedRing) {
+            ++borders;
+        }
+    }
+    expect(image_at != sink.events.size(), "the image asset paints");
+    expect(vector_at != sink.events.size(), "the vector asset paints");
+    expect(fills == 3 && borders == 3, "every node still fills and borders (media is additive)");
+    // Order per node is fill -> media -> border: the image event sits between its node's fill
+    // and border events, which for the first node are the first two such events overall.
+    expect(image_at > 0 && sink.events[image_at - 1].kind == Kind::FillRoundedRect,
+           "the image paints right after its node fill");
+    expect(image_at + 1 < sink.events.size() &&
+               sink.events[image_at + 1].kind == Kind::FillRoundedRing,
+           "the node border paints right after its image");
 }
 
-Timeline seeked(const CompiledFlowFigure& figure, double t) {
-    Timeline timeline = figure.timeline;
-    timeline.seek(t);
-    return timeline;
-}
+// Gradient fills: a node with a gradient replaces its solid fill (linear and radial alike),
+// stop alphas carry the node opacity, and a gradient-less node keeps the solid path.
+void node_gradient_fills() {
+    FlowFigureBuilder builder;
+    builder.set_size({220U, 90U});
 
-RecordingSink paint_at(const CompiledFlowFigure& figure, double t, float opacity = 1.0F,
-                       FlowFigurePaintOptions options = {}) {
-    const Timeline timeline = seeked(figure, t);
-    RecordingSink sink;
-    paint_flow_figure(figure, timeline,
-                      {0.0F, 0.0F, static_cast<float>(kWidth), static_cast<float>(kHeight)},
-                      opacity, sink, options);
-    return sink;
+    FlowNodeSpec linear_node;
+    linear_node.box = {10.0F, 10.0F, 60.0F, 40.0F};
+    linear_node.gradient_fill =
+        FlowGradientFill{FlowGradientShape::Linear,
+                         90.0F,
+                         0.5F,
+                         0.5F,
+                         0.5F,
+                         0.5F,
+                         {{0.0F, {1.0F, 0.0F, 0.0F, 1.0F}}, {1.0F, {0.0F, 0.0F, 1.0F, 1.0F}}}};
+    (void)builder.add_node(linear_node);
+
+    FlowNodeSpec radial_node;
+    radial_node.box = {120.0F, 10.0F, 60.0F, 40.0F};
+    radial_node.gradient_fill =
+        FlowGradientFill{FlowGradientShape::Radial,
+                         180.0F,
+                         0.25F,
+                         0.5F,
+                         0.5F,
+                         1.0F,
+                         {{0.0F, {0.0F, 1.0F, 0.0F, 0.8F}}, {1.0F, {0.0F, 0.0F, 0.0F, 0.2F}}}};
+    (void)builder.add_node(radial_node);
+
+    FlowNodeSpec plain_node;
+    plain_node.box = {10.0F, 60.0F, 60.0F, 20.0F};
+    (void)builder.add_node(plain_node);
+
+    auto built = builder.build();
+    if (!expect(built.has_value(), "the gradient fixture builds")) {
+        return;
+    }
+    const CompiledFlowFigure& figure = *built;
+    const RecordingSink sink = paint_at(figure, 0.0, 0.5F);
+
+    std::size_t linear_stops = 0;
+    std::size_t radial_stops = 0;
+    bool saw_red_half_alpha = false;
+    bool saw_radial_dim_stop = false;
+    bool plain_solid_painted = false;
+    for (const RecordingSink::Event& event : sink.events) {
+        if (event.kind == Kind::LinearGradient) {
+            ++linear_stops;
+            if (near(event.color.r, 1.0F) && near(event.color.a, 0.5F)) {
+                saw_red_half_alpha = true;
+            }
+            expect(near(event.rect.x, 10.0F) && near(event.rect.y, 10.0F),
+                   "the linear gradient fills its node box");
+        }
+        if (event.kind == Kind::RadialGradient) {
+            ++radial_stops;
+            expect(near(event.rect.x, 120.0F) && near(event.rect.y, 10.0F),
+                   "the radial gradient fills its node box");
+            if (near(event.color.a, 0.1F)) {
+                saw_radial_dim_stop = true; // 0.2 stop alpha halved by node opacity 0.5
+            }
+        }
+        if (event.kind == Kind::FillRoundedRect && near(event.rect.y, 60.0F)) {
+            plain_solid_painted = true;
+        }
+    }
+    expect(linear_stops == 2, "the linear node emits both stops and no solid fill for it");
+    expect(radial_stops == 2, "the radial node emits both stops");
+    expect(saw_red_half_alpha, "node opacity folds into linear stop alphas");
+    expect(saw_radial_dim_stop, "node opacity folds into radial stop alphas");
+    expect(plain_solid_painted, "a gradient-less node keeps the solid fill path");
+    // count() includes alpha, so at opacity 0.5 the halved theme fill no longer equals the
+    // theme colour itself; count by RGB here (the plain node is the only solid fill).
+    std::size_t solid_fills = 0;
+    for (const RecordingSink::Event& event : sink.events) {
+        if (event.kind == Kind::FillRoundedRect && near(event.color.r, figure.theme.node_fill.r) &&
+            near(event.color.g, figure.theme.node_fill.g) &&
+            near(event.color.b, figure.theme.node_fill.b)) {
+            ++solid_fills;
+        }
+    }
+    expect(solid_fills == 1, "only the plain node uses the theme solid fill");
 }
 
 void start_frame(const CompiledFlowFigure& figure) {
@@ -439,6 +375,37 @@ void clamp_to_border_box(const CompiledFlowFigure& figure) {
     expect(intersects_box, "every fill_rect stamp and dot intersects the border box");
 }
 
+void task_labels(const CompiledFlowFigure& figure) {
+    // Task labels ride beside their dot: painted right after it, flipped left at the right
+    // edge, and suppressed with the rest of the text. The fixture's tasks are "A" and "B".
+    const RecordingSink at_zero = paint_at(figure, 0.0);
+    expect(at_zero.has_text("A"), "task A label paints at t=0");
+    const std::size_t dot_a = at_zero.first(Kind::FillRect, figure.theme.task);
+    std::size_t label_a = kNpos;
+    for (std::size_t i = 0; i < at_zero.events.size(); ++i) {
+        if (at_zero.events[i].kind == Kind::Text && at_zero.events[i].text == "A") {
+            label_a = i;
+            break;
+        }
+    }
+    expect(dot_a != kNpos && label_a != kNpos && dot_a < label_a,
+           "the label paints right after its dot");
+    if (label_a != kNpos) {
+        // Task A rests at the first node's centre (45, 80) at t=0; the label sits right of it.
+        expect(at_zero.events[label_a].rect.x > 45.0F, "the label starts right of the dot at t=0");
+    }
+
+    // At the end both dots rest near the last nodes; labels must still be present (task B
+    // stops at Hop, task A at Done near the right edge, where its label flips left).
+    const RecordingSink at_end = paint_at(figure, figure.timeline.duration());
+    expect(at_end.has_text("A") && at_end.has_text("B"), "both task labels paint at the end frame");
+
+    FlowFigurePaintOptions no_text;
+    no_text.paint_text = false;
+    const RecordingSink textless = paint_at(figure, 0.0, 1.0F, no_text);
+    expect(!textless.has_text("A"), "paint_text=false suppresses task labels");
+}
+
 } // namespace
 
 int main() {
@@ -456,6 +423,9 @@ int main() {
     frame_state_changes(figure);
     paint_options(figure);
     clamp_to_border_box(figure);
+    task_labels(figure);
+    node_media_payloads();
+    node_gradient_fills();
 
     return failures == 0 ? 0 : 1;
 }

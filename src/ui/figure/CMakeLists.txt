@@ -7,7 +7,10 @@
 add_library(tessera_flow_figure STATIC
     flow_figure_build.cpp
     flow_figure_labels.cpp
-    flow_figure_paint.cpp)
+    flow_figure_routes.cpp
+    flow_figure_paint.cpp
+    flow_figure_strokes.cpp
+    flow_figure_view.cpp)
 
 target_include_directories(tessera_flow_figure PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -24,6 +27,6 @@ target_include_directories(tessera_flow_figure_host PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
 
 target_link_libraries(tessera_flow_figure_host PUBLIC
-    tessera_flow_figure tessera_paint tessera_scene)
+    tessera_flow_figure tessera_paint tessera_scene tessera_chart)
 
 target_compile_features(tessera_flow_figure_host PUBLIC cxx_std_23)

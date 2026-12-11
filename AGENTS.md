@@ -1839,16 +1839,28 @@ FlowFigureHost, the FramePipeline TickHost seam, PaintHookMux, AppHost registrat
 TSX `<FlowFigure>` lowering + codegen + compiled-runtime test, real Step `via` resolution, and the
 dominant-axis orthogonal router. Remaining work, in order: (1) close the stale ADR branch PR #1634
 if still open — ADR-135 here supersedes it; (2) fix the outdated bullet in
-`docs/design/flow-figure.md` that still describes codegen emission as a future slice; (3) widen
-`scripts/check_public_api.py` coverage to `include/tessera/app/host.hpp` (today even
-`set_update_scheduler` is unscanned) and regenerate the baseline; (4) node payloads beyond a
-coloured label: image/vector (`draw_image`/`draw_vector`), chart/texture slot (compose with
-`ChartSurfaceHost` or borrow a surface), gradient fills (sink hooks exist, painter does not use
-them), and a real pattern fill (no sink primitive yet); text stays single-line until then, and
-`FlowTaskSpec::label` is not painted yet; (5) scale-to-fit/responsive rebuild instead of 1:1
-painting; (6) curved/bezier edge authoring beyond waypoints and automatic edge avoidance;
-(7) true dashed strokes; (8) interaction/scrubbing and access-node hit testing; (9) per-step ARIA
-announcements for cues/steps.
+`docs/design/flow-figure.md` that still describes codegen emission as a future slice; (3) ~~widen `scripts/check_public_api.py` to `include/tessera/app/host.hpp`~~ — investigated
+2026-12-11: the header IS scanned (header + `AppHost` class are in the baseline); member methods
+are out of scope by design in `scripts/public_api_surface.py` ("no class members"), so
+`set_update_scheduler` and the ADR-135 registration forwards are intentionally unrecorded.
+Revisit only as a deliberate gate-policy change, not as a coverage bug; (4) node payloads beyond a
+coloured label: image/vector (`draw_image`/`draw_vector`, runtime + TSX props) landed, gradient
+fills landed at runtime and through TSX (`gradient`/`stops`/geometry props), and the
+chart/texture slot landed as a
+host-level borrowed attach (`attach_chart`, deliberately no TSX prop: a surface is a runtime
+object); the pattern fill landed last (runtime + TSX `pattern`/`patternSize`; the painter tiles
+`draw_image` cells and a new optional `uv` on `ImageDraw` crops edge cells instead of a new sink
+primitive) — item (4) is closed. Task labels (`FlowTaskSpec::label`) now paint beside their dot (runtime; the TSX `label`
+prop already lowered into the spec). Multiline labels/cues landed in slice 23 (greedy wrap through the build measurer, per-line runs at paint; task labels stay single-line); (5) ~~scale-to-fit~~ landed as opt-in `FlowFigureFit::Contain` (uniform scale +
+centre at paint time, host-set via `set_fit`); responsive *recompile* (re-measuring
+labels at a new size) remains open if ever needed; (6) ~~curved/bezier edges~~ landed as `FlowRouteKind::Curved` (one cubic between the
+dominant-axis portals; runtime + TSX `route="curved"`); waypoint smoothing landed in slice 25 (`FlowRouteKind::Smooth`: Catmull-Rom through >= 3
+authored waypoints, runtime + TSX `route="smooth"` with the `waypoints` point-list literal;
+1-2 points stay a polyline, zero falls back to orthogonal portals); arbitrary spline controls
+and full automatic edge avoidance remain open (a one-step local version landed in slice 26:
+dominant orthogonal portals reroute once to the other axis when a third node's interior
+blocks them, kept only when clear);
+(7) ~~true dashed strokes~~ landed painter-level (`dash_on`/`dash_off` on the edge spec + TSX `dashOn`/`dashOff`; stamps skip off-runs with route-start phase; solid unless both positive); (8) interaction part-landed: host hit testing (`node_at`) and click-to-seek (`click`, earliest task rest at the node) through the shared fit view transform, ChartSurfaceHost-style caller-forwarded points, plus stateless `drag_to` proportional scrubbing and a static hover ring (`pointer_move`/`pointer_leave`); (9) ~~per-step ARIA announcements~~ landed: host declares `aria-live=polite` at attach and rewrites `aria-valuetext` only on step-key transitions (tick/click/drag), backed by owning storage since node aria pairs are borrowed views; cues not announced.
 
 The detailed history of what landed and why is in
 [`docs/architecture/implementation-log.md`](docs/architecture/implementation-log.md). Keep the B1

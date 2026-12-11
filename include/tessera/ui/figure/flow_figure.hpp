@@ -43,11 +43,21 @@ struct FlowFigureError {
     std::string_view message;
 };
 
+// One wrapped line of a CompiledLabel (ADR-135 slice 23): the line's own text slice (a word
+// cannot be split, so an overlong word keeps its full width and overflows like CSS overflow
+// visible) and its figure-local rect. Lines exist only when wrapping produced more than one;
+// a single-line label keeps the historical one-run path (empty lines).
+struct CompiledLabelLine {
+    std::string text;
+    rendering::rhi::Rect rect{};
+};
+
 struct CompiledLabel {
     std::string text;
-    rendering::rhi::Rect rect{}; // figure-local, resolved at build time
+    rendering::rhi::Rect rect{}; // figure-local, resolved at build time (whole label)
     float font_size = 0.0F;
     rendering::rhi::Color color{};
+    std::vector<CompiledLabelLine> lines;
 };
 
 struct CompiledEdge {
@@ -90,6 +100,9 @@ struct CompiledFlowFigure {
     std::vector<CompiledLabel> node_labels; // parallel to nodes; empty text draws nothing
     std::vector<CompiledEdge> edges;
     std::vector<CompiledTask> tasks;
+    // Parallel to tasks; only text/font_size/color and the measured size in `rect` are
+    // meaningful (the position rides beside the moving dot, resolved by the painter).
+    std::vector<CompiledLabel> task_labels;
     std::vector<CompiledCue> cues;
     std::vector<FlowEmphasisSpec> emphasis;
     double content_end = 0.0;

@@ -16,6 +16,15 @@ add_library(tessera_app STATIC
     # follow-up 10). Split out of host.cpp, which is at its size budget.
     host_repaint.cpp
     host_impl.hpp
+    # Static-text selection behind the router's borrowed seam (issue #1326 slice 2): the one TU
+    # that may name the controller, the paint geometry and the hal clipboard together; the router
+    # in `tessera_scene` sees only plain data through it.
+    ../ui/scene/static_selection.cpp
+    ../ui/scene/static_selection_select_all.cpp
+    ../ui/scene/static_selection_state.hpp
+    ../ui/scene/static_selection_scope.cpp
+    ../ui/scene/static_selection_scope.hpp
+    static_selection_bridge.hpp
     # The adaptive-quality ladder of AppHost::Impl (god-type audit slice 10): the controller, its
     # diagnostics recording, and the two application rules a decision implies.
     quality_stage.cpp
@@ -98,8 +107,11 @@ target_include_directories(tessera_app PUBLIC
 
 # The adaptive-quality controller is private runtime state (src/runtime/adaptive_quality.hpp, like
 # this module's own window_config.hpp); the host owns it but app code never sees the type.
+# `src/app` itself is on the path so the selection bridge TU in src/ui/scene (compiled into this
+# target) finds its own header.
 target_include_directories(tessera_app PRIVATE
-    ${PROJECT_SOURCE_DIR}/src/runtime)
+    ${PROJECT_SOURCE_DIR}/src/runtime
+    ${PROJECT_SOURCE_DIR}/src/app)
 
 target_link_libraries(tessera_app PUBLIC
     tessera_accessibility
@@ -122,9 +134,12 @@ target_link_libraries(tessera_app PUBLIC
     tessera_responsive
     tessera_runtime
     # `host_context_menu.cpp` (issue #1327) builds and activates the default text context menu
-    # through the editing runtime; linking it here hides nothing from app consumers because the
-    # window driver and the samples already pull the same library in.
-    tessera_text_edit)
+    # through the editing runtime, and the static-selection colony (issue #1326 slice 2) names
+    # the text controller and the hal clipboard the same way; both are leaves above
+    # `tessera_scene`, so linking them here cannot cycle, and app consumers already pull the
+    # same libraries in.
+    tessera_text_edit
+    tessera_hal_clipboard)
 
 target_compile_features(tessera_app PUBLIC cxx_std_23)
 
@@ -168,7 +183,11 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         window_frame.cpp
         # The blocking run loop: the paced per-window half of the group's shared tick.
         window_run.cpp
+        # The public WindowHost forwarding surface (issue #1251): split out of window.cpp when
+        # the prepared-sheet constructors pushed it past its size budget.
+        window_host_api.cpp
         window_impl.hpp
+        window_impl_constants.hpp
         window_internal.hpp
         window_caret.cpp
         window_lifecycle.cpp

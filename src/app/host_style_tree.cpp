@@ -36,6 +36,7 @@ void AppHost::Impl::rebuild_style_tree() {
     // provider borrows it, so both are recreated together.
     tree = std::make_unique<ui::style::SceneStyleTree>(root);
     provider = std::make_unique<ui::paint::SceneStyleProvider>(sheet, *tree);
+    provider_view = provider.get();
     style_tree_populated = false;
     ui::perf::bump(ui::perf::Counter::StyleTreeRebuild);
 }
@@ -84,6 +85,7 @@ bool AppHost::Impl::prepare_style_tree() {
             // one go (the first frame, a page switch) styles, lays out and retains the row shells
             // only. `update` wakes the ones inside the scrollport after layout.
             provider.reset();
+            provider_view = nullptr;
             tree.reset();
             rebuild_style_tree();
         }

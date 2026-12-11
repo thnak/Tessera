@@ -211,8 +211,9 @@ TESSERA_STYLE_PROPERTY(Scale, "scale", "none", false)
 // None is inherited: scroll policy belongs to the container that owns the scrollport.
 // `overscroll-effect` has no `auto` keyword; the initial request is `platform`.
 TESSERA_STYLE_PROPERTY(ScrollBehavior, "scroll-behavior", "auto", false)
-// CSS Scroll Snap 1 (issue #1308): validated and computed; no scroll consumer yet (see
-// scroll_snap_values.hpp). Margin and padding are not inherited, as in CSS.
+// CSS Scroll Snap 1 (issue #1308): validated and computed, and (except `scroll-snap-stop`)
+// consumed by the scroll controller (see scroll_snap_values.hpp). Margin and padding are not
+// inherited, as in CSS.
 TESSERA_STYLE_PROPERTY(ScrollMarginBottom, "scroll-margin-bottom", "0", false)
 TESSERA_STYLE_PROPERTY(ScrollMarginLeft, "scroll-margin-left", "0", false)
 TESSERA_STYLE_PROPERTY(ScrollMarginRight, "scroll-margin-right", "0", false)
@@ -262,6 +263,8 @@ TESSERA_STYLE_PROPERTY(UserSelect, "user-select", "auto", true)
 TESSERA_STYLE_PROPERTY(VerticalAlign, "vertical-align", "baseline", false)
 TESSERA_STYLE_PROPERTY(Visibility, "visibility", "visible", true)
 TESSERA_STYLE_PROPERTY(WhiteSpace, "white-space", "normal", true)
+// CSS Text 4: `preserve` keeps a collapsing mode's edge blanks (issue #1252).
+TESSERA_STYLE_PROPERTY(WhiteSpaceCollapse, "white-space-collapse", "collapse", true)
 TESSERA_STYLE_PROPERTY(Width, "width", "auto", false)
 TESSERA_STYLE_PROPERTY(WillChange, "will-change", "auto", false)
 // The OS backdrop of the root window (glass-v1.md section 6): an ordinary cascade property so a

@@ -4925,6 +4925,11 @@
     },
     {
       "kind": "keyword",
+      "name": "white-space-collapse",
+      "note": "collapse or preserve (issue #1252)"
+    },
+    {
+      "kind": "keyword",
       "name": "visibility"
     },
     {

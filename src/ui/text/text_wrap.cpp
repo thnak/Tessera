@@ -149,12 +149,16 @@ TextLayout wrap_with(std::string_view text, const TextStyle& style, const FontMe
         result.width = std::max(result.width, std::max(0.0f, width + indent));
     };
 
+    // `white-space-collapse: preserve` (issue #1252) keeps a collapsing mode's runs literal, so
+    // an edge blank of an inline piece survives; the preserving modes already behave that way.
+    const bool preserve = style.white_space_collapse == WhiteSpaceCollapse::Preserve ||
+                          !white_space_collapses(style.white_space);
     if (!constraints.wrap || !white_space_wraps(style.white_space) ||
         !std::isfinite(constraints.max_width)) {
         // The single-line path. Collapsing modes (`normal` with wrapping disabled, `nowrap`) trim
         // the edges and measure every interior run as one space; `pre`, `pre-wrap` and
         // `break-spaces` keep the previous literal single line.
-        if (white_space_collapses(style.white_space)) {
+        if (white_space_collapses(style.white_space) && !preserve) {
             const CollapsedLine line = measure_collapsed_line(text, measure_run);
             add_line(line.width, line.begin, line.end);
         } else {
@@ -166,7 +170,7 @@ TextLayout wrap_with(std::string_view text, const TextStyle& style, const FontMe
     }
 
     const float max_width = std::max(0.1f, constraints.max_width);
-    const bool collapse_gap = white_space_collapses(style.white_space);
+    const bool collapse_gap = white_space_collapses(style.white_space) && !preserve;
     std::size_t begin = 0;
     while (begin <= text.size()) {
         const std::size_t newline = text.find('\n', begin);

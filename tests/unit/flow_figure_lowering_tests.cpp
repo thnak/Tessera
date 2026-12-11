@@ -176,8 +176,20 @@ void test_diagnostics() {
     expect(figure("<FlowStep at=\"a\" />"), "TESSERA_FLOWFIGURE_BAD_CHILD",
            "a step is written inside a task");
     expect(figure("<Box />"), "TESSERA_FLOWFIGURE_UNKNOWN_ELEMENT", "an unknown item element");
-    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"curved\" />"),
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"diagonal\" />"),
            "TESSERA_FLOWFIGURE_BAD_VALUE", "a route outside the enum");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"curved\" />"), "",
+           "the curved route is in the enum");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"smooth\" />"), "",
+           "the smooth route is in the enum");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"10,20 100,25.5 180,90\" />"), "",
+           "a signed decimal point list is accepted");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"10,20 30\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "a point needs both coordinates");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"10;20\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "points are whitespace-separated");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"1e2,20\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "coordinates have no exponent spelling");
     expect(figure("<FlowEdge from=\"a\" to=\"b\" route={\"straight\"} />"), "",
            "a braced string literal is still a literal");
     expect(figure("<FlowEdge from=\"a\" to=\"b\" route={1 + 1} />"), "TESSERA_FLOWFIGURE_PROP_TYPE",
@@ -233,6 +245,110 @@ export function A() {
     const ir::Node& step = root.children[3].children[0];
     check_eq(step.element, "Step", "the step item element");
     check_eq(text_prop(step, "via"), "main", "the step via literal names the edge");
+}
+
+void test_node_media_props() {
+    Project project;
+    project.add(parse_file("ui/Media.tsx", R"(
+export function A() {
+  return (
+    <FlowFigure width={320} height={200}>
+      <FlowNode id="a" x={0} y={0} width={100} height={40} image="hero.png" vector="icon.svg"
+                pattern="tiles.png" patternSize={24} />
+      <FlowNode id="b" x={0} y={100} width={100} height={40} />
+    </FlowFigure>
+  );
+}
+)"));
+    auto lowered = project.lower("media");
+    check(lowered.has_value(), "the media figure lowers: " + first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    ir::IrModule module = into_module(std::move(*lowered));
+    check_eq(validation_codes(module), "", "the lowered module validates");
+
+    const ir::Node& root = module.components.front().root;
+    check(root.children.size() == 2, "two nodes");
+    if (root.children.size() != 2) {
+        return;
+    }
+    check_eq(text_prop(root.children[0], "image"), "hero.png",
+             "the node image literal is preserved");
+    check_eq(text_prop(root.children[0], "vector"), "icon.svg",
+             "the node vector literal is preserved");
+    check_eq(text_prop(root.children[0], "pattern"), "tiles.png",
+             "the node pattern literal is preserved");
+    check(number_prop(root.children[0], "patternSize").value_or(-1.0) == 24.0,
+          "the node patternSize literal");
+    check_eq(text_prop(root.children[1], "image"), "", "no image prop stays empty");
+    check_eq(text_prop(root.children[1], "vector"), "", "no vector prop stays empty");
+}
+
+void test_node_gradient_props() {
+    Project project;
+    project.add(parse_file("ui/Gradient.tsx", R"(
+export function A() {
+  return (
+    <FlowFigure width={320} height={200}>
+      <FlowNode id="a" x={0} y={0} width={100} height={40} gradient="linear" angle={45}
+                stops="0:#ff0000,0.5:#00ff0080,1:#0000ff" />
+      <FlowNode id="b" x={0} y={100} width={100} height={40} gradient="radial" cx={0.25} cy={0.75}
+                rx={0.5} ry={0.4} stops="0:#ffffff,1:#000000" />
+      <FlowNode id="c" x={200} y={0} width={100} height={40} />
+    </FlowFigure>
+  );
+}
+)"));
+    auto lowered = project.lower("gradient");
+    check(lowered.has_value(), "the gradient figure lowers: " + first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    ir::IrModule module = into_module(std::move(*lowered));
+    check_eq(validation_codes(module), "", "the lowered module validates");
+
+    const ir::Node& root = module.components.front().root;
+    check(root.children.size() == 3, "three nodes");
+    if (root.children.size() != 3) {
+        return;
+    }
+    const ir::Node& linear = root.children[0];
+    check_eq(text_prop(linear, "gradient"), "linear", "the linear gradient literal");
+    check(number_prop(linear, "angle").value_or(-1.0) == 45.0, "the angle literal");
+    check_eq(text_prop(linear, "stops"), "0:#ff0000,0.5:#00ff0080,1:#0000ff",
+             "the stops literal is preserved verbatim");
+    const ir::Node& radial = root.children[1];
+    check_eq(text_prop(radial, "gradient"), "radial", "the radial gradient literal");
+    check(number_prop(radial, "cx").value_or(-1.0) == 0.25, "the cx literal");
+    check(number_prop(radial, "ry").value_or(-1.0) == 0.4, "the ry literal");
+    check(text_prop(root.children[2], "gradient").empty(),
+          "a node without a gradient carries no gradient prop");
+}
+
+void test_gradient_diagnostics() {
+    const auto figure = [](const std::string& inner) {
+        return "<FlowFigure width={100} height={100}>" + inner + "</FlowFigure>";
+    };
+    const std::string node = "<FlowNode id=\"a\" x={0} y={0} width={1} height={1} ";
+    expect(figure(node + "stops=\"0:#ff0000\" />"), "TESSERA_FLOWFIGURE_BAD_VALUE",
+           "stops without a gradient");
+    expect(figure(node + "gradient=\"linear\" />"), "TESSERA_FLOWFIGURE_BAD_VALUE",
+           "a gradient needs its stops");
+    expect(figure(node + "gradient=\"radial\" angle={45} stops=\"0:#ffffff\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "angle is linear-only");
+    expect(figure(node + "gradient=\"linear\" cx={0.5} stops=\"0:#ffffff\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "centre props are radial-only");
+    expect(figure(node + "gradient=\"conic\" stops=\"0:#ffffff\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "a shape outside the enum");
+    expect(figure(node + "gradient=\"linear\" stops=\"1.5:#ff0000\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "an offset past 1");
+    expect(figure(node + "gradient=\"linear\" stops=\"0:red\" />"), "TESSERA_FLOWFIGURE_BAD_VALUE",
+           "a named colour is not a stop");
+    expect(figure(node + "gradient=\"linear\" stops=\"0:#ff0000,\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "a trailing comma is malformed");
+    expect(figure(node + "gradient=\"linear\" stops={1} />"), "TESSERA_FLOWFIGURE_PROP_TYPE",
+           "stops must be a string literal");
 }
 
 void test_edge_without_id() {
@@ -300,6 +416,9 @@ int main() {
     test_diagnostics();
     test_edge_id_and_step_via();
     test_edge_without_id();
+    test_node_media_props();
+    test_node_gradient_props();
+    test_gradient_diagnostics();
     test_shadowed_element();
     return finish("flow figure lowering tests");
 }

@@ -35,6 +35,7 @@
 #include "tessera/ui/text/caret_blink.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
 #include "window_config.hpp"
+#include "window_impl_constants.hpp"
 #include "window_internal.hpp"
 #include "window_notices.hpp"
 #include "window_overlay.hpp"
@@ -47,28 +48,14 @@
 #include <memory>
 #include <optional>
 #include <utility>
+#include <variant>
 
 namespace tessera::app {
 
 namespace rhi = tessera::rendering::rhi;
 
-namespace detail {
-
-// Two frames in flight: the render path never waits on the GPU, it skips a slot that is still busy
-// and retries on the next tick (docs/design/window-resize.md section 0).
-inline constexpr std::size_t kFramesInFlight = 2;
-inline constexpr std::size_t kMaxWindowEvents = 16;
-
-// Teardown drain of the lists this loop submitted: a hard budget, so a wedged or lost device cannot
-// stall shutdown, and the RHI owns the command resources until their fence signals.
-inline constexpr double kDrainBudgetSeconds = 0.25;
-inline constexpr std::uint64_t kPollSliceMs = 1;
-
-// Brief park between recovery attempts that are still waiting on the CPU side (an in-place recovery
-// that has not reported yet). It is a retry yield on the platform event wait, never a spin.
-inline constexpr double kRecoveryDrainBudgetSeconds = 0.05;
-
-} // namespace detail
+// The frame-slot/event-batch constants and teardown budgets live in their own private header
+// (window_impl_constants.hpp), split out for the file-size budget.
 
 struct WindowHost::Impl {
     // `group` is the shared device this window presents through (issue #228), borrowed, and must
@@ -76,8 +63,12 @@ struct WindowHost::Impl {
     // only `WindowOptions` builds a private one-window group and hands it here.
     // `owner` is the public host this Impl belongs to, borrowed for the group's window list (issue
     // #180): the group holds `WindowHost*`, not `Impl*`, which is private to this directory.
-    Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, WindowOptions options,
-         ui::UpdateScheduler* update_scheduler, WindowDevice& group, WindowHost& owner);
+    // The sheet variant from the public constructors (issue #1251): compiled freezes its `@media`
+    // answers; prepared resolves against the created window and re-resolves on later crossings.
+    Impl(ui::Node& root,
+         std::variant<ui::style::CompiledStyleSheet, ui::style::PreparedStyleSheet> sheet,
+         WindowOptions options, ui::UpdateScheduler* update_scheduler, WindowDevice& group,
+         WindowHost& owner);
     ~Impl();
 
     // Outcome of one frame attempt; a lost device is state the run services, not a painted frame.
@@ -373,6 +364,8 @@ struct WindowHost::Impl {
     void apply_accessibility_action(const AccessibilityAction& action);
 
     ui::Node& root;
+    // The sheet as handed over (issue #1251): frozen when compiled, re-resolvable when prepared.
+    std::variant<ui::style::CompiledStyleSheet, ui::style::PreparedStyleSheet> sheet;
     WindowOptions options;
     ui::UpdateScheduler* scheduler = nullptr;
     bool available = false;

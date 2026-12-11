@@ -387,7 +387,7 @@ void test_search_with_highlights() {
                         app.service().rows().get()[0].thit == "Pasta",
                     "the row carries the highlighted piece of the title");
     testing::expect(has_text(app.root(), "Pasta") && count_class(app.root(), "hl") >= 1 &&
-                        has_text(app.root(), "\xC2\xA0night"),
+                        has_text(app.root(), " night"),
                     "the match is printed in its own highlighted text: " + joined(app.root()));
     testing::expect(has_text(app.root(), "Pick a result to open it."),
                     "the detail pane says what to do");

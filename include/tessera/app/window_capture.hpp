@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace tessera::ui {
@@ -84,12 +85,40 @@ std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledSt
                                            const CaptureOptions& options,
                                            const std::function<void()>& prepare = {});
 
+// The re-resolvable form (issue #1251): a media-independent `PreparedStyleSheet`
+// (`ui::style::prepare_stylesheet(css)`) is resolved against the capture's own size and DPI scale,
+// so a viewport `@media` rule answers for the captured rectangle instead of the default 1280x720 a
+// `CompiledStyleSheet` was frozen against. Taken by const reference and copied by the host.
+std::optional<CapturedFrame> capture_frame(ui::Node& root,
+                                           const ui::style::PreparedStyleSheet& sheet,
+                                           const CaptureOptions& options,
+                                           const std::function<void()>& prepare = {});
+
+// CSS text form: prepare + resolve in one call, for a tool that holds the source and not a sheet.
+std::optional<CapturedFrame> capture_frame(ui::Node& root, std::string_view css,
+                                           const CaptureOptions& options,
+                                           const std::function<void()>& prepare = {});
+
 // A fixed-step frame sequence through the same path (the manual clock makes it exact): the scene
 // is laid out once, then for each of `frames` frames `before_frame(index)` runs (change state, as
 // `prepare` does), the host advances `frame_seconds`, and the painted frame goes to `on_frame`.
 // Returns the frame count, or nullopt without a Vulkan device. Used to render demo videos.
 std::optional<std::uint32_t>
 capture_sequence(ui::Node& root, ui::style::CompiledStyleSheet sheet, const CaptureOptions& options,
+                 std::uint32_t frames, double frame_seconds,
+                 const std::function<void(std::uint32_t)>& before_frame,
+                 const std::function<void(const CapturedFrame&)>& on_frame);
+
+// The re-resolvable form, as `capture_frame` above: `@media` resolves against the capture size.
+std::optional<std::uint32_t>
+capture_sequence(ui::Node& root, const ui::style::PreparedStyleSheet& sheet,
+                 const CaptureOptions& options, std::uint32_t frames, double frame_seconds,
+                 const std::function<void(std::uint32_t)>& before_frame,
+                 const std::function<void(const CapturedFrame&)>& on_frame);
+
+// CSS text form: prepare + resolve in one call.
+std::optional<std::uint32_t>
+capture_sequence(ui::Node& root, std::string_view css, const CaptureOptions& options,
                  std::uint32_t frames, double frame_seconds,
                  const std::function<void(std::uint32_t)>& before_frame,
                  const std::function<void(const CapturedFrame&)>& on_frame);

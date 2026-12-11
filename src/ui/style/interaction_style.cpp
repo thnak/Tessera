@@ -41,8 +41,10 @@ bool pointer_events_enabled(style::StyleValue value) {
     return !equals_lower(trim(*value), "none");
 }
 
-// `auto` and any unsupported form (`contain`) resolve to `Auto`, so V1 falls back to the default
-// selectable behaviour instead of blocking a gesture for a value it did not implement.
+// `auto` and any unsupported form resolve to `Auto`, so V1 falls back to the default selectable
+// behaviour instead of blocking a gesture for a value it did not implement. `contain` is
+// supported (issue #1326 slice 3b): it stores `Contain`, and because the property is inherited
+// the computed value already carries it to descendants of the contain element.
 UserSelect user_select_value(style::StyleValue value) {
     if (value == nullptr) {
         return UserSelect::Auto;
@@ -56,6 +58,9 @@ UserSelect user_select_value(style::StyleValue value) {
     }
     if (equals_lower(normalized, "all")) {
         return UserSelect::All;
+    }
+    if (equals_lower(normalized, "contain")) {
+        return UserSelect::Contain;
     }
     return UserSelect::Auto;
 }

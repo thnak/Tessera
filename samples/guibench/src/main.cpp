@@ -29,7 +29,7 @@
 #include "tessera/ui/scene/behavior_forward.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
 #include <array>
@@ -256,13 +256,10 @@ int main(int argc, char** argv) {
     options.font_path = font;
     options.extra_font_paths = {kFontSemiBold, kFontBold};
 
-    const auto sheet_for_window = [&] {
-        tessera::ui::style::MediaContext media;
-        media.viewport_width = static_cast<double>(options.width);
-        media.viewport_height = static_cast<double>(options.height);
-        return tessera::ui::style::compile_stylesheet(css, tessera::ui::style::Origin::Author, {},
-                                                      media);
-    };
+    // The media-independent prepared sheet (issue #1251): the window and capture paths resolve it
+    // against their own rectangle and re-resolve it on a breakpoint-crossing resize.
+    const tessera::ui::style::PreparedStyleSheet sheet =
+        tessera::ui::style::prepare_stylesheet(css);
 
     // The state both modes start in, set through the calls a click or a keystroke makes.
     const auto start_state = [&] {
@@ -304,7 +301,7 @@ int main(int argc, char** argv) {
         shot.scheduler = &scheduler;
         shot.vector_assets = &vector_bundle;
         shot.configure_host = [](tessera::app::AppHost& host) { configure_theme(host); };
-        const auto frame = tessera::app::capture_frame(root, sheet_for_window(), shot);
+        const auto frame = tessera::app::capture_frame(root, sheet, shot);
         if (!frame) {
             std::cout << "guibench: skipped (Vulkan device unavailable)\n";
             return 0;
@@ -336,7 +333,7 @@ int main(int argc, char** argv) {
                   << " device unavailable)\n";
         return 0;
     }
-    tessera::app::WindowHost host(root, sheet_for_window(), options, group, &scheduler);
+    tessera::app::WindowHost host(root, sheet, options, group, &scheduler);
     if (!host.available()) {
         std::cout << "guibench: skipped (no window backend or presentation surface)\n";
         return 0;

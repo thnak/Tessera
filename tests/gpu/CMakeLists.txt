@@ -975,6 +975,13 @@ if (TARGET tessera_rhi_vulkan)
     add_test(NAME paint_gradient_gpu COMMAND paint_gradient_gpu_tests)
     set_tests_properties(paint_gradient_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
+    add_executable(flow_pattern_uv_gpu_tests
+        flow_pattern_uv_tests.cpp)
+    target_link_libraries(flow_pattern_uv_gpu_tests PRIVATE
+        tessera_paint tessera_gpu tessera_rhi_vulkan tessera_image tessera_assets tessera_stb)
+    add_test(NAME flow_pattern_uv_gpu COMMAND flow_pattern_uv_gpu_tests)
+    set_tests_properties(flow_pattern_uv_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
     add_executable(paint_bidi_gpu_tests
         text/paint_bidi_tests.cpp)
     target_link_libraries(paint_bidi_gpu_tests PRIVATE
@@ -1387,6 +1394,19 @@ if (TARGET tessera_app_window)
     set_tests_properties(app_window_resize PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped"
         TIMEOUT 60)
+
+    # The re-resolvable sheet forms (issue #1251): a PreparedStyleSheet resolves @media against the
+    # window/capture rectangle and re-resolves on a breakpoint crossing; a CompiledStyleSheet keeps
+    # its frozen answer.
+    add_executable(app_window_prepared_sheet_tests
+        app_window_prepared_sheet_tests.cpp)
+    target_compile_definitions(app_window_prepared_sheet_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_prepared_sheet_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_prepared_sheet COMMAND app_window_prepared_sheet_tests)
+    set_tests_properties(app_window_prepared_sheet PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped"
+        TIMEOUT 120)
 
     # Multi-window (issue #228, docs/design/multi-window.md): two windows present through one shared
     # `WindowDevice`, closing one leaves the other running, and a resize of one does not relayout the

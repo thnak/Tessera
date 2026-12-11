@@ -86,13 +86,59 @@ constexpr const char* kViaSource =
     "  return (\n"
     "    <View>\n"
     "      <FlowFigure width={320} height={200}>\n"
-    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} />\n"
-    "        <FlowNode id=\"b\" x={140} y={20} width={60} height={30} />\n"
+    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} image=\"hero.png\" "
+    "pattern=\"tiles.png\" patternSize={24} />\n"
+    "        <FlowNode id=\"b\" x={140} y={20} width={60} height={30} vector=\"icon.svg\" />\n"
     "        <FlowEdge id=\"main\" from=\"a\" to=\"b\" route=\"straight\" />\n"
     "        <FlowTask label=\"job\">\n"
     "          <FlowStep at=\"a\" hold={0.2} via=\"main\" />\n"
     "          <FlowStep at=\"b\" travel={0.4} />\n"
     "        </FlowTask>\n"
+    "      </FlowFigure>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
+// A figure whose nodes carry gradient fills: one linear with an angle and an alpha stop, one
+// radial with centre and radii. Kept apart from kSource so its numbering stays independent.
+constexpr const char* kGradientSource =
+    "export function Figure() {\n"
+    "  return (\n"
+    "    <View>\n"
+    "      <FlowFigure width={320} height={200}>\n"
+    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} gradient=\"linear\" "
+    "angle={45} stops=\"0:#ff0000,1:#0000ff80\" />\n"
+    "        <FlowNode id=\"b\" x={140} y={20} width={60} height={30} gradient=\"radial\" "
+    "cx={0.25} stops=\"0:#ffffff\" />\n"
+    "      </FlowFigure>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
+// A figure whose only edge takes the curved route (ADR-135 slice 16).
+constexpr const char* kCurvedSource =
+    "export function Figure() {\n"
+    "  return (\n"
+    "    <View>\n"
+    "      <FlowFigure width={320} height={200}>\n"
+    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} />\n"
+    "        <FlowNode id=\"b\" x={140} y={60} width={60} height={30} />\n"
+    "        <FlowEdge from=\"a\" to=\"b\" route=\"curved\" dashOn={8} dashOff={4} />\n"
+    "      </FlowFigure>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
+// A figure whose only edge smooths through authored waypoints (ADR-135 slice 25).
+constexpr const char* kSmoothSource =
+    "export function Figure() {\n"
+    "  return (\n"
+    "    <View>\n"
+    "      <FlowFigure width={320} height={200}>\n"
+    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} />\n"
+    "        <FlowNode id=\"b\" x={140} y={60} width={60} height={30} />\n"
+    "        <FlowEdge from=\"a\" to=\"b\" route=\"smooth\" "
+    "waypoints=\"40,35 75,10.5 110,35\" />\n"
     "      </FlowFigure>\n"
     "    </View>\n"
     "  );\n"
@@ -232,6 +278,51 @@ void test_via_resolves_edge_id() {
           "via resolves to the edge variable in field order");
     // The old skip path wrote a remark into the generated source; it must be gone.
     check(!contains(text, "not resolved"), "no unresolved-via comment is emitted");
+    check(contains(text, ".image_asset = \"hero.png\""), "the node image prop is emitted");
+    check(contains(text, ".vector_asset = \"icon.svg\""), "the node vector prop is emitted");
+    check(contains(text, ".pattern_asset = \"tiles.png\""), "the node pattern prop is emitted");
+    check(contains(text, ".pattern_size = 24.0F"), "the node patternSize prop is emitted");
+}
+
+void test_gradient_fill_emission() {
+    const std::string text = generated_header(kGradientSource);
+    check(!text.empty(), "a generated header was produced for the gradient fixture");
+
+    // The linear node: shape, angle and both stops (red opaque, blue at 0x80 alpha), in field
+    // order as declared on FlowGradientFill.
+    check(contains(text, ".gradient_fill = tessera::ui::figure::FlowGradientFill{.shape = "
+                         "tessera::ui::figure::FlowGradientShape::Linear, .angle_degrees = "
+                         "45.0F, .stops = {tessera::ui::figure::FlowGradientStop{.offset = 0.0F, "
+                         ".color = tessera::rendering::rhi::Color{1.0F, 0.0F, 0.0F, 1.0F}}, "
+                         "tessera::ui::figure::FlowGradientStop{.offset = 1.0F, .color = "
+                         "tessera::rendering::rhi::Color{0.0F, 0.0F, 1.0F, 0.5019607843137255F}}}"),
+          "the linear gradient is emitted with shape, angle and stops");
+    // The radial node: only the authored centre emits; the rest stays at runtime defaults.
+    check(contains(text, ".gradient_fill = tessera::ui::figure::FlowGradientFill{.shape = "
+                         "tessera::ui::figure::FlowGradientShape::Radial, .center_x = 0.25F, "
+                         ".stops = {tessera::ui::figure::FlowGradientStop{.offset = 0.0F, "
+                         ".color = tessera::rendering::rhi::Color{1.0F, 1.0F, 1.0F, 1.0F}}}"),
+          "the radial gradient emits only the authored geometry");
+}
+
+void test_curved_route_emission() {
+    const std::string text = generated_header(kCurvedSource);
+    check(!text.empty(), "a generated header was produced for the curved fixture");
+    check(contains(text, ".route = tessera::ui::figure::FlowRouteKind::Curved"),
+          "route=\"curved\" emits the Curved kind");
+    check(contains(text, ".dash_on = 8.0F"), "dashOn emits .dash_on");
+    check(contains(text, ".dash_off = 4.0F"), "dashOff emits .dash_off");
+}
+
+void test_smooth_route_emission() {
+    const std::string text = generated_header(kSmoothSource);
+    check(!text.empty(), "a generated header was produced for the smooth fixture");
+    check(contains(text, ".route = tessera::ui::figure::FlowRouteKind::Smooth"),
+          "route=\"smooth\" emits the Smooth kind");
+    check(contains(text, ".waypoints = {tessera::rendering::path::PointF{40.0F, 35.0F}, "
+                         "tessera::rendering::path::PointF{75.0F, 10.5F}, "
+                         "tessera::rendering::path::PointF{110.0F, 35.0F}}"),
+          "the waypoints literal emits PointF values in order");
 }
 
 void test_unknown_via_is_codegen_error() {
@@ -252,6 +343,9 @@ void test_unknown_via_is_codegen_error() {
 int main() {
     test_builder_calls_in_order();
     test_via_resolves_edge_id();
+    test_gradient_fill_emission();
+    test_curved_route_emission();
+    test_smooth_route_emission();
     test_unknown_via_is_codegen_error();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

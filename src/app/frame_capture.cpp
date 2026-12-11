@@ -7,6 +7,7 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "window_image.hpp"
 #include "window_internal.hpp"
 #include "window_vector.hpp"
@@ -15,8 +16,11 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace tessera::app {
@@ -45,9 +49,13 @@ namespace {
 using Grab = std::function<CapturedFrame()>;
 using Drive = std::function<void(AppHost&, const Grab&)>;
 
+// The sheet as handed to the capture: frozen when compiled, re-resolvable when prepared (issue
+// #1251). The public overloads funnel into this one shape so the rig below is written once.
+using CaptureSheet = std::variant<ui::style::CompiledStyleSheet, ui::style::PreparedStyleSheet>;
+
 // Builds the offscreen rig (device, renderers, host on a manual clock) once and hands `drive` the
 // host and a `grab` that paints the current scene and reads it back. False without a Vulkan device.
-bool run_capture(ui::Node& root, ui::style::CompiledStyleSheet sheet, const CaptureOptions& options,
+bool run_capture(ui::Node& root, CaptureSheet sheet, const CaptureOptions& options,
                  const Drive& drive) {
     const rhi::Extent2D extent = physical_extent(options);
     auto device = detail::create_device();
@@ -81,7 +89,17 @@ bool run_capture(ui::Node& root, ui::style::CompiledStyleSheet sheet, const Capt
     config.height = static_cast<float>(options.height);
     config.dpi_scale = options.dpi_scale;
     config.text_measurer = detail::layout_measurer(options.text_measurer, text);
-    AppHost host(root, std::move(sheet), loop, config);
+    // The prepared form resolves against THIS capture's size and DPI scale (issue #1251), through
+    // the host's prepared constructor: `@media` answers for the captured rectangle, not whatever
+    // context a compiled sheet froze. The compiled form keeps its own answer, unchanged.
+    std::unique_ptr<AppHost> host_ptr;
+    if (const auto* prepared = std::get_if<ui::style::PreparedStyleSheet>(&sheet)) {
+        host_ptr = std::make_unique<AppHost>(root, *prepared, loop, config);
+    } else {
+        host_ptr = std::make_unique<AppHost>(
+            root, std::move(std::get<ui::style::CompiledStyleSheet>(sheet)), loop, config);
+    }
+    AppHost& host = *host_ptr;
     if (options.scheduler != nullptr) {
         host.set_update_scheduler(options.scheduler);
     }
@@ -139,11 +157,12 @@ bool run_capture(ui::Node& root, ui::style::CompiledStyleSheet sheet, const Capt
     return true;
 }
 
-} // namespace
-
-std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledStyleSheet sheet,
-                                           const CaptureOptions& options,
-                                           const std::function<void()>& prepare) {
+// The one-frame drive behind every `capture_frame` overload: run two frames (layout, then the
+// `prepare` change applied), run any requested advance in 60 Hz steps as a real loop would, and
+// grab. The sheet arrives as the variant the overloads selected.
+std::optional<CapturedFrame> capture_one(ui::Node& root, CaptureSheet sheet,
+                                         const CaptureOptions& options,
+                                         const std::function<void()>& prepare) {
     std::optional<CapturedFrame> result;
     const bool ran =
         run_capture(root, std::move(sheet), options, [&](AppHost& host, const Grab& grab) {
@@ -170,11 +189,13 @@ std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledSt
     return ran ? result : std::nullopt;
 }
 
+// The sequence drive behind every `capture_sequence` overload: a layout frame, then per step the
+// caller's `before_frame`, one advance and one grab.
 std::optional<std::uint32_t>
-capture_sequence(ui::Node& root, ui::style::CompiledStyleSheet sheet, const CaptureOptions& options,
-                 std::uint32_t frames, double frame_seconds,
-                 const std::function<void(std::uint32_t)>& before_frame,
-                 const std::function<void(const CapturedFrame&)>& on_frame) {
+capture_many(ui::Node& root, CaptureSheet sheet, const CaptureOptions& options,
+             std::uint32_t frames, double frame_seconds,
+             const std::function<void(std::uint32_t)>& before_frame,
+             const std::function<void(const CapturedFrame&)>& on_frame) {
     if (!(frame_seconds > 0.0)) {
         throw std::invalid_argument("capture_sequence: frame_seconds must be positive");
     }
@@ -198,6 +219,54 @@ capture_sequence(ui::Node& root, ui::style::CompiledStyleSheet sheet, const Capt
             }
         });
     return ran ? std::optional<std::uint32_t>(produced) : std::nullopt;
+}
+
+} // namespace
+
+std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledStyleSheet sheet,
+                                           const CaptureOptions& options,
+                                           const std::function<void()>& prepare) {
+    return capture_one(root, CaptureSheet{std::move(sheet)}, options, prepare);
+}
+
+std::optional<CapturedFrame> capture_frame(ui::Node& root,
+                                           const ui::style::PreparedStyleSheet& sheet,
+                                           const CaptureOptions& options,
+                                           const std::function<void()>& prepare) {
+    return capture_one(root, CaptureSheet{sheet}, options, prepare);
+}
+
+std::optional<CapturedFrame> capture_frame(ui::Node& root, std::string_view css,
+                                           const CaptureOptions& options,
+                                           const std::function<void()>& prepare) {
+    return capture_one(root, CaptureSheet{ui::style::prepare_stylesheet(css)}, options, prepare);
+}
+
+std::optional<std::uint32_t>
+capture_sequence(ui::Node& root, ui::style::CompiledStyleSheet sheet, const CaptureOptions& options,
+                 std::uint32_t frames, double frame_seconds,
+                 const std::function<void(std::uint32_t)>& before_frame,
+                 const std::function<void(const CapturedFrame&)>& on_frame) {
+    return capture_many(root, CaptureSheet{std::move(sheet)}, options, frames, frame_seconds,
+                        before_frame, on_frame);
+}
+
+std::optional<std::uint32_t>
+capture_sequence(ui::Node& root, const ui::style::PreparedStyleSheet& sheet,
+                 const CaptureOptions& options, std::uint32_t frames, double frame_seconds,
+                 const std::function<void(std::uint32_t)>& before_frame,
+                 const std::function<void(const CapturedFrame&)>& on_frame) {
+    return capture_many(root, CaptureSheet{sheet}, options, frames, frame_seconds, before_frame,
+                        on_frame);
+}
+
+std::optional<std::uint32_t>
+capture_sequence(ui::Node& root, std::string_view css, const CaptureOptions& options,
+                 std::uint32_t frames, double frame_seconds,
+                 const std::function<void(std::uint32_t)>& before_frame,
+                 const std::function<void(const CapturedFrame&)>& on_frame) {
+    return capture_many(root, CaptureSheet{ui::style::prepare_stylesheet(css)}, options, frames,
+                        frame_seconds, before_frame, on_frame);
 }
 
 } // namespace tessera::app

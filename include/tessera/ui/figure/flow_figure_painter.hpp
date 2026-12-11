@@ -6,13 +6,63 @@
 #include "tessera/ui/figure/flow_figure.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 
+#include <cstdint>
+
 namespace tessera::ui::figure {
+
+// Optional per-node chart slot (ADR-135): the host installs this so a node with an attached
+// chart surface paints it into its box after its media and under its border and label. A plain
+// function pointer keeps tessera_flow_figure free of any chart dependency; the callback owns
+// clipping to `rect` and the opacity fold, exactly like the image/vector draws beside it.
+struct FlowFigureChartPainter {
+    using Paint = void (*)(void* user, FlowNodeId node_id, const rendering::rhi::Rect& rect,
+                           float opacity, paint::PaintSink& sink);
+    Paint paint = nullptr;
+    void* user = nullptr;
+};
+
+// How the figure's intrinsic size maps into the paint slot (ADR-135 slice 15). `None` is the
+// historical 1:1 mapping from the slot origin; `Contain` applies one uniform scale (the
+// smaller of the two axis ratios) and centres the scaled figure in the slot, so a figure
+// authored at one size still fills a differently sized host box without distorting. Only the
+// painter's final mapping changes: labels and cue bubbles were measured at build time for the
+// intrinsic size and simply scale with it, and `flow_task_point` stays figure-local.
+enum class FlowFigureFit : std::uint8_t { None, Contain };
 
 struct FlowFigurePaintOptions {
     bool paint_text = true;
     bool paint_cues = true;
     bool paint_emphasis = true;
+    FlowFigureChartPainter chart{};
+    FlowFigureFit fit = FlowFigureFit::None;
+    // Hover ring (ADR-135 slice 22): the figure node under the pointer, painted as a static
+    // Highlight ring in the theme highlight colour after the timeline emphasis. kNoFlowNode
+    // (the default) paints no ring, exactly like a figure without emphasis specs.
+    FlowNodeId hover_node = kNoFlowNode;
 };
+
+// The figure-local -> slot mapping the painter applies (ADR-135 slice 19): one source of truth
+// shared by `paint_flow_figure` and the host's hit testing, so a click resolves through exactly
+// the transform that drew the figure. `scale` is 1 under None; `origin` is the slot point the
+// figure-local origin maps to.
+struct FlowFigureViewTransform {
+    rendering::path::PointF origin;
+    float scale = 1.0F;
+
+    [[nodiscard]] rendering::path::PointF to_slot(rendering::path::PointF local) const noexcept {
+        return {origin.x + local.x * scale, origin.y + local.y * scale};
+    }
+    [[nodiscard]] rendering::path::PointF to_local(rendering::path::PointF slot) const noexcept {
+        if (!(scale > 0.0F)) {
+            return slot;
+        }
+        return {(slot.x - origin.x) / scale, (slot.y - origin.y) / scale};
+    }
+};
+
+[[nodiscard]] FlowFigureViewTransform
+flow_figure_view_transform(const CompiledFlowFigure& figure, const rendering::rhi::Rect& border_box,
+                           FlowFigureFit fit) noexcept;
 
 // Paints a compiled figure into `border_box` (the host node's paint slot). Figure-local
 // coordinates map 1:1 from the slot origin; the caller owns clipping and z-order. Allocation
