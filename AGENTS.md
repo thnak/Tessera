@@ -1833,34 +1833,20 @@ front end, so land them one at a time. Stage 0 is closed (#239), so #236, #240 a
 `src/compiler/codegen/CMakeLists.txt` carries the goldens and fixture wiring of every migrated
 codegen family, so a lane adding a family edits it alone.
 
-**Motion timeline / FlowFigure after PR #1635 (ADR-135; renumbered from 134 after list indexing
-took ADR-134 on main, #1636).** Landed: Timeline/MotionPath/players, MotionFigureHost and
-FlowFigureHost, the FramePipeline TickHost seam, PaintHookMux, AppHost registration forwarding,
-TSX `<FlowFigure>` lowering + codegen + compiled-runtime test, real Step `via` resolution, and the
-dominant-axis orthogonal router. Remaining work, in order: (1) close the stale ADR branch PR #1634
-if still open — ADR-135 here supersedes it; (2) fix the outdated bullet in
-`docs/design/flow-figure.md` that still describes codegen emission as a future slice; (3) ~~widen `scripts/check_public_api.py` to `include/tessera/app/host.hpp`~~ — investigated
-2026-12-11: the header IS scanned (header + `AppHost` class are in the baseline); member methods
-are out of scope by design in `scripts/public_api_surface.py` ("no class members"), so
-`set_update_scheduler` and the ADR-135 registration forwards are intentionally unrecorded.
-Revisit only as a deliberate gate-policy change, not as a coverage bug; (4) node payloads beyond a
-coloured label: image/vector (`draw_image`/`draw_vector`, runtime + TSX props) landed, gradient
-fills landed at runtime and through TSX (`gradient`/`stops`/geometry props), and the
-chart/texture slot landed as a
-host-level borrowed attach (`attach_chart`, deliberately no TSX prop: a surface is a runtime
-object); the pattern fill landed last (runtime + TSX `pattern`/`patternSize`; the painter tiles
-`draw_image` cells and a new optional `uv` on `ImageDraw` crops edge cells instead of a new sink
-primitive) — item (4) is closed. Task labels (`FlowTaskSpec::label`) now paint beside their dot (runtime; the TSX `label`
-prop already lowered into the spec). Multiline labels/cues landed in slice 23 (greedy wrap through the build measurer, per-line runs at paint; task labels stay single-line); (5) ~~scale-to-fit~~ landed as opt-in `FlowFigureFit::Contain` (uniform scale +
-centre at paint time, host-set via `set_fit`); responsive *recompile* (re-measuring
-labels at a new size) remains open if ever needed; (6) ~~curved/bezier edges~~ landed as `FlowRouteKind::Curved` (one cubic between the
-dominant-axis portals; runtime + TSX `route="curved"`); waypoint smoothing landed in slice 25 (`FlowRouteKind::Smooth`: Catmull-Rom through >= 3
-authored waypoints, runtime + TSX `route="smooth"` with the `waypoints` point-list literal;
-1-2 points stay a polyline, zero falls back to orthogonal portals); arbitrary spline controls
-and full automatic edge avoidance remain open (a one-step local version landed in slice 26:
-dominant orthogonal portals reroute once to the other axis when a third node's interior
-blocks them, kept only when clear);
-(7) ~~true dashed strokes~~ landed painter-level (`dash_on`/`dash_off` on the edge spec + TSX `dashOn`/`dashOff`; stamps skip off-runs with route-start phase; solid unless both positive); (8) interaction part-landed: host hit testing (`node_at`) and click-to-seek (`click`, earliest task rest at the node) through the shared fit view transform, ChartSurfaceHost-style caller-forwarded points, plus stateless `drag_to` proportional scrubbing and a static hover ring (`pointer_move`/`pointer_leave`); (9) ~~per-step ARIA announcements~~ landed: host declares `aria-live=polite` at attach and rewrites `aria-valuetext` only on step-key transitions (tick/click/drag), backed by owning storage since node aria pairs are borrowed views; cues not announced.
+**Motion timeline / FlowFigure (ADR-135) — follow-up list closed 2026-12-11.** Landed:
+Timeline/MotionPath/players, MotionFigureHost and FlowFigureHost, the FramePipeline TickHost
+seam, PaintHookMux, AppHost registration forwarding, TSX `<FlowFigure>` lowering + codegen +
+compiled-runtime test, real Step `via` resolution, the dominant-axis orthogonal router, node
+image/vector/gradient/pattern/chart payloads and task labels, multiline labels/cues, opt-in
+`FlowFigureFit::Contain`, curved and Catmull-Rom smooth routes, painter-level dashes,
+one-step orthogonal avoidance, host interaction (node hit testing, click-to-seek, proportional
+drag scrubbing, hover ring) and per-step ARIA announcements. The stale ADR branch PR #1634 is
+closed/superseded, `docs/design/flow-figure.md` matches the landed surface, and the public-API
+baseline does scan `app/host.hpp` (member methods are intentionally unrecorded by gate policy).
+Intentionally deferred, each needing its own design decision before work starts: exposing
+per-node access children (the a11y snapshot builder walks real scene nodes only), arbitrary
+spline controls beyond Catmull-Rom waypoints and portal cubics, full automatic edge avoidance
+beyond the one-step heuristic, and responsive recompile/re-measure at a new size.
 
 The detailed history of what landed and why is in
 [`docs/architecture/implementation-log.md`](docs/architecture/implementation-log.md). Keep the B1
