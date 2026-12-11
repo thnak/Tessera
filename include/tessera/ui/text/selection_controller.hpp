@@ -102,6 +102,13 @@ struct SelectionTarget {
     TextStyle style{};
     TextConstraints constraints{};
     FontMetrics metrics{};
+    // A caret resolved by the caller's own geometry (issue #1326 slice 2), when set: `caret_at`
+    // returns it verbatim instead of hit-testing (x, y) itself. `paint::text_node_hit` resolves
+    // the content box the way paint lays the text out - alignment, vertical centring, baseline
+    // shift - which this controller's stub-advance hit test cannot reproduce, so a host that
+    // paints with real advances passes the painted caret here and (x, y) is ignored. Unset (the
+    // default) keeps the plain `hit_test_point` behaviour every existing caller relies on.
+    std::optional<std::size_t> caret;
 };
 
 // One selection at a time, over one node's static text.

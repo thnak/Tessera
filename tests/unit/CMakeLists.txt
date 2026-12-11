@@ -5237,6 +5237,16 @@ add_executable(selection_controller_tests
 target_link_libraries(selection_controller_tests PRIVATE tessera_text_edit tessera_text)
 add_test(NAME selection_controller COMMAND selection_controller_tests)
 
+# Static-text selection through the real router (issue #1326 slice 2): press/drag/release and the
+# copy chord over timestamped events, with the bridge in `tessera_app` (the test includes its
+# internal header from src/app, like the frame tests include src/ui/frame headers).
+add_executable(static_selection_tests
+    static_selection_tests.cpp)
+target_include_directories(static_selection_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
+add_test(NAME static_selection COMMAND static_selection_tests)
+
 # The `ui/services.json` reader (docs/specs/services-manifest-v1.md, issue #177).
 add_executable(services_manifest_tests
     services_manifest_tests.cpp)

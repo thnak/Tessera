@@ -9,6 +9,7 @@
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/scrollbar.hpp"
+#include "tessera/ui/scene/static_selection.hpp"
 
 #include <array>
 #include <cstddef>
@@ -121,6 +122,17 @@ InputDispatchResult dispatch_input(Node& root, const InputEvent& input);
 // `ClickSource`. Click bubbles and, unlike other events, runs generated bindings on every node of
 // the bubble path, so `onClick` on a Button fires when its label child is the pressed node.
 //
+// Static-text selection (issue #1326 slice 2, `StaticSelectionBridge` in static_selection.hpp):
+// a primary press on a bridge candidate starts a selection with the click streak peeked from the
+// synthesizer, moves while that pointer is held extend it, and the release keeps the range - a
+// static selection persists until the next press or until the bridge finds it unreadable (the
+// node left the scene, went hidden or unselectable, or its text shrank). The router holds only
+// the settled range in plain data; the hit, the controller and the decoration publish all live
+// behind the bridge. The copy chord (Ctrl+C, or Cmd+C with no Control held) runs only when the
+// key was not consumed by the focused node, no accelerator fired, and the settled range is
+// readable - an editable field's own copy therefore always wins, and an empty range leaves the
+// chord to the app. With no bridge installed none of this exists and behaviour is unchanged.
+//
 // Pseudo-state changes go through `Node::set_pseudo_state`, which marks `Dirty::Style` so
 // `:hover`/`:active` rules re-resolve. `hovered()` and `active()` are raw scene pointers: reset or
 // destroy the router before destroying a subtree that currently carries one of those states.
@@ -217,6 +229,26 @@ public:
         return accelerators_;
     }
 
+    // Static-text selection (issue #1326 slice 2): the bridge the app host installs so a press
+    // over a selectable `Text` node starts a selection. Borrowed by value; the host clears it
+    // before the state it points at dies. Like the accelerators it is app state and survives
+    // `reset()` (the settled range does not: `reset` revalidates it against the last scene).
+    // With no bridge installed (both pointers null) static selection does not exist.
+    void set_static_selection_bridge(StaticSelectionBridge bridge) {
+        static_selection_bridge_ = bridge;
+        static_selection_ = {};
+        static_selection_pointer_ = 0;
+    }
+    [[nodiscard]] const StaticSelectionBridge& static_selection_bridge() const {
+        return static_selection_bridge_;
+    }
+    // The settled static selection as plain data (`node == 0` when none). The range itself is
+    // re-read from the live scene before any copy, so a node removed since the release reads as
+    // no selection here only after that re-read.
+    [[nodiscard]] const StaticSelectionRange& static_selection() const {
+        return static_selection_;
+    }
+
 private:
     struct CaptureEntry {
         std::uint32_t pointer_id = 0;
@@ -249,6 +281,17 @@ private:
     // The click's default action (input_dispatch_click.cpp): follow a link, or forward a label's
     // click to its control (`label htmlFor`).
     void run_click_default_action(Node& target);
+    // Static-text selection (static_selection_router.cpp): the router's half only - when to ask
+    // the bridge, and the settled range it keeps. Every hook is a no-op without a bridge.
+    void static_selection_press(Node& root, Node& target, const InputEvent& input, bool primary);
+    void static_selection_drag(Node& root, const InputEvent& input);
+    void static_selection_release(Node& root, const InputEvent& input);
+    // The copy chord's static half (KeyDown 'C' with Control, or Meta without Control): true
+    // when a readable range was copied, which also reads as consumed for the checks after it.
+    bool static_selection_copy(Node& root, const InputEvent& input);
+    // Re-reads the settled range against `root` through the bridge (detached, hidden,
+    // unselectable and shrunk ranges drop to none and lose their decoration there).
+    void static_selection_revalidate(Node& root);
 
     Node* root_ = nullptr;
     Node* hovered_ = nullptr;
@@ -278,6 +321,12 @@ private:
     bool scrollbar_hover_pinned_ = false;
     ClickSynthesizer clicks_;
     LinkHandler link_handler_;
+    // Static-text selection (issue #1326 slice 2): the borrowed bridge (app state, survives
+    // `reset()`), the settled range as plain data, and the pointer whose press owns the gesture
+    // in flight (0 when none). The range outlives the gesture; the pointer does not.
+    StaticSelectionBridge static_selection_bridge_{};
+    StaticSelectionRange static_selection_{};
+    std::uint32_t static_selection_pointer_ = 0;
     // Set while a label's forwarded click runs, so a label that names itself, or a control whose
     // click bubbles to its own label, cannot loop.
     bool in_default_action_ = false;
