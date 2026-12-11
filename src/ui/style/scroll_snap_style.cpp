@@ -143,11 +143,12 @@ SnapArea area_of(const ComputedStyle& style, const std::string& align) {
 
 } // namespace
 
-void apply_scroll_snap_style(Node& node, const ComputedStyle& style) {
-    (void)scroll_snap::set_container(
+bool apply_scroll_snap_style(Node& node, const ComputedStyle& style) {
+    const bool container = scroll_snap::set_container(
         node, container_of(style, value_text(style, PropertyId::ScrollSnapType)));
-    (void)scroll_snap::set_area(node,
-                                area_of(style, value_text(style, PropertyId::ScrollSnapAlign)));
+    const bool area =
+        scroll_snap::set_area(node, area_of(style, value_text(style, PropertyId::ScrollSnapAlign)));
+    return container || area;
 }
 
 } // namespace tessera::ui::style

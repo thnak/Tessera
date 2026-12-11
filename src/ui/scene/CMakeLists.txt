@@ -91,7 +91,7 @@ if (TESSERA_BUILD_TESTS)
 
     add_executable(scroll_snap_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_snap_tests.cpp)
-    target_link_libraries(scroll_snap_tests PRIVATE tessera_input_pump tessera_style tessera_scene)
+    target_link_libraries(scroll_snap_tests PRIVATE tessera_input_pump tessera_paint tessera_style tessera_scene)
     add_test(NAME scroll_snap COMMAND scroll_snap_tests)
 
     add_executable(key_scroll_tests
