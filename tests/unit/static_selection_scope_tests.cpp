@@ -103,6 +103,9 @@ Node* add_box(Node& parent, NodeId id, NodeId* out_id = nullptr) {
 struct Fixture {
     Node root{1};
     StubStyles styles;
+    // The bridge reads its provider through this slot since the dangling-provider fix
+    // (slice 2): a stable address whose value is set once here.
+    StyleProvider* styles_slot = &styles;
     tessera::hal::MemoryClipboard clipboard;
     tessera::ui::text::EditController edit;
     tessera::ui::text::TextInputRuntime runtime{edit};
@@ -111,7 +114,7 @@ struct Fixture {
 
     Fixture() {
         root.set_bounds({0, 0, 400, 400});
-        bridge = tessera::ui::make_static_selection_bridge(&styles, nullptr, &clipboard);
+        bridge = tessera::ui::make_static_selection_bridge(&styles_slot, nullptr, &clipboard);
         router.set_static_selection_bridge(bridge);
     }
     ~Fixture() {
