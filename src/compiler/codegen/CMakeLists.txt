@@ -2973,6 +2973,28 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME library_button_runtime COMMAND library_button_runtime_tests)
     endif ()
 
+    if (EXISTS ${_tessera_codegen_golden_dir}/pininput/PinInput.g.hpp AND EXISTS
+        ${_tessera_codegen_golden_dir}/pininput/PinDemo.g.hpp)
+        # ADR-040 (#218): the developer classes (tests/unit/codegen_base/fixtures/Pin*.hpp) over
+        # the committed bases, generated from packages/tessera-ui/PinInput.tsx and the demo by
+        # library_pininput_lowering_tests.
+        add_executable(library_pininput_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/library_pininput_runtime_tests.cpp)
+
+        target_include_directories(library_pininput_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}/pininput
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_link_libraries(library_pininput_runtime_tests PRIVATE
+            tessera_scene
+            tessera_behavior
+            tessera_text_edit
+            tessera_animation
+            tessera_style)
+        target_compile_features(library_pininput_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME library_pininput_runtime COMMAND library_pininput_runtime_tests)
+    endif ()
+
     if (EXISTS ${_tessera_codegen_golden_dir}/icon/IconDemo.g.hpp)
         # Issue #530: the library Icon inside a Button, over the committed bases generated from
         # packages/tessera-ui/Icon.tsx and icons/IconGlyph.tsx by library_icon_lowering_tests.
@@ -3018,6 +3040,27 @@ if (TESSERA_BUILD_TESTS)
         target_compile_features(library_safe_area_runtime_tests PRIVATE cxx_std_23)
 
         add_test(NAME library_safe_area_runtime COMMAND library_safe_area_runtime_tests)
+    endif ()
+
+    if (EXISTS ${_tessera_codegen_golden_dir}/BottomSheetSwitcher.g.hpp AND EXISTS
+        ${_tessera_codegen_golden_dir}/BottomSheetSwitcherPage.g.hpp)
+        # BottomSheetSwitcher FR3: the generated two-panel page (library_bottomsheet_switcher_
+        # lowering_tests) over TestApp, so a swap's focus move and announcement run headless.
+        # tessera_testing is declared later, so tests/unit links it onto this target there.
+        add_executable(library_bottomsheet_switcher_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/library_bottomsheet_switcher_runtime_tests.cpp)
+
+        target_include_directories(library_bottomsheet_switcher_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_compile_definitions(library_bottomsheet_switcher_runtime_tests PRIVATE
+            TESSERA_BOTTOMSHEET_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/bottomsheet.css")
+        target_link_libraries(library_bottomsheet_switcher_runtime_tests PRIVATE
+            tessera_accessibility)
+        target_compile_features(library_bottomsheet_switcher_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME library_bottomsheet_switcher_runtime
+            COMMAND library_bottomsheet_switcher_runtime_tests)
     endif ()
 
     add_executable(codegen_size_change_tests

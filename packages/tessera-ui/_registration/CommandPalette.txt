@@ -8,6 +8,7 @@ CommandPalette
                   onClose={() => setOpen(false)} onSelect={(i: int) => setOpen(false)} />
 (c) Headless expectations: open: region "Commands", a textbox with initial focus, three options; typing "sa" hides
   "Open file" and "Close tab" (display none); typing "zzz" shows the "No results" status; choosing "Save" runs
-  onSelect(2) once and clears the query; a disabled row never runs onSelect; Escape runs onClose.
-(d) Verified: ctest library_overlay_family (lowering, filter expression); no runtime run.
+  onSelect(2) once and clears the query; ArrowDown in the input descends into the list and arrows
+  rove past disabled rows; a disabled row never runs onSelect; Escape runs onClose.
+(d) Verified: ctest library_overlay_family (lowering, filter expression); ctest gallery_wavec_runtime (headless runtime, test_commandpalette over the WaveC page).
 (e) Docs: docs/specs/components/CommandPalette.md.

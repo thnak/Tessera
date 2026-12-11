@@ -27,6 +27,7 @@ set(_tessera_lowering_core_sources
     src/handler_captures.cpp
     src/handler_captures.cpp
     src/handler_control.cpp
+    src/handler_preview.cpp
     src/handler_loop.cpp
     src/hook_lowering.cpp
     src/hook_lowering_support.cpp

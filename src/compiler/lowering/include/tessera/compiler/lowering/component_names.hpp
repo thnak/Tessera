@@ -48,8 +48,12 @@ public:
 
     // ADR-066 item 2: a `const x = <PureExpr>;` inside a handler body. It is a local like a
     // component-level one, so it is inlined at each use (decision 8) rather than referenced; this
-    // records the initializer so `local_binding` can hand it back.
-    void add_const_local(std::string name, const jsx::Expr* initializer);
+    // records the initializer so `local_binding` can hand it back. `declared_type` reads the
+    // written annotation when `type` carries it (the same rule component-level locals follow),
+    // so a slice on an annotated handler local takes the string form even when its initializer
+    // is a ternary the shape pass cannot name.
+    void add_const_local(std::string name, const jsx::Expr* initializer,
+                         std::optional<std::string> type = std::nullopt);
 
     // Scope support for the loop variables of slice 8: `local_count()` is a mark, and
     // `truncate_locals(mark)` drops the names added since (the template of a `.map` loop sees its

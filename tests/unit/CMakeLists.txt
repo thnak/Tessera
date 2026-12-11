@@ -4445,6 +4445,9 @@ add_subdirectory(scale)
 if (TARGET codegen_live_tsx_runtime_tests AND TARGET tessera_testing)
     target_link_libraries(codegen_live_tsx_runtime_tests PRIVATE tessera_testing)
 endif ()
+if (TARGET library_pininput_runtime_tests AND TARGET tessera_testing)
+    target_link_libraries(library_pininput_runtime_tests PRIVATE tessera_testing)
+endif ()
 
 # App-level test support (issue #454): the `tessera_testing` kit's own contract and its acceptance
 # tests. Own directory for the same reason as the others: one `add_subdirectory` here keeps this file
@@ -4925,6 +4928,17 @@ target_compile_definitions(library_button_lowering_tests PRIVATE
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME library_button_lowering COMMAND library_button_lowering_tests)
 
+# The library PinInput lowers with its demo; `--write` owns the committed goldens under
+# tests/golden/codegen/pininput that the runtime test compiles.
+add_executable(library_pininput_lowering_tests
+    library_pininput_lowering_tests.cpp)
+target_link_libraries(library_pininput_lowering_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_pininput_lowering_tests PRIVATE
+    TESSERA_PININPUT_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/PinInput.tsx"
+    TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
+add_test(NAME library_pininput_lowering COMMAND library_pininput_lowering_tests)
+
 # Issue #997: the library CapsuleStatus slot content lowers, validates and generates C++.
 add_executable(library_capsule_status_tests
     library_capsule_status_tests.cpp)
@@ -5194,6 +5208,7 @@ target_compile_definitions(library_safe_area_lowering_tests PRIVATE
     TESSERA_SAFE_AREA_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/SafeArea.tsx"
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME library_safe_area_lowering COMMAND library_safe_area_lowering_tests)
+
 
 # Border widths snap to whole device pixels at paint time (display-aware-rendering.md S3).
 add_executable(paint_border_snap_tests

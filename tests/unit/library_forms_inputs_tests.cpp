@@ -280,6 +280,7 @@ export function CodeEntriesPage() {
     <View>
       <PinInput label="Code" />
       <PinInput label="PIN" length={4} mask={true} error="Bad" onComplete={() => setLo(0)} />
+      <PinInput label="Seeded" defaultValue="4821" />
       <RangeSlider label="Price" defaultLow={20} defaultHigh={80} />
       <RangeSlider label="Stepped" min={0} max={50} step={5} defaultLow={10} defaultHigh={40}
         onChangeLow={(v: int) => setLo(v)} onChangeHigh={(v: int) => setHi(v)} />
@@ -299,7 +300,8 @@ export function CodeEntriesPage() {
             const ir::Component* pin = component(*module, "PinInput");
             check(pin != nullptr, "the PinInput component exists");
             if (pin != nullptr) {
-                check(pin->state.size() == 6, "PinInput keeps six cell states");
+                check(pin->state.size() == 11,
+                      "PinInput keeps six cell states and five paste/distribution states");
                 check(find_kind(pin->root, ir::NodeKind::TextInput) != nullptr,
                       "PinInput holds TextInputs");
                 check(literal_prop(pin->root, "role") == "group", "PinInput is a group");
@@ -325,10 +327,10 @@ export function CodeEntriesPage() {
                       {"trt-enabled", "trt-glyph-l", "trt-half-l", "trt-half-r"});
     }
     {
-        // Probe (PinInput section 9): does a string receiver survive `.slice()` lowering, and
-        // does `includes` lower for the digit filter? Kept as a permanent probe: a string
-        // `.slice()` lowers to the string form (`string_slice`), a list `.slice()` to the list
-        // form (`slice_list`), and PinInput seeds its cells from a `defaultValue` string.
+        // Probe (PinInput section 9): PinInput seeds its cells from a `defaultValue` string and
+        // distributes pasted text with the same slice, so a string receiver must survive
+        // `.slice()` lowering (the string form, `string_slice`) while a list `.slice()` keeps the
+        // list form (`slice_list`), and `includes` must lower for the digit filter.
         const auto slice_probe = [](std::string source, std::string_view module_name) {
             Project project;
             project.add(parse_file("packages/tessera-ui/SliceProbe.tsx", std::move(source)));
@@ -393,6 +395,47 @@ export function ListSliceProbe({ rows }: { rows: string[] }) {
                                             "slice_probe_list");
         check(list_slice.second && !list_slice.first,
               "list .slice() still emits slice_list and no string_slice");
+    }
+    {
+        // The PinInput contract itself: the six `defaultValue` seeds and the paste distribution
+        // slice a string, never a list, and the clipboard read is wired as a behavior.
+        Project project;
+        add_file(project, "PinInput.tsx");
+        const auto module = pipeline(project, "pininput_contract");
+        if (module) {
+            const ir::Component* pin = component(*module, "PinInput");
+            check(pin != nullptr, "the PinInput component exists for the contract probe");
+            if (pin != nullptr) {
+                bool seeded = pin->props.size() == 10;
+                for (const ir::Prop& prop : pin->props) {
+                    seeded = seeded && (prop.name != "defaultValue" || prop.type == "string");
+                }
+                check(seeded, "PinInput declares a string defaultValue prop with nine others");
+                check(pin->behaviors.size() == 1 && pin->behaviors[0].behavior == "clipboard_read",
+                      "PinInput reads the clipboard through the clipboard_read behavior");
+            }
+            const auto generated = codegen::generate(*module);
+            check(generated.has_value(), "PinInput generates C++ for the contract probe");
+            std::size_t seeds = 0;
+            bool slices_list = false;
+            bool reads_clipboard = false;
+            if (generated) {
+                for (const codegen::GeneratedFile& file : *generated) {
+                    for (std::size_t at = file.text.find("string_slice(prop_defaultValue_");
+                         at != std::string::npos;
+                         at = file.text.find("string_slice(prop_defaultValue_", at + 1)) {
+                        ++seeds;
+                    }
+                    slices_list = slices_list || file.text.find("slice_list(") != std::string::npos;
+                    reads_clipboard = reads_clipboard ||
+                                      file.text.find("\"clipboard_read\"") != std::string::npos;
+                }
+            }
+            check(seeds >= 6, "all six cells seed from defaultValue with string_slice: " +
+                                  std::to_string(seeds));
+            check(!slices_list, "PinInput never emits the list slice form");
+            check(reads_clipboard, "PinInput wires the clipboard_read behavior");
+        }
     }
     return jsx_test::finish("library forms inputs");
 }

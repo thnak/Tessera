@@ -49,7 +49,10 @@ struct Event {
     float pressure = 0;
     double timestamp_s = 0;
     bool is_primary = false;
-    bool prevent_default = false;
+    // `mutable` for the same reason as `stopped` above: a generated handler asks to suppress
+    // the default action (issue #1327) through the read-only event a binding receives, and the
+    // adapter writes the flag back onto the scene event exactly like `stopped`.
+    mutable bool prevent_default = false;
     // Meaningful for EventType::Click only.
     ClickSource click_source = ClickSource::Pointer;
     // Meaningful for EventType::ContextMenu only (issue #1327): true when Shift+F10 or the Menu key

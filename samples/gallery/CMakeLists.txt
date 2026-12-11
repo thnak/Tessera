@@ -51,7 +51,7 @@ set(_gallery_tags
 set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptyState TextField
     TextAreaField FieldLabel FieldStatus List ListItem
     Accordion AccordionItem Section Breadcrumb BreadcrumbItem Pagination PaginationPage Stepper Step Timeline TimelineItem Stat Descriptions DescriptionItem Gauge Table TableRow TableCell TableHeadCell Tree TreeItem TreeLeaf Toolbar ToolbarGroup ToolbarSeparator Sidebar SidebarItem SidebarGroup BottomNavigation BottomNavigationItem Rating RangeSlider PinInput FieldSet ValidationSummary CopyButton
-    Dialog DialogHeroHeader AlertDialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarMonth CalendarRow CalendarDay MonthGrid YearGrid CalendarPresets CalendarPresetItem DatePicker
+    Dialog DialogHeroHeader AlertDialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox MultiSelector MultiSelectorOption ComplexSelector ComplexSelectorOption CommandPalette CommandItem Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarMonth CalendarRow CalendarDay MonthGrid YearGrid CalendarPresets CalendarPresetItem DatePicker
     RangeDay RangeRow RangeMonth RangeCalendar DateRangePicker TimeCell TimeColumn TimePanel TimePicker DateTimePicker MonthPicker MonthPickerRow MonthPickerCell YearPicker YearPickerRow YearPickerCell WeekStrip WeekStripDay HeatmapCalendar HeatmapColumn HeatmapCell BannerCalendar BannerSlide AgendaCalendar AgendaRow AgendaDay AgendaDot AgendaItem Countdown
     DataGrid DataGridHeader DataGridHeadCell DataGridRow DataGridCell DataGridNavRow DataGridNavCell)
 set(_gallery_widgets)
@@ -67,7 +67,7 @@ endforeach ()
 # /gallery under the same names).
 set(_gallery_widget_css tabs.css iconbutton.css link.css chip.css banner.css empty-state.css
     textfield.css list.css breadcrumb.css pagination.css stat.css descriptions.css gauge.css toolbar.css sidebar.css bottom-navigation.css rating.css range-slider.css pin-input.css accordion.css section.css fieldset.css validationsummary.css copybutton.css stepper.css timeline.css table.css tree.css
-    dialog.css dialogheroheader.css alertdialog.css popover.css tooltip.css menu.css select.css combobox.css toast.css calendar.css datepicker.css
+    dialog.css dialogheroheader.css alertdialog.css popover.css tooltip.css menu.css select.css combobox.css multiselector.css complexselector.css commandpalette.css toast.css calendar.css datepicker.css
     rangecalendar.css daterangepicker.css timepicker.css datetimepicker.css monthpicker.css yearpicker.css weekstrip.css heatmap-calendar.css banner-calendar.css agenda-calendar.css countdown.css datagrid.css)
 set(_gallery_primitives ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Progress.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Slider.tsx)
@@ -522,7 +522,8 @@ if (TESSERA_BUILD_TESTS)
     # keyboard, the toast timer on the manual clock and calendar navigation. No GPU. The gallery's
     # own stylesheets are loaded (resources.cpp), so the placement and the CSS timer are the real ones.
     add_executable(gallery_wavec_runtime_tests wavec_runtime_tests.cpp wavec_overlay_tests.cpp
-                   wavec_form_tests.cpp wavec_alert_tests.cpp wavec_fixture.cpp resources.cpp form_module.cpp ${_gallery_outputs})
+                   wavec_form_tests.cpp wavec_alert_tests.cpp wavec_selector_tests.cpp
+                   wavec_fixture.cpp resources.cpp form_module.cpp ${_gallery_outputs})
     get_target_property(_gallery_defs gallery COMPILE_DEFINITIONS)
     target_compile_definitions(gallery_wavec_runtime_tests PRIVATE ${_gallery_defs})
     target_link_libraries(gallery_wavec_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit

@@ -79,6 +79,13 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         if (symbol != nullptr && symbol->kind == SymbolKind::TransitionStart) {
             return is_transition_start_call(ctx, expr);
         }
+        if (symbol != nullptr && symbol->kind == SymbolKind::Prop) {
+            // A callback prop call (`onChange()`): lowering emits it as a `CallProp` action in
+            // an inline handler or effect exactly as in an event handler, so it needs no native
+            // region either. The callback type check (`check_callback_calls`) still owns that
+            // the prop really is a callback and the argument fits it.
+            return true;
+        }
         return symbol != nullptr && symbol->kind == SymbolKind::StateSetter;
     }
     // Before the animated `.set` form so a service method named `set` is not shadowed. ADR-050 3.1

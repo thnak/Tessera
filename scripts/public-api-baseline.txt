@@ -7804,6 +7804,7 @@ prop packages/tessera-ui/PieChart.tsx PieChart.id
 prop packages/tessera-ui/PieChart.tsx PieChart.label
 
 component packages/tessera-ui/PinInput.tsx PinInput
+prop packages/tessera-ui/PinInput.tsx PinInput.defaultValue
 prop packages/tessera-ui/PinInput.tsx PinInput.disabled
 prop packages/tessera-ui/PinInput.tsx PinInput.error
 prop packages/tessera-ui/PinInput.tsx PinInput.label

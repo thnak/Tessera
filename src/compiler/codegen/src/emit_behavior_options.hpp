@@ -40,4 +40,9 @@ void emit_behavior_option_declaration(CppWriter& writer, const ir::Component& co
 // The call at the top of `flush_update()`, or nothing without a dynamic option.
 void emit_behavior_option_update_call(CppWriter& writer, const ir::Component& component);
 
+// The trailer of every handler body: re-evaluate the behavior options, run the effects they wake
+// (a read on the rising edge lands before the effects, as in `flush_update`), then apply state.
+// Effects run only when the component has any, so other bases keep their bytes.
+void emit_handler_trailer(CppWriter& writer, const ir::Component& component);
+
 } // namespace tessera::compiler::codegen::internal

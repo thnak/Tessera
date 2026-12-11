@@ -62,6 +62,14 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
         }
         if (param.type == "KeyEvent" && !param.name.empty()) {
             locals.push_back({param.name + ".key", param.name, "KeyName"});
+            // The modifier and repeat fields of the record (event_payloads.hpp): a chord test
+            // such as Ctrl/Cmd+V reads them directly. `code` stays unexposed: the scene event
+            // carries no physical code yet, so the field is always the empty default.
+            locals.push_back({param.name + ".ctrl", param.name + ".ctrl", "bool"});
+            locals.push_back({param.name + ".meta", param.name + ".meta", "bool"});
+            locals.push_back({param.name + ".shift", param.name + ".shift", "bool"});
+            locals.push_back({param.name + ".alt", param.name + ".alt", "bool"});
+            locals.push_back({param.name + ".repeat", param.name + ".repeat", "bool"});
             continue;
         }
         if ((param.type == "PointerEvent" || param.type == "ClickEvent") && !param.name.empty()) {

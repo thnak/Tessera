@@ -274,7 +274,10 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
                 }
                 continue;
             }
-            names.add_const_local(statement_ptr->text, statement_ptr->operands[0].get());
+            names.add_const_local(statement_ptr->text, statement_ptr->operands[0].get(),
+                                  statement_ptr->type_annotation
+                                      ? lower_written_type(*statement_ptr->type_annotation)
+                                      : std::nullopt);
             continue;
         }
         // An early `return;` ends the list. A value is only allowed in a preview body, which

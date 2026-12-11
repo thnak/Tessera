@@ -402,10 +402,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
             rest = rest.substr(newline + 1);
         }
         if (has_update) {
-            // A handler writes the state cells directly, so a behavior option that reads one is
-            // re-evaluated here (a setter reaches it through the flush instead).
-            emit_behavior_option_update_call(writer, component);
-            writer.line("apply_state();");
+            emit_handler_trailer(writer, component);
         }
         writer.close("");
         writer.line("");

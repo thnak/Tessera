@@ -167,9 +167,13 @@ void ComponentNames::add_local(std::string name) {
     locals_.push_back(std::move(name));
 }
 
-void ComponentNames::add_const_local(std::string name, const jsx::Expr* initializer) {
+void ComponentNames::add_const_local(std::string name, const jsx::Expr* initializer,
+                                     std::optional<std::string> type) {
     if (initializer == nullptr) {
         return;
+    }
+    if (type && !name.empty()) {
+        typed_names_.push_back({name, std::move(*type)});
     }
     const_locals_.push_back({std::move(name), initializer, std::string()});
 }

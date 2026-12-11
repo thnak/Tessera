@@ -390,7 +390,10 @@ std::vector<ir::Action> lower_branch(HookState& state, const jsx::Expr& branch,
                           statement->span);
                 return actions;
             }
-            names.add_const_local(statement->text, statement->operands[0].get());
+            names.add_const_local(statement->text, statement->operands[0].get(),
+                                  statement->type_annotation
+                                      ? lower_written_type(*statement->type_annotation)
+                                      : std::nullopt);
             continue;
         }
         if (statement->kind == jsx::ExprKind::Return) {
@@ -403,8 +406,20 @@ std::vector<ir::Action> lower_branch(HookState& state, const jsx::Expr& branch,
             }
             break;
         }
+        // `guard && call(...)`: the call runs only when the pure guard holds (issue #236), the
+        // same guard form the body path accepts (`lower_statements`).
+        ir::ExprPtr guard;
+        const jsx::Expr* call_statement = statement.get();
+        if (statement->kind == jsx::ExprKind::Binary && statement->text == "&&" &&
+            statement->operands.size() == 2 && statement->operands[0] && statement->operands[1]) {
+            guard = lower_component_expression(state, *statement->operands[0], names);
+            if (state.error || !guard) {
+                return actions;
+            }
+            call_statement = statement->operands[1].get();
+        }
         // A setter, `.set`, `focus`/`blur` or callback call: the same rules as the body.
-        std::optional<ir::Action> action = lower_call_action(state, *statement, arrow, names);
+        std::optional<ir::Action> action = lower_call_action(state, *call_statement, arrow, names);
         if (!action && !state.error) {
             // A statement with no action form would otherwise end the branch without a word.
             fail_hook(
@@ -416,76 +431,10 @@ std::vector<ir::Action> lower_branch(HookState& state, const jsx::Expr& branch,
         if (state.error || !action) {
             return actions;
         }
+        action->guard = std::move(guard);
         actions.push_back(std::move(*action));
     }
     return actions;
 }
 
-// The first `count` statements of `arrow` as actions.
-//
-// ADR-066 item 2 adds three statement forms to a handler body, and each lowers to the same action
-// list rather than to a new execution model:
-//
-
-std::optional<ir::Preview> lower_preview(HookState& state, const jsx::Expr& arrow) {
-    if (arrow.kind != jsx::ExprKind::Arrow || arrow.operands.empty()) {
-        return std::nullopt;
-    }
-    // A scratch state: a body outside the preview rules is not an error here.
-    HookState scratch{state.context, std::nullopt};
-    std::size_t count = arrow.operands.size();
-    ir::ExprPtr return_value;
-    const jsx::ExprPtr& last = arrow.operands.back();
-    if (last && last->kind == jsx::ExprKind::Return) {
-        --count;
-        if (last->operands.size() == 1 && last->operands[0]) {
-            ComponentNames names(scratch.context.analysis);
-            for (const std::string& param : arrow.params) {
-                names.add_local(param);
-            }
-            return_value = lower_component_expression(scratch, *last->operands[0], names);
-            if (scratch.error || !return_value) {
-                return std::nullopt;
-            }
-        }
-    }
-    std::vector<ir::Action> actions = lower_statements(scratch, arrow, count);
-    if (scratch.error) {
-        return std::nullopt;
-    }
-    return ir::Preview{std::move(actions), std::move(return_value)};
-}
-
-std::vector<ir::Param> lower_handler_params(HookState& state, const jsx::Expr& arrow) {
-    std::vector<ir::Param> params;
-    if (arrow.params.size() != arrow.param_types.size()) {
-        fail_hook(state, "TESSERA_IR_MALFORMED",
-                  "a handler arrow has one parameter type per parameter", arrow.span);
-        return params;
-    }
-    for (std::size_t i = 0; i < arrow.params.size(); ++i) {
-        const std::string& name = arrow.params[i];
-        if (name.empty()) {
-            fail_hook(state, "TESSERA_IR_MALFORMED", "a handler parameter has no name", arrow.span);
-            return params;
-        }
-        if (!arrow.param_types[i]) {
-            fail_hook(state, "TESSERA_IR_UNSUPPORTED",
-                      "parameter `" + name +
-                          "` of a declared handler needs a type annotation; the event parameter "
-                          "types of the element table are slice 4",
-                      arrow.span, "annotate the parameter type");
-            return params;
-        }
-        const std::optional<std::string> type = lower_written_type(*arrow.param_types[i]);
-        if (!type) {
-            fail_hook(state, "TESSERA_IR_UNSUPPORTED",
-                      "parameter `" + name + "` has a type with no IR form in v1",
-                      arrow.param_types[i]->span);
-            return params;
-        }
-        params.push_back(ir::Param{name, *type});
-    }
-    return params;
-}
 } // namespace tessera::compiler::lowering::internal

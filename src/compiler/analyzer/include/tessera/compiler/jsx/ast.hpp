@@ -98,6 +98,9 @@ struct Expr {
     std::vector<std::string> array_pattern;
     std::vector<TypePtr> param_types; // one per param; null when the parameter is untyped
     TypePtr return_type;              // optional `): T =>` annotation
+    TypePtr type_annotation;          // `const x: T = ...` in a handler body; null when untyped.
+                                      // Lowering reads it as the local's declared type, so a
+                                      // `.slice` on the local takes the string form.
     std::vector<TypePtr> type_args;
     bool arrow_block_body = false;
     // ADR-104 decision 2 (issue #1524): `async () => { ... }`, accepted only as the callback of
