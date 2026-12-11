@@ -451,7 +451,7 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
 
 void validate_node_tree(ValidationContext& context, ComponentScope& scope, const Node& root,
                         const std::map<std::string, std::string>& provider_types) {
-    NodeWalker walker{context, scope, &provider_types};
+    NodeWalker walker{context, scope, &provider_types, {}};
     walker.walk(root, {}, 0, false, true);
 }
 
