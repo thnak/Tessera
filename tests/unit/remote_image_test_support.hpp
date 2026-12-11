@@ -33,10 +33,10 @@ inline std::string tiny_png_string() {
     return std::string(bytes.begin(), bytes.end());
 }
 
-// A PNG signature and IHDR declaring `width` x `height`; the body is truncated, which is enough for
-// a header probe (the loader's dimension check) and fails a real decode.
+// The 1x1 PNG with its IHDR rewritten to declare `width` x `height` (the IHDR CRC is left stale,
+// which a header probe ignores). Enough for the loader's dimension check; a real decode fails.
 inline std::string png_header(std::uint32_t width, std::uint32_t height) {
-    std::string out(reinterpret_cast<const char*>(tiny_png().data()), 33);
+    std::string out = tiny_png_string();
     const auto put = [&out](std::size_t at, std::uint32_t value) {
         out[at] = static_cast<char>((value >> 24) & 0xFF);
         out[at + 1] = static_cast<char>((value >> 16) & 0xFF);
