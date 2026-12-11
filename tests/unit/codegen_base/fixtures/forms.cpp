@@ -5,6 +5,8 @@
 // developer classes. Every member of every template instantiates (explicit instantiation).
 
 #include "Field.hpp"
+#include "FieldLabel.hpp"
+#include "FieldStatus.hpp"
 #include "FieldPage.hpp"
 #include "Form.hpp"
 #include "FormPage.hpp"
@@ -12,6 +14,8 @@
 namespace demo {
 
 template struct gen::FieldBase<Field>;
+template struct gen::FieldLabelBase<FieldLabel>;
+template struct gen::FieldStatusBase<FieldStatus>;
 template struct gen::FieldPageBase<FieldPage>;
 template struct gen::FormBase<Form>;
 template struct gen::FormPageBase<FormPage>;

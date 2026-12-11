@@ -159,8 +159,7 @@ void test_roots_join_the_parent() {
     expect(quiet.row == "pair-a|pair-b", "a fixed-count instance in a list row: " + quiet.row);
 
     const Built busy = build("true", "x");
-    expect(busy.host ==
-               "before|l1|mid|l2|tag|after|nest-head|l1|mid|pair-a|pair-b|-|rows",
+    expect(busy.host == "before|l1|mid|l2|tag|after|nest-head|l1|mid|pair-a|pair-b|-|rows",
            "conditional roots show in place, nested ones too: " + busy.host);
     expect(busy.texts.find("before | x | mid | two | t1 | after | head | x | mid | nested | b") !=
                std::string::npos,

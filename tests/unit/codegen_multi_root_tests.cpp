@@ -67,8 +67,8 @@ std::map<std::string, std::string> generate_files(const ir::IrModule& module) {
     std::map<std::string, std::string> files;
     const auto result = codegen::generate(module, {}, std::nullopt);
     check(result.has_value(),
-          "the fixture generates: " + (result || result.error().empty() ? std::string()
-                                                                        : result.error().front()));
+          "the fixture generates: " +
+              (result || result.error().empty() ? std::string() : result.error().front()));
     if (result) {
         for (const codegen::GeneratedFile& file : *result) {
             files[file.path] = file.text;
@@ -90,7 +90,8 @@ void test_lines(const std::string& text) {
           "a changing component records where its roots start");
     check(contains(text, "std::size_t position = this->roots_index_;"),
           "its walk starts at the recorded start");
-    check(contains(text, "this->children_parent_1_ = node_1;"), "the walk's parent is the caller's");
+    check(contains(text, "this->children_parent_1_ = node_1;"),
+          "the walk's parent is the caller's");
     check(contains(text, "(this->branch_2_node_ != nullptr ? 1u : 0u) + 1u + "
                          "(this->branch_4_node_ != nullptr ? 1u : 0u) + (this->list_5_count_"),
           "root_count() sums the live roots");
@@ -113,7 +114,8 @@ void test_host(const std::string& text) {
               contains(text, "position += this->child_3_.root_count();"),
           "the caller's walk re-places a changing instance and skips its live count");
     check(contains(text, "auto roots_7 = std::make_unique<tessera::ui::Node>();") &&
-              contains(text, "slot_6.push_back(roots_7->remove_child(*roots_7->children().front()));"),
+              contains(text,
+                       "slot_6.push_back(roots_7->remove_child(*roots_7->children().front()));"),
           "slot content gets the roots of a fixed-count instance in order");
 }
 

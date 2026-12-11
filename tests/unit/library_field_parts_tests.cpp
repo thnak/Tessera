@@ -90,7 +90,8 @@ void test_field_trees() {
     cli::ProjectInput project;
     project.sources = sources;
     project.entry = "ui/Page.tsx";
-    cli::PreparedScene scene = cli::prepare_scene(project, test::options_for("ui/Page.tsx"), "Page");
+    cli::PreparedScene scene =
+        cli::prepare_scene(project, test::options_for("ui/Page.tsx"), "Page");
     expect(scene.error.empty(), "the field page prepares: " + scene.error);
     if (!scene.error.empty() || scene.root == nullptr || scene.root->children().empty()) {
         return;

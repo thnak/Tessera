@@ -91,15 +91,13 @@ void test_conditional_and_list_roots() {
 
     tree.host.set_first("x");
     tree.flush();
-    check(tree.children() ==
-              "before|l1|mid|l2|after|nest-head|l1|mid|pair-a|pair-b|-|rows",
+    check(tree.children() == "before|l1|mid|l2|after|nest-head|l1|mid|pair-a|pair-b|-|rows",
           "a conditional root attaches at the instance's start, nested ones too: " +
               tree.children());
 
     tree.host.set_tags(std::vector<std::string>{"t1", "t2"});
     tree.flush();
-    check(tree.children() ==
-              "before|l1|mid|l2|tag|tag|after|nest-head|l1|mid|pair-a|pair-b|-|rows",
+    check(tree.children() == "before|l1|mid|l2|tag|tag|after|nest-head|l1|mid|pair-a|pair-b|-|rows",
           "a list root inserts its items in place: " + tree.children());
 
     tree.host.set_show(false);

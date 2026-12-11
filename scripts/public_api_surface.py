@@ -21,7 +21,9 @@ One fact per line, `kind path name`, sorted (see `sort_key`) and rendered by `re
 
     component  <path> <Name>                 `export function Name(` in a library `.tsx`
     prop       <path> <Name>.<prop>          one field of `export type NameProps = {...}`
-    part       <path> <Name>::<part>         one name of a literal `part="a b"` attribute
+    part       <path> <Name>::<part>         one name of a literal `part="a b"` attribute, also
+                                             each part of a multi-root component Name renders
+                                             (ADR-132: it matches on Name's host)
 
 `<name>` is fully qualified (`tessera::ui::Node`) and never contains whitespace: an operator name
 with a space (`operator co_await`) is written with an underscore (`operator_co_await`).
@@ -102,6 +104,8 @@ _COMPONENT_RE = re.compile(r"\bexport\s+function\s+([A-Za-z_]\w*)\s*\(")
 _PROPS_RE = re.compile(r"\bexport\s+type\s+([A-Za-z_]\w*)Props\s*=\s*\{")
 _PROP_FIELD_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*\??\s*:")
 _PART_RE = re.compile(r"\bpart\s*=\s*\"([^\"]*)\"")
+_FRAGMENT_RETURN_RE = re.compile(r"\breturn\s*\(?\s*<>")
+_INSTANCE_RE = re.compile(r"<([A-Z]\w*)\b")
 
 
 @dataclass(frozen=True)
@@ -213,6 +217,59 @@ def component_declarations(text: str) -> Tuple[List[Tuple[str, str]], List[str]]
     return declarations, warnings
 
 
+def _owned(source: str, pattern: "re.Pattern[str]") -> List[Tuple[str, str]]:
+    """`(component, match)` for each match, owned by the nearest preceding `export function`."""
+    components = [(found.start(), found.group(1)) for found in _COMPONENT_RE.finditer(source)]
+    owned: List[Tuple[str, str]] = []
+    for found in pattern.finditer(source):
+        owner = ""
+        for start, name in components:
+            if start < found.start():
+                owner = name
+        if owner:
+            owned.append((owner, found.group(1) if pattern.groups else ""))
+    return owned
+
+
+def spliced_parts(files: Sequence[Tuple[str, str]]) -> List[str]:
+    """`part` lines a component exposes through the multi-root components it instantiates.
+
+    A multi-root component (one that returns a fragment, ADR-132) has no host node, so a
+    `::part()` name on one of its roots matches against the caller's host: `FieldLabel`'s
+    `field-label` is part of `Field`'s surface. Followed transitively.
+    """
+    own: Dict[str, set] = {}
+    uses: Dict[str, set] = {}
+    where: Dict[str, str] = {}
+    multi_root: set = set()
+    for path, text in files:
+        source = strip_tsx(text)
+        for owner, _ in _owned(source, _FRAGMENT_RETURN_RE):
+            multi_root.add(owner)
+        for found in _COMPONENT_RE.finditer(source):
+            where[found.group(1)] = path
+            own.setdefault(found.group(1), set())
+            uses.setdefault(found.group(1), set())
+        for owner, names in _owned(source, _PART_RE):
+            own[owner].update(names.split())
+        for owner, tag in _owned(source, _INSTANCE_RE):
+            uses[owner].add(tag)
+    lines: List[str] = []
+    for component, path in where.items():
+        seen: set = set()
+        pending = [tag for tag in uses[component] if tag in multi_root]
+        while pending:
+            tag = pending.pop()
+            if tag in seen:
+                continue
+            seen.add(tag)
+            for name in own.get(tag, ()):
+                if name not in own[component]:
+                    lines.append(Record(PART, path, "{}::{}".format(component, name)).line())
+            pending.extend(inner for inner in uses.get(tag, ()) if inner in multi_root)
+    return lines
+
+
 def canonical_lines(declarations: Sequence[Tuple[str, str]], path: str) -> List[str]:
     """Deduplicated canonical lines for one file's declarations."""
     return [Record(kind, path, name).line() for kind, name in sorted(set(declarations))]
@@ -229,11 +286,15 @@ def collect_surface(repo_root: Path) -> Tuple[List[str], List[str]]:
         if _EXTENSION_MARKER_RE.search(text):
             lines.append(Record(EXTENSION, relative).line())
         lines.extend(canonical_lines(header_declarations(text), relative))
+    sources: List[Tuple[str, str]] = []
     for path in sorted((repo_root / TSX_ROOT).rglob("*.tsx")):
         relative = path.relative_to(repo_root).as_posix()
-        declarations, file_warnings = component_declarations(read_text(path))
+        text = read_text(path)
+        sources.append((relative, text))
+        declarations, file_warnings = component_declarations(text)
         warnings.extend("{}: {}".format(relative, warning) for warning in file_warnings)
         lines.extend(canonical_lines(declarations, relative))
+    lines.extend(spliced_parts(sources))
     return sorted(set(lines), key=sort_key), warnings
 
 

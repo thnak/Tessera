@@ -896,6 +896,8 @@ if (TESSERA_BUILD_TESTS)
                 ${_tessera_codegen_base_fixture_dir}/compose/Watcher.g.hpp
                 ${_tessera_codegen_base_fixture_dir}/compose/WatchPage.g.hpp
                 ${_tessera_codegen_base_fixture_dir}/demo/Field.g.hpp
+                ${_tessera_codegen_base_fixture_dir}/demo/FieldLabel.g.hpp
+                ${_tessera_codegen_base_fixture_dir}/demo/FieldStatus.g.hpp
                 ${_tessera_codegen_base_fixture_dir}/demo/FieldPage.g.hpp
                 ${_tessera_codegen_base_fixture_dir}/demo/Form.g.hpp
                 ${_tessera_codegen_base_fixture_dir}/demo/FormPage.g.hpp
@@ -2781,7 +2783,7 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(codegen_multi_root_runtime_tests PRIVATE
         ${_tessera_codegen_multi_root_golden_dir}
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/multi_root)
-    target_link_libraries(codegen_multi_root_runtime_tests PRIVATE tessera_scene)
+    target_link_libraries(codegen_multi_root_runtime_tests PRIVATE tessera_scene tessera_virtual)
     target_compile_features(codegen_multi_root_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME codegen_multi_root_runtime COMMAND codegen_multi_root_runtime_tests)
 

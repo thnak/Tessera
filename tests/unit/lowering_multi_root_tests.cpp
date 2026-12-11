@@ -2,8 +2,8 @@
 
 // ADR-132: a component that returns a fragment lowers to a `Fragment` root whose children are its
 // roots (elements, conditionals, a list, instances), with `node::` ids in pre-order after the
-// Fragment; the JSON names the kind; and the forms jsx-subset-v1 section 10.1 still refuses (an empty
-// fragment, `{children}` as a root, a fragment as a conditional branch) report
+// Fragment; the JSON names the kind; and the forms jsx-subset-v1 section 10.1 still refuses (an
+// empty fragment, `{children}` as a root, a fragment as a conditional branch) report
 // TESSERA_IR_UNSUPPORTED.
 
 #include "lowering_module_test_util.hpp"
@@ -92,14 +92,15 @@ std::string rejected(std::string_view body, std::string_view props = "") {
 
 void test_rejected_forms() {
     const std::string empty = rejected("<></>");
-    check(empty.starts_with("TESSERA_IR_UNSUPPORTED") && empty.find("at least one root") !=
-                                                             std::string::npos,
+    check(empty.starts_with("TESSERA_IR_UNSUPPORTED") &&
+              empty.find("at least one root") != std::string::npos,
           "an empty fragment has no root: " + empty);
     const std::string slot = rejected("<><Text>a</Text>{children}</>");
     check(slot.starts_with("TESSERA_IR_UNSUPPORTED") && slot.find("Slot") != std::string::npos,
           "`{children}` is not a root: " + slot);
     const std::string branch = rejected("<View>{on && <><Text>a</Text></>}</View>");
-    check(branch.starts_with("TESSERA_IR_UNSUPPORTED") && branch.find("fragment") != std::string::npos,
+    check(branch.starts_with("TESSERA_IR_UNSUPPORTED") &&
+              branch.find("fragment") != std::string::npos,
           "a fragment is still not a conditional branch: " + branch);
 }
 

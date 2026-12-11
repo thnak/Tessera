@@ -24,8 +24,7 @@ void validate_fragment_node(ValidationContext& context, const Node& node, bool i
     // M2: at least one root.
     if (node.children.empty()) {
         context.report("TESSERA_IR_MALFORMED",
-                       "a Fragment root holds at least one node (`" + node.id + "`)",
-                       node.source);
+                       "a Fragment root holds at least one node (`" + node.id + "`)", node.source);
     }
     // M3: nothing of its own. It has no box, no events and no identity a caller could address.
     const bool carries = !node.props.empty() || !node.style.empty() || !node.events.empty() ||
@@ -50,7 +49,7 @@ void validate_fragment_node(ValidationContext& context, const Node& node, bool i
                    root.kind == NodeKind::Fragment) {
             context.report("TESSERA_IR_MALFORMED",
                            "a root of a multi-root component is not " +
-                               std::string(root.kind == NodeKind::Fragment ? "a Fragment"
+                               std::string(root.kind == NodeKind::Fragment  ? "a Fragment"
                                            : root.kind == NodeKind::Overlay ? "an Overlay"
                                                                             : "a Suspense") +
                                " (`" + root.id + "`)",

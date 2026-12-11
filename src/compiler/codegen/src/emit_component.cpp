@@ -265,7 +265,8 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     if (component.root.kind != ir::NodeKind::Fragment) {
-        writer.line("parent.add_child(std::move(" + root_variable + "));"); // ADR-132: else appended
+        writer.line("parent.add_child(std::move(" + root_variable +
+                    "));"); // ADR-132: else appended
     }
     if (has_update) {
         writer.line("apply_state();");

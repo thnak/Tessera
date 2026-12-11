@@ -38,8 +38,7 @@ void classify_instance_entry(const ir::IrModule* module, const ir::Node& child,
 // instance whose root count changes inside a list template or as another instance's slot content.
 // `node` is a `Component` node of `owner`; false with `error` set.
 [[nodiscard]] bool check_multi_root_use(const ir::IrModule& module, const ir::Component& owner,
-                                        const ir::Node& node, bool in_template,
-                                        std::string& error);
+                                        const ir::Node& node, bool in_template, std::string& error);
 
 // Header members of a multi-root component: `root_count()`, `place_roots()` and, when the count
 // can change, the recorded start (`roots_index_`). Emits nothing for a one-root component.

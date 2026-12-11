@@ -28,7 +28,8 @@ export function Pair({ a }: PairProps) {
 }
 )";
 
-inline constexpr const char* kLines = R"(type LinesProps = { first?: string; second?: string; hideEmpty?: boolean; tags?: string[] };
+inline constexpr const char* kLines =
+    R"(type LinesProps = { first?: string; second?: string; hideEmpty?: boolean; tags?: string[] };
 export function Lines({ first = "", second = "", hideEmpty = false, tags = [] }: LinesProps) {
   return (
     <>

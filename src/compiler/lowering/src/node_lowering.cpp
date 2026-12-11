@@ -339,8 +339,7 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
         ir::Node fragment;
         fragment.kind = ir::NodeKind::Fragment;
         fragment.id = internal::next_node_id(state);
-        fragment.source =
-            to_source_span(context.source_map, root_element->span, context.file);
+        fragment.source = to_source_span(context.source_map, root_element->span, context.file);
         if (!internal::lower_slot_children(state, *root_element, fragment)) {
             return std::unexpected(single_error(*state.error));
         }

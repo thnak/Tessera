@@ -234,6 +234,30 @@ class ClassifyTests(unittest.TestCase):
             },
         )
 
+    def test_a_multi_root_child_lends_its_parts_to_the_caller(self) -> None:
+        # ADR-132: `Label` returns a fragment, so its part matches on the caller's host; `Inner`
+        # is spliced through `Status`. `Boxed` has a host node, so its part stays its own.
+        lines = surface.spliced_parts(
+            [
+                ("ui/Label.tsx", 'export function Label() { return <><Text part="label" /></>; }\n'),
+                (
+                    "ui/Status.tsx",
+                    'export function Status() {\n  return (\n    <>\n      <Inner />\n    </>\n  );\n}\n',
+                ),
+                ("ui/Inner.tsx", 'export function Inner() { return <><Text part="inner" /></>; }\n'),
+                ("ui/Boxed.tsx", 'export function Boxed() { return <View part="boxed" />; }\n'),
+                ("ui/Field.tsx", "export function Field() { return <View><Label /><Status /><Boxed /></View>; }\n"),
+            ]
+        )
+        self.assertEqual(
+            sorted(lines),
+            [
+                "part ui/Field.tsx Field::inner",
+                "part ui/Field.tsx Field::label",
+                "part ui/Status.tsx Status::inner",
+            ],
+        )
+
     def test_a_one_line_props_literal_records_every_field(self) -> None:
         # tessera_fmt joins a short type literal onto one line (#1008); the fields must not vanish.
         found, warnings = surface.component_declarations(

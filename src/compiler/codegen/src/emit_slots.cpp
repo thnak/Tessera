@@ -4,8 +4,8 @@
 // component, the build() parameters, which slots record their position, direct forwards, and the
 // header members. The `children` slot keeps the members and the bytes it had before (#1171).
 
-#include "emit_slots.hpp"
 #include "emit_multi_root.hpp"
+#include "emit_slots.hpp"
 
 #include <algorithm>
 #include <string>
@@ -39,7 +39,8 @@ bool slot_has_dynamic_siblings(const ir::IrModule& module, const ir::Node& root,
         return holds && std::any_of(parent.children.begin(), parent.children.end(),
                                     [&](const ir::Node& sibling) {
                                         // ADR-132: a multi-root instance whose count changes.
-                                        const RootShape shape = instance_root_shape(&module, sibling);
+                                        const RootShape shape =
+                                            instance_root_shape(&module, sibling);
                                         return sibling.condition || sibling.loop.has_value() ||
                                                (shape.multi && shape.dynamic);
                                     });

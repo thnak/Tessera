@@ -97,8 +97,8 @@ void test_rules() {
         },
         kMalformed);
     expect(
-        "M2: a Fragment with no root",
-        [](auto& m) { component(m, "Pair").root.children.clear(); }, kMalformed);
+        "M2: a Fragment with no root", [](auto& m) { component(m, "Pair").root.children.clear(); },
+        kMalformed);
     expect(
         "M3: a key on the Fragment",
         [](auto& m) { component(m, "Pair").root.key = ir::make_literal(std::string("k")); },

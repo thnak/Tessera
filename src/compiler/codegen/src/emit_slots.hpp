@@ -57,9 +57,9 @@ struct DirectForward {
     std::size_t others = 0;
 };
 // `module` resolves multi-root siblings, which count their roots (ADR-132).
-[[nodiscard]] std::optional<DirectForward> find_direct_forward(const ir::Component& component,
-                                                               std::string_view name,
-                                                               const ir::IrModule* module = nullptr);
+[[nodiscard]] std::optional<DirectForward>
+find_direct_forward(const ir::Component& component, std::string_view name,
+                    const ir::IrModule* module = nullptr);
 
 // Header: the position members and accessors of every slot that needs them (delegating to the
 // inner instance for a direct forward), and the entry storage of every indexed slot.

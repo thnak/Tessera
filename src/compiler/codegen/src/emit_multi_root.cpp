@@ -3,9 +3,9 @@
 // Multi-root components (ADR-132): the root shape a caller needs to count an instance, and the
 // callee's root members. See emit_multi_root.hpp.
 
-#include "emit_multi_root.hpp"
 #include "emit_dynamic.hpp"
 #include "emit_layout_observe.hpp"
+#include "emit_multi_root.hpp"
 
 #include <string>
 #include <string_view>
@@ -161,21 +161,25 @@ void emit_multi_root_members(CppWriter& writer, const ir::IrModule& module,
     }
     const unsigned root_ordinal = 1; // the Fragment is the component root
     const DynamicGroup* group = plan.group(root_ordinal);
-    writer.line("// ADR-132: a multi-root component. build() appends its roots to the parent it is");
+    writer.line(
+        "// ADR-132: a multi-root component. build() appends its roots to the parent it is");
     writer.line("// given, where the caller wrote the instance; it has no node of its own.");
     if (!shape.dynamic || group == nullptr) {
         writer.line("[[nodiscard]] std::size_t root_count() const {");
         writer.line("    return " + std::to_string(shape.count) + "u;");
         writer.line("}");
-        writer.line("// The roots never move relative to each other, so there is nothing to record.");
+        writer.line(
+            "// The roots never move relative to each other, so there is nothing to record.");
         writer.line("void place_roots(tessera::ui::Node& parent, std::size_t index) {");
         writer.line("    (void)parent;");
         writer.line("    (void)index;");
         writer.line("}");
         return;
     }
-    writer.line("// The roots start at `roots_index_` in `children_parent_1_`; a conditional or list root");
-    writer.line("// attaches there, and the caller's walk re-places them when its own children move.");
+    writer.line(
+        "// The roots start at `roots_index_` in `children_parent_1_`; a conditional or list root");
+    writer.line(
+        "// attaches there, and the caller's walk re-places them when its own children move.");
     writer.line("std::size_t roots_index_ = 0;");
     writer.line("[[nodiscard]] std::size_t root_count() const {");
     std::string sum;

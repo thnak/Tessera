@@ -58,6 +58,20 @@ bool declares_prop(const ir::Component& component, std::string_view name) {
     return false;
 }
 
+// The field lowered with the multi-root FieldLabel and FieldStatus it composes (ADR-132), which are
+// its sibling files.
+lowering::ModuleLoweringResult lower_field(const std::string& path, const std::string& name,
+                                           const std::string& text) {
+    const std::string dir = path.substr(0, path.rfind('/') + 1);
+    Project project;
+    for (const char* part : {"FieldLabel", "FieldStatus"}) {
+        project.add(parse_file(std::string("packages/tessera-ui/") + part + ".tsx",
+                               read((dir + part + ".tsx").c_str())));
+    }
+    project.add(parse_file("packages/tessera-ui/" + name + ".tsx", text));
+    return project.lower(name);
+}
+
 // The TextInput node that receives the forwarded callback (the only node with an `onSubmit`).
 const ir::Node* input_node_with_submit(const ir::Node& node) {
     if (node.kind == ir::NodeKind::TextInput && node.events.contains("onSubmit")) {
@@ -74,8 +88,7 @@ const ir::Node* input_node_with_submit(const ir::Node& node) {
 void test_submit_forwarding() {
     const std::string text = read(TESSERA_TEXT_FIELD_TSX);
     check(!text.empty(), "TextField.tsx is readable");
-    auto fixture = parse_file("packages/tessera-ui/TextField.tsx", text);
-    auto result = lowering::lower_module(fixture->module_source(), "TextField");
+    auto result = lower_field(TESSERA_TEXT_FIELD_TSX, "TextField", text);
     check(result.has_value(), "TextField lowers: " + first_message(result));
     if (!result) {
         return;
@@ -123,8 +136,7 @@ void test_submit_forwarding() {
 void test_text_area_does_not_submit() {
     const std::string text = read(TESSERA_TEXT_AREA_FIELD_TSX);
     check(!text.empty(), "TextAreaField.tsx is readable");
-    auto fixture = parse_file("packages/tessera-ui/TextAreaField.tsx", text);
-    auto result = lowering::lower_module(fixture->module_source(), "TextAreaField");
+    auto result = lower_field(TESSERA_TEXT_AREA_FIELD_TSX, "TextAreaField", text);
     check(result.has_value(), "TextAreaField lowers: " + first_message(result));
     if (!result) {
         return;
