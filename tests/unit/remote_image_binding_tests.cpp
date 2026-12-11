@@ -8,6 +8,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/paint/image_src.hpp"
+#include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/remote_image_binding.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -186,6 +187,30 @@ void the_paint_pass_hands_the_handle_to_the_sink() {
     }
 }
 
+// A network image resolves through its node's handle at draw time, so neither paint cache keeps
+// its paint: a clean frame paints it live and sees the current state (the op budget has no room
+// for the handle, and a replayed URL without one would draw nothing).
+void a_cached_paint_never_replays_a_network_image() {
+    FakeRemoteSource source;
+    Node node(1);
+    node.set_bounds({0.0f, 0.0f, 40.0f, 40.0f});
+    PaintData data = image_paint(kUrl);
+    bind_remote_image(data, &node, &source);
+    node.set_paint_data(std::move(data));
+    tessera::ui::paint::PaintCache cache;
+    tessera::ui::paint::PaintContext context;
+    context.paint_cache = &cache;
+    NoStyles styles;
+    CaptureSink cold;
+    (void)tessera::ui::paint::paint_scene(node, styles, cold, context);
+    node.clear_dirty(Dirty::All);
+    CaptureSink warm;
+    (void)tessera::ui::paint::paint_scene(node, styles, warm, context);
+    expect(cache.stats().entries == 0 && cache.stats().hits == 0, "no record is kept or replayed");
+    expect(warm.draws.size() == 1 && warm.draws.front().remote != nullptr,
+           "the clean frame paints the image live, with its handle");
+}
+
 } // namespace
 
 int main() {
@@ -195,5 +220,6 @@ int main() {
     replacing_the_payload_detaches_the_old_handle();
     dynamic_src_is_validated_at_run_time();
     the_paint_pass_hands_the_handle_to_the_sink();
+    a_cached_paint_never_replays_a_network_image();
     return g_failures == 0 ? 0 : 1;
 }

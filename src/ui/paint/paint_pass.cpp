@@ -414,7 +414,13 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         record.pushed_clip = pushed_clip;
         record.set_clip(pushed_clip_value);
         record.effective_opacity = effective_opacity;
-        pass.cache->insert(std::move(*signature), node.paint_data(), std::move(record));
+        // A network image (#1300) resolves through its node's handle at draw time, so its paint is
+        // never replayed: the node is painted live and its old entry, if any, is dropped.
+        if (recording->has_remote_image()) {
+            pass.cache->erase(node.id());
+        } else {
+            pass.cache->insert(std::move(*signature), node.paint_data(), std::move(record));
+        }
         signature.reset();
     }
 

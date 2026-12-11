@@ -290,9 +290,6 @@ void replay_paint_ops(const std::vector<PaintOp>& ops,
             image.decode_original = draw.decode_original;
             image.fit = draw.fit;
             image.position = draw.position;
-            image.remote = draw.remote.get();
-            image.placeholder = draw.placeholder;
-            image.placeholder_asset = draw.placeholder_asset;
             sink.draw_image(image);
             break;
         }

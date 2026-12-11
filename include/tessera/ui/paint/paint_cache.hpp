@@ -181,10 +181,6 @@ struct DrawAssetOp {
     ImageFit fit = ImageFit::Contain; // images only
     ObjectPosition position;          // images only
     std::string asset;
-    // Images only (#1300): the node's network handle and the placeholder shown while it is pending.
-    std::shared_ptr<RemoteImageHandle> remote;
-    std::optional<rhi::Color> placeholder;
-    std::string placeholder_asset;
 };
 
 struct DrawBackdropOp {
@@ -426,6 +422,11 @@ public:
 
         // Returns the captured record. The recorder must not be reused afterwards.
         [[nodiscard]] PaintRecord finish();
+        // A network image was drawn (#1300): the record must not be replayed, because the op does
+        // not carry the node's handle (keeping the op inside its size budget).
+        [[nodiscard]] bool has_remote_image() const noexcept {
+            return remote_image_;
+        }
 
     private:
         void record(PaintOp op);
@@ -453,6 +454,7 @@ public:
         // `retained_depth_` counts open layers from that push to its matching pop (0 = forwarding).
         bool retain_pending_ = false;
         std::uint32_t retained_depth_ = 0;
+        bool remote_image_ = false;
     };
 
 private:

@@ -91,7 +91,7 @@ public:
 // and the sink resolves through. `detach` is called by the scene when the node is destroyed or its
 // payload replaced by one without this handle; afterwards the handle holds no lease and resolves
 // every URL as `idle`.
-class RemoteImageHandle : public std::enable_shared_from_this<RemoteImageHandle> {
+class RemoteImageHandle {
 public:
     virtual ~RemoteImageHandle() = default;
     // The state of `url` for this node, acquiring a lease on first use (this is where a lazy image

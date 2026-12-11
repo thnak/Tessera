@@ -54,7 +54,10 @@ exists.
    first choice is never replaced by a later one just because it is slow.
 5. The completion arrives on the UI thread's completion drain. The loader stores the bytes and tells
    every waiter; the binding marks its node `Paint | Render` dirty, which is what wakes a
-   render-on-demand host and invalidates the node's paint-cache record.
+   render-on-demand host. A node that draws a network image is never kept by the per-node paint
+   cache, and a subtree holding one is walked instead of replayed (its list is a tombstone): the
+   image resolves through the node's handle at draw time, and the recorded op has no room for the
+   handle inside the `PaintOp` size budget.
 6. The next paint decodes the bytes (`ImageDecodeCache::acquire`), draws them and reports `onLoad`. A
    failure walks to the next candidate; an exhausted chain reports `onError` once and keeps the
    placeholder.
