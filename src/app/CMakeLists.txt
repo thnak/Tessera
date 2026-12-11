@@ -183,7 +183,11 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         window_frame.cpp
         # The blocking run loop: the paced per-window half of the group's shared tick.
         window_run.cpp
+        # The public WindowHost forwarding surface (issue #1251): split out of window.cpp when
+        # the prepared-sheet constructors pushed it past its size budget.
+        window_host_api.cpp
         window_impl.hpp
+        window_impl_constants.hpp
         window_internal.hpp
         window_caret.cpp
         window_lifecycle.cpp

@@ -817,6 +817,17 @@ target_link_libraries(app_host_stylesheet_tests PRIVATE tessera_app tessera_runt
 
 add_test(NAME app_host_stylesheet COMMAND app_host_stylesheet_tests)
 
+# The capture rig's sheet selection (issue #1251): a PreparedStyleSheet resolves @media against the
+# capture rectangle and re-resolves on a breakpoint crossing, where a CompiledStyleSheet keeps its
+# frozen default-context answer. Deterministic AppHost only; the painted pixels are the GPU test's
+# (app_window_prepared_sheet).
+add_executable(app_capture_prepared_sheet_tests
+    app_capture_prepared_sheet_tests.cpp)
+
+target_link_libraries(app_capture_prepared_sheet_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME app_capture_prepared_sheet COMMAND app_capture_prepared_sheet_tests)
+
 # Embedded theme asset registration (issue #81, ADR-048): the host loads the generated blob, injects
 # only the active theme's tokens, switches themes and rejects a corrupt blob without losing the
 # current theme. Painting goes through a deterministic CPU sink; no GPU, font or wall clock.
@@ -2467,6 +2478,11 @@ target_link_libraries(flow_figure_golden_tests PRIVATE
 add_test(NAME flow_figure_golden COMMAND flow_figure_golden_tests)
 
 # FlowFigureBuilder compilation: spec validation, derived schedules/reveals, error values.
+add_executable(flow_figure_routes_tests
+    flow_figure_routes_tests.cpp)
+target_link_libraries(flow_figure_routes_tests PRIVATE tessera_flow_figure)
+add_test(NAME flow_figure_routes COMMAND flow_figure_routes_tests)
+
 add_executable(flow_figure_build_tests
     flow_figure_build_tests.cpp)
 
@@ -2481,6 +2497,12 @@ add_executable(flow_figure_paint_tests
 target_link_libraries(flow_figure_paint_tests PRIVATE tessera_flow_figure)
 
 add_test(NAME flow_figure_paint COMMAND flow_figure_paint_tests)
+
+add_executable(flow_figure_paint_fit_pattern_tests
+    flow_figure_paint_fit_pattern_tests.cpp)
+target_include_directories(flow_figure_paint_fit_pattern_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+target_link_libraries(flow_figure_paint_fit_pattern_tests PRIVATE tessera_flow_figure)
+add_test(NAME flow_figure_paint_fit_pattern COMMAND flow_figure_paint_fit_pattern_tests)
 
 # PaintHookMux (ADR-135): registered hooks forward in add order, then the direct hook, both
 # directly and through FramePipeline's paint_frame.

@@ -4477,6 +4477,7 @@ struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledCu
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledEdge
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledFlowFigure
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledLabel
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledLabelLine
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledTask
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledTaskLeg
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::FlowFigureBuildOptions
@@ -4492,8 +4493,11 @@ header include/tessera/ui/figure/flow_figure_painter.hpp
 struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureChartPainter
 struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureFrameState
 struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigurePaintOptions
+struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureViewTransform
+enum include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureFit
 function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_figure_frame_changed
 function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_figure_sample_state
+function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_figure_view_transform
 function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_task_point
 function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::paint_flow_figure
 

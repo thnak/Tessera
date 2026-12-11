@@ -48,8 +48,15 @@ CompiledFlowFigure make_figure() {
     node_b.box = {140, 30, 60, 30};
     node_b.label = "Out";
     const auto b = builder.add_node(node_b);
-    builder.add_edge(FlowEdgeSpec{
-        0, a, b, tessera::ui::figure::FlowRouteKind::Orthogonal, {}, {}, 0.0F, {0.0, 0.0}, {}});
+    builder.add_edge(FlowEdgeSpec{.id = 0,
+                                  .from = a,
+                                  .to = b,
+                                  .route = tessera::ui::figure::FlowRouteKind::Orthogonal,
+                                  .waypoints = {},
+                                  .color = {},
+                                  .width = 0.0F,
+                                  .reveal = {0.0, 0.0},
+                                  .reveal_easing = {}});
     builder.add_task(
         FlowTaskSpec{0,
                      "job",
@@ -242,6 +249,217 @@ bool chart_slot_paints_textures() {
     return ok;
 }
 
+bool contain_fit_scales_paint() {
+    // Scale-to-fit (ADR-135 slice 15): set_fit switches the entry's paint mapping. The figure
+    // is 210x90 with one node at {10,30,60,30}; painted into a doubled box under Contain the
+    // node fill must land at the doubled rect.
+    FlowFigureSpec spec;
+    spec.size = {210, 90};
+    FlowNodeSpec node_spec;
+    node_spec.id = 1;
+    node_spec.box = {10, 30, 60, 30};
+    node_spec.label = "In";
+    spec.nodes.push_back(node_spec);
+    auto built = tessera::ui::figure::build_flow_figure(spec);
+    bool ok = expect(built.has_value(), "sized figure builds");
+    if (!built) {
+        return false;
+    }
+
+    Scene scene;
+    scene.host.detach(*scene.figure_node);
+    TimelinePlayer player(built->timeline);
+    ok = expect(scene.host.attach(*scene.figure_node, std::move(*built), player),
+                "sized figure attaches") &&
+         ok;
+    ok = expect(scene.host.set_fit(*scene.figure_node, tessera::ui::figure::FlowFigureFit::Contain),
+                "set_fit applies to an attached node") &&
+         ok;
+
+    RecordingSink sink;
+    scene.host.paint_node_content(*scene.figure_node, {0, 0, 420, 180}, 1.0F, sink);
+    bool saw_doubled = false;
+    for (const auto& call : sink.calls) {
+        if (call.kind == Call::Kind::Rounded && call.rect.x == 20 && call.rect.y == 60 &&
+            call.rect.width == 120 && call.rect.height == 60) {
+            saw_doubled = true;
+        }
+    }
+    ok = expect(saw_doubled, "Contain doubles the node fill in a doubled box") && ok;
+
+    tessera::ui::Node stranger{77};
+    ok = expect(!scene.host.set_fit(stranger, tessera::ui::figure::FlowFigureFit::Contain),
+                "set_fit on an unattached node is false") &&
+         ok;
+    return ok;
+}
+
+bool hit_testing_and_click_seek() {
+    // ADR-135 slice 19: world points resolve through the same fit transform the painter used.
+    // The Scene fixture's figure is 210x90 in a (0,0,210,90) node: "In" spans x 10..70 and
+    // "Out" x 140..200 at y 30..60, both at 1:1 under the default fit.
+    Scene scene;
+    bool ok = expect(scene.host.node_at(*scene.figure_node, {20, 40}) == 1,
+                     "a point in the first node hits it");
+    ok = expect(scene.host.node_at(*scene.figure_node, {150, 40}) == 2,
+                "a point in the second node hits it") &&
+         ok;
+    ok = expect(scene.host.node_at(*scene.figure_node, {100, 10}) ==
+                    tessera::ui::figure::kNoFlowNode,
+                "a point between nodes misses") &&
+         ok;
+
+    // Clicking "Out" seeks to the leg arrival (0.2 hold + 70px at the 120px/s task speed).
+    scene.settle();
+    ok = expect(scene.host.click(*scene.figure_node, {150, 40}), "clicking a node seeks") && ok;
+    ok = expect(near(scene.player.timeline().time(), 0.2 + 70.0 / 120.0),
+                "the seek lands on the arrival at the clicked node") &&
+         ok;
+    ok = expect(has_flag(scene.figure_node->dirty(), tessera::ui::Dirty::Paint),
+                "the click damages the node") &&
+         ok;
+    ok = expect(scene.host.click(*scene.figure_node, {20, 40}), "clicking the first node seeks") &&
+         ok;
+    ok = expect(near(scene.player.timeline().time(), 0.0),
+                "the first node's rest is the task begin") &&
+         ok;
+    ok = expect(!scene.host.click(*scene.figure_node, {100, 10}), "a miss does not seek") && ok;
+
+    // Under Contain in a doubled world box, hit testing maps through the 2x view. Uses a sized
+    // figure (the shared fixture has no intrinsic size, so Contain has nothing to scale).
+    FlowFigureSpec sized;
+    sized.size = {210, 90};
+    FlowNodeSpec first;
+    first.id = 1;
+    first.box = {10, 30, 60, 30};
+    sized.nodes.push_back(first);
+    FlowNodeSpec second;
+    second.id = 2;
+    second.box = {140, 30, 60, 30};
+    sized.nodes.push_back(second);
+    auto sized_built = tessera::ui::figure::build_flow_figure(sized);
+    ok = expect(sized_built.has_value(), "the sized figure builds") && ok;
+    if (!sized_built) {
+        return ok;
+    }
+    Scene sized_scene;
+    sized_scene.host.detach(*sized_scene.figure_node);
+    TimelinePlayer sized_player(sized_built->timeline);
+    ok = expect(sized_scene.host.attach(*sized_scene.figure_node, std::move(*sized_built),
+                                        sized_player),
+                "the sized figure attaches") &&
+         ok;
+    sized_scene.figure_node->set_bounds({0, 0, 420, 180});
+    ok = expect(sized_scene.host.set_fit(*sized_scene.figure_node,
+                                         tessera::ui::figure::FlowFigureFit::Contain),
+                "contain applies") &&
+         ok;
+    ok = expect(sized_scene.host.node_at(*sized_scene.figure_node, {300, 80}) == 2,
+                "contain maps the doubled point back to the second node") &&
+         ok;
+    return ok;
+}
+
+bool drag_scrubs_the_timeline() {
+    // ADR-135 slice 20: drag_to seeks proportionally across the figure width. The fixture sets
+    // no size, so the builder derives it from the node boxes: the rightmost node ends at 200,
+    // making 200 the scrub axis (not the 210-wide slot).
+    Scene scene;
+    const double duration = scene.player.timeline().duration();
+    bool ok = expect(duration > 0.0, "the fixture has a positive duration");
+    scene.settle();
+    ok = expect(scene.host.drag_to(*scene.figure_node, {100, 45}), "a mid-drag seeks") && ok;
+    ok = expect(near(scene.player.timeline().time(), duration * 0.5),
+                "the middle of the slot is half the timeline") &&
+         ok;
+    ok = expect(has_flag(scene.figure_node->dirty(), tessera::ui::Dirty::Paint),
+                "scrubbing damages the node") &&
+         ok;
+    ok = expect(scene.host.drag_to(*scene.figure_node, {9999, 45}), "an over-drag still seeks") &&
+         ok;
+    ok = expect(near(scene.player.timeline().time(), duration),
+                "past the right edge clamps to the end") &&
+         ok;
+    tessera::ui::Node stranger{88};
+    ok = expect(!scene.host.drag_to(stranger, {10, 10}), "an unattached node cannot scrub") && ok;
+    return ok;
+}
+
+std::string aria_value(const Node& node, const char* name) {
+    for (const auto& pair : node.aria_attributes()) {
+        if (pair.name == name) {
+            return std::string(pair.value);
+        }
+    }
+    return {};
+}
+
+bool step_announcements() {
+    // ADR-135 slice 21: aria-live is declared at attach; aria-valuetext follows the resting
+    // step, naming the task and its node, and rewrites only on transitions. The fixture task
+    // "job" rests at "In" (t<0.2), travels, then rests at "Out" (t>=0.7833).
+    Scene scene;
+    bool ok = expect(aria_value(*scene.figure_node, "aria-live") == "polite",
+                     "attach declares the live region");
+    ok = expect(aria_value(*scene.figure_node, "aria-valuetext") == "job: In",
+                "the first rest is announced at attach") &&
+         ok;
+
+    scene.player.play();
+    (void)scene.host.tick(0.5); // travelling In -> Out
+    ok = expect(aria_value(*scene.figure_node, "aria-valuetext") == "job: In to Out",
+                "travelling announces both endpoints") &&
+         ok;
+    (void)scene.host.tick(0.5); // rested at Out
+    ok = expect(aria_value(*scene.figure_node, "aria-valuetext") == "job: Out",
+                "arrival announces the destination rest") &&
+         ok;
+
+    // A seek back rewrites the announcement immediately (same sync as click/drag).
+    ok = expect(scene.host.drag_to(*scene.figure_node, {0, 45}), "scrubbing to the start seeks") &&
+         ok;
+    ok = expect(aria_value(*scene.figure_node, "aria-valuetext") == "job: In",
+                "the seek back re-announces the first rest") &&
+         ok;
+
+    // Steady state rewrites nothing: further ticks at the same rest keep the value, and the
+    // host never grows the node's pair count beyond its own two.
+    (void)scene.host.tick(0.01);
+    ok = expect(aria_value(*scene.figure_node, "aria-valuetext") == "job: In" &&
+                    scene.figure_node->aria_attributes().size() <= 2,
+                "steady ticks do not churn aria pairs") &&
+         ok;
+    return ok;
+}
+
+bool hover_tracking() {
+    // ADR-135 slice 22: pointer_move follows node_at; changes damage, repeats do not.
+    Scene scene;
+    bool ok = expect(scene.host.hover_node(*scene.figure_node) == tessera::ui::figure::kNoFlowNode,
+                     "no hover before any pointer move");
+    scene.settle();
+    ok = expect(scene.host.pointer_move(*scene.figure_node, {20, 40}),
+                "moving onto a node changes hover") &&
+         ok;
+    ok = expect(scene.host.hover_node(*scene.figure_node) == 1, "the first node is hovered") && ok;
+    ok = expect(has_flag(scene.figure_node->dirty(), tessera::ui::Dirty::Paint),
+                "hover change damages the node") &&
+         ok;
+    ok = expect(!scene.host.pointer_move(*scene.figure_node, {30, 45}),
+                "moving within the same node does not change hover") &&
+         ok;
+    ok = expect(scene.host.pointer_move(*scene.figure_node, {150, 40}),
+                "moving to the second node changes hover") &&
+         ok;
+    ok = expect(scene.host.pointer_leave(*scene.figure_node), "leaving clears hover") && ok;
+    ok = expect(!scene.host.pointer_leave(*scene.figure_node), "leaving twice changes nothing") &&
+         ok;
+    ok = expect(scene.host.hover_node(*scene.figure_node) == tessera::ui::figure::kNoFlowNode,
+                "hover is empty after leave") &&
+         ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -249,5 +467,10 @@ int main() {
     ok = whole_frame_damage_during_cue() && ok;
     ok = hidden_and_reduced_motion() && ok;
     ok = chart_slot_paints_textures() && ok;
+    ok = contain_fit_scales_paint() && ok;
+    ok = hit_testing_and_click_seek() && ok;
+    ok = drag_scrubs_the_timeline() && ok;
+    ok = step_announcements() && ok;
+    ok = hover_tracking() && ok;
     return ok ? 0 : 1;
 }

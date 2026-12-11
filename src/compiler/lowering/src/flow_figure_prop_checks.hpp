@@ -7,6 +7,7 @@
 #pragma once
 
 #include "flow_gradient_literal.hpp"
+#include "flow_waypoints_literal.hpp"
 #include "node_lowering_internal.hpp"
 
 #include <cstddef>
@@ -18,7 +19,7 @@
 
 namespace tessera::compiler::lowering::internal {
 
-enum class FlowPropType : std::uint8_t { Number, String, Boolean, Stops };
+enum class FlowPropType : std::uint8_t { Number, String, Boolean, Stops, Points };
 
 struct FlowPropSpec {
     std::string_view name;
@@ -99,6 +100,20 @@ bool check_prop_type(NodeState& state, const FlowPropSpec& spec, std::string_vie
                       where + " is a comma-separated list of `offset:#rrggbb` stops with "
                               "offsets in [0, 1]",
                       span);
+            return false;
+        }
+        return true;
+    }
+    case FlowPropType::Points: {
+        std::string_view text;
+        if (!literal_string(value, text)) {
+            fail_node(state, "TESSERA_FLOWFIGURE_PROP_TYPE", where + " expects a string literal",
+                      span, "a flow figure is data: props are literals, not run-time expressions");
+            return false;
+        }
+        if (!parse_waypoints(text)) {
+            fail_node(state, "TESSERA_FLOWFIGURE_BAD_VALUE",
+                      where + " is a whitespace-separated list of `x,y` points (at most 64)", span);
             return false;
         }
         return true;
