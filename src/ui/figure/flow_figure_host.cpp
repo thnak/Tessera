@@ -56,6 +56,36 @@ bool FlowFigureHost::animating() const noexcept {
     return false;
 }
 
+void FlowFigureHost::set_reduced_motion(bool enabled) {
+    if (reduced_motion_ == enabled) {
+        return;
+    }
+    reduced_motion_ = enabled;
+    // Players are distinct per entry today, but the dedupe keeps one player ever being re-seeked
+    // more than once if the host later allows a shared timeline, matching MotionFigureHost.
+    for (std::size_t i = 0; i < entries_.size(); ++i) {
+        animation::TimelinePlayer* const player = entries_[i].player;
+        if (player == nullptr) {
+            continue;
+        }
+        bool seen = false;
+        for (std::size_t j = 0; j < i; ++j) {
+            if (entries_[j].player == player) {
+                seen = true;
+                break;
+            }
+        }
+        if (!seen) {
+            player->set_reduced_motion(enabled);
+        }
+    }
+}
+
+bool FlowFigureHost::advance(double dt_seconds) {
+    (void)tick(dt_seconds);
+    return animating();
+}
+
 FlowFigureHostTick FlowFigureHost::tick(double dt) {
     FlowFigureHostTick result;
     for (Entry& entry : entries_) {

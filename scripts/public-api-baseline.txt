@@ -4565,6 +4565,9 @@ function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::apply_sc
 function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::apply_schema_fields
 function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::import_zod_schema
 
+header include/tessera/ui/frame/tick_host.hpp
+class include/tessera/ui/frame/tick_host.hpp tessera::ui::frame::TickHost
+
 header include/tessera/ui/frame_interpolation.hpp
 class include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::InterpolationPaintView
 class include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::PaintSamples

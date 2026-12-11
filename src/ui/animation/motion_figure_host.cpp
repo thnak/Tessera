@@ -181,6 +181,36 @@ bool MotionFigureHost::animating() const noexcept {
     return false;
 }
 
+void MotionFigureHost::set_reduced_motion(bool enabled) {
+    if (reduced_motion_ == enabled) {
+        return;
+    }
+    reduced_motion_ = enabled;
+    // A player can be shared by several figures on one node (attach_many). Re-seek it once, from
+    // the first entry that names it, rather than once per figure.
+    for (std::size_t i = 0; i < entries_.size(); ++i) {
+        TimelinePlayer* const player = entries_[i].player;
+        if (player == nullptr) {
+            continue;
+        }
+        bool seen = false;
+        for (std::size_t j = 0; j < i; ++j) {
+            if (entries_[j].player == player) {
+                seen = true;
+                break;
+            }
+        }
+        if (!seen) {
+            player->set_reduced_motion(enabled);
+        }
+    }
+}
+
+bool MotionFigureHost::advance(double dt_seconds) {
+    (void)tick(dt_seconds);
+    return animating();
+}
+
 MotionFigureHostTick MotionFigureHost::tick(double dt) {
     MotionFigureHostTick result;
     // A player may be shared by several figures on one node (attach_many). Tick each distinct

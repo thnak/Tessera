@@ -7,6 +7,7 @@
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/animation/spring_runtime.hpp"
 #include "tessera/ui/animation/style_bridge.hpp"
+#include "tessera/ui/frame/tick_host.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_lookup_buffer.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
@@ -324,6 +325,12 @@ public:
         return springs_;
     }
 
+    // Registers a borrowed host. Ticked once per tick(), after the animation/spring advances and
+    // before dirty collection. Returns false if already registered (pointer identity).
+    [[nodiscard]] bool add_tick_host(frame::TickHost& host);
+    // Returns false if not registered. The caller must remove before the host is destroyed.
+    [[nodiscard]] bool remove_tick_host(const frame::TickHost& host) noexcept;
+
     void set_interpolation(bool enabled) {
         config_.interpolation = enabled;
         if (!enabled) {
@@ -379,6 +386,9 @@ private:
     rendering::DamageAccumulator* damage_ = nullptr;
     DirtyPass* dirty_ = nullptr;
     UpdateScheduler* scheduler_ = nullptr;
+    // Borrowed content hosts ticked every frame (`tick_host.hpp`); the vector grows only at
+    // registration, and registration order is tick order.
+    std::vector<frame::TickHost*> tick_hosts_;
     animation::SpringRuntime springs_;
     FramePipelineConfig config_;
     bool frame_due_ = false;

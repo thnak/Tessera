@@ -5,6 +5,7 @@
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/animation/motion_path.hpp"
 #include "tessera/ui/animation/timeline_player.hpp"
+#include "tessera/ui/frame/tick_host.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 
 #include <cstddef>
@@ -33,7 +34,7 @@ struct MotionFigureHostTick {
 // players: detach a node before it leaves the tree, and keep players alive while attached.
 // The route is a value owned by each entry; tick itself allocates nothing, while paint builds
 // the revealed prefix polyline for that frame.
-class MotionFigureHost final : public paint::NodePaintHook {
+class MotionFigureHost final : public paint::NodePaintHook, public frame::TickHost {
 public:
     // One figure's route plus the style it paints with. Colors are straight-alpha; the host
     // multiplies them by the node's effective opacity at paint time.
@@ -71,6 +72,12 @@ public:
     // next tick, and none when false, so a settled figure wakes nothing.
     [[nodiscard]] bool animating() const noexcept;
 
+    // frame::TickHost: forward a reduced-motion change to every distinct player (a batch may
+    // share one) and advance by the frame's dt. The host's reduced-motion flag is idempotent:
+    // repeating the same value forwards nothing.
+    void set_reduced_motion(bool enabled) override;
+    [[nodiscard]] bool advance(double dt_seconds) override;
+
     // Advances every visible player by `dt` seconds and damages the nodes whose sampled
     // position or dash-reveal changed (or that finished on this tick, for one final frame).
     // Call once per frame, before FramePipeline::finish_frame.
@@ -100,6 +107,8 @@ private:
     [[nodiscard]] Entry make_entry(Node& node, Figure figure, TimelinePlayer& player) const;
 
     std::vector<Entry> entries_;
+    // Last value pushed by the pipeline; started false to match AnimationRuntime's default.
+    bool reduced_motion_ = false;
 };
 
 } // namespace tessera::ui::animation

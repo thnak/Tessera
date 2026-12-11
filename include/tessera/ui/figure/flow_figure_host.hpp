@@ -5,6 +5,7 @@
 #include "tessera/ui/animation/timeline_player.hpp"
 #include "tessera/ui/figure/flow_figure.hpp"
 #include "tessera/ui/figure/flow_figure_painter.hpp"
+#include "tessera/ui/frame/tick_host.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 
 #include <cstddef>
@@ -22,7 +23,7 @@ struct FlowFigureHostTick {
 // `node.rendered()` each tick (that predicate already includes the programmatic gate and CSS
 // visibility); a hidden player holds its time. Damage is whole-frame: any task point, edge
 // reveal, cue or emphasis change repaints, even while a dot is effectively still.
-class FlowFigureHost final : public paint::NodePaintHook {
+class FlowFigureHost final : public paint::NodePaintHook, public frame::TickHost {
 public:
     FlowFigureHost() = default;
     FlowFigureHost(const FlowFigureHost&) = delete;
@@ -35,6 +36,11 @@ public:
         return entries_.size();
     }
     [[nodiscard]] bool animating() const noexcept;
+
+    // frame::TickHost: forward a reduced-motion change to every distinct player and advance by
+    // the frame's dt. Repeating the same reduced-motion value forwards nothing.
+    void set_reduced_motion(bool enabled) override;
+    [[nodiscard]] bool advance(double dt_seconds) override;
 
     [[nodiscard]] FlowFigureHostTick tick(double dt);
 
@@ -53,6 +59,8 @@ private:
 
     [[nodiscard]] const Entry* find(const Node& node) const noexcept;
     std::vector<Entry> entries_;
+    // Last value pushed by the pipeline; started false to match AnimationRuntime's default.
+    bool reduced_motion_ = false;
 };
 
 } // namespace tessera::ui::figure

@@ -4543,6 +4543,16 @@ target_link_libraries(frame_pipeline_spring_tests PRIVATE tessera_frame tessera_
 
 add_test(NAME frame_pipeline_spring COMMAND frame_pipeline_spring_tests)
 
+# TickHost integration (ADR-134): the pipeline advances registered content hosts, pushes reduced
+# motion ahead of them, and wakes the loop while a host still owes a frame.
+add_executable(frame_pipeline_tick_host_tests
+    frame_pipeline_tick_host_tests.cpp)
+
+target_link_libraries(frame_pipeline_tick_host_tests PRIVATE
+    tessera_frame tessera_runtime tessera_motion_figure_host)
+
+add_test(NAME frame_pipeline_tick_host COMMAND frame_pipeline_tick_host_tests)
+
 add_executable(webgpu_mapping_tests
     webgpu_mapping_tests.cpp)
 
