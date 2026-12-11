@@ -2427,6 +2427,46 @@ target_link_libraries(motion_figure_host_tests PRIVATE tessera_motion_figure_hos
 
 add_test(NAME motion_figure_host COMMAND motion_figure_host_tests)
 
+# FlowFigureHost (ADR-134 sample slice): compiled declarative figures as node content.
+add_executable(flow_figure_host_tests
+    flow_figure_host_tests.cpp)
+
+target_include_directories(flow_figure_host_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+
+target_link_libraries(flow_figure_host_tests PRIVATE tessera_flow_figure_host tessera_paint)
+
+add_test(NAME flow_figure_host COMMAND flow_figure_host_tests)
+
+# Golden frames of a compiled FlowFigure (CPU sink, text glyphs excluded by design): the
+# factory fixture at three seek times, compared bit-exactly. Regenerate with
+# `flow_figure_golden_tests --update-goldens`.
+add_executable(flow_figure_golden_tests
+    flow_figure_golden_tests.cpp)
+
+target_compile_definitions(flow_figure_golden_tests PRIVATE
+    TESSERA_FLOW_FIGURE_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/flow_figure")
+
+target_link_libraries(flow_figure_golden_tests PRIVATE
+    tessera_flow_figure tessera_software tessera_golden tessera_stb)
+
+add_test(NAME flow_figure_golden COMMAND flow_figure_golden_tests)
+
+# FlowFigureBuilder compilation: spec validation, derived schedules/reveals, error values.
+add_executable(flow_figure_build_tests
+    flow_figure_build_tests.cpp)
+
+target_link_libraries(flow_figure_build_tests PRIVATE tessera_flow_figure)
+
+add_test(NAME flow_figure_build COMMAND flow_figure_build_tests)
+
+# FlowFigure painting: recording-sink order, opacity folding, sampled frame states.
+add_executable(flow_figure_paint_tests
+    flow_figure_paint_tests.cpp)
+
+target_link_libraries(flow_figure_paint_tests PRIVATE tessera_flow_figure)
+
+add_test(NAME flow_figure_paint COMMAND flow_figure_paint_tests)
+
 add_executable(animation_callback_tests
     animation_callback_tests.cpp)
 

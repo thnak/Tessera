@@ -4471,6 +4471,55 @@ function include/tessera/ui/dirty.hpp tessera::ui::operator_tilde
 header include/tessera/ui/dormancy.hpp
 class include/tessera/ui/dormancy.hpp tessera::ui::frame::Dormancy
 
+header include/tessera/ui/figure/flow_figure.hpp
+class include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::FlowFigureBuilder
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledCue
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledEdge
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledFlowFigure
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledLabel
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledTask
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledTaskLeg
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::FlowFigureBuildOptions
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::FlowFigureError
+enum include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::FlowFigureErrorCode
+function include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::build_flow_figure
+
+header include/tessera/ui/figure/flow_figure_host.hpp
+class include/tessera/ui/figure/flow_figure_host.hpp tessera::ui::figure::FlowFigureHost
+struct include/tessera/ui/figure/flow_figure_host.hpp tessera::ui::figure::FlowFigureHostTick
+
+header include/tessera/ui/figure/flow_figure_painter.hpp
+struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureFrameState
+struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigurePaintOptions
+function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_figure_frame_changed
+function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_figure_sample_state
+function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_task_point
+function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::paint_flow_figure
+
+header include/tessera/ui/figure/flow_figure_spec.hpp
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowCueSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowEdgeSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowEmphasisSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowFigureSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowFigureTheme
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowNodeSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowStepSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowTaskSpec
+enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowCuePlacement
+enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowEmphasisKind
+enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowLabelAlign
+enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowRouteKind
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowCueId
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowEdgeId
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowNodeId
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowTaskId
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::anim
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::rhi
+constant include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::kNoFlowCue
+constant include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::kNoFlowEdge
+constant include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::kNoFlowNode
+constant include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::kNoFlowTask
+
 header include/tessera/ui/forms/field_array.hpp
 class include/tessera/ui/forms/field_array.hpp tessera::ui::forms::FieldArray
 struct include/tessera/ui/forms/field_array.hpp tessera::ui::forms::FieldArrayConfig

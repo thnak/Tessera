@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: MIT
+
+#include "tessera/ui/figure/flow_figure_painter.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace tessera::ui::figure {
+namespace {
+
+using rendering::path::PointF;
+
+rhi::Color with_opacity(rhi::Color color, float opacity) noexcept {
+    color.a = std::clamp(color.a * opacity, 0.0F, 1.0F);
+    return color;
+}
+
+bool finite(PointF point) noexcept {
+    return std::isfinite(point.x) && std::isfinite(point.y);
+}
+
+bool same_point(PointF lhs, PointF rhs) noexcept {
+    return lhs.x == rhs.x && lhs.y == rhs.y;
+}
+
+PointF centre(const rhi::Rect& rect) noexcept {
+    return {rect.x + rect.width * 0.5F, rect.y + rect.height * 0.5F};
+}
+
+// Stamp a short segment as overlapping square stamps, the same approach the simple motion host
+// uses: steps of one pixel keep orthogonal/curved routes continuous without a stroke primitive.
+void draw_segment(paint::PaintSink& sink, PointF from, PointF to, const rhi::Rect& origin,
+                  rhi::Color color, float stroke_width) noexcept {
+    const float half = std::max(0.5F, stroke_width * 0.5F);
+    const float x0 = origin.x + from.x;
+    const float y0 = origin.y + from.y;
+    const float x1 = origin.x + to.x;
+    const float y1 = origin.y + to.y;
+    const float steps = std::max({1.0F, std::abs(x1 - x0), std::abs(y1 - y0)});
+    const int count = static_cast<int>(std::ceil(steps));
+    for (int i = 0; i <= count; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(count);
+        sink.fill_rect(
+            {x0 + (x1 - x0) * t - half, y0 + (y1 - y0) * t - half, half * 2.0F, half * 2.0F},
+            color);
+    }
+}
+
+// Draws the revealed prefix correctly by walking cumulative lengths point by point. The flat
+// polyline is dense (MotionPath flattening), so a per-point walk stays allocation-free.
+void draw_prefix_walk(paint::PaintSink& sink, const CompiledEdge& edge, double progress,
+                      const rhi::Rect& origin, rhi::Color color, float stroke_width) noexcept {
+    const float target = static_cast<float>(std::clamp(progress, 0.0, 1.0)) * edge.length;
+    float travelled = 0.0F;
+    for (const auto& subpath : edge.flat) {
+        for (std::size_t i = 1; i < subpath.size(); ++i) {
+            const PointF a = subpath[i - 1];
+            const PointF b = subpath[i];
+            const float seg_len = std::hypot(b.x - a.x, b.y - a.y);
+            if (travelled + seg_len <= target) {
+                draw_segment(sink, a, b, origin, color, stroke_width);
+                travelled += seg_len;
+            } else {
+                const float local = seg_len > 0.0F ? (target - travelled) / seg_len : 0.0F;
+                const PointF end{a.x + (b.x - a.x) * local, a.y + (b.y - a.y) * local};
+                if (local > 0.0F) {
+                    draw_segment(sink, a, end, origin, color, stroke_width);
+                }
+                return;
+            }
+        }
+    }
+}
+
+void draw_full(paint::PaintSink& sink, const CompiledEdge& edge, const rhi::Rect& origin,
+               rhi::Color color, float stroke_width) noexcept {
+    for (const auto& subpath : edge.flat) {
+        for (std::size_t i = 1; i < subpath.size(); ++i) {
+            draw_segment(sink, subpath[i - 1], subpath[i], origin, color, stroke_width);
+        }
+    }
+}
+
+double emphasis_alpha(const animation::Timeline& timeline, const FlowEmphasisSpec& spec) noexcept {
+    return animation::segment(timeline.time(), spec.window.begin, spec.window.end);
+}
+
+bool same_values(const std::vector<double>& lhs, const std::vector<double>& rhs) noexcept {
+    if (lhs.size() != rhs.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < lhs.size(); ++i) {
+        if (lhs[i] != rhs[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+bool FlowFigureFrameState::matches(const FlowFigureFrameState& other) const noexcept {
+    if (task_points.size() != other.task_points.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < task_points.size(); ++i) {
+        if (!same_point(task_points[i], other.task_points[i])) {
+            return false;
+        }
+    }
+    return same_values(reveals, other.reveals) && same_values(cue_alpha, other.cue_alpha) &&
+           same_values(emphasis_alpha, other.emphasis_alpha);
+}
+
+PointF flow_task_point(const CompiledFlowFigure& figure, const CompiledTask& task,
+                       const animation::Timeline& timeline) noexcept {
+    const double t = timeline.time();
+    if (task.legs.empty()) {
+        // Single-step (or edgeless) task: sit at its (only) step's node centre.
+        if (!task.spec.steps.empty()) {
+            for (const FlowNodeSpec& node : figure.nodes) {
+                if (node.id == task.spec.steps.front().at) {
+                    return centre(node.box);
+                }
+            }
+        }
+        return {0.0F, 0.0F};
+    }
+    // Before the first departure the dot sinks at the first step's node.
+    if (t < task.legs.front().depart) {
+        for (const FlowNodeSpec& node : figure.nodes) {
+            if (node.id == task.spec.steps.front().at) {
+                return centre(node.box);
+            }
+        }
+        return {0.0F, 0.0F};
+    }
+    for (const CompiledTaskLeg& leg : task.legs) {
+        if (t < leg.arrive) {
+            const CompiledEdge& edge = figure.edges[leg.edge];
+            const double progress = timeline.sample(leg.progress);
+            return edge.path.point_at(static_cast<float>(std::clamp(progress, 0.0, 1.0)));
+        }
+    }
+    // After the last arrival the dot rests at the final step's node.
+    if (!task.spec.steps.empty()) {
+        for (const FlowNodeSpec& node : figure.nodes) {
+            if (node.id == task.spec.steps.back().at) {
+                return centre(node.box);
+            }
+        }
+    }
+    const CompiledEdge& last_edge = figure.edges[task.legs.back().edge];
+    return last_edge.path.point_at(1.0F);
+}
+
+FlowFigureFrameState flow_figure_sample_state(const CompiledFlowFigure& figure,
+                                              const animation::Timeline& timeline) noexcept {
+    FlowFigureFrameState state;
+    state.task_points.reserve(figure.tasks.size());
+    for (const CompiledTask& task : figure.tasks) {
+        state.task_points.push_back(flow_task_point(figure, task, timeline));
+    }
+    state.reveals.reserve(figure.edges.size());
+    for (const CompiledEdge& edge : figure.edges) {
+        state.reveals.push_back(timeline.sample(edge.reveal));
+    }
+    state.cue_alpha.reserve(figure.cues.size());
+    for (const CompiledCue& cue : figure.cues) {
+        state.cue_alpha.push_back(animation::fade(timeline.time(), cue.spec.window.begin,
+                                                  cue.spec.window.end, cue.spec.fade_in,
+                                                  cue.spec.fade_out));
+    }
+    state.emphasis_alpha.reserve(figure.emphasis.size());
+    for (const FlowEmphasisSpec& spec : figure.emphasis) {
+        state.emphasis_alpha.push_back(emphasis_alpha(timeline, spec));
+    }
+    return state;
+}
+
+void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeline& timeline,
+                       const rhi::Rect& border_box, float opacity, paint::PaintSink& sink,
+                       FlowFigurePaintOptions options) {
+    const float alpha = std::clamp(opacity, 0.0F, 1.0F);
+    if (alpha <= 0.0F || border_box.width <= 0.0F || border_box.height <= 0.0F) {
+        return;
+    }
+    const FlowFigureTheme& theme = figure.theme;
+
+    // 1. Edge tracks (the full route, muted) then revealed prefixes (active colour).
+    for (const CompiledEdge& edge : figure.edges) {
+        const float width = edge.spec.width > 0.0F ? edge.spec.width : theme.edge_width;
+        const rhi::Color track = edge.spec.color.has_value() ? *edge.spec.color : theme.edge_track;
+        draw_full(sink, edge, border_box, with_opacity(track, alpha), width);
+    }
+    for (const CompiledEdge& edge : figure.edges) {
+        const double progress = timeline.sample(edge.reveal);
+        if (progress > 0.0) {
+            const float width = edge.spec.width > 0.0F ? edge.spec.width : theme.edge_width;
+            const rhi::Color active =
+                edge.spec.color.has_value() ? *edge.spec.color : theme.edge_active;
+            draw_prefix_walk(sink, edge, progress, border_box, with_opacity(active, alpha), width);
+        }
+    }
+
+    // 2. Node fills and borders.
+    for (const FlowNodeSpec& node : figure.nodes) {
+        const rhi::Rect rect{border_box.x + node.box.x, border_box.y + node.box.y, node.box.width,
+                             node.box.height};
+        const float radius =
+            node.corner_radius.has_value() ? *node.corner_radius : theme.node_radius;
+        const rhi::Color fill = node.fill.has_value() ? *node.fill : theme.node_fill;
+        sink.fill_rounded_rect(rect, with_opacity(fill, alpha), std::max(0.0F, radius));
+        const rhi::Color border = node.border.has_value() ? *node.border : theme.node_border;
+        if (theme.node_border_width > 0.0F) {
+            sink.fill_rounded_ring(rect, with_opacity(border, alpha), std::max(0.0F, radius),
+                                   theme.node_border_width);
+        }
+    }
+
+    // 3. Node labels (measured at build; the run rect is figure-local).
+    if (options.paint_text) {
+        for (const CompiledLabel& label : figure.node_labels) {
+            if (label.text.empty()) {
+                continue;
+            }
+            paint::TextDraw run;
+            run.rect = {border_box.x + label.rect.x, border_box.y + label.rect.y, label.rect.width,
+                        label.rect.height};
+            run.text = label.text;
+            run.font_size = label.font_size;
+            run.color = with_opacity(label.color, alpha);
+            sink.draw_text(run);
+        }
+    }
+
+    // 4. Emphasis: highlight ring/box pulse or expanding ring, keyed to its window alpha.
+    if (options.paint_emphasis) {
+        for (const FlowEmphasisSpec& spec : figure.emphasis) {
+            const double a = emphasis_alpha(timeline, spec);
+            if (a <= 0.0) {
+                continue;
+            }
+            const FlowNodeSpec* target = nullptr;
+            for (const FlowNodeSpec& node : figure.nodes) {
+                if (node.id == spec.target) {
+                    target = &node;
+                    break;
+                }
+            }
+            if (target == nullptr) {
+                continue;
+            }
+            const rhi::Rect rect{border_box.x + target->box.x, border_box.y + target->box.y,
+                                 target->box.width, target->box.height};
+            const float width = spec.width > 0.0F ? spec.width : theme.emphasis_width;
+            const rhi::Color base = spec.color.has_value() ? *spec.color : theme.highlight;
+            const float eased = static_cast<float>(a);
+            if (spec.kind == FlowEmphasisKind::Highlight) {
+                sink.fill_rounded_ring(rect, with_opacity(base, alpha * eased),
+                                       std::max(0.0F, theme.node_radius), width);
+            } else {
+                // Ring grows outward as the window progresses, fading as it expands.
+                const float grow = width * 2.0F + eased * 8.0F;
+                const rhi::Rect ring{rect.x - grow, rect.y - grow, rect.width + grow * 2.0F,
+                                     rect.height + grow * 2.0F};
+                sink.fill_rounded_ring(ring, with_opacity(base, alpha * (1.0F - eased * 0.5F)),
+                                       std::max(0.0F, theme.node_radius + grow), width);
+            }
+        }
+    }
+
+    // 5. Task dots on top of nodes/edges.
+    for (const CompiledTask& task : figure.tasks) {
+        const PointF point = flow_task_point(figure, task, timeline);
+        if (!finite(point)) {
+            continue;
+        }
+        const float radius = task.spec.radius > 0.0F ? task.spec.radius : theme.task_radius;
+        const rhi::Color color = task.spec.color.has_value() ? *task.spec.color : theme.task;
+        sink.fill_rect({border_box.x + point.x - radius, border_box.y + point.y - radius,
+                        radius * 2.0F, radius * 2.0F},
+                       with_opacity(color, alpha));
+    }
+
+    // 6. Cue bubbles last, so captions sit above dots and edges.
+    if (options.paint_cues) {
+        for (const CompiledCue& cue : figure.cues) {
+            const double a =
+                animation::fade(timeline.time(), cue.spec.window.begin, cue.spec.window.end,
+                                cue.spec.fade_in, cue.spec.fade_out);
+            if (a <= 0.0) {
+                continue;
+            }
+            const float cue_alpha = static_cast<float>(a) * alpha;
+            const rhi::Rect bubble{border_box.x + cue.bubble.x, border_box.y + cue.bubble.y,
+                                   cue.bubble.width, cue.bubble.height};
+            sink.fill_rounded_rect(bubble, with_opacity(theme.cue_fill, cue_alpha),
+                                   std::min(6.0F, bubble.height * 0.5F));
+            if (options.paint_text && !cue.text.text.empty()) {
+                paint::TextDraw run;
+                run.rect = {border_box.x + cue.text.rect.x, border_box.y + cue.text.rect.y,
+                            cue.text.rect.width, cue.text.rect.height};
+                run.text = cue.text.text;
+                run.font_size = cue.text.font_size;
+                run.color = with_opacity(cue.text.color, cue_alpha);
+                sink.draw_text(run);
+            }
+        }
+    }
+}
+
+} // namespace tessera::ui::figure

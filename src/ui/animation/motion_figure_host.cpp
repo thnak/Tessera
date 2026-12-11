@@ -25,8 +25,11 @@ bool same_point(rendering::path::PointF lhs, rendering::path::PointF rhs) noexce
     return lhs.x == rhs.x && lhs.y == rhs.y;
 }
 
+// `rendered()` already folds in the programmatic visibility gate and CSS
+// visibility:hidden/collapse, so it is the whole predicate. (Parking hides a node's
+// *descendants*; a parked node still paints its own content slot.)
 bool node_visible(const Node& node) noexcept {
-    return node.visible() && node.rendered() && !node.parked();
+    return node.rendered();
 }
 
 void draw_segment(paint::PaintSink& sink, rendering::path::PointF from, rendering::path::PointF to,
@@ -47,14 +50,45 @@ void draw_segment(paint::PaintSink& sink, rendering::path::PointF from, renderin
     }
 }
 
-void draw_polyline(paint::PaintSink& sink,
-                   const std::vector<std::vector<rendering::path::PointF>>& polylines,
-                   const rendering::rhi::Rect& box, rendering::rhi::Color color,
-                   float stroke_width) {
+void draw_full(paint::PaintSink& sink,
+               const std::vector<std::vector<rendering::path::PointF>>& polylines,
+               const rendering::rhi::Rect& box, rendering::rhi::Color color,
+               float stroke_width) noexcept {
     for (const auto& polyline : polylines) {
         for (std::size_t i = 1; i < polyline.size(); ++i) {
             if (finite(polyline[i - 1]) && finite(polyline[i])) {
                 draw_segment(sink, polyline[i - 1], polyline[i], box, color, stroke_width);
+            }
+        }
+    }
+}
+
+// Revealed prefix of the cached flattened route: walks cumulative lengths point by point,
+// allocation-free, ending at the interpolated sample for `progress`.
+void draw_prefix(paint::PaintSink& sink,
+                 const std::vector<std::vector<rendering::path::PointF>>& polylines,
+                 float path_length, float progress, const rendering::rhi::Rect& box,
+                 rendering::rhi::Color color, float stroke_width) noexcept {
+    const float target = std::clamp(progress, 0.0F, 1.0F) * path_length;
+    float travelled = 0.0F;
+    for (const auto& polyline : polylines) {
+        for (std::size_t i = 1; i < polyline.size(); ++i) {
+            const rendering::path::PointF a = polyline[i - 1];
+            const rendering::path::PointF b = polyline[i];
+            if (!finite(a) || !finite(b)) {
+                continue;
+            }
+            const float seg_len = std::hypot(b.x - a.x, b.y - a.y);
+            if (travelled + seg_len <= target) {
+                draw_segment(sink, a, b, box, color, stroke_width);
+                travelled += seg_len;
+            } else {
+                const float local = seg_len > 0.0F ? (target - travelled) / seg_len : 0.0F;
+                if (local > 0.0F) {
+                    draw_segment(sink, a, {a.x + (b.x - a.x) * local, a.y + (b.y - a.y) * local},
+                                 box, color, stroke_width);
+                }
+                return;
             }
         }
     }
@@ -72,9 +106,15 @@ bool MotionFigureHost::attach(Node& node, Figure figure, TimelinePlayer& player)
     entry.node = &node;
     entry.figure = std::move(figure);
     entry.player = &player;
+    entry.flat_route = entry.figure.path.polyline_to(1.0F);
     entry.player->set_visible(node_visible(node));
-    entry.last_point = entry.figure.path.point_at(entry.player->timeline(), entry.figure.track,
-                                                  entry.figure.speed);
+    const Timeline& timeline = entry.player->timeline();
+    entry.last_point = entry.figure.path.point_at(timeline, entry.figure.track, entry.figure.speed);
+    entry.last_dash_progress = entry.figure.path.length() > 0.0F
+                                   ? 1.0F - entry.figure.path.dash_offset_at(
+                                                timeline, entry.figure.track, entry.figure.speed) /
+                                                entry.figure.path.length()
+                                   : 0.0F;
     entry.have_last = finite(entry.last_point);
     entries_.push_back(std::move(entry));
     node.mark_dirty(kRepaint);
@@ -92,9 +132,13 @@ void MotionFigureHost::detach(const Node& node) {
 }
 
 bool MotionFigureHost::animating() const noexcept {
-    return std::ranges::any_of(entries_, [](const Entry& entry) {
-        return entry.player != nullptr && entry.player->visible() && entry.player->playing();
-    });
+    for (const Entry& entry : entries_) {
+        if (entry.node != nullptr && entry.player != nullptr && node_visible(*entry.node) &&
+            entry.player->playing()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 MotionFigureHostTick MotionFigureHost::tick(double dt) {
@@ -104,21 +148,29 @@ MotionFigureHostTick MotionFigureHost::tick(double dt) {
         const double before = entry.player->timeline().time();
         const TimelineTickResult player_result = entry.player->tick(dt);
         const MotionPath& route = entry.figure.path;
+        const Timeline& timeline = entry.player->timeline();
         const rendering::path::PointF point =
-            route.point_at(entry.player->timeline(), entry.figure.track, entry.figure.speed);
+            route.point_at(timeline, entry.figure.track, entry.figure.speed);
+        const float dash_progress =
+            route.length() > 0.0F
+                ? 1.0F - route.dash_offset_at(timeline, entry.figure.track, entry.figure.speed) /
+                             route.length()
+                : 0.0F;
         const bool moved = !entry.have_last || !same_point(entry.last_point, point);
-        const bool advanced = entry.player->visible() && entry.player->timeline().time() != before;
+        const bool revealed = dash_progress != entry.last_dash_progress;
+        const bool advanced = entry.player->visible() && timeline.time() != before;
         if (advanced) {
             ++result.advanced;
         }
         if (player_result.finished) {
             ++result.finished;
         }
-        if (moved || player_result.finished) {
+        if ((moved || revealed) || player_result.finished) {
             entry.node->mark_dirty(kRepaint);
             ++result.damaged;
         }
         entry.last_point = point;
+        entry.last_dash_progress = dash_progress;
         entry.have_last = finite(point);
     }
     return result;
@@ -138,16 +190,21 @@ void MotionFigureHost::paint_node_content(const Node& node, const rendering::rhi
     if (alpha <= 0.0F || border_box.width <= 0.0F || border_box.height <= 0.0F) {
         return;
     }
+    const Timeline& timeline = entry->player->timeline();
 
-    // The full route in the "next" color, then the revealed prefix and the dot on top.
-    draw_polyline(sink, figure.path.polyline_to(1.0F), border_box,
-                  with_opacity(figure.next_color, alpha), figure.stroke_width);
-    draw_polyline(sink,
-                  figure.path.polyline_at(entry->player->timeline(), figure.track, figure.speed),
-                  border_box, with_opacity(figure.route_color, alpha), figure.stroke_width);
+    // The full route in the "next" color, then the revealed prefix and the dot on top. Both
+    // polylines come from the attach-time flattened cache: paint allocates nothing.
+    draw_full(sink, entry->flat_route, border_box, with_opacity(figure.next_color, alpha),
+              figure.stroke_width);
+    const float dash_progress =
+        figure.path.length() > 0.0F
+            ? 1.0F - figure.path.dash_offset_at(timeline, figure.track, figure.speed) /
+                         figure.path.length()
+            : 0.0F;
+    draw_prefix(sink, entry->flat_route, figure.path.length(), dash_progress, border_box,
+                with_opacity(figure.route_color, alpha), figure.stroke_width);
 
-    const rendering::path::PointF dot =
-        figure.path.point_at(entry->player->timeline(), figure.track, figure.speed);
+    const rendering::path::PointF dot = figure.path.point_at(timeline, figure.track, figure.speed);
     if (finite(dot)) {
         const float radius = std::max(0.0F, figure.dot_radius);
         sink.fill_rect({border_box.x + dot.x - radius, border_box.y + dot.y - radius, radius * 2.0F,

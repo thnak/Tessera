@@ -26,7 +26,8 @@ struct MotionFigureHostTick {
 // — so z-order, clipping and the paint cache treat it like ordinary content.
 //
 // tick(dt) is called once per frame before finish_frame. It syncs every player's visibility
-// from its node (invisible, unrendered or parked nodes hold time), advances visible players,
+// from its node (`node.rendered()`, which already includes the programmatic gate and CSS
+// visibility), advances visible players,
 // and marks a node Paint|Render dirty only when its sampled position actually changed, so a
 // settled figure costs nothing and a paused one requests no frames. The host borrows nodes and
 // players: detach a node before it leaves the tree, and keep players alive while attached.
@@ -65,8 +66,8 @@ public:
     [[nodiscard]] bool animating() const noexcept;
 
     // Advances every visible player by `dt` seconds and damages the nodes whose sampled
-    // position changed (or that finished on this tick, for one final frame). Call once per
-    // frame, before FramePipeline::finish_frame.
+    // position or dash-reveal changed (or that finished on this tick, for one final frame).
+    // Call once per frame, before FramePipeline::finish_frame.
     [[nodiscard]] MotionFigureHostTick tick(double dt);
 
     // NodePaintHook: draws the figure attached to `node` into `border_box`; no-op for any
@@ -79,8 +80,11 @@ private:
         Node* node = nullptr;
         Figure figure;
         TimelinePlayer* player = nullptr;
-        // Last sampled dot position (path units), to damage only on change.
+        // Flattened full route, cached at attach so paint never re-flattens (or allocates).
+        std::vector<std::vector<rendering::path::PointF>> flat_route;
+        // Last sampled dot position and dash progress (path units), to damage only on change.
         rendering::path::PointF last_point{};
+        float last_dash_progress = 0.0F;
         bool have_last = false;
     };
 

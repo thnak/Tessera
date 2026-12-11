@@ -151,6 +151,25 @@ bool hidden_node_holds_time() {
     return ok;
 }
 
+bool style_hidden_node_holds_time() {
+    Scene scene;
+    scene.player.play();
+    scene.figure_node->set_style_hidden(true);
+    scene.settle();
+    bool ok = expect(!scene.host.animating(), "a CSS-hidden figure reports no animation");
+    const auto tick = scene.host.tick(0.5);
+    ok = expect(tick.advanced == 0 && tick.damaged == 0, "a CSS-hidden figure does not tick") && ok;
+    ok = expect(scene.player.timeline().time() == 0.0, "CSS-hidden time is held") && ok;
+
+    scene.figure_node->set_style_hidden(false);
+    const auto resumed = scene.host.tick(0.5);
+    ok = expect(resumed.advanced == 1 && near(scene.player.timeline().time(), 0.5F),
+                "unhiding resumes from the held time") &&
+         ok;
+    ok = expect(scene.host.animating(), "unhiding reports animation again") && ok;
+    return ok;
+}
+
 bool paints_in_the_nodes_slot() {
     Scene scene;
     scene.player.play();
@@ -180,6 +199,7 @@ bool paints_in_the_nodes_slot() {
 int main() {
     bool ok = attach_detach_and_tick_damage();
     ok = hidden_node_holds_time() && ok;
+    ok = style_hidden_node_holds_time() && ok;
     ok = paints_in_the_nodes_slot() && ok;
     return ok ? 0 : 1;
 }

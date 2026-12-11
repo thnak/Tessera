@@ -218,8 +218,8 @@ This page is the map and reading order for the framework.
 - [`design/dials-and-gauges.md`](design/dials-and-gauges.md) — dials and gauges: the conic-gradient-then-mask-then-filter decision, and what a live `Path` would need (#617)
 - [`design/activity-and-idle.md`](design/activity-and-idle.md) — user inactivity as one shared seam: a per-window activity tracker plus an idle deadline the runtime loop parks against (proposed; no code yet)
 - [`design/decorative-animation.md`](design/decorative-animation.md) — ambient/decorative animation: optionality declared not inferred, the ambient gate, and the wake bound (proposed; `non_essential` classification implemented)
-- [`design/rendering-production-plan.md`](design/rendering-production-plan.md) — production plan:
-  static-linking and license gates, rendering workstreams, dependency matrix
+- [`design/flow-figure.md`](design/flow-figure.md) — declarative flow figures (ADR-134 sample slice): spec data compiled to Timeline tracks + MotionPaths, allocation-free painter, whole-frame damage host
+- [`design/rendering-production-plan.md`](design/rendering-production-plan.md) — production plan: static-linking and license gates, rendering workstreams, dependency matrix
 - [`design/thorvg-spike/README.md`](design/thorvg-spike/README.md) — ThorVG P1 spike and the path pipeline: pinned bring-up, `PathRasterizer`, texture cache, SVG decode/document cache, measurements, Go decision
 - [`design/gpu/README.md`](design/gpu/README.md) — GPU docs index: RHI, frames/sync, resources,
   pipelines, backends, tests
