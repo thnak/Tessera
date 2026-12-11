@@ -270,7 +270,8 @@ capability, never by a suppressed diagnostic.
 | FileInput, Typeahead, Tokenizer, ListInput | partial | OS file picker (#1247); non-focus-taking overlay; string payloads (#1091); record lists |
 | MultiSelector, PowerSearch, TransferList, TransferListSelector | partial | sheet/modal overlay for touch; index-based list updates; non-literal Set state |
 | TopNav, Outline | partial | automatic More menu; scroll-spy |
-| Timestamp, Timer | partial | rich hover card, a timer hook |
+| Timer | built | ticks itself with `useNow` (#1611) from `startedAt` while `running` |
+| Timestamp | partial | relative time ticks with `useNow` (#1611); the rich multi-row hover card is still a one-row Tooltip |
 | Thumbnail | built | `src` takes an asset path or an `https://` URL, lazy, with `onLoad`/`onError` (#1300) |
 
 ## 4. Contracts

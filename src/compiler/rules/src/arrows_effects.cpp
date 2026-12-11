@@ -64,6 +64,17 @@ bool is_timer_clear_call(const Context& ctx, const Expr& expr,
            std::find(handles.begin(), handles.end(), expr.operands[1]->text) != handles.end();
 }
 
+// Issue #1611: `tesseraClock(setter, ms)`, the statement `useNow` rewrites to (shim_timers.cpp).
+// The first argument names a state setter, which the clock writes; `ms` is the tick period.
+bool is_clock_call(const Context& ctx, const Expr& expr) {
+    if (!is_global_call(ctx, expr, "tesseraClock", "tesseraClock") || expr.operands.size() != 3 ||
+        !expr.operands[1] || !expr.operands[2] || expr.operands[1]->kind != ExprKind::Identifier) {
+        return false;
+    }
+    const Symbol* setter = ctx.out.find(expr.operands[1]->text);
+    return setter != nullptr && setter->kind == SymbolKind::StateSetter;
+}
+
 // ADR-104 decision 2: `await sleep(ms)`, the step boundary of an async effect. `sleep` is the
 // global (shadowed by a component symbol of the same name); `await` parses in `useAsyncEffect`.
 bool is_await_sleep(const Context& ctx, const Expr& expr) {

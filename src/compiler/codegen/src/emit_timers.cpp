@@ -21,6 +21,29 @@ void collect(const std::vector<ir::Action>& actions, std::vector<std::string>& i
     }
 }
 
+// Issue #1611: the `now` clock of `useNow(ms)`. The cell gets the host clock when the effect runs
+// and then on every tick; a period of at most 0 reads once and leaves the slot disarmed, so a
+// paused clock costs no queue entry and the loop parks. A tick writes the cell and asks for an
+// update; nothing is allocated per tick (the callback is copied into the queue once per arm).
+bool emit_clock_action(const ir::Action& action, const std::string& period, std::string& body,
+                       std::string& error) {
+    if (action.result.rfind(kStatePrefix, 0) != 0) {
+        error = "a `now` timer names `" + action.result + "`, which is not a state cell";
+        return false;
+    }
+    const std::string cell = member_name(action.result);
+    const std::string slot = member_name(action.target);
+    const std::string write =
+        cell + " = tessera_clock_host->now_ms();\ndirty_.set(kBit_" + cell + ");\n";
+    body += std::string("if (auto* const tessera_clock_host = ") + kHost + ") {\n" + write +
+            "if (const double tessera_period = static_cast<double>(" + period +
+            "); tessera_period > 0.0) {\n" + "tessera_clock_host->arm_interval(" + slot +
+            ", tessera_period, [this] {\n" + "if (auto* const tessera_clock_host = " + kHost +
+            ") {\n" + write + "}\nschedule_update();\n});\n} else {\ntessera_clock_host->disarm(" +
+            slot + ");\n}\n}\n";
+    return true;
+}
+
 } // namespace
 
 std::vector<std::string> effect_timer_ids(const ir::Component& component,
@@ -89,6 +112,9 @@ bool emit_timer_action(const ir::Action& action, const ir::Component& component,
     if (!delay.error.empty()) {
         error = delay.error;
         return false;
+    }
+    if (action.method == "now") {
+        return emit_clock_action(action, delay.text, body, error);
     }
     const char* const arm = action.method == "interval" ? "arm_interval" : "arm_timeout";
     body += std::string("if (auto* const tessera_timer_host = ") + kHost + ") {\n" +

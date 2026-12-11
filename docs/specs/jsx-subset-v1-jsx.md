@@ -290,6 +290,17 @@ useEffect(() => { setInterval(tick, 1000); }, []); // `tick` is a declared inlin
   `useDebouncedValue` requires its type argument, as `useState` does. Any other shape (a bound result for the two
   statement hooks, a compound argument, a missing delay) is `TESSERA_SHIM_FORM`. A project hook of the same name
   keeps its meaning. Bare names, no import: there is no package to import them from.
+- **Clock (`useNow`, #1611).** `const now = useNow(ms);` as a component-body statement is the blessed way for a
+  component to show time that moves (an elapsed timer, "5 min ago"). `now` is a `float`: whole milliseconds on the
+  app clock, `TimerHost::now_ms()` (the injected clock, which the composition root anchors to the Unix epoch;
+  `ManualClock` in tests). The clock is read when the effect runs (mount and every change of `ms`) and then on a
+  timer deadline every `ms`; `ms <= 0` reads once and arms nothing, so `useNow(running ? 1000 : 0)` starts and
+  stops the tick and a static screen schedules no wake and presents nothing between changes. Unmount cancels the
+  tick. It is rewritten by the shim pass, like the sugar above, to `const [now, set] = useState(0.0)` plus an
+  effect holding the internal statement `tesseraClock(set, ms)`, which lowers to a `startTimer` of method `now`
+  (ir-v1.md section 2.1); `ms` is a pure expression of props and state whose names are the effect's dependencies
+  (a local constant cannot be one, so write the condition inline). Any other shape is `TESSERA_SHIM_FORM`. The period clamp and its warning apply to a positive literal. It is not a
+  frame driver (ADR-090): animate with CSS or `useAnimatedValue`.
 - **Clamp warning.** A literal `setInterval` delay below 50 ms (the `TimerHost` clamp) lowers with the warning
   `TESSERA_JSX_TIMER_INTERVAL_CLAMPED`; an expression delay is clamped silently.
 - **Not yet** (ADR-104 follow-up): the occlusion pause and its `keepAlive` opt-out.

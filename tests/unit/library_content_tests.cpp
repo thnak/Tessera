@@ -34,7 +34,8 @@ std::string read(const std::string& path) {
 void add_library(Project& project, const std::string& relative) {
     std::string text = read(std::string(TESSERA_LIBRARY_DIR) + "/" + relative);
     check(!text.empty(), relative + " is readable");
-    project.add(parse_file("packages/tessera-ui/" + relative, std::move(text)));
+    // Expanded as the driver does: Timer and Timestamp tick through the `useNow` sugar (#1611).
+    project.add(parse_file_expanded("packages/tessera-ui/" + relative, std::move(text)));
 }
 
 bool has_prop(const ir::Component& component, const std::string& name, const std::string& type) {
@@ -81,9 +82,14 @@ int main() {
     }
     if (const ir::Component* timer = find_component(*result, "Timer")) {
         check(has_prop(*timer, "elapsed", "int"), "Timer elapsed is an int");
+        check(has_prop(*timer, "startedAt", "float"), "Timer startedAt is clock milliseconds");
+        check(timer->services.size() == 1 && timer->services[0].registry_id == "tessera.timers",
+              "Timer ticks through the TimerHost (useNow)");
     }
     if (const ir::Component* stamp = find_component(*result, "Timestamp")) {
         check(has_prop(*stamp, "date", "int"), "Timestamp date is an int key");
+        check(has_prop(*stamp, "relative", "bool"), "Timestamp has the relative switch");
+        check(has_prop(*stamp, "utcOffset", "int"), "Timestamp utcOffset is minutes");
         check(has_prop(*stamp, "months", "list<string>"), "Timestamp months is a string list");
     }
     if (const ir::Component* thumb = find_component(*result, "Thumbnail")) {

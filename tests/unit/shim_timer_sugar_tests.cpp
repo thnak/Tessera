@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // The timer sugar of the shim pass (ADR-104 section 6, issue #1526): `useTimeout`, `useInterval`
-// and `useDebouncedValue` lower to the timer forms of an effect, so they add no IR kind.
+// and `useDebouncedValue` lower to the timer forms of an effect, so they add no IR kind. `useNow`
+// (issue #1611) is a float cell plus the `now` start of an effect.
 
 #include "shim_router_test_support.hpp"
 
@@ -79,6 +80,64 @@ void test_use_debounced_value_is_a_cell_and_a_restarting_timeout() {
           "the timeout copies the value into the cell");
 }
 
+const ir::State* find_state(const ir::Component& component, const std::string& id) {
+    for (const ir::State& state : component.state) {
+        if (state.id == id) {
+            return &state;
+        }
+    }
+    return nullptr;
+}
+
+void test_use_now_is_a_float_cell_and_a_clock_start() {
+    Lowered lowered(app(kTessera,
+                        "  const [period, setPeriod] = useState<int>(1000);\n"
+                        "  const now = useNow(period);\n",
+                        "<View onClick={() => setPeriod(0)}><Text>{now}</Text></View>"));
+    check(lowered.nav != nullptr, "the component lowers");
+    if (lowered.nav == nullptr) {
+        return;
+    }
+    check(lowered.nav->effects.size() == 1 && lowered.nav->effects[0].deps.size() == 1 &&
+              lowered.nav->effects[0].deps[0] == "state::period",
+          "a change of the period re-runs the clock");
+    const ir::Action* start = find_action(*lowered.nav, ir::ActionKind::StartTimer);
+    check(start != nullptr && start->method == "now" && start->callback.empty(),
+          "a `now` start without a callback");
+    const ir::State* cell = start != nullptr ? find_state(*lowered.nav, start->result) : nullptr;
+    check(cell != nullptr && cell->type == "float", "it writes a float state cell");
+    check(lowered.nav->services.size() == 1 &&
+              lowered.nav->services[0].registry_id == "tessera.timers",
+          "the TimerHost requirement is declared");
+}
+
+void test_use_now_period_expression_reads_are_dependencies() {
+    Lowered lowered(app(kTessera,
+                        "  const [on, setOn] = useState<bool>(false);\n"
+                        "  const now = useNow(on ? 1000 : 0);\n",
+                        "<View onClick={() => setOn(true)}><Text>{now}</Text></View>"));
+    check(lowered.nav != nullptr && lowered.nav->effects.size() == 1 &&
+              lowered.nav->effects[0].deps.size() == 1 &&
+              lowered.nav->effects[0].deps[0] == "state::on",
+          "the state the period reads starts and stops the clock");
+}
+
+void test_use_now_literal_period_and_clamp() {
+    Lowered once(app(kTessera, "  const now = useNow(0);\n", "<Text>{now}</Text>"));
+    check(once.nav != nullptr && once.nav->effects.size() == 1 && once.nav->effects[0].deps.empty(),
+          "a literal period has no dependency");
+    check(once.result && once.result->warnings.empty(), "a period of 0 reads once, unclamped");
+    Lowered fast(app(kTessera, "  const now = useNow(10);\n", "<Text>{now}</Text>"));
+    bool clamped = false;
+    if (fast.result) {
+        for (const lowering::LoweringWarning& warning : fast.result->warnings) {
+            clamped = clamped || warning.diagnostic.code ==
+                                     std::string_view("TESSERA_JSX_TIMER_INTERVAL_CLAMPED");
+        }
+    }
+    check(clamped, "a literal period below 50 ms warns that it is clamped");
+}
+
 void test_rejected_forms() {
     const auto with = [](std::string_view call) {
         return app(kTessera, "  const [n, setN] = useState<int>(0);\n" + std::string(call),
@@ -93,6 +152,10 @@ void test_rejected_forms() {
                 "TESSERA_SHIM_FORM");
     expect_code("a debounce of an expression",
                 with("  const d = useDebouncedValue<int>(n + 1, 10);\n"), "TESSERA_SHIM_FORM");
+    expect_code("useNow without a period", with("  const now = useNow();\n"), "TESSERA_SHIM_FORM");
+    expect_code("useNow of an arrow", with("  const now = useNow(() => 1000);\n"),
+                "TESSERA_SHIM_FORM");
+    expect_code("an unbound useNow", with("  useNow(1000);\n"), "TESSERA_SHIM_FORM");
 }
 
 } // namespace
@@ -101,6 +164,9 @@ int main() {
     test_use_timeout_is_a_one_shot_effect();
     test_use_interval_restarts_when_the_delay_changes();
     test_use_debounced_value_is_a_cell_and_a_restarting_timeout();
+    test_use_now_is_a_float_cell_and_a_clock_start();
+    test_use_now_period_expression_reads_are_dependencies();
+    test_use_now_literal_period_and_clamp();
     test_rejected_forms();
     return finish("shim_timer_sugar");
 }

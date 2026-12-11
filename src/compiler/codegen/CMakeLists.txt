@@ -1020,6 +1020,38 @@ if (TESSERA_BUILD_TESTS)
                 target_compile_features(codegen_timers_tsx_runtime_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_timers_tsx_runtime COMMAND codegen_timers_tsx_runtime_tests)
 
+                # Issue #1611: the library `Timer` and `Timestamp` tick through `useNow`; they are
+                # compiled from packages/tessera-ui (with what Timestamp imports) into generated
+                # bases and scaffolded developer classes, then mounted against a `TimerHost` on a
+                # `ManualClock`.
+                add_executable(codegen_clock_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_clock_tsx_emit.cpp)
+                target_link_libraries(codegen_clock_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir)
+                set(_tessera_clock_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_clock_tsx)
+                set(_tessera_clock_tsx_ui ${PROJECT_SOURCE_DIR}/packages/tessera-ui)
+                add_custom_command(
+                    OUTPUT ${_tessera_clock_tsx_dir}/Timer.g.hpp ${_tessera_clock_tsx_dir}/Timer.hpp
+                           ${_tessera_clock_tsx_dir}/Timestamp.g.hpp
+                           ${_tessera_clock_tsx_dir}/Timestamp.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_clock_tsx_dir}
+                    COMMAND codegen_clock_tsx_emit ${_tessera_clock_tsx_ui} ${_tessera_clock_tsx_dir}
+                    DEPENDS codegen_clock_tsx_emit ${_tessera_clock_tsx_ui}/Timer.tsx
+                            ${_tessera_clock_tsx_ui}/Timestamp.tsx ${_tessera_clock_tsx_ui}/Tooltip.tsx
+                            ${_tessera_clock_tsx_ui}/CopyButton.tsx ${_tessera_clock_tsx_ui}/Icon.tsx
+                            ${_tessera_clock_tsx_ui}/icons/IconGlyph.tsx
+                    VERBATIM)
+                add_executable(codegen_clock_tsx_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_clock_tsx_runtime_tests.cpp
+                    ${_tessera_clock_tsx_dir}/Timer.hpp ${_tessera_clock_tsx_dir}/Timestamp.hpp)
+                target_include_directories(codegen_clock_tsx_runtime_tests PRIVATE
+                    ${_tessera_clock_tsx_dir})
+                target_link_libraries(codegen_clock_tsx_runtime_tests PRIVATE
+                    tessera_scene tessera_appfw_core tessera_virtual)
+                target_compile_features(codegen_clock_tsx_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_clock_tsx_runtime COMMAND codegen_clock_tsx_runtime_tests)
+
                 # ADR-111: a component with a `for...of` handler loop, array spread and Set state is
                 # compiled through the real front end into `Picker.g.hpp`, then built and clicked.
                 add_executable(codegen_handler_lang_emit

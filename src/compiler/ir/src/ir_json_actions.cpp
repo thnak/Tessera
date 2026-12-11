@@ -75,7 +75,12 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             if (action.kind == ActionKind::StartTimer) {
                 json.set("timer", JsonValue::string(action.method));
                 json.set("delayMs", value_to_json(action.value.get()));
-                json.set("callback", JsonValue::string(action.callback));
+                // Issue #1611: a `now` timer writes a state cell instead of running a handler.
+                if (action.method == "now") {
+                    json.set("state", JsonValue::string(action.result));
+                } else {
+                    json.set("callback", JsonValue::string(action.callback));
+                }
             }
             if (action.guard) {
                 json.set("guard", expr_to_json(action.guard.get()));

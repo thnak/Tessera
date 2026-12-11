@@ -15,6 +15,7 @@ namespace {
 using arrow_detail::check_async_handler;
 using arrow_detail::is_await_sleep;
 using arrow_detail::is_awaited_service_call;
+using arrow_detail::is_clock_call;
 using arrow_detail::is_handler_body;
 using arrow_detail::is_timer_clear_call;
 using arrow_detail::is_timer_start_call;
@@ -300,8 +301,9 @@ bool is_effect_statement(const Context& ctx, const Expr& statement,
         return true;
     }
     return is_timer_start_call(ctx, statement) || is_timer_clear_call(ctx, statement, handles) ||
-           is_await_sleep(ctx, statement) || is_awaited_service_call(ctx, statement) ||
-           is_try_statement(ctx, statement) || is_handler_statement(ctx, statement);
+           is_clock_call(ctx, statement) || is_await_sleep(ctx, statement) ||
+           is_awaited_service_call(ctx, statement) || is_try_statement(ctx, statement) ||
+           is_handler_statement(ctx, statement);
 }
 
 // An effect with no annotation needs no native region when its body and cleanup (#1235) are both
