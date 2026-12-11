@@ -13,6 +13,11 @@
 // not characters: the same offsets `text::TextHit` and `TextSelection` already speak, so copying is
 // a `substr` and a surrogate pair cannot be split by accident.
 //
+// A repeated press expands instead (issue #1326): `clicks == 2` selects the word segment under the
+// caret, `clicks >= 3` the paragraph (the LF-delimited block). Clicks 1 keeps the caret exactly as
+// before, and `all`/`none` are decided before the count is read, so they behave the same at any
+// count. Expansion reads `text::word_set` and the LF helpers, never a second segmentation.
+//
 // **What it deliberately does not do.** It does not own the scene, the input router or the
 // clipboard. A caller feeds it presses and moves and reads the range back, which is what lets the
 // same controller run on the UI thread, in a test with a manual clock, or behind the Android bridge
@@ -111,7 +116,13 @@ public:
     // `user-select: all` selects the whole text and returns `SelectionGesture::All` without calling
     // the hit test: the whole element is the answer, so measuring where inside it the press landed
     // would only be a way to get the same result wrong.
-    SelectionGesture press(const SelectionTarget& target);
+    //
+    // `clicks` is the click streak this press completes (issue #1326): 1 places a caret as above,
+    // 2 expands the caret to the word segment under it, 3 or more to the paragraph. A caller that
+    // has no streak (a synthetic press) leaves the default and gets the single-click behaviour
+    // unchanged. The gesture vocabulary is unchanged by the count: a word or paragraph press still
+    // reports `Caret`, because a following drag extends from the expanded range's anchor.
+    SelectionGesture press(const SelectionTarget& target, std::uint32_t clicks = 1);
 
     // Extends the current gesture to `target`. Ignored unless the press started a selection in the
     // same node while the policy allows it - which is what stops a drag that wanders out of a
@@ -151,6 +162,12 @@ private:
     // Places a caret from a `SelectionTarget`. Shared by `press` and `drag` so the two cannot
     // resolve a point differently.
     static std::size_t caret_at(const SelectionTarget& target);
+    // The word segment of `text` containing `offset`, or the paragraph (LF-delimited block) around
+    // it when `paragraph` is set (issue #1326). Both endpoints are snapped to grapheme-cluster
+    // boundaries, so an expansion never splits a ZWJ emoji. A caret on whitespace or punctuation
+    // selects that segment itself, not an adjacent word.
+    [[nodiscard]] static SelectionRange expanded_at(std::string_view text, std::size_t offset,
+                                                    bool paragraph);
 
     SelectionGesture gesture_ = SelectionGesture::Ignored;
     SelectionRange range_{};
