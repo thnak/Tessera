@@ -61,12 +61,13 @@ struct FlowFigureTheme {
 struct FlowNodeSpec {
     FlowNodeId id = kNoFlowNode; // 0 = builder assigns
     rhi::Rect box{};             // figure-local pixels; width/height must be positive
-    std::string label;           // single line; empty draws no label
+    std::string label{}; // = {} keeps designated initializers warning-free under -Werror // single
+                         // line; empty draws no label
     FlowLabelAlign label_align = FlowLabelAlign::Center;
-    std::optional<float> corner_radius;
-    std::optional<rhi::Color> fill;
-    std::optional<rhi::Color> border;
-    std::optional<rhi::Color> label_color;
+    std::optional<float> corner_radius{};
+    std::optional<rhi::Color> fill{};
+    std::optional<rhi::Color> border{};
+    std::optional<rhi::Color> label_color{};
 };
 
 struct FlowEdgeSpec {
@@ -75,8 +76,8 @@ struct FlowEdgeSpec {
     FlowNodeId to = kNoFlowNode;
     FlowRouteKind route = FlowRouteKind::Orthogonal;
     // Explicit figure-local waypoints. When empty the builder routes between node sides.
-    std::vector<rendering::path::PointF> waypoints;
-    std::optional<rhi::Color> color;
+    std::vector<rendering::path::PointF> waypoints{};
+    std::optional<rhi::Color> color{};
     float width = 0.0F; // 0 = theme edge width
     // Empty (begin == end) derives a reveal window from task legs or declaration order.
     anim::TimeRange reveal{};
@@ -93,10 +94,10 @@ struct FlowStepSpec {
 
 struct FlowTaskSpec {
     FlowTaskId id = kNoFlowTask; // 0 = builder assigns
-    std::string label;
-    std::vector<FlowStepSpec> steps; // >= 1; >= 2 to travel
-    double start = 0.0;              // time at the first step, including its hold
-    std::optional<rhi::Color> color;
+    std::string label{};
+    std::vector<FlowStepSpec> steps{}; // >= 1; >= 2 to travel
+    double start = 0.0;                // time at the first step, including its hold
+    std::optional<rhi::Color> color{};
     float radius = 0.0F; // 0 = theme task radius
 };
 
@@ -108,7 +109,7 @@ struct FlowCueSpec {
     anim::TimeRange window{}; // half-open [begin, end]
     double fade_in = 0.15;
     double fade_out = 0.15;
-    std::string text; // single line; empty draws only the bubble
+    std::string text{}; // single line; empty draws only the bubble
 };
 
 struct FlowEmphasisSpec {
@@ -116,7 +117,7 @@ struct FlowEmphasisSpec {
     FlowEmphasisKind kind = FlowEmphasisKind::Ring;
     anim::TimeRange window{};
     anim::Easing easing{};
-    std::optional<rhi::Color> color;
+    std::optional<rhi::Color> color{};
     float width = 0.0F; // 0 = theme emphasis width
 };
 

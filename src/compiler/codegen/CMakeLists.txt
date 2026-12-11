@@ -3658,5 +3658,8 @@ if (TESSERA_BUILD_TESTS)
 
         # ADR-126: the Stage element, compiled versus evaluated (emit tool + runtime).
         include(${CMAKE_CURRENT_SOURCE_DIR}/stage_tests.cmake)
+
+        # ADR-134: the FlowFigure element, compiled (emit tool + runtime).
+        include(${CMAKE_CURRENT_SOURCE_DIR}/flow_figure_tests.cmake)
     endif ()
 endif ()
