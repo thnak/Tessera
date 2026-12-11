@@ -301,6 +301,9 @@ if (EMSCRIPTEN)
         menu.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/menu.css
         select.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/select.css
         combobox.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/combobox.css
+        multiselector.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/multiselector.css
+        complexselector.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/complexselector.css
+        commandpalette.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/commandpalette.css
         toast.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/toast.css
         calendar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/calendar.css
         datepicker.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/datepicker.css
