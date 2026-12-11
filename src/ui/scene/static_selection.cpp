@@ -304,8 +304,12 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
             return plain(range);
         }
         // The 64 KiB bound is the clipboard's own: an oversize write fails as a value
-        // (TooLarge) and leaves the previous clipboard contents untouched.
-        (void)state->clipboard->write_text(copied);
+        // (TooLarge) and leaves the previous clipboard contents untouched. A failed write
+        // still reports the range (the copy chord should not fall through to other defaults
+        // on a clipboard hiccup), but the expected is consumed, never cast away.
+        const std::expected<void, hal::ClipboardError> written =
+            state->clipboard->write_text(copied);
+        (void)written;
         return plain(range);
     }
     }
