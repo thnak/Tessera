@@ -102,6 +102,8 @@ struct include/tessera/app/window.hpp tessera::app::WindowOptions
 struct include/tessera/app/window.hpp tessera::ui::InputEvent
 
 header include/tessera/app/window_capture.hpp
+class include/tessera/app/window_capture.hpp tessera::rendering::path::PathRasterizer
+class include/tessera/app/window_capture.hpp tessera::rendering::rhi::Device
 class include/tessera/app/window_capture.hpp tessera::ui::Node
 class include/tessera/app/window_capture.hpp tessera::ui::UpdateScheduler
 class include/tessera/app/window_capture.hpp tessera::ui::assets::AssetBundle
@@ -8659,6 +8661,7 @@ prop packages/tessera-ui/primitives/Progress.tsx Progress.className
 prop packages/tessera-ui/primitives/Progress.tsx Progress.label
 prop packages/tessera-ui/primitives/Progress.tsx Progress.max
 prop packages/tessera-ui/primitives/Progress.tsx Progress.min
+prop packages/tessera-ui/primitives/Progress.tsx Progress.role
 prop packages/tessera-ui/primitives/Progress.tsx Progress.value
 
 component packages/tessera-ui/primitives/Radio.tsx Radio
