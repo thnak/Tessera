@@ -64,11 +64,14 @@
   background-color: var(--surface);
 }
 
+/* Issue #1252: a markdown run keeps its edge blank, so a bold run reads as "a **second**
+   point" instead of running together. */
 .md {
   display: flex;
   flex-direction: row;
   flex-shrink: 1;
   font-size: var(--font-size-body);
+  white-space-collapse: preserve;
 }
 
 .md-k1 {
