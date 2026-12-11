@@ -402,7 +402,13 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
             rest = rest.substr(newline + 1);
         }
         if (has_update) {
-            emit_handler_trailer(writer, component);
+            // An effect body or cleanup is already inside `update_effects()`; only an ordinary
+            // event/callback handler flushes the effects it woke.
+            const bool effect_owned =
+                std::ranges::any_of(component.effects, [&](const ir::Effect& effect) {
+                    return effect.handler == handler.id || effect.cleanup == handler.id;
+                });
+            emit_handler_trailer(writer, component, !effect_owned);
         }
         writer.close("");
         writer.line("");

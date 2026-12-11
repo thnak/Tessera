@@ -57,9 +57,7 @@ export function WaveCPage() {
       >
         <Text>All files in the project are removed.</Text>
       </Dialog>
-      <Button label="Welcome" onPress={() => setHeroOpen(true)}>
-        <Text>Welcome</Text>
-      </Button>
+      <Button label="Welcome" onPress={() => setHeroOpen(true)}><Text>Welcome</Text></Button>
       <Dialog
         open={heroOpen}
         title="Welcome"

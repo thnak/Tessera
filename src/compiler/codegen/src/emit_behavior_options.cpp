@@ -82,9 +82,9 @@ void emit_behavior_option_update_call(CppWriter& writer, const ir::Component& co
     }
 }
 
-void emit_handler_trailer(CppWriter& writer, const ir::Component& component) {
+void emit_handler_trailer(CppWriter& writer, const ir::Component& component, bool run_effects) {
     emit_behavior_option_update_call(writer, component);
-    if (!component.effects.empty()) {
+    if (run_effects && !component.effects.empty()) {
         writer.line("update_effects();");
     }
     writer.line("apply_state();");

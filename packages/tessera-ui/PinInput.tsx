@@ -39,14 +39,7 @@
 //
 // Accessibility: a `group` named `label`; each cell is a `textbox` named "<label> digit n".
 
-import {
-  KeyEvent,
-  TextChangeEvent,
-  useClipboardRead,
-  useEffect,
-  useRef,
-  useState,
-} from "tessera";
+import { KeyEvent, TextChangeEvent, useClipboardRead, useEffect, useRef, useState } from "tessera";
 
 export type PinInputProps = {
   label: string;
@@ -112,127 +105,83 @@ export function PinInput({
     const text: string = numeric ? f1 : raw;
     const active = distText !== "" || (clip.read && pasteActive);
     const ch1 = start === 1 && text.slice(0, 1) !== "" ? text.slice(0, 1) : c1;
-    const ch2 =
-      start === 1
-        ? text.slice(1, 2) !== ""
-          ? text.slice(1, 2)
-          : c2
-        : start === 2
-          ? text.slice(0, 1) !== ""
-            ? text.slice(0, 1)
-            : c2
-          : c2;
-    const ch3 =
-      start === 1
-        ? text.slice(2, 3) !== ""
-          ? text.slice(2, 3)
-          : c3
-        : start === 2
-          ? text.slice(1, 2) !== ""
-            ? text.slice(1, 2)
-            : c3
-          : start === 3
-            ? text.slice(0, 1) !== ""
-              ? text.slice(0, 1)
-              : c3
-            : c3;
-    const ch4 =
-      start === 1
-        ? text.slice(3, 4) !== ""
-          ? text.slice(3, 4)
-          : c4
-        : start === 2
-          ? text.slice(2, 3) !== ""
-            ? text.slice(2, 3)
-            : c4
-          : start === 3
-            ? text.slice(1, 2) !== ""
-              ? text.slice(1, 2)
-              : c4
-            : start === 4
-              ? text.slice(0, 1) !== ""
-                ? text.slice(0, 1)
-                : c4
-              : c4;
-    const ch5 =
-      length >= 5
-        ? start === 1
-          ? text.slice(4, 5) !== ""
-            ? text.slice(4, 5)
-            : c5
-          : start === 2
-            ? text.slice(3, 4) !== ""
-              ? text.slice(3, 4)
-              : c5
-            : start === 3
-              ? text.slice(2, 3) !== ""
-                ? text.slice(2, 3)
-                : c5
-              : start === 4
-                ? text.slice(1, 2) !== ""
-                  ? text.slice(1, 2)
-                  : c5
-                : start === 5
-                  ? text.slice(0, 1) !== ""
-                    ? text.slice(0, 1)
-                    : c5
-                  : c5
-        : c5;
-    const ch6 =
-      length >= 6
-        ? start === 1
-          ? text.slice(5, 6) !== ""
-            ? text.slice(5, 6)
-            : c6
-          : start === 2
-            ? text.slice(4, 5) !== ""
-              ? text.slice(4, 5)
-              : c6
-            : start === 3
-              ? text.slice(3, 4) !== ""
-                ? text.slice(3, 4)
-                : c6
-              : start === 4
-                ? text.slice(2, 3) !== ""
-                  ? text.slice(2, 3)
-                  : c6
-                : start === 5
-                  ? text.slice(1, 2) !== ""
-                    ? text.slice(1, 2)
-                    : c6
-                  : start === 6
-                    ? text.slice(0, 1) !== ""
-                      ? text.slice(0, 1)
-                      : c6
-                    : c6
-        : c6;
+    const ch2 = start === 1 ? text.slice(1, 2) !== "" ? text.slice(
+      1,
+      2
+    ) : c2 : start === 2 ? text.slice(0, 1) !== "" ? text.slice(0, 1) : c2 : c2;
+    const ch3 = start === 1 ? text.slice(2, 3) !== "" ? text.slice(
+      2,
+      3
+    ) : c3 : start === 2 ? text.slice(1, 2) !== "" ? text.slice(
+      1,
+      2
+    ) : c3 : start === 3 ? text.slice(0, 1) !== "" ? text.slice(0, 1) : c3 : c3;
+    const ch4 = start === 1 ? text.slice(3, 4) !== "" ? text.slice(
+      3,
+      4
+    ) : c4 : start === 2 ? text.slice(2, 3) !== "" ? text.slice(
+      2,
+      3
+    ) : c4 : start === 3 ? text.slice(1, 2) !== "" ? text.slice(
+      1,
+      2
+    ) : c4 : start === 4 ? text.slice(0, 1) !== "" ? text.slice(0, 1) : c4 : c4;
+    const ch5 = length >= 5 ? start === 1 ? text.slice(4, 5) !== "" ? text.slice(
+      4,
+      5
+    ) : c5 : start === 2 ? text.slice(3, 4) !== "" ? text.slice(
+      3,
+      4
+    ) : c5 : start === 3 ? text.slice(2, 3) !== "" ? text.slice(
+      2,
+      3
+    ) : c5 : start === 4 ? text.slice(1, 2) !== "" ? text.slice(
+      1,
+      2
+    ) : c5 : start === 5 ? text.slice(0, 1) !== "" ? text.slice(0, 1) : c5 : c5 : c5;
+    const ch6 = length >= 6 ? start === 1 ? text.slice(5, 6) !== "" ? text.slice(
+      5,
+      6
+    ) : c6 : start === 2 ? text.slice(4, 5) !== "" ? text.slice(
+      4,
+      5
+    ) : c6 : start === 3 ? text.slice(3, 4) !== "" ? text.slice(
+      3,
+      4
+    ) : c6 : start === 4 ? text.slice(2, 3) !== "" ? text.slice(
+      2,
+      3
+    ) : c6 : start === 5 ? text.slice(1, 2) !== "" ? text.slice(
+      1,
+      2
+    ) : c6 : start === 6 ? text.slice(0, 1) !== "" ? text.slice(0, 1) : c6 : c6 : c6;
     const recv1 = start === 1 && text.slice(0, 1) !== "";
-    const recv2 =
-      (start === 1 && text.slice(1, 2) !== "") || (start === 2 && text.slice(0, 1) !== "");
-    const recv3 =
-      (start === 1 && text.slice(2, 3) !== "") ||
+    const recv2 = (start === 1 && text.slice(1, 2) !== "") ||
+      (start === 2 && text.slice(0, 1) !== "");
+    const recv3 = (start === 1 && text.slice(2, 3) !== "") ||
       (start === 2 && text.slice(1, 2) !== "") ||
       (start === 3 && text.slice(0, 1) !== "");
-    const recv4 =
-      (start === 1 && text.slice(3, 4) !== "") ||
+    const recv4 = (start === 1 && text.slice(3, 4) !== "") ||
       (start === 2 && text.slice(2, 3) !== "") ||
       (start === 3 && text.slice(1, 2) !== "") ||
       (start === 4 && text.slice(0, 1) !== "");
-    const recv5 =
-      length >= 5 &&
-      ((start === 1 && text.slice(4, 5) !== "") ||
-        (start === 2 && text.slice(3, 4) !== "") ||
-        (start === 3 && text.slice(2, 3) !== "") ||
-        (start === 4 && text.slice(1, 2) !== "") ||
-        (start === 5 && text.slice(0, 1) !== ""));
-    const recv6 =
-      length >= 6 &&
-      ((start === 1 && text.slice(5, 6) !== "") ||
-        (start === 2 && text.slice(4, 5) !== "") ||
-        (start === 3 && text.slice(3, 4) !== "") ||
-        (start === 4 && text.slice(2, 3) !== "") ||
-        (start === 5 && text.slice(1, 2) !== "") ||
-        (start === 6 && text.slice(0, 1) !== ""));
+    const recv5 = length >= 5 &&
+      (
+        (start === 1 && text.slice(4, 5) !== "") ||
+          (start === 2 && text.slice(3, 4) !== "") ||
+          (start === 3 && text.slice(2, 3) !== "") ||
+          (start === 4 && text.slice(1, 2) !== "") ||
+          (start === 5 && text.slice(0, 1) !== "")
+      );
+    const recv6 = length >= 6 &&
+      (
+        (start === 1 && text.slice(5, 6) !== "") ||
+          (start === 2 && text.slice(4, 5) !== "") ||
+          (start === 3 && text.slice(3, 4) !== "") ||
+          (start === 4 && text.slice(2, 3) !== "") ||
+          (start === 5 && text.slice(1, 2) !== "") ||
+          (start === 6 && text.slice(0, 1) !== "")
+      );
     if (active) {
       if (recv1 || recv2 || recv3 || recv4 || recv5 || recv6) {
         setC1(ch1);
@@ -275,20 +224,7 @@ export function PinInput({
       setPasteActive(false);
       setPasteCell(1);
     }
-  }, [
-    pasteActive,
-    pasteCell,
-    distText,
-    distFrom,
-    numeric,
-    length,
-    c1,
-    c2,
-    c3,
-    c4,
-    c5,
-    c6,
-  ]);
+  }, [pasteActive, pasteCell, distText, distFrom, numeric, length, c1, c2, c3, c4, c5, c6]);
   // The distribution's callbacks: this effect runs in the flush after the distribution wrote the
   // cells, while `distDone` still holds. The flag is cleared here so a later edit never re-fires
   // them; `onChange` fires once for the distribution, `onComplete` once when every drawn cell is

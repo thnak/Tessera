@@ -38,7 +38,14 @@ export type ItemProps = {
   children: Children;
 };
 
-export function Item({ label, as = "row", selected = false, disabled = false, onSelect, children }: ItemProps) {
+export function Item({
+  label,
+  as = "row",
+  selected = false,
+  disabled = false,
+  onSelect,
+  children,
+}: ItemProps) {
   const role = as === "option" ? "option" : as === "menuitem" ? "menuitem" : "listitem";
   const selectable = as === "option";
   return (
@@ -52,8 +59,15 @@ export function Item({ label, as = "row", selected = false, disabled = false, on
       className={`titem ${selected ? "ti-selected" : "ti-unselected"} ${disabled ? "ti-disabled" : "ti-enabled"}`}
       onClick={() => !disabled && onSelect()}
       onKeyDown={(e: KeyEvent) => {
-        (e.key === "Enter" || e.key === " ") && !selectable && role === "listitem" && e.preventDefault();
-        (e.key === "Enter" || e.key === " ") && !selectable && role === "listitem" && !disabled && onSelect();
+        (e.key === "Enter" || e.key === " ") &&
+          !selectable &&
+          role === "listitem" &&
+          e.preventDefault();
+        (e.key === "Enter" || e.key === " ") &&
+          !selectable &&
+          role === "listitem" &&
+          !disabled &&
+          onSelect();
       }}
     >
       <View className="titem-label">{children}</View>

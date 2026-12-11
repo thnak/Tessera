@@ -57,7 +57,9 @@ export function Button({
     setWasLoading(loading);
   }, [loading]);
   useAnnounce({
-    message: loading && !wasLoading ? `${label} loading` : !loading && wasLoading ? `${label} ready` : "",
+    message: loading &&
+      !wasLoading ? `${label} loading` : !loading &&
+      wasLoading ? `${label} ready` : "",
     channel: "polite",
   });
   const variantName = variant === "danger" ? "destructive" : variant;
@@ -73,11 +75,7 @@ export function Button({
       onClick={() => !busy && onPress()}
     >
       <View className={`tbtn-content${loading ? " tbtn-content-hidden" : ""}`}>{children}</View>
-      {loading && (
-        <View className="tbtn-spinner">
-          <Spinner label="Loading" size="sm" />
-        </View>
-      )}
+      {loading && <View className="tbtn-spinner"><Spinner label="Loading" size="sm" /></View>}
     </View>
   );
 }

@@ -58,6 +58,7 @@ CommandItem OK
 CommandPalette OK
 ComplexSelector OK
 ComplexSelectorOption OK
+ContextMenu OK
 CopyButton OK
 Countdown OK
 DataGrid OK
