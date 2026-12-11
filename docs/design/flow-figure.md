@@ -209,10 +209,11 @@ sibling painted later covers it like ordinary content.
 
 ## What is deliberately deferred
 
-- TSX `FlowFigure` lowering is implemented (ADR-135): `<FlowFigure>` and its items lower to the
+- TSX `FlowFigure` is implemented end to end (ADR-135): `<FlowFigure>` and its items lower to the
   additive `FlowFigure` / `FlowFigureItem` IR nodes with literal-only props (section 3.9 of
-  [`ir-v1.md`](../specs/ir-v1.md)); emission of those nodes to the builder is the next slice, so
-  codegen does not consume them yet.
+  [`ir-v1.md`](../specs/ir-v1.md)), codegen emits the builder calls into the generated base, and
+  the compiled-runtime test compiles the generated header and drives it through a host. A Step
+  `via` names a `FlowEdge` by its `id` prop and resolves to that edge's numeric id at codegen.
 - Scale-to-fit and responsive rebuild: figures carry an intrinsic size and paint
   1:1; there is no layout-driven rescale or recompile.
 - Curved-edge authoring beyond explicit waypoints: routes are straight or orthogonal
