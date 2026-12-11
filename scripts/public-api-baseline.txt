@@ -3836,6 +3836,7 @@ function include/tessera/ui/chart/chart_raster_upload.hpp tessera::ui::chart::up
 header include/tessera/ui/chart/chart_record.hpp
 class include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::record_detail::Sink
 struct include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::ChartRecordResult
+struct include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::record_detail::RecordValue
 function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_color_from_text
 function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_curve_from_name
 function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_fill_type_from_name
