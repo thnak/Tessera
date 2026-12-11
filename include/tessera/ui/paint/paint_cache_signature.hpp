@@ -70,6 +70,9 @@ struct PaintCacheSignature {
     // `reversed` and the item's `value`); `list_item` is false for every other node.
     std::int32_t list_ordinal = 0;
     bool list_item = false;
+    // The sink applies `clip-path` shapes: a record made with one must not replay on a sink
+    // that drops them (and vice versa).
+    bool sink_supports_shape_clip = false;
 };
 
 // Seed of the deterministic FNV-1a clip-stack fingerprint. A paint starts from this value; every

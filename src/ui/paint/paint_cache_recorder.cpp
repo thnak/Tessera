@@ -83,6 +83,20 @@ void PaintCache::Recorder::fill_radial_gradient(const RadialGradientDraw& draw) 
     }
 }
 
+bool PaintCache::Recorder::supports_shape_clip() const {
+    return target_.supports_shape_clip();
+}
+
+void PaintCache::Recorder::push_shape_clip(const ShapeClipDraw& clip) {
+    shape_clips_.push_back(clip);
+    record(PaintOp{PaintOp::Kind::PushShapeClip,
+                   ShapeClipRefOp{static_cast<std::uint32_t>(shape_clips_.size() - 1)}});
+    pushed_shape_clip_ = true;
+    if (retained_depth_ == 0) {
+        target_.push_shape_clip(clip);
+    }
+}
+
 void PaintCache::Recorder::push_clip(const RoundedClip& clip) {
     record(PaintOp{PaintOp::Kind::PushClip, PushClipOp{clip}});
     clip_ = clip;
@@ -301,8 +315,10 @@ PaintRecord PaintCache::Recorder::finish() {
     PaintRecord record;
     record.ops = std::move(ops_);
     record.gradients_mut() = std::move(gradients_);
+    record.shape_clips_mut() = std::move(shape_clips_);
     record.pushed_transform = pushed_transform_;
     record.pushed_clip = pushed_clip_;
+    record.pushed_shape_clip = pushed_shape_clip_;
     record.pushed_layer = pushed_layer_;
     record.set_clip(clip_);
     return record;

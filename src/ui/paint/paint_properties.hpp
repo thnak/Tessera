@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "paint_frame.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
@@ -55,6 +56,7 @@ struct ParsedPaintStyle {
     bool border_collapse =
         false;                // `border-collapse: collapse`, the precondition of every table check
     bool has_outline = false; // `outline-style` declared (any value but the initial `none`)
+    bool has_clip_path = false; // `clip-path` declared (any value but the initial `none`)
 };
 const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style);
 
@@ -131,6 +133,13 @@ bool clips_children(const style::ComputedStyle& style);
 // Overflow clip for `rect` (the parent's border box) from the four `border-*-radius` properties,
 // per-corner and clamped to half the smaller side. A zero-radius result is a rectangular clip.
 RoundedClip corner_clip(const style::ComputedStyle& style, const rhi::Rect& rect);
+
+// The node's `clip-path` resolved against `rect` (the border box in sink space, the CSS
+// reference box) and mapped through `frame` the way `device_clip` maps the overflow clip.
+// Nullopt when the style declares none, the value is `none`/malformed/`url()`/`path()`, or the
+// frame cannot represent the shape: the node then paints unclipped (issue #615).
+std::optional<ShapeClipDraw> clip_path_draw(const style::ComputedStyle& style,
+                                            const rhi::Rect& rect, const Frame& frame);
 
 // `font-size` in px (default 16) and `font-weight` (default 400), for painting text runs whose
 // PaintData does not override them.

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "image_source_resolve.hpp"
+#include "paint_frame.hpp"
 #include "paint_list_marker.hpp"
 #include "paint_payloads.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
@@ -104,12 +105,11 @@ inline PassState make_pass_state(const PaintContext& context) {
 // resolution entirely (paint_cache.hpp holds the full validity contract). `frame_inverse` is the
 // painting frame's inverse when the node opened one, else identity. `inherited_opacity` is the
 // effective opacity of the ancestors, the product a record's colours were folded with.
-inline PaintCacheSignature
-make_paint_cache_signature(const Node& node, const rhi::Mat3& painted_world,
-                           const rhi::Mat3& frame_inverse, bool frame_active, const rhi::Rect& rect,
-                           bool interpolated, bool supports_transform, const ClipScope& clip_scope,
-                           const PassState& pass, float inherited_opacity,
-                           bool sink_supports_layers, bool in_layer) {
+inline PaintCacheSignature make_paint_cache_signature(
+    const Node& node, const rhi::Mat3& painted_world, const rhi::Mat3& frame_inverse,
+    bool frame_active, const rhi::Rect& rect, bool interpolated, bool supports_transform,
+    const ClipScope& clip_scope, const PassState& pass, float inherited_opacity,
+    bool sink_supports_layers, bool in_layer, bool sink_supports_shape_clip) {
     PaintCacheSignature signature;
     signature.node = node.id();
     signature.bounds = node.bounds();
@@ -167,6 +167,7 @@ make_paint_cache_signature(const Node& node, const rhi::Mat3& painted_world,
     const ListNumber number = list_item_number(node);
     signature.list_ordinal = number.value;
     signature.list_item = number.item;
+    signature.sink_supports_shape_clip = sink_supports_shape_clip;
     // The first Text of an item draws the item's inside marker, so the item's counter is part of
     // that Text's record; inserting a sibling before the item renumbers it without dirtying it.
     if (!number.item) {
@@ -244,6 +245,7 @@ inline SubtreeRecord make_subtree_record(PaintCache::Recorder& recorder, const P
     }
     record.ops = std::move(captured.ops);
     record.gradients = std::move(captured.gradients_mut());
+    record.shape_clips = std::move(captured.shape_clips_mut());
     return record;
 }
 
@@ -269,6 +271,64 @@ inline ClipScope pushed_clip_scope(const ClipScope& parent, const RoundedClip& c
     ClipScope child = parent;
     child.hash = extend_paint_clip_hash(parent.hash, clip);
     child.depth = parent.depth + 1;
+    return child;
+}
+
+inline ClipScope pushed_shape_clip_scope(const ClipScope& parent, const ShapeClipDraw& clip) {
+    ClipScope child = parent;
+    child.hash = extend_paint_clip_hash(parent.hash, clip);
+    child.depth = parent.depth + 1;
+    return child;
+}
+
+// Replays one per-node record and walks the children under it (issue #615 extracted the hit
+// tail out of paint_pass.cpp, which had reached the file-size limit). The caller prepares
+// `child_scope` (opacity, layer flag, content world); the walk composes the record's clip
+// flags and emits its pops in live order. `open_frame` pops the transform last.
+struct ReplayWalk {
+    const Node& node;
+    PaintScope& child_scope;
+    const ClipScope& clip_scope;
+    Frame frame;
+    bool open_frame;
+};
+
+// Replays `record`, then invokes `paint_child(child, content.frame)` for each child under the
+// record's clips, and emits the record's pops in live order.
+using PaintChildWalk = void (*)(const Node&, const Frame&, const PaintScope&, const ClipScope&,
+                                PaintSink&, PaintStats&, void*);
+void replay_record_walk(const PaintRecord& record, PaintSink& sink, PaintStats& stats,
+                        const ReplayWalk& walk, PaintChildWalk paint_child, void* context);
+
+// The recursive node paint (paint_pass.cpp), declared here so the hit walk in
+// paint_cache_walk.cpp can reach it without the pass header naming the recursion.
+void paint_node_recursive(const Node& node, StyleProvider& styles, PaintSink& sink,
+                          PaintStats& stats, const PaintContext& context, Frame frame,
+                          const PaintScope& scope, const ClipScope& clip_scope,
+                          const PassState& pass);
+
+// The hit-walk callback trampoline (paint_cache_walk.cpp): paints `parent`'s children through
+// paint_children with the recursive entry above.
+struct HitWalkContext {
+    StyleProvider& styles;
+    const PaintContext& context;
+    const PassState& pass;
+    bool interpolated;
+    const rhi::Mat3& painted_world;
+};
+void walk_hit_children(const Node& parent, const Frame& child_frame, const PaintScope& child_scope,
+                       const ClipScope& child_clip, PaintSink& sink, PaintStats& stats, void* raw);
+
+// The record's child clip scope: the shape clip first (it wraps the whole node), then the
+// overflow clip, matching the live push order.
+inline ClipScope record_child_clip(const ClipScope& parent, const PaintRecord& record) {
+    ClipScope child = parent;
+    if (record.pushed_shape_clip && !record.shape_clips().empty()) {
+        child = pushed_shape_clip_scope(child, record.shape_clips().front());
+    }
+    if (record.pushed_clip) {
+        child = pushed_clip_scope(child, record.clip());
+    }
     return child;
 }
 

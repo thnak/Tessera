@@ -40,6 +40,16 @@ void paint_node(const Node& node, StyleProvider& styles, PaintSink& sink, PaintS
                 const PaintContext& context, Frame frame, const PaintScope& scope,
                 const detail::ClipScope& clip_scope, const detail::PassState& pass);
 
+void paint_node_recursive_impl(const Node& node, StyleProvider& styles, PaintSink& sink,
+                               PaintStats& stats, const PaintContext& context, Frame frame,
+                               const PaintScope& scope, const detail::ClipScope& clip_scope,
+                               const detail::PassState& pass) {
+    paint_node(node, styles, sink, stats, context, frame, scope, clip_scope, pass);
+}
+
+// The detail-namespace entry the cache walk recurses through (declared in
+// paint_cache_internal.hpp); defined here where paint_node lives.
+
 void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, PaintStats& stats,
                      const PaintContext& context, Frame frame, const PaintScope& scope,
                      const detail::ClipScope& clip_scope, const detail::PassState& pass) {
@@ -93,14 +103,8 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     // put the first animated transform under an untransformed ancestor at the origin (#1068).
     child_scope.content_world = painted_world * detail::scroll_content_matrix(node);
 
-    // Paint-pass culling (PaintContext::cull; issue #487, dirty-rendering.md section 6.8): the
-    // reach test is style-free, and a node painted in its own transform frame is never culled (its
-    // children are expressed relative to the matrix it would push). A dirty node with a cache
-    // record is painted too, so its record is refreshed rather than going stale; a node with none
-    // culls as freely as a clean one (issue #257).
-    // A retained layer (#617) goes stale the same way: a dirty node that may hold one is never
-    // culled (it must be seen to drop its layer), and a dirty subtree is kept only while some layer
-    // is held at all. With none held, culling is exactly as without retention.
+    // Paint-pass culling (#487): a transformed node is never culled; a dirty node holding a
+    // record (or a retained layer, #617) is painted so its record refreshes (issue #257).
     const bool records_dirty =
         (pass.retain_layers && pass.cache != nullptr &&
          (node.dirty() != Dirty::Clean || node.subtree_dirty() != Dirty::Clean) &&
@@ -180,7 +184,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         signature = detail::make_paint_cache_signature(
             node, painted_world, painted_frame.inverse, open_frame, rect, interpolated,
             sink.supports_transform(), clip_scope, pass, scope.opacity, sink.supports_layers(),
-            scope.in_layer);
+            scope.in_layer, sink.supports_shape_clip());
         promote = detail::promote_now(pass, node, rect, scope.opacity, scope.in_layer);
         // Retained draw list (issue #476): a clean subtree is replayed as one flat list, or
         // recorded as one when it has none yet. The recording pass re-enters this node with
@@ -194,7 +198,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
             const std::optional<rhi::Rect> cull = detail::cull_key(pass);
             const SubtreeRecord* list = pass.subtree->find(*signature, cull, node.paint_data());
             if (list != nullptr && !list->tombstone) {
-                replay_paint_ops(list->ops, list->gradients, sink);
+                replay_paint_ops(list->ops, list->gradients, list->shape_clips, sink);
                 detail::add_subtree_stats(stats, list->stats);
                 return;
             }
@@ -214,33 +218,14 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         } else if (const PaintRecord* record =
                        promote ? nullptr : pass.cache->find(*signature, node.paint_data())) {
             const PaintCounts counts = record->counts();
-            const bool pushed_clip = record->pushed_clip;
-            const bool pushed_layer = record->pushed_layer;
-            const RoundedClip clip = record->clip();
-            // The record carries the effective opacity its ops were folded with, so the child walk
-            // composites at the same product without resolving this node's style again.
+            // The record carries the effective opacity its ops were folded with, so the child
+            // walk composites at the same product without resolving this node's style again.
             child_scope.opacity = record->effective_opacity;
             child_scope.in_layer = scope.in_layer || record->pushed_layer;
-            replay_paint_ops(record->ops, record->gradients(), sink);
-            const detail::ClipScope child_clip =
-                pushed_clip ? detail::pushed_clip_scope(clip_scope, clip) : clip_scope;
-            const detail::ContentFrame content = detail::open_content_frame(
-                node, child_scope.content_world, painted_frame, sink, stats);
-            paint_children(node, context, pass, interpolated, painted_world, stats,
-                           [&](const Node& child) {
-                               paint_node(child, styles, sink, stats, context, content.frame,
-                                          child_scope, child_clip, pass);
-                           });
-            detail::close_content_frame(content, sink);
-            if (pushed_clip) {
-                sink.pop_clip();
-            }
-            if (pushed_layer) {
-                sink.pop_layer();
-            }
-            if (open_frame) {
-                sink.pop_transform();
-            }
+            detail::HitWalkContext walk_context{styles, context, pass, interpolated, painted_world};
+            const detail::ReplayWalk walk{node, child_scope, clip_scope, painted_frame, open_frame};
+            detail::replay_record_walk(*record, sink, stats, walk, detail::walk_hit_children,
+                                       &walk_context);
             detail::add_paint_counts(stats, counts);
             return;
         }
@@ -255,9 +240,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     }
     ++stats.nodes;
 
-    // A node with `mask-image`, collapsed borders or an `outline` paints after its children, which
-    // a per-node record cannot hold, so it is never per-node recorded and a stale entry is dropped.
-    // Its mask rides in the subtree draw list as ops instead (issue #617).
+    // Mask/collapsed/outline paint after children: never per-node recorded (issue #617).
     const bool collapsed_table = detail::is_collapsed_table(style);
     const bool outlined = detail::has_outline(style);
     const float own_opacity = detail::opacity_value(style);
@@ -298,12 +281,8 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         ++stats.transforms;
     }
 
-    // Effective opacity: the ancestor product times this node's own `opacity`; it multiplies every
-    // primitive this node emits and is what its children inherit (paint-pass.md 14.1). A faded node
-    // with children paints as one isolated layer when the context asks for it and the sink can
-    // render one (issue #227): its own opacity is applied once at the composite, so the primitives
-    // inside carry only the ancestor product. An unretained layer's box is the whole frame (the
-    // renderer clamps it). `opacity: 0` paints nothing and stays on the flat path.
+    // Effective opacity (paint-pass.md 14.1): ancestor product times own `opacity`. A faded node
+    // with children may isolate as one layer (issue #227), applying opacity once at composite.
     const bool isolate_group =
         layered || (pass.isolate_group_opacity && own_opacity < 1.0f && own_opacity > 0.0f &&
                     !node.live_children().empty() && rect.width > 0.0f && rect.height > 0.0f &&
@@ -336,6 +315,19 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         }
     }
 
+    // `clip-path` (issue #615) clips the node's whole rendering: pushed after the layer (so the
+    // layer captures the clipped content) and before backdrop, shadow and box, where the
+    // overflow clip below only shapes the children. A sink without the shape hook never sees it.
+    const bool shape_clipped = own->supports_shape_clip() && rect.width > 0.0f &&
+                               rect.height > 0.0f &&
+                               detail::parsed_paint_style(style).has_clip_path;
+    const std::optional<ShapeClipDraw> shape =
+        shape_clipped ? detail::clip_path_draw(style, rect, painted_frame) : std::nullopt;
+    if (shape.has_value()) {
+        own->push_shape_clip(*shape);
+        ++stats.clips;
+    }
+
     if (rect.width > 0.0f && rect.height > 0.0f) {
         const rhi::Color current = detail::current_color(style);
         // The backdrop sits beneath everything the node paints, including its box shadow.
@@ -349,9 +341,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
                              *own, stats, context.reduce_effects, context.background_layers);
     }
 
-    // `overflow` clips the children (the node's own box is painted above). A scroll container clips
-    // to its scrollport (`scrollport_insets`, else the padding box), the box that also drives
-    // clamping and hit testing (scroll-and-gestures-v1.md 2.1).
+    // Overflow clips children only; a scroll container clips to its scrollport.
     const bool scroll_clips = node.scrollable_x() || node.scrollable_y();
     const bool clip_children =
         (detail::clips_children(style) || scroll_clips) && rect.width > 0.0f && rect.height > 0.0f;
@@ -370,8 +360,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
             pushed_clip_value = *clip;
         }
     }
-    // Content runs (one active payload per node): after the element's own background/borders and
-    // inside its own overflow/scroll clip, before the children (paint order).
+    // Content runs: after background/borders, inside the overflow clip, before children.
     //
     // `text-shadow` (issue #616) wraps the payload emission: the wrapper buffers every run the
     // payload produces - wrapped lines, span slices, the ellipsized line, the preedit - and emits
@@ -394,8 +383,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
                                       painted_frame.active, interpolated, painted_world));
         shadowed.flush();
     }
-    // Responsive image sources (#1299): resolve the node's candidate list against the current media
-    // snapshot once, so the emitted draw and the cache key read the same answer.
+    // Responsive image sources (#1299): resolve once so draw and key read one answer.
     detail::ResolvedImageSources images;
     if (const auto resolved = detail::resolve_for_paint(node, pass, rect.width);
         resolved.has_value()) {
@@ -415,8 +403,13 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         signature.reset();
     }
 
-    const detail::ClipScope child_clip =
-        pushed_clip ? detail::pushed_clip_scope(clip_scope, pushed_clip_value) : clip_scope;
+    detail::ClipScope child_clip = clip_scope;
+    if (shape.has_value()) {
+        child_clip = detail::pushed_shape_clip_scope(child_clip, *shape);
+    }
+    if (pushed_clip) {
+        child_clip = detail::pushed_clip_scope(child_clip, pushed_clip_value);
+    }
     const detail::ContentFrame content =
         detail::open_content_frame(node, child_scope.content_world, painted_frame, sink, stats);
     paint_children(node, context, pass, interpolated, painted_world, stats, [&](const Node& child) {
@@ -424,8 +417,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
                    pass);
     });
     detail::close_content_frame(content, sink);
-    // The glow and the scrollbar are overlays: over the children, inside the scroll clip, not
-    // scrolled with them.
+    // Glow and scrollbar overlays: over children, inside the scroll clip.
     if (scroll_clips) {
         detail::paint_scroll_overlays(node, rect, effective_opacity, sink, stats);
     }
@@ -438,6 +430,9 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     }
     if (outlined && rect.width > 0.0f && rect.height > 0.0f) {
         detail::paint_outline(style, rect, effective_opacity, context.device_scale, sink, stats);
+    }
+    if (shape.has_value()) {
+        sink.pop_clip();
     }
     // The mask goes in after the children and the clip pop, still inside the layer and the node's
     // transform, so it covers the node's border box in its own frame. A sink that cannot mask this
@@ -454,8 +449,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     }
 }
 
-// Reports what the subtree emitted so the policy can decide the next frame (issue #967). Skipped
-// while a draw list records (the outer call observes) and when the policy is off.
+// Reports the subtree emission for the promotion policy (#967); skipped while recording.
 void paint_node(const Node& node, StyleProvider& styles, PaintSink& sink, PaintStats& stats,
                 const PaintContext& context, Frame frame, const PaintScope& scope,
                 const detail::ClipScope& clip_scope, const detail::PassState& pass) {
@@ -470,6 +464,15 @@ void paint_node(const Node& node, StyleProvider& styles, PaintSink& sink, PaintS
 }
 
 } // namespace
+
+namespace detail {
+void paint_node_recursive(const Node& node, StyleProvider& styles, PaintSink& sink,
+                          PaintStats& stats, const PaintContext& context, Frame frame,
+                          const PaintScope& scope, const ClipScope& clip_scope,
+                          const PassState& pass) {
+    paint_node_recursive_impl(node, styles, sink, stats, context, frame, scope, clip_scope, pass);
+}
+} // namespace detail
 
 PaintStats paint_scene(const Node& root, StyleProvider& styles, PaintSink& sink,
                        const PaintContext& context) {

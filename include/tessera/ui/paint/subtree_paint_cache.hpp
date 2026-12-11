@@ -48,6 +48,7 @@ struct SubtreeStatsDelta {
 struct SubtreeRecord {
     std::vector<PaintOp> ops; // empty for a tombstone
     std::vector<GradientPayload> gradients;
+    std::vector<ShapeClipDraw> shape_clips; // `clip-path` shapes the ops index (#615)
     SubtreeStatsDelta stats;
     bool tombstone = false;
 };

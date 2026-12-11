@@ -5,6 +5,7 @@
 #include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/paint_cache_signature.hpp"
+#include "tessera/ui/paint/paint_ops.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 
@@ -101,159 +102,15 @@ struct PaintCounts {
     std::size_t backdrops = 0;
 };
 
-// The payload of one recorded sink call, one alternative per kind (issue #731).
-//
-// Why a variant and not the flat struct this used to be: the payloads are mutually exclusive by
-// kind, so a flat struct paid for all of them at once. `GradientDraw` alone is 704 bytes and the
-// radial/conic forms 712 each, which made every op 2376 bytes -- a `FillRect` carried 33 useful
-// bytes in 2376. The paint cache charges `ops.capacity() * sizeof(PaintOp)` against a 2 MiB budget
-// (paint_cache.cpp `entry_bytes`), so the flat shape held only 104 entries of the configured 256.
-//
-// The three gradient payloads stay OUT of the variant, referenced by index into
-// `PaintRecord::gradients`. A variant holds its largest alternative inline, so putting them in
-// would only shrink the op to 864 bytes; the side table is what makes the common op small. A
-// gradient is also the rarest kind, so the indirection costs nothing on the hot path.
-struct FillRectOp {
-    rhi::Rect rect;
-    rhi::Color color;
-};
-
-struct FillRoundedRectOp {
-    rhi::Rect rect;
-    rhi::Color color;
-    float radius = 0.0f;
-};
-
-struct FillRoundedRingOp {
-    rhi::Rect rect;
-    rhi::Color color;
-    float radius = 0.0f;
-    float width = 0.0f;
-};
-
-struct FillBoxShadowOp {
-    rhi::Rect box;
-    RoundedClip carve; // the node's border box shaped by its border-radius
-    rhi::Color color;
-    float radius = 0.0f;
-    float sigma = 0.0f;
-    bool inset = false; // an inset shadow (issue #612)
-};
-
-// A gradient payload, held in `PaintRecord::gradients` rather than inline. The draw's own rect and
-// clip are authoritative, exactly as the sink's `GradientDraw` documents.
-struct GradientRefOp {
-    std::uint32_t index = 0;
-};
-
-// The three gradient shapes, one alternative each. They are 704-712 bytes apiece, which is why they
-// live in a side table instead of inside `PaintOp`.
-using GradientPayload = std::variant<GradientDraw, RadialGradientDraw, ConicGradientDraw>;
-
-struct PushClipOp {
-    RoundedClip clip;
-};
-
-struct PushTransformOp {
-    rhi::Mat3 transform;
-};
-
-struct DrawTextOp {
-    rhi::Rect rect;
-    rhi::Color color;
-    float font_size = 0.0f;
-    int font_weight = 400;
-    text::FontFeaturesId features{};
-    std::optional<float> baseline;
-    bool lcd = false;
-    std::string text; // the run's UTF-8 bytes
-};
-
-// DrawVector and DrawImage share one shape: both carry a borrowed asset name, an optional raster
-// size, a scale hint and a tint. `decode_original` is meaningful for an image only.
-struct DrawAssetOp {
-    rhi::Rect rect;
-    rhi::Color tint;
-    std::uint32_t raster_width = 0;
-    std::uint32_t raster_height = 0;
-    float scale = 0.0f;
-    bool decode_original = false;
-    ImageFit fit = ImageFit::Contain; // images only
-    ObjectPosition position;          // images only
-    std::string asset;
-};
-
-struct DrawBackdropOp {
-    BackdropDraw draw;
-};
-
-struct PushLayerOp {
-    LayerDraw layer;
-};
-
-struct RetainLayerOp {
-    LayerRetention retention;
-};
-
-// One recorded sink call. `kind` sits beside the variant: the gradient kinds share one alternative.
-struct PaintOp {
-    enum class Kind : std::uint8_t {
-        FillRect,
-        FillRoundedRect,
-        FillRoundedRing,
-        FillBoxShadow,
-        FillLinearGradient,
-        FillRadialGradient,
-        FillConicGradient,
-        PushClip,
-        PushTransform,
-        PushLayer,
-        // Recorded only with `record_pops`, right before the layer's PushLayer: a replay asks the
-        // sink whether it holds the layer and, if so, skips everything up to the matching PopLayer.
-        RetainLayer,
-        DrawText,
-        DrawVector,
-        DrawImage,
-        DrawBackdrop,
-        DrawTexture, // texture borrowed: the owner marks the node dirty when it changes
-        // Recorded only by a Recorder built with `record_pops` (the subtree draw list, which must
-        // carry its own pops); a per-node record stores pops as flags and never holds these.
-        PopClip,
-        PopTransform,
-        PopLayer,
-        // Recorded only with `record_pops`: a masked node paints its mask after its children, which
-        // a per-node record cannot hold, so such a node is never per-node recorded and its mask
-        // lives in the subtree draw list as Begin, the mask's gradient fills, End (issue #617).
-        BeginLayerMask,
-        EndLayerMask,
-        // A non-add mask layer inside a recorded mask (the operator is the kind, so no payload).
-        BeginMaskSubtract,
-        BeginMaskIntersect,
-        BeginMaskExclude,
-        EndMaskLayer,
-    };
-
-    using Payload =
-        std::variant<FillRectOp, FillRoundedRectOp, FillRoundedRingOp, FillBoxShadowOp,
-                     GradientRefOp, PushClipOp, PushTransformOp, DrawTextOp, DrawAssetOp,
-                     DrawBackdropOp, PushLayerOp, RetainLayerOp, TextureDraw>;
-
-    Kind kind = Kind::FillRect;
-    Payload payload = FillRectOp{};
-};
-
-// The replayed value of one node: everything the node emitted before its children, plus the
-// push/pop state that brackets them. Pops are stored as flags rather than ops so the pass can emit
-// the prefix, walk the children (which may insert/evict entries), and then emit the pops without
-// holding a pointer into the cache.
-// The gradient payloads the ops reference by index (issue #731), plus the clip the node pushed.
-// Kept out of `PaintOp` so a `FillRect` does not pay for a 704-byte gradient it never carries; a
-// record with neither leaves the block unallocated. One cache line.
+// One node's replayed value: pre-children emission plus push/pop flags.
+// Side tables out of `PaintOp` (gradients #731, shapes #615) plus the overflow clip.
 struct PaintRecordTail {
     std::vector<GradientPayload> gradients;
     RoundedClip clip; // valid when pushed_clip; also feeds the children's clip fingerprint
+    std::vector<ShapeClipDraw> shape_clips; // `clip-path` shapes the ops index (#615)
 };
-static_assert(sizeof(PaintRecordTail) <= 64);
+// 80 bytes: two side-table vectors plus the clip slot (56 -> 80 with the shape table).
+static_assert(sizeof(PaintRecordTail) <= 80);
 
 // The per-record op counts, 32-bit so the group is one cache line (44 bytes).
 struct PaintRecordCounts {
@@ -275,14 +132,11 @@ struct PaintRecord {
     std::vector<PaintOp> ops; // emitted before the children, in exact sink order
     bool pushed_transform = false;
     bool pushed_clip = false;
-    // The node opened an isolated layer (issue #227): the pass closes it after the child walk,
-    // after the clip pop and before the transform pop, like the other pops.
+    // The node pushed a `clip-path` shape clip (#615), popped after the overflow clip pop.
+    bool pushed_shape_clip = false;
+    // The node opened an isolated layer (issue #227), closed after the child walk.
     bool pushed_layer = false;
-    // Effective opacity this node composited its own draws with and passes to its descendants
-    // (inherited product x the node's own `opacity`). A replay walks the children without
-    // resolving this node's style, so the value is stored instead of recomputed. The signature's
-    // `opacity_bits` pins the inherited half, and the node's own style change invalidates the
-    // record through its dirty flags.
+    // Effective opacity the draws were folded with; the signature pins the inherited half.
     float effective_opacity = 1.0f;
 
     [[nodiscard]] const std::vector<GradientPayload>& gradients() const {
@@ -299,13 +153,26 @@ struct PaintRecord {
     }
     [[nodiscard]] PaintCounts counts() const;
     void set_counts(const PaintCounts& counts);
+    [[nodiscard]] const std::vector<ShapeClipDraw>& shape_clips() const {
+        return tail_ ? tail_.get()->shape_clips : empty_shape_clips();
+    }
+    [[nodiscard]] std::vector<ShapeClipDraw>& shape_clips_mut() {
+        return tail_.ensure().shape_clips;
+    }
     [[nodiscard]] std::size_t gradient_capacity() const {
         return tail_ ? tail_.get()->gradients.capacity() : 0;
+    }
+    [[nodiscard]] std::size_t shape_clip_capacity() const {
+        return tail_ ? tail_.get()->shape_clips.capacity() : 0;
     }
 
 private:
     static const std::vector<GradientPayload>& empty_gradients() {
         static const std::vector<GradientPayload> kEmpty;
+        return kEmpty;
+    }
+    static const std::vector<ShapeClipDraw>& empty_shape_clips() {
+        static const std::vector<ShapeClipDraw> kEmpty;
         return kEmpty;
     }
 
@@ -315,11 +182,17 @@ private:
 
 [[nodiscard]] std::uint64_t extend_paint_clip_hash(std::uint64_t seed, const RoundedClip& clip);
 
-// Emits recorded ops into `sink` in order. Text/vector/image ops rebuild their draw structs from
-// the record's owned strings, so the replay is independent of the scene's lifetime. `gradients` is
-// the record's side table, which the gradient ops index into.
+// The `clip-path` half of the child-clip fingerprint (#615): kind, flags, box, radii, vertices.
+[[nodiscard]] std::uint64_t extend_paint_clip_hash(std::uint64_t seed, const ShapeClipDraw& clip);
+
+// Emits recorded ops in order; draws rebuild from owned strings (scene-independent).
 void replay_paint_ops(const std::vector<PaintOp>& ops,
                       const std::vector<GradientPayload>& gradients, PaintSink& sink);
+
+// The full replay, with the `clip-path` side table (#615).
+void replay_paint_ops(const std::vector<PaintOp>& ops,
+                      const std::vector<GradientPayload>& gradients,
+                      const std::vector<ShapeClipDraw>& shape_clips, PaintSink& sink);
 
 class PaintCache {
 public:
@@ -328,9 +201,7 @@ public:
     PaintCache(const PaintCache&) = delete;
     PaintCache& operator=(const PaintCache&) = delete;
 
-    // Returns the record for `signature` when it is still valid, else nullptr (counts a hit or a
-    // miss and refreshes the LRU position). The pointer is valid until the next insert()/erase()/
-    // eviction; the pass replays it before walking children, and takes the pop flags by value.
+    // The record for `signature` when valid, else nullptr; valid until the next insert/erase.
     [[nodiscard]] const PaintRecord* find(const PaintCacheSignature& signature,
                                           const std::optional<PaintData>& payload);
 
@@ -341,14 +212,11 @@ public:
     // Drops one node's entry without a lookup (a caller that knows the style changed).
     void erase(NodeId node);
 
-    // Whether the cache holds an entry for `node`, and whether it holds none at all. The paint
-    // pass uses them to tell a dirty node whose record could go stale (it has one) from a dirty
-    // node that can be culled freely (it has none, which is every node of a cold first frame).
+    // Entry presence (the cull exemption keeps a dirty node that holds a record).
     [[nodiscard]] bool contains(NodeId node) const {
         return entries_.find(node) != entries_.end();
     }
-    // Owners that may hold a retained layer in the sink (#617): registered when a clean layer asks,
-    // forgotten when a dirty one reports. Only these (and their ancestors) need the cull exemption.
+    // Retained-layer owners (#617); only these and ancestors need the cull exemption.
     void note_retained_owner(NodeId node, bool holds) {
         if (holds) {
             retained_owners_.insert(node);
@@ -377,14 +245,12 @@ public:
     // One node painted with the cache bypassed (a PaintView was installed).
     void note_bypass();
 
-    // A lookup that could not even be attempted because the node was marked dirty since the paint
-    // that recorded it (the style-generation signal). Counted as a miss.
+    // A lookup skipped for a dirty node (the style-generation signal); counts as a miss.
     void note_miss();
 
     [[nodiscard]] PaintCacheStats stats() const;
 
-    // Forwards every call to `target` and records it. Pops are forwarded but not recorded: the
-    // record stores pushed_transform/pushed_clip instead, so a replay can nest the node's children.
+    // Forwards while recording; pops are flags per node (ops in the subtree list).
     class Recorder final : public PaintSink {
     public:
         explicit Recorder(PaintSink& target, bool record_pops = false);
@@ -401,6 +267,8 @@ public:
         void fill_conic_gradient(const ConicGradientDraw& draw) override;
         void push_clip(const RoundedClip& clip) override;
         void pop_clip() override;
+        [[nodiscard]] bool supports_shape_clip() const override;
+        void push_shape_clip(const ShapeClipDraw& clip) override;
         [[nodiscard]] bool supports_transform() const override;
         [[nodiscard]] bool supports_backdrop() const override;
         void push_transform(const rhi::Mat3& transform) override;
@@ -437,8 +305,10 @@ public:
         // The gradient payloads the recorded ops reference by index (issue #731). Empty for a node
         // that paints no gradient, so the common record allocates nothing for it.
         std::vector<GradientPayload> gradients_;
+        std::vector<ShapeClipDraw> shape_clips_; // `clip-path` shapes the ops index (#615)
         RoundedClip clip_;
         bool pushed_clip_ = false;
+        bool pushed_shape_clip_ = false;
         bool pushed_transform_ = false;
         bool pushed_layer_ = false;
         // Between begin_layer_mask() and end_layer_mask() of a subtree recording: the mask's

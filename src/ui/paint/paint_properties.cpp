@@ -391,6 +391,7 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             const auto collapse = raw(source, "border-collapse");
             parsed.border_collapse = collapse != nullptr && *collapse == "collapse";
             parsed.has_outline = source.contains("outline-style");
+            parsed.has_clip_path = source.contains("clip-path");
             return parsed;
         });
 }
