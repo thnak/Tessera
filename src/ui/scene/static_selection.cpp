@@ -49,10 +49,14 @@ using text::SelectionRange;
 using text::SelectionTarget;
 
 struct BridgeState {
-    // Borrowed from the installing host; valid until it clears the bridge. Null styles resolve
-    // against an empty computed style and null metrics against the deterministic stub, which is
-    // what a headless host without a font stack wants.
-    paint::StyleProvider* styles = nullptr;
+    // Borrowed from the installing host; valid until it clears the bridge. This is a pointer to
+    // the host's provider slot, not to the provider object: AppHost replaces its
+    // SceneStyleProvider on every style-tree rebuild (host_style_tree.cpp), so a captured raw
+    // pointer dangles after the first rebuild -- the slot is stable for the host's lifetime and
+    // is re-read on every resolve. Null slot (or null inside it) resolves against an empty
+    // computed style, and null metrics against the deterministic stub, which is what a headless
+    // host without a font stack wants.
+    paint::StyleProvider* const* styles_slot = nullptr;
     const paint::PaintTextMetricsSource* metrics = nullptr;
     // The copy sink. Null (or an Unsupported backend) makes copy a no-op that leaves the chord
     // to the app: the range stays selected, nothing is written.
@@ -73,7 +77,9 @@ const style::ComputedStyle& empty_style() {
 }
 
 const style::ComputedStyle& style_of(BridgeState& state, const Node& node) {
-    return state.styles != nullptr ? state.styles->resolve(node) : empty_style();
+    paint::StyleProvider* const styles =
+        state.styles_slot != nullptr ? *state.styles_slot : nullptr;
+    return styles != nullptr ? styles->resolve(node) : empty_style();
 }
 
 // The node's painted text, or nullopt when it carries no text payload at all.
@@ -322,12 +328,12 @@ StaticSelectionRange revalidate_hook(void* user, Node& root) {
 
 } // namespace
 
-StaticSelectionBridge make_static_selection_bridge(paint::StyleProvider* styles,
+StaticSelectionBridge make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
                                                    const paint::PaintTextMetricsSource* metrics,
                                                    hal::Clipboard* clipboard) {
     // The state outlives the bridge: the installing host owns it and clears the bridge from the
     // router before destroying it (the same borrowed contract as the host services).
-    auto* state = new BridgeState{styles, metrics, clipboard, SelectionController{}, 0, 0};
+    auto* state = new BridgeState{styles_slot, metrics, clipboard, SelectionController{}, 0, 0};
     StaticSelectionBridge bridge;
     bridge.user = state;
     bridge.candidate = &candidate_hook;

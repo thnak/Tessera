@@ -104,6 +104,9 @@ struct Fixture {
     FieldNode* field = nullptr; // id 7: editable TextInput
 
     StubStyles styles;
+    // The bridge reads its provider through this slot (the factory's contract since the
+    // dangling-provider fix): a stable address whose value the fixture sets once.
+    StyleProvider* styles_slot = &styles;
     tessera::hal::MemoryClipboard clipboard;
     EditController edit;
     TextInputRuntime runtime{edit};
@@ -145,7 +148,7 @@ struct Fixture {
             styles.set(7, styled({{"font-size", "16px"}}));
         }
 
-        bridge = tessera::ui::make_static_selection_bridge(&styles, nullptr, &clipboard);
+        bridge = tessera::ui::make_static_selection_bridge(&styles_slot, nullptr, &clipboard);
         router.set_static_selection_bridge(bridge);
     }
     ~Fixture() {

@@ -80,7 +80,10 @@ void AppHost::attach_input_router(ui::InputRouter& router) {
     if (!impl_->selection_clipboard) {
         impl_->selection_clipboard = hal::create_native_clipboard();
     }
-    impl_->selection_bridge = ui::make_static_selection_bridge(impl_->provider.get(), nullptr,
+    // The bridge takes the address of the provider_view slot, not the provider object:
+    // rebuild_style_tree replaces the object (and republishes the slot), and a captured raw
+    // pointer would dangle on the first press after a rebuild.
+    impl_->selection_bridge = ui::make_static_selection_bridge(&impl_->provider_view, nullptr,
                                                                impl_->selection_clipboard.get());
     router.set_static_selection_bridge(impl_->selection_bridge);
 }

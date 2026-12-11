@@ -8,6 +8,10 @@
 // of them. The returned bridge borrows its state: the caller owns it and must clear the bridge
 // from the router (and call `destroy_static_selection_bridge`) before the state dies - the same
 // borrowed contract as `InputRouter::set_host_services`.
+//
+// `styles_slot` points at the host's provider slot (`&impl_->provider`), never at the provider
+// object itself: AppHost replaces the SceneStyleProvider on every style-tree rebuild, so the
+// object pointer would dangle while the slot stays valid for the host's lifetime.
 
 #pragma once
 
@@ -19,7 +23,7 @@
 namespace tessera::ui {
 
 [[nodiscard]] StaticSelectionBridge
-make_static_selection_bridge(paint::StyleProvider* styles,
+make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
                              const paint::PaintTextMetricsSource* metrics,
                              hal::Clipboard* clipboard);
 

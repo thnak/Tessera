@@ -234,6 +234,12 @@ struct AppHost::Impl {
 
     std::unique_ptr<ui::style::SceneStyleTree> tree;
     std::unique_ptr<ui::paint::SceneStyleProvider> provider;
+    // The provider object behind `provider`, republished on every creation/replacement
+    // (constructor, rebuild_style_tree, and the born-parked double rebuild). Borrowers that
+    // outlive a rebuild -- the static-selection bridge -- take the ADDRESS of this slot, whose
+    // storage is stable for the Impl's lifetime, and re-read the value per use; a captured
+    // provider pointer dangles at the first rebuild.
+    ui::paint::StyleProvider* provider_view = nullptr;
     // Static-text selection (issue #1326 slice 2): the bridge lent to the attached router, and
     // the native clipboard it copies through. Owned here so both outlive every dispatch; the
     // destructor clears the bridge from the router before either dies.
