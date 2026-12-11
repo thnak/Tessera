@@ -14,6 +14,7 @@
 #include "scene_build_internal.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -72,7 +73,12 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
     // initializer. A callback prop and the `children` slot carry no value.
     eval::Scope& callee_scope = (*instances_)[key];
     for (const ir::Prop& prop : callee->props) {
-        if (prop.type == "children" || prop.type == "callback") {
+        if (prop.type == "children" || prop.type == "callback" || prop.type == "list<element>") {
+            continue;
+        }
+        // ADR-131: a named slot reads as its presence, false when the caller passed nothing.
+        if (prop.type == "element" && node.props.find(prop.name) == node.props.end()) {
+            callee_scope["prop::" + prop.name] = eval::Value::of_bool(false);
             continue;
         }
         const auto given = node.props.find(prop.name);
@@ -139,16 +145,50 @@ bool Builder::build_slot(const ir::Node& slot, ui::Node& parent, std::size_t dep
     if (frames_.empty()) {
         return unsupported("a `Slot` position (`" + slot.id + "`) outside a component instance");
     }
+    // ADR-131: an indexed slot shows the entry its index names, read in the callee's scope; an
+    // index outside the list shows nothing, as in generated code.
+    std::optional<std::size_t> entry;
+    if (slot.slot_index) {
+        auto index = evaluator_.evaluate(*slot.slot_index, *scope_);
+        if (!index) {
+            return fail("slot index of `" + slot.id + "`: " + index.error().code + ": " +
+                        index.error().message);
+        }
+        const std::int32_t* whole = index->as_int();
+        if (whole == nullptr || *whole < 0) {
+            return true;
+        }
+        entry = static_cast<std::size_t>(*whole);
+    }
     // The content belongs to the caller: it is built under the caller's scope, loop locals, frame
-    // and id salt, then the callee's context is put back.
+    // and id salt, then the callee's context is put back. A forwarded Slot inside that content
+    // reaches the next caller out the same way.
     const CallerFrame caller = frames_.back();
     const Context callee_context = capture();
     frames_.pop_back();
     apply(caller.context);
-    const bool built = build_children(*caller.instance, parent, depth);
+    const bool built = build_slot_content(*caller.instance, slot.name, entry, parent, depth);
     frames_.push_back(caller);
     apply(callee_context);
     return built;
+}
+
+bool Builder::build_slot_content(const ir::Node& instance, const std::string& name,
+                                 std::optional<std::size_t> entry, ui::Node& parent,
+                                 std::size_t depth) {
+    std::size_t seen = 0;
+    for (const ir::Node& child : instance.children) {
+        if (child.slot != name || (entry && seen++ != *entry)) {
+            continue;
+        }
+        const bool built = child.condition ? build_conditional_child(child, parent, depth)
+                           : child.loop    ? build_repeated_child(child, parent, depth)
+                                           : build_node(child, parent, depth + 1);
+        if (!built) {
+            return false;
+        }
+    }
+    return true;
 }
 
 } // namespace tessera::compiler::codegen::cli::internal

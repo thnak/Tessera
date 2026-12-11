@@ -349,17 +349,8 @@ bool lower_slot_children(NodeState& state, const jsx::JsxNode& element, ir::Node
             items.erase(summary);
         }
     }
-    // Slot content is the caller's nodes; the Slot itself belongs in the component whose prop
-    // declares it (ir-v1 section 3.4).
-    for (const ChildItem& item : items) {
-        if (item.kind == ChildItem::Kind::Slot) {
-            fail_node(state, "TESSERA_IR_SLOT",
-                      "a Slot belongs in the component that declares `children`, not in slot "
-                      "content",
-                      item.node->span);
-            return false;
-        }
-    }
+    // Slot content is the caller's nodes. A Slot among them forwards this component's own slot
+    // into the callee's (ADR-131 decision 5); the validator checks the forward's siblings.
     return append_runs_and_elements(state, items, node);
 }
 

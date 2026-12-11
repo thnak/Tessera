@@ -8,6 +8,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <utility>
 #include <variant>
 
@@ -64,9 +65,10 @@ struct NodeWalker {
     // ADR-066 item 5 (issue #802): context name -> the type its environment entries declare. A
     // provider node's value is validated as a record value when its context is record-typed.
     const std::map<std::string, std::string>* provider_types = nullptr;
-    unsigned slot_count = 0; // section 3.4: at most one Slot per component
+    // Section 3.4 and ADR-131: the slots this component placed, by name ("" is `children`).
+    std::unordered_set<std::string> placed_slots;
 
-    void walk(const Node& node, const LocalNames& outer, int loop_depth, bool in_slot_content,
+    void walk(const Node& node, const LocalNames& outer, int loop_depth, bool slot_content,
               bool is_root);
     void check_identity(const Node& node);
     void check_shape(const Node& node);
@@ -74,17 +76,7 @@ struct NodeWalker {
     void check_events(const Node& node, const LocalNames& locals);
     void check_condition(const Node& node);
     void check_loop(const Node& node, const LocalNames& outer, int loop_depth);
-    void check_slot(const Node& node, int loop_depth, bool in_slot_content, bool is_root);
 };
-
-bool declares_children(const Component& component) {
-    for (const auto& prop : component.props) {
-        if (prop.name == "children" && prop.type == "children") {
-            return true;
-        }
-    }
-    return false;
-}
 
 void NodeWalker::check_identity(const Node& node) {
     if (node.id.empty()) {
@@ -126,29 +118,12 @@ void NodeWalker::check_shape(const Node& node) {
                        node.source);
     }
     if (component && !node.children.empty()) {
-        // Section 3.4: only a component that declares the `children` slot prop accepts slot
-        // content.
-        const auto target = context.components.find(node.component);
-        if (target != context.components.end() && !declares_children(*target->second)) {
-            context.report("TESSERA_IR_SLOT",
-                           "a Component node has slot children, but `" + node.component +
-                               "` does not declare a `children` prop",
-                           node.source);
-        }
+        // Section 3.4 and ADR-131: the caller's content fills slots the target declares.
+        validate_slot_content(context, node);
     }
-    if (node.kind == NodeKind::Slot) {
-        // Section 3.4: a Slot is a bare position marker; the caller's nodes fill it at run time.
-        const bool has_payload = !node.props.empty() || !node.style.empty() ||
-                                 !node.events.empty() || node.text || node.key || node.condition ||
-                                 node.loop || node.fallback || node.item_template ||
-                                 !node.children.empty() || !node.element.empty() ||
-                                 !node.component.empty() || !node.automation_id.empty();
-        if (has_payload) {
-            context.report("TESSERA_IR_SLOT",
-                           "a Slot is a leaf with no props, style, events, key, condition, loop or "
-                           "children",
-                           node.source);
-        }
+    if (node.kind != NodeKind::Slot && (!node.name.empty() || node.slot_index)) {
+        context.report("TESSERA_IR_MALFORMED", "only a Slot has a slot `name` or `index`",
+                       node.source);
     }
     if (!node.mount.empty()) {
         if (node.mount != "eager" && node.mount != "idle") {
@@ -406,30 +381,9 @@ void NodeWalker::check_condition(const Node& node) {
     }
 }
 
-// Section 3.4: one Slot, only in a component that declares the `children` prop, never as the root
-// and never inside a loop template or another component's slot content.
-void NodeWalker::check_slot(const Node& node, int loop_depth, bool in_slot_content, bool is_root) {
-    if (!scope.declares_children) {
-        context.report("TESSERA_IR_SLOT",
-                       "a Slot needs the component's `children` prop (section 3.4)", node.source);
-    }
-    if (is_root) {
-        context.report("TESSERA_IR_SLOT", "a Slot cannot be the component root", node.source);
-    }
-    if (++slot_count > 1) {
-        context.report("TESSERA_IR_SLOT", "a component has at most one Slot", node.source);
-    }
-    if (loop_depth > 0) {
-        context.report("TESSERA_IR_SLOT", "a Slot is not inside a loop template", node.source);
-    }
-    if (in_slot_content) {
-        context.report("TESSERA_IR_SLOT", "a Slot is not inside another component's slot content",
-                       node.source);
-    }
-}
-
-void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
-                      bool in_slot_content, bool is_root) {
+// `slot_content` is true for a direct child of a Component node: the caller's slot content.
+void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth, bool slot_content,
+                      bool is_root) {
     check_identity(node);
     check_shape(node);
     check_spans(node);
@@ -437,7 +391,13 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
         validate_overlay_node(context, scope, node, loop_depth, is_root);
     }
     if (node.kind == NodeKind::Slot) {
-        check_slot(node, loop_depth, in_slot_content, is_root);
+        // Section 3.4 and ADR-131: each slot placed once, never the root or in a loop template.
+        // A Slot inside another component's slot content forwards this component's slot.
+        validate_slot_node(context, scope, node, SlotWalk{outer, loop_depth, is_root, slot_content},
+                           placed_slots);
+    } else if (!node.slot.empty() && !slot_content) {
+        context.report("TESSERA_IR_SLOT",
+                       "only a child of a Component node fills a named slot (`slot`)", node.source);
     }
     validate_stage_node(context, node);
 
@@ -475,16 +435,15 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
     check_condition(node);
     validate_expr(context, scope, locals, node.condition.get(), node.source);
     // The children of a Component node are the caller's slot content (section 3.4).
-    const bool children_in_slot =
-        in_slot_content || node_kind_traits(node.kind).takes_slot_children;
+    const bool children_are_content = node_kind_traits(node.kind).takes_slot_children;
     for (const auto& child : node.children) {
-        walk(child, locals, loop_depth, children_in_slot, false);
+        walk(child, locals, loop_depth, children_are_content, false);
     }
     if (node.fallback) {
-        walk(*node.fallback, locals, loop_depth, in_slot_content, false);
+        walk(*node.fallback, locals, loop_depth, false, false);
     }
     if (node.item_template) {
-        walk(*node.item_template, locals, loop_depth, in_slot_content, false);
+        walk(*node.item_template, locals, loop_depth, false, false);
     }
 }
 

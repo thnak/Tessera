@@ -43,7 +43,8 @@ struct NodeState {
     std::optional<jsx::Diagnostic> error; // the first error; later reports are ignored
     unsigned next_node_id = 1;            // `node::N`, pre-order per component (decision 2)
     unsigned loop_depth = 0;              // enclosing `.map` loops; at most 2 (ir-v1 section 5)
-    unsigned slot_count = 0;              // `{children}` positions; at most one (ir-v1 section 3.4)
+    // The slots this component placed ("" is `children`); each at most once (ADR-131).
+    std::vector<std::string> placed_slots;
     unsigned span_depth = 0; // inside a Text inline span (elements-basic.md section 2.1)
     // Issue #463: the `styles.<class>` reads resolved so far, collected into the lowered component
     // so the module pass can report classes no TSX reads.
@@ -129,6 +130,24 @@ enum class DeclaredPropsKind : std::uint8_t {
 [[nodiscard]] DeclaredPropsKind lower_declared_props(NodeState& state, std::vector<ir::Prop>& props,
                                                      std::vector<std::string>* enum_like = nullptr);
 
+// ADR-131 (slot_lowering.cpp): an attribute of a component reference that fills a named or indexed
+// slot of the callee (JSX, a conditional of JSX, an element array, `null`, or an own slot prop
+// forwarded). nullopt when the attribute is an ordinary prop; otherwise true on success and false
+// after reporting. `reject_slot_literal` reports a literal given to a known slot prop.
+[[nodiscard]] std::optional<bool> lower_slot_attribute(NodeState& state, std::string_view name,
+                                                       const jsx::Expr& value, jsx::Span span,
+                                                       ir::Node& node);
+[[nodiscard]] bool reject_slot_literal(NodeState& state, std::string_view name, jsx::Span span,
+                                       const ir::Node& node);
+// ADR-131 (node_children_items.cpp): the slot type (`element` or `list<element>`) of the own prop
+// `expr` names, with its name in `name`; empty when `expr` is not a bare slot prop reference.
+[[nodiscard]] std::string_view own_slot_prop_type(const NodeState& state, const jsx::Expr& expr,
+                                                  std::string& name);
+// Appends a `Slot` node placing this component's slot `name` ("" is `children`), with an entry
+// `index` for an indexed slot; each slot is placed once and never inside a loop template.
+[[nodiscard]] bool append_slot_node(NodeState& state, std::string_view name, const jsx::Expr* index,
+                                    jsx::Span span, ir::Node& parent);
+
 // ADR-103: an object literal, or an array containing one, as the value of a prop of a component
 // reference; lowered against the callee's declared prop type (record_prop_lowering.cpp).
 [[nodiscard]] bool is_object_array_value(const jsx::Expr& value);
@@ -212,6 +231,10 @@ struct ChildItem {
     // The enclosing `<Activity>` of an Element item: the item becomes a conditional branch whose
     // condition is `mode === "visible"`.
     const jsx::JsxNode* activity = nullptr;
+    // A Slot item (ADR-131): the slot it places ("" is `children`) and, for an indexed slot, the
+    // entry index expression.
+    std::string slot_name = {};
+    const jsx::Expr* slot_index = nullptr;
 };
 
 [[nodiscard]] bool is_run_item(const ChildItem& item);

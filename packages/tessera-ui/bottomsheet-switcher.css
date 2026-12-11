@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The BottomSheetSwitcher additions (docs/specs/components/BottomSheetSwitcher.md): the sheet itself
+   is the BottomSheet look (`tbsh-*` in bottomsheet.css); the switcher only marks its root and the
+   panel host, which keeps the sheet's column so a swapped panel lays out as the one before it. */
+
+.tbsw {
+  display: flex;
+}
+
+.tbsw-panel {
+  min-height: var(--control-height-compact);
+}

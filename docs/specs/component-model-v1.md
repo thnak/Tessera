@@ -82,10 +82,14 @@ Rules:
   the generated C++ as a `build(parent, slot)` overload of the callee. Slot content is owned by the
   caller's component: it reads the caller's state/props, its event bindings stay in the caller's
   generated file, and the instance's own state belongs to the callee.
-- **Reserved: named slots.** The IR `Slot` node may later carry an optional `name`, and a prop of
-  type `element` would lower to a named slot filled from the caller (library components such as
-  Card, Dialog and `AppBar` actions need it). V1 reserves the field: a `Slot` with a `name` is
-  `TESSERA_IR_SLOT` until a spec enables it; adding it is additive and keeps `irVersion: 1`.
+- **Named and indexed slots** (ADR-131). A prop typed `ReactNode` (or `ReactElement`,
+  `JSX.Element`) is a named slot: the caller passes JSX (`<Layout header={<Toolbar />}>`, also
+  `cond && <X />`, a ternary, or `null`), the callee places it with `{header}` and reads
+  `{header && ...}` as its presence. A `ReactNode[]` prop is an indexed slot: the caller passes an
+  array of elements and the callee shows `{panels[i]}`; every entry is built once and a hidden one
+  keeps its state. A component may forward its own slot into another component
+  (`<Menu>{children}</Menu>`, `<Card header={header}>`). Slot content is always the caller's, as
+  for `children`. IR rules: [`ir-v1-slots.md`](ir-v1-slots.md).
 - **A callback prop may carry one scalar** (#1069). Besides `() => void` and `(e: Record) => void`, a
   prop may be `(value: int) => void`, `(value: float) => void` or `(value: bool) => void`; its IR type is
   `callback<int>`, `callback<float>` or `callback<bool>`, and the generated member is

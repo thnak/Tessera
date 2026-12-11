@@ -68,12 +68,18 @@ void ComponentChecker::check_declarations() {
             context.report("TESSERA_IR_SLOT", "the `children` prop has no optional form", where);
         }
         validate_type(context, prop.type, where);
+        validate_slot_prop(context, prop, where); // ADR-131: a named slot has no default
         // Section 4.3: a prop default is one of the three positions a record value is allowed in.
         validate_record_position(context, scope, prop.default_value.get(), prop.type, where);
     }
     for (const auto& state : component.state) {
         declare(state.id, "state::", where);
         validate_type(context, state.type, where);
+        if (state.type == "element" || state.type == "list<element>") {
+            context.report("TESSERA_IR_SLOT",
+                           "state " + state.id + " has a slot type; `element` is a prop type only",
+                           where);
+        }
         scope.declared_types.emplace(state.id, state.type);
         // Section 4.3: a `useState` initial is one of the three positions a record value may take.
         if (state.initial == nullptr) {

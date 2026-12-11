@@ -27,6 +27,7 @@
 #include "emit_node.hpp"
 #include "emit_props.hpp"
 #include "emit_schedule.hpp"
+#include "emit_slots.hpp"
 #include "emit_snapshot.hpp"
 #include "emit_stage.hpp"
 #include "emit_suspense.hpp"
@@ -56,22 +57,6 @@ std::vector<const ir::Binding*> component_bindings(const ir::Component& componen
         }
     }
     return result;
-}
-
-// True when the component places its `children` slot somewhere in the tree.
-bool tree_has_slot(const ir::Node& node) {
-    if (node.kind == ir::NodeKind::Slot) {
-        return true;
-    }
-    for (const ir::Node& child : node.children) {
-        if (tree_has_slot(child)) {
-            return true;
-        }
-    }
-    if (node.fallback && tree_has_slot(*node.fallback)) {
-        return true;
-    }
-    return node.item_template && tree_has_slot(*node.item_template);
 }
 
 namespace {
@@ -145,8 +130,10 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     }
     const bool has_update = has_interpolation || !plan.groups.empty() || has_props ||
                             !plan.overlays.empty() || !plan.stages.empty();
-    const bool takes_children = component_takes_children(component);
-    const bool has_slot = tree_has_slot(component.root);
+    const bool takes_children = component_takes_slots(component);
+    // ADR-131: a component with named or indexed slots takes one vector per slot; one with only
+    // `children` keeps the single-vector signature it always had.
+    const std::vector<SlotParam> slot_list = slot_params(component);
     const std::string ns = module.name;
     CppWriter writer;
     writer.line("// SPDX-License-Identifier: MIT");
@@ -206,17 +193,24 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     emit_image_load_dispatch(writer, component.name, adapters);
     if (takes_children) {
         writer.open("void " + component.name + "::build(tessera::ui::Node& parent)");
-        writer.line("build(parent, {});");
+        std::string empty_slots;
+        for (std::size_t i = 0; i < slot_list.size(); ++i) {
+            empty_slots += ", {}";
+        }
+        writer.line("build(parent" + empty_slots + ");");
         writer.close("");
         writer.line("");
-        writer.open("void " + component.name +
-                    "::build(tessera::ui::Node& parent, "
-                    "std::vector<std::unique_ptr<tessera::ui::Node>> slot)");
+        writer.open("void " + component.name + "::build(tessera::ui::Node& parent, " +
+                    slot_parameter_list(component) + ")");
     } else {
         writer.open("void " + component.name + "::build(tessera::ui::Node& parent)");
     }
-    if (takes_children && !has_slot) {
-        writer.line("(void)slot; // the component declares `children` but places no Slot");
+    for (const SlotParam& param : slot_list) {
+        if (!tree_places_slot(component.root, param.name)) {
+            writer.line("(void)" + slot_ident(param.name) + "; // the component declares `" +
+                        (param.name.empty() ? std::string("children") : param.name) +
+                        "` but places no Slot");
+        }
     }
     // `useId` (ADR-066 item 1): the value is derived from the instance identity, which the owner
     // sets before build() (`node_id_base_`), plus the call ordinal. Computing it here rather than

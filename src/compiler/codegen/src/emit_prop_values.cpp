@@ -17,7 +17,7 @@ bool literal_matches(std::string_view type, const ir::Expr& expr) {
         return true;
     }
     const ir::LiteralValue& literal = expr.literal;
-    if (type == "bool") {
+    if (type == "bool" || type == "element") { // ADR-131: a named slot's value is its presence
         return std::holds_alternative<bool>(literal);
     }
     if (type == "int") {

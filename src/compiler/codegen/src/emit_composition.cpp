@@ -15,6 +15,7 @@
 #include "emit_node.hpp"
 #include "emit_props.hpp"
 #include "emit_services.hpp"
+#include "emit_slots.hpp"
 #include "emit_stage.hpp"
 #include "form_binding.hpp"
 
@@ -32,38 +33,6 @@ namespace {
 bool fail(std::string& error, std::string message) {
     error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
     return false;
-}
-
-// True when some sibling of the callee's Slot is conditional or a list. The Slot's index among its
-// siblings then moves at run time, so the callee's own walk records it (#1180).
-bool slot_has_dynamic_siblings(const ir::Node& node) {
-    for (const ir::Node& child : node.children) {
-        if (child.kind == ir::NodeKind::Slot) {
-            return std::any_of(
-                node.children.begin(), node.children.end(),
-                [](const ir::Node& sibling) { return sibling.condition || sibling.loop; });
-        }
-    }
-    return std::any_of(node.children.begin(), node.children.end(),
-                       [](const ir::Node& child) { return slot_has_dynamic_siblings(child); });
-}
-
-// A conditional or list directly in slot content is a dynamic child of the caller's walk (#1171,
-// #1179).
-bool has_dynamic_child(const ir::Node& node) {
-    return std::any_of(node.children.begin(), node.children.end(), [](const ir::Node& child) {
-        return child.condition != nullptr || child.loop.has_value();
-    });
-}
-
-bool targets_with_dynamic_slot(const ir::Node& node, std::string_view id) {
-    if (node.kind == ir::NodeKind::Component && node.component == id && has_dynamic_child(node)) {
-        return true;
-    }
-    const auto nested = [&](const ir::Node& child) { return targets_with_dynamic_slot(child, id); };
-    return std::any_of(node.children.begin(), node.children.end(), nested) ||
-           (node.fallback && nested(*node.fallback)) ||
-           (node.item_template && nested(*node.item_template));
 }
 
 const ir::Component* find_component(const ir::IrModule& module, std::string_view id) {
@@ -118,7 +87,7 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
                                    "` inside a list template is deferred; a per-item form binding "
                                    "needs per-item controller storage");
         }
-        const bool takes = declares_children(*target);
+        const bool takes = component_takes_slots(*target);
         // Props are validated against the target's declared prop records; the errors carry the
         // prop name (docs/specs/component-model-v1.md section 3).
         ComponentInstance entry{self, node.component, target->name, takes, {}};
@@ -131,9 +100,12 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
             return false;
         }
         instances.push_back(std::move(entry));
-        if (!node.children.empty() && !takes) {
-            return fail(error, "the component instance `" + node.id + "` has slot children, but `" +
-                                   node.component + "` does not declare a `children` prop");
+        for (const ir::Node& child : node.children) {
+            if (slot_type(*target, child.slot).empty()) {
+                return fail(error, "the component instance `" + node.id + "` fills slot `" +
+                                       (child.slot.empty() ? "children" : child.slot) + "`, but `" +
+                                       node.component + "` does not declare it");
+            }
         }
     }
     for (const ir::Node& child : node.children) {
@@ -163,13 +135,7 @@ bool component_takes_children(const ir::Component& component) {
 }
 
 bool component_needs_slot_position(const ir::IrModule& module, const ir::Component& component) {
-    if (declares_children(component) && slot_has_dynamic_siblings(component.root)) {
-        return true;
-    }
-    return std::any_of(module.components.begin(), module.components.end(),
-                       [&](const ir::Component& owner) {
-                           return targets_with_dynamic_slot(owner.root, component.id);
-                       });
+    return slot_needs_position(module, component, "");
 }
 
 std::string instance_member(unsigned ordinal) {
@@ -213,6 +179,19 @@ namespace {
 bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& state,
                      unsigned host_ordinal, const std::string& slot, const FormFieldBinding* form,
                      bool& first_child, std::string& error) {
+    if (child.kind == ir::NodeKind::Slot) {
+        // ADR-131: this component's own slot forwarded as slot content. Its nodes are the outer
+        // caller's; they move into the callee's slot list as they are.
+        writer.line("// " + child.id + " forwards " +
+                    (child.name.empty() ? std::string("children") : child.name) +
+                    " into the callee's slot");
+        writer.open("for (auto& slot_node : " + slot_ident(child.name) + ")");
+        writer.line(slot + ".push_back(std::move(slot_node));");
+        writer.close("");
+        ++state.next_id;
+        ++state.next_var;
+        return true;
+    }
     const unsigned child_ordinal = state.next_id;
     const DynamicChildKind kind = state.plan != nullptr
                                       ? state.plan->child_kind(host_ordinal, child_ordinal)
@@ -280,11 +259,29 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
     if (!node.style.empty()) {
         return fail(error, "a Component node carries props, not style (`" + node.id + "`)");
     }
-    const bool takes = component_takes_children(*target);
-    if (!node.children.empty() && !takes) {
-        return fail(error, "the component instance `" + node.id + "` has slot children, but `" +
-                               node.component + "` does not declare a `children` prop");
+    const bool takes = component_takes_slots(*target);
+    for (const ir::Node& child : node.children) {
+        if (slot_type(*target, child.slot).empty()) {
+            return fail(error, "the component instance `" + node.id + "` fills slot `" +
+                                   (child.slot.empty() ? "children" : child.slot) + "`, but `" +
+                                   node.component + "` does not declare it");
+        }
     }
+    // One caller vector per callee slot, handed to build() in the callee's parameter order.
+    const std::vector<SlotParam> params = slot_params(*target);
+    const auto build_args = [&](unsigned at) {
+        std::string args;
+        for (const SlotParam& param : params) {
+            args += ", std::move(" + caller_slot_vector(at, param.name) + ")";
+        }
+        return args;
+    };
+    // A slot host that fills named slots walks each slot under its own parent, so its group parent
+    // only marks the instance as built (ADR-131).
+    const auto fills_named = [](const DynamicGroup& group) {
+        return std::any_of(group.children.begin(), group.children.end(),
+                           [](const DynamicChild& child) { return !child.slot_name.empty(); });
+    };
     std::string id = node_id_text(node, state, error);
     if (!error.empty()) {
         return false;
@@ -352,21 +349,25 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         // reads the loop variables lands in the item record's text sites, handed to the callee's
         // build() exactly like a static instance's slot.
         if (takes) {
-            const std::string item_slot = "slot_" + std::to_string(ordinal);
-            writer.line("std::vector<std::unique_ptr<tessera::ui::Node>> " + item_slot + ";");
+            for (const SlotParam& param : params) {
+                writer.line("std::vector<std::unique_ptr<tessera::ui::Node>> " +
+                            caller_slot_vector(ordinal, param.name) + ";");
+            }
             bool no_form = false;
             for (const ir::Node& child : node.children) {
-                if (!emit_slot_child(writer, child, state, ordinal, item_slot, nullptr, no_form,
+                if (!emit_slot_child(writer, child, state, ordinal,
+                                     caller_slot_vector(ordinal, child.slot), nullptr, no_form,
                                      error)) {
                     return false;
                 }
             }
-            writer.line(field + "->build(*" + variable + ", std::move(" + item_slot + "));");
+            writer.line(field + "->build(*" + variable + build_args(ordinal) + ");");
             if (const DynamicGroup* group =
                     state.plan != nullptr ? state.plan->group(ordinal) : nullptr;
                 group != nullptr && group->slot_host) {
-                writer.line(state.item_out + ".group_parent_" + std::to_string(ordinal) + " = " +
-                            field + "->slot_parent();");
+                writer.line(
+                    state.item_out + ".group_parent_" + std::to_string(ordinal) + " = " +
+                    (fills_named(*group) ? variable + ".get()" : field + "->slot_parent()") + ";");
             }
         } else {
             writer.line(field + "->build(*" + variable + ");");
@@ -399,9 +400,16 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         }
         return true;
     }
-    // The caller's slot content: nodes owned by the caller, attached by the callee at its Slot.
-    const std::string slot = "slot_" + std::to_string(ordinal);
+    // The caller's slot content: nodes owned by the caller, attached by the callee at its Slot. A
+    // component that declares no `children` still gets its vector, so the build() call is uniform.
+    const std::string slot = caller_slot_vector(ordinal, "");
     writer.line("std::vector<std::unique_ptr<tessera::ui::Node>> " + slot + ";");
+    for (const SlotParam& param : params) {
+        if (!param.name.empty()) {
+            writer.line("std::vector<std::unique_ptr<tessera::ui::Node>> " +
+                        caller_slot_vector(ordinal, param.name) + ";");
+        }
+    }
     // A Field bound to a Form controller records its first slot node for focus-first-invalid and,
     // for a text widget, binds the generated edit adapter that routes the committed text change
     // into the controller (form_binding.hpp).
@@ -409,7 +417,8 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         state.forms == nullptr ? nullptr : state.forms->field(ordinal);
     bool first_child = true;
     for (const ir::Node& child : node.children) {
-        if (!emit_slot_child(writer, child, state, ordinal, slot, form_field, first_child, error)) {
+        if (!emit_slot_child(writer, child, state, ordinal, caller_slot_vector(ordinal, child.slot),
+                             form_field, first_child, error)) {
             return false;
         }
     }
@@ -421,7 +430,7 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
     writer.line("this->" + member + ".node_id_base_ = " + id +
                 " * tessera::ui::kNodeIdBaseStride;");
     if (takes) {
-        writer.line("this->" + member + ".build(*" + variable + ", std::move(" + slot + "));");
+        writer.line("this->" + member + ".build(*" + variable + build_args(ordinal) + ");");
         // The callee's provider over its slot reaches this slot content through one sink per
         // context (issue #1170); the first delivery happens at registration.
         emit_slot_context_hookup(writer, *state.module, node, ordinal, *target);
@@ -430,8 +439,10 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
     }
     if (const DynamicGroup* group = state.plan != nullptr ? state.plan->group(ordinal) : nullptr;
         group != nullptr && group->slot_host) {
-        writer.line("this->children_parent_" + std::to_string(ordinal) + "_ = this->" + member +
-                    ".slot_parent();");
+        writer.line(
+            "this->children_parent_" + std::to_string(ordinal) + "_ = " +
+            (fills_named(*group) ? variable + ".get()" : "this->" + member + ".slot_parent()") +
+            ";");
     }
     return true;
 }

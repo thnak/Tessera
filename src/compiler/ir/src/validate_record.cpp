@@ -22,12 +22,14 @@ using record_detail::innermost_type;
 
 constexpr std::string_view kTypePrefix = "type::";
 
-// Section 2.2: a record member is a value type, so a `callback` or the `children` slot is not one,
+// Section 2.2: a record member is a value type, so a `callback`, the `children` slot or a named
+// slot (`element`, ADR-131) is not one,
 // directly or inside a list/optional wrapper.
 void check_member_type(ValidationContext& context, const RecordMember& member,
                        const SourceSpan& where) {
     const std::string_view inner = innermost_type(member.type);
-    if (inner == "callback" || inner == "children" || !scalar_callback_payload(inner).empty()) {
+    if (inner == "callback" || inner == "children" || inner == "element" ||
+        !scalar_callback_payload(inner).empty()) {
         context.report("TESSERA_IR_UNSUPPORTED",
                        "record member `" + member.name + "` is a value: `" + std::string(inner) +
                            "` has no record form",
@@ -87,7 +89,7 @@ void validate_type_names(ValidationContext& context, std::string_view type, cons
         return;
     }
     if (!record_detail::is_identifier_type(name) || record_detail::is_primitive_type(name) ||
-        name == "callback" || name == "children") {
+        name == "callback" || name == "children" || name == "element") {
         return;
     }
     if (is_predeclared_record(name)) {

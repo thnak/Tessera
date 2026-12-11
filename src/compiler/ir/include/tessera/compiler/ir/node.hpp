@@ -41,7 +41,9 @@ enum class NodeKind : std::uint8_t {
     Overlay,
     CustomElement,
     Component,
-    Slot, // a component's `{children}` position (section 3.4); replaced by the instance's children
+    // A component's slot position (section 3.4): `{children}`, or a named or indexed slot when
+    // `name` is set (ADR-131). Replaced by the caller's slot content.
+    Slot,
     // ADR-126: a Stage is a box in the 2D tree that owns a retained 3D scene. Its `props` are the
     // catalog Stage props (alt, tiers, background) beside the usual box props, and its children are
     // `Stage3D` nodes only. It is additive: a module without one writes the bytes it wrote before.
@@ -93,6 +95,14 @@ struct Node {
     // node.
     std::string provider;
     ExprPtr provider_value;
+    // ADR-131 (docs/specs/ir-v1-slots.md). On a `Slot`: the `element` or `list<element>` prop it
+    // places, empty for the `children` slot. On a child of a `Component` node: the named slot of
+    // the callee it fills, empty for `children` content. `slot_index` is the entry an indexed
+    // `Slot` shows (an `int` expression). All stay empty on every other node, so a module without
+    // named slots writes the bytes it wrote before.
+    std::string name;
+    std::string slot;
+    ExprPtr slot_index;
     std::vector<Node> children;
     ExprPtr condition;
     std::optional<Loop> loop;

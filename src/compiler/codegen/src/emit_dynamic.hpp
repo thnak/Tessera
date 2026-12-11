@@ -23,7 +23,9 @@
 namespace tessera::compiler::codegen::internal {
 
 // How one child of a parent participates in the generated child-set update.
-enum class DynamicChildKind : std::uint8_t { Static, Conditional, List };
+// `IndexedSlot` is a callee's `{list[i]}` position (ADR-131): it shows at most one entry, chosen
+// by its index expression, so it advances the walk by one or zero.
+enum class DynamicChildKind : std::uint8_t { Static, Conditional, List, IndexedSlot };
 
 struct DynamicChild {
     DynamicChildKind kind = DynamicChildKind::Static;
@@ -32,6 +34,9 @@ struct DynamicChild {
     // A Static entry that is the callee's `Slot`: it advances the walk by the live number of slot
     // nodes, not by one (#1180).
     bool slot = false;
+    // ADR-131: for a `Slot` entry the slot it places, for an entry of a slot host the callee slot
+    // it fills ("" is `children`). A slot host walks each slot in its own block.
+    std::string slot_name;
     // A conditional component instance built by `build_branch_<ordinal>()` on the first show.
     bool lazy = false;
     // `mount="idle"`: the branch is also built by the owner's idle hook once the scene is quiet.

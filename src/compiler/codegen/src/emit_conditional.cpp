@@ -7,10 +7,13 @@
 
 #include "emit_dirty.hpp"
 #include "emit_dynamic.hpp"
+#include "emit_slots.hpp"
 #include "value_ops.hpp"
 
+#include <algorithm>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace tessera::compiler::codegen::internal {
 namespace {
@@ -53,6 +56,205 @@ struct WalkTarget {
     std::string slot_owner;
 };
 
+// ADR-131: an indexed slot's position. Every entry was built by the caller and is owned here; the
+// one at the index is attached, a changed index detaches it and attaches the other in place, and an
+// index outside the list shows nothing. No node is built or freed here.
+bool emit_indexed_slot(CppWriter& writer, const ir::Component& component, const DynamicChild& child,
+                       const WalkTarget& target, std::string& error) {
+    if (target.item || child.node == nullptr || !child.node->slot_index) {
+        return fail(error, "an indexed Slot is not inside a list template");
+    }
+    const ExprEmission index = emit_expr(*child.node->slot_index, component, target.locals);
+    if (!index.error.empty()) {
+        return fail(error, "the index of `" + child.node->id + "`: " + index.error);
+    }
+    const std::string stem = "this->" + slot_ident(child.slot_name);
+    const std::string owned = stem + "_owned_";
+    const std::string live = stem + "_live_";
+    const std::string shown = stem + "_shown_";
+    writer.line("{");
+    ++writer.indent;
+    writer.line("const int slot_pick = static_cast<int>(" + index.text + ");");
+    writer.line("const int slot_want = slot_pick >= 0 && static_cast<std::size_t>(slot_pick) < " +
+                live + ".size() ? slot_pick : -1;");
+    writer.open("if (slot_want != " + shown + ")");
+    writer.open("if (" + shown + " >= 0)");
+    writer.line("const auto at = static_cast<std::size_t>(" + shown + ");");
+    writer.line("detach_child(parent, " + owned + "[at], " + live + "[at]);");
+    writer.close("");
+    writer.open("if (slot_want >= 0)");
+    writer.line("const auto at = static_cast<std::size_t>(slot_want);");
+    writer.line("attach_child_at(parent, position, " + owned + "[at], " + live + "[at]);");
+    writer.close("");
+    writer.line(shown + " = slot_want;");
+    writer.close("");
+    writer.open("if (" + shown + " >= 0)");
+    writer.line("++position;");
+    writer.close("");
+    --writer.indent;
+    writer.line("}");
+    return true;
+}
+
+// One child of the walked parent: advances `position`, attaching or detaching a conditional
+// branch, an indexed slot entry or a list's items at their deterministic position.
+bool emit_entry(CppWriter& writer, const ir::Component& component,
+                std::span<const ir::RecordType> records, const DynamicPlan& plan,
+                const DynamicChild& child, const WalkTarget& target, std::string& error) {
+    switch (child.kind) {
+    case DynamicChildKind::Static:
+        if (child.detached) {
+            break; // an Overlay is mounted by the host, not attached here (ADR-081)
+        }
+        if (child.slot) {
+            // The callee's own walk: the Slot holds the caller's live nodes, which the
+            // caller's walk counts (#1180). In a slot host walk the Slot is a forward of this
+            // component's own slot, whose count its caller keeps (ADR-131).
+            const std::string ident = slot_ident(child.slot_name);
+            if (target.slot_owner.empty()) {
+                writer.line("this->" + ident + "_index_ = position;");
+            }
+            writer.line("position += this->" + ident + "_count_;");
+            break;
+        }
+        writer.line("++position; // a static child is attached by build()");
+        break;
+    case DynamicChildKind::List: {
+        if (target.item) {
+            return fail(error, "a nested list template inside a list template is deferred");
+        }
+        const std::string list_ordinal = std::to_string(child.ordinal);
+        // Items depend on the list cell as a whole plus whatever the template names (ADR-056
+        // decision 5); the position still advances by the live count when the list is skipped.
+        const bool gated = open_dirty_gate(writer, plan.dirty, BindingKind::ListItem, child.ordinal,
+                                           {}, "list:" + list_ordinal);
+        const ListTemplate* windowed = plan.list(child.ordinal);
+        const bool win = windowed != nullptr && list_is_windowed(*windowed);
+        if (win) {
+            // The sync hook re-applies the window later, so it needs where the list starts.
+            writer.line("list_" + list_ordinal + "_parent_ = &parent;");
+            writer.line("list_" + list_ordinal + "_insert_at_ = position;");
+        }
+        writer.line("apply_list_" + list_ordinal + "(parent, position);");
+        close_dirty_gate(writer, gated);
+        writer.line("position += list_" + list_ordinal + "_count_" +
+                    (win ? " + (list_" + list_ordinal + "_before_ != nullptr ? 1 : 0) + (list_" +
+                               list_ordinal + "_after_ != nullptr ? 1 : 0);"
+                         : ";"));
+        break;
+    }
+    case DynamicChildKind::Conditional: {
+        if (child.node == nullptr || !child.node->condition) {
+            return fail(error, "conditional branch " + std::to_string(child.ordinal) +
+                                   "` has no condition expression");
+        }
+        const std::string branch = std::to_string(child.ordinal);
+        const std::string prefix = target.branch_prefix + branch;
+        const std::string owned = prefix + "_owned" + target.field_suffix;
+        const std::string node_field = prefix + "_node" + target.field_suffix;
+        const std::string hash_field = prefix + "_hash" + target.field_suffix;
+        const std::string set_field = prefix + "_set" + target.field_suffix;
+        const std::string present_field = prefix + "_present" + target.field_suffix;
+        const std::string hash = "branch_" + branch + "_hash";
+        const std::string show = "branch_" + branch + "_show";
+        writer.line("{");
+        ++writer.indent;
+        // A per-item walk runs under its list's gate, so only the component-level walk gates.
+        const bool gated =
+            !target.item && open_dirty_gate(writer, plan.dirty, BindingKind::Condition,
+                                            child.ordinal, {}, "cond:" + branch);
+        writer.line("std::uint64_t " + hash + " = tessera::ui::kEffectHashSeed;");
+        if (!emit_value_ops(writer, *child.node->condition, component, records, target.locals, hash,
+                            "", error)) {
+            return false;
+        }
+        const ExprEmission condition = emit_expr(*child.node->condition, component, target.locals);
+        if (!condition.error.empty()) {
+            return fail(error, "the condition of `" + child.node->id + "`: " + condition.error);
+        }
+        writer.line("const bool " + show + " = " + parenthesized(condition.text) + ";");
+        // Hash first: an unchanged condition and presence touch no node API at all.
+        writer.open("if (!" + set_field + " || " + hash + " != " + hash_field + " || " + show +
+                    " != " + present_field + ")");
+        writer.line(hash_field + " = " + hash + ";");
+        writer.line(set_field + " = true;");
+        writer.line(present_field + " = " + show + ";");
+        writer.open("if (" + show + ")");
+        if (child.lazy) {
+            writer.line("if (!" + prefix + "_built_) { build_branch_" + branch + "(); }");
+        }
+        writer.line("attach_child_at(parent, position, " + owned + ", " + node_field + ");");
+        writer.close("");
+        writer.line("else {");
+        ++writer.indent;
+        writer.line("detach_child(parent, " + owned + ", " + node_field + ");");
+        --writer.indent;
+        writer.line("}");
+        writer.close("");
+        // A skipped branch keeps its recorded presence, which is what the position follows.
+        close_dirty_gate(writer, gated);
+        writer.open("if (" + (gated ? present_field : show) + ")");
+        writer.line("++position;");
+        writer.close("");
+        --writer.indent;
+        writer.line("}");
+        break;
+    }
+    case DynamicChildKind::IndexedSlot:
+        if (!emit_indexed_slot(writer, component, child, target, error)) {
+            return false;
+        }
+        break;
+    }
+    return true;
+}
+
+// True when a slot host walk fills named slots (ADR-131): each slot lives under its own parent in
+// the callee, so the walk runs one block per slot instead of one over the host.
+bool segmented(const DynamicGroup& group) {
+    return group.slot_host &&
+           std::any_of(group.children.begin(), group.children.end(),
+                       [](const DynamicChild& child) { return !child.slot_name.empty(); });
+}
+
+// One block per callee slot that holds a dynamic entry: the slot's live parent and start come from
+// the callee's accessors, and the count is reported back so the callee's own walk skips the nodes.
+bool emit_segments(CppWriter& writer, const ir::Component& component,
+                   std::span<const ir::RecordType> records, const DynamicPlan& plan,
+                   const DynamicGroup& group, const WalkTarget& target, std::string& error) {
+    std::vector<std::string> names;
+    for (const DynamicChild& child : group.children) {
+        if (std::find(names.begin(), names.end(), child.slot_name) == names.end()) {
+            names.push_back(child.slot_name);
+        }
+    }
+    for (const std::string& name : names) {
+        const bool dynamic =
+            std::any_of(group.children.begin(), group.children.end(), [&](const DynamicChild& c) {
+                return c.slot_name == name && c.kind != DynamicChildKind::Static;
+            });
+        if (!dynamic) {
+            continue;
+        }
+        const std::string ident = slot_ident(name);
+        writer.open("if (tessera::ui::Node* slot_parent = " + target.slot_owner + "." + ident +
+                    "_parent(); slot_parent != nullptr)");
+        writer.line("tessera::ui::Node& parent = *slot_parent;");
+        writer.line("const std::size_t slot_start = " + target.slot_owner + "." + ident +
+                    "_index();");
+        writer.line("std::size_t position = slot_start;");
+        for (const DynamicChild& child : group.children) {
+            if (child.slot_name == name &&
+                !emit_entry(writer, component, records, plan, child, target, error)) {
+                return false;
+            }
+        }
+        writer.line(target.slot_owner + ".set_" + ident + "_count(position - slot_start);");
+        writer.close("");
+    }
+    return true;
+}
+
 bool emit_walk(CppWriter& writer, const ir::Component& component,
                std::span<const ir::RecordType> records, const DynamicPlan& plan,
                const DynamicGroup& group, const WalkTarget& target, std::string& error) {
@@ -70,6 +272,14 @@ bool emit_walk(CppWriter& writer, const ir::Component& component,
             start = end + 1;
         }
     }
+    if (segmented(group)) {
+        if (!emit_segments(writer, component, records, plan, group, target, error)) {
+            return false;
+        }
+        writer.close("");
+        writer.line("");
+        return true;
+    }
     writer.line("tessera::ui::Node& parent = " + target.parent + ";");
     if (target.slot_owner.empty()) {
         writer.line("std::size_t position = " + target.start + ";");
@@ -78,103 +288,8 @@ bool emit_walk(CppWriter& writer, const ir::Component& component,
         writer.line("std::size_t position = slot_start;");
     }
     for (const DynamicChild& child : group.children) {
-        switch (child.kind) {
-        case DynamicChildKind::Static:
-            if (child.detached) {
-                break; // an Overlay is mounted by the host, not attached here (ADR-081)
-            }
-            if (child.slot) {
-                // The callee's own walk: the Slot holds the caller's live nodes, which the
-                // caller's walk counts (#1180).
-                writer.line("this->slot_index_ = position;");
-                writer.line("position += this->slot_count_;");
-                break;
-            }
-            writer.line("++position; // a static child is attached by build()");
-            break;
-        case DynamicChildKind::List: {
-            if (target.item) {
-                return fail(error, "a nested list template inside a list template is deferred");
-            }
-            const std::string list_ordinal = std::to_string(child.ordinal);
-            // Items depend on the list cell as a whole plus whatever the template names (ADR-056
-            // decision 5); the position still advances by the live count when the list is skipped.
-            const bool gated = open_dirty_gate(writer, plan.dirty, BindingKind::ListItem,
-                                               child.ordinal, {}, "list:" + list_ordinal);
-            const ListTemplate* windowed = plan.list(child.ordinal);
-            const bool win = windowed != nullptr && list_is_windowed(*windowed);
-            if (win) {
-                // The sync hook re-applies the window later, so it needs where the list starts.
-                writer.line("list_" + list_ordinal + "_parent_ = &parent;");
-                writer.line("list_" + list_ordinal + "_insert_at_ = position;");
-            }
-            writer.line("apply_list_" + list_ordinal + "(parent, position);");
-            close_dirty_gate(writer, gated);
-            writer.line("position += list_" + list_ordinal + "_count_" +
-                        (win ? " + (list_" + list_ordinal +
-                                   "_before_ != nullptr ? 1 : 0) + (list_" + list_ordinal +
-                                   "_after_ != nullptr ? 1 : 0);"
-                             : ";"));
-            break;
-        }
-        case DynamicChildKind::Conditional: {
-            if (child.node == nullptr || !child.node->condition) {
-                return fail(error, "conditional branch " + std::to_string(child.ordinal) +
-                                       "` has no condition expression");
-            }
-            const std::string branch = std::to_string(child.ordinal);
-            const std::string prefix = target.branch_prefix + branch;
-            const std::string owned = prefix + "_owned" + target.field_suffix;
-            const std::string node_field = prefix + "_node" + target.field_suffix;
-            const std::string hash_field = prefix + "_hash" + target.field_suffix;
-            const std::string set_field = prefix + "_set" + target.field_suffix;
-            const std::string present_field = prefix + "_present" + target.field_suffix;
-            const std::string hash = "branch_" + branch + "_hash";
-            const std::string show = "branch_" + branch + "_show";
-            writer.line("{");
-            ++writer.indent;
-            // A per-item walk runs under its list's gate, so only the component-level walk gates.
-            const bool gated =
-                !target.item && open_dirty_gate(writer, plan.dirty, BindingKind::Condition,
-                                                child.ordinal, {}, "cond:" + branch);
-            writer.line("std::uint64_t " + hash + " = tessera::ui::kEffectHashSeed;");
-            if (!emit_value_ops(writer, *child.node->condition, component, records, target.locals,
-                                hash, "", error)) {
-                return false;
-            }
-            const ExprEmission condition =
-                emit_expr(*child.node->condition, component, target.locals);
-            if (!condition.error.empty()) {
-                return fail(error, "the condition of `" + child.node->id + "`: " + condition.error);
-            }
-            writer.line("const bool " + show + " = " + parenthesized(condition.text) + ";");
-            // Hash first: an unchanged condition and presence touch no node API at all.
-            writer.open("if (!" + set_field + " || " + hash + " != " + hash_field + " || " + show +
-                        " != " + present_field + ")");
-            writer.line(hash_field + " = " + hash + ";");
-            writer.line(set_field + " = true;");
-            writer.line(present_field + " = " + show + ";");
-            writer.open("if (" + show + ")");
-            if (child.lazy) {
-                writer.line("if (!" + prefix + "_built_) { build_branch_" + branch + "(); }");
-            }
-            writer.line("attach_child_at(parent, position, " + owned + ", " + node_field + ");");
-            writer.close("");
-            writer.line("else {");
-            ++writer.indent;
-            writer.line("detach_child(parent, " + owned + ", " + node_field + ");");
-            --writer.indent;
-            writer.line("}");
-            writer.close("");
-            // A skipped branch keeps its recorded presence, which is what the position follows.
-            close_dirty_gate(writer, gated);
-            writer.open("if (" + (gated ? present_field : show) + ")");
-            writer.line("++position;");
-            writer.close("");
-            --writer.indent;
-            writer.line("}");
-            break;
-        }
+        if (!emit_entry(writer, component, records, plan, child, target, error)) {
+            return false;
         }
     }
     if (!target.slot_owner.empty()) {

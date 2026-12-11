@@ -134,6 +134,20 @@ bool emit_node(Emitter& emitter, const ir::Node& node) {
     if (!node.component.empty()) {
         out += "    node.component = " + quoted(node.component) + ";\n";
     }
+    // ADR-131: named and indexed slots.
+    if (!node.name.empty()) {
+        out += "    node.name = " + quoted(node.name) + ";\n";
+    }
+    if (!node.slot.empty()) {
+        out += "    node.slot = " + quoted(node.slot) + ";\n";
+    }
+    if (node.slot_index) {
+        std::string value;
+        if (!expr_source(*node.slot_index, value, emitter.error)) {
+            return false;
+        }
+        out += "    node.slot_index = " + value + ";\n";
+    }
     if (node.key) {
         std::string value;
         if (!expr_source(*node.key, value, emitter.error)) {

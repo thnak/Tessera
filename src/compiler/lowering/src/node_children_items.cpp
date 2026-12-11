@@ -67,6 +67,27 @@ bool is_children_slot(const NodeState& state, const jsx::Expr& expr) {
     return id.has_value() && *id == "prop::children";
 }
 
+// ADR-131: the declared slot type (`element` or `list<element>`) of the own prop `expr` names,
+// or empty when `expr` is not a bare reference to a slot prop.
+std::string_view own_slot_prop_type(const NodeState& state, const jsx::Expr& expr,
+                                    std::string& name) {
+    if (expr.kind != jsx::ExprKind::Identifier || state.context.declared_props == nullptr) {
+        return {};
+    }
+    const std::optional<std::string> id = state.names.resolve(expr.text);
+    if (!id || id->rfind("prop::", 0) != 0) {
+        return {};
+    }
+    for (const ir::Prop& prop : *state.context.declared_props) {
+        if ("prop::" + prop.name == *id &&
+            (prop.type == "element" || prop.type == "list<element>")) {
+            name = prop.name;
+            return prop.type;
+        }
+    }
+    return {};
+}
+
 // `{props.children}` of a non-destructured props parameter: the spec accepts only the destructured
 // `{children}` form (jsx-subset-v1.md section 5), so this gets a diagnostic with the fix.
 bool is_props_children_member(const NodeState& state, const jsx::Expr& expr) {
@@ -111,6 +132,30 @@ bool flatten_children(NodeState& state, const jsx::JsxNode& parent, std::vector<
             }
             if (is_children_slot(state, expr)) {
                 items.push_back(ChildItem{ChildItem::Kind::Slot, child.get(), nullptr});
+                break;
+            }
+            // ADR-131: `{header}` places a named slot, `{panels[i]}` one entry of an indexed one.
+            std::string slot_name;
+            const std::string_view slot_type = own_slot_prop_type(state, expr, slot_name);
+            if (slot_type == "list<element>") {
+                fail_node(state, "TESSERA_IR_SLOT",
+                          "`" + slot_name + "` is an element list; a child renders one entry",
+                          expr.span, "write `{" + slot_name + "[index]}`");
+                return false;
+            }
+            if (!slot_type.empty()) {
+                ChildItem item{ChildItem::Kind::Slot, child.get(), nullptr};
+                item.slot_name = slot_name;
+                items.push_back(std::move(item));
+                break;
+            }
+            if (expr.kind == jsx::ExprKind::Member && expr.text == "[]" &&
+                expr.operands.size() == 2 && expr.operands[0] && expr.operands[1] &&
+                own_slot_prop_type(state, *expr.operands[0], slot_name) == "list<element>") {
+                ChildItem item{ChildItem::Kind::Slot, child.get(), nullptr};
+                item.slot_name = slot_name;
+                item.slot_index = expr.operands[1].get();
+                items.push_back(std::move(item));
                 break;
             }
             if (is_props_children_member(state, expr)) {
@@ -294,26 +339,42 @@ bool flush_run(NodeState& state, const std::vector<const ChildItem*>& run, ir::N
     return true;
 }
 
+// Section 3.4 and ADR-131: the callee's `{children}`, `{name}` or `{list[i]}` position becomes a
+// bare Slot node.
+bool append_slot_node(NodeState& state, std::string_view name, const jsx::Expr* index,
+                      jsx::Span span, ir::Node& parent) {
+    if (state.loop_depth > 0) {
+        fail_node(state, "TESSERA_IR_SLOT", "a Slot is not inside a loop template", span);
+        return false;
+    }
+    if (std::find(state.placed_slots.begin(), state.placed_slots.end(), name) !=
+        state.placed_slots.end()) {
+        fail_node(state, "TESSERA_IR_SLOT",
+                  name.empty() ? std::string("a component places the `children` slot once")
+                               : "a component places slot `" + std::string(name) + "` once",
+                  span);
+        return false;
+    }
+    state.placed_slots.emplace_back(name);
+    ir::Node slot;
+    slot.kind = ir::NodeKind::Slot;
+    slot.id = next_node_id(state);
+    slot.source = to_source_span(state.context.source_map, span, state.context.file);
+    slot.name = std::string(name);
+    if (index != nullptr) {
+        slot.slot_index = lower_node_expression(state, *index);
+        if (!slot.slot_index) {
+            return false;
+        }
+    }
+    parent.children.push_back(std::move(slot));
+    return true;
+}
+
 // Appends one element, conditional, loop or slot item to `parent`; false on error.
 bool append_node_item(NodeState& state, const ChildItem& item, ir::Node& parent) {
     if (item.kind == ChildItem::Kind::Slot) {
-        // Section 3.4: the callee's `{children}` position becomes a bare Slot node.
-        if (state.loop_depth > 0) {
-            fail_node(state, "TESSERA_IR_SLOT", "a Slot is not inside a loop template",
-                      item.node->span);
-            return false;
-        }
-        if (++state.slot_count > 1) {
-            fail_node(state, "TESSERA_IR_SLOT", "a component has at most one Slot",
-                      item.node->span);
-            return false;
-        }
-        ir::Node slot;
-        slot.kind = ir::NodeKind::Slot;
-        slot.id = next_node_id(state);
-        slot.source = to_source_span(state.context.source_map, item.node->span, state.context.file);
-        parent.children.push_back(std::move(slot));
-        return true;
+        return append_slot_node(state, item.slot_name, item.slot_index, item.node->span, parent);
     }
     if (item.kind == ChildItem::Kind::Element) {
         std::optional<ir::Node> child = make_node(state, *item.node);
