@@ -50,6 +50,15 @@ function Switcher({ active, panels }: { active: int; panels: ReactNode[] }): Nod
   );
 }
 
+function Clamp({ active, panels }: { active: int; panels: ReactNode[] }): Node {
+  return (
+    <View>
+      <Text>{`count ${panels.length}`}</Text>
+      {panels[active < 0 || active >= panels.length ? 0 : active]}
+    </View>
+  );
+}
+
 function Wrap({ title, children }: { title?: ReactNode; children?: ReactNode }): Node {
   return (
     <Shell header={title}>
@@ -68,6 +77,8 @@ export function Page(): Node {
         <Text>inside</Text>
       </Shell>
       <Switcher active={tab} panels={[<Text>p0</Text>, <Text>p1</Text>]} />
+      <Clamp active={tab} panels={[<Text>c0</Text>, <Text>c1</Text>, <Text>c2</Text>]} />
+      <Text>{["name-a", "name-b"][tab] ?? "name-none"}</Text>
       <Wrap title={<Text>wrapped</Text>}>
         <Text>forwarded</Text>
       </Wrap>
@@ -116,10 +127,26 @@ void test_named_and_indexed() {
            "forwarded header and children reach the inner Shell: " + hidden);
 }
 
+// Issue #1610 (ADR-134): the preview binds an indexed slot to its entry count, so `panels.length`
+// clamps an index, and a list read outside the list shows its fallback.
+void test_length_and_index() {
+    const std::string first = painted("false", "0");
+    const std::string second = painted("false", "1");
+    const std::string outside = painted("false", "5");
+    expect(first.find("count 3 | c0") != std::string::npos, "panels.length is 3: " + first);
+    expect(second.find("count 3 | c1") != std::string::npos, "entry 1 for index 1: " + second);
+    expect(outside.find("count 3 | c0") != std::string::npos,
+           "an index past panels.length shows the first panel: " + outside);
+    expect(first.find("name-a") != std::string::npos && second.find("name-b") != std::string::npos,
+           "a list read in range: " + first + " / " + second);
+    expect(outside.find("name-none") != std::string::npos, "outside, the fallback: " + outside);
+}
+
 } // namespace
 
 int main() {
     test_named_and_indexed();
+    test_length_and_index();
     if (g_failures != 0) {
         std::cerr << g_failures << " scene slots check(s) failed\n";
         return 1;
