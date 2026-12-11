@@ -1,26 +1,26 @@
 # BottomSheetSwitcher
 
-A component spec in the [template](_template.md) format (ADR-064 item 4). A BottomSheetSwitcher shows one of several sheet panels at a time over a single shared scrim, swapping panels in place without closing and reopening the layer. **Blocked**: see section 9.
+A component spec in the [template](_template.md) format (ADR-064 item 4). A BottomSheetSwitcher shows one of several sheet panels at a time over a single shared scrim, swapping panels in place without closing and reopening the layer. The panels are an indexed slot ([ADR-131](../../../decisions/ADR-131-named-and-indexed-slots.md)): `panels={[<Pick />, <Confirm />]}`.
 
 ```text
 component: BottomSheetSwitcher
 family: Overlay
 tier: 6
 status: draft
-implementation: none: blocked (section 9)
-verified_by: [Evidence gap: blocked, see section 9]
+implementation: partial, packages/tessera-ui/BottomSheetSwitcher.tsx, packages/tessera-ui/bottomsheet-switcher.css (FR3 focus move: section 9)
+verified_by: [library_slots]
 ```
 
 ## 1. Contract at a glance
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `open`, `active`, `onClose`, `onActiveChange`, one panel per sheet | section 3 |
+| Props | `open`, `label`, `active`, `panelLabel`, `size`, dismissal flags, `handleLabel`, `onClose`, `panels` | section 3 |
 | Behavior | One modal entry, one scrim; the active panel swaps in place | FR1 to FR3 |
 | Dismissal | As [BottomSheet](BottomSheet.md) | FR3 |
 | Accessibility | One region; the active panel named; focus moves to the new panel on swap | AR1, AR2 |
 | Theming | Reuses `tbsh-*` parts, adds `tbsw-*` | section 6 |
-| Compatibility | n/a (unbuilt) | n/a |
+| Compatibility | Hidden panels keep their state (ADR-080 keep-alive) | ORD1 |
 
 ## 2. Intent and ownership
 
@@ -34,9 +34,14 @@ Multi-step flows (pick, then confirm) in a sheet should not flash the scrim betw
 | Concept | Closed values or type | Default | Meaning | Invalid value |
 |---|---|---|---|---|
 | `open` | bool | required | Opens the shared entry | n/a |
-| `active` | int (1-based) | 1 | Active panel | Out of range: the first panel |
-| `onClose`, `onActiveChange` | handlers | none | Dismissal and swap requests | n/a |
-| panels | named or indexed slots | required | One element per sheet | Blocked |
+| `label` | text | required | Name of the sheet region | n/a |
+| `active` | int (1-based) | 1 | Active panel | ORD1 |
+| `panelLabel` | text | `""` | Name of the active panel's sub-region | n/a |
+| `size`, `dismissOnEscape`, `dismissOnOutside`, `handleLabel` | as [BottomSheet](BottomSheet.md) | as BottomSheet | Sheet height and dismissal | as BottomSheet |
+| `onClose` | handler | none | Dismissal request | n/a |
+| `panels` | `ReactNode[]` (indexed slot) | required | One element per sheet, in order | A fragment or conditional entry is a compile error (`TESSERA_IR_SLOT`) |
+
+The step change is the caller's: it owns `active` and updates it from the panels' own buttons, so no `onActiveChange` is needed.
 
 ## 4. Behavior rules
 
@@ -51,7 +56,7 @@ Multi-step flows (pick, then confirm) in a sheet should not flash the scrim betw
 | closed | no host entry | nothing |
 | panel N active | `active` | the panel |
 
-ORD1: an `active` outside the panel count shows the first panel.
+ORD1: an `active` below 1 shows the first panel; one above the panel count shows no panel (an indexed slot shows nothing outside its list, ADR-131). Every panel is built once; a hidden one keeps its state, so returning to a step shows what the user left there.
 
 ## 5. Accessibility rules
 
@@ -64,27 +69,32 @@ ORD1: an `active` outside the panel count shows the first panel.
 
 | Part | Mapping | Notes |
 |---|---|---|
-| Sheet dialogs | none (unsettled) | Blocked: needs indexed slots |
-| Sheet panels | none (unsettled) | Blocked: needs indexed slots |
+| Root | target | `tbsh-root tbsw` |
+| Sheet | target | `tbsh tbsh-<size>` (BottomSheet's) |
+| Handle | target | `tbsh-handle`, `tbsh-handle-bar` (BottomSheet's) |
+| Panel host | target | `tbsh-content tbsw-panel` |
 | Scrim | none (intentional) | Owned by the host |
 
 - **Tokens read:** As [BottomSheet](BottomSheet.md).
 
 ## 7. Relationships
 
-Would compose [BottomSheet](BottomSheet.md) parts. Needs the modal layer of `OverlayHost`.
+Reuses the [BottomSheet](BottomSheet.md) parts and the modal layer of `OverlayHost`.
 
 ## 8. Verification map
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 to FR3, AR1, AR2 | Evidence gap: unbuilt, blocked | n/a | n/a |
+| FR1, FR2 | `library_slots` (one modal `Overlay`; the panels are one indexed Slot; the caller's array is the entries) | static | a second overlay or every panel attached |
+| ORD1 | `codegen_slots_runtime` (index change swaps in place, out of range shows none, a hidden entry is kept alive) | swap | rebuilt or leaked entry |
+| FR3, AR2 | Evidence gap: no headless run yet | n/a | n/a |
 
 ## 9. Current state
 
-**Blocked, not implemented.** Missing capability: a component can take **one** Slot only; the switcher needs one element per panel and a way to render only the active one. That is the *named slots* (an `element`-typed prop lowering to a named IR `Slot`) that [component-model-v1.md](../component-model-v1.md) reserves, or indexed children. No issue yet. Workaround that stays honest: the caller renders one [BottomSheet](BottomSheet.md) per step with `open={step === n}`; the scrims then swap rather than persist.
+**Partial.** Built on indexed slots (ADR-131): one `<Overlay layer="modal" side="bottom">`, and inside it `{panels[active < 1 ? 0 : active - 1]}`, so only the active panel is attached and a swap keeps the scrim. Missing: FR3's focus move into a swapped panel (the overlay moves focus on open only, and TSX has no focus call on a slot entry), and a headless run for AR2's polite announcement (the panel host is `aria-live="polite"`).
 
 ## 10. Decisions and open questions
 
-- DEC1: blocked rather than approximated with a hidden-class panel list, because hidden panels would still be built and focusable.
-- Open: file an issue for named slots (shared with Dialog footer, Popover custom trigger, Item leading).
+- DEC1: an indexed slot rather than a hidden-class panel list: a hidden entry is detached, so it is neither laid out nor focusable.
+- DEC2: ORD1 changed from "out of range shows the first panel" to the indexed-slot rule above, because the callee cannot read the entry count yet (`panels.length` waits for #1610).
+- Open: FR3 focus move on swap.

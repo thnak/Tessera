@@ -414,7 +414,7 @@ interpolated values and repaints only changed items through `PaintData` (`Paint|
 node ids are the template's pre-order id plus `index * kItemIdStride`, where `kItemIdStride` is one
 past the component's last pre-order id, so every generated instance has a unique `NodeId` for damage
 tracking and automation. The loop source is a `state::`/`prop::` reference with a declared `list<T>`,
-**or** a `listFilter`/`listSlice`/`listSort` of one (issue #830, ADR-131): a derived source keeps its innermost list's
+**or** a `listFilter`/`listSlice`/`listSort` of one (issue #830, ADR-132): a derived source keeps its innermost list's
 element type and is cached in `list_<n>_src_`, recomputed only when a source cell is dirty
 (`ListSource` mask, ADR-056). Element types are the printable primitives (`bool`, `int`, `float`,
 `length`, `string`, `color`); the key must read the loop item or index. Two live items sharing a key

@@ -26,8 +26,9 @@ constexpr std::string_view kFunctions[] = {
     "toFixed", "parseIntOr", "parseFloatOr", "endsWith", "includes", "unique",
     // ADR-111 item 4: the `map<string,V>` operations (ir-v1-expr.md section 4.2).
     "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete", "mapKeys"};
-constexpr std::string_view kPrimitiveTypes[] = {"bool",  "int",    "float",    "string",
-                                                "color", "length", "node_ref", "children"};
+// `element` is a named slot and `list<element>` an indexed one (ADR-131).
+constexpr std::string_view kPrimitiveTypes[] = {"bool",   "int",      "float",    "string", "color",
+                                                "length", "node_ref", "children", "element"};
 
 template<std::size_t N> bool contains(const std::string_view (&list)[N], std::string_view value) {
     return std::find(std::begin(list), std::end(list), value) != std::end(list);

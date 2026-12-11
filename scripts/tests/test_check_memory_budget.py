@@ -359,6 +359,28 @@ class BuildConfigTests(GateTestCase):
         self.assertIn("recorded from Release", result.stdout)
         self.assertIn("built as Debug", result.stdout)
 
+    def test_skip_other_config_turns_the_refusal_into_a_ctest_skip(self) -> None:
+        # The CTest entry passes --skip-other-config with SKIP_RETURN_CODE 77, so a Debug ctest run
+        # skips the Release budget instead of failing it.
+        self.write_probe(BASE_VALUES)
+        document = budget_document(BASE_VALUES)
+        document["measurement"]["build_config"] = "Release"
+        self.write_budget(document)
+        self.probe.write_text(
+            probe_script(self.root / "probe-run-count", BASE_VALUES, config="Debug"),
+            encoding="utf-8",
+        )
+        result = self.run_gate("--check", "--skip-other-config")
+        self.assertEqual(result.returncode, 77, result.stdout + result.stderr)
+        self.assertIn("SKIP", result.stdout)
+        self.assertIn("built as Debug", result.stdout)
+
+    def test_skip_other_config_still_checks_a_matching_build(self) -> None:
+        self.write_probe(BASE_VALUES)
+        self.write_budget(budget_document(BASE_VALUES))
+        result = self.run_gate("--check", "--skip-other-config")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_a_probe_that_reports_no_configuration_is_refused(self) -> None:
         # A measurement from an unknown build cannot be compared with a pinned one.
         self.write_probe(BASE_VALUES)

@@ -219,6 +219,10 @@ bool apply_expression(NodeState& state, std::string_view name, const jsx::Expr& 
                                                state.hooks.find_handler(value.text) != nullptr)) {
         return lower_component_event(state, name, value, span, node);
     }
+    // ADR-131: JSX, a conditional of JSX or an element array fills a named or indexed slot.
+    if (const std::optional<bool> slot = lower_slot_attribute(state, name, value, span, node)) {
+        return *slot;
+    }
     if (!check_prop_value(state, value, span)) {
         return false;
     }
@@ -276,6 +280,9 @@ bool apply_literal(NodeState& state, std::string_view name, ir::ExprPtr value, j
         fail_node(state, "TESSERA_IR_UNSUPPORTED",
                   "`style` on a component reference needs the component's prop type (slice 4)",
                   span);
+        return false;
+    }
+    if (!reject_slot_literal(state, name, span, node)) {
         return false;
     }
     node.props[std::string(name)] = std::move(value);

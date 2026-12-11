@@ -1,0 +1,13 @@
+BottomSheetSwitcher
+(a) CSS: packages/tessera-ui/bottomsheet.css and bottomsheet-switcher.css (file: BottomSheetSwitcher.tsx).
+    Indexed slot (ADR-131); needs the window's OverlayService like BottomSheet.
+(b) Gallery page (page component with state):
+  import { BottomSheetSwitcher } from "tessera-ui/BottomSheetSwitcher";
+  const [open, setOpen] = useState<bool>(false);
+  const [step, setStep] = useState<int>(1);
+  <BottomSheetSwitcher open={open} label="Checkout" active={step} onClose={() => setOpen(false)}
+    panels={[<Button onClick={() => setStep(2)}>Next</Button>, <Text>Confirm</Text>]} />
+(c) Headless expectations: closed: no entry; open: one modal entry with region "Checkout" showing panel 1;
+  setStep(2) swaps to panel 2 without closing (onClose not called); active={9} shows no panel.
+(d) Verified: ctest library_slots (lowering only), codegen_slots_runtime (indexed slot behavior).
+(e) Docs: docs/specs/components/BottomSheetSwitcher.md.

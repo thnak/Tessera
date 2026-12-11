@@ -177,6 +177,13 @@ std::optional<std::string> cpp_type(std::string_view ir_type,
     if (ir_type == "node_ref") {
         return std::string("tessera::ui::Node*");
     }
+    // ADR-131: a named slot's field is its presence; an indexed slot has no field.
+    if (ir_type == "element") {
+        return std::string("bool");
+    }
+    if (ir_type == "list<element>") {
+        return std::nullopt;
+    }
     // ADR-111 item 4: `map<string,V>` is an insertion-ordered `StringMap<V>` (string_map.hpp).
     if (constexpr std::string_view kMap = "map<string,";
         ir_type.size() > kMap.size() + 1 && ir_type.rfind(kMap, 0) == 0 && ir_type.back() == '>') {

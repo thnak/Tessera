@@ -25,7 +25,7 @@ V1 expressions are pure and statically analyzable:
 | `coalesce` | `{ "kind": "coalesce", "value": Expr, "fallback": Expr }` | `a ?? b` over an `optional<T>` (ADR-066 item 1); the result is the optional's inner type |
 | `listFilter` | `{ "kind": "listFilter", "item": "row", "list": Expr, "predicate": Expr }` | `list.filter(item => <bool>)` (ADR-066 item 3); the result is a list of the same element type |
 | `listSlice` | `{ "kind": "listSlice", "list": Expr, "bounds": [Expr] }` | `list.slice(start[, end])` (ADR-066 item 3); both bounds are clamped to the list |
-| `listSort` | `{ "kind": "listSort", "mode": "key", "item": "row", "list": Expr, "value": Expr }` | `list.sort()` (`mode` `default`, no `value`), `list.sortBy(item => <key>)` (`mode` `key`) or `list.sort((a, b) => <bool>)` (`mode` `less`, `item` and `other` are the two bindings, ADR-131); the result is a stably sorted list of the same element type and the source is never mutated. `value` is the key or the strict-less predicate |
+| `listSort` | `{ "kind": "listSort", "mode": "key", "item": "row", "list": Expr, "value": Expr }` | `list.sort()` (`mode` `default`, no `value`), `list.sortBy(item => <key>)` (`mode` `key`) or `list.sort((a, b) => <bool>)` (`mode` `less`, `item` and `other` are the two bindings, ADR-132); the result is a stably sorted list of the same element type and the source is never mutated. `value` is the key or the strict-less predicate |
 | `listConcat` | `{ "kind": "listConcat", "parts": [Expr] }` | `[...a, x, ...b]` (ADR-111 item 3): every part is a list, an element is a one-element `array`; the result is the concatenation in source order |
 | `message` | `{ "kind": "message", "id": "orders.count", "args": [{ "name": "count", "value": Expr }] }` | catalog message read (issue #1046, [`message-format.md`](../design/message-format.md)); the result is a string that depends on the locale epoch. `id` is non-empty, argument names are distinct one-word names, values are expressions. Additive and optional, `irVersion` stays `1`. The pure evaluator formats it through an installed resolver and otherwise yields the visible id; codegen emits a `LocaleService::message` read when the component binds the locale service and its epoch observable (the i18n shim does) |
 | `recordUpdate` | `{ "kind": "recordUpdate", "type": "Size", "base": "state::size", "fields": [{ "name": "w", "value": Expr }] }` | `{ ...record, field: value }` (ADR-066 item 3, ADR-051); an omitted member keeps the base's value |
@@ -47,7 +47,7 @@ the format, so a module that writes none is byte-identical to the IR before them
 `irVersion` stays `1`. `listFilter` binds `item` in the predicate's own scope, so the predicate cannot
 see or write the enclosing one; the predicate is one expression, not a body. `listSlice` clamps both
 bounds to the list, as JavaScript does, so an out-of-range bound is not an error. `listSort`
-(ADR-131) binds `item` (and, in `less` mode, `other`) in the value's own scope; it is stable, returns
+(ADR-132) binds `item` (and, in `less` mode, `other`) in the value's own scope; it is stable, returns
 a new list and never mutates the source. `recordUpdate`
 names its base by ref id and writes only the members it changes, so the result keeps the record's
 member order and an omitted member keeps the base's value. The evaluator and the generated C++
@@ -77,7 +77,7 @@ A `call` expression may name only the functions in this table. They are pure, to
 | Function | Signature | Result |
 |---|---|---|
 | `min(a, b)`, `max(a, b)` | `(int, int) -> int`; otherwise `(float, float) -> float` | Smaller / larger value. With `NaN`, the result is the other operand; both `NaN` gives `NaN` |
-| `compare(a, b)` | two scalars of one orderable kind, `int`/`float` mixing as numbers, `string` or `bool` | `-1`, `0` or `1`, the total order `list.sort` uses (ADR-131): numbers by value with `NaN` last, strings byte-wise and locale-independent, `bool` false < true. A record, a list or two different kinds is `TESSERA_IR_EVAL_TYPE` |
+| `compare(a, b)` | two scalars of one orderable kind, `int`/`float` mixing as numbers, `string` or `bool` | `-1`, `0` or `1`, the total order `list.sort` uses (ADR-132): numbers by value with `NaN` last, strings byte-wise and locale-independent, `bool` false < true. A record, a list or two different kinds is `TESSERA_IR_EVAL_TYPE` |
 | `clamp(x, lo, hi)` | same typing as `min` | `min(max(x, lo), hi)` |
 | `abs(x)` | `int -> int`, `float -> float` | Absolute value; the minimum `int` stays the minimum `int` |
 | `floor(x)`, `ceil(x)`, `round(x)` | `float -> float` | Round toward minus infinity, plus infinity, or to nearest with ties away from zero |

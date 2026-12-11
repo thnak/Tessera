@@ -23,6 +23,7 @@ Blockquote OK
 BottomNavigation OK
 BottomNavigationItem OK
 BottomSheet OK
+BottomSheetSwitcher OK
 Breadcrumb OK
 BreadcrumbItem OK
 Button OK
@@ -98,6 +99,7 @@ InputGroup OK
 Item OK
 Kbd OK
 Label OK
+Layout OK
 Lightbox OK
 LineChart OK
 LineClamp OK

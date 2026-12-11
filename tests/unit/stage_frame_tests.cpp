@@ -96,6 +96,26 @@ void test_validation() {
            "65 operations is refused");
 }
 
+// A malformed program never indexes outside the evaluator's stack: build_stage evaluates initial
+// values before its walk validates, so these reach evaluate_program (a libstdc++ assertion in
+// Debug, an out-of-bounds read in Release, before the guard).
+void test_malformed_programs_evaluate_to_zero() {
+    expect(eval(prog({op(FrameOpCode::add)})) == 0.0, "an underflowing binary op is 0");
+    expect(eval(prog({k(2), op(FrameOpCode::add)})) == 0.0, "a binary op with one value is 0");
+    expect(eval(prog({k(1), k(2), op(FrameOpCode::select)})) == 0.0,
+           "a ternary op with two values is 0");
+    expect(eval(prog({op(FrameOpCode::clock_elapsed), k(0.4), op(FrameOpCode::mul),
+                      op(FrameOpCode::add)}),
+                2.0) == 0.0,
+           "an underflow after valid ops is 0");
+    FrameProgram deep;
+    for (std::size_t i = 0; i <= kMaxFrameOps; ++i) {
+        deep.ops.push_back(k(1));
+    }
+    expect(!validate_program(deep).empty(), "65 pushes are refused by validation");
+    expect(eval(deep) == 0.0, "65 pushes evaluate to 0 instead of overflowing the stack");
+}
+
 ElementNode spinning_scene() {
     ElementProp alt{"alt", PropValue::str("A box turning on its axis"), {}};
     ElementProp rot{"rotation", {}, {}};
@@ -181,6 +201,7 @@ int main() {
     test_total_operations();
     test_functions();
     test_validation();
+    test_malformed_programs_evaluate_to_zero();
     test_builder_and_runtime();
     test_budget();
     test_diagnostics();

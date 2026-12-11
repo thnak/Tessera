@@ -12,6 +12,7 @@ add_library(tessera_codegen STATIC
     src/scaffold.cpp
     src/emit_component.cpp
     src/emit_composition.cpp
+    src/emit_slots.cpp
     src/emit_lazy_branches.cpp
     src/emit_composition_graph.cpp
     src/emit_conditional.cpp
@@ -75,6 +76,7 @@ add_library(tessera_codegen STATIC
     src/emit_vector.cpp
     src/emit_vector_stroke.cpp
     src/emit_image.cpp
+    src/emit_image_remote.cpp
     # Image load outcome (#1358, ADR-098): tracker declarations and the flush-time dispatcher.
     src/emit_image_load.cpp
     src/form_binding.cpp
@@ -1877,6 +1879,25 @@ if (TESSERA_BUILD_TESTS)
         tessera_style)
     add_test(NAME scene_component COMMAND scene_component_tests)
 
+    # ADR-131: named and indexed slots and slot forwarding in the preview builder.
+    add_executable(scene_slots_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scene_slots_tests.cpp
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_slots_tests PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(scene_slots_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_link_libraries(scene_slots_tests PRIVATE
+        tessera_behavior
+        tessera_automation_scene
+        tessera_css_module
+        tessera_ir_eval
+        tessera_text_edit
+        tessera_ir_ids
+        tessera_layout
+        tessera_lowering
+        tessera_scene
+        tessera_style)
+    add_test(NAME scene_slots COMMAND scene_slots_tests)
+
     # The default-locale catalog in the designer's in-memory path (#1105, #1120): preview text from
     # the staged catalog and the key check in the diagnostics. Beside `scene_component`, whose
     # fixtures and project plumbing it reuses.
@@ -2682,6 +2703,27 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME codegen_mask_runtime COMMAND codegen_mask_runtime_tests)
     endif ()
 
+    # ADR-131: named and indexed slots and slot forwarding, lowered from TSX
+    # (tests/unit/slots_fixture.hpp). `codegen_slots_tests --write` owns tests/golden/codegen/slots.
+    set(_tessera_codegen_slots_golden_dir ${_tessera_codegen_golden_dir}/slots)
+    add_executable(codegen_slots_tests ${PROJECT_SOURCE_DIR}/tests/unit/codegen_slots_tests.cpp)
+    target_link_libraries(codegen_slots_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+    target_include_directories(codegen_slots_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(codegen_slots_tests PRIVATE
+        TESSERA_CODEGEN_SLOTS_GOLDEN_DIR="${_tessera_codegen_slots_golden_dir}")
+    add_test(NAME codegen_slots COMMAND codegen_slots_tests)
+
+    if (EXISTS ${_tessera_codegen_slots_golden_dir}/Page.g.hpp)
+        add_executable(codegen_slots_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_slots_runtime_tests.cpp)
+        target_include_directories(codegen_slots_runtime_tests PRIVATE
+            ${_tessera_codegen_slots_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/slots)
+        target_link_libraries(codegen_slots_runtime_tests PRIVATE tessera_scene)
+        target_compile_features(codegen_slots_runtime_tests PRIVATE cxx_std_23)
+        add_test(NAME codegen_slots_runtime COMMAND codegen_slots_runtime_tests)
+    endif ()
+
     # ADR-087 amendment 1 (slice 4c): the generated shape of a windowed list and its behavior over
     # the committed golden. `codegen_windowed_tests --write` owns tests/golden/codegen/windowed.
     set(_tessera_codegen_windowed_golden_dir ${_tessera_codegen_golden_dir}/windowed)
@@ -3131,6 +3173,19 @@ if (TESSERA_BUILD_TESTS)
     target_compile_features(codegen_image_tsx_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME codegen_image_tsx_runtime
         COMMAND codegen_image_tsx_runtime_tests)
+    # Network images from TSX (#1300): the same generated directory, a literal https Image and a
+    # dynamic src driven through the generated apply_state against a scripted source.
+    add_executable(codegen_image_remote_runtime_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_remote_runtime_tests.cpp
+        ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp)
+    target_include_directories(codegen_image_remote_runtime_tests PRIVATE
+        ${_tessera_image_tsx_dir}
+        ${PROJECT_SOURCE_DIR}/tests/unit
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+    target_link_libraries(codegen_image_remote_runtime_tests PRIVATE
+        tessera_scene tessera_paint tessera_appfw_core)
+    target_compile_features(codegen_image_remote_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME codegen_image_remote_runtime COMMAND codegen_image_remote_runtime_tests)
 
     # The project image bundle end to end: `assets.images` -> `<module>_images.hpp`, and the
     # `Image` node's payload names the same asset (#1299 slice 1). Runs the built CLI, like

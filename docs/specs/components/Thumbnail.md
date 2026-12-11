@@ -7,7 +7,7 @@ component: Thumbnail
 family: Content
 tier: 3
 status: draft
-implementation: partial (packages/tessera-ui/Thumbnail.tsx, thumbnail.css; the image is a child, no src prop)
+implementation: built (packages/tessera-ui/Thumbnail.tsx, thumbnail.css; `src` is an asset path or an https URL, #1300)
 verified_by: [library_content]
 ```
 
@@ -15,8 +15,8 @@ verified_by: [library_content]
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `size`, `loading`, `empty`, `uploading`, `progress`, `removable`, `removeLabel`, `uploadingLabel`, `placeholder`, `onRemove`, Children (the Image) | section 3 |
-| Behavior | Frame shows image, placeholder or skeleton; overlay while uploading | FR1 to FR5 |
+| Props | `label`, `src`, `onLoad`, `onError`, `size`, `loading`, `empty`, `uploading`, `progress`, `removable`, `removeLabel`, `uploadingLabel`, `placeholder`, `onRemove`, Children | section 3 |
+| Behavior | Frame shows image, placeholder or skeleton; overlay while uploading; network picture lazy | FR1 to FR7 |
 | Accessibility | `group`; remove is a `button`; upload is a polite `status` | AR1 to AR3 |
 | Theming | Targets `image`, `placeholder`, `skeleton`, `upload`, `remove` | section 6 |
 
@@ -25,14 +25,16 @@ verified_by: [library_content]
 Attachments and galleries need a uniform small picture with all its transient states in one place.
 
 - **Owns:** the frame, the state switching, the overlay and the remove button.
-- **Does not own:** loading the picture (the owner's `Image` child; `src` must be a compile-time literal until network images land, #1300), the upload (the owner supplies `progress`), and deleting the file (`onRemove`).
+- **Does not own:** fetching, caching and decoding the picture (the platform `Image`: an `https://` `src` goes through the installed `NetImageLoader`, [network-images.md](../../design/network-images.md)), the upload (the owner supplies `progress`), and deleting the file (`onRemove`).
 
 ## 3. Public concepts
 
 | Concept | Closed values or type | Default | Meaning | Invalid value |
 |---|---|---|---|---|
 | `label` | text | required | What the picture is | Compile error when missing |
-| children | `Image` node | none | The picture | Anything else is drawn as is |
+| `src` | text: an asset path or an `https://` URL, literal or runtime value | `""` | The picture, drawn `fit="cover"`, `loading="lazy"` | Another scheme fails at run time (`onError`); `""` draws nothing |
+| `onLoad`, `onError` | () => void | none | The picture decoded / every source failed (#1300) | none |
+| children | any node | none | A picture `src` cannot express (drawn under the `src` picture) | none |
 | `size` | `sm`, `md`, `lg` | `md` | 48, 72, 120 px | Unknown value has no size rule |
 | `loading`, `empty` | bool | false | Skeleton / placeholder instead of the image | `loading` wins over `empty` |
 | `uploading`, `progress` | bool, int | false, 0 | Overlay and percent; progress clamped 0 to 100 | none |
@@ -43,11 +45,13 @@ Attachments and galleries need a uniform small picture with all its transient st
 
 | Id | Rule | Reason |
 |---|---|---|
-| FR1 | The image child MUST be shown unless `loading` or `empty`. | No flash of both. |
+| FR1 | The picture (`src`, then children) MUST be shown unless `loading` or `empty`. | No flash of both. |
 | FR2 | `loading` MUST show the skeleton and hide the image and the placeholder. | Loading state. |
 | FR3 | `empty` (not loading) MUST show the placeholder. | No image yet. |
 | FR4 | `uploading` MUST draw the overlay with the clamped percent. | Progress feedback. |
 | FR5 | `removable` MUST draw a button that calls `onRemove`; without it no button exists. | No dead control. |
+| FR6 | A network `src` MUST load lazily (only when the thumbnail comes near the viewport) and be cancelled when the thumbnail leaves the tree. | Grids of hundreds of thumbnails. |
+| FR7 | `onLoad` MUST fire once the picture is decoded, `onError` once every source failed; neither while pending. | Owner shows retry or a broken state. |
 | PR1 | State switching is style display; no allocation per frame. | Many thumbnails per grid. |
 
 | State | Carried by | Painted by |
@@ -69,7 +73,7 @@ ORD1: `loading` wins over `empty`; `uploading` overlays whatever is shown.
 
 | Part | Mapping | Notes |
 |---|---|---|
-| Image | delegatesTo | `Image` (the child) owns decoding and `alt`. |
+| Image | delegatesTo | `Image` (`tth-picture`, decorative `alt=""`; the group carries the name) owns fetching and decoding. |
 | Placeholder | target | `tth-placeholder` |
 | Remove button | target | `tth-remove` |
 | Upload overlay | target | `tth-upload` |
@@ -88,13 +92,15 @@ Composes `Skeleton`, `View`, `Text`; Children slot for `Image`. Family: Content.
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 to FR5, AR1 to AR3 | `library_content` (lowers with Skeleton) | all | Lowering error |
+| FR1 to FR5, AR1 to AR3 | `library_content` (lowers with Skeleton; a call site with an `https://` `src` generates `apply_image_src`) | all | Lowering error |
+| FR6, FR7 | `paint_image_remote`, `remote_image_binding`, `codegen_image_remote_runtime`, `appfw_net_image` (the platform `Image` the picture delegates to) | pending, ready, failed, left the tree | Placeholder stuck, lease leak |
 | PR1 | Evidence gap: no headless test | all | Visible flash |
 
 ## 9. Current state
 
-Implemented with the Image as a child. Gap: no `src` prop (dynamic Image source is `TESSERA_CODEGEN_UNSUPPORTED` until #1300); no headless test.
+Built. `src` takes an asset path or an `https://` URL (also a runtime value) since #1300; the child slot remains for anything else. Gap: no headless test of the frame states (PR1).
 
 ## 10. Decisions and open questions
 
-- **DEC1:** The picture is a child, as `BannerSlide` does, because an Image `src` must be a literal.
+- **DEC1 (revised, #1300):** The picture is the `src` prop now that an Image `src` may be a runtime value or a URL; the child slot stays for compatibility and for pictures `src` cannot express.
+- **DEC2:** The picture is always `loading="lazy"` and `fit="cover"`: a thumbnail grid is the case lazy loading exists for, and a square frame crops rather than letterboxes.

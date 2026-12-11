@@ -47,7 +47,8 @@ std::string_view declared_ir_type(const ir::Component& component, std::string_vi
     }
     for (const ir::Prop& prop : component.props) {
         if ("prop::" + prop.name == id) {
-            return prop.type;
+            // ADR-131: a named slot read as a value is its presence.
+            return prop.type == "element" ? std::string_view("bool") : std::string_view(prop.type);
         }
     }
     for (const ir::AnimatedValue& value : component.animated_values) {

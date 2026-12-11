@@ -544,10 +544,14 @@ A component instance is identified at design time by `(componentId, instanceKey)
   A `Component` node without children renders nothing at the `Slot`. The declaration is checked:
   a `Component` node with children whose target does not declare the prop is `TESSERA_IR_SLOT`, and
   a `Slot` in a component without the prop is `TESSERA_IR_SLOT` too.
-- A component has at most one `children` prop and at most one `Slot`, and a `Slot` is not inside a
-  `loop` template of the callee or inside another component's slot content. A `Slot` in a
-  component without a `children` prop is an error. The reference graph is acyclic: a component
-  that reaches itself through `Component` nodes is `TESSERA_IR_CYCLE`.
+- A component has at most one `children` prop and places each slot with at most one `Slot`, never
+  inside a `loop` template. A `Slot` in a component without a `children` prop is an error. The
+  reference graph is acyclic: a component that reaches itself through `Component` nodes is
+  `TESSERA_IR_CYCLE`.
+- **Named and indexed slots, forwarding.** A prop typed `element` or `list<element>` is a named or
+  indexed slot, placed by a `Slot` with `name` (and `index`) and filled by caller children with
+  `slot`; a `Slot` may sit inside another component's slot content to forward it. The rules are in
+  [`ir-v1-slots.md`](ir-v1-slots.md) (ADR-131).
 - `Component` and `Slot` are the only additions to the node kinds in v1; both are additive, so
   `irVersion` stays `1` (section 12).
 

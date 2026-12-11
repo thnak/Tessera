@@ -117,6 +117,20 @@ void validate_span(ValidationContext& context, const SourceSpan& span, const std
 // `validate_stage_node` for a Stage or Stage3D itself.
 void validate_stage_children(ValidationContext& context, const Node& node);
 void validate_stage_node(ValidationContext& context, const Node& node);
+// ADR-131 (validate_slot.cpp): named and indexed slots. `SlotWalk` is where the walker found a
+// `Slot`: its loop depth and visible locals, whether it is the root, and whether it is written
+// directly as the slot content of a Component node (a forward into that component's slot).
+struct SlotWalk {
+    const LocalNames& locals;
+    int loop_depth = 0;
+    bool is_root = false;
+    bool direct_content = false;
+};
+[[nodiscard]] bool is_named_slot_type(std::string_view type);
+void validate_slot_prop(ValidationContext& context, const Prop& prop, const SourceSpan& where);
+void validate_slot_node(ValidationContext& context, const ComponentScope& scope, const Node& node,
+                        const SlotWalk& walk, std::unordered_set<std::string>& placed);
+void validate_slot_content(ValidationContext& context, const Node& node);
 // ADR-081: the structural rules of one `Overlay` node (validate_overlay.cpp).
 void validate_overlay_node(ValidationContext& context, const ComponentScope& scope,
                            const Node& node, int loop_depth, bool is_root);

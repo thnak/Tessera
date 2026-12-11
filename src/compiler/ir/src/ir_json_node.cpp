@@ -247,6 +247,16 @@ JsonValue to_json(const Node& node) {
     if (!node.mount.empty()) {
         json.set("mount", JsonValue::string(node.mount));
     }
+    // ADR-131: named and indexed slots, omitted when empty (additive, irVersion 1).
+    if (!node.name.empty()) {
+        json.set("name", JsonValue::string(node.name));
+    }
+    if (!node.slot.empty()) {
+        json.set("slot", JsonValue::string(node.slot));
+    }
+    if (node.slot_index) {
+        json.set("index", expr_to_json(node.slot_index.get()));
+    }
     if (node.lazy) {
         json.set("lazy", JsonValue::boolean(true));
     }

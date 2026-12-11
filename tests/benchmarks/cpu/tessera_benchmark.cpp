@@ -33,6 +33,8 @@ namespace benchmark = tessera::benchmark;
 // paint exceeds about 4 ms or 30% of the 60 Hz frame budget at 10k nodes.
 constexpr double kPaintTriggerMs = 4.0;
 constexpr double kFrameBudgetMs = 1000.0 / 60.0;
+// CTest SKIP_RETURN_CODE of the cpu_benchmark test (tests/benchmarks/cpu/CMakeLists.txt).
+[[maybe_unused]] constexpr int kSkipExitCode = 77;
 
 [[nodiscard]] bool within(const char* what, double value, std::uint64_t budget) {
     if (value <= static_cast<double>(budget)) {
@@ -104,38 +106,12 @@ void accumulate(benchmark::Totals& totals, const benchmark::Measurement& sample)
     totals.glass_backdrops = std::max(totals.glass_backdrops, sample.glass_backdrops);
 }
 
-} // namespace
-
-int main(int argc, char** argv) {
-    // `--walk [rounds]`: the scene-walk report (no budget, never fails); see benchmark_walk.hpp.
-    if (argc >= 2 && std::string_view(argv[1]) == "--walk") {
-        return benchmark::run_scene_walk(argc >= 3 ? std::atoi(argv[2]) : 15);
-    }
-    // `--stage-profile [...]`: the per-stage frame profile of every reference scene
-    // (benchmark_profile.hpp); `--profile-check` is its deterministic ctest.
-    if (argc >= 2 && std::string_view(argv[1]) == "--stage-profile") {
-        return benchmark::run_stage_profile(argc, argv);
-    }
-    if (argc >= 2 && std::string_view(argv[1]) == "--profile-check") {
-        return benchmark::run_profile_check();
-    }
-    // `--profile [rounds]`: the one-text-change frame in a loop, for a sampling profiler. No
-    // budget.
-    if (argc >= 2 && std::string_view(argv[1]) == "--profile") {
-        const std::size_t rounds = argc >= 3 ? static_cast<std::size_t>(std::atoi(argv[2])) : 400;
-        benchmark::Fixture fixture;
-        const double mean_ms = fixture.run_text_frames(rounds);
-        std::printf("cpu_benchmark: profile loop, %zu text-change frames, mean %.3f ms\n", rounds,
-                    mean_ms);
-        return 0;
-    }
-    if (argc < 2) {
-        std::fprintf(stderr, "usage: tessera_benchmark <tests/golden/perf/cpu_benchmark.txt>\n");
-        return 2;
-    }
+// The budget check: the reference scene's timings and counters against the committed budget.
+// Unused in a Debug build, where main skips it.
+[[maybe_unused]] int run_budget_check(const char* budget_path) {
     benchmark::Budget budget;
-    if (!benchmark::load_budget(argv[1], budget)) {
-        std::fprintf(stderr, "cpu_benchmark: cannot read the budget %s\n", argv[1]);
+    if (!benchmark::load_budget(budget_path, budget)) {
+        std::fprintf(stderr, "cpu_benchmark: cannot read the budget %s\n", budget_path);
         return 2;
     }
     if (budget.nodes != benchmark::kBenchmarkNodes) {
@@ -301,4 +277,43 @@ int main(int argc, char** argv) {
     }
     std::printf("cpu_benchmark: ok\n");
     return 0;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    // `--walk [rounds]`: the scene-walk report (no budget, never fails); see benchmark_walk.hpp.
+    if (argc >= 2 && std::string_view(argv[1]) == "--walk") {
+        return benchmark::run_scene_walk(argc >= 3 ? std::atoi(argv[2]) : 15);
+    }
+    // `--stage-profile [...]`: the per-stage frame profile of every reference scene
+    // (benchmark_profile.hpp); `--profile-check` is its deterministic ctest.
+    if (argc >= 2 && std::string_view(argv[1]) == "--stage-profile") {
+        return benchmark::run_stage_profile(argc, argv);
+    }
+    if (argc >= 2 && std::string_view(argv[1]) == "--profile-check") {
+        return benchmark::run_profile_check();
+    }
+    // `--profile [rounds]`: the one-text-change frame in a loop, for a sampling profiler. No
+    // budget.
+    if (argc >= 2 && std::string_view(argv[1]) == "--profile") {
+        const std::size_t rounds = argc >= 3 ? static_cast<std::size_t>(std::atoi(argv[2])) : 400;
+        benchmark::Fixture fixture;
+        const double mean_ms = fixture.run_text_frames(rounds);
+        std::printf("cpu_benchmark: profile loop, %zu text-change frames, mean %.3f ms\n", rounds,
+                    mean_ms);
+        return 0;
+    }
+    if (argc < 2) {
+        std::fprintf(stderr, "usage: tessera_benchmark <tests/golden/perf/cpu_benchmark.txt>\n");
+        return 2;
+    }
+#if defined(NDEBUG)
+    return run_budget_check(argv[1]);
+#else
+    // The budgets are uninstrumented Release timings; a Debug build is a different claim, so the
+    // check is skipped (CTest SKIP_RETURN_CODE) rather than failed.
+    std::printf("cpu_benchmark: SKIP the budget is Release timings and this is a Debug build\n");
+    return kSkipExitCode;
+#endif
 }

@@ -53,7 +53,9 @@ it, and the gate prints the same gap on every run.
     python -B scripts/check_memory_budget.py --build                 # build the probe, then check
 
 Exit codes: 0 no error, 1 a regression, a stale budget, a malformed budget file or a refused
-`--update`, 2 usage error or a missing input (an unbuilt probe is not a pass).
+`--update`, 2 usage error or a missing input (an unbuilt probe is not a pass), 77 (CTest's
+SKIP_RETURN_CODE) a probe from another build configuration than the budget's, with
+`--skip-other-config` only (without it that refusal is exit 1).
 """
 
 from __future__ import annotations
@@ -76,6 +78,9 @@ import memory_budget_measure as measure  # noqa: E402  (sibling script, stdlib o
 import memory_budget_ratchet as ratchet  # noqa: E402  (sibling script, stdlib only)
 
 BUDGET = REPO_ROOT / "tests" / "golden" / "perf" / "memory_budget.json"
+
+# The SKIP_RETURN_CODE of the memory_budget CTest (tests/benchmarks/memory/CMakeLists.txt).
+SKIP_EXIT_CODE = 77
 
 
 def relative(path: Path) -> str:
@@ -164,6 +169,12 @@ def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
         action="store_true",
         help="this lane has no build tree: validate the budget file only, and report that the "
         "numbers are measured by the build lanes (used by scripts/gates.py)",
+    )
+    parser.add_argument(
+        "--skip-other-config",
+        action="store_true",
+        help="exit {} (a CTest skip) instead of 1 when the probe was built in another configuration "
+        "than the budget records, so a Debug ctest run skips the Release budget".format(SKIP_EXIT_CODE),
     )
     parser.add_argument("--json", action="store_true", dest="as_json", help="machine-readable report")
     return parser.parse_args(argv)
@@ -300,6 +311,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 build_config, recorded_config, recorded_config, recorded_config
             )
         ]
+        if args.skip_other_config:
+            print("SKIP memory-budget gate: " + errors[0])
+            return SKIP_EXIT_CODE
         report(budget_path, measurements, errors, [], [], [], 0, args.as_json)
         print("memory-budget gate: 1 error(s) (build configuration)", file=sys.stderr)
         return 1

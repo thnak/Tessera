@@ -406,6 +406,7 @@ void check_component_coverage(const ir::Component& component, std::string_view l
             name = "role";
             break;
         case internal::MetadataField::Aria:
+        case internal::MetadataField::ImageSrc:
             break;
         case internal::MetadataField::Style:
             kind = BindingKind::Style;

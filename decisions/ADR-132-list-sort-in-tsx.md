@@ -1,4 +1,4 @@
-# ADR-131: List sort in TSX expressions
+# ADR-132: List sort in TSX expressions
 
 - Status: **Proposed**. The three forms and their semantics are the proposal to review; the
   project owner asked for sort support (issue [#1625](https://github.com/thnak/Tessera/issues/1625)).

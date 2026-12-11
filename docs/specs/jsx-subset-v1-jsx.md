@@ -92,6 +92,10 @@ Child       = JsxElement | JsxText | "{" ChildExpr "}" ;
   `children: Children`; the children follow this section and are lowered into the `Component`
   node's `children`. Children on a component without the prop are `TESSERA_JSX_CHILDREN_NOT_ALLOWED`;
   `children=` as an attribute is `TESSERA_JSX_SUBSET_UNKNOWN_PROP`.
+- **Element props** (ADR-131): a `ReactNode` prop takes JSX, a fragment, `cond && <X />`, a ternary
+  of elements and `null`, and the callee places it with `{name}`; a `ReactNode[]` prop takes an array
+  of elements and the callee shows `{name[i]}`. `{children}` and `{name}` may be passed on inside
+  another component's children. Rules: [`ir-v1-slots.md`](ir-v1-slots.md).
 - A string or number directly in a position that does not accept text (for example as a child of
   `Scroll` when the element only accepts nodes) is an error from the element specification.
 
@@ -119,7 +123,7 @@ Only this form is accepted:
   source nested inside a loop may read the outer loop item.
 - Other array methods (`reduce`, `forEach`, `reverse`, `concat`, ...) are rejected
   (`TESSERA_JSX_SUBSET_ARRAY_METHOD`).
-- Sorting is a list expression (ADR-131): `rows.sort()` uses the element type's default order
+- Sorting is a list expression (ADR-132): `rows.sort()` uses the element type's default order
   (`int`, `float`, `string` byte-wise, `bool`), `rows.sortBy(r => r.name)` (or `rows.sort(r =>
   r.name)`) sorts by a key expression, and `rows.sort((a, b) => a.age < b.age)` sorts by a
   strict-less predicate. All three are stable, return a new list, and never mutate the receiver.
@@ -176,12 +180,14 @@ element (section 10.5). These props were decided by the project owner.
 
 | Prop | Type | Required | Rule |
 |---|---|---|---|
-| `src` | string literal | yes | A project-relative path of a file inside a directory listed in `assets.images` ([`project-config-v1.md`](project-config-v1.md)). The compiler compiles it to the embedded-asset name the generated `<module>_images.hpp` bundle embeds (`src/compiler/codegen/src/emit_image.cpp`, `tools/codegen/regenerate_images.cpp`). The file must be PNG, JPEG or WebP and within the limits of [`resources.md`](../design/resources.md) section 2.1 (`TESSERA_JSX_IMAGE_FORMAT`, `TESSERA_JSX_IMAGE_SIZE`, checked at bundle time). A URL (`https:` and other schemes) is rejected with a pointer to #1300 (network images); a dynamic source is `TESSERA_CODEGEN_UNSUPPORTED` until then |
+| `src` | string, literal or pure expression | yes | The scheme decides the kind (#1300 decision 1). A project-relative path is an asset: a file inside a directory listed in `assets.images` ([`project-config-v1.md`](project-config-v1.md)), compiled to the embedded-asset name the generated `<module>_images.hpp` bundle embeds (`src/compiler/codegen/src/emit_image.cpp`, `tools/codegen/regenerate_images.cpp`); the file must be PNG, JPEG or WebP and within the limits of [`resources.md`](../design/resources.md) section 2.1 (`TESSERA_JSX_IMAGE_FORMAT`, `TESSERA_JSX_IMAGE_SIZE`, checked at bundle time). An `https://` URL is a network image, fetched off the UI thread and cached as [`network-images.md`](../design/network-images.md) describes. Every other scheme (`http:`, `file:`, `data:`, a protocol-relative `//host`) is `TESSERA_CODEGEN_UNSUPPORTED`. An expression is allowed (decision 4): its value is checked at run time with the same rule, and a rejected value is a failed source (`onError`) |
 | `alt` | string, pure expression | yes | The accessible name: a non-empty literal lowers to `aria-label` (an explicit `aria-label`/`aria-labelledby` wins the precedence). The empty string `""` marks the image as decorative: it lowers to `role="presentation"`, which the accessibility tree drops with its subtree ([`accessibility-v1.md`](accessibility-v1.md)) |
 | `fit` | `"contain"` (literal) | no | Default `"contain"`: the decoded raster is mapped inside the content box preserving aspect ratio. This is the only mode the `ImageDraw` contract expresses today; `cover`, `fill` and `none` are `TESSERA_CODEGEN_UNSUPPORTED` until the draw carries a source rectangle |
 | `decodeSize` | `"display"` or `"original"` (literal) | no | Default `"display"`: decode at display size x DPR ([`resources.md`](../design/resources.md) section 2.2). `"original"` decodes at source size (zoom and edit) and lowers to `PaintImageStyle::decode_original` |
 | `srcSet` | string literal | no | A responsive candidate list: `"a.png 1x, b.png 2x"` (density) or `"a.png 400w, b.png 800w"` (width). Lowered to `PaintImageStyle::sources` (`ResponseSources`); the runtime selects the smallest candidate that covers the display box at the device scale and falls back through the list on a failed load (#1299). All candidates must use the same descriptor kind; at most 8. With `srcSet`, `src` is optional (the last fallback). A descriptor it does not understand, or a mixed list, is `TESSERA_CODEGEN_UNSUPPORTED` |
 | `sizes` | string literal | no | The layout width a `w` descriptor is measured against, as HTML `img sizes` (`"(min-width: 800px) 50vw, 100vw"`). The first entry whose media condition matches names the width (`vw` against the viewport, `px` literal); an absent or unmatched `sizes` uses the content box. Only valid with a `w` `srcSet`: `sizes` on an `x` list, or without a `srcSet`, is `TESSERA_CODEGEN_UNSUPPORTED` (#1299) |
+| `placeholder` | string literal | no | Shown until the image is decoded, and kept when every source failed (#1300): a hex colour (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`) or a project-relative asset path. A URL or any other value is `TESSERA_CODEGEN_UNSUPPORTED` |
+| `loading` | `"eager"` or `"lazy"` (literal) | no | Default `"eager"`: a network source starts its fetch when the node is built. `"lazy"` starts it when the paint pass first reaches the node, i.e. near the viewport (#1300). Asset sources ignore it |
 | `sources` | array of group literals | no | The structured priority-group list the `<picture>` rewrite writes (ADR-092, #1299), not authored in ordinary code: `[{ media?, sizes?, type?, candidates: [{ src, x?, w? }] }]`. Group `g` is a `<source>` in source order, the trailing group is the `<img>` fallback; the runtime takes the density winner of the first group whose `media` matches. It lowers to the node's `image_sources` field, not `props` (a record-value array has no plain expression form, IR section 4.3). Each candidate fixes at most one of `x`/`w`; at most 8 groups and 8 candidates |
 | `className`, `style` | as section 10.3 | no | Size, margin, opacity and the other properties of [`stylesheet-v1.md`](stylesheet-v1.md). Without a size, the element is the decoded image size in dp |
 

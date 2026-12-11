@@ -111,8 +111,8 @@ Implemented, and run headless (see the runtime run at the end of this section).
 - `dismissOnEscape` and `dismissOnOutside` are props handed to `<Overlay>` as bool expressions (ADR-100), read
   when the dialog opens: a change while it is open applies on the next open. A non-dismissible dialog
   (AlertDialog) sets both false and offers its buttons. `persistent` is not a prop (a modal never closes on blur).
-- The footer is two action props, not a slot: a component has one Slot ([component-model-v1.md](../component-model-v1.md)
-  named slots are reserved). Extra actions go in the body.
+- The footer is two action props, not a slot. A `footer?: ReactNode` named slot is expressible since
+  [ADR-131](../../../decisions/ADR-131-named-and-indexed-slots.md) but not offered yet. Extra actions go in the body.
 - `<Overlay id>` is a literal, so the host's content root is labelled `dialog`, not by the title; the title
   names the inner region.
 - No `aria-modal` prop on `View`; the host's modal root carries it.

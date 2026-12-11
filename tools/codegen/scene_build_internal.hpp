@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -103,6 +104,10 @@ private:
     // An `Overlay` (ADR-081): its content, mounted inline under a placeholder node.
     bool build_overlay(const ir::Node& node, ui::Node& parent, std::size_t depth);
     bool build_slot(const ir::Node& slot, ui::Node& parent, std::size_t depth);
+    // ADR-131: the caller's content of slot `name` ("" is `children`); `entry` picks one entry of
+    // an indexed slot.
+    bool build_slot_content(const ir::Node& instance, const std::string& name,
+                            std::optional<std::size_t> entry, ui::Node& parent, std::size_t depth);
 
     // Everything an instance replaces while its callee builds, restored when it is done.
     struct Context {

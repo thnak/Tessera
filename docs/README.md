@@ -93,7 +93,7 @@ This page is the map and reading order for the framework.
   profiling, crash, overlay
 - [`specs/os-events-v1.md`](specs/os-events-v1.md) — normalized OS events, display
   capabilities, mobile/foldables
-- [`specs/ir-v1.md`](specs/ir-v1.md) — compiler IR: module, components, nodes, record types, validation
+- [`specs/ir-v1.md`](specs/ir-v1.md) — compiler IR: module, components, nodes, record types, validation; named and indexed slots in [`specs/ir-v1-slots.md`](specs/ir-v1-slots.md) (ADR-131)
 - [`specs/ir-v1-expr.md`](specs/ir-v1-expr.md) — compiler IR part 2: expressions (including the
   `record` value), loops, bindings, spans, validation and versioning [`specs/ir-v1-stage.md`](specs/ir-v1-stage.md) holds the `Stage` node (ADR-126).
 - [`specs/ir-v1-example.md`](specs/ir-v1-example.md) — the worked Counter `ir.json` example
@@ -301,7 +301,7 @@ This page is the map and reading order for the framework.
 - [`design/designer.md`](design/designer.md) — Wasm/WebGPU preview, IPC (inter-process communication), hot reload
 - [`design/threading-and-memory.md`](design/threading-and-memory.md) — threads, ownership,
   allocators, GPU memory, shutdown; [`design/std-function-audit.md`](design/std-function-audit.md) — `std::function` hot/cold (#707); [`design/memory-pressure.md`](design/memory-pressure.md) — eviction order, OOM retry (#705)
-- [`design/resources.md`](design/resources.md) — assets, caches, uploads, lifetime, hot reload; [`design/cache-decisions.md`](design/cache-decisions.md) — shaped-run/pipeline caches measured, not built (#706)
+- [`design/resources.md`](design/resources.md) — assets, caches, uploads, lifetime, hot reload; [`design/network-images.md`](design/network-images.md) — `https://` Image sources: fetch, memory/disk cache, revalidation, cancellation (#1300); [`design/cache-decisions.md`](design/cache-decisions.md) — shaped-run/pipeline caches measured, not built (#706)
 - [`design/services/README.md`](design/services/README.md) — services docs index: the common service
   contract, i18n (internationalization), navigation, storage, and the platform modules
 - [`design/services/common-contract.md`](design/services/common-contract.md) — section 1: the

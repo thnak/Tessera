@@ -242,6 +242,16 @@ timer to assert against `next_timer_wait_seconds() > 29.0`.
 | proxy / PAC | the OS configuration belongs to the back end (ADR-052 item 5) | no field, because nothing above the seam may read system state (section 3 item 10) |
 | certificate pinning | section 1 non-goal for V1 | an interface-level option each back end implements (app-framework-open-questions.md section 5, "seams to leave now") |
 
+### 7.1 A consumer: network images
+
+`appfw::NetImageLoader` (#1300, [`network-images.md`](network-images.md)) is the first in-tree
+consumer that is not a service: it submits through `HttpService` with a per-request
+`max_response_bytes` and `timeout_ms`, never sends a cookie or credentials, cancels through
+`NetClient::cancel` and the request token when the last node that wants an image goes away, and logs
+URLs only through `redacted_url`. Its contract suite runs over `FakeNet` behind a real `NetClient`
+(`tests/unit/appfw_net_image_tests.cpp`, `appfw_net_image_disk_tests.cpp`), so the cases section 5
+lists (timeout, offline, too large) are exercised through the client, not around it.
+
 ## 8. Open questions this slice raises
 
 - **Who follows redirects across a real back end?** This module does, because section 3 item 2 is

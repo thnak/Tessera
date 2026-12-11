@@ -160,8 +160,8 @@ void test_generated_image_load_dispatch() {
     if (!loaded.paint_data().has_value() || !failed.paint_data().has_value()) {
         return;
     }
-    paint::ImageLoadObserver* load_observer = loaded.paint_data()->image().load_observer;
-    paint::ImageLoadObserver* error_observer = failed.paint_data()->image().load_observer;
+    paint::ImageLoadObserver* load_observer = loaded.paint_data()->image().load_observer();
+    paint::ImageLoadObserver* error_observer = failed.paint_data()->image().load_observer();
     check(load_observer != nullptr, "the onLoad node's payload carries a tracker");
     check(error_observer != nullptr, "the onError node's payload carries a tracker");
     if (load_observer == nullptr || error_observer == nullptr) {
