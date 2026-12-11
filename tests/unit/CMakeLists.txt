@@ -5256,6 +5256,16 @@ target_include_directories(static_selection_scope_tests PRIVATE
 target_link_libraries(static_selection_scope_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
 add_test(NAME static_selection_scope COMMAND static_selection_scope_tests)
 
+# Ctrl+A scope selection (issue #1326 slice 3b): contain plumbing, the run-top scope rule, chord
+# priority/spellings/gating and the extent form, through the real router + bridge. Same link
+# shape as the two registrations above.
+add_executable(static_selection_select_all_tests
+    static_selection_select_all_tests.cpp)
+target_include_directories(static_selection_select_all_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_select_all_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
+add_test(NAME static_selection_select_all COMMAND static_selection_select_all_tests)
+
 # The `ui/services.json` reader (docs/specs/services-manifest-v1.md, issue #177).
 add_executable(services_manifest_tests
     services_manifest_tests.cpp)

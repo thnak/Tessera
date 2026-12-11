@@ -20,6 +20,8 @@ add_library(tessera_app STATIC
     # that may name the controller, the paint geometry and the hal clipboard together; the router
     # in `tessera_scene` sees only plain data through it.
     ../ui/scene/static_selection.cpp
+    ../ui/scene/static_selection_select_all.cpp
+    ../ui/scene/static_selection_state.hpp
     ../ui/scene/static_selection_scope.cpp
     ../ui/scene/static_selection_scope.hpp
     static_selection_bridge.hpp

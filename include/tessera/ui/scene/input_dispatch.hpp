@@ -122,16 +122,20 @@ InputDispatchResult dispatch_input(Node& root, const InputEvent& input);
 // `ClickSource`. Click bubbles and, unlike other events, runs generated bindings on every node of
 // the bubble path, so `onClick` on a Button fires when its label child is the pressed node.
 //
-// Static-text selection (issue #1326 slice 2, `StaticSelectionBridge` in static_selection.hpp):
-// a primary press on a bridge candidate starts a selection with the click streak peeked from the
-// synthesizer, moves while that pointer is held extend it, and the release keeps the range - a
-// static selection persists until the next press or until the bridge finds it unreadable (the
-// node left the scene, went hidden or unselectable, or its text shrank). The router holds only
-// the settled range in plain data; the hit, the controller and the decoration publish all live
-// behind the bridge. The copy chord (Ctrl+C, or Cmd+C with no Control held) runs only when the
-// key was not consumed by the focused node, no accelerator fired, and the settled range is
-// readable - an editable field's own copy therefore always wins, and an empty range leaves the
-// chord to the app. With no bridge installed none of this exists and behaviour is unchanged.
+// Static-text selection (issue #1326 slices 2-3b, `StaticSelectionBridge` in
+// static_selection.hpp): a primary press on a bridge candidate starts a selection with the click
+// streak peeked from the synthesizer, moves while that pointer is held extend it, and the release
+// keeps the range - a static selection persists until the next press or until the bridge finds it
+// unreadable (the node left the scene, went hidden or unselectable, or its text shrank). The
+// router holds only the settled range in plain data; the hit, the controller and the decoration
+// publish all live behind the bridge. The copy chord (Ctrl+C, or Cmd+C with no Control held) runs
+// only when the key was not consumed by the focused node, no accelerator fired, and the settled
+// range is readable - an editable field's own copy therefore always wins, and an empty range
+// leaves the chord to the app. The select-all chord (Ctrl+A, or Cmd+A with no Control held) runs
+// in the same unconsumed position: a focused editable selects its own content first (its handler
+// consumed the key), else the bridge installs the full extent of the anchor's selection scope
+// (`user-select: contain`, else the whole window), and installing one reads as consumed for the
+// defaults after it. With no bridge installed none of this exists and behaviour is unchanged.
 //
 // Pseudo-state changes go through `Node::set_pseudo_state`, which marks `Dirty::Style` so
 // `:hover`/`:active` rules re-resolve. `hovered()` and `active()` are raw scene pointers: reset or
@@ -289,6 +293,11 @@ private:
     // The copy chord's static half (KeyDown 'C' with Control, or Meta without Control): true
     // when a readable range was copied, which also reads as consumed for the checks after it.
     bool static_selection_copy(Node& root, const InputEvent& input);
+    // The select-all chord's static half (KeyDown 'A' with Control, or Meta without Control;
+    // Alt never counts): true when the bridge installed a readable scope extent, which also
+    // reads as consumed for the checks after it. A focused editable's own handler took the
+    // chord first (consumed), so this only runs with no editable claim on it.
+    bool static_selection_select_all(Node& root, const InputEvent& input);
     // Re-reads the settled range against `root` through the bridge (detached, hidden,
     // unselectable and shrunk ranges drop to none and lose their decoration there).
     void static_selection_revalidate(Node& root);

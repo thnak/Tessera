@@ -367,7 +367,7 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
 | Transforms | `transform` functions `translate`, `scale`, `rotate`, `skew`, `matrix` (2D affine), `transform-origin` and the individual `translate`/`rotate`/`scale` properties | 3D, `perspective`, `transform-style`, `backface-visibility` |
 | Transitions | property/duration/timing/delay, fixed-step sampling | spring physics |
 | Animations | `@keyframes`, iteration, direction, fill-mode | scroll-driven |
-| Interaction | `cursor` (keyword grammar and the native-pointer contract: [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5), `pointer-events`, `user-select` (auto/none/text/all), `:hover/:active/:focus/:focus-visible/:focus-within`, `:has()`, `outline` (+`-width/-style/-color/-offset`) and `caret-color` (painted); `scrollbar-width/-color` are consumed by the overlay scrollbar (interaction-defaults-v1 section 7.4); `object-fit/-position` are painted; `accent-color`, `will-change`, `resize`, `appearance` and `touch-action` are validated and computed only | `float`/`clear` (Yoga has no float layout), multi-column (`columns`, `column-count`, `column-width`, `column-rule`: needs a fragmentation engine), dashed/double outline lines, an `accent-color` consumer |
+| Interaction | `cursor` (keyword grammar and the native-pointer contract: [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5), `pointer-events`, `user-select` (auto/none/text/all/contain), `:hover/:active/:focus/:focus-visible/:focus-within`, `:has()`, `outline` (+`-width/-style/-color/-offset`) and `caret-color` (painted); `scrollbar-width/-color` are consumed by the overlay scrollbar (interaction-defaults-v1 section 7.4); `object-fit/-position` are painted; `accent-color`, `will-change`, `resize`, `appearance` and `touch-action` are validated and computed only | `float`/`clear` (Yoga has no float layout), multi-column (`columns`, `column-count`, `column-width`, `column-rule`: needs a fragmentation engine), dashed/double outline lines, an `accent-color` consumer |
 | Responsive | viewport media queries, rem/vw/vh, `@container` size queries with `container-type`/`container-name`/`container` | container style/scroll-state queries, container query length units |
 | Colors | named/hex/rgb/hsl/hwb/lab/lch/oklab/oklch/`color()` (converted to sRGB, chroma-reduced gamut map)/currentColor/transparent, `light-dark()`, `color-mix()` | wide-gamut output, relative colour syntax, `color-mix()` in lab/lch/hwb/hsl |
 | Custom properties | `var()`, `env()` (standard and `--tessera-` names, ADR-074; the hinge angle only in paint properties), inheritance, fallback, cycles | `@property` typed values |
@@ -476,13 +476,11 @@ matches):**
   are unchanged: `pointer-events` is not `display`/`visibility` and never hides a node from
   assistive technology. The resolved value is copied onto the scene node by
   `style::sync_interaction_style` (`tests/unit/interaction_style_tests.cpp`).
-- `user-select: auto | none | text | all` (initial `auto`, inherited): `none` blocks starting a text
+- `user-select: auto | none | text | all | contain` (initial `auto`, inherited): `none` blocks starting a text
   selection at the node and in its subtree (drag-select included), `text` allows it, `auto` keeps the
-  default (static text is selectable), and `all` selects the whole element's text on a press. An
-  editable `TextInput`/`TextArea` always allows selection, whatever an ancestor's `none` says, as in
-  CSS. `Node::text_selection_allowed()` exposes the resolved policy and
-  `text::SelectionController` (`tests/unit/selection_controller_tests.cpp`) is the static-text
-  consumer for all four values; `tests/unit/interaction_style_tests.cpp` covers the editable one.
+  default (static text is selectable), `all` selects the whole element's text on a press, and
+  `contain` declares a selection scope (interaction-defaults-v1 section 4): a press behaves like
+  `text`, and Ctrl+A selects the contain run's text. An editable `TextInput`/`TextArea` always allows selection, whatever an ancestor's `none` says, as in CSS. `Node::text_selection_allowed()` exposes the resolved policy and `text::SelectionController` (`tests/unit/selection_controller_tests.cpp`) is the static-text consumer for all five values; `tests/unit/interaction_style_tests.cpp` covers the editable one.
 - `aspect-ratio: auto | <number> | <number> / <number>` (initial `auto`, not inherited): layout maps
   a positive numeric ratio onto Yoga's aspect ratio, so a box with one `auto` dimension gets the
   other from the ratio; an explicit `width` or `height` wins over the ratio, as in CSS. Both ratio
@@ -491,8 +489,8 @@ matches):**
   (`tests/unit/layout_tests.cpp`, `tests/unit/interaction_style_tests.cpp`).
 - `pointer-events` accepts only `auto` and `none`; any other keyword (the SVG-only set:
   `visiblePainted`, `fill`, `stroke`, `bounding-box`, ...) is recognized but unsupported.
-  `user-select` accepts only `auto`, `none` and `text`: `all` and `contain` are recognized but
-  unsupported. Unsupported forms produce one `StyleDiagnosticKind::UnsupportedValue` per rule and
+  `user-select` accepts `auto`, `none`, `text`, `all` and `contain`; any other keyword is
+  recognized but unsupported. Unsupported forms produce one `StyleDiagnosticKind::UnsupportedValue` per rule and
   property and stay in the AST (section 11's rule above), and the consumer falls back to the default
   behaviour (`auto`, selectable) instead of silently blocking input.
 

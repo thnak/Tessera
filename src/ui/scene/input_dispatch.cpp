@@ -160,16 +160,25 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
             }
         }
 
-        // Default action: the static copy chord (issue #1326 slice 2). It runs after the focused
-        // node's handler and the accelerators, and only for a KeyDown nobody consumed - so a
-        // focused editable's own Ctrl+C (which consumed the key) always wins, and an app
-        // accelerator bound to the same chord keeps it. A copied static range reads as consumed
-        // for the defaults after it, like a fired accelerator does.
+        // Default action: the static copy and select-all chords (issue #1326 slices 2 and 3b).
+        // They run after the focused node's handler and the accelerators, and only for a KeyDown
+        // nobody consumed - so a focused editable's own Ctrl+C/Ctrl+A (which consumed the key)
+        // always wins, and an app accelerator bound to the same chord keeps it. A copied range
+        // or an installed scope extent reads as consumed for the defaults after it, like a fired
+        // accelerator does.
         bool static_copied = false;
+        bool static_selected_all = false;
         if (type == EventType::KeyDown && !consumed && !prevent_default &&
             result.accelerator_fired == kInvalidBindingId) {
             static_copied = static_selection_copy(root, input);
             if (static_copied) {
+                consumed = true;
+            }
+        }
+        if (type == EventType::KeyDown && !consumed && !prevent_default &&
+            result.accelerator_fired == kInvalidBindingId) {
+            static_selected_all = static_selection_select_all(root, input);
+            if (static_selected_all) {
                 consumed = true;
             }
         }

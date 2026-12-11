@@ -37,7 +37,42 @@ bool copy_chord(const InputEvent& input) {
            has_modifier(input.modifiers, Modifier::Meta);
 }
 
+// The select-all chord (issue #1326 slice 3b): the copy chord's shape with 'A'. Ctrl+A, and
+// Meta+A with no Control held (the macOS spelling), Alt never counts, Ctrl+Meta does not. The
+// editable table's own Ctrl+A (edit_keymap.hpp) is narrower - mid-table it requires Control and
+// forbids nothing - but a focused field consumes that chord before this router default ever
+// runs, so the two never compete; mirroring copy's shape here keeps the static chords symmetric.
+bool select_all_chord(const InputEvent& input) {
+    if (input.type != InputEventType::KeyDown || input.key != 'A') {
+        return false;
+    }
+    if (has_modifier(input.modifiers, Modifier::Alt)) {
+        return false;
+    }
+    if (has_modifier(input.modifiers, Modifier::Meta)) {
+        return !has_modifier(input.modifiers, Modifier::Control);
+    }
+    return has_modifier(input.modifiers, Modifier::Control);
+}
+
 } // namespace
+
+const Node* selection_scope_root(const Node& node) noexcept {
+    // The run-top rule (issue #1326 slice 3b): `user-select` is inherited, so a contain element's
+    // descendants store Contain too, and there is no side bit to say which ancestor specified it.
+    // The scope root is therefore the top of the contiguous Contain run: walk up while the stored
+    // value is Contain and take the highest such node - the element whose specified value is
+    // contain, since its parent is not Contain. A non-Contain ancestor ends the run, so a contain
+    // element under an `auto` parent scopes to itself, and nested contain resolves to the
+    // outermost of the run. Self counts (a text node carrying contain scopes to itself).
+    const Node* top = nullptr;
+    for (const Node* current = &node;
+         current != nullptr && current->user_select() == UserSelect::Contain;
+         current = current->parent()) {
+        top = current;
+    }
+    return top;
+}
 
 void InputRouter::static_selection_press(Node& root, Node& target, const InputEvent& input,
                                          bool primary) {
@@ -79,6 +114,30 @@ void InputRouter::static_selection_release(Node& root, const InputEvent& input) 
         static_selection_ = bridge.apply(bridge.user, root, StaticSelectionAction::Release,
                                          input.pointer_id, input.x, input.y, 1);
     }
+}
+
+bool InputRouter::static_selection_select_all(Node& root, const InputEvent& input) {
+    const StaticSelectionBridge& bridge = static_selection_bridge_;
+    if (!bridge_ready(bridge) || !select_all_chord(input)) {
+        return false;
+    }
+    if (bridge.select_all == nullptr) {
+        return false;
+    }
+    // The anchor, by id only: the focused node when there is one (a focused editable already
+    // consumed the chord above, so focus here is a non-editable anchor), else the hovered node,
+    // else 0 for the scene root (the whole-window scope). The bridge re-resolves the id under
+    // `root` on every chord, so a node removed since focus/hover was set fails soft instead of
+    // anchoring on a stranger. A scope with no candidate text installs nothing and the chord
+    // stays the app's.
+    NodeId anchor_id = 0;
+    if (Node* focused = focus_manager_.focused()) {
+        anchor_id = focused->id();
+    } else if (Node* hovered_node = hovered()) {
+        anchor_id = hovered_node->id();
+    }
+    static_selection_ = bridge.select_all(bridge.user, root, anchor_id);
+    return static_selection_.readable();
 }
 
 bool InputRouter::static_selection_copy(Node& root, const InputEvent& input) {

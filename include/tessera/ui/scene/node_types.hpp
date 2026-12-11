@@ -27,6 +27,14 @@ enum class UserSelect : std::uint8_t {
     // `all`: a press selects the whole element's text instead of placing a caret (stylesheet-v1
     // section 11, issue #279).
     All,
+    // `contain`: the element declares a selection scope (issue #1326 slice 3b). A plain press
+    // behaves like `text` - the value is selectable, so `text_selection_allowed()` stays true -
+    // and the scope only shows in what Ctrl+A selects and, from slice 3c, in how a drag is
+    // confined. The property is inherited, so descendants of a contain element store Contain too;
+    // the scope root for a node is the TOP of the contiguous Contain run above it (see
+    // `selection_scope_root` in static_selection.hpp), the element whose specified value is
+    // contain because its parent is not Contain.
+    Contain,
 };
 
 // Scroll runtime style inputs (docs/specs/stylesheet-v1.md section 11 and

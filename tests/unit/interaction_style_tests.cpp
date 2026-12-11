@@ -219,9 +219,17 @@ int test_user_select() {
         !expect(label.text_selection_allowed(), "and it is selectable")) {
         return 9;
     }
-    // `contain` stays unsupported: it is reported at parse time and falls back to auto, which is
-    // the default selectable behaviour rather than a blocked gesture.
+    // `contain` is supported since issue #1326 slice 3b: it stores Contain (inherited, so a
+    // descendant of a contain element stores it too) and stays selectable - the scope only
+    // shows in what Ctrl+A selects, not in whether a press may start.
     styles.set(label, nullptr, "contain");
+    sync_interaction_style(root, &stub_compute, &styles);
+    if (!expect(label.user_select() == UserSelect::Contain, "contain stores Contain") ||
+        !expect(label.text_selection_allowed(), "and it is selectable")) {
+        return 10;
+    }
+    // An unsupported keyword still falls back to auto, the default selectable behaviour.
+    styles.set(label, nullptr, "bogus");
     sync_interaction_style(root, &stub_compute, &styles);
     if (!expect(label.user_select() == UserSelect::Auto,
                 "an unsupported value falls back to auto")) {
@@ -286,7 +294,8 @@ int test_supports() {
                 "@supports SVG-only pointer-events") ||
         !expect(matches("(user-select: text)", registry), "@supports user-select text") ||
         !expect(matches("(user-select: all)", registry), "@supports user-select all") ||
-        !expect(!matches("(user-select: contain)", registry), "@supports user-select contain") ||
+        !expect(matches("(user-select: contain)", registry), "@supports user-select contain") ||
+        !expect(!matches("(user-select: bogus)", registry), "@supports bad user-select") ||
         !expect(matches("(cursor: pointer)", registry), "@supports cursor pointer") ||
         !expect(!matches("(cursor: url(a.png))", registry), "@supports cursor url()")) {
         return 13;
@@ -305,7 +314,7 @@ int test_supports() {
 // Unsupported value forms produce exactly one diagnostic per rule + property and stay in the AST.
 int test_unsupported_values() {
     const auto compiled = tessera::ui::style::compile_stylesheet(
-        ".x { pointer-events: all; user-select: contain; aspect-ratio: wide; }");
+        ".x { pointer-events: all; user-select: bogus; aspect-ratio: wide; }");
     if (!expect(compiled.diagnostics().size() == 3, "one diagnostic per property") ||
         !expect(compiled.rules().size() == 1, "the declarations stay in the AST")) {
         return 15;

@@ -5561,6 +5561,7 @@ header include/tessera/ui/scene/static_selection.hpp
 struct include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionBridge
 struct include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionRange
 enum include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionAction
+function include/tessera/ui/scene/static_selection.hpp tessera::ui::selection_scope_root
 
 header include/tessera/ui/scene/string_map.hpp
 class include/tessera/ui/scene/string_map.hpp tessera::ui::StringMap
