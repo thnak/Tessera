@@ -157,16 +157,18 @@ std::string read_repo_file(const std::string& relative) {
 }
 
 // The three pages the Studio could not render (issue #594), as the Studio hands them over: the
-// sample file plus the library component it imports, copied next to it.
+// sample file plus the library component it imports, copied next to it. The Button composes the
+// library Spinner, so the Button pages copy that file next to it too.
 void test_gallery_pages_render(const std::string& page, const std::string& library,
                                std::string_view component, std::string_view expected) {
     const std::string page_text = read_repo_file("samples/gallery/" + page + ".tsx");
     const std::string library_text = read_repo_file("packages/tessera-ui/" + library + ".tsx");
+    const std::string spinner_text = read_repo_file("packages/tessera-ui/Spinner.tsx");
     expect(!page_text.empty() && !library_text.empty(), "the sample files are readable: " + page);
     const std::string page_path = "ui/" + page + ".tsx";
     const std::string library_path = "ui/" + library + ".tsx";
-    const std::array<cli::ProjectFile, 2> sources{
-        {{page_path, page_text}, {library_path, library_text}}};
+    const std::array<cli::ProjectFile, 3> sources{
+        {{page_path, page_text}, {library_path, library_text}, {"ui/Spinner.tsx", spinner_text}}};
     const std::array<cli::ProjectFile, 0> sheets{};
     const cli::ProjectInput project{sources, sheets, sources[0].path};
     cli::PreparedScene scene =
@@ -393,8 +395,10 @@ void test_dynamic_metadata_is_applied() {
 void test_the_library_button_clicks() {
     const std::string page_text = read_repo_file("samples/gallery/Gallery.tsx");
     const std::string library_text = read_repo_file("packages/tessera-ui/Button.tsx");
-    const std::array<cli::ProjectFile, 2> sources{
-        {{"ui/Gallery.tsx", page_text}, {"ui/Button.tsx", library_text}}};
+    const std::string spinner_text = read_repo_file("packages/tessera-ui/Spinner.tsx");
+    const std::array<cli::ProjectFile, 3> sources{{{"ui/Gallery.tsx", page_text},
+                                                   {"ui/Button.tsx", library_text},
+                                                   {"ui/Spinner.tsx", spinner_text}}};
     const std::array<cli::ProjectFile, 0> sheets{};
     const cli::ProjectInput project{sources, sheets, sources[0].path};
     cli::PreparedScene scene =
@@ -432,10 +436,12 @@ void test_the_library_button_clicks() {
 void test_form_page_renders_and_a_segment_clicks() {
     const std::string page_text = read_repo_file("samples/gallery/FormPage.tsx");
     const std::string library_text = read_repo_file("packages/tessera-ui/Button.tsx");
+    const std::string spinner_text = read_repo_file("packages/tessera-ui/Spinner.tsx");
     const std::string css_text = read_repo_file("samples/gallery/form.module.css");
     expect(!page_text.empty() && !css_text.empty(), "the FormPage files are readable");
-    const std::array<cli::ProjectFile, 2> sources{
-        {{"ui/FormPage.tsx", page_text}, {"ui/Button.tsx", library_text}}};
+    const std::array<cli::ProjectFile, 3> sources{{{"ui/FormPage.tsx", page_text},
+                                                   {"ui/Button.tsx", library_text},
+                                                   {"ui/Spinner.tsx", spinner_text}}};
     const std::array<cli::ProjectFile, 1> sheets{{{"ui/form.module.css", css_text}}};
     const cli::ProjectInput project{sources, sheets, sources[0].path};
     cli::PreparedScene scene =

@@ -71,6 +71,7 @@ int main() {
                              "TimePicker.tsx",
                              "DateTimePicker.tsx",
                              "Button.tsx",
+                             "Spinner.tsx",
                              "Icon.tsx",
                              "icons/IconGlyph.tsx"}) {
         add_library(project, file);

@@ -93,6 +93,7 @@ int main() {
     {
         Project project;
         add_file(project, "Button.tsx");
+        add_file(project, "Spinner.tsx");
         add_file(project, "ButtonGroup.tsx");
         project.add(parse_file("packages/tessera-ui/ButtonGroupPage.tsx", R"(
 import { ButtonGroup } from "./ButtonGroup";

@@ -120,33 +120,53 @@ A Button starts one action. It is not a toggle (ToggleButton), a navigation link
 | FR1, FR4 | `library_button_runtime` (reads `beh_press_pressed()`: Enter, pointer, leave, disabled) | rest, disabled | `onPress` count wrong |
 | FR2, FR3 | Evidence gap (needs a release-cancel test) | pressed | Activation on leave |
 | FR5 | `library_button_style` | rest | Wrapped label or size drift |
-| FR6, ORD1, AR4 | Evidence gap: no `loading` yet | pending | Layout shifts |
+| FR6, ORD1, AR4 | `library_button_runtime` (spinner over transparent content, `aria-busy`, size unchanged, blocked activation, both announce edges in the queue); `library_button_style` (overlay out of flow, content painted at `opacity: 0`); `library_button_lowering` (Spinner composition, both behaviors) | pending | Layout shifts, a press fires, no announcement |
 | FR7, FR8 | Evidence gap: no `href`, no ButtonGroup yet | n/a | n/a |
 | AR1 to AR3 | `library_button_lowering` (role, name, focusable) | rest, disabled | Wrong role or not focusable |
 | AR5, AR6 | Evidence gap: no focus-ring contrast test | focus | Ring invisible |
+| `destructive` / `danger` alias, `lg` | `library_button_runtime` (`variant="danger"` carries `tbtn-destructive`; the loading demo Button is `destructive` + `lg`); `library_button_style` (both classes share the base and pressed fills; `tbtn-lg` rule) | rest | Alias unstyled, `lg` unstyled |
 
 ## 9. Current state
 
-`Button.tsx` takes `label`, `onPress`, `variant` (`primary`, `secondary`, `ghost`, `danger`), `size`
-(`md`, `sm`), `disabled` and `children`. It is a `View` with `role="button"`, `tabIndex`, `aria-label`
-and `aria-disabled`, activates on `onClick`, and styles pressed through `:active` and the `tbtn-pressed`
-class, which comes from the `usePressFeedback` behavior (#1189): the Button holds no press state, and
-its owner must attach behaviors (`bind_behaviors`, `TestApp::mount`; behavior-hooks-v1 section 9.0).
+`Button.tsx` takes `label`, `onPress`, `variant` (`primary`, `secondary`, `ghost`, `destructive`),
+`size` (`md`, `sm`, `lg`), `disabled`, `loading` and `children`. It is a `View` with `role="button"`,
+`tabIndex`, `aria-label`, `aria-disabled` and `aria-busy`, activates on `onClick`, and styles pressed
+through `:active` and the `tbtn-pressed` class, which comes from the `usePressFeedback` behavior
+(#1189): the Button holds no press state, and its owner must attach behaviors (`bind_behaviors`,
+`TestApp::mount`; behavior-hooks-v1 section 9.0).
+
+Done against this spec:
+
+- `loading` (FR6, ORD1, AR4): a `Spinner` draws centred over the content, the content row
+  (`tbtn-content`) stays in layout but transparent, the outer size does not change, activation is
+  blocked exactly like `disabled`, and `aria-busy` reports the state. Both edges announce politely
+  through `useAnnounce`: "`<label> loading`" on the rising edge and "`<label> ready`" on the falling
+  edge, driven by a previous-value cell so ordinary renders stay silent; an initially-loading Button
+  announces nothing on mount. Covered by `library_button_runtime`.
+- `destructive` is the variant name; `danger` is a deprecated alias the Button normalizes to
+  `destructive`, and `button.css` keeps `.tbtn-danger` sharing the `destructive` fills for
+  hand-written markup and `ToggleButton` pass-through. Covered by `library_button_runtime` and
+  `library_button_style`.
+- `lg` ships: `tbtn-lg` reads `--space-10`/`--space-4` and the title font tokens, because no theme
+  defines a `--control-height-*` token above the default (see the remaining gap below).
+
 Gaps against this spec:
 
-- `loading`, `icon`, `endContent`, `iconOnly`, `tooltip` and `href` do not exist (tiers 1 to 2 and the
-  `useAnnounce` hook, #629, come first).
-- The variant is named `danger`; this spec says `destructive`. Rename with a deprecation alias.
-- There is no `lg` size, and sizes use `--control-height*` tokens; the target uses `--size-element-*`
-  (the token migration in ADR-064 item 6).
+- `icon`, `endContent`, `iconOnly`, `tooltip` and `href` do not exist yet.
+- An unknown `variant` or `size` string passes through as an unstyled class (the base `tbtn` look
+  carries it); the dev diagnostic this spec asks for does not exist yet.
+- Sizes use `--control-height*` tokens (`lg` uses `--space-*`); the target uses `--size-element-*`,
+  which no theme defines yet (the token migration in ADR-064 item 6).
 - Activation is on `click`, not on key up or release (FR2, FR3).
 - `aria-label` is always set, which hides a differing visible label from some tools; the name should
   follow AR2.
 - Hover uses `opacity: 0.92`, not an overlay token.
+- The loading `Spinner` ring reads `--accent` (its own sheet), so on a solid variant it does not
+  yet take the variant's foreground; a theme override per variant is future work.
 
 ## 10. Decisions and open questions
 
 - **DEC1:** one theme target (`button`), as parts such as `icon` and `label` inherit; a theme restyles
   them through the host.
 - **DEC2:** a disabled Button stays focusable (AR3), so a tooltip can explain why.
-- **Open:** whether `lg` ships in the first release; whether `elevation` is a prop or a theme concern.
+- **Open:** whether `elevation` is a prop or a theme concern. (`lg` shipped; see section 9.)

@@ -6656,6 +6656,7 @@ component packages/tessera-ui/Button.tsx Button
 prop packages/tessera-ui/Button.tsx Button.children
 prop packages/tessera-ui/Button.tsx Button.disabled
 prop packages/tessera-ui/Button.tsx Button.label
+prop packages/tessera-ui/Button.tsx Button.loading
 prop packages/tessera-ui/Button.tsx Button.onPress
 prop packages/tessera-ui/Button.tsx Button.size
 prop packages/tessera-ui/Button.tsx Button.variant
@@ -7170,6 +7171,7 @@ prop packages/tessera-ui/Dialog.tsx Dialog.closeLabel
 prop packages/tessera-ui/Dialog.tsx Dialog.description
 prop packages/tessera-ui/Dialog.tsx Dialog.dismissOnEscape
 prop packages/tessera-ui/Dialog.tsx Dialog.dismissOnOutside
+prop packages/tessera-ui/Dialog.tsx Dialog.flush
 prop packages/tessera-ui/Dialog.tsx Dialog.onClose
 prop packages/tessera-ui/Dialog.tsx Dialog.onPrimary
 prop packages/tessera-ui/Dialog.tsx Dialog.onSecondary

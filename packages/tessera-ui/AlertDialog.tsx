@@ -75,7 +75,7 @@ export function AlertDialog({
           <View className="tald-footer">
             <Button
               label={acknowledgeLabel}
-              variant={variant === "danger" ? "danger" : "primary"}
+              variant={variant === "danger" ? "destructive" : "primary"}
               onPress={() => {
                 onAcknowledge();
               }}

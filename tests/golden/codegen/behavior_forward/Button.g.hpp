@@ -10,6 +10,8 @@
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/scene/node_ids.hpp"
+#include "Spinner.hpp"
 #include "tessera/ui/behavior/instance.hpp"
 #include "tessera/ui/behavior/registry.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
@@ -21,9 +23,31 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+// Build-time names of Button (ADR-120): its literal class lists and ids as constants, and the tables the
+// process registry reads, so setting them neither interns nor allocates.
+#include "tessera/ui/style/static_names.hpp"
+#include <array>
 #include <utility>
 #include <charconv>
 #include <type_traits>
+namespace behavior_forward::gen::static_names_Button {
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"tbtn-content">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 2> kTokens1 = {tessera::ui::style::kSymbol<"tbtn-content">, tessera::ui::style::kSymbol<"tbtn-content-hidden">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens2 = {tessera::ui::style::kSymbol<"tbtn-spinner">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 3> kSymbols = {{
+    {"tbtn-content", tessera::ui::style::kSymbol<"tbtn-content">},
+    {"tbtn-content-hidden", tessera::ui::style::kSymbol<"tbtn-content-hidden">},
+    {"tbtn-spinner", tessera::ui::style::kSymbol<"tbtn-spinner">},
+  }};
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 3> kClassLists = {{
+    {"tbtn-content", tessera::ui::style::kClassList<"tbtn-content">, kTokens0},
+    {"tbtn-content tbtn-content-hidden", tessera::ui::style::kClassList<"tbtn-content tbtn-content-hidden">, kTokens1},
+    {"tbtn-spinner", tessera::ui::style::kClassList<"tbtn-spinner">, kTokens2},
+  }};
+  inline const bool kInstalled =
+      tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
+} // namespace behavior_forward::gen::static_names_Button
 
 namespace behavior_forward {
   namespace gen {
@@ -52,14 +76,28 @@ namespace behavior_forward {
       std::string prop_size_ = {"md"};
       // prop `disabled`.
       bool prop_disabled_ = {false};
+      // prop `loading`.
+      bool prop_loading_ = {false};
     private:
+      // useState `wasLoading`.
+      bool state_wasLoading_ = prop_loading_;
+      bool state_wasLoading_seeded_ = false;
       // useRef `surface` (assigned in build() to its target node).
       tessera::ui::Node* ref_surface_ = nullptr;
+      // Component instance `comp::Spinner` for the node with pre-order index 5 (the instance owns its own state).
+      Spinner child_5_;
+      std::uint64_t child_5_prop_label_hash_ = 0;
+      std::uint64_t child_5_prop_size_hash_ = 0;
       // Interpolated `className` metadata; the component owns the string, the node borrows it.
       tessera::ui::Node* meta_1_class_node_ = nullptr;
       std::string meta_1_class_value_;
       std::uint64_t meta_1_class_hash_ = 0;
       bool meta_1_class_set_ = false;
+      // Interpolated `aria-busy` metadata; the component owns the string, the node borrows it.
+      tessera::ui::Node* meta_1_aria_aria_busy_node_ = nullptr;
+      std::string meta_1_aria_aria_busy_value_;
+      std::uint64_t meta_1_aria_aria_busy_hash_ = 0;
+      bool meta_1_aria_aria_busy_set_ = false;
       // Interpolated `aria-disabled` metadata; the component owns the string, the node borrows it.
       tessera::ui::Node* meta_1_aria_aria_disabled_node_ = nullptr;
       std::string meta_1_aria_aria_disabled_value_;
@@ -70,11 +108,28 @@ namespace behavior_forward {
       std::string meta_1_aria_aria_label_value_;
       std::uint64_t meta_1_aria_aria_label_hash_ = 0;
       bool meta_1_aria_aria_label_set_ = false;
+      // Interpolated `className` metadata; the component owns the string, the node borrows it.
+      tessera::ui::Node* meta_2_class_node_ = nullptr;
+      std::string meta_2_class_value_;
+      std::uint64_t meta_2_class_hash_ = 0;
+      bool meta_2_class_set_ = false;
+      // useEffect `effect::inline1` state (deps hash, run counter, active flag).
+      tessera::ui::EffectState effect_inline1_state_;
       // ADR-064 item 7: the behavior instances. Each is attached after its target node
       // exists, updated when its hashed value options change, and detached in reverse
       // order at unmount. The rules live in the engine, not here.
       tessera::ui::behavior::Instance beh_press_;
       std::vector<tessera::ui::behavior::ArgValue> args_beh_press_;
+      tessera::ui::behavior::Instance beh_useAnnounce_2_;
+      std::vector<tessera::ui::behavior::ArgValue> args_beh_useAnnounce_2_;
+      // `node::4` conditional branch (attached at its source position while the condition holds).
+      std::unique_ptr<tessera::ui::Node> branch_4_owned_;
+      tessera::ui::Node* branch_4_node_ = nullptr;
+      std::uint64_t branch_4_hash_ = 0;
+      bool branch_4_set_ = false;
+      bool branch_4_present_ = false;
+      // Dynamic child set of `node::1`.
+      tessera::ui::Node* children_parent_1_ = nullptr;
     public:
       void build(tessera::ui::Node& parent);
       // Callee side of the static children slot: `slot` is the caller's content and
@@ -97,6 +152,8 @@ namespace behavior_forward {
       void detach_behaviors();
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
+      // Refresh the declared props of the component instances this component owns.
+      void apply_props();
       // A hand call: marks every cell dirty, then runs flush_update() (headless tests).
       void update();
       // Runs update_effects() then apply_state() over the dirty cells; the scheduler calls it.
@@ -107,11 +164,13 @@ namespace behavior_forward {
       static constexpr std::size_t kBit_prop_children_ = 0;
       static constexpr std::size_t kBit_prop_disabled_ = 1;
       static constexpr std::size_t kBit_prop_label_ = 2;
-      static constexpr std::size_t kBit_prop_onPress_ = 3;
-      static constexpr std::size_t kBit_prop_size_ = 4;
-      static constexpr std::size_t kBit_prop_variant_ = 5;
+      static constexpr std::size_t kBit_prop_loading_ = 3;
+      static constexpr std::size_t kBit_prop_onPress_ = 4;
+      static constexpr std::size_t kBit_prop_size_ = 5;
+      static constexpr std::size_t kBit_prop_variant_ = 6;
+      static constexpr std::size_t kBit_state_wasLoading_ = 7;
     private:
-      tessera::ui::DirtyMask<7> dirty_ = tessera::ui::DirtyMask<7>::all();
+      tessera::ui::DirtyMask<9> dirty_ = tessera::ui::DirtyMask<9>::all();
     public:
       // Marks one cell dirty without scheduling (the caller schedules).
       void note_dirty(std::size_t bit);
@@ -126,9 +185,13 @@ namespace behavior_forward {
       void attach_scheduler(tessera::ui::UpdateScheduler& scheduler);
       void detach_scheduler(tessera::ui::UpdateScheduler& scheduler);
       void schedule_update();
+      void set_wasLoading(bool value);
       // Every state and animated cell by IR id, in declaration order (tests, parity).
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
+      // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
+      void apply_children_1();
       void handler_1(const tessera::ui::Event& event);
+      void handler_2(const tessera::ui::Event& event);
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
@@ -136,7 +199,12 @@ namespace behavior_forward {
       [[nodiscard]] const std::string& variant() const { return prop_variant_; }
       [[nodiscard]] const std::string& size() const { return prop_size_; }
       [[nodiscard]] const bool& disabled() const { return prop_disabled_; }
+      [[nodiscard]] const bool& loading() const { return prop_loading_; }
+      [[nodiscard]] const bool& wasLoading() const { return state_wasLoading_; }
       [[nodiscard]] tessera::ui::Node* ref_surface() const { return ref_surface_; }
+      // Component instance `comp::Spinner`: the caller's developer code writes the child's props through it.
+      [[nodiscard]] Spinner& child_5() { return child_5_; }
+      [[nodiscard]] const Spinner& child_5() const { return child_5_; }
       // The behavior outputs, read by the expressions that reference them. Before the
       // first attach and after detach each holds its manifest default.
       [[nodiscard]] bool beh_press_pressed() const {
@@ -159,6 +227,13 @@ namespace behavior_forward {
               return false;
           }
           return outputs[2].boolean;
+      }
+      [[nodiscard]] bool beh_useAnnounce_2_announced() const {
+          const auto outputs = beh_useAnnounce_2_.outputs();
+          if (outputs.size() <= 0 || outputs[0].kind != tessera::ui::behavior::OutputValue::Kind::Bool) {
+              return false;
+          }
+          return outputs[0].boolean;
       }
     };
     template <class Self>
@@ -187,19 +262,66 @@ namespace behavior_forward {
       [[maybe_unused]] inline std::string format_value(const char* value) {
         return std::string(value);
       }
+      // Attach (or reposition) a conditional branch at its deterministic child position.
+      inline void attach_child_at(tessera::ui::Node& parent, std::size_t index,
+                           std::unique_ptr<tessera::ui::Node>& slot,
+                           tessera::ui::Node*& live) {
+        if (live == nullptr) {
+          if (!slot) {
+            return;
+          }
+          const std::size_t at =
+              index < parent.children().size() ? index : parent.children().size();
+          parent.insert_child(at, std::move(slot));
+          live = parent.children()[at].get();
+          return;
+        }
+        if (index < parent.children().size() && parent.children()[index].get() == live) {
+          return;
+        }
+        std::unique_ptr<tessera::ui::Node> moved = parent.remove_child(*live);
+        parent.insert_child(index, std::move(moved));
+      }
+      // Detach a conditional branch, keeping its subtree alive for a later re-attach.
+      inline void detach_child(tessera::ui::Node& parent,
+                        std::unique_ptr<tessera::ui::Node>& slot,
+                        tessera::ui::Node*& live) {
+        if (live == nullptr) {
+          return;
+        }
+        slot = parent.remove_child(*live);
+        live = nullptr;
+      }
+      // meta binding of node::1 `aria-busy` reads: prop::loading.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_aria_busy = tessera::ui::DirtyMask<9>::of({3, 8});
       // meta binding of node::1 `aria-disabled` reads: prop::disabled.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_1_aria_disabled = tessera::ui::DirtyMask<7>::of({1, 6});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_aria_disabled = tessera::ui::DirtyMask<9>::of({1, 8});
       // meta binding of node::1 `aria-label` reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<7>::of({2, 6});
-      // meta binding of node::1 `className` reads: prop::children prop::disabled prop::label prop::onPress prop::size prop::variant (unbounded).
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_1_className = tessera::ui::DirtyMask<7>::of({0, 1, 2, 3, 4, 5, 6});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<9>::of({2, 8});
+      // meta binding of node::1 `className` reads: prop::children prop::disabled prop::label prop::loading prop::onPress prop::size prop::variant state::wasLoading (unbounded).
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_className = tessera::ui::DirtyMask<9>::of({0, 1, 2, 3, 4, 5, 6, 7, 8});
       // meta binding of node::1 `role` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_1_role = tessera::ui::DirtyMask<7>::of({6});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_role = tessera::ui::DirtyMask<9>::of({8});
+      // meta binding of node::2 `className` reads: prop::loading.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_2_className = tessera::ui::DirtyMask<9>::of({3, 8});
+      // meta binding of node::4 `className` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_4_className = tessera::ui::DirtyMask<9>::of({8});
+      // cond binding of node::4 reads: prop::loading.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_cond_4 = tessera::ui::DirtyMask<9>::of({3, 8});
+      // prop binding of node::5 `label` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_prop_5_label = tessera::ui::DirtyMask<9>::of({8});
+      // prop binding of node::5 `size` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_prop_5_size = tessera::ui::DirtyMask<9>::of({8});
       template <class Self>
       struct Thunks {
         static void event_adapter_1_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<ButtonBase<Self>*>(context);
-          component->handler_1(event);
+          component->handler_2(event);
+        }
+        static std::uint64_t dep_hash_0(const ButtonBase<Self>& component) {
+          std::uint64_t hash = tessera::ui::kEffectHashSeed;
+          hash = tessera::ui::effect_hash(hash, component.prop_loading_);
+          return hash;
         }
       };
     }
@@ -211,10 +333,16 @@ namespace behavior_forward {
     template <class Self>
     inline void ButtonBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace Button_detail;
-      // node::1 events={onClick:handler::1}
+      if (!state_wasLoading_seeded_) {
+        state_wasLoading_seeded_ = true;
+        state_wasLoading_ = prop_loading_;
+      }
+      apply_props();
+      // node::1 events={onClick:handler::2}
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1123416371239190883ull + node_id_base_));
       node_1->set_element_kind("View");
       meta_1_class_node_ = node_1.get();
+      meta_1_aria_aria_busy_node_ = node_1.get();
       meta_1_aria_aria_disabled_node_ = node_1.get();
       meta_1_aria_aria_label_node_ = node_1.get();
       node_1->set_automation_id(1123416371239190883ull);
@@ -223,32 +351,91 @@ namespace behavior_forward {
       this->ref_surface_ = node_1.get();
       node_1->set_focusable(true);
       node_1->set_tab_index(0);
-      // node::2 (the caller's slot content attaches here)
+      this->children_parent_1_ = node_1.get();
+      // node::2
+      auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(18403156486164529893ull + node_id_base_));
+      node_2->set_element_kind("View");
+      meta_2_class_node_ = node_2.get();
+      node_2->set_automation_id(18403156486164529893ull);
+      // node::3 (the caller's slot content attaches here)
       for (auto& slot_node : slot) {
-        node_1->add_child(std::move(slot_node));
+        node_2->add_child(std::move(slot_node));
       }
+      node_1->add_child(std::move(node_2));
+      // node::4
+      auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(4851881922533105423ull + node_id_base_));
+      node_4->set_element_kind("View");
+      node_4->set_class_name(tessera::ui::style::kClassList<"tbtn-spinner">);
+      node_4->set_automation_id(4851881922533105423ull);
+      // node::5 ("comp::Spinner" instance, slot children: 0)
+      auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(12536722979154238829ull + node_id_base_));
+      node_5->set_element_kind("Component");
+      node_5->set_component_name("Spinner");
+      node_5->set_automation_id(12536722979154238829ull);
+      std::vector<std::unique_ptr<tessera::ui::Node>> slot_5;
+      this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(12536722979154238829ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
+      this->child_5_.build(*node_5);
+      node_4->add_child(std::move(node_5));
+      this->branch_4_owned_ = std::move(node_4);
       parent.add_child(std::move(node_1));
       apply_state();
+    }
+    template <class Self>
+    inline void ButtonBase<Self>::apply_props() {
+      using namespace Button_detail;
+      // comp::Spinner instance (pre-order index 5) props.
+      if (dirty_.intersects(kDirty_prop_5_label)) {
+        TESSERA_BINDING_RAN(this, "prop:5:label");
+        std::uint64_t prop_5_label_hash = tessera::ui::kEffectHashSeed;
+        prop_5_label_hash = tessera::ui::effect_hash(prop_5_label_hash, std::string_view("Loading"));
+        if (prop_5_label_hash != child_5_prop_label_hash_) {
+          child_5_prop_label_hash_ = prop_5_label_hash;
+          this->child_5_.prop_label_ = "Loading";
+          this->child_5_.note_dirty(Spinner::kBit_prop_label_);
+          this->child_5_.schedule_update();
+        }
+      }
+      if (dirty_.intersects(kDirty_prop_5_size)) {
+        TESSERA_BINDING_RAN(this, "prop:5:size");
+        std::uint64_t prop_5_size_hash = tessera::ui::kEffectHashSeed;
+        prop_5_size_hash = tessera::ui::effect_hash(prop_5_size_hash, std::string_view("sm"));
+        if (prop_5_size_hash != child_5_prop_size_hash_) {
+          child_5_prop_size_hash_ = prop_5_size_hash;
+          this->child_5_.prop_size_ = "sm";
+          this->child_5_.note_dirty(Spinner::kBit_prop_size_);
+          this->child_5_.schedule_update();
+        }
+      }
     }
     template <class Self>
     inline void ButtonBase<Self>::apply_state() {
       using namespace Button_detail;
       const auto consumed_dirty = dirty_;
+      apply_props();
+      apply_children_1();
       if (dirty_.intersects(kDirty_meta_1_className)) {
         TESSERA_BINDING_RAN(this, "meta:1:className");
         std::uint64_t meta_1_class_hash = tessera::ui::kEffectHashSeed;
         meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tbtn tbtn-"));
-        meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(prop_variant_));
+        if (prop_variant_ == "danger") {
+          meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("destructive"));
+        } else {
+          meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(prop_variant_));
+        }
         meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(" tbtn-"));
         meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(prop_size_));
         meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(" "));
-        if (prop_disabled_) {
-          meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tbtn-disabled"));
+        if (prop_loading_) {
+          meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tbtn-loading"));
         } else {
-          if (beh_press_pressed()) {
-            meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tbtn-pressed"));
+          if (prop_disabled_) {
+            meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tbtn-disabled"));
           } else {
-            meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tbtn-idle"));
+            if (beh_press_pressed()) {
+              meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tbtn-pressed"));
+            } else {
+              meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tbtn-idle"));
+            }
           }
         }
         meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view(""));
@@ -257,17 +444,25 @@ namespace behavior_forward {
             meta_1_class_set_ = true;
             std::string next_meta_1_class;
             next_meta_1_class += "tbtn tbtn-";
-            next_meta_1_class += format_value(prop_variant_);
+            if (prop_variant_ == "danger") {
+              next_meta_1_class += format_value("destructive");
+            } else {
+              next_meta_1_class += format_value(prop_variant_);
+            }
             next_meta_1_class += " tbtn-";
             next_meta_1_class += format_value(prop_size_);
             next_meta_1_class += " ";
-            if (prop_disabled_) {
-              next_meta_1_class += format_value("tbtn-disabled");
+            if (prop_loading_) {
+              next_meta_1_class += format_value("tbtn-loading");
             } else {
-              if (beh_press_pressed()) {
-                next_meta_1_class += format_value("tbtn-pressed");
+              if (prop_disabled_) {
+                next_meta_1_class += format_value("tbtn-disabled");
               } else {
-                next_meta_1_class += format_value("tbtn-idle");
+                if (beh_press_pressed()) {
+                  next_meta_1_class += format_value("tbtn-pressed");
+                } else {
+                  next_meta_1_class += format_value("tbtn-idle");
+                }
               }
             }
             next_meta_1_class += "";
@@ -276,6 +471,22 @@ namespace behavior_forward {
               meta_1_class_value_ = std::move(next_meta_1_class);
               meta_1_class_node_->set_class_name(meta_1_class_value_);
               meta_1_class_node_->mark_dirty(tessera::ui::Dirty::Style);
+          }
+        }
+      }
+      if (dirty_.intersects(kDirty_meta_1_aria_busy)) {
+        TESSERA_BINDING_RAN(this, "meta:1:aria-busy");
+        std::uint64_t meta_1_aria_aria_busy_hash = tessera::ui::kEffectHashSeed;
+        meta_1_aria_aria_busy_hash = tessera::ui::effect_hash(meta_1_aria_aria_busy_hash, prop_loading_);
+        if (!meta_1_aria_aria_busy_set_ || meta_1_aria_aria_busy_hash != meta_1_aria_aria_busy_hash_) {
+            meta_1_aria_aria_busy_hash_ = meta_1_aria_aria_busy_hash;
+            meta_1_aria_aria_busy_set_ = true;
+            std::string next_meta_1_aria_aria_busy;
+            next_meta_1_aria_aria_busy += format_value(prop_loading_);
+            if (meta_1_aria_aria_busy_value_ != next_meta_1_aria_aria_busy) {
+              std::string previous_meta_1_aria_aria_busy = std::move(meta_1_aria_aria_busy_value_);
+              meta_1_aria_aria_busy_value_ = std::move(next_meta_1_aria_aria_busy);
+              meta_1_aria_aria_busy_node_->set_aria("aria-busy", meta_1_aria_aria_busy_value_);
           }
         }
       }
@@ -311,14 +522,69 @@ namespace behavior_forward {
           }
         }
       }
+      if (dirty_.intersects(kDirty_meta_2_className)) {
+        TESSERA_BINDING_RAN(this, "meta:2:className");
+        std::uint64_t meta_2_class_hash = tessera::ui::kEffectHashSeed;
+        meta_2_class_hash = tessera::ui::effect_hash(meta_2_class_hash, std::string_view("tbtn-content"));
+        if (prop_loading_) {
+          meta_2_class_hash = tessera::ui::effect_hash(meta_2_class_hash, std::string_view(" tbtn-content-hidden"));
+        } else {
+          meta_2_class_hash = tessera::ui::effect_hash(meta_2_class_hash, std::string_view(""));
+        }
+        meta_2_class_hash = tessera::ui::effect_hash(meta_2_class_hash, std::string_view(""));
+        if (!meta_2_class_set_ || meta_2_class_hash != meta_2_class_hash_) {
+            meta_2_class_hash_ = meta_2_class_hash;
+            meta_2_class_set_ = true;
+            meta_2_class_node_->set_class_name((prop_loading_) ? tessera::ui::style::kClassList<"tbtn-content tbtn-content-hidden"> : tessera::ui::style::kClassList<"tbtn-content">);
+        }
+      }
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ButtonBase<Self>::mount() {}
+    inline void ButtonBase<Self>::apply_children_1() {
+      using namespace Button_detail;
+      if (children_parent_1_ == nullptr) { return; }
+      tessera::ui::Node& parent = *children_parent_1_;
+      std::size_t position = 0;
+      ++position; // a static child is attached by build()
+      {
+        if (dirty_.intersects(kDirty_cond_4)) {
+          TESSERA_BINDING_RAN(this, "cond:4");
+          std::uint64_t branch_4_hash = tessera::ui::kEffectHashSeed;
+          branch_4_hash = tessera::ui::effect_hash(branch_4_hash, prop_loading_);
+          const bool branch_4_show = (prop_loading_);
+          if (!branch_4_set_ || branch_4_hash != branch_4_hash_ || branch_4_show != branch_4_present_) {
+            branch_4_hash_ = branch_4_hash;
+            branch_4_set_ = true;
+            branch_4_present_ = branch_4_show;
+            if (branch_4_show) {
+              attach_child_at(parent, position, branch_4_owned_, branch_4_node_);
+            }
+            else {
+              detach_child(parent, branch_4_owned_, branch_4_node_);
+            }
+          }
+        }
+        if (branch_4_present_) {
+          ++position;
+        }
+      }
+    }
     template <class Self>
-    inline void ButtonBase<Self>::update_effects() {}
+    inline void ButtonBase<Self>::mount() {
+      using namespace Button_detail;
+      update_effects();
+      child_5_.mount();
+    }
     template <class Self>
-    inline void ButtonBase<Self>::unmount() {}
+    inline void ButtonBase<Self>::update_effects() {
+      using namespace Button_detail;
+      // effect::inline1 (handler::1)
+      if (tessera::ui::effect_needs_run(effect_inline1_state_, Thunks<Self>::dep_hash_0(*this))) {
+        handler_1(tessera::ui::Event{});
+      }
+      apply_state();
+    }
     template <class Self>
     inline void ButtonBase<Self>::update() {
       using namespace Button_detail;
@@ -331,6 +597,12 @@ namespace behavior_forward {
       update_behavior_options();
       update_effects();
       apply_state();
+    }
+    template <class Self>
+    inline void ButtonBase<Self>::unmount() {
+      using namespace Button_detail;
+      tessera::ui::effect_mark_cleaned(effect_inline1_state_);
+      child_5_.unmount();
     }
     template <class Self>
     inline void ButtonBase<Self>::note_dirty(std::size_t bit) {
@@ -350,10 +622,12 @@ namespace behavior_forward {
         static_cast<ButtonBase<Self>*>(context)->flush_update();
       };
       scheduler.attach(update_ticket_);
+      child_5_.attach_scheduler(scheduler);
     }
     template <class Self>
     inline void ButtonBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Button_detail;
+      child_5_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
     }
     template <class Self>
@@ -362,9 +636,21 @@ namespace behavior_forward {
       update_ticket_.schedule();
     }
     template <class Self>
+    inline void ButtonBase<Self>::set_wasLoading(bool value) {
+      using namespace Button_detail;
+      state_wasLoading_seeded_ = true;
+      if (state_wasLoading_ == value) {
+        return;
+      }
+      state_wasLoading_ = std::move(value);
+      dirty_.set(kBit_state_wasLoading_);
+      schedule_update();
+    }
+    template <class Self>
     inline tessera::ui::StateSnapshot ButtonBase<Self>::snapshot_state() const {
       using namespace Button_detail;
       tessera::ui::StateSnapshot snapshot;
+      snapshot.push_back(tessera::ui::state_cell("state::wasLoading", state_wasLoading_));
       return snapshot;
     }
     template <class Self>
@@ -373,8 +659,12 @@ namespace behavior_forward {
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       const std::array<tessera::ui::Node*, 1> targets_beh_press_{ref_surface_};
       args_beh_press_.clear();
-      args_beh_press_.push_back(tessera::ui::behavior::make_arg(prop_disabled_));
+      args_beh_press_.push_back(tessera::ui::behavior::make_arg((prop_disabled_ || prop_loading_)));
       this->beh_press_.attach("press_feedback", tessera::ui::behavior::Targets{targets_beh_press_}, services, tessera::ui::behavior::ArgsView{args_beh_press_});
+      args_beh_useAnnounce_2_.clear();
+      args_beh_useAnnounce_2_.push_back(tessera::ui::behavior::make_arg(((prop_loading_ && (!state_wasLoading_)) ? ([&] { std::string tessera_text; tessera_text += ""; tessera_text += format_value(prop_label_); tessera_text += " loading"; return tessera_text; }()) : (((!prop_loading_) && state_wasLoading_) ? ([&] { std::string tessera_text; tessera_text += ""; tessera_text += format_value(prop_label_); tessera_text += " ready"; return tessera_text; }()) : ""))));
+      args_beh_useAnnounce_2_.push_back(tessera::ui::behavior::make_arg("polite"));
+      this->beh_useAnnounce_2_.attach_untargeted("announce", services, tessera::ui::behavior::ArgsView{args_beh_useAnnounce_2_});
     }
     template <class Self>
     inline void ButtonBase<Self>::refresh_behaviors() {
@@ -383,13 +673,18 @@ namespace behavior_forward {
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_hovered());
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_focused());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_useAnnounce_2_announced());
       if (this->beh_press_.attached()) {
         this->beh_press_.refresh(tessera::ui::behavior::ArgsView{args_beh_press_});
+      }
+      if (this->beh_useAnnounce_2_.attached()) {
+        this->beh_useAnnounce_2_.refresh(tessera::ui::behavior::ArgsView{args_beh_useAnnounce_2_});
       }
       std::uint64_t outputs_after = tessera::ui::kEffectHashSeed;
       outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_pressed());
       outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_hovered());
       outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_focused());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_useAnnounce_2_announced());
       if (outputs_after != outputs_before) {
           this->mark_all_dirty();
           this->schedule_update();
@@ -398,6 +693,7 @@ namespace behavior_forward {
     template <class Self>
     inline void ButtonBase<Self>::detach_behaviors() {
       using namespace Button_detail;
+      this->beh_useAnnounce_2_.detach();
       this->beh_press_.detach();
     }
     template <class Self>
@@ -407,11 +703,14 @@ namespace behavior_forward {
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_hovered());
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_focused());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_useAnnounce_2_announced());
       this->beh_press_.tick(now_s);
+      this->beh_useAnnounce_2_.tick(now_s);
       std::uint64_t outputs_after = tessera::ui::kEffectHashSeed;
       outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_pressed());
       outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_hovered());
       outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_focused());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_useAnnounce_2_announced());
       if (outputs_after != outputs_before) {
           this->mark_all_dirty();
           this->schedule_update();
@@ -421,14 +720,27 @@ namespace behavior_forward {
     inline void ButtonBase<Self>::update_behavior_options() {
       using namespace Button_detail;
       args_beh_press_.clear();
-      args_beh_press_.push_back(tessera::ui::behavior::make_arg(prop_disabled_));
+      args_beh_press_.push_back(tessera::ui::behavior::make_arg((prop_disabled_ || prop_loading_)));
       this->beh_press_.update(tessera::ui::behavior::ArgsView{args_beh_press_});
+      args_beh_useAnnounce_2_.clear();
+      args_beh_useAnnounce_2_.push_back(tessera::ui::behavior::make_arg(((prop_loading_ && (!state_wasLoading_)) ? ([&] { std::string tessera_text; tessera_text += ""; tessera_text += format_value(prop_label_); tessera_text += " loading"; return tessera_text; }()) : (((!prop_loading_) && state_wasLoading_) ? ([&] { std::string tessera_text; tessera_text += ""; tessera_text += format_value(prop_label_); tessera_text += " ready"; return tessera_text; }()) : ""))));
+      args_beh_useAnnounce_2_.push_back(tessera::ui::behavior::make_arg("polite"));
+      this->beh_useAnnounce_2_.update(tessera::ui::behavior::ArgsView{args_beh_useAnnounce_2_});
     }
     template <class Self>
     inline void ButtonBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Button_detail;
       (void)event;
-      if ((!prop_disabled_)) {
+      state_wasLoading_ = prop_loading_;
+      dirty_.set(kBit_state_wasLoading_);
+      update_behavior_options();
+      apply_state();
+    }
+    template <class Self>
+    inline void ButtonBase<Self>::handler_2(const tessera::ui::Event& event) {
+      using namespace Button_detail;
+      (void)event;
+      if ((!(prop_disabled_ || prop_loading_))) {
       if (prop_onPress_) {
       prop_onPress_();
       }
@@ -439,5 +751,8 @@ namespace behavior_forward {
   }
   namespace Button_ids {
     inline constexpr std::uint64_t view_1 = 1123416371239190883ull;
+    inline constexpr std::uint64_t view_2 = 18403156486164529893ull;
+    inline constexpr std::uint64_t view_3 = 4851881922533105423ull;
+    inline constexpr std::uint64_t loading_component = 12536722979154238829ull;
   }
 }
