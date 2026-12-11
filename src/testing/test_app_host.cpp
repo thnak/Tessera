@@ -6,6 +6,8 @@
 
 #include "tessera/testing/test_app.hpp"
 
+#include <cstdlib>
+
 namespace tessera::testing {
 
 // The layout read model, a window title and a clipboard, handed to every behavior through the
@@ -24,6 +26,10 @@ void TestApp::install_host_services() {
             }
         },
         this);
+    // ADR-104 follow-up 3 (#1611): the timers of effects and `useNow` resolve with no wiring.
+    if (auto provided = services_.provide<appfw::TimerHost>(timer_host_); !provided) {
+        std::abort(); // a fresh kit scope cannot refuse its first service: a kit bug
+    }
 }
 
 hal::MemoryClipboard& TestApp::clipboard() noexcept {
