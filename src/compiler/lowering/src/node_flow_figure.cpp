@@ -52,6 +52,7 @@ constexpr FlowPropSpec kNodeProps[] = {
     {"id", FlowPropType::String, true},     {"x", FlowPropType::Number, true},
     {"y", FlowPropType::Number, true},      {"width", FlowPropType::Number, true},
     {"height", FlowPropType::Number, true}, {"label", FlowPropType::String, false},
+    {"image", FlowPropType::String, false}, {"vector", FlowPropType::String, false},
 };
 
 constexpr FlowPropSpec kEdgeProps[] = {

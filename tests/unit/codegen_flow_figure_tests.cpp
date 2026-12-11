@@ -86,8 +86,8 @@ constexpr const char* kViaSource =
     "  return (\n"
     "    <View>\n"
     "      <FlowFigure width={320} height={200}>\n"
-    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} />\n"
-    "        <FlowNode id=\"b\" x={140} y={20} width={60} height={30} />\n"
+    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} image=\"hero.png\" />\n"
+    "        <FlowNode id=\"b\" x={140} y={20} width={60} height={30} vector=\"icon.svg\" />\n"
     "        <FlowEdge id=\"main\" from=\"a\" to=\"b\" route=\"straight\" />\n"
     "        <FlowTask label=\"job\">\n"
     "          <FlowStep at=\"a\" hold={0.2} via=\"main\" />\n"
@@ -232,6 +232,8 @@ void test_via_resolves_edge_id() {
           "via resolves to the edge variable in field order");
     // The old skip path wrote a remark into the generated source; it must be gone.
     check(!contains(text, "not resolved"), "no unresolved-via comment is emitted");
+    check(contains(text, ".image_asset = \"hero.png\""), "the node image prop is emitted");
+    check(contains(text, ".vector_asset = \"icon.svg\""), "the node vector prop is emitted");
 }
 
 void test_unknown_via_is_codegen_error() {

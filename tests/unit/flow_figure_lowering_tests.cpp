@@ -235,6 +235,39 @@ export function A() {
     check_eq(text_prop(step, "via"), "main", "the step via literal names the edge");
 }
 
+void test_node_media_props() {
+    Project project;
+    project.add(parse_file("ui/Media.tsx", R"(
+export function A() {
+  return (
+    <FlowFigure width={320} height={200}>
+      <FlowNode id="a" x={0} y={0} width={100} height={40} image="hero.png" vector="icon.svg" />
+      <FlowNode id="b" x={0} y={100} width={100} height={40} />
+    </FlowFigure>
+  );
+}
+)"));
+    auto lowered = project.lower("media");
+    check(lowered.has_value(), "the media figure lowers: " + first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    ir::IrModule module = into_module(std::move(*lowered));
+    check_eq(validation_codes(module), "", "the lowered module validates");
+
+    const ir::Node& root = module.components.front().root;
+    check(root.children.size() == 2, "two nodes");
+    if (root.children.size() != 2) {
+        return;
+    }
+    check_eq(text_prop(root.children[0], "image"), "hero.png",
+             "the node image literal is preserved");
+    check_eq(text_prop(root.children[0], "vector"), "icon.svg",
+             "the node vector literal is preserved");
+    check_eq(text_prop(root.children[1], "image"), "", "no image prop stays empty");
+    check_eq(text_prop(root.children[1], "vector"), "", "no vector prop stays empty");
+}
+
 void test_edge_without_id() {
     Project project;
     project.add(parse_file("ui/NoEdgeId.tsx", R"(
@@ -300,6 +333,7 @@ int main() {
     test_diagnostics();
     test_edge_id_and_step_via();
     test_edge_without_id();
+    test_node_media_props();
     test_shadowed_element();
     return finish("flow figure lowering tests");
 }

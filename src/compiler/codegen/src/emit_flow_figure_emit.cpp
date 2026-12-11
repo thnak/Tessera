@@ -151,9 +151,12 @@ struct Emitter {
             std::optional<double> width;
             std::optional<double> height;
             std::optional<std::string> label;
+            std::optional<std::string> image;
+            std::optional<std::string> vector;
             if (!string(item, "id", true, tsx_id) || !number(item, "x", true, x) ||
                 !number(item, "y", true, y) || !number(item, "width", true, width) ||
-                !number(item, "height", true, height) || !string(item, "label", false, label)) {
+                !number(item, "height", true, height) || !string(item, "label", false, label) ||
+                !string(item, "image", false, image) || !string(item, "vector", false, vector)) {
                 return false;
             }
             if (node_vars.contains(*tsx_id)) {
@@ -171,6 +174,12 @@ struct Emitter {
                 "tessera::ui::figure::FlowNodeSpec{.id = " + id + "U, .box = " + rect;
             if (label) {
                 spec += ", .label = " + literal_text(ir::LiteralValue{*label});
+            }
+            if (image) {
+                spec += ", .image_asset = " + literal_text(ir::LiteralValue{*image});
+            }
+            if (vector) {
+                spec += ", .vector_asset = " + literal_text(ir::LiteralValue{*vector});
             }
             spec += "}";
             writer.line("[[maybe_unused]] const tessera::ui::figure::FlowNodeId " + var +
