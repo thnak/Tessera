@@ -14,7 +14,7 @@ layout box or paint: `element` names one of the closed item kinds and `props` ho
 | `element` | TSX tag | Props (literals only) |
 |---|---|---|
 | `Node` | `FlowNode` | `id` (string, required), `x`, `y`, `width`, `height` (numbers, required), `label` (string) |
-| `Edge` | `FlowEdge` | `from`, `to` (strings, required), `route` (`straight` \| `orthogonal`, default `orthogonal`) |
+| `Edge` | `FlowEdge` | `id` (string; names the edge for a Step `via`), `from`, `to` (strings, required), `route` (`straight` \| `orthogonal`, default `orthogonal`) |
 | `Task` | `FlowTask` | `label` (string), `start` (number) |
 | `Step` | `FlowStep` | `at` (string, required), `hold`, `travel` (numbers), `via` (string) |
 | `Cue` | `FlowCue` | `target`, `text` (strings), `begin`, `end` (numbers), `placement` (`above` \| `below` \| `left` \| `right`) |
@@ -37,6 +37,8 @@ codegen emission are described in [`docs/design/flow-figure.md`](../design/flow-
 
 Codegen assigns numeric `FlowNodeId`s by `Node` declaration order starting at 1 and resolves every
 `from`, `to`, `at` and `target` string to that id; an unknown string id is a hard codegen
-(`TESSERA_CODEGEN_FLOWFIGURE`) error. The generated base compiles the figure once in `build()` and
-starts its `TimelinePlayer`. A `Step` `via` string is not resolved to an edge id in this slice: the
-step is emitted without `via` and the builder derives the unique edge between the two nodes.
+(`TESSERA_CODEGEN_FLOWFIGURE`) error. Codegen likewise assigns numeric `FlowEdgeId`s by `Edge`
+declaration order starting at 1 (independent of the node ids) and resolves a `Step`'s `via` string
+through that map; an unknown `via` id is a hard codegen (`TESSERA_CODEGEN_FLOWFIGURE`) error. The
+generated base compiles the figure once in `build()` and starts its `TimelinePlayer`. A `Step` with
+no `via` is emitted without one, and the builder derives the unique edge between the two nodes.

@@ -17,6 +17,7 @@
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/testing/err_stream.hpp"
 
+#include <expected>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -78,14 +79,53 @@ constexpr const char* kSource =
     "  );\n"
     "}\n";
 
-std::string generated_header() {
-    const std::string text = kSource;
+// A figure whose single edge carries an id and whose step names it through `via`. It is separate
+// from kSource so the numbering and leg deriving of the existing fixture stay untouched.
+constexpr const char* kViaSource =
+    "export function Figure() {\n"
+    "  return (\n"
+    "    <View>\n"
+    "      <FlowFigure width={320} height={200}>\n"
+    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} />\n"
+    "        <FlowNode id=\"b\" x={140} y={20} width={60} height={30} />\n"
+    "        <FlowEdge id=\"main\" from=\"a\" to=\"b\" route=\"straight\" />\n"
+    "        <FlowTask label=\"job\">\n"
+    "          <FlowStep at=\"a\" hold={0.2} via=\"main\" />\n"
+    "          <FlowStep at=\"b\" travel={0.4} />\n"
+    "        </FlowTask>\n"
+    "      </FlowFigure>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
+// Same fixture with a `via` that names no edge, so codegen must reject it rather than emit a step
+// that silently falls back to the derived edge.
+constexpr const char* kUnknownViaSource =
+    "export function Figure() {\n"
+    "  return (\n"
+    "    <View>\n"
+    "      <FlowFigure width={320} height={200}>\n"
+    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} />\n"
+    "        <FlowNode id=\"b\" x={140} y={20} width={60} height={30} />\n"
+    "        <FlowEdge from=\"a\" to=\"b\" />\n"
+    "        <FlowTask label=\"job\">\n"
+    "          <FlowStep at=\"a\" via=\"missing\" />\n"
+    "        </FlowTask>\n"
+    "      </FlowFigure>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
+// Runs the real front end (parse, analyse, lower) then codegen over `source`. A failure before
+// codegen is returned as a one-entry error so the negative tests have a single result shape.
+codegen::CodegenResult generate_from(std::string_view source) {
+    const std::string text(source);
     const jsx::ModuleParseResult parsed = jsx::parse_module(text);
     const jsx::SourceMap map(text);
     jsx::DiagnosticSink sink(map, jsx::Limits{});
     check(parsed.ok(), "the fixture parses");
     if (!parsed.ok()) {
-        return {};
+        return std::unexpected(codegen::CodegenErrors{"the fixture did not parse"});
     }
     const jsx::ExpansionMetrics metrics =
         jsx::expand_custom_hooks(*parsed.root, map, jsx::FrontEndOptions{}, sink);
@@ -93,14 +133,14 @@ std::string generated_header() {
         rules::analyze_module(*parsed.root, map, jsx::Limits{}, nullptr, &metrics.call_sites);
     check(!analyzed.has_errors(), "the fixture analyses");
     if (analyzed.has_errors()) {
-        return {};
+        return std::unexpected(codegen::CodegenErrors{"the fixture did not analyse"});
     }
     const std::vector<lowering::ModuleSource> sources{
         lowering::ModuleSource{"ui/Figure.tsx", parsed.root.get(), &analyzed, &map}};
     lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "demo");
     check(lowered.has_value(), "the fixture lowers");
     if (!lowered) {
-        return {};
+        return std::unexpected(codegen::CodegenErrors{"the fixture did not lower"});
     }
     ir::IrModule module;
     module.name = lowered->name;
@@ -109,7 +149,11 @@ std::string generated_header() {
     module.stylesheets = std::move(lowered->stylesheets);
     module.types = std::move(lowered->types);
     module.stores = std::move(lowered->stores);
-    const codegen::CodegenResult generated = codegen::generate(module);
+    return codegen::generate(module);
+}
+
+std::string generated_header(std::string_view source) {
+    const codegen::CodegenResult generated = generate_from(source);
     check(generated.has_value(), "codegen accepts the fixture");
     if (!generated) {
         tessera::testing::err() << "codegen: " << generated.error().front() << "\n";
@@ -124,7 +168,7 @@ std::string generated_header() {
 }
 
 void test_builder_calls_in_order() {
-    const std::string text = generated_header();
+    const std::string text = generated_header(kSource);
     check(!text.empty(), "a generated header was produced");
 
     check(contains(text, "builder.set_size(tessera::rendering::rhi::Extent2D{320U, 200U});"),
@@ -174,10 +218,41 @@ void test_builder_calls_in_order() {
           "the build error has an accessor");
 }
 
+void test_via_resolves_edge_id() {
+    const std::string text = generated_header(kViaSource);
+    check(!text.empty(), "a generated header was produced for the via fixture");
+
+    // Every add_edge captures the returned id, so a Step can name it.
+    check(contains(text, "[[maybe_unused]] const tessera::ui::figure::FlowEdgeId flow_edge_1 = "
+                         "builder.add_edge(tessera::ui::figure::FlowEdgeSpec{.from = flow_node_1, "
+                         ".to = flow_node_2, .route = "
+                         "tessera::ui::figure::FlowRouteKind::Straight});"),
+          "the edge is captured into flow_edge_1");
+    check(contains(text, ".at = flow_node_1, .hold = 0.2, .via = flow_edge_1"),
+          "via resolves to the edge variable in field order");
+    // The old skip path wrote a remark into the generated source; it must be gone.
+    check(!contains(text, "not resolved"), "no unresolved-via comment is emitted");
+}
+
+void test_unknown_via_is_codegen_error() {
+    const codegen::CodegenResult result = generate_from(kUnknownViaSource);
+    check(!result.has_value(), "codegen rejects an unknown via id");
+    if (!result) {
+        check(!result.error().empty(), "codegen reports an error");
+        const std::string& message = result.error().front();
+        check(contains(message, "TESSERA_CODEGEN_FLOWFIGURE"),
+              "the error carries the codegen code");
+        check(contains(message, "via") && contains(message, "missing"),
+              "the error names the unknown via id");
+    }
+}
+
 } // namespace
 
 int main() {
     test_builder_calls_in_order();
+    test_via_resolves_edge_id();
+    test_unknown_via_is_codegen_error();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

@@ -55,6 +55,7 @@ constexpr FlowPropSpec kNodeProps[] = {
 };
 
 constexpr FlowPropSpec kEdgeProps[] = {
+    {"id", FlowPropType::String, false},
     {"from", FlowPropType::String, true},
     {"to", FlowPropType::String, true},
     {"route", FlowPropType::String, false},

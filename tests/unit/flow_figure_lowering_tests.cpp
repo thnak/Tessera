@@ -191,6 +191,83 @@ void test_diagnostics() {
            "TESSERA_FLOWFIGURE_BAD_CHILD", "a Task only holds Steps");
 }
 
+void test_edge_id_and_step_via() {
+    Project project;
+    project.add(parse_file("ui/EdgeId.tsx", R"(
+export function A() {
+  return (
+    <FlowFigure width={320} height={200}>
+      <FlowNode id="a" x={0} y={0} width={100} height={40} />
+      <FlowNode id="b" x={0} y={100} width={100} height={40} />
+      <FlowEdge id="main" from="a" to="b" />
+      <FlowTask label="Work">
+        <FlowStep at="a" via="main" />
+      </FlowTask>
+    </FlowFigure>
+  );
+}
+)"));
+    auto lowered = project.lower("edge");
+    check(lowered.has_value(), "the figure lowers: " + first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    ir::IrModule module = into_module(std::move(*lowered));
+    check_eq(validation_codes(module), "", "the lowered module validates");
+
+    const ir::Node& root = module.components.front().root;
+    check(root.children.size() == 4, "two nodes, one edge and one task");
+    if (root.children.size() != 4) {
+        return;
+    }
+    const ir::Node& edge = root.children[2];
+    check_eq(edge.element, "Edge", "the edge item element");
+    check_eq(text_prop(edge, "id"), "main", "the edge id literal is preserved as a string");
+    check_eq(text_prop(edge, "from"), "a", "the edge from literal");
+    check_eq(text_prop(edge, "to"), "b", "the edge to literal");
+
+    check(root.children[3].children.size() == 1, "the task holds one step");
+    if (root.children[3].children.size() != 1) {
+        return;
+    }
+    const ir::Node& step = root.children[3].children[0];
+    check_eq(step.element, "Step", "the step item element");
+    check_eq(text_prop(step, "via"), "main", "the step via literal names the edge");
+}
+
+void test_edge_without_id() {
+    Project project;
+    project.add(parse_file("ui/NoEdgeId.tsx", R"(
+export function A() {
+  return (
+    <FlowFigure width={320} height={200}>
+      <FlowNode id="a" x={0} y={0} width={100} height={40} />
+      <FlowNode id="b" x={0} y={100} width={100} height={40} />
+      <FlowEdge from="a" to="b" />
+    </FlowFigure>
+  );
+}
+)"));
+    auto lowered = project.lower("no_edge_id");
+    check(lowered.has_value(), "an edge without an id still lowers: " + first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    ir::IrModule module = into_module(std::move(*lowered));
+    check_eq(validation_codes(module), "", "the lowered module validates");
+
+    const ir::Node& root = module.components.front().root;
+    check(root.children.size() == 3, "two nodes and one edge");
+    if (root.children.size() != 3) {
+        return;
+    }
+    const ir::Node& edge = root.children[2];
+    check_eq(edge.element, "Edge", "the edge item element");
+    check(text_prop(edge, "id").empty(), "an edge without an id carries no id prop");
+    check_eq(text_prop(edge, "from"), "a", "the edge from literal");
+    check_eq(text_prop(edge, "to"), "b", "the edge to literal");
+}
+
 void test_shadowed_element() {
     // A component declared in the file shadows the library element exactly as it shadows Stage.
     Project project;
@@ -221,6 +298,8 @@ export function Scene() {
 int main() {
     test_happy_path();
     test_diagnostics();
+    test_edge_id_and_step_via();
+    test_edge_without_id();
     test_shadowed_element();
     return finish("flow figure lowering tests");
 }

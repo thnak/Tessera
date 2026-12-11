@@ -29,6 +29,11 @@ struct Emitter {
     std::string& error;
     std::map<std::string, std::string> node_vars; // TSX node id -> generated FlowNodeId variable
     int next_node_id = 1;
+    // Edge numbering is its own declaration-order sequence from 1, independent of the node ids: a
+    // Step `via` names an edge, and the builder assigns edge ids in add_edge call order, not from
+    // the nodes an edge joins.
+    std::map<std::string, std::string> edge_vars; // TSX edge id -> generated FlowEdgeId variable
+    int next_edge_id = 1;
 
     bool fail(std::string message) {
         return flow_detail::fail(error, std::move(message));
@@ -188,8 +193,9 @@ struct Emitter {
             std::optional<std::string> from;
             std::optional<std::string> to;
             std::optional<std::string> route;
+            std::optional<std::string> edge_id;
             if (!string(item, "from", true, from) || !string(item, "to", true, to) ||
-                !string(item, "route", false, route)) {
+                !string(item, "route", false, route) || !string(item, "id", false, edge_id)) {
                 return false;
             }
             const std::optional<std::string> from_var = resolve(*from);
@@ -200,13 +206,25 @@ struct Emitter {
             if (!to_var) {
                 return fail(where(item, "to") + " names an unknown FlowNode id `" + *to + "`");
             }
+            if (edge_id && edge_vars.contains(*edge_id)) {
+                return fail("two FlowEdge items share the id `" + *edge_id +
+                            "`; the string id must be unique");
+            }
             std::string spec =
                 "tessera::ui::figure::FlowEdgeSpec{.from = " + *from_var + ", .to = " + *to_var;
             if (route) {
                 spec += ", .route = " + route_text(*route);
             }
             spec += "}";
-            writer.line("builder.add_edge(" + spec + ");");
+            // The returned id is always captured: a later Step may name this edge through `via`,
+            // and codegen cannot know the edge id without storing what add_edge returns.
+            const std::string var = "flow_edge_" + std::to_string(next_edge_id);
+            writer.line("[[maybe_unused]] const tessera::ui::figure::FlowEdgeId " + var +
+                        " = builder.add_edge(" + spec + ");");
+            if (edge_id) {
+                edge_vars.emplace(*edge_id, var);
+            }
+            ++next_edge_id;
         }
         return true;
     }
@@ -221,7 +239,7 @@ struct Emitter {
         return true;
     }
 
-    bool step_text(const ir::Node& step, std::string& out, bool& via_skipped) {
+    bool step_text(const ir::Node& step, std::string& out) {
         std::optional<std::string> at;
         std::optional<double> hold;
         std::optional<double> travel;
@@ -234,7 +252,14 @@ struct Emitter {
         if (!at_var) {
             return fail(where(step, "at") + " names an unknown FlowNode id `" + *at + "`");
         }
-        via_skipped = via.has_value();
+        std::optional<std::string> via_var;
+        if (via) {
+            const auto found = edge_vars.find(*via);
+            if (found == edge_vars.end()) {
+                return fail(where(step, "via") + " names an unknown FlowEdge id `" + *via + "`");
+            }
+            via_var = found->second;
+        }
         std::string spec = "tessera::ui::figure::FlowStepSpec{.at = " + *at_var;
         std::string text;
         if (hold) {
@@ -248,6 +273,9 @@ struct Emitter {
                 return fail(where(step, "travel") + " is not a finite number");
             }
             spec += ", .travel = " + text;
+        }
+        if (via_var) {
+            spec += ", .via = " + *via_var;
         }
         spec += "}";
         out = std::move(spec);
@@ -265,27 +293,18 @@ struct Emitter {
                 return false;
             }
             std::string steps;
-            bool any_via = false;
             for (const ir::Node& child : item.children) {
                 if (child.element != "Step") {
                     continue;
                 }
                 std::string step;
-                bool via_skipped = false;
-                if (!step_text(child, step, via_skipped)) {
+                if (!step_text(child, step)) {
                     return false;
                 }
-                any_via = any_via || via_skipped;
                 if (!steps.empty()) {
                     steps += ", ";
                 }
                 steps += step;
-            }
-            if (any_via) {
-                // No codegen remark sink exists in this slice; the builder's own find_edge derives
-                // the edge from the (at, next) pair when via is 0, so the step is still complete.
-                writer.line("// ADR-135: a Step `via` string is not resolved to an edge id yet; "
-                            "the builder derives the unique edge between the two nodes.");
             }
             std::string spec = "tessera::ui::figure::FlowTaskSpec{";
             bool first = true;
@@ -418,7 +437,7 @@ struct Emitter {
 } // namespace
 
 bool emit_flow_figure_body(CppWriter& writer, const ir::Node& root, std::string& error) {
-    Emitter emitter{writer, error, {}, 1};
+    Emitter emitter{writer, error, {}, 1, {}, 1};
     return emitter.emit_root(root) && emitter.emit_nodes(root) && emitter.emit_edges(root) &&
            emitter.emit_tasks(root) && emitter.emit_cues(root) && emitter.emit_emphasis(root);
 }
