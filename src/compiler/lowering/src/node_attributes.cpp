@@ -122,6 +122,13 @@ bool apply_expression_attribute(NodeState& state, const ElementInfo& element, st
                   "a conditional or list loop cannot be an attribute value (slice 8)", span);
         return false;
     }
+    // Issue #1327: `anchorPoint={{ x, y }}` is one TSX prop over the two schema rows
+    // `anchorPointX`/`anchorPointY`, and neither row is named `anchorPoint`, so the resolver
+    // would return UnknownProp before the ElementProp arm below could intercept it. Intercept
+    // here, before resolving, like `sources` is intercepted in apply_prop_value.
+    if (element.row->tag == "Overlay" && name == "anchorPoint") {
+        return lower_overlay_anchor_point(state, value, span, node);
+    }
     const AttributeInfo info = resolve_attribute(element, name);
     switch (info.kind) {
     case AttributeInfo::Kind::Event:
@@ -229,6 +236,14 @@ bool apply_expression_attribute(NodeState& state, const ElementInfo& element, st
 
 bool apply_literal_attribute(NodeState& state, const ElementInfo& element, std::string_view name,
                              ir::ExprPtr value, jsx::Span span, ir::Node& node) {
+    // A bare/string `anchorPoint` has no literal form; reject it here with the object-literal
+    // hint instead of the resolver's "not a prop" (issue #1327).
+    if (element.row->tag == "Overlay" && name == "anchorPoint") {
+        fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                  "`anchorPoint` of `<Overlay>` is an object literal `{ x, y }`", span,
+                  "write `anchorPoint={{ x: menuX, y: menuY }}`");
+        return false;
+    }
     const AttributeInfo info = resolve_attribute(element, name);
     switch (info.kind) {
     case AttributeInfo::Kind::Event:

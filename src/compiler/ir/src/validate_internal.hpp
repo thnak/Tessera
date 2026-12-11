@@ -98,6 +98,11 @@ void validate_async_use(ValidationContext& context, const Component& component);
 void validate_join(ValidationContext& context, const ComponentScope& scope, LocalNames& visible,
                    const Action& action, const SourceSpan& where);
 
+// Animation options and their `onComplete` target (validate_animation.cpp).
+void validate_animation_options(ValidationContext& context, const Action& action,
+                                const SourceSpan& where);
+void validate_on_complete(ValidationContext& context, const ComponentScope& scope,
+                          const Action& action, const SourceSpan& where);
 void validate_actions(ValidationContext& context, const ComponentScope& scope,
                       const LocalNames& locals, const std::vector<Action>& actions,
                       const SourceSpan& where);

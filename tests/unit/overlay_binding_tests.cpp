@@ -209,6 +209,65 @@ void test_reactive_options() {
     expect(f.host->overlays().handle_escape(), "dismissOnEscape=true dismisses on Escape");
 }
 
+// Issue #1327: `set_anchor_point` places via a zero-size rect anchor at that window point -- the
+// context menu's press point -- in preference to any node anchor; side/align/gap then place the
+// box against the point exactly as against a node.
+void test_anchor_point() {
+    Fixture f;
+    add_anchor(f);
+    f.frame();
+    OverlayBinding binding(f.host->overlays(), {});
+    binding.set_content([](Node& content) { box(content, kContent); });
+    binding.set_anchor(kAnchor);
+    binding.set_side(OverlaySide::Bottom);
+    binding.set_gap(0.0f);
+    // The point wins over the node anchor written just before it (the last anchor written wins).
+    binding.set_anchor_point(150.0f, 120.0f);
+    binding.update(true);
+    f.frame();
+    Node* content = f.host->overlays().content(binding.handle());
+    expect(content != nullptr, "the point-anchored content mounted");
+    if (content != nullptr) {
+        const auto bounds = content->world_bounds();
+        expect(near(bounds.y, 120.0f), "the content sits below the point (side bottom, gap 0)");
+        expect(near(bounds.x, 150.0f), "the content aligns to the point's x (align start)");
+    }
+
+    // A change while open does not move the entry; close and reopen to apply it (the reactive
+    // options' rule).
+    binding.set_anchor_point(250.0f, 200.0f);
+    f.frame();
+    Node* still = f.host->overlays().content(binding.handle());
+    expect(still != nullptr && near(still->world_bounds().y, 120.0f),
+           "rewriting the point while open leaves the entry where it is");
+
+    binding.update(false);
+    f.frame();
+    binding.update(true);
+    f.frame();
+    Node* moved = f.host->overlays().content(binding.handle());
+    expect(moved != nullptr && near(moved->world_bounds().y, 200.0f) &&
+               near(moved->world_bounds().x, 250.0f),
+           "the new point applies on reopen");
+    binding.update(false);
+    f.frame();
+
+    // set_anchor(0) keeps the point: a generated update writes the ref read and the point on the
+    // same frame, in that order.
+    OverlayBinding keep_point(f.host->overlays(), {});
+    keep_point.set_content([](Node& content) { box(content, kContent); });
+    keep_point.set_anchor_point(80.0f, 60.0f);
+    keep_point.set_anchor(0);
+    keep_point.set_side(OverlaySide::Bottom);
+    keep_point.set_gap(0.0f);
+    keep_point.update(true);
+    f.frame();
+    Node* kept = f.host->overlays().content(keep_point.handle());
+    expect(kept != nullptr && near(kept->world_bounds().x, 80.0f) &&
+               near(kept->world_bounds().y, 60.0f),
+           "set_anchor(0) after the point keeps the point anchor");
+}
+
 } // namespace
 
 int main() {
@@ -219,6 +278,7 @@ int main() {
     test_destruction_closes();
     test_unmount_hook_returns_the_content();
     test_reactive_options();
+    test_anchor_point();
     if (failures != 0) {
         std::cerr << "overlay_binding: " << failures << " failure(s)\n";
         return 1;

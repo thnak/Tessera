@@ -11,6 +11,7 @@
 #include "memo_style_provider.hpp"
 #include "quality_stage.hpp"
 #include "safe_area_state.hpp"
+#include "tessera/app/context_menu.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/app/window_chrome.hpp"
 #include "tessera/hal/window_cutout_fold.hpp"
@@ -198,6 +199,10 @@ struct AppHost::Impl {
     SafeAreaState safe_area;
     // Created by AppHost::overlays(); destroyed before the scene root it borrows.
     std::unique_ptr<ui::OverlayHost> overlay_host;
+    // The default text context menu (issue #1327), created on the first surviving request.
+    std::unique_ptr<DefaultContextMenu> context_menu;
+    // The borrowed window clipboard the context menu reads through; null disables it.
+    hal::Clipboard* clipboard = nullptr;
     // The window's focus manager, lent to the overlay host (OverlayFocus::Content); may be null.
     ui::FocusManager* focus_manager = nullptr;
     // An Escape press the overlays consumed; its release is swallowed too.

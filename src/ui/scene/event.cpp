@@ -29,6 +29,7 @@ bool carries_pointer_position(EventType type) {
     case EventType::PointerLeave:
     case EventType::Click:
     case EventType::DoubleClick:
+    case EventType::ContextMenu:
         return true;
     default:
         return false;
@@ -112,7 +113,7 @@ bool dispatch_event_to(Node& target, Event& event) {
         // pressed node is its label. So do the animation and transition events, which bubble like
         // the web's. Other event types keep Target-only bindings.
         if (event.type == EventType::Click || event.type == EventType::DoubleClick ||
-            is_animation_event(event.type)) {
+            event.type == EventType::ContextMenu || is_animation_event(event.type)) {
             run_bindings_in_node_space(*path[i - 1], event);
             if (event.stopped) {
                 break;

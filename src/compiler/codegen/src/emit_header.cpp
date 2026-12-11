@@ -386,6 +386,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("}");
     }
     emit_stop_propagation_field(writer, component);
+    emit_prevent_default_field(writer, component);
     writer.line("void build(tessera::ui::Node& parent);");
     if (component_takes_slots(component)) {
         if (slot_params(component).size() == 1 && component_takes_children(component)) {

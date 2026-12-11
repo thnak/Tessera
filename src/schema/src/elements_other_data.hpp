@@ -23,6 +23,8 @@ inline constexpr EventRow kScrollEvents[] = {
     {"onPointerLeave", "PointerEvent", ""},
     {"onPointerCancel", "PointerEvent", ""},
     {"onWheel", "WheelEvent", ""},
+    {"onContextMenu", "ContextMenuEvent",
+     "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the default menu (#1327)"},
     {"onSizeChange", "SizeChangeEvent", "layout observation; no bubbling, not a pointer event"},
 };
 

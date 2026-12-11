@@ -5,11 +5,32 @@
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
 #include "tessera/ui/scene/scroll_snap.hpp"
+#include "tessera/ui/scene/event.hpp"
 
 #include <algorithm>
 #include <stdexcept>
 
 namespace tessera::ui {
+namespace {
+
+// Resolves a gesture target id against the scene (issue #1327): the arena stamps the deepest hit
+// node at PointerDown and never dereferences it, so a removed subtree resolves to nothing.
+Node* find_node_for_context_menu(Node& node, NodeId id) {
+    if (id == 0) {
+        return nullptr;
+    }
+    if (node.id() == id) {
+        return &node;
+    }
+    for (const auto& child : node.live_children()) {
+        if (Node* found = find_node_for_context_menu(*child, id)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
 
 InputPump::InputPump(InputPumpConfig config)
     : config_(config),
@@ -51,7 +72,13 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
             gesture_arena_.process(event, static_cast<std::uint64_t>(result.target_id));
             // Scroll handoff runs before the callback so observers see the post-scroll offsets.
             apply_gesture_pan(root);
+            apply_context_menu_long_press(root);
             deliver_gestures();
+        }
+        // Issue #1327: a surviving pointer/keyboard request reaches the app host here, in queue
+        // order, before the next event is dispatched.
+        if (result.context_menu_requested && context_menu_hook_ != nullptr) {
+            context_menu_hook_(context_menu_user_, root, result);
         }
     }
     stats.overflowed = queue_.overflowed();
@@ -93,9 +120,56 @@ void InputPump::set_gesture_callback(GestureCallback callback, void* user) {
 
 void InputPump::tick(double timestamp_s) {
     // Time-driven recognizers only (for example long press); a drag emits on pointer moves, which
-    // pump() feeds with the scene root available for the scroll handoff.
+    // pump() feeds with the scene root available for the scroll handoff. The root is not known
+    // here, so a long-press claimed on a tick reaches the gesture callback only; `pump` is where
+    // the request is translated (the app path pumps every frame while a contact is held).
     gesture_arena_.tick(timestamp_s);
     deliver_gestures();
+}
+
+void InputPump::apply_context_menu_long_press(Node& root) {
+    if (context_menu_hook_ == nullptr) {
+        return;
+    }
+    for (const GestureEvent& gesture : gesture_arena_.events()) {
+        // Only a won long-press asks for a menu: Began is the claim, and the arena has already
+        // decided between the menu and a drag by claiming (scroll-and-gestures section 5), so
+        // selection handles downstream never see a loser.
+        if (gesture.kind != GestureKind::LongPress || gesture.phase != GesturePhase::Began) {
+            continue;
+        }
+        // Resolve the press target itself (not its scroller): the id is the deepest hit node.
+        Node* target = find_node_for_context_menu(root, static_cast<NodeId>(gesture.target_id));
+        if (target == nullptr) {
+            continue;
+        }
+        Event event;
+        event.type = EventType::ContextMenu;
+        event.keyboard_triggered = false;
+        event.button = PointerButton::Right;
+        event.pointer_id = gesture.pointer_id;
+        event.x = gesture.x;
+        event.y = gesture.y;
+        // The scene point a handler anchors a menu at, preserved across the node-space mapping
+        // generated bindings receive (issue #1327).
+        event.scene_x = gesture.x;
+        event.scene_y = gesture.y;
+        event.timestamp_s = gesture.timestamp_s;
+        (void)dispatch_event_to(*target, event);
+        if (!event.prevent_default && !event.handled) {
+            InputDispatchResult result;
+            result.dispatched = true;
+            result.type = EventType::ContextMenu;
+            result.target = target;
+            result.target_id = target->id();
+            result.context_menu_requested = true;
+            result.context_menu_target = target;
+            result.context_menu_keyboard = false;
+            result.context_menu_x = gesture.x;
+            result.context_menu_y = gesture.y;
+            context_menu_hook_(context_menu_user_, root, result);
+        }
+    }
 }
 
 void InputPump::deliver_gestures() {

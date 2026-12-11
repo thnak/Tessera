@@ -39,8 +39,13 @@
 #include <string_view>
 #include <vector>
 
+namespace tessera::hal {
+class Clipboard;
+}
+
 namespace tessera::ui {
 class InputRouter;
+struct InputDispatchResult;
 }
 
 namespace tessera::ui::text {
@@ -220,6 +225,20 @@ public:
     // opted in and still reaches the scene, and window blur closes the transient ones. The window
     // installs it as the input pump's filter; headless drivers call it before dispatching.
     bool handle_overlay_input(const ui::InputEvent& event);
+
+    // The default text context menu (issue #1327): the window clipboard the menu and the
+    // paste-capable fields read through. Borrowed; null (the default) disables Copy/Cut/Paste
+    // rather than pretending an empty clipboard. The window driver lends its native clipboard;
+    // tests lend a MemoryClipboard.
+    void set_clipboard(hal::Clipboard* clipboard);
+    [[nodiscard]] hal::Clipboard* clipboard() noexcept;
+    // Answers a surviving InputDispatchResult context-menu request (secondary press, Shift+F10 /
+    // Menu key, or a touch long-press translated at the pump): opens the default menu for its
+    // target on the overlay layer. Returns true when a menu opened. The window driver calls this
+    // from its post-dispatch hook; headless drivers call it themselves.
+    bool handle_context_menu_request(const ui::InputDispatchResult& result);
+    [[nodiscard]] bool context_menu_open();
+    void close_context_menu();
 
     // Back dispatch order: topmost dismissible overlay, else this handler, else unhandled. A null
     // handler means the app has no route stack, so Back is overlay-or-unhandled.

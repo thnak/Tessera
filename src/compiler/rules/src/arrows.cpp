@@ -88,8 +88,10 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         return symbol != nullptr && symbol->kind == SymbolKind::AnimatedValue;
     }
     // ADR-100: `e.stopPropagation()` on the handler's event parameter (not an analysed symbol);
-    // lowering checks it is the arrow's own first parameter.
-    if (callee.kind == ExprKind::Member && callee.text == "stopPropagation" &&
+    // lowering checks it is the arrow's own first parameter. `e.preventDefault()` (issue #1327)
+    // rides the same gate: a handler asks the dispatcher to skip its default action.
+    if (callee.kind == ExprKind::Member &&
+        (callee.text == "stopPropagation" || callee.text == "preventDefault") &&
         expr.operands.size() == 1 && !callee.operands.empty() &&
         callee.operands[0]->kind == ExprKind::Identifier) {
         return ctx.out.find(callee.operands[0]->text) == nullptr;

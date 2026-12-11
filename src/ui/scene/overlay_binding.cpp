@@ -2,6 +2,7 @@
 
 #include "tessera/ui/overlay/overlay_binding.hpp"
 
+#include <cmath>
 #include <utility>
 
 namespace tessera::ui {
@@ -74,6 +75,13 @@ void OverlayBinding::set_align(OverlayAlign align) {
     base_.placement->align = align;
 }
 
+void OverlayBinding::set_anchor_point(float x, float y) {
+    // A non-finite coordinate counts as 0, the rule placement applies in `compute_placement`; the
+    // rect anchor is a zero-size point, so side/align/gap place the box against it as against a node.
+    anchor_point_ = std::pair{std::isfinite(x) ? x : 0.0f, std::isfinite(y) ? y : 0.0f};
+    anchor_ = 0;
+}
+
 void OverlayBinding::set_gap(float gap) {
     if (!base_.placement) {
         base_.placement = OverlayPlacement{};
@@ -109,7 +117,15 @@ void OverlayBinding::update(bool open) {
         return;
     }
     OverlaySpec spec = base_;
-    if (anchor_ != 0) {
+    if (anchor_point_) {
+        // The point anchor (#1327) wins over the node anchor: the same precedence the setters keep
+        // (writing one clears the other), restated here so a base placement's own anchor cannot
+        // outrank it either.
+        OverlayPlacement placement = spec.placement.value_or(OverlayPlacement{});
+        placement.anchor = OverlayAnchor::at(
+            rendering::rhi::Rect{anchor_point_->first, anchor_point_->second, 0.0f, 0.0f});
+        spec.placement = placement;
+    } else if (anchor_ != 0) {
         OverlayPlacement placement = spec.placement.value_or(OverlayPlacement{});
         placement.anchor = OverlayAnchor::of(anchor_);
         spec.placement = placement;

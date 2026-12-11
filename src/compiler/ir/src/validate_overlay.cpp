@@ -41,10 +41,11 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
                    "Slot");
         }
     }
-    static const char* const kAllowed[] = {"open",       "anchor",          "layer",
-                                           "side",       "align",           "gap",
-                                           "focus",      "dismissOnEscape", "dismissOnOutside",
-                                           "persistent", "priority",        "id"};
+    static const char* const kAllowed[] = {"open",         "anchor",     "anchorPointX",
+                                           "anchorPointY", "layer",      "side",
+                                           "align",        "gap",        "focus",
+                                           "dismissOnEscape", "dismissOnOutside",
+                                           "persistent",   "priority",   "id"};
     for (const auto& [name, value] : node.props) {
         (void)value;
         bool allowed = false;
@@ -67,11 +68,20 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
             report(std::string("`") + literal + "` is a literal string");
         }
     }
+    // Issue #1327: `anchorPoint={{ x, y }}` is two numeric props, and a point needs both halves;
+    // one alone is a half-written point, not a defaulted coordinate.
+    for (const char* half : {"anchorPointX", "anchorPointY"}) {
+        const char* other = half[11] == 'X' ? "anchorPointY" : "anchorPointX";
+        if (node.props.count(half) != node.props.count(other)) {
+            report(std::string("`anchorPoint` of an Overlay is `x` and `y` together, not one half"));
+        }
+    }
     // ADR-100: `side`, `align`, `gap` and the dismissal flags are expressions read when the entry
     // opens. A literal is held to the closed set of its kind; anything else is an expression and
-    // is type-checked like any prop.
-    for (const char* name :
-         {"side", "align", "dismissOnEscape", "dismissOnOutside", "persistent", "gap"}) {
+    // is type-checked like any prop. The `anchorPoint` halves (#1327) are numeric expressions read
+    // the same way, so a numeric literal stands and any other literal kind does not.
+    for (const char* name : {"side", "align", "dismissOnEscape", "dismissOnOutside", "persistent",
+                             "gap", "anchorPointX", "anchorPointY"}) {
         const auto found = node.props.find(name);
         if (found == node.props.end()) {
             continue;
@@ -87,10 +97,11 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
         const std::string_view key = name;
         const bool flag =
             key == "dismissOnEscape" || key == "dismissOnOutside" || key == "persistent";
+        const bool numeric = key == "gap" || key == "anchorPointX" || key == "anchorPointY";
         if (flag ? !std::holds_alternative<bool>(value)
-                 : (key == "gap" ? (!std::holds_alternative<std::int64_t>(value) &&
-                                    !std::holds_alternative<double>(value))
-                                 : !std::holds_alternative<std::string>(value))) {
+                 : (numeric ? (!std::holds_alternative<std::int64_t>(value) &&
+                               !std::holds_alternative<double>(value))
+                            : !std::holds_alternative<std::string>(value))) {
             report(std::string("`") + name + "` is a literal of the wrong kind");
         }
     }

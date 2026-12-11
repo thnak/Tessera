@@ -91,6 +91,7 @@ The field lists are the proposal of this spec; the normative event model is
 | `CompositionEvent` | `text: string`, `start: int`, `end: int` | `onCompositionStart/Update/End` |
 | `ScrollEvent` | `offsetX: float`, `offsetY: float`, `viewportWidth: float`, `viewportHeight: float`, `contentWidth: float`, `contentHeight: float` | `onScroll` |
 | `ClickEvent` | the click record, also the `onDoubleClick` payload | `onClick`, `onDoubleClick` |
+| `ContextMenuEvent` | `x: float`, `y: float` (logical px in the box space of the node the handler is written on, like `PointerEvent`; for a keyboard request it is the handler node's centre), `keyboard: bool` (`true` for Shift+F10 / Menu key) | `onContextMenu` |
 | `WheelEvent` | `deltaX: float`, `deltaY: float` (platform wheel units with the web sign, so a positive `deltaY` scrolls content down; one notch is one unit on every platform), `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool` | `onWheel` |
 | `SizeChangeEvent` | `width: float`, `height: float`, `contentWidth: float`, `contentHeight: float` (logical px; border box and content box, [layout observation](../../design/layout-observation.md) section 6.1) | `onSizeChange` |
 | `AnimationEvent` | `animationName: string` (the `@keyframes` name), `elapsedTime: float` (seconds, section 5) | `onAnimationStart/Iteration/End/Cancel` |
@@ -124,10 +125,14 @@ redaction rules of [`text-editing-v1.md`](../text-editing-v1.md) section 10 appl
    see [`react-compat.md`](react-compat.md) section 3).
 5. **Native handler** (9.3): the first parameter, if present, is annotated with the payload record name
    imported from `"tessera"`: `(e: TextChangeEvent): void`. A different annotation (`string`) is
-   `TESSERA_JSX_TYPE_MISMATCH`. `preventDefault` exists only in the developer C++ member of the
-   class; the TS record has no methods and the preview body cannot call it [Q3]. An inline handler may
-   call `e.stopPropagation()` on its first parameter (ADR-100): the generated adapter ends the scene dispatch
-   after the handler returns.
+   `TESSERA_JSX_TYPE_MISMATCH`. `preventDefault` on the event record is the one exception to
+   "records have no methods" for TSX (issue #1327): an inline handler may call
+   `e.preventDefault()` on its first parameter, and the generated adapter reads the request back
+   onto the scene event exactly like a stop-propagation request (ADR-100's readback pattern), so
+   the default action is skipped (a context menu, Tab traversal). The preview body executes it as
+   a no-op. An inline handler may likewise call `e.stopPropagation()` on its first parameter: the
+   generated adapter ends the scene dispatch after the handler returns. Developer C++ may also
+   set `prevent_default` natively.
 6. Event delivery is on the UI thread at tick boundaries and never blocks
    ([`component-model-v1.md`](../component-model-v1.md) section 4).
 7. A `disabled` element does not deliver pointer, key, focus or change events; the handler stays in IR.
@@ -143,10 +148,10 @@ by layout observation, not through event dispatch, so it neither bubbles nor cap
 
 | Element | Events |
 |---|---|
-| `View`, `Text` | `onClick`, `P`, `W`, `K`, `F`, `S`, `A` (`K` and `F` need `tabIndex`, section 4) |
-| `Button` | `onClick`, `P`, `W`, `K`, `F`, `S`, `A` |
-| `TextInput`, `TextArea` | `onChange`, `onSubmit`, `K`, `F`, `onSelectionChange`, `onCompositionStart/Update/End`, `S`, `A` |
-| `Scroll` | `onClick`, `onScroll`, `P`, `W`, `S`, `A` |
+| `View`, `Text` | `onClick`, `onContextMenu`, `P`, `W`, `K`, `F`, `S`, `A` (`K` and `F` need `tabIndex`, section 4) |
+| `Button` | `onClick`, `onContextMenu`, `P`, `W`, `K`, `F`, `S`, `A` |
+| `TextInput`, `TextArea` | `onChange`, `onSubmit`, `onContextMenu`, `K`, `F`, `onSelectionChange`, `onCompositionStart/Update/End`, `S`, `A` |
+| `Scroll` | `onClick`, `onContextMenu`, `onScroll`, `P`, `W`, `S`, `A` |
 | `VirtualList`, `VirtualGrid` | `onEndReached`, `onScroll`, `S`, `A` |
 | `ErrorBoundary` | `onError` (no `S`, no `A`: it has no layout box and no scene node) |
 | `CustomElement` | the events of its manifest entry plus `onPointer`, `onKey`, `onWheel`, `onText`, `onGamepad` as the manifest `input` list allows, and `S`, `A` |
@@ -155,8 +160,8 @@ by layout observation, not through event dispatch, so it neither bubbles nor cap
 
 `onWheel` is the platform wheel event, delivered through the normal capture → target → bubble path
 to the deepest hit node before the scroll default action runs. A `WheelEvent` handler that wants to
-own the gesture sets `prevent_default` (native C++ only, [Q3](react-compat.md)); the TS record has
-no `preventDefault`. `W`, like `P`, is not on `VirtualList`/`VirtualGrid` (their `onScroll` reports
+own the gesture calls `e.preventDefault()` (rule 5; native C++ sets `prevent_default` directly).
+`W`, like `P`, is not on `VirtualList`/`VirtualGrid` (their `onScroll` reports
 the applied move) or on `Image`/`Path` (no pointer handlers). It is not on `TextInput`/`TextArea`
 either: a field scrolls with its caret and has no wheel surface of its own. Evidence:
 `lowering_nodes`, `codegen_generate`, `scene_event_binding`.
@@ -170,10 +175,22 @@ not delayed or suppressed, as in a browser. Evidence: `double_click`, `lowering_
 `onLongPress` stays open: the gesture arena emits it through a synchronous callback, so it needs
 input-to-scene dispatch (see [interaction-defaults-v1.md](../interaction-defaults-v1.md) section 6).
 
-Not defined in V1, so rejected as unknown: `onDoubleClick`, `onContextMenu`,
+`onContextMenu` (issue #1327) is on `View`, `Text`, `Button`, `TextInput`, `TextArea` and
+`Scroll` and carries a `ContextMenuEvent`. The InputRouter synthesizes it: a secondary-button
+press dispatches it at the press point before that press's own `PointerDown` (right-button
+handlers still run, matching the web); Shift+F10 or the Menu key dispatches it at the focused
+node after the node's key handler, only when unconsumed, at the node's centre in scene space
+(which generated bindings map into box space like any pointer event). A touch long-press claimed
+by the gesture arena is translated by the input pump at the press point. It bubbles through
+bindings like `onClick`. When no handler calls `preventDefault` (or sets `handled` natively),
+the app host shows the default text context menu for text nodes; a handler that opens its own
+menu calls `preventDefault` (the library `ContextMenu` does). Evidence: `context_menu_dispatch`,
+`ref_scroll` (the ref half), `library_action_container`.
+
+Not defined in V1, so rejected as unknown:
 `onDrag*`, `onTouch*`, `onMouse*`, `onInput`, `onLongPress` and the gesture recognizers of
 [`scroll-and-gestures-v1.md`](../scroll-and-gestures-v1.md) section 5, which name no handler props
-[Q21]; they are open design items (drag and drop #1324, context menu #1327, gesture props #1328), not rejections. `onEditCommand` (advanced) is deferred until `text-editing-v1.md` defines its record.
+[Q21]; they are open design items (drag and drop #1324, gesture props #1328), not rejections. `onEditCommand` (advanced) is deferred until `text-editing-v1.md` defines its record.
 
 ### 3.1 Reading the node's own box in a pointer handler (issue #532)
 

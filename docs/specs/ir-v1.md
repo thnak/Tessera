@@ -424,7 +424,10 @@ overlay content root while `open` holds ([`overlay-lowering.md`](../design/overl
   component ref that has a `target`), `layer`, `focus`, `id` (literal strings),
   `priority` (a literal integer) and, since ADR-100, `side`, `align`, `gap`, `dismissOnEscape`,
   `dismissOnOutside` and `persistent`, each of which is either a literal of its kind (a closed token, a
-  number of at least 0, a boolean) or any pure Expression, read when the entry opens. `events` may carry
+  number of at least 0, a boolean) or any pure Expression, read when the entry opens. Since #1327 the set
+  also carries `anchorPointX`/`anchorPointY` (the two numeric halves of the TSX `anchorPoint={{ x, y }}`
+  prop, in window logical px, written together or not at all), each a numeric literal or any pure
+  Expression, read when the entry opens. `events` may carry
   `onDismiss` only (no payload).
 - Exactly one child, with no `condition` or `loop`, and not a `Slot`. The node has no `style`, `text`,
   `key`, `condition`, `loop`, `fallback` or `itemTemplate`; it is not the component root and not inside

@@ -71,8 +71,8 @@ private:
             !options_.include_callees &&
             (callee.kind == ExprKind::Identifier ||
              (callee.kind == ExprKind::Member &&
-              (callee.text == "set" || callee.text == "focus" || callee.text == "blur" ||
-               callee.text == "scrollIntoView" || callee.text == "stopPropagation")));
+              (is_ref_host_method(callee.text) || callee.text == "set" ||
+               callee.text == "stopPropagation" || callee.text == "preventDefault")));
         if (!skipped) {
             (*this)(callee);
         }

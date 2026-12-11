@@ -13,7 +13,9 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string_view>
+#include <utility>
 
 namespace tessera::ui {
 
@@ -38,10 +40,21 @@ public:
     // Builds the content; read when the host mounts, so it may be set before or after update().
     void set_content(std::function<void(Node& content)> content);
     // The anchor node of the next open (0: a window anchor when the base has a placement). A change
-    // while open does not move the entry; close and reopen to re-anchor.
+    // while open does not move the entry; close and reopen to re-anchor. A non-zero node also
+    // clears any point anchor (see set_anchor_point), so the last anchor written wins.
     void set_anchor(NodeId node) noexcept {
         anchor_ = node;
+        if (node != 0) {
+            anchor_point_.reset();
+        }
     }
+    // The point anchor of the next open (issue #1327, ADR-081 decision 3): a window-logical point
+    // for a context menu at the pointer, placed with `OverlayAnchor::at(Rect{x, y, 0, 0})` in
+    // preference to the node anchor; it reads like the reactive options below, so a change while
+    // open does not move the entry -- close and reopen to apply it. Setting a point clears the node
+    // anchor; `set_anchor(0)` keeps the point (a generated update writes the ref read and the point
+    // on the same frame, in that order). A non-finite coordinate counts as 0, as placement does.
+    void set_anchor_point(float x, float y);
     // Reactive options (ADR-100): a component whose `<Overlay>` writes `side`, `align`, `gap` or a
     // dismissal flag as an expression calls these with the current value before each update(). Like
     // the anchor, a value is read when the entry opens; a change while open does not move or
@@ -82,6 +95,7 @@ private:
     OverlayHost& host_;
     OverlaySpec base_;
     NodeId anchor_ = 0;
+    std::optional<std::pair<float, float>> anchor_point_;
     bool requested_ = false;
     std::shared_ptr<State> state_;
 };

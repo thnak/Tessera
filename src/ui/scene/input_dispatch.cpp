@@ -60,6 +60,60 @@ Event make_pointer_event(EventType type, const InputEvent& input) {
     return event;
 }
 
+// True for the two keyboard context-menu chords (issue #1327): Shift+F10 and the dedicated Menu
+// key. Both are KeyDown only; a repeat KeyDown asks again, like a repeated F10 in a browser.
+bool is_context_menu_key(const InputEvent& input) {
+    if (input.type != InputEventType::KeyDown) {
+        return false;
+    }
+    if (input.key == key::kMenu) {
+        return true;
+    }
+    return input.key == key::kF1 + 9 && has_modifier(input.modifiers, Modifier::Shift);
+}
+
+// Dispatches one ContextMenu request to `target` (issue #1327): bubbles through bindings like a
+// click, and reports through `result` whether the default survives. The scene position the event
+// carries is the pointer for a secondary press and the node's world-bounds centre for a keyboard
+// request (no pointer to name); generated bindings then see it mapped into each bound node's box
+// space, like every other pointer event. The same scene point is reported on the result so the
+// app host anchors the default menu at the press point instead of a bound corner.
+void dispatch_context_menu(Node& target, const InputEvent& input, bool keyboard,
+                           InputDispatchResult& result) {
+    Event event;
+    event.type = EventType::ContextMenu;
+    event.keyboard_triggered = keyboard;
+    event.button = keyboard ? PointerButton::None : PointerButton::Right;
+    event.pointer_id = input.pointer_id;
+    event.pointer_kind = input.pointer_kind;
+    event.timestamp_s = input.timestamp_s;
+    event.modifiers = input.modifiers;
+    if (keyboard) {
+        const rhi::Rect bounds = target.world_bounds();
+        event.x = bounds.x + bounds.width * 0.5f;
+        event.y = bounds.y + bounds.height * 0.5f;
+    } else {
+        event.x = input.x;
+        event.y = input.y;
+    }
+    // The scene point a handler anchors a menu at (`<Overlay anchorPoint>`), preserved across the
+    // node-space mapping generated bindings receive (issue #1327).
+    event.scene_x = event.x;
+    event.scene_y = event.y;
+    (void)dispatch_event_to(target, event);
+    result.type = EventType::ContextMenu;
+    result.target = &target;
+    result.target_id = target.id();
+    result.dispatched = true;
+    result.context_menu_requested = !event.prevent_default && !event.handled;
+    result.context_menu_keyboard = keyboard;
+    result.context_menu_x = event.x;
+    result.context_menu_y = event.y;
+    if (result.context_menu_requested) {
+        result.context_menu_target = &target;
+    }
+}
+
 Event make_key_event(EventType type, const InputEvent& input) {
     Event event;
     event.type = type;
@@ -142,6 +196,17 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
             result = dispatch_to_target(*target, event);
             prevent_default = event.prevent_default;
             consumed = event.handled || event.prevent_default;
+        }
+        // Issue #1327: Shift+F10 / Menu key asks for the context menu at the focused node. It
+        // runs after the node's own key handler (which may consume the key) and only when the
+        // handler did not; a handler that wants the menu asks through `onContextMenu` instead.
+        if (type == EventType::KeyDown && !consumed && is_context_menu_key(input)) {
+            if (Node* target = focus_manager_.focused()) {
+                dispatch_context_menu(*target, input, true, result);
+                if (result.context_menu_requested) {
+                    return result;
+                }
+            }
         }
         synthesize_key_click(input, consumed);
 
@@ -287,8 +352,22 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         } else if (focus_manager_.allows_focus(*target)) {
             focus_manager_.clear_focus();
         }
+        // Issue #1327: a secondary-button press asks for the context menu at the press point
+        // before the press itself is delivered, so a handler's `preventDefault` (or an app menu
+        // with `handled`) replaces the default text menu. The press still dispatches normally:
+        // right-button PointerDown handlers are not suppressed, matching the web.
+        if (input.button == PointerButton::Right) {
+            dispatch_context_menu(*target, input, false, result);
+            result.type = type;
+        }
         Event event = make_pointer_event(type, input);
-        return dispatch_to_target(*target, event);
+        InputDispatchResult pressed = dispatch_to_target(*target, event);
+        pressed.context_menu_requested = result.context_menu_requested;
+        pressed.context_menu_target = result.context_menu_target;
+        pressed.context_menu_keyboard = result.context_menu_keyboard;
+        pressed.context_menu_x = result.context_menu_x;
+        pressed.context_menu_y = result.context_menu_y;
+        return pressed;
     }
 
     if (input.type == InputEventType::PointerMove) {

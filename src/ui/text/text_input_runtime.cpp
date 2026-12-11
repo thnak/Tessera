@@ -106,6 +106,17 @@ bool TextInputRuntime::handle_event(Event& event) {
     return consumed;
 }
 
+bool TextInputRuntime::run_command(EditCommand command, hal::Clipboard* clipboard) {
+    const bool ran = controller_->run(command, clipboard);
+    const std::uint64_t edits = controller_->committed_edit_count();
+    if (edits != seen_committed_edits_) {
+        seen_committed_edits_ = edits;
+        emit_change();
+    }
+    publish_decoration();
+    return ran;
+}
+
 bool TextInputRuntime::delete_surrounding(std::size_t before, std::size_t after) {
     if (target_ == nullptr ||
         !style::has_state(target_->pseudo_state(), style::PseudoState::Focus)) {

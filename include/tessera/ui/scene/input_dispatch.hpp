@@ -39,6 +39,22 @@ struct InputDispatchResult {
     // fires only for KeyDown after the focused node's handler and only when the event was not
     // consumed; a fired accelerator suppresses the router's Tab default action.
     BindingId accelerator_fired = kInvalidBindingId;
+    // Issue #1327: a context-menu request was dispatched (secondary press, Shift+F10 / Menu key,
+    // or a touch long-press translated at the pump) and no handler prevented its default.
+    // `context_menu_target` is the node the request was dispatched to, borrowed for the duration
+    // of the pump call; the app host shows the default text menu for it.
+    bool context_menu_requested = false;
+    Node* context_menu_target = nullptr;
+    // True when the request came from the keyboard (Shift+F10 / Menu key): the menu anchors at
+    // the target's node centre rather than at a pointer position.
+    bool context_menu_keyboard = false;
+    // The request point in scene (window logical px) coordinates: the press point for a pointer
+    // or long-press request, the target node's world-bounds centre for a keyboard one. Valid
+    // only when `context_menu_requested`; the app host anchors the default menu here through the
+    // overlay point anchor, so it never re-derives a point from the target (which would lose the
+    // press position and misplace the menu for a node nested in a scroller or a transform).
+    float context_menu_x = 0.0f;
+    float context_menu_y = 0.0f;
 };
 
 InputDispatchResult dispatch_input(Node& root, const InputEvent& input);

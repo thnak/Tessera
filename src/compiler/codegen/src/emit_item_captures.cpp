@@ -140,9 +140,15 @@ void emit_item_capture_adapters(CppWriter& writer, std::string_view component_na
         if (adapter.stops) {
             writer.line(stop_clear("component"));
         }
+        if (adapter.prevents) {
+            writer.line(prevent_clear("component"));
+        }
         writer.line("component->" + adapter.method + "(" + leading + adapter.event_argument + ");");
         if (adapter.stops) {
             writer.line(stop_readback("component"));
+        }
+        if (adapter.prevents) {
+            writer.line(prevent_readback("component"));
         }
         writer.close("");
     }

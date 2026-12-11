@@ -312,6 +312,26 @@ bool emit_overlay_update(CppWriter& writer, const ir::Component& component, cons
             const std::string ref = "this->" + member_name(anchor);
             writer.line(binding + "->set_anchor(" + ref + " != nullptr ? " + ref + "->id() : 0);");
         }
+        // Issue #1327: `anchorPoint={{ x, y }}` stands in the IR as the two numeric props
+        // `anchorPointX`/`anchorPointY`. Written after the ref anchor, because `set_anchor_point`
+        // clears the node anchor (and a non-zero `set_anchor` would clear a point written before
+        // it), so on an update that carries both the point wins, as at the open edge. A literal
+        // coordinate is emitted here too, not at mount: the point is a runtime value that moves,
+        // unlike the base spec's static placement.
+        if (const ir::Expr* point_x = prop_of(node, "anchorPointX");
+            point_x != nullptr && prop_of(node, "anchorPointY") != nullptr) {
+            const ir::Expr* point_y = prop_of(node, "anchorPointY");
+            const ExprEmission emitted_x = emit_expr(*point_x, component);
+            if (!emitted_x.error.empty()) {
+                return fail(error, "the `anchorPoint` of `" + node.id + "`: " + emitted_x.error);
+            }
+            const ExprEmission emitted_y = emit_expr(*point_y, component);
+            if (!emitted_y.error.empty()) {
+                return fail(error, "the `anchorPoint` of `" + node.id + "`: " + emitted_y.error);
+            }
+            writer.line(binding + "->set_anchor_point(static_cast<float>(" + emitted_x.text +
+                        "), static_cast<float>(" + emitted_y.text + "));");
+        }
         // ADR-100: an expression-valued option is handed to the binding before the `open` edge, so
         // the entry that opens this frame reads the current value. A literal was written into the
         // base spec at mount and emits nothing here.

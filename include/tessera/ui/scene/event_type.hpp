@@ -91,7 +91,15 @@ enum class EventType : std::uint8_t {
     // within `ClickSynthesizer::kDoubleClickSeconds` and `kDoubleClickSlop`, dispatched right after
     // that click's own `Click`. Appended after the animation events so `is_animation_event` keeps
     // its range. Carries the pointer fields of the click; bubbles through bindings like `Click`.
-    DoubleClick
+    DoubleClick,
+    // A context-menu request (issue #1327, interaction-defaults-v1 section 5): a secondary-button
+    // press, Shift+F10 or the Menu key on the focused node, or a touch long-press the gesture arena
+    // claimed. Synthesized by the InputRouter (pointer and keyboard) or the app host (long-press),
+    // never by a platform: the platform only delivers the secondary press and the keys. Bubbles
+    // through bindings like `Click`; `Event::keyboard_triggered` records the keyboard path and
+    // `prevent_default` suppresses the default text menu. Appended after `DoubleClick` so
+    // `is_animation_event` keeps its range and no enumerator value changes.
+    ContextMenu
 };
 
 // True for the eight animation and transition events, which bubble through generated bindings.

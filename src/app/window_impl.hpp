@@ -19,6 +19,7 @@
 #include "tessera/app/window.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/diagnostics/offscreen_pressure.hpp"
+#include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
@@ -415,6 +416,10 @@ struct WindowHost::Impl {
     // when the controller actually moved the cap.
     double applied_present_cap_hz = 0.0;
     std::unique_ptr<AppHost> host;
+    // The process clipboard the host's default text context menu (issue #1327) reads and writes
+    // through. Declared right after `host` so it outlives the menu that borrows it: destruction
+    // runs in reverse order, so `host` dies first and drops the menu before the clipboard goes.
+    std::unique_ptr<hal::Clipboard> clipboard;
     // Last OS reduced-motion value pushed to `host`; a SystemSettingsChanged event re-queries it.
     MotionPreference motion;
     // The window's one accessibility controller (issue #185/#186). Declared AFTER `window` and

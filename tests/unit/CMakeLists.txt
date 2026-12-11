@@ -1128,6 +1128,31 @@ target_link_libraries(scene_scroll_event_tests PRIVATE tessera_scene)
 
 add_test(NAME scene_scroll_event COMMAND scene_scroll_event_tests)
 
+add_executable(context_menu_dispatch_tests
+    context_menu_dispatch_tests.cpp)
+
+target_link_libraries(context_menu_dispatch_tests PRIVATE tessera_input_pump)
+
+add_test(NAME context_menu_dispatch COMMAND context_menu_dispatch_tests)
+
+# Issue #1327: the AppHost/DefaultContextMenu integration -- a surviving context-menu request
+# opens the default menu, Copy/Paste round-trip through the window clipboard, user-select:none
+# and secure fields trim it, and a keyboard request anchors at the node centre.
+add_executable(host_context_menu_tests
+    host_context_menu_tests.cpp)
+
+target_link_libraries(host_context_menu_tests PRIVATE tessera_app tessera_runtime tessera_text_edit
+    tessera_hal_clipboard)
+
+add_test(NAME host_context_menu COMMAND host_context_menu_tests)
+
+add_executable(ref_scroll_tests
+    ref_scroll_tests.cpp)
+
+target_link_libraries(ref_scroll_tests PRIVATE tessera_scene)
+
+add_test(NAME ref_scroll COMMAND ref_scroll_tests)
+
 add_executable(dirty_pass_tests
     dirty_pass_tests.cpp)
 

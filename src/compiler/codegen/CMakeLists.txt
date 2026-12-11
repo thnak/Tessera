@@ -24,6 +24,7 @@ add_library(tessera_codegen STATIC
     src/emit_dynamic_plan_query.cpp
     src/emit_dynamic_plan_util.cpp
     src/emit_events.cpp
+    src/emit_event_adapters.cpp
     src/emit_handler_captures.cpp
     src/emit_call_prop.cpp
     # emit_expr.cpp is the expression switch; naming/literal spelling and the action emitter are

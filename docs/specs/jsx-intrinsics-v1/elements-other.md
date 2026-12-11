@@ -83,9 +83,22 @@ IR kind `Scroll`. The only built-in scrollable container
 
 Children: nodes only; text runs are `TESSERA_JSX_CHILDREN_NOT_ALLOWED` (subset 10.4). Events:
 `onClick` (`ClickEvent`; a press on a row inside the scrollport bubbles here), `onScroll`
-(`ScrollEvent`), the six pointer events, `onWheel` (`WheelEvent`). Ref: `Scroll` (needed
-for `scroll_to` and
-`scroll_to_key`, which are developer C++ in V1). `scroll-behavior`, `overscroll-behavior`,
+(`ScrollEvent`), the six pointer events, `onWheel` (`WheelEvent`). Ref: `Scroll`. A `Scroll` ref is
+the reusable ref (`r` from `useRef`): the handler statements callable on it are `r.focus()`/`r.blur()`
+and the scroll methods below, all no-ops while the ref holds no node, and the two `scrollTo`/`scrollBy`
+forms also work on any ref whose node is a scroll container.
+
+- `r.scrollTo(x, y)` (issue #1617) sets the absolute scroll offset: `x` and `y` are pure expressions
+  (at most two arguments; a missing axis lowers to the literal `0`, so `scrollTo(100)` scrolls to
+  `x = 100, y = 0`). Anything beyond two arguments is `TESSERA_IR_UNSUPPORTED`.
+- `r.scrollBy(dx, dy)` adds a delta to the current offset, with the same argument rule.
+- Both lower to the IR `scrollTo`/`scrollBy` actions and call `ui::scroll_to_programmatic` /
+  `ui::scroll_by_programmatic` on the ref's node, so they honor the node's `scroll-behavior` (a
+  `smooth` request eases through the scroll animation) and reduced motion (every smooth request is
+  immediate), exactly like a developer-C++ programmatic scroll. The target is clamped to the scroll
+  range, and a non-scrollable node does not move. `scroll_to_key` stays developer C++ (`VirtualRange`).
+
+`scroll-behavior`, `overscroll-behavior`,
 `overscroll-effect` and `scrollbar-gutter` are style properties
 ([`stylesheet-v1.md`](../stylesheet-v1.md) section 11), not props. Snap, physics and sticky/anchoring
 configuration have no JSX form in V1 ("configured through `ScrollSnap`" names an API, not a prop)
@@ -191,6 +204,7 @@ overlay content root while `open` is true.
 |---|---|---|---|---|---|---|
 | `open` | bool | yes | - | E | `props.open` | The only input that opens or closes the overlay (controlled, as `checked` is for `Switch`) |
 | `anchor` | name of a `useRef` | no | window | N | `props.anchor` (the `ref::` id, a literal) | The ref must be attached to an element of the same component (`TESSERA_IR_UNRESOLVED`). Absent: a window anchor |
+| `anchorPoint` | `{ x: number, y: number }` | no | - | E | `props.anchorPointX`, `props.anchorPointY` | A point in window logical px for a context menu at the pointer (#1327, ADR-081 decision 3), written `anchorPoint={{ x, y }}`; lowering splits it into the two expression props, read when the entry opens and taking precedence over `anchor` |
 | `layer` | `"overlay"`, `"modal"`, `"tooltip"`, `"toast"` | no | `"overlay"` | L | `props.layer` | A closed token |
 | `side` | `"top"`, `"bottom"`, `"start"`, `"end"`, `"center"` | no | `"bottom"` | E | `props.side` | With no `anchor`, the window edge the overlay sits against. A string-token expression (ADR-100); a literal is a closed token, a runtime value outside the set keeps the default |
 | `align` | `"start"`, `"center"`, `"end"` | no | `"center"` | E | `props.align` | As `side` |
@@ -202,9 +216,13 @@ overlay content root while `open` is true.
 | `id` | string | no | - | L | `props.id` | The content root id and its `aria-label`; not the common selector `id` |
 | `onDismiss` | handler, no payload | no | - | H | `events.onDismiss` | Runs when the host closes the entry (Escape, back, outside press, blur); the component sets its state |
 
-- The expression-valued props (`side`, `align`, `gap`, the three flags) are read when the entry opens,
+- The expression-valued props (`side`, `align`, `gap`, the three flags, and the two halves of
+  `anchorPoint`) are read when the entry opens,
   before the `open` edge of the same update; like `anchor`, a change while the entry is open does not
   reconfigure it (close and reopen). The other props stay literal: they are identity or structure.
+- `anchorPoint` is the point anchor: codegen hands its two halves to `OverlayBinding::set_anchor_point`
+  on every update, after the `anchor` ref read, so a point wins over a ref anchor on the same update;
+  a non-finite coordinate counts as 0.
 - Children: exactly one element (`TESSERA_JSX_CHILDREN_COUNT`), not conditional, looped or a fragment.
   Wrap siblings in a `View`.
 - Placement: an `Overlay` is a child of a container, never the component root, and never inside a

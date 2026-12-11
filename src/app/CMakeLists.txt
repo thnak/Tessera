@@ -49,6 +49,7 @@ add_library(tessera_app STATIC
     layout_input_keep.cpp
     host_verify.cpp
     host_overlay.cpp
+    host_context_menu.cpp
     host_scroll.cpp
     host_accessors.cpp
     safe_area_state.cpp
@@ -202,6 +203,8 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         # behavior hook (issue #1183): a window app links the behavior engine through the driver.
         tessera_behavior
         tessera_gpu
+        # The native clipboard behind the default text context menu (issue #1327).
+        tessera_hal_clipboard
         tessera_hal_window
         tessera_input_pump
         tessera_paint

@@ -271,6 +271,10 @@ struct ChildItem {
                                          jsx::Span span);
 [[nodiscard]] bool lower_overlay_anchor(NodeState& state, const jsx::Expr& value, jsx::Span span,
                                         ir::Node& node);
+// Issue #1327 (node_overlay.cpp): `anchorPoint={{ x, y }}` of an `<Overlay>`, split into the
+// `anchorPointX`/`anchorPointY` expression props (an object literal has no plain IR form).
+[[nodiscard]] bool lower_overlay_anchor_point(NodeState& state, const jsx::Expr& value,
+                                              jsx::Span span, ir::Node& node);
 
 [[nodiscard]] bool lower_attributes(NodeState& state, const jsx::JsxNode& element,
                                     const ElementInfo& info, ir::Node& node);

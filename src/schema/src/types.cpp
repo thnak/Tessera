@@ -64,6 +64,15 @@ constexpr TypeField kWheelFields[] = {
     {"ctrl", "bool"},    {"alt", "bool"},     {"meta", "bool"},
 };
 
+// The context-menu request (issue #1327): the position in node-local px (the node centre for a
+// keyboard request) and whether the keyboard asked. `sceneX`/`sceneY` are the same point in
+// scene (window logical px) coordinates, the space `<Overlay anchorPoint>` is placed in; they
+// ride along because a generated handler only ever sees the node-local copy of `x`/`y`.
+constexpr TypeField kContextMenuFields[] = {
+    {"x", "float"},      {"y", "float"},      {"sceneX", "float"}, {"sceneY", "float"},
+    {"keyboard", "bool"},
+};
+
 constexpr TypeField kSizeChangeFields[] = {
     {"width", "float"},
     {"height", "float"},
@@ -100,7 +109,7 @@ template<std::size_t N> constexpr std::span<const TypeField> fields(const TypeFi
     return std::span<const TypeField>(list, N);
 }
 
-constexpr std::array<TypeRecord, 16> kTypeRecords{{
+constexpr std::array<TypeRecord, 17> kTypeRecords{{
     {"PointerEvent", fields(kPointerFields), "",
      "Node-local logical pixels; button 0 left, 1 middle, 2 right."},
     {"ClickEvent", fields(kClickFields), "",
@@ -117,6 +126,8 @@ constexpr std::array<TypeRecord, 16> kTypeRecords{{
      "Grapheme offsets; caret affinity is not exposed."},
     {"CompositionEvent", fields(kCompositionFields), "", "IME composition updates."},
     {"ScrollEvent", fields(kScrollFields), "", "All sizes in dp."},
+    {"ContextMenuEvent", fields(kContextMenuFields), "",
+     "Node-local px; `keyboard` is true for Shift+F10 / Menu key (issue #1327)."},
     {"WheelEvent", fields(kWheelFields), "",
      "Platform wheel units (one notch is one unit on every platform), web sign; the mods are the "
      "held modifier keys."},

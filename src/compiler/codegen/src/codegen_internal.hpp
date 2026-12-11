@@ -331,6 +331,9 @@ void emit_scene_action_includes(CppWriter& writer, const ir::Component& componen
 [[nodiscard]] bool handler_stops_propagation(const ir::Handler& handler);
 [[nodiscard]] bool component_uses_stop_actions(const ir::Component& component);
 void emit_stop_propagation_field(CppWriter& writer, const ir::Component& component);
+// Issue #1327 (emit_focus.cpp): the same pair for `e.preventDefault()`.
+[[nodiscard]] bool handler_prevents_default(const ir::Handler& handler);
+void emit_prevent_default_field(CppWriter& writer, const ir::Component& component);
 
 // Emits the component header/source (emit_header.cpp / emit_component.cpp). `module` supplies the
 // referenced components for composition and the `children` slot.

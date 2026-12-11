@@ -254,14 +254,14 @@ capability, never by a suppressed diagnostic.
 
 | Component | Status | Missing capability |
 | --- | --- | --- |
-| ContextMenu | blocked, spec only | `onContextMenu` on View/Text (#1327); `anchorPoint` on `Overlay` (ADR-081) |
+| ContextMenu | built (#1327) | `onContextMenu` dispatch on View/Text/Button/TextInput/TextArea/Scroll with `e.preventDefault()`; `anchorPoint` on `Overlay` (ADR-081 decision 3) |
 | Markdown | blocked, spec only | heterogeneous child lists from `.map`; a runtime Markdown parser (runtime and network Image sources landed with #1300) |
 | Tour | blocked, spec only | overlay anchor to a foreign node id; anchor ring; scrim cutout; steps as data |
 | LinkProvider | blocked, spec only | a static context carrying a handler (ADR-066) |
 | InternationalizationProvider | blocked, spec only | the i18n runtime and a per-subtree locale scope |
 | BottomSheetSwitcher | partial | named and indexed slots landed (ADR-131); focus move into a swapped panel is not expressible in TSX yet |
 | SankeyChart | built (#1614) | `ChartSurface::make_sankey` and the `type: "sankey"` records; node and link keyboard focus, node drag and ribbon grow-in are not built |
-| Carousel | partial | scroll rail only; no `scroll_to` or live offset from TSX |
+| Carousel | built (#1617) | scroll rail with previous/next navigation buttons paging through the ref's `scrollBy` and fade edges driven by the live `onScroll` offset |
 | CommandPalette | partial | no per-row shortcut hints (list indexing, jsx-subset-v1 section 8.2); no group headings |
 | Layout | built | named slots landed (ADR-131); panel resizing is composed with Resizable by the caller |
 | FieldLabel, FieldStatus | built (#1386) | multi-root components (ADR-133); Field, TextField and TextAreaField compose them with unchanged scene trees; no status icon part |

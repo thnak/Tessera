@@ -73,25 +73,32 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
             return mutate;
         }
     }
-    // ADR-100: `e.stopPropagation()` where `e` is the handler's first parameter.
-    if (callee.kind == jsx::ExprKind::Member && callee.text == "stopPropagation" &&
+    // ADR-100: `e.stopPropagation()` where `e` is the handler's first parameter, and issue
+    // #1327's `e.preventDefault()` on the same receiver: both ask the dispatcher to skip a
+    // default (propagation, or the event's default action) once the handler returns.
+    if (callee.kind == jsx::ExprKind::Member &&
+        (callee.text == "stopPropagation" || callee.text == "preventDefault") &&
         callee.operands.size() == 1 && callee.operands[0] &&
         callee.operands[0]->kind == jsx::ExprKind::Identifier && !arrow.params.empty() &&
         arrow.params.front() == callee.operands[0]->text) {
         if (statement.operands.size() != 1) {
-            fail_hook(state, "TESSERA_IR_UNSUPPORTED", "`stopPropagation()` takes no arguments",
-                      statement.span, kBodyRule);
+            fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                      "`" + callee.text + "()` takes no arguments", statement.span, kBodyRule);
             return std::nullopt;
         }
         ir::Action action;
-        action.kind = ir::ActionKind::StopPropagation;
+        action.kind = callee.text == "stopPropagation" ? ir::ActionKind::StopPropagation
+                                                       : ir::ActionKind::PreventDefault;
         return action;
     }
     if (callee.kind == jsx::ExprKind::Member &&
-        (callee.text == "focus" || callee.text == "blur" || callee.text == "scrollIntoView") &&
+        (callee.text == "focus" || callee.text == "blur" || callee.text == "scrollIntoView" ||
+         callee.text == "scrollTo" || callee.text == "scrollBy") &&
         callee.operands.size() == 1 && callee.operands[0] &&
         callee.operands[0]->kind == jsx::ExprKind::Identifier) {
-        return lower_ref_focus(state, statement, callee);
+        return callee.text == "scrollTo" || callee.text == "scrollBy"
+                   ? lower_ref_scroll(state, statement, callee, names)
+                   : lower_ref_focus(state, statement, callee);
     }
     if (callee.kind == jsx::ExprKind::Member && callee.text == "set" &&
         callee.operands.size() == 1 && callee.operands[0] &&
