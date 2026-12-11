@@ -13,6 +13,7 @@ add_library(tessera_codegen STATIC
     src/emit_component.cpp
     src/emit_composition.cpp
     src/emit_slots.cpp
+    src/emit_multi_root.cpp
     src/emit_lazy_branches.cpp
     src/emit_composition_graph.cpp
     src/emit_conditional.cpp
@@ -1896,6 +1897,47 @@ if (TESSERA_BUILD_TESTS)
         tessera_style)
     add_test(NAME scene_slots COMMAND scene_slots_tests)
 
+    # ADR-132: multi-root components in the preview builder.
+    add_executable(scene_multi_root_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scene_multi_root_tests.cpp
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_multi_root_tests PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(scene_multi_root_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_link_libraries(scene_multi_root_tests PRIVATE
+        tessera_behavior
+        tessera_automation_scene
+        tessera_css_module
+        tessera_ir_eval
+        tessera_text_edit
+        tessera_ir_ids
+        tessera_layout
+        tessera_lowering
+        tessera_scene
+        tessera_style)
+    add_test(NAME scene_multi_root COMMAND scene_multi_root_tests)
+
+    # Issue #1386: the Field family composes the multi-root FieldLabel and FieldStatus with unchanged
+    # trees (preview over the package sources).
+    add_executable(library_field_parts_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/library_field_parts_tests.cpp
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(library_field_parts_tests PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(library_field_parts_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_compile_definitions(library_field_parts_tests PRIVATE
+        TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+    target_link_libraries(library_field_parts_tests PRIVATE
+        tessera_behavior
+        tessera_automation_scene
+        tessera_css_module
+        tessera_ir_eval
+        tessera_text_edit
+        tessera_ir_ids
+        tessera_layout
+        tessera_lowering
+        tessera_scene
+        tessera_style)
+    add_test(NAME library_field_parts COMMAND library_field_parts_tests)
+
     # The default-locale catalog in the designer's in-memory path (#1105, #1120): preview text from
     # the staged catalog and the key check in the diagnostics. Beside `scene_component`, whose
     # fixtures and project plumbing it reuses.
@@ -2721,6 +2763,27 @@ if (TESSERA_BUILD_TESTS)
         target_compile_features(codegen_slots_runtime_tests PRIVATE cxx_std_23)
         add_test(NAME codegen_slots_runtime COMMAND codegen_slots_runtime_tests)
     endif ()
+
+    # ADR-132: multi-root components, lowered from TSX (tests/unit/multi_root_fixture.hpp).
+    # `codegen_multi_root_tests --write` owns tests/golden/codegen/multi_root.
+    set(_tessera_codegen_multi_root_golden_dir ${_tessera_codegen_golden_dir}/multi_root)
+    add_executable(codegen_multi_root_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_multi_root_tests.cpp)
+    target_link_libraries(codegen_multi_root_tests PRIVATE
+        tessera_lowering tessera_codegen tessera_ir_ids)
+    target_include_directories(codegen_multi_root_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(codegen_multi_root_tests PRIVATE
+        TESSERA_CODEGEN_MULTI_ROOT_GOLDEN_DIR="${_tessera_codegen_multi_root_golden_dir}")
+    add_test(NAME codegen_multi_root COMMAND codegen_multi_root_tests)
+
+    add_executable(codegen_multi_root_runtime_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_multi_root_runtime_tests.cpp)
+    target_include_directories(codegen_multi_root_runtime_tests PRIVATE
+        ${_tessera_codegen_multi_root_golden_dir}
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/multi_root)
+    target_link_libraries(codegen_multi_root_runtime_tests PRIVATE tessera_scene)
+    target_compile_features(codegen_multi_root_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME codegen_multi_root_runtime COMMAND codegen_multi_root_runtime_tests)
 
     # ADR-087 amendment 1 (slice 4c): the generated shape of a windowed list and its behavior over
     # the committed golden. `codegen_windowed_tests --write` owns tests/golden/codegen/windowed.

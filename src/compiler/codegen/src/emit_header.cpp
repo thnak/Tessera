@@ -17,6 +17,7 @@
 #include "emit_image_load.hpp"
 #include "emit_item_captures.hpp"
 #include "emit_layout_observe.hpp"
+#include "emit_multi_root.hpp"
 #include "emit_observables.hpp"
 #include "emit_props.hpp"
 #include "emit_schedule.hpp"
@@ -401,6 +402,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
                     ");");
         emit_slot_members(writer, module, component);
     }
+    emit_multi_root_members(writer, module, component, plan);
     writer.line("// Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;");
     writer.line("// unmount() runs cleanups in reverse declaration order.");
     writer.line("void mount();");

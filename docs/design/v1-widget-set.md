@@ -193,7 +193,8 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
   A disabled field is `aria-disabled`, so the runtime skips it. A non-empty `error` is rendered as text
   below the field and turns the border to the danger color.
 - Not composed on `Field`: its required `onValidate` payload prop cannot be supplied outside a `Form`
-  (#1064), so the same label, helper and error structure is restated in the component.
+  (#1064). Both compose `FieldLabel` and `FieldStatus` instead (#1386), whose lines land directly in
+  the field container (ADR-132), so the label, helper and error tree is the one `Field` builds.
 - Engine (the one change): the generated editor of a `TextArea` is now told it is multi-line
   (`set_multiline(true)`), so Enter inserts a line break. Found and filed
   ([#1090](https://github.com/thnak/Tessera/issues/1090)): the generated editor now applies `readOnly`
@@ -224,7 +225,7 @@ by name may exist under another one.
 | 1 primitives | Heading, Icon, Stack, Divider, Spinner, Badge, StatusDot, ScrollableArea, Card, Link, Kbd, Code (Text is a built-in tag) | `useScrollableArea` (not a separate hook: the engine owns the thumb, see [components/ScrollableArea.md](../specs/components/ScrollableArea.md)) |
 | 2 overlay base | none | Tooltip, Popover (#1059, #305) |
 | 3 controls | Button, IconButton, Indicator, Checkbox, CheckboxList, RadioGroup/RadioOptions, Switch, ProgressBar | |
-| 4 field stack | Field, TextField, TextAreaField, Form | FieldLabel, FieldStatus as parts of their own (the `field-label`/`field-status` `::part()` names are on `Field`, `TextField` and `TextAreaField`) |
+| 4 field stack | Field, TextField, TextAreaField, Form, FieldLabel, FieldStatus (multi-root components, [ADR-132](../../decisions/ADR-132-multi-root-components.md); the three fields compose them and keep their trees and the `field-label`/`field-status` parts) | |
 | 5 collections | List, ListItem, Item (`row` form, [spec](../specs/components/Item.md)) | Selector (#1035), DropdownMenu |
 | 6 composites | Tabs/Tab/TabPanel, Banner, EmptyState | Dialog, AlertDialog, Toast (#1248, #1052), Table, Layout, Section |
 

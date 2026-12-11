@@ -53,6 +53,11 @@ enum class NodeKind : std::uint8_t {
     // be a frame expression that reads the Stage clock), and its children are `Stage3D` nodes. It
     // is not a layout node and owns no 2D scene node.
     Stage3D,
+    // ADR-132: the root of a multi-root component (`return <>...</>`). It is only ever a
+    // component's root, owns no scene node and carries nothing but its children, the component's
+    // roots, which an instance splices into the caller's parent where the instance is written. It
+    // is additive: a module without one writes the bytes it wrote before.
+    Fragment,
 };
 
 std::string_view node_kind_name(NodeKind kind);

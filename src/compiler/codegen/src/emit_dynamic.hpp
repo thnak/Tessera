@@ -24,8 +24,10 @@ namespace tessera::compiler::codegen::internal {
 
 // How one child of a parent participates in the generated child-set update.
 // `IndexedSlot` is a callee's `{list[i]}` position (ADR-131): it shows at most one entry, chosen
-// by its index expression, so it advances the walk by one or zero.
-enum class DynamicChildKind : std::uint8_t { Static, Conditional, List, IndexedSlot };
+// by its index expression, so it advances the walk by one or zero. `Roots` is an instance of a
+// multi-root component whose root count can change (ADR-132): the walk re-places its roots and
+// advances by its live count.
+enum class DynamicChildKind : std::uint8_t { Static, Conditional, List, IndexedSlot, Roots };
 
 struct DynamicChild {
     DynamicChildKind kind = DynamicChildKind::Static;
@@ -43,6 +45,9 @@ struct DynamicChild {
     bool idle = false;
     // An `Overlay` (ADR-081): it attaches nothing to its parent, so it does not advance the walk.
     bool detached = false;
+    // The nodes a Static entry puts in the parent: 1, or the fixed root count of a multi-root
+    // instance (ADR-132).
+    std::size_t roots = 1;
 };
 
 // A parent node whose child set is dynamic. `children` lists every child in IR order so the
@@ -234,9 +239,11 @@ struct DynamicPlan {
 //
 // `records` is the module's record type table, threaded through so a text, key or condition
 // position can resolve a dotted member read into a record-typed cell (#827).
+// `module` resolves the component instances, so a multi-root instance counts its roots (ADR-132);
+// without it every instance is one node.
 [[nodiscard]] bool collect_dynamic_plan(const ir::Component& component,
                                         std::span<const ir::RecordType> records, DynamicPlan& plan,
-                                        std::string& error);
+                                        std::string& error, const ir::IrModule* module = nullptr);
 
 // Header emission: the bounded item cap/item structs (namespace scope, before the component
 // struct), the generated members, and the method declarations. `adapters` (when given) lets the

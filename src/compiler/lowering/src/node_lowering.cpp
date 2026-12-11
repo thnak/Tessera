@@ -331,14 +331,46 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
         }
         root_element = root_element->children.front().get();
     }
-    if (root_element->kind != jsx::JsxKind::Element) {
+    std::optional<ir::Node> root;
+    if (root_element->kind == jsx::JsxKind::Fragment) {
+        // ADR-132: a returned fragment is a multi-root component. Its roots follow the View child
+        // rules (text runs become Text nodes, conditionals and lists stay in place, a nested
+        // fragment splices), and an instance places them in the caller's parent, unwrapped.
+        ir::Node fragment;
+        fragment.kind = ir::NodeKind::Fragment;
+        fragment.id = internal::next_node_id(state);
+        fragment.source =
+            to_source_span(context.source_map, root_element->span, context.file);
+        if (!internal::lower_slot_children(state, *root_element, fragment)) {
+            return std::unexpected(single_error(*state.error));
+        }
+        if (fragment.children.empty()) {
+            internal::fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                                "a component that returns a fragment needs at least one root",
+                                root_element->span, "return the element, or null in a parent");
+            return std::unexpected(single_error(*state.error));
+        }
+        for (const ir::Node& child : fragment.children) {
+            if (child.kind == ir::NodeKind::Slot || child.kind == ir::NodeKind::Overlay ||
+                child.kind == ir::NodeKind::Suspense) {
+                internal::fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                                    "a root of a multi-root component is an element, a "
+                                    "conditional, a list or an instance, not `" +
+                                        std::string(ir::node_kind_name(child.kind)) + "`",
+                                    root_element->span, "wrap it in a container element");
+                return std::unexpected(single_error(*state.error));
+            }
+        }
+        root = std::move(fragment);
+    } else if (root_element->kind != jsx::JsxKind::Element) {
         internal::fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                            "a component must return exactly one element; a fragment is spliced "
-                            "only as a child (jsx-subset-v1.md section 10.1)",
+                            "a component must return one element or a fragment (jsx-subset-v1.md "
+                            "section 10.1)",
                             root_element->span, "wrap the children in one element");
         return std::unexpected(single_error(*state.error));
+    } else {
+        root = internal::make_node(state, *root_element);
     }
-    std::optional<ir::Node> root = internal::make_node(state, *root_element);
     if (!root) {
         return std::unexpected(single_error(*state.error));
     }

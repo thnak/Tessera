@@ -264,6 +264,7 @@ capability, never by a suppressed diagnostic.
 | Carousel | partial | scroll rail only; no `scroll_to` or live offset from TSX |
 | CommandPalette | partial | no per-row shortcut hints (list indexing, jsx-subset-v1 section 8.2); no group headings |
 | Layout | built | named slots landed (ADR-131); panel resizing is composed with Resizable by the caller |
+| FieldLabel, FieldStatus | built (#1386) | multi-root components (ADR-132); Field, TextField and TextAreaField compose them with unchanged scene trees; no status icon part |
 | DropdownMenu, MoreMenu | built | forward their `{children}` into `Menu` (ADR-131); no markup of their own |
 | ComplexSelector | partial | record lists cannot be passed as a prop argument in V1 (ir-v1-expr.md section 4.3) |
 | OverflowList | built | not evaluated by the in-process GenUI sandbox (`GENUI_BUILD`) |

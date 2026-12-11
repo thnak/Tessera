@@ -52,22 +52,8 @@ bool fail(std::string& error, std::string message) {
     return false;
 }
 
-} // namespace
-
-bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, std::string& variable,
-               std::string& error) {
-    NodeEmitContext context(writer, node, state, variable, error);
-    switch (emit_node_prelude(context)) {
-    case NodeEmitContext::Outcome::Failed:
-        return false;
-    case NodeEmitContext::Outcome::Emitted:
-        return true;
-    case NodeEmitContext::Outcome::Proceed:
-        break;
-    }
-    if (node.kind == ir::NodeKind::Overlay) {
-        return emit_overlay_node(context);
-    }
+// Steps 2-13 for a node that creates a scene node: everything about the node itself.
+bool emit_node_self(NodeEmitContext& context) {
     if (!emit_node_creation(context) || !emit_element_kind(context)) {
         return false;
     }
@@ -93,6 +79,46 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
     emit_scroll_flags(context);
     if (!emit_paint_payload(context) || !emit_image_paint_group(context) ||
         !emit_path_paint(context)) {
+        return false;
+    }
+    return true;
+}
+
+// ADR-132: the Fragment root of a multi-root component owns no node. Its variable is build()'s
+// `parent`, so every root is appended where the caller wrote the instance; a component whose root
+// count can change records where its roots start for its own walk.
+void emit_fragment_creation(NodeEmitContext& context) {
+    NodeEmitState& state = context.state;
+    ++state.next_id;
+    context.ordinal = state.next_var;
+    context.variable = "node_" + std::to_string(state.next_var++);
+    context.writer.line("// " + context.node.id +
+                        " (the Fragment root, ADR-132: its roots are appended to `parent`)");
+    context.writer.line("tessera::ui::Node* const " + context.variable + " = &parent;");
+    if (state.plan != nullptr && state.plan->group(context.ordinal) != nullptr) {
+        context.writer.line("this->roots_index_ = parent.children().size();");
+    }
+}
+
+} // namespace
+
+bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, std::string& variable,
+               std::string& error) {
+    NodeEmitContext context(writer, node, state, variable, error);
+    switch (emit_node_prelude(context)) {
+    case NodeEmitContext::Outcome::Failed:
+        return false;
+    case NodeEmitContext::Outcome::Emitted:
+        return true;
+    case NodeEmitContext::Outcome::Proceed:
+        break;
+    }
+    if (node.kind == ir::NodeKind::Overlay) {
+        return emit_overlay_node(context);
+    }
+    if (node.kind == ir::NodeKind::Fragment) {
+        emit_fragment_creation(context);
+    } else if (!emit_node_self(context)) {
         return false;
     }
     emit_dynamic_group_parent(context);
@@ -202,6 +228,9 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
         std::string child_variable;
         if (!emit_node(branch_writer, child, state, child_variable, error)) {
             return false;
+        }
+        if (child_variable.empty()) {
+            continue; // a multi-root instance appended its roots to this node (ADR-132)
         }
         // The child's id is read before `add_child` moves the pointer away (reading it after is a
         // null dereference).

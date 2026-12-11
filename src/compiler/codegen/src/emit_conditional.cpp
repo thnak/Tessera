@@ -117,8 +117,26 @@ bool emit_entry(CppWriter& writer, const ir::Component& component,
             writer.line("position += this->" + ident + "_count_;");
             break;
         }
+        if (child.roots != 1) {
+            // ADR-132: a multi-root instance with a fixed root count, appended by build().
+            writer.line("position += " + std::to_string(child.roots) +
+                        "; // the roots of a multi-root instance");
+            break;
+        }
         writer.line("++position; // a static child is attached by build()");
         break;
+    case DynamicChildKind::Roots: {
+        // ADR-132: a multi-root instance whose root count changes. Its own walk attaches from the
+        // start it recorded, so it is re-placed here, then skipped by its live count.
+        if (target.item || !target.slot_owner.empty()) {
+            return fail(error, "a multi-root instance whose roots change is not slot content or "
+                               "inside a list template");
+        }
+        const std::string instance = "this->" + instance_member(child.ordinal);
+        writer.line(instance + ".place_roots(parent, position);");
+        writer.line("position += " + instance + ".root_count();");
+        break;
+    }
     case DynamicChildKind::List: {
         if (target.item) {
             return fail(error, "a nested list template inside a list template is deferred");
@@ -312,6 +330,9 @@ bool emit_apply_children(CppWriter& writer, const ir::Component& component,
     target.parent = "*children_parent_" + ordinal + "_";
     target.branch_prefix = "branch_";
     target.field_suffix = "_";
+    if (group.parent_ordinal == 1 && component.root.kind == ir::NodeKind::Fragment) {
+        target.start = "this->roots_index_"; // ADR-132: the roots start where the caller put them
+    }
     if (group.slot_host) {
         target.start = "this->" + instance_member(group.parent_ordinal) + ".slot_index()";
         target.slot_owner = "this->" + instance_member(group.parent_ordinal);

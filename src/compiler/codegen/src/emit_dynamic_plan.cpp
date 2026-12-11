@@ -6,6 +6,7 @@
 
 #include "emit_dynamic.hpp"
 #include "emit_dynamic_plan_util.hpp"
+#include "emit_multi_root.hpp"
 #include "emit_virtual.hpp"
 #include "interpolation.hpp"
 #include "painted_text.hpp"
@@ -42,6 +43,7 @@ struct PlanWalk {
     bool in_template = false;
     unsigned template_ordinal = 0; // the enclosing template's loop-node ordinal while in a template
     std::size_t current_list = 0;  // index into plan.lists while walking a template subtree
+    const ir::IrModule* module = nullptr; // resolves multi-root instances (ADR-132)
 
     bool walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
               bool is_virtual_template_root = false);
@@ -300,11 +302,9 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         }
         break;
     case ir::NodeKind::Component:
-        // Composition itself is emitted elsewhere. A conditional instance rides the branch-slot
-        // path like any other conditional child (docs/design/compiler-node-state.md section 2); an
-        // instance inside a template is owned by the item record (section 3). A `Component` node
-        // that *carries* the loop is the template root, not a nested list (a virtual item
-        // template is walked in template mode already, so its root is told apart by the flag).
+        // Composition is emitted elsewhere; a conditional instance rides the branch-slot path
+        // (compiler-node-state.md 2), a template instance the item record (3). A node that carries
+        // the loop is the template root (a virtual item template root is told apart by the flag).
         if (node.loop && in_template && !is_virtual_template_root) {
             return fail(error, "a nested list template (`" + node.id +
                                    "`) is deferred (#1191); v1 generates one list level per "
@@ -354,10 +354,9 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         return fail(error, "the component root cannot be a loop template; wrap the list in a "
                            "container element");
     }
-    // A non-virtual template root registers its list *before* validation so a dynamic per-item
-    // metadata value is recorded against that template's own table with its own loop locals
-    // (issue #1240); a nested template still fails validation right after (nested lists are
-    // deferred), which discards the whole plan.
+    // A non-virtual template root registers its list *before* validation so per-item metadata is
+    // recorded in its own table with its own loop locals (#1240); a nested template still fails
+    // validation right after, which discards the whole plan.
     if (node.loop && !is_virtual_template_root && !collect_template(node, self, parent_ordinal)) {
         return false;
     }
@@ -398,9 +397,8 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         }
         plan.has_conditionals = true;
     }
-    // Record the dynamic children of this node in IR order before recursing (their ordinals are
-    // filled in as the walk reaches them). A node that carries the loop is the template root: its
-    // own child set is per item, so the group belongs to the template it starts.
+    // Record the dynamic children in IR order before recursing (ordinals are filled in as the walk
+    // reaches them). A template root's child set is per item: the group belongs to its template.
     DynamicGroup group;
     group.parent_ordinal = self;
     group.template_ordinal = node.loop ? self : (in_template ? template_ordinal : 0);
@@ -412,6 +410,7 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
                      : child.loop       ? DynamicChildKind::List
                      : child.slot_index ? DynamicChildKind::IndexedSlot
                                         : DynamicChildKind::Static;
+        classify_instance_entry(module, child, entry);
         if (entry.kind != DynamicChildKind::Static) {
             entry.node = &child;
             dynamic_children = true;
@@ -492,8 +491,9 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
 } // namespace
 
 bool collect_dynamic_plan(const ir::Component& component, std::span<const ir::RecordType> records,
-                          DynamicPlan& plan, std::string& error) {
+                          DynamicPlan& plan, std::string& error, const ir::IrModule* module) {
     PlanWalk walk{component, records, plan, error};
+    walk.module = module;
     return walk.walk(component.root, 0, true);
 }
 

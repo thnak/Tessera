@@ -12,8 +12,10 @@
 // event slot, which `onSubmit` uses.
 //
 // Why it does not compose `Field`: `Field` requires an `onValidate` payload callback that only a
-// surrounding `Form` can satisfy, so the same label, helper and error structure is restated here
-// (#1064, #1091). Parts: `ttf`, `ttf-label`, `ttf-input`, `ttf-help` and `ttf-error`, from
+// surrounding `Form` can satisfy (#1064, #1091). It composes the parts `Field` is made of instead:
+// `FieldLabel` and `FieldStatus` (issue #1386), multi-root components (ADR-132) whose lines land
+// directly in this container, so the tree is the one these fields always had. Parts: `ttf`,
+// `ttf-label`, `ttf-input`, `ttf-help` and `ttf-error`, from
 // `textfield.css`; the label also carries the shared `field-label` part and the help/error texts
 // `field-status`, so a theme styles them once across every field component. The state classes are
 // `ttf-invalid` and `ttf-disabled`.
@@ -25,6 +27,8 @@
 // flag: the field takes focus and can be selected and copied, but no edit is committed.
 
 import { TextChangeEvent, useState } from "tessera";
+import { FieldLabel } from "./FieldLabel";
+import { FieldStatus } from "./FieldStatus";
 
 export type TextFieldProps = {
   label: string;
@@ -54,7 +58,7 @@ export function TextField({
   const [value, setValue] = useState<string>(defaultValue);
   return (
     <View className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"} ${readOnly ? "ttf-readonly" : "ttf-editable"}`}>
-      <Text part="field-label" className="ttf-label">{label}</Text>
+      <FieldLabel label={label} className="ttf-label" />
       <TextInput
         className="ttf-input"
         aria-label={label}
@@ -70,8 +74,7 @@ export function TextField({
         }}
         onSubmit={onSubmit}
       />
-      {helper !== "" && <Text part="field-status" className="ttf-help">{helper}</Text>}
-      {error !== "" && <Text part="field-status" className="ttf-error">{error}</Text>}
+      <FieldStatus help={helper} error={error} helpClass="ttf-help" errorClass="ttf-error" hideEmpty />
     </View>
   );
 }
