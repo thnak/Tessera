@@ -91,7 +91,14 @@ enum class EventType : std::uint8_t {
     // within `ClickSynthesizer::kDoubleClickSeconds` and `kDoubleClickSlop`, dispatched right after
     // that click's own `Click`. Appended after the animation events so `is_animation_event` keeps
     // its range. Carries the pointer fields of the click; bubbles through bindings like `Click`.
-    DoubleClick
+    DoubleClick,
+    // Synthesized by the gesture arena's long-press recognizer through the InputPump (issue
+    // #1328): dispatched once, when the press has been held for the recognizer's threshold within
+    // its slop, to the node hit at PointerDown. The recognizer's Ended/Canceled phases are not
+    // scene events. Appended after `DoubleClick` so `is_animation_event` keeps its range. Carries
+    // the pointer fields of the press and the held duration (`Event::hold_duration_s`); bubbles
+    // through bindings like `Click`.
+    LongPress
 };
 
 // True for the eight animation and transition events, which bubble through generated bindings.

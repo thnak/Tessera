@@ -29,6 +29,7 @@ bool carries_pointer_position(EventType type) {
     case EventType::PointerLeave:
     case EventType::Click:
     case EventType::DoubleClick:
+    case EventType::LongPress:
         return true;
     default:
         return false;
@@ -110,8 +111,11 @@ bool dispatch_event_to(Node& target, Event& event) {
         }
         // Click bubbles through generated bindings too: `onClick` on a Button must fire when the
         // pressed node is its label. So do the animation and transition events, which bubble like
-        // the web's. Other event types keep Target-only bindings.
+        // the web's; the wheel and the long press (issue #1328) bubble the same way, so an
+        // ancestor's `onWheel`/`onLongPress` fires over a descendant. Other event types keep
+        // Target-only bindings.
         if (event.type == EventType::Click || event.type == EventType::DoubleClick ||
+            event.type == EventType::Wheel || event.type == EventType::LongPress ||
             is_animation_event(event.type)) {
             run_bindings_in_node_space(*path[i - 1], event);
             if (event.stopped) {

@@ -64,6 +64,17 @@ constexpr TypeField kWheelFields[] = {
     {"ctrl", "bool"},    {"alt", "bool"},     {"meta", "bool"},
 };
 
+// The long-press record (issue #1328): the press position in the bound node's box space, the
+// held duration in seconds when the press fired, and the held modifier keys. Fires once.
+constexpr TypeField kLongPressFields[] = {
+    {"x", "float"},        {"y", "float"},
+    {"pointerId", "int"},  {"pointerType", "\"mouse\" | \"touch\" | \"pen\""},
+    {"button", "int"},     {"duration", "float"},
+    {"isPrimary", "bool"}, {"shift", "bool"},
+    {"ctrl", "bool"},      {"alt", "bool"},
+    {"meta", "bool"},
+};
+
 constexpr TypeField kSizeChangeFields[] = {
     {"width", "float"},
     {"height", "float"},
@@ -100,7 +111,7 @@ template<std::size_t N> constexpr std::span<const TypeField> fields(const TypeFi
     return std::span<const TypeField>(list, N);
 }
 
-constexpr std::array<TypeRecord, 16> kTypeRecords{{
+constexpr std::array<TypeRecord, 17> kTypeRecords{{
     {"PointerEvent", fields(kPointerFields), "",
      "Node-local logical pixels; button 0 left, 1 middle, 2 right."},
     {"ClickEvent", fields(kClickFields), "",
@@ -120,6 +131,9 @@ constexpr std::array<TypeRecord, 16> kTypeRecords{{
     {"WheelEvent", fields(kWheelFields), "",
      "Platform wheel units (one notch is one unit on every platform), web sign; the mods are the "
      "held modifier keys."},
+    {"LongPressEvent", fields(kLongPressFields), "",
+     "Fires once when a press has been held for the long-press threshold; `duration` is the held "
+     "time in seconds. A long-press-only action needs a keyboard or menu alternative."},
     {"SizeChangeEvent", fields(kSizeChangeFields), "",
      "Border-box and content-box size in logical px; delivered by layout observation."},
     {"ImageLoadEvent", fields(kImageLoadFields), "",

@@ -64,13 +64,17 @@ on every platform, themed, operable by keyboard and screen reader, and replaceab
 
 ## 6. Gesture and pointer props
 
-Open design item #1328, not a rejection (see [react-compat.md](jsx-intrinsics-v1/react-compat.md)):
-`onDoubleClick`, `onLongPress`, `onWheel` on ordinary elements. `onWheel` landed (payload
-`WheelEvent`, [common-and-events.md](jsx-intrinsics-v1/common-and-events.md) section 2), and so did
-`onDoubleClick` (a `ClickEvent` the router synthesizes from two clicks on one node within 500 ms and 8 px);
-`onLongPress` remains open, because the arena reports it through a callback, not a scene dispatch. The recognizers exist
-([scroll-and-gestures-v1.md](scroll-and-gestures-v1.md) section 5); the work is the names, the
-payloads and the click-synthesis rule when a double-click handler is present. Drag is ADR-091.
+Landed (#1328, see [react-compat.md](jsx-intrinsics-v1/react-compat.md)):
+`onDoubleClick`, `onLongPress`, `onWheel` on ordinary elements. `onWheel` carries a `WheelEvent`
+([common-and-events.md](jsx-intrinsics-v1/common-and-events.md) section 2) and bubbles through
+bindings; `onDoubleClick` is a `ClickEvent` the router synthesizes from two clicks on one node
+within 500 ms and 8 px, and **no click handler is delayed** waiting for a possible double click.
+`onLongPress` carries a `LongPressEvent`: the pump dispatches one scene event when the arena's
+long-press recognizer claims a held press (500 ms within slop) and the pressed chain hosts a
+handler; an unhandled long press stays with the gesture callback, which is where the section 5
+context-menu translation composes (a menu may show only when no `onLongPress` handler claimed
+it). Neither gesture suppresses `onClick` in V1. The recognizers are
+[scroll-and-gestures-v1.md](scroll-and-gestures-v1.md) section 5. Drag is ADR-091.
 
 ## 7. Scrolling and overscroll
 

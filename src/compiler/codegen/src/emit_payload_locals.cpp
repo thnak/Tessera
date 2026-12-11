@@ -71,6 +71,14 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             locals.push_back({param.name + ".y", param.name + ".y", "float"});
             continue;
         }
+        if (param.type == "LongPressEvent" && !param.name.empty()) {
+            // The press position in node-local logical px and the held duration in seconds when
+            // the long press fired (issue #1328).
+            locals.push_back({param.name + ".x", param.name + ".x", "float"});
+            locals.push_back({param.name + ".y", param.name + ".y", "float"});
+            locals.push_back({param.name + ".duration", param.name + ".duration", "float"});
+            continue;
+        }
         if (param.type == "WheelEvent" && !param.name.empty()) {
             // The platform wheel delta in wheel units (web sign); the default scroll is suppressed
             // by a native handler's `prevent_default` only.

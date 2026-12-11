@@ -92,6 +92,7 @@ The field lists are the proposal of this spec; the normative event model is
 | `ScrollEvent` | `offsetX: float`, `offsetY: float`, `viewportWidth: float`, `viewportHeight: float`, `contentWidth: float`, `contentHeight: float` | `onScroll` |
 | `ClickEvent` | the click record, also the `onDoubleClick` payload | `onClick`, `onDoubleClick` |
 | `WheelEvent` | `deltaX: float`, `deltaY: float` (platform wheel units with the web sign, so a positive `deltaY` scrolls content down; one notch is one unit on every platform), `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool` | `onWheel` |
+| `LongPressEvent` | `x: float`, `y: float` (node-local logical px, section 3.1), `pointerId: int`, `pointerType: "mouse" \| "touch" \| "pen"`, `button: int`, `duration: float` (seconds the press had been held when it fired), `isPrimary: bool`, `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool` | `onLongPress` |
 | `SizeChangeEvent` | `width: float`, `height: float`, `contentWidth: float`, `contentHeight: float` (logical px; border box and content box, [layout observation](../../design/layout-observation.md) section 6.1) | `onSizeChange` |
 | `AnimationEvent` | `animationName: string` (the `@keyframes` name), `elapsedTime: float` (seconds, section 5) | `onAnimationStart/Iteration/End/Cancel` |
 | `TransitionEvent` | `propertyName: string` (the CSS property, kebab-case), `elapsedTime: float` (seconds, section 5) | `onTransitionRun/Start/End/Cancel` |
@@ -143,10 +144,10 @@ by layout observation, not through event dispatch, so it neither bubbles nor cap
 
 | Element | Events |
 |---|---|
-| `View`, `Text` | `onClick`, `P`, `W`, `K`, `F`, `S`, `A` (`K` and `F` need `tabIndex`, section 4) |
-| `Button` | `onClick`, `P`, `W`, `K`, `F`, `S`, `A` |
+| `View`, `Text` | `onClick`, `onDoubleClick`, `onLongPress`, `P`, `W`, `K`, `F`, `S`, `A` (`K` and `F` need `tabIndex`, section 4) |
+| `Button` | `onClick`, `onDoubleClick`, `onLongPress`, `P`, `W`, `K`, `F`, `S`, `A` |
 | `TextInput`, `TextArea` | `onChange`, `onSubmit`, `K`, `F`, `onSelectionChange`, `onCompositionStart/Update/End`, `S`, `A` |
-| `Scroll` | `onClick`, `onScroll`, `P`, `W`, `S`, `A` |
+| `Scroll` | `onClick`, `onDoubleClick`, `onLongPress`, `onScroll`, `P`, `W`, `S`, `A` |
 | `VirtualList`, `VirtualGrid` | `onEndReached`, `onScroll`, `S`, `A` |
 | `ErrorBoundary` | `onError` (no `S`, no `A`: it has no layout box and no scene node) |
 | `CustomElement` | the events of its manifest entry plus `onPointer`, `onKey`, `onWheel`, `onText`, `onGamepad` as the manifest `input` list allows, and `S`, `A` |
@@ -154,26 +155,52 @@ by layout observation, not through event dispatch, so it neither bubbles nor cap
 | `Spacer` | none (no box of its own to observe; subset 11.1) |
 
 `onWheel` is the platform wheel event, delivered through the normal capture → target → bubble path
-to the deepest hit node before the scroll default action runs. A `WheelEvent` handler that wants to
-own the gesture sets `prevent_default` (native C++ only, [Q3](react-compat.md)); the TS record has
-no `preventDefault`. `W`, like `P`, is not on `VirtualList`/`VirtualGrid` (their `onScroll` reports
-the applied move) or on `Image`/`Path` (no pointer handlers). It is not on `TextInput`/`TextArea`
-either: a field scrolls with its caret and has no wheel surface of its own. Evidence:
-`lowering_nodes`, `codegen_generate`, `scene_event_binding`.
+to the deepest hit node before the scroll default action runs. Generated bindings bubble like
+`onClick` (an ancestor's `onWheel` fires over a descendant), and a handler that wants to own the
+gesture sets `prevent_default` (native C++ only, [Q3](react-compat.md); the TS record has no
+`preventDefault`): the whole scroll chain — the innermost container and any ancestor it would
+chain to — is then skipped. `W`, like `P`, is not on `VirtualList`/`VirtualGrid` (their `onScroll`
+reports the applied move) or on `Image`/`Path` (no pointer handlers). It is not on
+`TextInput`/`TextArea` either: a field scrolls with its caret and has no wheel surface of its own.
+Evidence: `lowering_gesture_events`, `codegen_generate`, `scene_event_binding`, `wheel_long_press`.
 
 `onDoubleClick` (issue #1328) is on `View`, `Text`, `Button` and `Scroll` and carries a `ClickEvent`. The
 InputRouter synthesizes it: the second pointer click on the same node within 500 ms and 8 px (the
 router's `ClickSynthesizer::kDoubleClickSeconds`/`kDoubleClickSlop`; an input timestamp, never the wall
 clock) dispatches `EventType::DoubleClick` right after that click's own `Click`, bubbling through
-bindings like `onClick`. The pair is consumed, so a third click starts a new one. A click handler is
-not delayed or suppressed, as in a browser. Evidence: `double_click`, `lowering_nodes`.
-`onLongPress` stays open: the gesture arena emits it through a synchronous callback, so it needs
-input-to-scene dispatch (see [interaction-defaults-v1.md](../interaction-defaults-v1.md) section 6).
+bindings like `onClick`. The pair is consumed, so a third click starts a new one. **Click-delay
+rule (the actual synthesis order): a click handler is never delayed or suppressed waiting for a
+possible double click** — every click dispatches at its release, and the double click follows
+the second one, as in a browser. Evidence: `double_click`, `lowering_nodes`.
 
-Not defined in V1, so rejected as unknown: `onDoubleClick`, `onContextMenu`,
-`onDrag*`, `onTouch*`, `onMouse*`, `onInput`, `onLongPress` and the gesture recognizers of
-[`scroll-and-gestures-v1.md`](../scroll-and-gestures-v1.md) section 5, which name no handler props
-[Q21]; they are open design items (drag and drop #1324, context menu #1327, gesture props #1328), not rejections. `onEditCommand` (advanced) is deferred until `text-editing-v1.md` defines its record.
+`onLongPress` (issue #1328) is on `View`, `Text`, `Button` and `Scroll` and carries a
+`LongPressEvent`. The gesture arena's long-press recognizer claims a press that stays within its
+slop (8 px) for the threshold (500 ms by default, the arena's `GestureConfig::long_press_ms`),
+ahead of tap and drag for that pointer; the InputPump then dispatches one scene `LongPress` event
+to the node hit at `PointerDown`, bubbling through bindings like `onClick`, with the held
+`duration` the event carries. Timing rules:
+
+- It fires **once**, at the moment the threshold is reached (a stationary hold is driven by the
+  pump's per-iteration tick, never the wall clock inside the recognizer); the recognizer's
+  ended/canceled phases are not scene events.
+- It dispatches only when the pressed node or an ancestor hosts an `onLongPress` handler. An
+  unhandled long press reaches only the gesture callback, which is the composition point for
+  the context-menu translation of #1327: **a platform context menu may be shown for a long press
+  only when no `onLongPress` handler claimed it** (a native listener may also set
+  `prevent_default`, which suppresses that default).
+- It does **not** delay or suppress the release `Click` in V1 (the same no-delay rule as the
+  double click); a handler that must distinguish a long press from a click compares
+  `duration`-style state itself. Drag and swipe still claim a press that leaves the slop.
+- A long-press-only action needs a keyboard or menu alternative: the gesture is undiscoverable
+  and unavailable to keyboard and switch users, so the same action must be reachable without it
+  (the schema row says so). Evidence: `wheel_long_press`, `gesture_pipeline`,
+  `lowering_gesture_events`.
+
+Not defined in V1, so rejected as unknown: `onContextMenu`, `onDrag*`, `onTouch*`, `onMouse*`,
+`onInput` and the remaining gesture recognizers of
+[`scroll-and-gestures-v1.md`](../scroll-and-gestures-v1.md) section 5 (swipe, pinch, rotate),
+which name no handler props [Q21]; they are open design items (drag and drop #1324, context menu
+#1327), not rejections. `onEditCommand` (advanced) is deferred until `text-editing-v1.md` defines its record.
 
 ### 3.1 Reading the node's own box in a pointer handler (issue #532)
 

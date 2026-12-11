@@ -19,6 +19,9 @@ inline constexpr EventRow kViewEvents[] = {
     {"onPointerLeave", "PointerEvent", ""},
     {"onPointerCancel", "PointerEvent", ""},
     {"onWheel", "WheelEvent", ""},
+    {"onLongPress", "LongPressEvent",
+     "fires once when the press has been held for the long-press threshold (500 ms default); "
+     "a long-press-only action needs a keyboard or menu alternative"},
     {"onKeyDown", "KeyEvent", "delivered while this node or a descendant holds focus"},
     {"onKeyUp", "KeyEvent", ""},
     {"onFocus", "FocusEvent", "a focusable node only: `tabIndex` is set"},
@@ -91,6 +94,9 @@ inline constexpr EventRow kButtonEvents[] = {
     {"onPointerLeave", "PointerEvent", ""},
     {"onPointerCancel", "PointerEvent", ""},
     {"onWheel", "WheelEvent", ""},
+    {"onLongPress", "LongPressEvent",
+     "fires once when the press has been held for the long-press threshold (500 ms default); "
+     "a long-press-only action needs a keyboard or menu alternative"},
     {"onKeyDown", "KeyEvent", ""},
     {"onKeyUp", "KeyEvent", ""},
     {"onFocus", "FocusEvent", ""},

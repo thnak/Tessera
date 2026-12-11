@@ -48,6 +48,9 @@ struct Event {
     float scroll_content_height = 0;
     float pressure = 0;
     double timestamp_s = 0;
+    // Meaningful for EventType::LongPress only: how long the press had been held (seconds) when
+    // the long press fired. Fits the padding after `timestamp_s`, so `sizeof(Event)` is unchanged.
+    float hold_duration_s = 0;
     bool is_primary = false;
     bool prevent_default = false;
     // Meaningful for EventType::Click only.

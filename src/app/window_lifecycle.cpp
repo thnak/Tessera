@@ -263,6 +263,9 @@ void WindowHost::Impl::pump_input() {
     // driver paths call this immediately after their event drain, so the boundary is the same.
     (void)sync_display_topology();
     stats.input_events += static_cast<std::uint32_t>(pump.pump(root, *loop).consumed);
+    // Time-driven gesture recognizers (a held long press) advance on the same steady clock the
+    // platform input timestamps use, so a stationary hold fires without further input (#1328).
+    pump.tick(hal::steady_now_seconds());
     notices.flush();   // `useWindowEvent` handlers run after the input, before the frame hook
     call_frame_hook(); // #1225: before the dirty check, so its commit is part of this frame
     if (subtree_dirty(root)) {

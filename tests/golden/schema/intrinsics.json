@@ -2440,6 +2440,11 @@
           "payload": "WheelEvent"
         },
         {
+          "name": "onLongPress",
+          "note": "fires once when the press has been held for the long-press threshold (500 ms default); a long-press-only action needs a keyboard or menu alternative",
+          "payload": "LongPressEvent"
+        },
+        {
           "name": "onKeyDown",
           "note": "delivered while this node or a descendant holds focus",
           "payload": "KeyEvent"
@@ -2591,6 +2596,11 @@
         {
           "name": "onWheel",
           "payload": "WheelEvent"
+        },
+        {
+          "name": "onLongPress",
+          "note": "fires once when the press has been held for the long-press threshold (500 ms default); a long-press-only action needs a keyboard or menu alternative",
+          "payload": "LongPressEvent"
         },
         {
           "name": "onKeyDown",
@@ -2769,6 +2779,11 @@
         {
           "name": "onWheel",
           "payload": "WheelEvent"
+        },
+        {
+          "name": "onLongPress",
+          "note": "fires once when the press has been held for the long-press threshold (500 ms default); a long-press-only action needs a keyboard or menu alternative",
+          "payload": "LongPressEvent"
         },
         {
           "name": "onKeyDown",
@@ -3668,6 +3683,11 @@
         {
           "name": "onWheel",
           "payload": "WheelEvent"
+        },
+        {
+          "name": "onLongPress",
+          "note": "fires once when the press has been held for the long-press threshold (500 ms default); a long-press-only action needs a keyboard or menu alternative",
+          "payload": "LongPressEvent"
         },
         {
           "name": "onSizeChange",
@@ -5532,6 +5552,56 @@
       ],
       "name": "WheelEvent",
       "note": "Platform wheel units (one notch is one unit on every platform), web sign; the mods are the held modifier keys."
+    },
+    {
+      "fields": [
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "pointerId",
+          "type": "int"
+        },
+        {
+          "name": "pointerType",
+          "type": "\"mouse\" | \"touch\" | \"pen\""
+        },
+        {
+          "name": "button",
+          "type": "int"
+        },
+        {
+          "name": "duration",
+          "type": "float"
+        },
+        {
+          "name": "isPrimary",
+          "type": "bool"
+        },
+        {
+          "name": "shift",
+          "type": "bool"
+        },
+        {
+          "name": "ctrl",
+          "type": "bool"
+        },
+        {
+          "name": "alt",
+          "type": "bool"
+        },
+        {
+          "name": "meta",
+          "type": "bool"
+        }
+      ],
+      "name": "LongPressEvent",
+      "note": "Fires once when a press has been held for the long-press threshold; `duration` is the held time in seconds. A long-press-only action needs a keyboard or menu alternative."
     },
     {
       "fields": [

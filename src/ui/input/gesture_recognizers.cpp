@@ -111,6 +111,19 @@ void TapRecognizer::on_claim_lost(std::uint32_t pointer_id) {
 
 // Long press.
 
+GestureEvent LongPressRecognizer::began_event(double timestamp_s) const {
+    GestureEvent event = make_event(GestureKind::LongPress, GesturePhase::Began, pointer_id_,
+                                    last_x_, last_y_, timestamp_s);
+    // The press fields travel with the gesture so the pump can build the scene LongPress event
+    // (issue #1328) without re-reading the input that started the press.
+    event.modifiers = modifiers_;
+    event.pointer_kind = pointer_kind_;
+    event.button = button_;
+    event.is_primary = is_primary_;
+    event.down_timestamp_s = down_time_;
+    return event;
+}
+
 RecognizerAction LongPressRecognizer::on_down(const InputEvent& event, GestureContext) {
     if (pressed_) {
         return RecognizerAction::Ignore;
@@ -123,6 +136,10 @@ RecognizerAction LongPressRecognizer::on_down(const InputEvent& event, GestureCo
     last_x_ = event.x;
     last_y_ = event.y;
     down_time_ = event.timestamp_s;
+    modifiers_ = event.modifiers;
+    pointer_kind_ = event.pointer_kind;
+    button_ = event.button;
+    is_primary_ = event.is_primary;
     return RecognizerAction::Ignore;
 }
 
@@ -138,8 +155,7 @@ RecognizerAction LongPressRecognizer::on_move(const InputEvent& event, GestureCo
     }
     if (!began_ && event.timestamp_s - down_time_ >= long_press_seconds(context.config)) {
         began_ = true;
-        context.sink.emit(make_event(GestureKind::LongPress, GesturePhase::Began, pointer_id_,
-                                     last_x_, last_y_, event.timestamp_s));
+        context.sink.emit(began_event(event.timestamp_s));
         return RecognizerAction::Claim;
     }
     return RecognizerAction::Ignore;
@@ -156,17 +172,18 @@ RecognizerAction LongPressRecognizer::on_up(const InputEvent& event, GestureCont
     pressed_ = false;
     began_ = false;
     if (already_began) {
-        context.sink.emit(make_event(GestureKind::LongPress, GesturePhase::Ended, pointer_id_,
-                                     last_x_, last_y_, event.timestamp_s));
+        GestureEvent ended = began_event(event.timestamp_s);
+        ended.phase = GesturePhase::Ended;
+        context.sink.emit(ended);
         return RecognizerAction::Claim;
     }
     if (!long_enough) {
         return RecognizerAction::Ignore;
     }
-    context.sink.emit(make_event(GestureKind::LongPress, GesturePhase::Began, pointer_id_, last_x_,
-                                 last_y_, event.timestamp_s));
-    context.sink.emit(make_event(GestureKind::LongPress, GesturePhase::Ended, pointer_id_, last_x_,
-                                 last_y_, event.timestamp_s));
+    GestureEvent ended = began_event(event.timestamp_s);
+    ended.phase = GesturePhase::Ended;
+    context.sink.emit(began_event(event.timestamp_s));
+    context.sink.emit(ended);
     return RecognizerAction::Claim;
 }
 
@@ -178,8 +195,7 @@ RecognizerAction LongPressRecognizer::on_tick(double timestamp_s, GestureContext
         return RecognizerAction::Ignore;
     }
     began_ = true;
-    context.sink.emit(make_event(GestureKind::LongPress, GesturePhase::Began, pointer_id_, last_x_,
-                                 last_y_, timestamp_s));
+    context.sink.emit(began_event(timestamp_s));
     return RecognizerAction::Claim;
 }
 

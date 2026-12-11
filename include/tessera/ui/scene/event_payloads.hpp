@@ -25,6 +25,7 @@ namespace tessera::ui {
 //   CompositionEvent -> CompositionEvent
 //   ScrollEvent      -> ScrollEventInfo
 //   WheelEvent       -> WheelEventInfo
+//   LongPressEvent   -> LongPressEventInfo
 //   SizeChangeEvent  -> SizeChangeEvent (delivered by layout observation, not an Event)
 //   AnimationEvent   -> AnimationEventInfo   (EventType::Animation*, name in Event::text)
 //   TransitionEvent  -> TransitionEventInfo  (EventType::Transition*, name in Event::text)
@@ -142,6 +143,23 @@ struct ImageLoadEvent {
 struct WheelEventInfo {
     float delta_x = 0.0f;
     float delta_y = 0.0f;
+    bool shift = false;
+    bool ctrl = false;
+    bool alt = false;
+    bool meta = false;
+};
+
+// Long-press payload (EventType::LongPress, jsx-intrinsics-v1 common-and-events.md section 2):
+// the press position in the bound node's box space, the held duration in seconds when the long
+// press fired, and the held modifier keys. There is no phase: the TSX surface fires once.
+struct LongPressEventInfo {
+    float x = 0.0f;
+    float y = 0.0f;
+    std::uint32_t pointer_id = 0;
+    PointerKind pointer_kind = PointerKind::Mouse;
+    PointerButton button = PointerButton::None;
+    float duration = 0.0f;
+    bool is_primary = false;
     bool shift = false;
     bool ctrl = false;
     bool alt = false;
@@ -339,6 +357,20 @@ inline ScrollEventInfo scroll_event_info(const Event& event) {
                            event.scroll_content_width,  event.scroll_content_height};
 }
 
+inline LongPressEventInfo long_press_event_info(const Event& event) {
+    return LongPressEventInfo{event.x,
+                              event.y,
+                              event.pointer_id,
+                              event.pointer_kind,
+                              event.button,
+                              event.hold_duration_s,
+                              event.is_primary,
+                              modifier_held(event.modifiers, Modifier::Shift),
+                              modifier_held(event.modifiers, Modifier::Control),
+                              modifier_held(event.modifiers, Modifier::Alt),
+                              modifier_held(event.modifiers, Modifier::Meta)};
+}
+
 inline WheelEventInfo wheel_event_info(const Event& event) {
     return WheelEventInfo{event.scroll_x,
                           event.scroll_y,
@@ -371,6 +403,7 @@ static_assert(std::is_trivially_copyable_v<TextSelection>);
 static_assert(std::is_trivially_copyable_v<CompositionEvent>);
 static_assert(std::is_trivially_copyable_v<ScrollEventInfo>);
 static_assert(std::is_trivially_copyable_v<WheelEventInfo>);
+static_assert(std::is_trivially_copyable_v<LongPressEventInfo>);
 static_assert(std::is_trivially_copyable_v<ErrorInfo>);
 
 } // namespace tessera::ui

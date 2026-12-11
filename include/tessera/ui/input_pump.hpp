@@ -51,6 +51,13 @@ struct InputPumpStats {
 // performed. Two-pointer gestures keep per-pointer ids; events for one pointer are delivered in
 // queue order and are never reordered relative to that pointer.
 //
+// Long-press scene dispatch (issue #1328): a LongPress `Began` whose PointerDown target (resolved
+// by id in the root last passed to pump()) or an ancestor carries a LongPress binding/listener
+// also dispatches one scene `LongPress` event to that node, bubbling through bindings like a
+// click. Without a binding the gesture callback alone sees it, which is also the shape a future
+// context-menu translation (#1327) composes with: translation may only happen when the long
+// press was unhandled. Ended/Canceled never dispatch a scene event.
+//
 // Gesture pan scrolling (part of the same opt-in pipeline): a `Drag` claim whose PointerDown target
 // has a scroll container scrolls the innermost scrollable ancestor by the per-move pointer delta in
 // logical pixels, with the scroll model's clamp applied on every move. Content follows the pointer,
@@ -174,6 +181,11 @@ private:
     static void release_pan(Node& container, const PanSlot& slot, double release_t);
 
     void deliver_gestures();
+    // Dispatches the scene LongPress event for one arena Began (see the class comment). Resolves
+    // the recognizer's stored target id against `gesture_root_`; a removed subtree or an unhosted
+    // chain (no LongPress binding/listener) dispatches nothing.
+    void dispatch_long_press(const GestureEvent& event);
+    [[nodiscard]] static bool chain_has_long_press_binding(const Node& target);
     // Applies the current arena event batch to the scroll model (see the class comment). Runs in
     // `pump` only: a NodeId is resolved against the root passed there, and time-driven ticks never
     // emit drag events.
@@ -196,6 +208,9 @@ private:
     std::uint64_t dropped_accelerators_ = 0;
     GestureCallback gesture_callback_ = nullptr;
     void* gesture_user_ = nullptr;
+    // The root last passed to pump(): tick()-driven gestures resolve their PointerDown target id
+    // against it (the arena stores only the id, never a pointer).
+    Node* gesture_root_ = nullptr;
     GestureArena gesture_arena_;
     LongPressRecognizer long_press_recognizer_;
     TapRecognizer tap_recognizer_;

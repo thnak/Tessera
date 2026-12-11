@@ -155,6 +155,10 @@ WindowHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet,
     // The first insets apply at once, so a SafeArea never animates in from zero on startup.
     host->set_window_metrics(metrics);
     host->attach_input_router(pump.router());
+    // The gesture pipeline is on for window apps (issue #1328): the long-press recognizer feeds
+    // scene `onLongPress` handlers, and the drag recognizer feeds gesture-pan scrolling. Time-
+    // driven recognizers are advanced by pump_input() on every iteration.
+    pump.enable_gestures();
     // Overlays see input first: Escape and back dismiss, a press outside closes popovers.
     pump.set_input_filter(
         [](void* user, ui::Node&, const ui::InputEvent& event) {

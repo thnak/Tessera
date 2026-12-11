@@ -89,6 +89,8 @@ const char* type_name(EventType type) {
         return "animation";
     case EventType::DoubleClick:
         return "double-click";
+    case EventType::LongPress:
+        return "long-press";
     }
     return "unknown";
 }

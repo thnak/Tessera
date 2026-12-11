@@ -23,6 +23,9 @@ inline constexpr EventRow kScrollEvents[] = {
     {"onPointerLeave", "PointerEvent", ""},
     {"onPointerCancel", "PointerEvent", ""},
     {"onWheel", "WheelEvent", ""},
+    {"onLongPress", "LongPressEvent",
+     "fires once when the press has been held for the long-press threshold (500 ms default); "
+     "a long-press-only action needs a keyboard or menu alternative"},
     {"onSizeChange", "SizeChangeEvent", "layout observation; no bubbling, not a pointer event"},
 };
 
