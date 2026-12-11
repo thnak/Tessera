@@ -274,6 +274,16 @@ void PaintCache::Recorder::draw_image(const ImageDraw& draw) {
     asset.decode_original = draw.decode_original;
     asset.fit = draw.fit;
     asset.position = draw.position;
+    // A replay must resolve network sources through the same node handle (#1300): the record keeps
+    // it alive (a weak lock, never an allocation) and the placeholder that goes with it.
+    if (draw.remote != nullptr) {
+        asset.remote = draw.remote->weak_from_this().lock();
+    }
+    asset.placeholder = draw.placeholder;
+    if (!draw.placeholder_asset.empty()) {
+        asset.placeholder_asset.assign(draw.placeholder_asset.data(),
+                                       draw.placeholder_asset.size());
+    }
     record(PaintOp{PaintOp::Kind::DrawImage, std::move(asset)});
     if (retained_depth_ == 0) {
         target_.draw_image(draw);

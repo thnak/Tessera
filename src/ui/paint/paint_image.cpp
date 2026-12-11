@@ -26,8 +26,7 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     const bool responsive = resolved != nullptr && resolved_count > 0;
     // A single-source node needs a non-empty, bounded asset name; a responsive node validates each
     // candidate in the selector below (an empty `src` is skipped).
-    if (!responsive &&
-        (payload.asset.empty() || payload.asset.size() > PaintData::kMaxAssetBytes)) {
+    if (!responsive && !PaintData::image_source_storable(payload.asset)) {
         return;
     }
     const std::optional<rhi::Rect> rect = content_box(style, border_box);
@@ -67,6 +66,10 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     }
     draw.tint = *tint;
     draw.load_observer = payload.load_observer;
+    // Network sources (#1300): the node's lease holder and its placeholder travel with the draw.
+    draw.remote = payload.remote.get();
+    draw.placeholder = payload.placeholder_color;
+    draw.placeholder_asset = payload.placeholder_asset;
     if (responsive) {
         // Each group's `w` descriptors are measured against that group's `sizes` when the resolver
         // supplied one, else the content box (the HTML default). A non-positive width means "no

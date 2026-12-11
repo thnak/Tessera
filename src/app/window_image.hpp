@@ -25,8 +25,9 @@ namespace rhi = tessera::rendering::rhi;
 class ImageStack final {
 public:
     // `format` is the swapchain format: the same UNORM/sRGB rule the vector stack uses, so authored
-    // PNG/JPEG/WebP bytes round-trip. The bundle is borrowed. A null bundle or a device that cannot
-    // create the texture cache leaves `available()` false and image draws stay no-ops.
+    // PNG/JPEG/WebP bytes round-trip. The bundle is borrowed and may be null (an app whose images
+    // are all network sources, #1300). A device that cannot create the texture cache leaves
+    // `available()` false and image draws stay no-ops.
     ImageStack(rhi::Device& device, rhi::TextureFormat format,
                const ui::assets::AssetBundle* assets);
 

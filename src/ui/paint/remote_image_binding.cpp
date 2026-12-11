@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: MIT
+
+#include "tessera/ui/dirty.hpp"
+#include "tessera/ui/paint/image_src.hpp"
+#include "tessera/ui/paint/remote_image_binding.hpp"
+#include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
+
+#include <memory>
+#include <optional>
+#include <utility>
+
+namespace tessera::ui::paint {
+namespace {
+
+// One source per UI thread: the composition root installs it, a generated Image binds to it.
+thread_local RemoteImageSource* g_current_source = nullptr;
+
+} // namespace
+
+RemoteImageSource* RemoteImageSource::current() noexcept {
+    return g_current_source;
+}
+
+RemoteImageSource* RemoteImageSource::install_current(RemoteImageSource* source) noexcept {
+    RemoteImageSource* previous = g_current_source;
+    g_current_source = source;
+    return previous;
+}
+
+RemoteImageBinding::RemoteImageBinding(Node* node, RemoteImageSource* source) noexcept
+    : node_(node),
+      source_(source) {}
+
+RemoteImageBinding::~RemoteImageBinding() {
+    detach();
+}
+
+RemoteImageView RemoteImageBinding::resolve(std::string_view url) {
+    if (detached_) {
+        return {};
+    }
+    if (classify_image_src(url) != ImageSrcKind::network) {
+        return RemoteImageView{RemoteImageState::failed, RemoteImageFailure::rejected, {}, 0};
+    }
+    if (source_ == nullptr) {
+        return RemoteImageView{RemoteImageState::failed, RemoteImageFailure::no_source, {}, 0};
+    }
+    for (const Lease& lease : leases_) {
+        if (lease.url == url) {
+            return source_->view(lease.id);
+        }
+    }
+    if (leases_.size() >= kMaxLeases) {
+        return RemoteImageView{RemoteImageState::failed, RemoteImageFailure::refused, {}, 0};
+    }
+    const std::uint64_t id = source_->acquire(url, this);
+    if (id == 0) {
+        return RemoteImageView{RemoteImageState::failed, RemoteImageFailure::rejected, {}, 0};
+    }
+    leases_.push_back(Lease{std::string(url), id});
+    return source_->view(id);
+}
+
+void RemoteImageBinding::detach() noexcept {
+    if (source_ != nullptr) {
+        for (const Lease& lease : leases_) {
+            source_->release(lease.id);
+        }
+    }
+    leases_.clear();
+    node_ = nullptr;
+    detached_ = true;
+}
+
+void RemoteImageBinding::retain_only(std::string_view keep) noexcept {
+    std::size_t kept = 0;
+    for (std::size_t index = 0; index < leases_.size(); ++index) {
+        if (leases_[index].url == keep) {
+            if (kept != index) {
+                leases_[kept] = std::move(leases_[index]);
+            }
+            ++kept;
+        } else if (source_ != nullptr) {
+            source_->release(leases_[index].id);
+        }
+    }
+    leases_.resize(kept);
+}
+
+void RemoteImageBinding::on_remote_image_changed() {
+    // Runs from the completion drain. Paint (not Layout): an Image's box is its style's; the bytes
+    // only change what is drawn inside it, and the mark is what wakes a render-on-demand host.
+    if (node_ != nullptr) {
+        node_->mark_dirty(Dirty::Paint | Dirty::Render);
+    }
+}
+
+void bind_remote_image(PaintData& data, Node* node, RemoteImageSource* source) {
+    if (data.kind != PaintKind::Image) {
+        return;
+    }
+    PaintImageStyle& image = data.image_mut();
+    if (!image.remote) {
+        image.remote = std::make_shared<RemoteImageBinding>(node, source);
+    }
+    if (!image.lazy && classify_image_src(image.asset) == ImageSrcKind::network) {
+        (void)image.remote->resolve(image.asset);
+    }
+}
+
+void apply_image_src(Node& node, std::string_view src, RemoteImageSource* source) {
+    const std::optional<PaintData>& current = node.paint_data();
+    if (!current.has_value() || current->kind != PaintKind::Image) {
+        return;
+    }
+    PaintData next = *current;
+    PaintImageStyle& image = next.image_mut();
+    image.asset = src;
+    if (image.remote) {
+        // The binding is the node's for its whole life; only the URL it holds changes.
+        image.remote->retain_only(src);
+    }
+    if (classify_image_src(src) == ImageSrcKind::network) {
+        bind_remote_image(next, &node, source);
+    }
+    node.set_paint_data(std::move(next));
+    // The payload borrows `src`; a caller that rewrote its string in place (same address, new
+    // bytes) would compare equal, so the paint mark is explicit.
+    node.mark_dirty(Dirty::Paint | Dirty::Render);
+}
+
+} // namespace tessera::ui::paint

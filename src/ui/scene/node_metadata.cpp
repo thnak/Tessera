@@ -202,12 +202,31 @@ Dirty NodeMetadata::clear_inline_style() {
     return Dirty::Style;
 }
 
+namespace {
+
+// Detaches the network-image handle of `before` unless `after` keeps the same one (#1300).
+void detach_remote_image(const std::optional<PaintData>& before, const PaintData* after) {
+    if (!before || before->kind != PaintKind::Image || !before->image().remote) {
+        return;
+    }
+    if (after != nullptr && after->kind == PaintKind::Image &&
+        after->image().remote == before->image().remote) {
+        return;
+    }
+    before->image().remote->detach();
+}
+
+} // namespace
+
 NodeMetadata::NodeMetadata() = default;
 NodeMetadata::NodeMetadata(NodeMetadata&& other) noexcept = default;
 NodeMetadata::~NodeMetadata() {
     if (aria_ && aria_holds_modal(*aria_)) {
         note_aria_modal_change(false);
     }
+    // A network Image's leases end with its node (#1300): a fetch nobody else wants is cancelled.
+    // A payload copy held elsewhere (a paint-cache key) keeps the handle alive but inert.
+    detach_remote_image(paint_data(), nullptr);
 }
 
 const std::optional<PaintData>& NodeMetadata::paint_data() const {
@@ -239,6 +258,7 @@ Dirty NodeMetadata::set_paint_data(std::optional<PaintData> data) {
     if (paint_data() == data) {
         return Dirty::Clean;
     }
+    detach_remote_image(paint_data(), data ? &*data : nullptr);
     const bool measure_changed = crosses_empty_text(paint_data(), data);
     if (!data) {
         paint_data_.reset();

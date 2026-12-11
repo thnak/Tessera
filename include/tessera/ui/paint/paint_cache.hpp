@@ -181,6 +181,10 @@ struct DrawAssetOp {
     ImageFit fit = ImageFit::Contain; // images only
     ObjectPosition position;          // images only
     std::string asset;
+    // Images only (#1300): the node's network handle and the placeholder shown while it is pending.
+    std::shared_ptr<RemoteImageHandle> remote;
+    std::optional<rhi::Color> placeholder;
+    std::string placeholder_asset;
 };
 
 struct DrawBackdropOp {
