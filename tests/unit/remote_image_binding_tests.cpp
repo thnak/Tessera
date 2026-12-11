@@ -51,7 +51,9 @@ PaintData image_paint(std::string_view src, bool lazy = false) {
     PaintData data;
     data.kind = PaintKind::Image;
     data.image_mut().asset = src;
-    data.image_mut().lazy = lazy;
+    if (lazy) {
+        data.image_mut().extras_mut().lazy = true;
+    }
     return data;
 }
 
@@ -88,7 +90,7 @@ void eager_binds_fetch_now_and_lazy_waits() {
     bind_remote_image(later, &lazy, &source);
     lazy.set_paint_data(std::move(later));
     expect(source.acquired.size() == 1, "a lazy image does not fetch until it is painted");
-    expect(lazy.paint_data()->image().remote != nullptr, "but it has its handle");
+    expect(lazy.paint_data()->image().remote() != nullptr, "but it has its handle");
 
     Node asset(3);
     PaintData local = image_paint("images/a.png");
@@ -111,7 +113,7 @@ void a_change_marks_the_node_and_leaving_releases() {
     node.reset();
     expect(source.live_leases() == 0 && source.released == 1,
            "a node that leaves the tree releases its lease (its fetch is cancelled)");
-    expect(copy.image().remote->resolve(kUrl).state == tessera::ui::paint::RemoteImageState::idle,
+    expect(copy.image().remote()->resolve(kUrl).state == tessera::ui::paint::RemoteImageState::idle,
            "a surviving copy is inert");
 }
 
@@ -169,8 +171,8 @@ void the_paint_pass_hands_the_handle_to_the_sink() {
     Node node(1);
     node.set_bounds({0.0f, 0.0f, 40.0f, 40.0f});
     PaintData data = image_paint(kUrl, true);
-    data.image_mut().placeholder_color = rhi::Color{0.25f, 0.5f, 0.75f, 1.0f};
-    data.image_mut().placeholder_asset = "images/blur.png";
+    data.image_mut().extras_mut().placeholder_color = rhi::Color{0.25f, 0.5f, 0.75f, 1.0f};
+    data.image_mut().extras_mut().placeholder_asset = "images/blur.png";
     bind_remote_image(data, &node, &source);
     node.set_paint_data(std::move(data));
     NoStyles styles;
@@ -179,7 +181,7 @@ void the_paint_pass_hands_the_handle_to_the_sink() {
     expect(sink.draws.size() == 1, "one image draw");
     if (!sink.draws.empty()) {
         const ImageDraw& draw = sink.draws.front();
-        expect(draw.remote == node.paint_data()->image().remote.get(), "the handle travels");
+        expect(draw.remote == node.paint_data()->image().remote(), "the handle travels");
         expect(draw.asset == kUrl, "a long URL is not dropped as an over-long asset name");
         expect(draw.placeholder.has_value() && draw.placeholder->b == 0.75f &&
                    draw.placeholder_asset == "images/blur.png",

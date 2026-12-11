@@ -154,11 +154,13 @@ void test_placeholder_and_loading() {
     check(result.has_value(), "placeholder/loading generate: " + first_error(result));
     if (result) {
         const std::string source = concatenated(*result);
-        check(contains(source, "placeholder_color = tessera::rendering::rhi::Color{1.0f, 0.0f, "
-                               "0.0f, 0.5019608f};"),
-              "a hex placeholder becomes a colour");
-        check(contains(source, "image_mut().lazy = true;"), "loading=lazy");
-        check(contains(source, "placeholder_asset = \"assets/blur.png\";"),
+        check(
+            contains(source,
+                     "extras_mut().placeholder_color = tessera::rendering::rhi::Color{1.0f, 0.0f, "
+                     "0.0f, 0.5019608f};"),
+            "a hex placeholder becomes a colour");
+        check(contains(source, "image_mut().extras_mut().lazy = true;"), "loading=lazy");
+        check(contains(source, "extras_mut().placeholder_asset = \"assets/blur.png\";"),
               "an asset placeholder is named");
     }
     ir::IrModule url = make_image_module();
@@ -369,9 +371,11 @@ void test_image_load_events_wire_trackers() {
     // The tracker is armed before the payload moves, and the observer points at it.
     check(contains(source, "tessera_tracker_2->set_handlers("),
           "the tracker's handlers are installed");
-    check(contains(source, "paint_node_2.image_mut().load_observer = &*tessera_tracker_2;"),
+    check(contains(source,
+                   "paint_node_2.image_mut().extras_mut().load_observer = &*tessera_tracker_2;"),
           "node 2's payload carries the tracker");
-    check(contains(source, "paint_node_3.image_mut().load_observer = &*tessera_tracker_3;"),
+    check(contains(source,
+                   "paint_node_3.image_mut().extras_mut().load_observer = &*tessera_tracker_3;"),
           "node 3's payload carries the tracker");
     // The flush dispatch calls each handler with the recorded report.
     check(contains(source, "void GalleryBase<Self>::dispatch_image_loads()"),

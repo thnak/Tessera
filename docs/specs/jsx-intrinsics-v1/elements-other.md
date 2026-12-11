@@ -40,8 +40,8 @@ lowering and the cases that section does not state.
   verbatim and the node gets a `RemoteImageBinding` (`bind_remote_image`) before its payload moves
   in; a dynamic `src` is applied by `apply_state` through `paint::apply_image_src`, which applies the
   scheme rule at run time (`include/tessera/ui/paint/image_src.hpp`). `placeholder` lowers to
-  `PaintImageStyle::placeholder_color` (a hex colour) or `placeholder_asset` (a project path);
-  `loading="lazy"` to `PaintImageStyle::lazy`. While a network candidate is pending the sink draws
+  `PaintImageExtras::placeholder_color` (a hex colour) or `placeholder_asset` (a project path);
+  `loading="lazy"` to `PaintImageExtras::lazy`. While a network candidate is pending the sink draws
   the placeholder and reports nothing; the bytes arriving mark the node Paint dirty. The fetch, the
   caches and the bounds are [`network-images.md`](../../design/network-images.md).
 - A `<picture>` (`html-aliases.md` section 5.1) lowers onto a **priority-grouped** list: each
@@ -53,7 +53,7 @@ lowering and the cases that section does not state.
   that is not a general expression and lowers to `Node::image_sources`, not a node prop.
 - **Load outcome (`onLoad` / `onError`, #1358, ADR-098).** The paint sink reports the outcome of each
   image draw through `ImageLoadObserver` (`include/tessera/ui/paint/image_load.hpp`,
-  `PaintImageStyle::load_observer`): `loaded` with the winning candidate index, or `exhausted` once
+  `PaintImageExtras::load_observer`): `loaded` with the winning candidate index, or `exhausted` once
   every matching candidate failed. `ImageLoadTracker` turns those per-paint reports into one call
   per resolved selection (the matching chain plus the chosen candidate): a media or DPR change that
   selects a different source restarts the chain, and the old selection's outcome never fires.

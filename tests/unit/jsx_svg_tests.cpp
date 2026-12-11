@@ -364,11 +364,18 @@ void test_picture() {
                 "<img src=\"a.png\" alt=\"x\" /></picture>");
     check_eq(all_dropped.codes, "TESSERA_JSX_PICTURE_SOURCE;",
              "the only remaining case is the img fallback");
-    // A `srcSet` that names a URL is well-formed but not embeddable (network images are #1300);
-    // the source is dropped like the others, and the warning names the real reason.
-    const Rewritten url =
+    // An `https://` candidate is a network source (#1300) and is kept.
+    const Rewritten https =
         rewrite("<picture><source media=\"(min-width: 800px)\" "
                 "srcSet=\"https://example.com/a.png\" /><img src=\"a.png\" alt=\"x\" /></picture>");
+    check(https.codes.empty(), "an https source is kept without a warning");
+    check(https.dumped.find("https://example.com/a.png") != std::string::npos,
+          "the https candidate reaches the sources");
+    // Any other scheme is not a source V1 loads: dropped like the others, and the warning names the
+    // real reason.
+    const Rewritten url =
+        rewrite("<picture><source media=\"(min-width: 800px)\" "
+                "srcSet=\"http://example.com/a.png\" /><img src=\"a.png\" alt=\"x\" /></picture>");
     check_eq(url.dumped, dump_module(wrap("<img src=\"a.png\" alt=\"x\" />")),
              "a URL source is dropped and the img remains");
     check_eq(url.codes, "TESSERA_JSX_PICTURE_SOURCE;", "a URL source warns");

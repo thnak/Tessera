@@ -81,13 +81,13 @@ void test_generated_network_images() {
         check(!acquired(source, "https://img.example/a.png"),
               "a lazy dynamic src does not fetch before it is painted");
         const auto& hero_image = hero.paint_data()->image();
-        check(hero_image.remote != nullptr && hero_image.placeholder_color.has_value() &&
-                  hero_image.placeholder_color->b > 0.59f &&
-                  hero_image.placeholder_color->b < 0.61f,
+        check(hero_image.remote() != nullptr && hero_image.extras->placeholder_color.has_value() &&
+                  hero_image.extras->placeholder_color->b > 0.59f &&
+                  hero_image.extras->placeholder_color->b < 0.61f,
               "the hero carries its binding and the #336699 placeholder");
         const auto& dynamic_image = dynamic.paint_data()->image();
-        check(dynamic_image.asset == "https://img.example/a.png" && dynamic_image.lazy &&
-                  dynamic_image.placeholder_asset == "assets/blur.png",
+        check(dynamic_image.asset == "https://img.example/a.png" && dynamic_image.lazy() &&
+                  dynamic_image.extras->placeholder_asset == "assets/blur.png",
               "the dynamic src, loading=lazy and the asset placeholder are applied");
 
         hero.set_bounds({0.0f, 0.0f, 40.0f, 40.0f});
@@ -98,7 +98,7 @@ void test_generated_network_images() {
         check(acquired(source, "https://img.example/a.png"), "painting starts the lazy fetch");
 
         // The hero's onLoad swaps the dynamic URL through state -> apply_state -> apply_image_src.
-        paint::ImageLoadObserver* observer = hero_image.load_observer;
+        paint::ImageLoadObserver* observer = hero_image.load_observer();
         check(observer != nullptr, "the hero has a load tracker");
         if (observer != nullptr) {
             observer->on_image_load(

@@ -206,14 +206,14 @@ namespace {
 
 // Detaches the network-image handle of `before` unless `after` keeps the same one (#1300).
 void detach_remote_image(const std::optional<PaintData>& before, const PaintData* after) {
-    if (!before || before->kind != PaintKind::Image || !before->image().remote) {
+    if (!before || before->kind != PaintKind::Image || before->image().remote() == nullptr) {
         return;
     }
     if (after != nullptr && after->kind == PaintKind::Image &&
-        after->image().remote == before->image().remote) {
+        after->image().remote() == before->image().remote()) {
         return;
     }
-    before->image().remote->detach();
+    before->image().remote()->detach();
 }
 
 } // namespace

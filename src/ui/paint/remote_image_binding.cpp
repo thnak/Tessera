@@ -101,11 +101,12 @@ void bind_remote_image(PaintData& data, Node* node, RemoteImageSource* source) {
         return;
     }
     PaintImageStyle& image = data.image_mut();
-    if (!image.remote) {
-        image.remote = std::make_shared<RemoteImageBinding>(node, source);
+    PaintImageExtras& extras = image.extras_mut();
+    if (!extras.remote) {
+        extras.remote = std::make_shared<RemoteImageBinding>(node, source);
     }
-    if (!image.lazy && classify_image_src(image.asset) == ImageSrcKind::network) {
-        (void)image.remote->resolve(image.asset);
+    if (!extras.lazy && classify_image_src(image.asset) == ImageSrcKind::network) {
+        (void)extras.remote->resolve(image.asset);
     }
 }
 
@@ -117,9 +118,9 @@ void apply_image_src(Node& node, std::string_view src, RemoteImageSource* source
     PaintData next = *current;
     PaintImageStyle& image = next.image_mut();
     image.asset = src;
-    if (image.remote) {
+    if (image.remote() != nullptr) {
         // The binding is the node's for its whole life; only the URL it holds changes.
-        image.remote->retain_only(src);
+        image.remote()->retain_only(src);
     }
     if (classify_image_src(src) == ImageSrcKind::network) {
         bind_remote_image(next, &node, source);

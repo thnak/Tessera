@@ -65,11 +65,14 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
         }
     }
     draw.tint = *tint;
-    draw.load_observer = payload.load_observer;
-    // Network sources (#1300): the node's lease holder and its placeholder travel with the draw.
-    draw.remote = payload.remote.get();
-    draw.placeholder = payload.placeholder_color;
-    draw.placeholder_asset = payload.placeholder_asset;
+    if (payload.extras) {
+        draw.load_observer = payload.extras->load_observer;
+        // Network sources (#1300): the node's lease holder and its placeholder travel with the
+        // draw.
+        draw.remote = payload.extras->remote.get();
+        draw.placeholder = payload.extras->placeholder_color;
+        draw.placeholder_asset = payload.extras->placeholder_asset;
+    }
     if (responsive) {
         // Each group's `w` descriptors are measured against that group's `sizes` when the resolver
         // supplied one, else the content box (the HTML default). A non-positive width means "no

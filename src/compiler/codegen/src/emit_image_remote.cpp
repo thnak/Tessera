@@ -162,9 +162,11 @@ bool emit_image_remote_options(CppWriter& writer, const ir::Node& node, const st
                                    "asset path");
         }
         if (const auto color = hex_color(*text)) {
-            writer.line(paint + ".image_mut().placeholder_color = tessera::rendering::rhi::Color{" +
-                        float_text((*color)[0]) + ", " + float_text((*color)[1]) + ", " +
-                        float_text((*color)[2]) + ", " + float_text((*color)[3]) + "};");
+            writer.line(
+                paint +
+                ".image_mut().extras_mut().placeholder_color = tessera::rendering::rhi::Color{" +
+                float_text((*color)[0]) + ", " + float_text((*color)[1]) + ", " +
+                float_text((*color)[2]) + ", " + float_text((*color)[3]) + "};");
         } else if (!text->empty() && classify_image_src_literal(*text) == ImageSrcClass::asset &&
                    text->find('.') != std::string_view::npos) {
             std::string path(*text);
@@ -174,7 +176,8 @@ bool emit_image_remote_options(CppWriter& writer, const ir::Node& node, const st
             if (!path.empty() && path.front() == '/') {
                 path.erase(path.begin());
             }
-            writer.line(paint + ".image_mut().placeholder_asset = " + escape_string(path) + ";");
+            writer.line(paint + ".image_mut().extras_mut().placeholder_asset = " +
+                        escape_string(path) + ";");
         } else {
             return fail(error, "`Image` node `" + node.id + "` has `placeholder=\"" +
                                    std::string(*text) +
@@ -190,7 +193,7 @@ bool emit_image_remote_options(CppWriter& writer, const ir::Node& node, const st
                                    "\"eager\"");
         }
         if (*text == "lazy") {
-            writer.line(paint + ".image_mut().lazy = true;");
+            writer.line(paint + ".image_mut().extras_mut().lazy = true;");
         }
     }
     if (needs_binding || any_network_candidate(node)) {

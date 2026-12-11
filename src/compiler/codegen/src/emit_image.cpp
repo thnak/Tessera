@@ -421,7 +421,7 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
                     "_ = index; this->schedule_update(); },");
         writer.line("    [this]() { this->image_error_pending_" + suffix +
                     "_ = true; this->schedule_update(); });");
-        writer.line(paint + ".image_mut().load_observer = &*" + tracker + ";");
+        writer.line(paint + ".image_mut().extras_mut().load_observer = &*" + tracker + ";");
     }
     writer.line(std::string(variable) + "->set_paint_data(std::move(" + paint + "));");
     return true;

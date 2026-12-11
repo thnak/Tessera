@@ -58,6 +58,36 @@ enum class PaintKind : std::uint8_t { Text, Vector, Image };
 // PaintData image options (embedded PNG/JPEG asset). Mirrors PaintVectorStyle: the payload carries
 // the borrowed asset name, optional device-pixel raster size, scale hint, tint and opacity, and the
 // active PaintKind selects it (text/vector/image are mutually exclusive per node).
+// The rarely set parts of an image payload, boxed in `PaintImageStyle::extras`.
+struct PaintImageExtras {
+    // Receives the load outcome (`onLoad`/`onError`, #1358). Borrowed: the owner outlives the node.
+    paint::ImageLoadObserver* load_observer = nullptr;
+    // Network sources (#1300). `remote` is the node's lease holder (`RemoteImageBinding`): shared
+    // so a payload copy (a paint-cache key) keeps it valid, and detached by the node when it leaves
+    // the tree, which cancels a fetch nobody else wants. Null when no source is a URL.
+    std::shared_ptr<paint::RemoteImageHandle> remote;
+    // `Image placeholder`: a colour or an embedded asset shown until the image is decoded.
+    std::optional<rendering::rhi::Color> placeholder_color;
+    std::string_view placeholder_asset;
+    // `loading="lazy"`: the fetch starts when the paint pass first reaches the node (near the
+    // viewport) instead of when the node is built.
+    bool lazy = false;
+
+    bool operator==(const PaintImageExtras& other) const {
+        if (load_observer != other.load_observer || remote != other.remote ||
+            placeholder_asset != other.placeholder_asset || lazy != other.lazy ||
+            placeholder_color.has_value() != other.placeholder_color.has_value()) {
+            return false;
+        }
+        if (!placeholder_color) {
+            return true;
+        }
+        const rendering::rhi::Color& a = *placeholder_color;
+        const rendering::rhi::Color& b = *other.placeholder_color;
+        return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+    }
+};
+
 struct PaintImageStyle {
     std::string_view asset;
     std::uint32_t raster_width = 0;
@@ -77,31 +107,30 @@ struct PaintImageStyle {
     // array is fixed at `kMaxImageSources`, so the box is heap-allocated only when a node lists
     // sources.
     BoxedOptional<paint::ResponseSources> sources;
-    // Receives the load outcome (`onLoad`/`onError`, #1358). Borrowed: the owner outlives the node.
-    paint::ImageLoadObserver* load_observer = nullptr;
-    // Network sources (#1300). `remote` is the node's lease holder (`RemoteImageBinding`): shared
-    // so a payload copy (a paint-cache key) keeps it valid, and detached by the node when it leaves
-    // the tree, which cancels a fetch nobody else wants. Null when no source is a URL.
-    std::shared_ptr<paint::RemoteImageHandle> remote;
-    // `Image placeholder`: a colour or an embedded asset shown until the image is decoded.
-    std::optional<rendering::rhi::Color> placeholder_color;
-    std::string_view placeholder_asset;
-    // `loading="lazy"`: the fetch starts when the paint pass first reaches the node (near the
-    // viewport) instead of when the node is built.
-    bool lazy = false;
+    // The load observer and the network-image options (#1358, #1300), boxed: most images have
+    // neither, so a plain image's payload keeps its size (node_ledger `paint_image_style`).
+    BoxedOptional<PaintImageExtras> extras;
+
+    // The extras, created on first write.
+    [[nodiscard]] PaintImageExtras& extras_mut() {
+        return extras ? *extras : extras.emplace();
+    }
+    [[nodiscard]] paint::ImageLoadObserver* load_observer() const noexcept {
+        return extras ? extras->load_observer : nullptr;
+    }
+    [[nodiscard]] paint::RemoteImageHandle* remote() const noexcept {
+        return extras ? extras->remote.get() : nullptr;
+    }
+    [[nodiscard]] bool lazy() const noexcept {
+        return extras && extras->lazy;
+    }
 
     bool operator==(const PaintImageStyle& other) const {
-        if (load_observer != other.load_observer || remote != other.remote ||
-            placeholder_asset != other.placeholder_asset || lazy != other.lazy ||
-            placeholder_color.has_value() != other.placeholder_color.has_value() ||
-            (placeholder_color && (placeholder_color->r != other.placeholder_color->r ||
-                                   placeholder_color->g != other.placeholder_color->g ||
-                                   placeholder_color->b != other.placeholder_color->b ||
-                                   placeholder_color->a != other.placeholder_color->a)) ||
-            asset != other.asset || raster_width != other.raster_width ||
-            raster_height != other.raster_height || scale != other.scale ||
-            opacity != other.opacity || decode_original != other.decode_original ||
-            fit != other.fit || !(sources == other.sources)) {
+        if (!(extras == other.extras) || asset != other.asset ||
+            raster_width != other.raster_width || raster_height != other.raster_height ||
+            scale != other.scale || opacity != other.opacity ||
+            decode_original != other.decode_original || fit != other.fit ||
+            !(sources == other.sources)) {
             return false;
         }
         if (tint.has_value() != other.tint.has_value()) {

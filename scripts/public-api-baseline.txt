@@ -5295,6 +5295,7 @@ struct include/tessera/ui/scene/paint_data.hpp tessera::ui::LinearGradientStop
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintData
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintDataRareBlock
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintDataTextBlock
+struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintImageExtras
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintImageStyle
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintSpan
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintTextStyle
