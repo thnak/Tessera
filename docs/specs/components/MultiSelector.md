@@ -7,7 +7,7 @@ family: Form Controls
 tier: 5
 status: implemented-pending-verification
 implementation: complete, packages/tessera-ui/MultiSelector.tsx, MultiSelectorOption.tsx, multiselector.css
-verified_by: [library_form_selectors (lowering, validation, codegen, class coverage)]
+verified_by: [library_form_selectors (lowering, validation, codegen, class coverage); gallery_wavec_runtime (headless runtime)]
 ---
 ```
 
@@ -102,11 +102,11 @@ Composes `MultiSelectorOption`, `Overlay`; hooks `useState`, `useRef`; needs the
 | FR3, AR1, AR2 | `library_form_selectors` (Overlay, anchor, listbox and option roles) | wrong IR |
 | FR4 | `library_form_selectors` (the set is a `Set<int>` list state that lowers and generates) | state does not generate |
 | Section 6 | `library_form_selectors` class coverage of `multiselector.css` | unstyled class |
-| FR1, FR2, FR5, FR6, FR7, AR3, AR4 | Evidence gap: headless test not written (needs a window) | wrong state |
+| FR1, FR2, FR5, FR6, FR7, AR3, AR4 | `gallery_wavec_runtime` (`test_multiselector`: summary text, toggle stays open, disabled row, clear, Escape/Enter focus return) | wrong state |
 
 ## 9. Current state
 
-Implemented, not run headless. Gaps:
+Implemented, and run headless (`gallery_wavec_runtime`, `test_multiselector` in `samples/gallery/wavec_selector_tests.cpp`): placeholder and "<n> selected" summary, toggle on/off by pointer and keyboard with one `onChange` per toggle and the popup staying open, `aria-selected` plus the filled box, a disabled row that never toggles and is skipped by the arrows, Clear emptying the set and reporting 0, and Escape/Enter focus return to the trigger. Gaps:
 
 - **No seed from a prop.** A `Set` state initial must be empty (jsx-subset-v1 section 8.3), so the set starts empty; there is no `defaultValue`.
 - **No controlled value.** The caller learns the toggled position through `onChange` (a string or list is not a callback payload, #1091).

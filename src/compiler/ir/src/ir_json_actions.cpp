@@ -23,6 +23,14 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "blur";
         } else if (action.kind == ActionKind::ScrollIntoView) {
             kind = "scrollIntoView";
+        } else if (action.kind == ActionKind::ScrollTo) {
+            kind = "scrollTo";
+        } else if (action.kind == ActionKind::ScrollBy) {
+            kind = "scrollBy";
+        } else if (action.kind == ActionKind::PreventDefault) {
+            kind = "preventDefault";
+        } else if (action.kind == ActionKind::OverlayFocusFirst) {
+            kind = "overlayFocusFirst";
         } else if (action.kind == ActionKind::CallProp) {
             kind = "callProp";
         } else if (action.kind == ActionKind::If) {
@@ -60,8 +68,10 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             list.push(std::move(json));
             continue;
         }
-        // ADR-100: a stop-propagation action carries nothing but its optional guard.
-        if (action.kind == ActionKind::StopPropagation) {
+        // ADR-100: a stop-propagation (and issue #1327's prevent-default) action carries nothing
+        // but its optional guard.
+        if (action.kind == ActionKind::StopPropagation ||
+            action.kind == ActionKind::PreventDefault) {
             if (action.guard) {
                 json.set("guard", expr_to_json(action.guard.get()));
             }
@@ -149,6 +159,19 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
         }
         // ADR-050 section 3.1 item 4: a service call names the requirement, the manifest method and
         // its arguments in call order. `args` is always written, so a no-argument call is explicit.
+        if (action.kind == ActionKind::ScrollTo || action.kind == ActionKind::ScrollBy) {
+            json.set("target", JsonValue::string(action.target));
+            JsonValue args = JsonValue::array();
+            for (const ExprPtr& arg : action.args) {
+                args.push(value_to_json(arg.get()));
+            }
+            json.set("args", std::move(args));
+            if (action.guard) {
+                json.set("guard", expr_to_json(action.guard.get()));
+            }
+            list.push(std::move(json));
+            continue;
+        }
         if (action.kind == ActionKind::CallService || action.kind == ActionKind::Mutate) {
             json.set("target", JsonValue::string(action.target));
             if (action.kind == ActionKind::CallService) {

@@ -479,7 +479,7 @@ The name of a state setter: `onChange={setEmail}`. The setter receives the event
 ### 9.2 Inline setter handler
 
 An arrow function whose body is a sequence of calls to setters, animated-value `.set(...)` and ref
-`r.focus()` / `r.blur()` (no arguments, `r` from `useRef`; issue #226) and `e.stopPropagation()` (`e` the handler's first parameter; ADR-100), with pure argument
+`r.focus()` / `r.blur()` (no arguments, `r` from `useRef`; issue #226), `e.stopPropagation()` (`e` the handler's first parameter; ADR-100) and `focusFirst()` (no arguments; descends into the component's one `focus="first"` Overlay, [`elements-other.md`](jsx-intrinsics-v1/elements-other.md) section 4.2), with pure argument
 expressions, separated by `;`:
 
 ```tsx
@@ -495,7 +495,7 @@ expressions, separated by `;`:
   a letter). It lowers to the IR action `guard`, and the generated code tests it with
   `tessera::ui::key_is`. A guard on a non-setter call is rejected.
 - No other statements: no loops but `for (const x of <list source>) { ... }` (ADR-111 item 1: one `const` item, a list reference or `filter`/`slice` of one, a body of the same statements as an `if` branch, no `break`/`continue`/index), no declarations beyond `const`, no calls other than setters, `.set`,
-  `r.focus()`, `r.blur()`, `e.stopPropagation()` and calls of the component's own callback props (section 9.4). The front end
+  `r.focus()`, `r.blur()`, `e.stopPropagation()`, `focusFirst()` and calls of the component's own callback props (section 9.4). The front end
   lowers this form to IR and generates C++ for it; no developer member is required, and the designer
   runs it exactly as the generated code would. `startViewTransition(update, options)` accepts only a
   handler of this form as `update` ([`view-transitions-v1.md`](view-transitions-v1.md) section 3.1).

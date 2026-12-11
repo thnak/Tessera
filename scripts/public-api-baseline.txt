@@ -29,6 +29,11 @@ function include/tessera/app/bench_report.hpp tessera::app::write_bench_report
 header include/tessera/app/caret_seam.hpp
 class include/tessera/app/caret_seam.hpp tessera::app::CaretSeam
 
+header include/tessera/app/context_menu.hpp
+class include/tessera/app/context_menu.hpp tessera::app::DefaultContextMenu
+class include/tessera/app/context_menu.hpp tessera::hal::Clipboard
+class include/tessera/app/context_menu.hpp tessera::ui::Node
+
 header include/tessera/app/frame_guard.hpp
 class include/tessera/app/frame_guard.hpp tessera::app::BusyRetryBudget
 class include/tessera/app/frame_guard.hpp tessera::app::FrameFailureGuard
@@ -41,14 +46,18 @@ constant include/tessera/app/frame_times.hpp tessera::app::kBenchWarmupFrames
 header include/tessera/app/host.hpp
 class include/tessera/app/host.hpp tessera::app::AppHost
 class include/tessera/app/host.hpp tessera::app::WindowChrome
+class include/tessera/app/host.hpp tessera::hal::Clipboard
 class include/tessera/app/host.hpp tessera::ui::InputRouter
 class include/tessera/app/host.hpp tessera::ui::text::TextMeasurer
-struct include/tessera/app/host.hpp tessera::app::AdaptiveQualityPolicy
-struct include/tessera/app/host.hpp tessera::app::HostConfig
 struct include/tessera/app/host.hpp tessera::app::HostFrame
 struct include/tessera/app/host.hpp tessera::app::WindowChromeOptions
+struct include/tessera/app/host.hpp tessera::ui::InputDispatchResult
 enum include/tessera/app/host.hpp tessera::app::BackDispatch
 alias include/tessera/app/host.hpp tessera::app::BackHandler
+
+header include/tessera/app/host_config.hpp
+struct include/tessera/app/host_config.hpp tessera::app::AdaptiveQualityPolicy
+struct include/tessera/app/host_config.hpp tessera::app::HostConfig
 
 header include/tessera/app/idle_policy.hpp
 class include/tessera/app/idle_policy.hpp tessera::app::LiveRecreateBudget
@@ -93,6 +102,8 @@ struct include/tessera/app/window.hpp tessera::app::WindowOptions
 struct include/tessera/app/window.hpp tessera::ui::InputEvent
 
 header include/tessera/app/window_capture.hpp
+class include/tessera/app/window_capture.hpp tessera::rendering::path::PathRasterizer
+class include/tessera/app/window_capture.hpp tessera::rendering::rhi::Device
 class include/tessera/app/window_capture.hpp tessera::ui::Node
 class include/tessera/app/window_capture.hpp tessera::ui::UpdateScheduler
 class include/tessera/app/window_capture.hpp tessera::ui::assets::AssetBundle
@@ -4660,6 +4671,7 @@ constant include/tessera/ui/key_code.hpp tessera::ui::key::kEscape
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kF1
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kHome
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kInsert
+constant include/tessera/ui/key_code.hpp tessera::ui::key::kMenu
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kMeta
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kPageDown
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kPageUp
@@ -5168,10 +5180,10 @@ struct include/tessera/ui/scale/window_render_scale.hpp tessera::ui::scale::Rend
 enum include/tessera/ui/scale/window_render_scale.hpp tessera::ui::scale::RenderScaleChange
 
 header include/tessera/ui/scene/behavior_forward.hpp
-class include/tessera/ui/scene/behavior_forward.hpp tessera::ui::InputRouter
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::attach_behaviors_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::detach_behaviors_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::dispatch_behavior_accelerator_of
+function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::lend_focus_manager_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::refresh_behaviors_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::tick_behaviors_of
 
@@ -5214,6 +5226,7 @@ header include/tessera/ui/scene/event_payloads.hpp
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::AnimationEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ClickEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::CompositionEvent
+struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ContextMenuEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ErrorInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::FocusEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ImageLoadEvent
@@ -5233,6 +5246,7 @@ function include/tessera/ui/scene/event_payloads.hpp tessera::ui::bind_text_chan
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::bind_text_submit
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::click_event
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::composition_event
+function include/tessera/ui/scene/event_payloads.hpp tessera::ui::context_menu_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::error_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::event_text
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::focus_event_info
@@ -6228,6 +6242,13 @@ header include/tessera/ui/text/composition_state.hpp
 class include/tessera/ui/text/composition_state.hpp tessera::ui::text::CompositionState
 struct include/tessera/ui/text/composition_state.hpp tessera::ui::text::PreeditRange
 
+header include/tessera/ui/text/context_menu_model.hpp
+struct include/tessera/ui/text/context_menu_model.hpp tessera::ui::text::ContextMenuItem
+struct include/tessera/ui/text/context_menu_model.hpp tessera::ui::text::ContextMenuModel
+function include/tessera/ui/text/context_menu_model.hpp tessera::ui::text::activate_context_menu_command
+function include/tessera/ui/text/context_menu_model.hpp tessera::ui::text::build_context_menu
+constant include/tessera/ui/text/context_menu_model.hpp tessera::ui::text::kContextMenuItemCount
+
 header include/tessera/ui/text/edit_buffer.hpp
 class include/tessera/ui/text/edit_buffer.hpp tessera::ui::text::EditBuffer
 struct include/tessera/ui/text/edit_buffer.hpp tessera::ui::text::CaretPosition
@@ -6740,6 +6761,7 @@ component packages/tessera-ui/Button.tsx Button
 prop packages/tessera-ui/Button.tsx Button.children
 prop packages/tessera-ui/Button.tsx Button.disabled
 prop packages/tessera-ui/Button.tsx Button.label
+prop packages/tessera-ui/Button.tsx Button.loading
 prop packages/tessera-ui/Button.tsx Button.onPress
 prop packages/tessera-ui/Button.tsx Button.size
 prop packages/tessera-ui/Button.tsx Button.variant
@@ -7047,6 +7069,12 @@ prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.label
 prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.onSelect
 prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.selected
 
+component packages/tessera-ui/ContextMenu.tsx ContextMenu
+prop packages/tessera-ui/ContextMenu.tsx ContextMenu.children
+prop packages/tessera-ui/ContextMenu.tsx ContextMenu.disabled
+prop packages/tessera-ui/ContextMenu.tsx ContextMenu.label
+prop packages/tessera-ui/ContextMenu.tsx ContextMenu.trigger
+
 component packages/tessera-ui/CopyButton.tsx CopyButton
 prop packages/tessera-ui/CopyButton.tsx CopyButton.copied
 prop packages/tessera-ui/CopyButton.tsx CopyButton.copiedLabel
@@ -7250,6 +7278,7 @@ prop packages/tessera-ui/Dialog.tsx Dialog.closeLabel
 prop packages/tessera-ui/Dialog.tsx Dialog.description
 prop packages/tessera-ui/Dialog.tsx Dialog.dismissOnEscape
 prop packages/tessera-ui/Dialog.tsx Dialog.dismissOnOutside
+prop packages/tessera-ui/Dialog.tsx Dialog.flush
 prop packages/tessera-ui/Dialog.tsx Dialog.onClose
 prop packages/tessera-ui/Dialog.tsx Dialog.onPrimary
 prop packages/tessera-ui/Dialog.tsx Dialog.onSecondary
@@ -7457,6 +7486,7 @@ part packages/tessera-ui/InputGroup.tsx InputGroup::field-label
 part packages/tessera-ui/InputGroup.tsx InputGroup::field-status
 
 component packages/tessera-ui/Item.tsx Item
+prop packages/tessera-ui/Item.tsx Item.as
 prop packages/tessera-ui/Item.tsx Item.children
 prop packages/tessera-ui/Item.tsx Item.disabled
 prop packages/tessera-ui/Item.tsx Item.label
@@ -7792,11 +7822,13 @@ prop packages/tessera-ui/PieChart.tsx PieChart.id
 prop packages/tessera-ui/PieChart.tsx PieChart.label
 
 component packages/tessera-ui/PinInput.tsx PinInput
+prop packages/tessera-ui/PinInput.tsx PinInput.defaultValue
 prop packages/tessera-ui/PinInput.tsx PinInput.disabled
 prop packages/tessera-ui/PinInput.tsx PinInput.error
 prop packages/tessera-ui/PinInput.tsx PinInput.label
 prop packages/tessera-ui/PinInput.tsx PinInput.length
 prop packages/tessera-ui/PinInput.tsx PinInput.mask
+prop packages/tessera-ui/PinInput.tsx PinInput.numeric
 prop packages/tessera-ui/PinInput.tsx PinInput.onChange
 prop packages/tessera-ui/PinInput.tsx PinInput.onComplete
 prop packages/tessera-ui/PinInput.tsx PinInput.readOnly
@@ -8645,6 +8677,7 @@ prop packages/tessera-ui/primitives/Progress.tsx Progress.className
 prop packages/tessera-ui/primitives/Progress.tsx Progress.label
 prop packages/tessera-ui/primitives/Progress.tsx Progress.max
 prop packages/tessera-ui/primitives/Progress.tsx Progress.min
+prop packages/tessera-ui/primitives/Progress.tsx Progress.role
 prop packages/tessera-ui/primitives/Progress.tsx Progress.value
 
 component packages/tessera-ui/primitives/Radio.tsx Radio

@@ -85,6 +85,18 @@ enum class ActionKind : std::uint8_t {
     // value. Scrolls the ancestors of the ref's node until it is visible (`ui::scroll_into_view`);
     // a no-op while the ref holds no node.
     ScrollIntoView,
+    // `r.scrollTo(x, y)` / `r.scrollBy(dx, dy)` on a `useRef` (issue #1617): `target` is the
+    // `ref::` id and `args` are the two pure coordinate expressions (a missing axis is the literal
+    // 0, lowered that way). The generated code calls `ui::scroll_to_programmatic` /
+    // `ui::scroll_by_programmatic` on the ref's node, so `scroll-behavior` and reduced motion weigh
+    // in exactly as for a developer-C++ scroll; a no-op while the ref holds no node.
+    ScrollTo,
+    ScrollBy,
+    // `e.preventDefault()` in a scene-event handler (issue #1327). No target, no value, like
+    // `StopPropagation`; it ends the dispatch with the event's default action suppressed (the
+    // default text context menu, the wheel scroll), which the adapter reads back onto the scene
+    // event exactly like a stop-propagation request.
+    PreventDefault,
     // ADR-124 slice 6 (issue #1571): `await Promise.all([a(), b()])`, `Promise.race`,
     // `Promise.allSettled` over a literal array of 2 to 8 awaited service calls. `method` is `all`,
     // `race` or `allSettled`; `then_actions` are the children, each an `Await` of a service call
@@ -94,7 +106,14 @@ enum class ActionKind : std::uint8_t {
     // }` and `result_type` stays the value type); for `race` the join's own `result` and
     // `result_type` name the winner's value and every child's `result` is empty. `idempotent`:
     // every child method is. Valid where an `Await` is.
-    Join
+    Join,
+    // `overlay.focusFirst()` in a handler (the `focus="first"` Overlay policy): `target` is the
+    // Overlay node's `node::N` id and there is no value. The generated code calls the binding's
+    // `focus_first` through the component's FocusManager, moving focus to the first focusable
+    // node of the popup content; before the entry mounts the host keeps the request pending and
+    // its per-frame `apply_focus` resolves it after layout. Unlike `Focus` the target is a popup,
+    // not a ref, so no node needs to exist yet when the handler runs.
+    OverlayFocusFirst
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults

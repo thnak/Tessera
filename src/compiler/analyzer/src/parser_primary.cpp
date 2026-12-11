@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-// Primary expressions (docs/specs/jsx-subset-v1.md section 8.1) and the arrow forms of section 9.
+// Primary expressions (docs/specs/jsx-subset-v1.md section 8.1); the parenthesized/arrow
+// disambiguation lives in parser_arrow.cpp.
 
 #include "parser_internal.hpp"
 
@@ -52,6 +53,19 @@ ExprPtr Parser::parse_primary() {
     }
     case TokenKind::Keyword: {
         const std::string_view word = cur_.text;
+        if (word == "as") {
+            std::string name(cur_.text);
+            advance(LexMode::Code);
+            if (at_punct("=>")) {
+                ArrowSignature signature;
+                signature.params.push_back(std::move(name));
+                signature.types.emplace_back();
+                return parse_arrow(begin, std::move(signature));
+            }
+            ExprPtr expr = make_expr(ExprKind::Identifier, begin);
+            expr->text = std::move(name);
+            return expr;
+        }
         if (word == "true" || word == "false" || word == "null") {
             advance(LexMode::Code);
             ExprPtr expr = make_expr(word == "null" ? ExprKind::Null : ExprKind::Boolean, begin);
@@ -150,113 +164,6 @@ ExprPtr Parser::parse_return_statement() {
     ExprPtr expr = make_expr(ExprKind::Return, begin);
     expr->operands = std::move(operands);
     return finish_node(*expr) ? std::move(expr) : nullptr;
-}
-
-ExprPtr Parser::parse_parenthesized_or_arrow() {
-    const std::uint32_t begin = cur_.span.offset;
-    // `(a, b) =>` and `(expr)` share a prefix, so try the arrow parameter list first and back
-    // out (tokens, comments and diagnostics) when it is not one.
-    Checkpoint saved = checkpoint();
-    ArrowSignature signature;
-    advance(LexMode::Code);
-    const bool allow_pattern = std::exchange(allow_param_pattern_, false);
-    const bool allow_array = std::exchange(allow_array_param_, false);
-    bool params_ok = true;
-    if (allow_array && at_punct("[")) {
-        if (parse_array_pattern(signature.array_pattern)) {
-            signature.params = signature.array_pattern;
-            for (std::size_t i = 0; i < signature.params.size(); ++i) {
-                signature.types.emplace_back(nullptr);
-            }
-        } else {
-            params_ok = false;
-        }
-    }
-    if (allow_pattern && at_punct("{")) {
-        if (parse_param_pattern(signature.pattern)) {
-            signature.params.emplace_back("{}");
-            signature.types.emplace_back(nullptr);
-        } else {
-            params_ok = false;
-        }
-    }
-    while (params_ok && signature.pattern.empty() && signature.array_pattern.empty() &&
-           !at_punct(")")) {
-        if (cur_.kind != TokenKind::Identifier) {
-            params_ok = false;
-            break;
-        }
-        signature.params.emplace_back(cur_.text);
-        advance(LexMode::Code);
-        TypePtr type;
-        if (at_punct(":")) { // typed parameter of a native handler (spec 9.3)
-            advance(LexMode::Code);
-            type = parse_type_expr();
-            if (!type) {
-                params_ok = false;
-                break;
-            }
-        }
-        signature.types.push_back(std::move(type));
-        if (!at_punct(",")) {
-            break;
-        }
-        advance(LexMode::Code);
-    }
-    if (params_ok && at_punct(")")) {
-        advance(LexMode::Code);
-        // `(a: T): R =>`. In the then-branch of `c ? (a) : b => d` the colon belongs to the
-        // conditional, so a return type is not tried there.
-        if (at_punct(":") && conditional_then_depth_ == 0) {
-            advance(LexMode::Code);
-            signature.return_type = parse_type_expr();
-            params_ok = signature.return_type != nullptr;
-        }
-        if (params_ok && at_punct("=>")) {
-            return parse_arrow(begin, std::move(signature));
-        }
-    }
-    fatal_ = false; // an error inside the attempt is re-found, or not, by the real parse
-    restore(std::move(saved));
-    advance(LexMode::Code);
-    ExprPtr inner = parse_expr();
-    if (!inner) {
-        return nullptr;
-    }
-    if (!at_punct(")")) {
-        fail_unexpected("`)`");
-        return nullptr;
-    }
-    advance(LexMode::Code);
-    inner->span = span_from(begin); // the node covers its parentheses
-    return inner;
-}
-
-// `{ a, b: c }` of an arrow parameter: shorthand and renamed members, no defaults, no nesting.
-bool Parser::parse_param_pattern(std::vector<ParamBinding>& pattern) {
-    advance(LexMode::Code); // past `{`
-    while (cur_.kind == TokenKind::Identifier) {
-        ParamBinding binding{std::string(cur_.text), std::string(cur_.text)};
-        advance(LexMode::Code);
-        if (at_punct(":")) {
-            advance(LexMode::Code);
-            if (cur_.kind != TokenKind::Identifier) {
-                return false;
-            }
-            binding.local = std::string(cur_.text);
-            advance(LexMode::Code);
-        }
-        pattern.push_back(std::move(binding));
-        if (!at_punct(",")) {
-            break;
-        }
-        advance(LexMode::Code);
-    }
-    if (pattern.empty() || !at_punct("}")) {
-        return false;
-    }
-    advance(LexMode::Code);
-    return true;
 }
 
 ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {

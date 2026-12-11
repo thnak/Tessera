@@ -13,7 +13,12 @@
 // hint and `groups[i]` its group name.
 // Choosing a command reports its 1-based position through `onSelect(index: int)` (a string is not a
 // callback payload in V1, #1091) and the caller closes the palette. ArrowDown in the input moves
-// focus into the list (a `focusGroup="vertical"` listbox: arrows rove, Home and End jump).
+// focus into the list: the handler focuses the listbox (`focusGroup="vertical"`, `tabIndex={-1}` so
+// the container itself stays out of the Tab order — the rows are the group's one stop) and the
+// router's group move then lands on the first row, as on Tab entry; arrows rove, Home and End jump
+// there. The overlay stays `focus="content"`: the modal trap puts initial focus in the input, and
+// `focus="first"` cannot name the listbox (its scope is the whole content, whose first focusable is
+// the input itself).
 //
 // Filtering (ADR-100, as ComboBox): a row whose label does not contain the query, compared
 // case-insensitively with `includes`, gets `tcmd-item-hidden`; rows are hidden rather than removed
@@ -28,7 +33,7 @@
 // `tcmd-list`, `tcmd-entry`, `tcmd-group`, `tcmd-empty` and `tcmd-footer`, plus the rows of
 // CommandItem.tsx, from `commandpalette.css`.
 
-import { KeyEvent, length, TextChangeEvent, useState } from "tessera";
+import { KeyEvent, length, TextChangeEvent, useRef, useState } from "tessera";
 import { CommandItem } from "./CommandItem";
 
 export type CommandPaletteProps = {
@@ -65,6 +70,7 @@ export function CommandPalette({
   onSelect,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState<string>("");
+  const listRef = useRef<View>(null);
   return (
     <View className="tcmd-root">
       <Overlay
@@ -90,12 +96,15 @@ export function CommandPalette({
               value={query}
               placeholder={placeholder}
               onChange={(e: TextChangeEvent) => setQuery(e.value)}
+              onKeyDown={(e: KeyEvent) => e.key === "ArrowDown" && listRef.focus()}
             />
             {loading && <Text aria-hidden={true} className="tcmd-loading">...</Text>}
           </View>
           <View
+            ref={listRef}
             role="listbox"
             aria-label={label}
+            tabIndex={-1}
             focusGroup="vertical"
             typeahead
             className="tcmd-list"

@@ -27,6 +27,14 @@ namespace tessera::ui::text {
 class TextMeasurer;
 } // namespace tessera::ui::text
 
+namespace tessera::rendering::path {
+class PathRasterizer;
+} // namespace tessera::rendering::path
+
+namespace tessera::rendering::rhi {
+class Device;
+} // namespace tessera::rendering::rhi
+
 // The windowless one-frame capture of the window path, split from window.hpp to keep that header
 // inside the file-size limit; `window.hpp` includes it.
 namespace tessera::app {
@@ -46,6 +54,11 @@ struct CaptureOptions {
     // Runs once after the captured frame, while the host is still alive: where a tool unmounts what
     // borrowed the host (an overlay page whose bindings close their entries on it).
     std::function<void(AppHost&)> before_teardown;
+    // Lends the capture rig's own device and CPU path rasterizer before the first frame, where a
+    // tool attaches content that owns RHI textures on that device (a `ChartSurface` in a reserved
+    // box). Both borrows live exactly as long as the capture; the tool's content must be torn down
+    // in `before_teardown`. Null leaves the rig's device unshared, as before.
+    std::function<void(rendering::rhi::Device&, rendering::path::PathRasterizer&)> lend_device;
     // The embedded assets a `Path` / SVG node names, as in `WindowOptions`. Borrowed. A capture
     // rasterizes on ThorVG only, so its pixels stay the deterministic golden bytes.
     const ui::assets::AssetBundle* vector_assets = nullptr;

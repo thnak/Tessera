@@ -99,7 +99,16 @@ A `call` expression may name only the functions in this table. They are pure, to
 | `mapGet(m, k)`, `mapHas(m, k)` | `(map<string,V>, string) -> V` / `bool` | A read is total: an absent key reads as the zero value of `V` (`0`, `""`, `false`, an empty list, a default record), so a port tests `mapHas` first when absence matters. Source `m[k]` (a key that is not a number literal) and `m.get(k)`; `m.has(k)` lowers to `includes(m, k)` because the front end has no types, and codegen emits the map lookup when the receiver is a declared map |
 | `mapSet(m, k, v)`, `mapDelete(m, k)` | `(map<string,V>, string[, V]) -> map<string,V>` | The write-by-copy forms: a changed copy, the argument is not modified. An existing key keeps its position, a new key is appended. Source `{ ...m, [k]: v }`, `new Map(m).set(k, v)`, `new Map(m).delete(k)`; a literal base folds into one `mapOf` |
 | `mapKeys(m)` | `map<string,V> -> list<string>` | The keys in insertion order. Source `Object.keys(m)`; its count is `length(mapKeys(m))` |
-| `slice(s, start[, end])`, `toFixed(x, decimals)` | string / number forms | ADR-066 item 3; the list form of `slice` is the `listSlice` kind |
+| `slice(s, start[, end])`, `toFixed(x, decimals)` | string / number forms | ADR-066 item 3; the list form of `slice` is the `listSlice` kind. The string form counts **bytes**, not JavaScript's UTF-16 code units: `s` is the UTF-8 text a generated `std::string` holds, the bounds index into its bytes, and a bound inside a multi-byte character returns the raw bytes (see the clamp note below). In source, `s.slice(a, b)` lowers to this form when the receiver is a string literal, a template, a `+` with a string side, or a name with a declared `string`/`optional<string>` type (a `useState<string>` cell, a prop, an annotated `const`); a declared `list<...>` receiver and every other receiver keep the `listSlice` form, so a slice that lowered as a list slice still does, byte for byte |
+
+**String `slice` bounds clamp, in bytes.** Both bounds clamp into `[0, size]`, and the end clamps
+to at least the start, so an out-of-range bound is never an error: a negative bound reads as
+`0` (not JavaScript's count-from-the-end), an oversized bound reads as the size, and `[start, end)`
+with `end < start` after clamping is empty. The unit is the byte of the UTF-8 text, so
+`"héllo".slice(0, 2)` is the two bytes `h` and the first byte of `é` — a deliberate divergence
+from JavaScript's UTF-16 code-unit `slice`, accepted because the generated `std::string` and the
+evaluator share one byte rule and a port that needs code-point slicing writes `length` first.
+`toFixed` shares the row only as a formatting neighbour; it takes a number, not a receiver.
 
 The parse behind `parseIntOr`/`parseFloatOr` (issue #803) is **whole-string, not a leading scan**:
 `text` is trimmed of ASCII whitespace, then must be *entirely* a number — an optional `+`/`-` sign

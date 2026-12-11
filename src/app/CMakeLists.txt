@@ -65,6 +65,7 @@ add_library(tessera_app STATIC
     layout_input_keep.cpp
     host_verify.cpp
     host_overlay.cpp
+    host_context_menu.cpp
     host_scroll.cpp
     host_accessors.cpp
     safe_area_state.cpp
@@ -136,8 +137,11 @@ target_link_libraries(tessera_app PUBLIC
     # The window size classes and the environment consumer set (issue #692).
     tessera_responsive
     tessera_runtime
-    # Static-selection colony (issue #1326 slice 2): the bridge TU names the text controller and
-    # the hal clipboard; both are leaves above `tessera_scene`, so linking them here cannot cycle.
+    # `host_context_menu.cpp` (issue #1327) builds and activates the default text context menu
+    # through the editing runtime, and the static-selection colony (issue #1326 slice 2) names
+    # the text controller and the hal clipboard the same way; both are leaves above
+    # `tessera_scene`, so linking them here cannot cycle, and app consumers already pull the
+    # same libraries in.
     tessera_text_edit
     tessera_hal_clipboard)
 
@@ -229,6 +233,8 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         # behavior hook (issue #1183): a window app links the behavior engine through the driver.
         tessera_behavior
         tessera_gpu
+        # The native clipboard behind the default text context menu (issue #1327).
+        tessera_hal_clipboard
         tessera_hal_window
         tessera_input_pump
         tessera_paint

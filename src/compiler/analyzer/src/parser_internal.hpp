@@ -114,6 +114,12 @@ private:
     [[nodiscard]] bool at_punct(std::string_view punctuator) const {
         return cur_.is_punct(punctuator);
     }
+    // `as` is lexed as a keyword for import/export renaming and `as const`, but it is also an
+    // ordinary identifier in binding positions (a prop named `as`, a destructured local, a
+    // reference). Accept it only where a name is being read.
+    [[nodiscard]] bool at_name() const {
+        return cur_.kind == TokenKind::Identifier || cur_.is_keyword("as");
+    }
     [[nodiscard]] Span span_from(std::uint32_t begin) const {
         return Span{begin, prev_end_ - begin};
     }

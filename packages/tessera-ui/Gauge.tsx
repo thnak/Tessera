@@ -12,9 +12,9 @@
 // Parts: `tgau`, `tgau-readout`, `tgau-box`, `tgau-zone`, `tgau-track`, `tgau-fill`, `tgau-rest`,
 // `tgau-scale`, `tgau-good|warn|bad`, from `gauge.css`.
 //
-// Accessibility: `progressbar` (the engine has no `meter` role; Meter does the same) named
-// "<label>: <readout>", with `aria-valuenow/min/max`; the zone colour is not spoken, so state it in
-// `valueText` ("72 % (high)") when it matters (WCAG 1.4.1). Not focusable.
+// Accessibility: `meter` named "<label>: <readout>", with `aria-valuenow/min/max`; the zone colour
+// is not spoken, so state it in `valueText` ("72 % (high)") when it matters (WCAG 1.4.1). Not
+// focusable.
 
 import { Progress } from "./primitives/Progress";
 
@@ -46,6 +46,7 @@ export function Gauge({
     <View className="tgau">
       <Text className="tgau-readout">{valueText !== "" ? valueText : `${value}`}</Text>
       <Progress
+        role="meter"
         label={`${label}: ${valueText !== "" ? valueText : `${value}`}`}
         value={value}
         min={min}

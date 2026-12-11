@@ -73,13 +73,17 @@ none for React code of the form `e => setX(e.target.value)`; React code that rea
 `e.currentTarget`, `e.nativeEvent`, `e.persist()` is not supported (no such members).
 
 Synthetic event objects versus typed records: Tessera passes a typed record, never an object with
-methods. `e.preventDefault()` is therefore not callable in TSX; it exists in the developer C++ of native
-handlers only (Q3). `e.stopPropagation()` is the one method form that is: an inline scene-event handler may
-call it on its own event parameter, alone, under `&&` or inside an `if`, and it lowers to the IR action
-`stopPropagation` (ADR-100). The practical effect on ports: `<form onSubmit={e =>
-{ e.preventDefault(); ... }}>` has no `e.preventDefault()` form (`<form onSubmit={() => ...}>` lowers onto the library `Form`, `html-aliases.md` section 3.8; the handler takes no event); the common
-`onKeyDown` check `if (e.key === "Enter")` is also not expressible because handlers have no `if` (subset
-9.2). The accepted workaround is `onSubmit` of `TextInput`, the `form` handler without a parameter, or a native handler.
+methods. Two method forms are nevertheless callable on the handler's own event parameter:
+`e.stopPropagation()` (ADR-100) and `e.preventDefault()` (issue #1327; Q3 updated below). Each may be
+called alone, under `&&` or inside an `if`, and lowers to the IR actions `stopPropagation` /
+`preventDefault`; the adapter reads the request back onto the scene event when the handler returns
+(ADR-100 readback), so `preventDefault` ends the dispatch with the event's default action suppressed
+(the default text context menu, the wheel scroll). The practical effect on ports: `<form onSubmit={e =>
+{ e.preventDefault(); ... }}>` still has no `e.preventDefault()` form, but for a different reason
+(`<form onSubmit={() => ...}>` lowers onto the library `Form`, `html-aliases.md` section 3.8; the handler
+takes no event parameter); the common `onKeyDown` check `if (e.key === "Enter")` is also not
+expressible because handlers have no `if` (subset 9.2). The accepted workaround is `onSubmit` of
+`TextInput`, the `form` handler without a parameter, or a native handler.
 
 Other event props: `onClick` (pointer, keyboard activation, assistive activate), `onFocus`, `onBlur`,
 `onKeyDown`, `onKeyUp` keep their React names and meaning on the elements that table them
@@ -131,11 +135,11 @@ Section 9.4, add at the end: "The payload records, and which member is primary, 
 | `input type="file"`, `date`, ... | Not supported (`HTML_INPUT_TYPE`) | No equivalent intrinsic |
 | `value` without `onChange` | Warning, like React [Q4] | |
 | `value` and `defaultValue` together | Error (React warns at run time) | One owner of the state |
-| `e.target.value`, `e.currentTarget`, `e.target.checked`, `e.preventDefault()` | `e.target.value` supported on text events; others not | Section 2 |
+| `e.target.value`, `e.currentTarget`, `e.target.checked`, `e.preventDefault()` | `e.target.value` supported on text events; `e.preventDefault()` supported on scene-event parameters (issue #1327); `e.currentTarget`/`e.target.checked` not | Section 2 |
 | `parseInt(e.target.value)`, `Number(...)`, `.trim()`, any method call on a string | Not supported as written; `parseIntOr(s, fallback)` and `parseFloatOr(s, fallback)` are decided additions (Q26) | The allowlist has no string functions today ([`ir-v1.md`](../ir-v1.md) section 4.2); the addition is pending in that spec, the evaluator and codegen |
 | `key` on list roots | Supported, string or int | `key={index}` is accepted |
 | `key` outside lists to force a remount | Not supported | Use `resetKey` of `ErrorBoundary`, or a state change |
-| `ref={useRef<HTMLInputElement>(null)}` | Supported (alias type names) | A ref has no `.current`: `r.focus()` and `r.blur()` are the only members, written as handler statements ([common-and-events.md](common-and-events.md) section 4); other members stay undefined [Q6] |
+| `ref={useRef<HTMLInputElement>(null)}` | Supported (alias type names) | A ref has no `.current`: the members callable in inline handlers are `r.focus()`/`r.blur()`, `r.scrollIntoView()` (ADR-110) and `r.scrollTo(x, y)`/`r.scrollBy(dx, dy)` (issue #1617), written as handler statements ([common-and-events.md](common-and-events.md) section 4, [`elements-other.md`](elements-other.md) section 2); other members stay undefined [Q6] |
 | Callback refs, `forwardRef`, `useImperativeHandle` | Not supported | Function values (subset 9) |
 | `<>...</>` as a child | Supported (spliced) | |
 | `<>...</>` as the returned root, `<Fragment key>` in a list | Not supported [Q18] | A component lowers to one root node; wrap in `View` |
@@ -144,8 +148,8 @@ Section 9.4, add at the end: "The payload records, and which member is primary, 
 | `{cond && "text"}` | Not supported | `&&` takes booleans; use `cond ? "text" : ""` |
 | `.map` with a single expression body and `key` | Supported | Block bodies, `.filter().map()`, `.slice()`, `.sort()` are not (subset 10.5) |
 | Large lists with `.map` | Works but use `VirtualList` | [`elements-other.md`](elements-other.md) section 3 |
-| `onDoubleClick`, `onContextMenu`, `onDrag*`, `onTouch*`, `onInput`, `onKeyPress`, `onMouse*` | `onDoubleClick`/`onDrag*`/`onTouch*`/`onInput`/`onKeyPress`/`onMouse*` rejected (`TESSERA_IR_UNKNOWN_PROP`); `onContextMenu` an open design item | `onDoubleClick` later; the rest no | No event of that name is specified yet; this is an open design item, not a rejection: `onDoubleClick` and `onLongPress` #1328, `onContextMenu` #1327, drag and drop #1324 |
-| `onWheel` | accepted on `View`, `Text`, `Button` and `Scroll` (issue #1328) | keep | | Payload `WheelEvent`: `deltaX`/`deltaY` in wheel units (web sign) and the modifier flags ([common-and-events.md](common-and-events.md) section 2); `preventDefault` is native-only (Q3) |
+| `onDoubleClick`, `onContextMenu`, `onDrag*`, `onTouch*`, `onInput`, `onKeyPress`, `onMouse*` | `onDoubleClick` and `onContextMenu` accepted (issues #1328, #1327); `onDrag*`/`onTouch*`/`onInput`/`onKeyPress`/`onMouse*` rejected (`TESSERA_IR_UNKNOWN_PROP`) | `onMouse*` no (silent meaning change, section 2); the rest no | `onContextMenu` carries a `ContextMenuEvent` on `View`, `Text`, `Button`, `TextInput`, `TextArea` and `Scroll`, suppressible with `e.preventDefault()` ([common-and-events.md](common-and-events.md) section 2); `onLongPress` #1328 and drag and drop #1324 stay open |
+| `onWheel` | accepted on `View`, `Text`, `Button` and `Scroll` (issue #1328) | keep | | Payload `WheelEvent`: `deltaX`/`deltaY` in wheel units (web sign) and the modifier flags ([common-and-events.md](common-and-events.md) section 2); `e.preventDefault()` in an inline handler suppresses the scroll default action (issue #1327, Q3) |
 | `tabIndex`, `autoFocus` | Supported on `View` and `Text` (issue #226) | `tabIndex` is `{0}` or `{-1}`; semantics required ([common-and-events.md](common-and-events.md) section 4); `autoFocus` on inputs stays `HTML_ATTR`. Evidence: `focusable_view` |
 | `id`, `aria-labelledby`, `aria-describedby`, `aria-controls` | Supported, and `id` takes an expression since ADR-066 item 1 | The id-reference attributes are what `useId` pairs with: `const id = useId(); <View id={id} aria-labelledby={id} />`. `id` was a literal-only selector target before, which made the pair unwritable |
 | `title`, `data-*`, `hidden`, `dangerouslySetInnerHTML` | Not supported | No V1 meaning |
@@ -283,10 +287,10 @@ field is done, section 3.5), `text-editing-v1.md` (Q4 read-only behavior, Q5 tri
 |---|---|---|---|---|
 | 1 | Decided: C | `onChange` payload of text fields | A plain `string`; B React event only; C record with `value` and `target.value`, setter reference gets `value` | C (section 2) |
 | 2 | Decided: use the proposal | Per-event payload field lists | Use the proposal of `common-and-events.md` section 2; or wait for a per-event table in `input.md` | Use the proposal now, move it to `input.md` when that spec lists fields |
-| 3 | Decided: `stopPropagation` inline, `preventDefault` native-only | `preventDefault`/`stopPropagation` in TSX | Native handlers only; or a call form allowed in inline handlers | `e.stopPropagation()` is an inline form since ADR-100 (the library Menu needed it); `preventDefault` stays native-only until a port needs it |
+| 3 | Decided: both inline | `preventDefault`/`stopPropagation` in TSX | Native handlers only; or a call form allowed in inline handlers | `e.stopPropagation()` is an inline form since ADR-100 (the library Menu needed it), and `e.preventDefault()` joined it with issue #1327 (the context menu needed it: without it no app could replace the default text menu), read back onto the scene event exactly like a stop-propagation request. Supersedes the earlier "native-only" wording |
 | 4 | Decided: warning | `value` without `onChange` | Error; warning (like React); allow silently with the controlled-field behavior of `text-editing-v1.md` | Warning; and state in `text-editing-v1.md` that such a field behaves as read-only |
 | 5 | Decided: Ctrl/Cmd+Enter | Trigger of `TextArea` `onSubmit` | Not present on `TextArea`; Ctrl/Cmd+Enter; Enter | Ctrl/Cmd+Enter (Enter is a line break) |
-| 6 | Decided: none in V1 | Members of a ref and which elements take `ref` | None in V1, refs only for developer C++; or a fixed method set (`focus`, `scrollTo`) callable in inline handlers | None in V1; the handler grammar has no method calls anyway |
+| 6 | Decided: none in V1; since superseded in part | Members of a ref and which elements take `ref` | None in V1, refs only for developer C++; or a fixed method set (`focus`, `scrollTo`) callable in inline handlers | None in V1; the handler grammar has no method calls anyway. The fixed set has since landed one member at a time and is still closed: `focus`/`blur` (issue #226), `scrollIntoView` (ADR-110, issue #1527) and `scrollTo`/`scrollBy` (issue #1617), all reusable on `Scroll` refs and all no-ops while the ref holds no node |
 | 7 | Decided: ARIA tokens, closed set | Vocabulary of `id`, `role`, `aria-*` | ARIA tokens (React-compatible) with the mapping of `common-and-events.md` 1.1; or Tessera role names | ARIA tokens; closed `aria-*` set until an id-relation spec exists; `id` is a selector target only |
 | 8 | Decided: only `fallback` | Element-valued attributes and `onError` form | Allow `{<X/>}` only for `ErrorBoundary.fallback`; or add a general slot rule; `onError` native or setter only | Allow only for `fallback`; correct the examples of `error-boundaries-v1.md` |
 | 9 | Decided: `.map` child + `itemTemplate`; `stickyHeaders` deferred | JSX and IR shape of `VirtualList`/`VirtualGrid`; sticky headers | `.map` child plus an `itemTemplate` node field (needs an `ir-v1` addition); or reuse `loop` plus `children[0]`; header marking undefined | `.map` child and `itemTemplate`; defer `stickyHeaders` |
@@ -301,7 +305,7 @@ field is done, section 3.5), `text-editing-v1.md` (Q4 read-only behavior, Q5 tri
 | 18 | Decided: reject | Fragment as returned root | Reject (as written); wrap in an implicit `View` | Reject; an implicit box changes layout silently |
 | 19 | Decided: as written | Defaults and vocabularies: `rows`, `wrap`, `autofill`, `inputMode` extras | `rows` 2 as HTML; `wrap` `word`/`none`; `autofill` tokens of the alias table | As written; owner of `text-editing-v1.md` confirms |
 | 20 | Decided: plain string | Is `Button label` and `Text` text a translation key? | Plain string; catalog key | Plain string; extraction is an i18n tool concern ([`i18n-v1.md`](../i18n-v1.md)) |
-| 21 | Decided: reject now | Gesture and React-only event names (`onMouse*`, `onDoubleClick`, `onLongPress`, ...) | Reject with suggestions (as written); alias `onMouse*` to pointer events; define gesture handler props | Reject now (except `onWheel` as a `WheelEvent` and `onDoubleClick` as a `ClickEvent`, both accepted on `View`/`Text`/`Button`/`Scroll`, #1328); `onLongPress` is defined with the gesture spec |
+| 21 | Decided: reject now | Gesture and React-only event names (`onMouse*`, `onDoubleClick`, `onLongPress`, ...) | Reject with suggestions (as written); alias `onMouse*` to pointer events; define gesture handler props | Reject now (except `onWheel` as a `WheelEvent` and `onDoubleClick` as a `ClickEvent`, both accepted on `View`/`Text`/`Button`/`Scroll`, #1328; `onContextMenu` as a `ContextMenuEvent` on the same elements plus the text fields landed with #1327); `onLongPress` as a handler prop is still not defined — a claimed touch long-press reaches scene dispatch only as a context-menu request (see [`interaction-defaults-v1.md`](../interaction-defaults-v1.md) section 6) |
 | 22 | Decided: C | Machine-readable form | A JSON embedded; B JSON plus generator; C `constexpr` C++ table plus dump tool | C, in a new leaf library `tessera_schema` ([`machine-readable.md`](machine-readable.md)) |
 | 23 | Decided: fix in a docs commit | Inconsistent examples in older specs | Fix: `custom-elements-v1.md` section 4 (`??`, `number | null`), `component-model-v1.md` section 1 (`number`, `useState(initial)` without a type argument, `<Text ref>` before ref members exist), `error-boundaries-v1.md` (`onError={(e) => report(e)}`) | Fix in a separate docs commit; not edited here |
 | 24 | Decided: reject | `secure` on `TextArea` | Reject (as written); allow | Reject |

@@ -40,4 +40,15 @@ void emit_behavior_option_declaration(CppWriter& writer, const ir::Component& co
 // The call at the top of `flush_update()`, or nothing without a dynamic option.
 void emit_behavior_option_update_call(CppWriter& writer, const ir::Component& component);
 
+// The trailer of a handler body: re-evaluate the behavior options, run the effects they wake
+// (a read on the rising edge lands before the effects, as in `flush_update`), then apply state.
+// Effects run only when the component has any, so other bases keep their bytes.
+//
+// `run_effects` is false for an effect body or cleanup: `update_effects()` is already running
+// those, so calling it again from their trailer recurses before the cleanup is marked clean
+// (the router-shim Dual fixture segfaulted exactly there). `apply_state()` still runs because
+// `update_effects()` itself ends with it; for a cleanup the only trailer left is the behavior
+// options, which is also what `flush_update()` does before effects.
+void emit_handler_trailer(CppWriter& writer, const ir::Component& component, bool run_effects);
+
 } // namespace tessera::compiler::codegen::internal

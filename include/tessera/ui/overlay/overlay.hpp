@@ -59,6 +59,10 @@ enum class OverlayFocus : std::uint8_t {
     Content, // overlay layer only: focus moves to the first focusable node in the content
              // after layout, and returns to the previous target when the overlay closes
     None,    // never touch focus
+    // Overlay layer only: focus is left alone at open; a caller may still move it into the
+    // content later with `focus_first()` (an ArrowDown into a listbox that opened while typing),
+    // and the close then restores the previous target exactly as for Content.
+    First,
 };
 
 struct OverlaySpec {
@@ -81,6 +85,13 @@ struct OverlaySpec {
     std::optional<bool> dismiss_on_outside;
     // Honoured on the overlay layer; tooltips and toasts never take focus, a modal uses its trap.
     OverlayFocus focus = OverlayFocus::Default;
+    // With `focus == OverlayFocus::First`: the subtree the host looks for the first focusable
+    // node in when `focus_first()` is called, as a node id (the content root when unset; a
+    // generated `<Overlay focus="first">` writes its one child's live id here by default, so
+    // the request lands in the listbox rather than the host's content root wrapper, and a
+    // `focusScope` ref names a narrower subtree inside that child instead). An id that does
+    // not resolve inside the entry's content falls back to the whole content root.
+    NodeId first_focusable_id = 0;
     // Failed mount (section 10.3): when set, runs on a content root emptied of whatever the failed
     // mount built, and the entry stays open with that content. When unset, or when it throws too,
     // the entry is dropped.
@@ -138,6 +149,20 @@ public:
     // Moves focus into entries that asked for it. Runs after layout, once per frame; free when no
     // entry is waiting. True when focus moved.
     bool apply_focus();
+
+    // Moves focus to the first focusable node of a `OverlayFocus::First` entry's subtree (the
+    // `first_focusable_id` node, or the content root when unset), remembering where focus was so
+    // the close returns it while focus is still inside. An entry that has not mounted yet keeps
+    // the request pending, resolved by `apply_focus()` on a later frame (the binding's
+    // same-frame ArrowDown). No-op (false) for any other entry. True when focus moved.
+    bool focus_first(OverlayHandle handle);
+    // Keeps a `focus_first` request pending on an entry that has not mounted yet, so the next
+    // `apply_focus()` (once per frame, after layout) moves focus in. No-op for any other entry.
+    void request_first_focus(OverlayHandle handle);
+    // Retargets the pending and immediate descents of a live `OverlayFocus::First` entry (a
+    // subtree whose interior changed while the entry stayed open, e.g. a swapped panel).
+    // False for any other entry, and for an id of 0 (the content root stays the scope).
+    bool set_first_focusable_id(OverlayHandle handle, NodeId node);
 
     // Applies pending opens and closes. True when the tree changed.
     bool flush();

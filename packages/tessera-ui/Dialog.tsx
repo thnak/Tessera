@@ -10,13 +10,14 @@
 // Controlled: `open` is the only input that opens or closes. Escape and Back make the host dismiss
 // and call `onClose`, where the caller sets its state to false. The close button (`closeLabel`, an
 // empty string hides it) and the action buttons call `onClose`, `onSecondary` and `onPrimary`.
-// `size` is `sm`, `md` or `lg` (a width tier).
+// `size` is `sm`, `md` or `lg` (a width tier). `flush` (default false): the body bleeds to the box
+// edges, for a leading DialogHeroHeader media band; header, description and footer keep their inset.
 //
 // Dismissal (ADR-100): `dismissOnEscape` (default true) and `dismissOnOutside` (default false, the
 // modal layer's own default) are props handed to `<Overlay>` as expressions, so an alert dialog that
 // only its buttons may close sets both false. The footer is two action props, not a slot, because a
 // component has one Slot.
-// Parts: `tdlg-root`, `tdlg`, `tdlg-<size>`, `tdlg-header`, `tdlg-title`, `tdlg-close`,
+// Parts: `tdlg-root`, `tdlg`, `tdlg-<size>`, `tdlg-flush`, `tdlg-header`, `tdlg-title`, `tdlg-close`,
 // `tdlg-description`, `tdlg-body` and `tdlg-footer`, from `dialog.css`.
 
 import { Children, useId } from "tessera";
@@ -27,6 +28,7 @@ export type DialogProps = {
   title: string;
   description?: string;
   size?: string;
+  flush?: boolean;
   dismissOnEscape?: boolean;
   dismissOnOutside?: boolean;
   closeLabel?: string;
@@ -43,6 +45,7 @@ export function Dialog({
   title,
   description = "",
   size = "md",
+  flush = false,
   dismissOnEscape = true,
   dismissOnOutside = false,
   closeLabel = "Close",
@@ -73,7 +76,7 @@ export function Dialog({
           role="region"
           aria-label={title}
           aria-describedby={descriptionId}
-          className={`tdlg tdlg-${size}`}
+          className={`tdlg tdlg-${size} ${flush ? "tdlg-flush" : ""}`}
         >
           <View className="tdlg-header">
             <View role="heading" aria-level={2} className="tdlg-title"><Text>{title}</Text></View>

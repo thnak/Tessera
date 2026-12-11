@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/compiler/ir/component.hpp"
 #include "tessera/compiler/lowering/name_resolver.hpp"
 #include "tessera/compiler/rules/component_analysis.hpp"
 
@@ -31,6 +32,12 @@ namespace tessera::compiler::lowering {
 //
 // Not resolved, deliberately: a state setter or a handler name. They are function values, not
 // expressions, and are looked up through the handler records instead.
+//
+// `declared_type` (NameResolver) reads the component's own written types: a `useState<T>` type
+// argument or a string/number/boolean literal initial for a state cell, the declared props the
+// caller supplies with `set_declared_props` (an IR type per prop), and a `const` local's written
+// annotation. A name a handler parameter, loop variable or nested expression scope binds shadows
+// every entry here, exactly as it shadows `resolve`.
 class ComponentNames final : public NameResolver {
 public:
     explicit ComponentNames(const rules::ComponentAnalysis& analysis);
@@ -41,8 +48,12 @@ public:
 
     // ADR-066 item 2: a `const x = <PureExpr>;` inside a handler body. It is a local like a
     // component-level one, so it is inlined at each use (decision 8) rather than referenced; this
-    // records the initializer so `local_binding` can hand it back.
-    void add_const_local(std::string name, const jsx::Expr* initializer);
+    // records the initializer so `local_binding` can hand it back. `declared_type` reads the
+    // written annotation when `type` carries it (the same rule component-level locals follow),
+    // so a slice on an annotated handler local takes the string form even when its initializer
+    // is a ternary the shape pass cannot name.
+    void add_const_local(std::string name, const jsx::Expr* initializer,
+                         std::optional<std::string> type = std::nullopt);
 
     // Scope support for the loop variables of slice 8: `local_count()` is a mark, and
     // `truncate_locals(mark)` drops the names added since (the template of a `.map` loop sees its
@@ -66,6 +77,18 @@ public:
     // answers it first.
     [[nodiscard]] std::optional<LocalBinding>
     local_binding(std::string_view source_name) const override;
+
+    // The declared IR type of a state cell, a destructured prop, a `props.x` field or an annotated
+    // `const` local, spelled as `resolve` receives the chain; nullopt for anything else (a record
+    // field, a handler parameter, an unannotated local). The component lowering sets the declared
+    // props before the hooks lower, so a prop read in a hook initial already has its type.
+    [[nodiscard]] std::optional<std::string>
+    declared_type(std::string_view source_name) const override;
+
+    // The component's declared props (name and IR type), lowered before the hooks and nodes so a
+    // callback prop can be forwarded with its type (issue #286). `declared_type` reads them;
+    // without this call a prop chain has no declared type and keeps the caller's fallback.
+    void set_declared_props(std::span<const ir::Prop> props);
 
 private:
     struct Entry {
@@ -102,6 +125,16 @@ private:
     // Decision 8: the `const` locals of the body, in declaration order. A local is inlined, never
     // referenced, so it is kept apart from `entries_`.
     std::vector<ConstLocal> const_locals_;
+    // The declared IR type of a state cell or an annotated `const` local, in declaration order.
+    // Kept apart from `entries_` (and from `resolve`) because a type is not an id; `declared_type`
+    // is its only reader.
+    struct TypedName {
+        std::string name;
+        std::string type;
+    };
+    std::vector<TypedName> typed_names_;
+    // The declared props the caller supplied with `set_declared_props`: name and IR type.
+    std::vector<TypedName> declared_props_;
 };
 
 } // namespace tessera::compiler::lowering

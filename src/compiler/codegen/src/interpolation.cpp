@@ -258,49 +258,6 @@ bool collect_node_metadata_sites(const ir::Node& node, const ir::Component& comp
     return true;
 }
 
-void emit_format_helpers(CppWriter& writer) {
-    writer.open("namespace");
-    writer.line("[[maybe_unused]] std::string format_value(bool value) {");
-    ++writer.indent;
-    writer.line("return value ? \"true\" : \"false\";");
-    --writer.indent;
-    writer.line("}");
-    writer.line("[[maybe_unused]] std::string format_value(int value) {");
-    ++writer.indent;
-    writer.line("return std::to_string(value);");
-    --writer.indent;
-    writer.line("}");
-    writer.line("[[maybe_unused]] std::string format_value(std::int64_t value) {");
-    ++writer.indent;
-    writer.line("return std::to_string(value);");
-    --writer.indent;
-    writer.line("}");
-    writer.line("[[maybe_unused]] std::string format_value(double value) {");
-    ++writer.indent;
-    writer.line("char buffer[32];");
-    writer.line("const auto result = std::to_chars(buffer, buffer + sizeof buffer, value);");
-    writer.line("return std::string(buffer, result.ptr);");
-    --writer.indent;
-    writer.line("}");
-    writer.line("[[maybe_unused]] std::string format_value(std::string_view value) {");
-    ++writer.indent;
-    writer.line("return std::string(value);");
-    --writer.indent;
-    writer.line("}");
-    writer.line("[[maybe_unused]] std::string format_value(const std::string& value) {");
-    ++writer.indent;
-    writer.line("return value;");
-    --writer.indent;
-    writer.line("}");
-    writer.line("[[maybe_unused]] std::string format_value(const char* value) {");
-    ++writer.indent;
-    writer.line("return std::string(value);");
-    --writer.indent;
-    writer.line("}");
-    writer.close("");
-    writer.line("");
-}
-
 void emit_metadata_apply(CppWriter& writer, MetadataField field, std::string_view name,
                          std::string_view node_expr, std::string_view value_expr) {
     const std::string node(node_expr);
@@ -321,8 +278,21 @@ void emit_metadata_apply(CppWriter& writer, MetadataField field, std::string_vie
         writer.line(node + "->set_role(" + value + ");");
         break;
     case MetadataField::Aria:
+        // An empty dynamic value is no attribute (the preview's `metadata_string` rule): a
+        // conditional that yields "" for the forms an attribute does not belong on must leave no
+        // pair behind, not an empty one.
+        // Line-based: `close(suffix)` already emits `}`, so `"} else {"` unbalances braces.
+        writer.line("if (" + value + ".empty()) {");
+        ++writer.indent;
+        writer.line(node + "->remove_aria(" + literal_text(ir::LiteralValue{std::string(name)}) +
+                    ");");
+        --writer.indent;
+        writer.line("} else {");
+        ++writer.indent;
         writer.line(node + "->set_aria(" + literal_text(ir::LiteralValue{std::string(name)}) +
                     ", " + value + ");");
+        --writer.indent;
+        writer.line("}");
         break;
     case MetadataField::ImageSrc:
         // The node borrows the generated string (#1300); the helper re-marks Paint itself.

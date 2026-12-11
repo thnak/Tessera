@@ -109,7 +109,7 @@ bool Parser::parse_component_param(ModuleItem& item) {
             item.helper_params.push_back(std::move(param));
         }
     };
-    if (cur_.kind == TokenKind::Identifier) {
+    if (at_name()) {
         helper_param.name = std::string(cur_.text);
         helper_param.span = cur_.span;
         item.props_name = helper_param.name;
@@ -118,7 +118,7 @@ bool Parser::parse_component_param(ModuleItem& item) {
         item.props_destructured = true;
         advance(LexMode::Code);
         while (!fatal_ && !at_punct("}")) {
-            if (cur_.kind != TokenKind::Identifier) {
+            if (!at_name()) {
                 fail_unexpected("a prop name");
                 return false;
             }
@@ -276,7 +276,7 @@ bool Parser::parse_const_statement(Statement& statement) {
     if (at_punct("[")) {
         statement.array_pattern = true;
         advance(LexMode::Code);
-        while (!fatal_ && cur_.kind == TokenKind::Identifier) {
+        while (!fatal_ && at_name()) {
             statement.names.emplace_back(cur_.text);
             advance(LexMode::Code);
             if (!at_punct(",")) {
@@ -325,7 +325,7 @@ bool Parser::parse_const_statement(Statement& statement) {
                     // (shim_forms.cpp) is its only consumer and refuses it at any other call.
                     advance(LexMode::Code);
                     while (!fatal_ && !at_punct("}")) {
-                        if (cur_.kind != TokenKind::Identifier) {
+                        if (!at_name()) {
                             fail_unexpected("a field name in the nested pattern");
                             return false;
                         }
@@ -336,7 +336,7 @@ bool Parser::parse_const_statement(Statement& statement) {
                         advance(LexMode::Code);
                         if (at_punct(":")) {
                             advance(LexMode::Code);
-                            if (cur_.kind != TokenKind::Identifier) {
+                            if (!at_name()) {
                                 fail_unexpected("a local name after `:`");
                                 return false;
                             }
@@ -360,7 +360,7 @@ bool Parser::parse_const_statement(Statement& statement) {
                     advance(LexMode::Code);
                     continue;
                 }
-                if (cur_.kind != TokenKind::Identifier) {
+                if (!at_name()) {
                     fail_unexpected("a local name after `:`");
                     return false;
                 }
@@ -381,7 +381,7 @@ bool Parser::parse_const_statement(Statement& statement) {
         if (!expect_punct("}", LexMode::Code)) {
             return false;
         }
-    } else if (cur_.kind == TokenKind::Identifier) {
+    } else if (at_name()) {
         statement.names.emplace_back(cur_.text);
         advance(LexMode::Code);
     } else {

@@ -170,6 +170,16 @@ WindowHost::Impl::Impl(
     // The first insets apply at once, so a SafeArea never animates in from zero on startup.
     host->set_window_metrics(metrics);
     host->attach_input_router(pump.router());
+    // Issue #1327: a surviving ContextMenu request (secondary press, Shift+F10 / Menu key, or a
+    // touch long-press) opens the host's default text menu, backed by the native clipboard.
+    // Owned here, after `host`, so the clipboard outlives every menu that borrows it.
+    clipboard = hal::create_native_clipboard();
+    host->set_clipboard(clipboard.get());
+    pump.set_context_menu_hook(
+        [](void* user, ui::Node&, const ui::InputDispatchResult& result) {
+            (void)static_cast<Impl*>(user)->host->handle_context_menu_request(result);
+        },
+        this);
     // Overlays see input first: Escape and back dismiss, a press outside closes popovers.
     pump.set_input_filter(
         [](void* user, ui::Node&, const ui::InputEvent& event) {

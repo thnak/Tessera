@@ -21,6 +21,7 @@
 #include "tessera/compiler/ir/suspense_reads.hpp"
 
 #include <cstddef>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -108,12 +109,75 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         body += "}\n";
         return true;
     }
+    if (action.kind == ir::ActionKind::OverlayFocusFirst) {
+        // `focusFirst()` (the `focus="first"` Overlay policy): the component's one such binding
+        // takes the call through its FocusManager; with none the handler is a silent no-op in the
+        // generated code but a codegen error here, because a handler naming a popup the component
+        // does not have is a mistake the author should see at generation time.
+        const std::function<const ir::Node*(const ir::Node&)> find_first =
+            [&](const ir::Node& node) -> const ir::Node* {
+            if (node.kind == ir::NodeKind::Overlay) {
+                const auto found = node.props.find("focus");
+                if (found != node.props.end() && found->second &&
+                    found->second->kind == ir::ExprKind::Literal) {
+                    const auto* text = std::get_if<std::string>(&found->second->literal);
+                    if (text != nullptr && *text == "first") {
+                        return &node;
+                    }
+                }
+            }
+            for (const ir::Node& child : node.children) {
+                if (const ir::Node* hit = find_first(child); hit != nullptr) {
+                    return hit;
+                }
+            }
+            return nullptr;
+        };
+        const ir::Node* overlay = find_first(component.root);
+        if (overlay == nullptr) {
+            error = "TESSERA_CODEGEN_UNSUPPORTED: `focusFirst()` needs a `focus=\"first\"` "
+                    "Overlay in this component";
+            return false;
+        }
+        // The binding member is named by the OverlaySite ordinal, which only the overlay plan
+        // knows; the helper `overlay_focus_first_<node::N>` is declared next to the fields, so
+        // the action just calls it (the ordinal lives in exactly one place).
+        std::string helper = overlay->id;
+        for (char& c : helper) {
+            if (c == ':') {
+                c = '_';
+            }
+        }
+        body += "(void)overlay_focus_first_" + helper + "();\n";
+        return true;
+    }
     if (action.kind == ir::ActionKind::ScrollIntoView) {
         // The scroll system is a free function over the node (no host wiring): it moves every
         // scrolling ancestor until the node is visible, and does nothing while the ref is empty.
         const std::string node = member_name(action.target);
         body += "if (" + node + " != nullptr) {\n(void)tessera::ui::scroll_into_view(*" + node +
                 ");\n}\n";
+        return true;
+    }
+    if (action.kind == ir::ActionKind::ScrollTo || action.kind == ir::ActionKind::ScrollBy) {
+        // Issue #1617: the programmatic form, so `scroll-behavior` (and reduced motion, which the
+        // frame loop supplies) weighs in exactly as for a developer-C++ scroll. The two arguments
+        // are ordinary pure expressions, emitted like a service call's.
+        const std::string node = member_name(action.target);
+        std::string arguments;
+        for (std::size_t index = 0; index < action.args.size(); ++index) {
+            const ExprEmission argument =
+                emit_expr(*action.args[index], component, payload_field_locals(params));
+            if (!argument.error.empty()) {
+                error = argument.error;
+                return false;
+            }
+            arguments += (index == 0 ? "" : ", ") + argument.text;
+        }
+        const char* callee = action.kind == ir::ActionKind::ScrollTo ? "scroll_to_programmatic"
+                                                                     : "scroll_by_programmatic";
+        body += "if (" + node + " != nullptr) {\n(void)tessera::ui::" + callee + "(*" + node +
+                ", " + arguments + ");\n}\n";
         return true;
     }
     if (action.kind == ir::ActionKind::CallProp) {
@@ -124,6 +188,10 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
     // carries the scene event.
     if (action.kind == ir::ActionKind::StopPropagation) {
         body += "stop_propagation_requested_ = true;\n";
+        return true;
+    }
+    if (action.kind == ir::ActionKind::PreventDefault) {
+        body += "prevent_default_requested_ = true;\n";
         return true;
     }
     // ADR-066 item 4: a `dispatch({ type: "x" })` runs the handler the reducer's dispatch table

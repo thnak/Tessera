@@ -56,7 +56,7 @@ int main() {
          {"ToastCard.tsx", "Toast.tsx", "ToastRegion.tsx", "ToastRegionBottom.tsx",
           "CalendarDay.tsx", "CalendarRow.tsx", "CalendarMonth.tsx", "MonthGrid.tsx",
           "YearGrid.tsx", "Calendar.tsx", "CalendarPresetItem.tsx", "CalendarPresets.tsx",
-          "DatePicker.tsx", "Button.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
+          "DatePicker.tsx", "Button.tsx", "Spinner.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
         add_library(project, file);
     }
     auto result = project.lower("calendar_toast");

@@ -373,6 +373,11 @@ bool EditController::run_command(EditCommand command) {
     case EditCommand::Copy:
     case EditCommand::Cut:
     case EditCommand::Paste: {
+        // Issue #1327: a secure field never puts its text on the clipboard (Copy and Cut alike);
+        // Paste into it stays allowed, as in every toolkit.
+        if (secure_ && command != EditCommand::Paste) {
+            return false;
+        }
         // Consume only when the operation actually changed something (clipboard written or buffer
         // edited), so an empty selection/clipboard leaves the chord to the app.
         if (clipboard_ == nullptr) {

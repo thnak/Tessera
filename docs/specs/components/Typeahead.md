@@ -7,7 +7,7 @@ The search-as-you-type result picker, written against the [template](_template.m
 component: Typeahead
 family: Form Controls
 tier: 5
-status: partial (open-while-typing blocked)
+status: implemented (open-while-typing)
 implementation: partial (packages/tessera-ui/Typeahead.tsx, typeahead.css; rows and popup from select.css)
 verified_by: [library_forms_inputs]
 ---
@@ -52,7 +52,7 @@ A field where the user searches a result list. It owns the text, the chosen posi
 | Id | Rule | Reason |
 |---|---|---|
 | FR1 | Typing MUST edit the text and clear the chosen position. | Free search text. |
-| FR2 | ArrowDown in the input MUST open the listbox; focus moves into it. | Combobox pattern. |
+| FR2 | Typing a non-empty query MUST open the listbox while focus stays in the input; clearing the text MUST close it. ArrowDown in the input MUST open the listbox (when closed) and move focus into it. | Open-while-typing (`focus="first"`); combobox pattern. |
 | FR3 | While no result is chosen, a row whose label does not contain the text (case-insensitive `includes`) MUST be hidden (`tsel-opt-hidden`). | Narrowing keeps positions (ADR-100). |
 | FR4 | Choosing an enabled row MUST write its label into the input, call `onChange(position)` once and close. | One action per choice. |
 | FR5 | When no row matches and no result is chosen, the popup MUST show `emptyText`. | An empty list must say why. |
@@ -78,7 +78,7 @@ ORD1: disabled beats open and loading.
 | AR2 | The popup is a `listbox` named by `label`; rows are `option`s. | 4.1.2 |
 | AR3 | The clear control is a `button` named `clearLabel`. | 4.1.2 |
 | AR4 | The Spinner is a `progressbar` named "Loading"; the empty state is a `status` text. | 4.1.3 |
-| AR5 | Escape, an outside press and a blur MUST close the popup and return focus. | 2.1.2 |
+| AR5 | Escape, an outside press and a blur MUST close the popup and return focus. While the popup is open on typing the input keeps focus (no `aria-activedescendant`); ArrowDown moves focus into the listbox, and closing then returns it. | 2.1.2, 4.1.2 |
 
 ## 6. Anatomy, parts and theming
 
@@ -116,11 +116,11 @@ ORD1: disabled beats open and loading.
 
 ## 9. Current state
 
-Implemented without open-while-typing and without grouped results.
+Implemented, including open-while-typing. The popup is an `<Overlay focus="first">` (`OverlayFocus::First`): opening it takes no focus, so a non-empty query opens the listbox while the user keeps typing in the input, and clearing the text closes it. ArrowDown in the input opens the popup when closed and calls `focusFirst()`, which descends into the listbox subtree (a request made on the open edge stays pending on the entry and resolves at the host's per-frame `apply_focus`); closing while focus is in the listbox returns it to the input. There is no `aria-activedescendant`: while the popup is open on typing the input keeps focus and the listbox is pointer-only until ArrowDown moves in.
 
-**Blocked capabilities.** (1) Opening the popup while the user types: an `Overlay` with `focus="content"` takes focus from the input, so the popup opens on ArrowDown only. It needs a non-focus-taking overlay policy (`FocusPolicy` without content focus, [overlays-and-layers-v1](../overlays-and-layers-v1.md)) exposed on the intrinsic; no issue is filed. (2) A separate selected token needs a typed slot. Result group headings are built: a `ttyp-group` heading is drawn above the first result of each run of equal non-empty `groups[i]` and hides while the text matches no result of the run (list indexing, ADR-134).
+**Blocked capabilities.** A separate selected token needs a typed slot. Result group headings are built: a `ttyp-group` heading is drawn above the first result of each run of equal non-empty `groups[i]` and hides while the text matches no result of the run (list indexing, ADR-134).
 
 ## 10. Decisions and open questions
 
 - **DEC1:** Built on the ComboBox engine contract, not a second popup path.
-- **Open:** the overlay focus policy for open-while-typing.
+- **DEC2:** Open-while-typing uses `focus="first"` (`OverlayFocus::First` plus the `focusFirst()` handler action): opening never takes focus, ArrowDown descends explicitly. `aria-activedescendant` stays open.

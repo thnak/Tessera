@@ -27,6 +27,9 @@
 #ifndef TESSERA_BUTTON_TSX
 #error "TESSERA_BUTTON_TSX must be defined by the build"
 #endif
+#ifndef TESSERA_SPINNER_TSX
+#error "TESSERA_SPINNER_TSX must be defined by the build"
+#endif
 
 namespace {
 
@@ -111,9 +114,12 @@ int main(int argc, char** argv) {
     write_goldens = argc > 1 && std::string_view(argv[1]) == "--write";
     const std::string button = read_file(TESSERA_BUTTON_TSX);
     check(!button.empty(), "Button.tsx is readable");
+    const std::string spinner = read_file(TESSERA_SPINNER_TSX);
+    check(!spinner.empty(), "Spinner.tsx is readable");
 
     Project project;
     project.add(parse_file("ui/Button.tsx", button));
+    project.add(parse_file("ui/Spinner.tsx", spinner));
     project.add(parse_file("ui/Keys.tsx", kKeys));
     project.add(parse_file("ui/Rows.tsx", kRows));
     project.add(parse_file("ui/Shell.tsx", kShell));

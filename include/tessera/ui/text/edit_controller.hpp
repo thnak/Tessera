@@ -170,6 +170,26 @@ public:
     void set_clipboard(hal::Clipboard* clipboard) {
         clipboard_ = clipboard;
     }
+    // Runs one editing command by name (issue #1327): the default context menu's items reach the
+    // same rules as the key chords (`run_command` below), including read-only gating and the
+    // one-undo-step clipboard rule. Returns true when the command changed something (the chord
+    // rule), so a menu item with nothing to do stays a no-op rather than consuming. `clipboard`
+    // is null on a host without one: copy/cut/paste then change nothing and return false.
+    bool run(EditCommand command, hal::Clipboard* clipboard = nullptr) {
+        if (clipboard != nullptr) {
+            clipboard_ = clipboard;
+        }
+        return run_command(command);
+    }
+    // Whether clipboard text may leave this field (issue #1327): a secure field offers neither
+    // Copy nor Cut (text-editing-v1 section 6). The owner sets it once from the field's `secure`
+    // semantics; the key chords consult it too, so Ctrl+C in a password field never copies.
+    void set_secure(bool secure) {
+        secure_ = secure;
+    }
+    [[nodiscard]] bool secure() const {
+        return secure_;
+    }
     [[nodiscard]] ClipboardResult copy(hal::Clipboard& clipboard) const;
     ClipboardResult cut(hal::Clipboard& clipboard);
     ClipboardResult paste(hal::Clipboard& clipboard);
@@ -197,6 +217,7 @@ private:
     hal::Clipboard* clipboard_ = nullptr;
     bool read_only_ = false;
     bool multiline_ = false;
+    bool secure_ = false;
     EditResult last_result_;
     bool changed_ = false;
     std::uint64_t committed_edits_ = 0;

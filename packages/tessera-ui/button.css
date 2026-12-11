@@ -4,13 +4,17 @@
    tokens only. No selector below names a color or a length that a theme does not define, so the
    light, dark and high-contrast themes and both densities restyle it. `tbtn-pressed` is the class
    the Button sets while a key presses it (a pointer press styles it through `:active`);
-   `tbtn-disabled` replaces it while disabled and `tbtn-idle` (no rule) marks the resting state. */
+   `tbtn-disabled` replaces it while disabled and `tbtn-idle` (no rule) marks the resting state.
+   `tbtn-danger` is the deprecated alias of `tbtn-destructive`: the Button normalizes the variant,
+   but the sheet keeps the old class painted for hand-written markup and ToggleButton pass-throughs.
+   An unknown variant or size class has no rule here, so the base `.tbtn` look carries it. */
 
 .tbtn {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: center;
+  position: relative;
   min-height: var(--control-height);
   padding: 0px var(--control-padding-x);
   border-width: var(--border-width);
@@ -27,6 +31,15 @@
   padding: 0px var(--control-padding-x-compact);
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
+}
+
+/* The large size reads the space/font tokens directly: there is no `--control-height-*` token above
+   the default in any Instrument theme, and `--size-element-*` does not exist yet (Button.md §9). */
+.tbtn-lg {
+  min-height: var(--space-10);
+  padding: 0px var(--space-4);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
 }
 
 .tbtn-primary {
@@ -47,7 +60,8 @@
   color: var(--on-surface);
 }
 
-.tbtn-danger {
+.tbtn-danger,
+.tbtn-destructive {
   background-color: var(--danger);
   border-color: var(--danger);
   color: var(--on-danger);
@@ -83,7 +97,9 @@
 }
 
 .tbtn-danger.tbtn-pressed,
-.tbtn-danger:active {
+.tbtn-danger:active,
+.tbtn-destructive.tbtn-pressed,
+.tbtn-destructive:active {
   background-color: var(--danger-pressed);
   border-color: var(--danger-pressed);
 }
@@ -108,4 +124,34 @@
 .tbtn-disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* Pending (Button.md FR6): the content row keeps its layout box but paints nothing, and the Spinner
+   sits centred over the whole Button. The Button is the positioned ancestor (`.tbtn` above); the
+   overlay is out of flow, so the outer size is the content's size, unchanged. A spinner on a solid
+   variant takes the variant's foreground by inheriting `color` (spinner.css reads `--accent` for
+   its ring, which a theme may need to override per variant later). */
+.tbtn-loading {
+  cursor: default;
+}
+
+.tbtn-content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.tbtn-content-hidden {
+  opacity: 0;
+}
+
+.tbtn-spinner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 100%;
+  height: 100%;
 }

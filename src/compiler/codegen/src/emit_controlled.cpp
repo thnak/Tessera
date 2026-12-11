@@ -92,6 +92,16 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
                 input.read_only_cpp = emitted.text;
                 input.read_only_static = read_only->kind == ir::ExprKind::Literal;
             }
+            if (const ir::Expr* secure = prop_of(node, "secure")) {
+                // Issue #1327: a secure field offers neither Copy nor Cut. The flag rides the
+                // same static/dynamic split as `readOnly` above.
+                const ExprEmission emitted = emit_expr(*secure, component);
+                if (!emitted.error.empty()) {
+                    return fail(error, "the `secure` of `" + node.id + "`: " + emitted.error);
+                }
+                input.secure_cpp = emitted.text;
+                input.secure_static = secure->kind == ir::ExprKind::Literal;
+            }
             if (const ir::Expr* placeholder = prop_of(node, "placeholder")) {
                 // Re-read by every apply_state() (a state-driven hint follows the component); the
                 // runtime paints it only while the field is empty (issue #1101).
@@ -227,6 +237,9 @@ void emit_controlled_wiring(CppWriter& writer, const std::string& variable,
         writer.line("this->" + input.editor_member + ".set_read_only(" + input.read_only_cpp +
                     ");");
     }
+    if (input.secure_static) {
+        writer.line("this->" + input.editor_member + ".set_secure(" + input.secure_cpp + ");");
+    }
     writer.line("this->" + input.runtime_member + ".attach(" + variable + ".get());");
     writer.line("tessera::ui::text::bind_text_input_events(*" + variable + ", this->" +
                 input.runtime_member + ");");
@@ -242,6 +255,9 @@ void emit_controlled_apply(CppWriter& writer, const std::vector<ControlledInput>
     for (const ControlledInput& input : inputs) {
         if (!input.read_only_cpp.empty() && !input.read_only_static) {
             writer.line(input.editor_member + ".set_read_only(" + input.read_only_cpp + ");");
+        }
+        if (!input.secure_cpp.empty() && !input.secure_static) {
+            writer.line(input.editor_member + ".set_secure(" + input.secure_cpp + ");");
         }
         if (!input.placeholder_cpp.empty()) {
             writer.line(input.runtime_member + ".set_placeholder(" + input.placeholder_cpp + ");");

@@ -11,15 +11,25 @@
 
 #pragma once
 
+#include "tessera/ui/scene/input_dispatch.hpp"
+
 #include <cstdint>
 
 namespace tessera::ui {
 
-class InputRouter;
-
 template<class Component> void attach_behaviors_of(Component& component, InputRouter& router) {
     if constexpr (requires { component.attach_behaviors(router); }) {
         component.attach_behaviors(router);
+    }
+}
+
+// The root half of the focus lend: a generated base lends its own `focus_manager_` in
+// attach_behaviors and forwards to instances, but a root whose only focus need is its own (no
+// behavior seam below it) has no attach to ride, so the owner lends it directly. No-op without
+// the member. Detach is the generated detach_behaviors (or this with nullptr at teardown).
+template<class Component> void lend_focus_manager_of(Component& component, InputRouter& router) {
+    if constexpr (requires { component.set_focus_manager(&router.focus_manager()); }) {
+        component.set_focus_manager(&router.focus_manager());
     }
 }
 

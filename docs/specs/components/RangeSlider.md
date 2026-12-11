@@ -2,9 +2,9 @@
 component: RangeSlider
 family: Form Controls
 tier: 3
-status: implemented-pending-verification
-implementation: partial, implemented-pending-verification, packages/tessera-ui/RangeSlider.tsx and range-slider.css
-verified_by: []
+status: partial
+implementation: partial, packages/tessera-ui/RangeSlider.tsx and range-slider.css (pipeline-verified: library_forms_inputs forms_code_entries lowers/validates/generates; range-slider.css in library_controls_style)
+verified_by: [library_forms_inputs, library_controls_style]
 ---
 
 # RangeSlider
@@ -86,11 +86,11 @@ Look of `Range`; behavior mapping copied from `primitives/Slider` (not composed,
 
 ## 8. Verification map
 
-Evidence gap: no test is registered yet. The integrator registers a headless gallery test from `packages/tessera-ui/_registration/RangeSlider.txt` and the style rows in `library_controls_style`.
+RangeSlider lowers with its page in `library_forms_inputs` (forms_code_entries: four state cells, View tree) and `range-slider.css` is in `library_controls_style`. The gallery/headless expectations in `_registration/RangeSlider.txt` are not yet run end to end.
 
 ## 9. Current state
 
-Implemented in the package and pending verification (not built or run when written). Gaps: no vertical orientation; the pointer maps over the whole track width including the thumb widths (as Range); one scalar per callback.
+Verified through the pipeline (lowers, validates, generates C++) and its stylesheet compiles clean; behavior (two-thumb clamping, pointer mapping, callbacks) is not yet exercised headless. Gaps: no vertical orientation (no `orientation` prop; the TSX maps the pointer on x only); the pointer maps over the whole track width including the thumb widths (as Range); one scalar per callback.
 
 ## 10. Decisions and open questions
 

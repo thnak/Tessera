@@ -5,7 +5,7 @@
 component: ComboBox
 family: Form Controls
 tier: 5
-status: partial (filtering blocked)
+status: implemented (open-while-typing)
 implementation: partial, packages/tessera-ui/ComboBox.tsx, combobox.css (rows and popup from select.css)
 verified_by: [library_menu_select (lowering, validation, codegen, class coverage); combobox_headless (pending registration)]
 ---
@@ -42,11 +42,11 @@ position and the open state. Does not own placement or dismissal (the overlay ho
 | Id | Rule | Reason |
 |---|---|---|
 | FR1 | Typing MUST edit the text and clear the chosen position. | Free text |
-| FR2 | ArrowDown in the input, or a click on the toggle, MUST open the listbox (the toggle also closes it). | Combobox pattern |
+| FR2 | Typing a non-empty query MUST open the listbox while focus stays in the input; clearing the text MUST close it. ArrowDown in the input, or a click on the toggle, MUST open the listbox (the toggle also closes it); ArrowDown (and opening via the toggle) also moves focus into it. | Open-while-typing (`focus="first"`); combobox pattern |
 | FR3 | Choosing an enabled option MUST write its label into the input, mark it chosen, call `onChange(position)` and close. | One action per choice |
 | FR4 | A disabled option MUST NOT report and MUST be skipped by the arrows. | Disabled contract |
 | FR5 | Escape, an outside press and a blur MUST close the popup; focus returns to where it was. | Host contract |
-| FR6 | The listbox MUST be a `focusGroup="vertical"` with `typeahead`; focus enters on open. | Engine behavior |
+| FR6 | The listbox MUST be a `focusGroup="vertical"` with `typeahead`; focus enters on ArrowDown or toggle-open, not on open-while-typing. | Engine behavior |
 | FR7 | A disabled ComboBox MUST NOT open and MUST report `aria-disabled`. | Disabled contract |
 | FR8 | While the text was typed by hand (no option chosen), a row whose label does not contain the text, compared case-insensitively, MUST be hidden (`tsel-opt-hidden`: out of layout, focus and the a11y tree). After a choice every row shows. | Narrowing without changing positions: `onChange` and `disabledOptions` keep the positions of `options` |
 
@@ -88,15 +88,16 @@ Partial, and run headless (see the runtime run at the end of this section).  Fil
 and its lowercased label does not contain the lowercased text. Rows are hidden, not removed from the list, because
 `.map` bodies cannot index arrays and the position `onChange` reports (and `disabledOptions` uses) must stay the
 position in `options`. The match is ASCII case-insensitive (`toLowerCase` folds ASCII only) and a substring, not a
-prefix. Typing does not open the popup (DEC1), so narrowing shows once it is opened with ArrowDown or the toggle; a
-focus move into the listbox leaves the input. The toggle carries `aria-haspopup="listbox"`. Other gaps: no `combobox` role token (the field is a `textbox`), no `aria-activedescendant`
-(focus moves into the listbox, so the input loses it while the list is open), `onChange` reports
+prefix. Typing a non-empty query opens the popup without taking focus (`focus="first"`, DEC2), so narrowing shows as the user types; ArrowDown moves focus into the listbox and closing returns it. The toggle carries `aria-haspopup="listbox"`. Other gaps: no `combobox` role token (the field is a `textbox`), no `aria-activedescendant`
+(while the popup is open on typing the input keeps focus and the listbox is pointer-only until ArrowDown moves in), `onChange` reports
 positions only (string payloads need #1091), the popup width is a minimum, arrows wrap.
 
-**Runtime run (`wavec_runtime_tests`).** Verified: a text input named by the label and an options toggle (`<label> options`); typing edits the text and opens nothing; ArrowDown in the input opens the listbox and focus enters it; Down roves and wraps past the disabled Hoi An to Hanoi; typeahead; choosing Hue writes it into the input and closes; Escape closes and focus returns to the toggle; typing after a choice clears `aria-selected`; an outside press closes. Filtering while typing stays the documented blocker.
+**Runtime run (`wavec_runtime_tests`).** Verified: a text input named by the label and an options toggle (`<label> options`); typing edits the text and opens nothing; ArrowDown in the input opens the listbox and focus enters it; Down roves and wraps past the disabled Hoi An to Hanoi; typeahead; choosing Hue writes it into the input and closes; Escape closes and focus returns to the toggle; typing after a choice clears `aria-selected`; an outside press closes. Open-while-typing landed with `focus="first"` (DEC2); the run above predates it.
 
 ## 10. Decisions and open questions
 
-- DEC1: ArrowDown or the toggle opens, typing does not, because a popup that opens while typing would
+- DEC1 (superseded by DEC2): ArrowDown or the toggle opens, typing does not, because a popup that opens while typing would
   take focus from the input (`focus="content"` is a literal, ADR-100 did not change `focus`).
-- Open: opening on typing with `focus="none"`; a `combobox` role; `aria-activedescendant`.
+- DEC2: Open-while-typing uses `focus="first"` (`OverlayFocus::First` plus the `focusFirst()`
+  handler action): opening never takes focus, ArrowDown descends explicitly.
+- Open: a `combobox` role; `aria-activedescendant`.

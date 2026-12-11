@@ -47,7 +47,7 @@ Icons and typography: [component gallery](docs/images/demo/gallery-widgets.png) 
 | ✅ | TSX → IR → C++; no JS or React runtime in production | [`src/compiler/`](src/compiler), [IR spec](docs/specs/ir-v1.md), generated `Base<Self>` + developer class ([ADR-040](decisions/ADR-040-generated-base-and-developer-class.md)) |
 | ✅ | One engine, thin RHI: Vulkan 1.3, WebGPU (Wasm), null | [`src/rendering/`](src/rendering), gating lanes [Windows](.github/workflows/windows.yml), [Linux](.github/workflows/linux.yml), [WebGPU](.github/workflows/webgpu.yml) |
 | ✅ | Static screen = zero presents; redraw on damage only | [`tests/unit/app_idle_tests.cpp`](tests/unit/app_idle_tests.cpp), [dirty rendering](docs/design/dirty-rendering.md) |
-| ✅ | Deterministic pixels, diffable by CI or an agent | 300 committed golden PNGs in [`tests/golden/`](tests/golden), software Vulkan (Mesa lavapipe) |
+| ✅ | Deterministic pixels, diffable by CI or an agent | 312 committed golden PNGs in [`tests/golden/`](tests/golden), software Vulkan (Mesa lavapipe) |
 | ✅ | Preview = the same C++ engine in Wasm + WebGPU | [`designer/web`](designer/web), [design](docs/design/designer.md); gallery Wasm gzip ≤ 2.66 MB budget, 2,583,484 B measured on CI 2026-12-09 ([`tools/web_budgets.json`](tools/web_budgets.json)) |
 | ✅ | CSS-compatible engine: layers, media, `@supports`, `var()`, transitions, keyframes, Yoga flexbox | [`src/ui/style/`](src/ui/style), [stylesheet spec](docs/specs/stylesheet-v1.md) |
 | 🚧 | Component library | 161 TSX files in [`packages/tessera-ui`](packages/tessera-ui); catalogue in [`docs/design/component-catalogue/`](docs/design/component-catalogue/README.md) |
@@ -135,6 +135,14 @@ for pixel in CI. They are the `gallery` sample in three themes and a right-to-le
 | Right to left | Icons | LiveCapsule |
 |---|---|---|
 | ![Buttons, right-to-left layout](tests/golden/gallery/rtl.png) | ![Icon component](tests/golden/gallery/icons_light.png) | ![LiveCapsule, expanded](tests/golden/baseline/live_capsule/expanded_notch_dark.png) |
+
+More pages from the same tree: the charts page (BarChart with the shared axis, grid and legend,
+plus the LineChart, AreaChart, Sparkline, PieChart and DonutChart surface slots), the overlay page
+with a menu open, and the DataGrid page.
+
+| Charts | Overlays | DataGrid |
+|---|---|---|
+| ![Charts page](tests/golden/gallery/charts_light.png) | ![Overlay page with a menu open](tests/golden/gallery/wavec_menu.png) | ![DataGrid page](tests/golden/gallery/datagrid_light.png) |
 
 The form page (`tests/golden/gallery/form_plan_mid.png`), safe-area variants (fold, keyboard, notch,
 gesture bar) and the CPU raster set under `tests/golden/baseline/cpu_wide/` (borders, gradients, shadows,

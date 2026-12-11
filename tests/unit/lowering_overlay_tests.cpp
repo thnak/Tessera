@@ -301,6 +301,63 @@ void test_reactive_options() {
           "an expression writes nothing into the static base spec");
 }
 
+// Issue #1327: `anchorPoint={{ x, y }}` is one TSX prop over the two IR props `anchorPointX` /
+// `anchorPointY`; codegen hands them to `OverlayBinding::set_anchor_point` on every update,
+// written after the ref anchor so the point wins when both are present.
+constexpr std::string_view kAnchorPoint =
+    "export function Pop({ menuX, menuY }: { menuX: float, menuY: float }) {\n"
+    "  const [open, setOpen] = useState<bool>(false);\n"
+    "  const triggerRef = useRef<Button>(null);\n"
+    "  return (\n"
+    "    <View>\n"
+    "      <Button ref={triggerRef} onClick={() => setOpen(true)}><Text>Open</Text></Button>\n"
+    "      <Overlay open={open} anchor={triggerRef} anchorPoint={{ x: menuX, y: menuY }}\n"
+    "               onDismiss={() => setOpen(false)}>\n"
+    "        <View><Text>Panel</Text></View>\n"
+    "      </Overlay>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
+void test_anchor_point() {
+    Project project;
+    project.add(parse_file("ui/Pop.tsx", std::string(kAnchorPoint)));
+    auto lowered = project.lower("overlay");
+    check(lowered.has_value(), "anchorPoint lowers: " + first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    ir::IrModule module = into_module(std::move(*lowered));
+    check_eq(validation_codes(module), "", "the anchorPoint module validates");
+    const ir::Node* overlay = find_overlay(module.components.front().root);
+    check(overlay != nullptr, "the Overlay node is present");
+    if (overlay == nullptr) {
+        return;
+    }
+    const ir::Expr* point_x = prop(*overlay, "anchorPointX");
+    const ir::Expr* point_y = prop(*overlay, "anchorPointY");
+    check(point_x != nullptr && point_x->kind != ir::ExprKind::Literal,
+          "`anchorPointX` stays an expression in the IR");
+    check(point_y != nullptr && point_y->kind != ir::ExprKind::Literal,
+          "`anchorPointY` stays an expression in the IR");
+    check(prop(*overlay, "anchorPoint") == nullptr, "no single `anchorPoint` prop remains");
+
+    const auto generated = tessera::compiler::codegen::generate(module, {}, std::nullopt);
+    check(generated.has_value(), "the anchorPoint overlay generates");
+    if (!generated) {
+        return;
+    }
+    std::string text;
+    for (const auto& file : *generated) {
+        text += file.text;
+    }
+    const auto anchor_line = text.find("_binding_->set_anchor_point(static_cast<float>(");
+    check(anchor_line != std::string::npos, "the point is handed to the binding");
+    const auto ref_line = text.find("_binding_->set_anchor(");
+    check(ref_line != std::string::npos && ref_line < anchor_line,
+          "the point is written after the ref anchor, so it wins");
+}
+
 void test_reactive_rejections() {
     // A literal keeps its closed set, and the literal-only props stay literal.
     expect("", "<View><Overlay open={open} side=\"left\"><View /></Overlay></View>",
@@ -313,6 +370,25 @@ void test_reactive_rejections() {
            "TESSERA_IR_UNSUPPORTED", "layer stays a literal");
     expect("", "<View><Overlay open={open} dismissOnEscape={open}><View /></Overlay></View>", "",
            "a state cell is a valid flag");
+    // Issue #1327: `anchorPoint` is an object literal of exactly `x` and `y`, lowered to the two
+    // numeric props; a half-written or non-numeric point is refused at lowering.
+    expect("  const point = { x: 1, y: 2 };\n",
+           "<View><Overlay open={open} anchorPoint={{ x: 10, y: 20 }}><View /></Overlay></View>",
+           "", "literal coordinates are accepted");
+    expect("", "<View><Overlay open={open} anchorPoint={{ x: 10 }}><View /></Overlay></View>",
+           "TESSERA_IR_UNSUPPORTED", "a point without `y` is refused");
+    expect("", "<View><Overlay open={open} anchorPoint={{ y: 20 }}><View /></Overlay></View>",
+           "TESSERA_IR_UNSUPPORTED", "a point without `x` is refused");
+    expect("",
+           "<View><Overlay open={open} anchorPoint={{ x: 10, y: 20, z: 30 }}><View />"
+           "</Overlay></View>",
+           "TESSERA_IR_UNSUPPORTED", "a point with a third key is refused");
+    expect("",
+           "<View><Overlay open={open} anchorPoint={{ x: \"10\", y: 20 }}><View />"
+           "</Overlay></View>",
+           "TESSERA_IR_UNSUPPORTED", "a string coordinate is not a number");
+    expect("", "<View><Overlay open={open} anchorPoint={10}><View /></Overlay></View>",
+           "TESSERA_IR_UNSUPPORTED", "the point is an object literal, not a bare number");
 }
 
 // The validator is the second line: a hand-built or mutated IR with the same mistakes is refused.
@@ -348,6 +424,26 @@ void test_validator_rules() {
              "TESSERA_IR_OVERLAY;", "a conditional Overlay is refused");
     check_eq(mutated([](ir::Node& node) { node.children.clear(); }), "TESSERA_IR_OVERLAY;",
              "an Overlay without a child is refused");
+    // Issue #1327: a point needs both halves; one alone is a half-written point, and a literal
+    // of the wrong kind is refused like the other numeric props.
+    check_eq(mutated([](ir::Node& node) {
+                 node.props["anchorPointX"] = ir::make_literal(std::int64_t{10});
+             }),
+             "TESSERA_IR_OVERLAY;", "an anchorPoint with only the x half is refused");
+    check_eq(mutated([](ir::Node& node) {
+                 node.props["anchorPointY"] = ir::make_literal(std::int64_t{20});
+             }),
+             "TESSERA_IR_OVERLAY;", "an anchorPoint with only the y half is refused");
+    check_eq(mutated([](ir::Node& node) {
+                 node.props["anchorPointX"] = ir::make_literal(std::int64_t{10});
+                 node.props["anchorPointY"] = ir::make_literal(std::int64_t{20});
+             }),
+             "", "an anchorPoint with both numeric halves is accepted");
+    check_eq(mutated([](ir::Node& node) {
+                 node.props["anchorPointX"] = ir::make_literal("10");
+                 node.props["anchorPointY"] = ir::make_literal(std::int64_t{20});
+             }),
+             "TESSERA_IR_OVERLAY;", "a non-numeric anchorPoint half is refused");
 }
 
 // The golden is the lowered module as the IR JSON writer prints it. Delete the file to regenerate
@@ -379,6 +475,7 @@ int main() {
     test_no_overlay_writes_no_service();
     test_rejections();
     test_reactive_options();
+    test_anchor_point();
     test_reactive_rejections();
     test_validator_rules();
     test_golden();

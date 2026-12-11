@@ -7,7 +7,7 @@ family: Form Controls
 tier: 5
 status: implemented-pending-verification
 implementation: complete, packages/tessera-ui/ComplexSelector.tsx, ComplexSelectorOption.tsx, complexselector.css
-verified_by: [library_form_selectors (lowering, validation, codegen, class coverage)]
+verified_by: [library_form_selectors (lowering, validation, codegen, class coverage); gallery_wavec_runtime (headless runtime)]
 ---
 ```
 
@@ -89,11 +89,11 @@ Composes `ComplexSelectorOption`, `Overlay`; hooks `useState`, `useRef`; needs t
 |---|---|---|
 | FR2, AR1, AR2 | `library_form_selectors` (Overlay, anchor, roles, record option list lowers) | wrong IR |
 | Section 6 | `library_form_selectors` class coverage of `complexselector.css` | unstyled class |
-| FR1, FR3 to FR6, AR3 | Evidence gap: headless test not written (needs a window) | wrong state |
+| FR1, FR3 to FR6, AR3 | `gallery_wavec_runtime` (`test_complexselector`: trigger text, open/close, disabled row, keyboard choice, focus return) | wrong state |
 
 ## 9. Current state
 
-Implemented, not run headless. Gaps:
+Implemented, and run headless (`gallery_wavec_runtime`, `test_complexselector` in `samples/gallery/wavec_selector_tests.cpp`): placeholder at 0, two-line rows with the description drawn only when non-empty, a disabled row that reports nothing and is skipped by End, Escape without `onChange`, Enter on Pro reporting 2 and showing the chosen label plus description in the trigger, and a second trigger click closing without a report. Gaps:
 
 - **Position, not string, values** (#1091), as Select.
 - **No start icon or caller-rendered start content** from the catalogue row: a slot child cannot reach its parent's row yet (Select DEC2).

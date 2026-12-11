@@ -25,8 +25,10 @@ struct ControlledInput {
     bool multiline = false;       // a `TextArea`: Enter inserts a line break
     bool submit_on_enter = false; // an `onSubmit` on a single-line field (issue #1246)
     std::string read_only_cpp;   // C++ bool expression of `readOnly`, empty when the prop is absent
+    std::string secure_cpp;      // C++ bool expression of `secure` (issue #1327), empty when absent
     std::string placeholder_cpp; // C++ expression of `placeholder`, empty when the prop is absent
     bool read_only_static = false; // read_only_cpp is a literal, applied once at wiring
+    bool secure_static = false;    // secure_cpp is a literal, applied once at wiring
 };
 
 [[nodiscard]] bool collect_controlled_inputs(const ir::Node& node, const ir::Component& component,

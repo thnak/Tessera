@@ -1,6 +1,6 @@
 # Chart components v1
 
-**Status:** partly implemented (issues #1076, #1087, #1110). **Scope:** the TSX chart components of
+**Status:** implemented and verified on lavapipe (issues #1076, #1087, #1110). **Scope:** the TSX chart components of
 `packages/tessera-ui`: the shared axis, grid and legend parts, the `BarChart`, and the `LineChart`,
 `AreaChart` and `Sparkline` surface boxes over the C++ rasters of [`chart-line-v1.md`](chart-line-v1.md) (section 5).
 
@@ -53,7 +53,13 @@ children.
 - `library_controls_style`: `chart.css` compiles with no diagnostics, reads only theme tokens, names no
   color literal and has a rule for every class the components set.
 - Goldens `tests/golden/gallery/charts_{light,dark,high_contrast,rtl}.png`, generated on lavapipe
-  (`--page charts`), compared by the existing `gallery_golden_*` CTest cases.
+  (`--page charts`), compared by the existing `gallery_golden_*` CTest cases. The gallery driver
+  attaches real surfaces (`samples/gallery/charts_host.hpp`: `make_line`, `make_area`,
+  `make_sparkline`, `make_pie` by id through `ChartSurfaceHost`, ticked in-pass), so the goldens
+  pin the drawn line, area fill, sparkline and pie/donut slices, not only the BarChart boxes.
+  Engine pixels are pinned separately by `chart_line_golden`, `chart_area_golden` and
+  `chart_pie_golden` (lavapipe). Chrome headless was unavailable on the verifying host, so no
+  browser comparison is claimed; the lavapipe goldens are the visual evidence.
 
 ## 4. Non-goals of this step
 
