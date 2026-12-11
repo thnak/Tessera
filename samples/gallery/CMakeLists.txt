@@ -404,6 +404,9 @@ target_link_libraries(gallery PRIVATE
     tessera_css_module
     tessera_appfw_core
     tessera_harness_capture
+    tessera_chart
+    tessera_chart_host
+    tessera_path
     tessera_stb)
 target_compile_definitions(gallery PRIVATE
     TESSERA_GALLERY_FONT="${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Regular.ttf"
@@ -705,6 +708,8 @@ if (TESSERA_BUILD_TESTS)
             "charts_${_theme}|--page charts --theme instrument-${_theme_id} --width 640 --height 900")
     endforeach ()
     list(APPEND _gallery_cases "charts_rtl|--page charts --rtl --width 640 --height 900")
+    # The wave A page carries the Gauge (meter) readout bar; pin it in the light theme.
+    list(APPEND _gallery_cases "wavea_light|--page wavea --width 640 --height 2600")
     list(APPEND _gallery_cases "tags_rtl|--page tags --rtl --width 640 --height 520")
     foreach (_device notch gesture keyboard fold)
         foreach (_theme light dark)

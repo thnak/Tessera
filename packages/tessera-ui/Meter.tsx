@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 // `Meter`, the styled scalar gauge of the Instrument library (issue #1041, ADR-059 group E, the
-// target of `meter`). It composes the `Progress` behavior primitive for the `progressbar`
-// semantics and colours the fill by where `value` falls against `low` and `high`: the region of
+// target of `meter`). It composes the `Progress` behavior primitive for the `meter` semantics and
+// colours the fill by where `value` falls against `low` and `high`: the region of
 // the value (below low, between, above high) is compared with the region of `optimum`, the same
 // region means `tmtr-good`, the neighbouring one `tmtr-warn` and the far one `tmtr-bad`. All values
 // are integers; `low`, `high` and `optimum` default to 0, 100 and 50, so set them with a `min`
@@ -34,7 +34,7 @@ export function Meter({
     optimum < low ? 0 : optimum > high ? 2 : 1
   );
   return (
-    <Progress label={label} value={value} min={min} max={max} className="tmtr-box">
+    <Progress role="meter" label={label} value={value} min={min} max={max} className="tmtr-box">
       <View className={gap === 0 ? "tmtr tmtr-good" : gap === 1 ||
         gap === -1 ? "tmtr tmtr-warn" : "tmtr tmtr-bad"}>
         <View className="tmtr-track">

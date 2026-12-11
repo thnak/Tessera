@@ -64,6 +64,7 @@ Roles are written as WAI-ARIA tokens, because React code already uses them. They
 | `table`, `row`, `cell`, `columnheader`, `rowheader`, `rowgroup` | same name | `tablist` | tab list |
 | `group`, `radiogroup` | group | `listbox`, `option` | list box, option |
 | `status` | status | `grid`, `gridcell` | table, cell (the ARIA grid is a table whose cells take focus, [ADR-109](../../../decisions/ADR-109-data-grid.md)) |
+| `meter` | meter | | |
 
 `text` and `scroll view` have no token: they are the implied roles of `Text` and `Scroll`. Each
 intrinsic has an implied role (`Button` is `button`, `TextInput`/`TextArea` are `textbox`, `Image`

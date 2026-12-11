@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/app/window.hpp"
+#include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -86,6 +87,20 @@ bool run_capture(ui::Node& root, ui::style::CompiledStyleSheet sheet, const Capt
     }
     if (options.configure_host) {
         options.configure_host(host);
+    }
+    if (options.lend_device) {
+        // The lent rasterizer shares the vector stack's ThorVG bytes when the stack drew one;
+        // otherwise the capture makes its own. Either way the capture stays on the CPU
+        // rasterizer, so lent chart pixels are golden bytes like every other capture pixel.
+        rendering::path::PathRasterizer* lent = vectors.rasterizer();
+        std::unique_ptr<rendering::path::PathRasterizer> owned;
+        if (lent == nullptr) {
+            owned = rendering::path::make_path_rasterizer(rendering::path::PathBackend::thorvg);
+            lent = owned.get();
+        }
+        if (lent != nullptr) {
+            options.lend_device(*device, *lent);
+        }
     }
 
     const rhi::RenderTargetDesc desc = detail::target_desc(extent, format);

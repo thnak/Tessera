@@ -4381,6 +4381,7 @@
     "switch",
     "slider",
     "progressbar",
+    "meter",
     "list",
     "listitem",
     "tab",

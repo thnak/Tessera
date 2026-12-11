@@ -9,7 +9,7 @@
 <Gauge label="Full" value={100} />
 
 (c) headless expectations:
-- role progressbar named "CPU: 35 %", valuenow 35, min 0, max 100; "Memory: 92 % (critical)"
+- role meter named "CPU: 35 %", valuenow 35, min 0, max 100; "Memory: 92 % (critical)"
 - "Temperature: -5": valuenow -5, valuemin -20, valuemax 40
 - zone class: CPU tgau-good, Disk tgau-warn, Memory tgau-bad
 - fill/rest flexGrow 35/65 for CPU
