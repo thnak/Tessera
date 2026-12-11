@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 //
-// Caret box and point-to-caret hit for an editable text node (docs/design/canvas-text-input.md
-// section 8). The geometry is `paint_text_lines`'s, resolved the same way: padding, the wrap
-// decision, the single-line vertical centring and the per-line alignment. It lives here, not in
-// `paint_text.cpp`, which is at its size budget; the shared pieces (`text_wraps`,
-// `computed_text_align`, `caret_box`) are called, not copied.
+// Caret box and point-to-caret hit for a text node (docs/design/canvas-text-input.md section 8;
+// static text since issue #1326 slice 2). The geometry is `paint_text_lines`'s, resolved the same
+// way: padding, the wrap decision, the single-line vertical centring and the per-line alignment.
+// It lives here, not in `paint_text.cpp`, which is at its size budget; the shared pieces
+// (`text_wraps`, `computed_text_align`, `caret_box`) are called, not copied. One `resolve` serves
+// both the editable field and the static label, so the two can never disagree about where a glyph
+// was painted; `scrolling` is the one difference, kept explicit at the call site.
 
 #include "paint_properties.hpp"
 #include "paint_text_flex.hpp"
@@ -33,9 +35,12 @@ struct FieldGeometry {
     const PaintData* data = nullptr;
 };
 
-// `source` is never null here: the callers substitute the stub.
+// `source` is never null here: the callers substitute the stub. `scrolling` opts into the
+// editable single-line window (`TextDecoration::scroll_x`, below): only a field scrolls
+// sideways, so static text resolves with it false and its lines stay at the painted origin.
 std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyle& style,
-                                     const rhi::Rect& rect, const PaintTextMetricsSource& source) {
+                                     const rhi::Rect& rect, const PaintTextMetricsSource& source,
+                                     bool scrolling) {
     const std::optional<PaintData>& data = node.paint_data();
     if (!data || data->kind != PaintKind::Text) {
         return std::nullopt;
@@ -108,7 +113,7 @@ std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyl
     // unscrollable callers byte-identical.
     float scroll_x = 0.0f;
     const TextDecoration* decoration = data->decoration() ? &*data->decoration() : nullptr;
-    if (!wrap && decoration != nullptr && !geometry.layout.lines.empty()) {
+    if (scrolling && !wrap && decoration != nullptr && !geometry.layout.lines.empty()) {
         const text::TextLine& only = geometry.layout.lines.front();
         const std::size_t caret = std::min(decoration->caret_byte_offset, data->text.size());
         const float prefix = detail::line_offset_x(data->text, only, caret, geometry.style, source);
@@ -133,6 +138,22 @@ float advance_of(std::string_view run, const text::TextStyle& style, const void*
     return static_cast<const PaintTextMetricsSource*>(user)->advance(run, style);
 }
 
+// The caret nearest `x` inside one resolved line, measured with the painted advances. Shared by
+// the editable and the static-text hits so the two resolve a point inside a line identically;
+// `line.x` already carries the line's alignment (and, for a field, its horizontal scroll).
+text::TextHit hit_line(const FieldGeometry& field, const LineBox& line, float x,
+                       const PaintTextMetricsSource& metrics) {
+    const std::string& text = field.data->text;
+    const std::size_t begin = std::min(line.line.begin, text.size());
+    const std::size_t end = std::min(std::max(line.line.end, begin), text.size());
+    text::TextConstraints one_line;
+    one_line.wrap = false;
+    const text::TextHit local = text::hit_test_point(
+        std::string_view(text).substr(begin, end - begin), field.style, one_line, x - line.x, 0.0f,
+        metrics.metrics(field.style), &advance_of, &metrics);
+    return text::TextHit{begin + local.byte_offset, local.affinity};
+}
+
 } // namespace
 
 std::optional<CaretBox> text_field_caret_box(const Node& node, const style::ComputedStyle& style,
@@ -141,7 +162,7 @@ std::optional<CaretBox> text_field_caret_box(const Node& node, const style::Comp
                                              float device_scale) {
     const StubPaintTextMetrics stub;
     const PaintTextMetricsSource& metrics = source != nullptr ? *source : stub;
-    const std::optional<FieldGeometry> field = resolve(node, style, rect, metrics);
+    const std::optional<FieldGeometry> field = resolve(node, style, rect, metrics, true);
     if (!field) {
         return std::nullopt;
     }
@@ -165,7 +186,7 @@ std::optional<text::TextHit> text_field_hit(const Node& node, const style::Compu
                                             const PaintTextMetricsSource* source) {
     const StubPaintTextMetrics stub;
     const PaintTextMetricsSource& metrics = source != nullptr ? *source : stub;
-    const std::optional<FieldGeometry> field = resolve(node, style, rect, metrics);
+    const std::optional<FieldGeometry> field = resolve(node, style, rect, metrics, true);
     if (!field) {
         return std::nullopt;
     }
@@ -179,17 +200,31 @@ std::optional<text::TextHit> text_field_hit(const Node& node, const style::Compu
             break;
         }
     }
-    const std::string& text = field->data->text;
-    const std::size_t begin = std::min(on->line.begin, text.size());
-    const std::size_t end = std::min(std::max(on->line.end, begin), text.size());
-    text::TextConstraints one_line;
-    one_line.wrap = false;
-    // `x` is in the field's coordinates and `on->x` already carries the horizontal scroll, so the
-    // glyph under the pointer is the one painted there.
-    const text::TextHit local = text::hit_test_point(
-        std::string_view(text).substr(begin, end - begin), field->style, one_line, x - on->x, 0.0f,
-        metrics.metrics(field->style), &advance_of, &metrics);
-    return text::TextHit{begin + local.byte_offset, local.affinity};
+    return hit_line(*field, *on, x, metrics);
+}
+
+std::optional<text::TextHit> text_node_hit(const Node& node, const style::ComputedStyle& style,
+                                           const rhi::Rect& rect, float x, float y,
+                                           const PaintTextMetricsSource* source) {
+    const StubPaintTextMetrics stub;
+    const PaintTextMetricsSource& metrics = source != nullptr ? *source : stub;
+    // Static text never scrolls sideways, so the editable window stays off; everything else -
+    // padding, wrap, vertical centring, per-line alignment, baseline shift - is the one shared
+    // resolution, which is what makes a centred label hit the glyph paint drew there.
+    const std::optional<FieldGeometry> field = resolve(node, style, rect, metrics, false);
+    if (!field) {
+        return std::nullopt;
+    }
+    // The line by y, clamped outside the text at both ends, as `text_field_hit` does: a drag out
+    // of the node still lands on its first or last line.
+    const LineBox* on = &field->lines.back();
+    for (const LineBox& line : field->lines) {
+        if (y < line.top + line.line.height) {
+            on = &line;
+            break;
+        }
+    }
+    return hit_line(*field, *on, x, metrics);
 }
 
 } // namespace tessera::ui::paint

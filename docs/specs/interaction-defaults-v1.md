@@ -35,6 +35,12 @@ reads that table, and a change to a value is a change to the table and its test.
   (the enclosing block). Boundaries follow Unicode UAX #29 (word and grapheme) and UAX #14 (line
   break) and are identical on every platform; the OS word-break is not used. Click count and slop
   come from the table of section 3.
+- **Static range lifetime (single node).** A press-and-drag over one static `Text` node selects
+  its dragged bytes; the selection **persists after release until the next press** (or until it
+  becomes unreadable: the node leaves the scene, goes hidden, becomes `user-select: none`, or
+  its text shrinks past the range). Ctrl+C (Cmd+C on macOS) copies it when no editable field
+  consumed the chord; an empty range copies nothing. Spanned text is not selectable in this
+  slice: publishing a selection there would strip the span styling.
 - **Select all (Ctrl+A, Cmd+A on macOS).** Decided 2026-12-05 (#1326):
   1. A focused editable field selects its own content.
   2. Otherwise the selectable text of the nearest **selection scope** ancestor.

@@ -309,6 +309,13 @@ AppHost::~AppHost() {
     if (impl_) {
         impl_->root.remove_inline_style("width");
         impl_->root.remove_inline_style("height");
+        // The selection bridge borrows this host's styles and clipboard: destroy its state
+        // before either member dies with `impl_`. The router that holds a copy of the bridge is
+        // owned by the same driver that owns this host and is gone by now in every shipped
+        // configuration; clearing the stored copy at least leaves no usable dangling hooks.
+        if (impl_->selection_bridge.user != nullptr) {
+            ui::destroy_static_selection_bridge(impl_->selection_bridge);
+        }
     }
 }
 

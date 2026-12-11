@@ -16,6 +16,11 @@ add_library(tessera_app STATIC
     # follow-up 10). Split out of host.cpp, which is at its size budget.
     host_repaint.cpp
     host_impl.hpp
+    # Static-text selection behind the router's borrowed seam (issue #1326 slice 2): the one TU
+    # that may name the controller, the paint geometry and the hal clipboard together; the router
+    # in `tessera_scene` sees only plain data through it.
+    ../ui/scene/static_selection.cpp
+    static_selection_bridge.hpp
     # The adaptive-quality ladder of AppHost::Impl (god-type audit slice 10): the controller, its
     # diagnostics recording, and the two application rules a decision implies.
     quality_stage.cpp
@@ -119,7 +124,11 @@ target_link_libraries(tessera_app PUBLIC
     tessera_virtual
     # The window size classes and the environment consumer set (issue #692).
     tessera_responsive
-    tessera_runtime)
+    tessera_runtime
+    # Static-selection colony (issue #1326 slice 2): the bridge TU names the text controller and
+    # the hal clipboard; both are leaves above `tessera_scene`, so linking them here cannot cycle.
+    tessera_text_edit
+    tessera_hal_clipboard)
 
 target_compile_features(tessera_app PUBLIC cxx_std_23)
 

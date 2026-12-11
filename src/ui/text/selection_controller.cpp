@@ -52,6 +52,11 @@ std::string_view SelectionRange::of(std::string_view text) const noexcept {
 }
 
 std::size_t SelectionController::caret_at(const SelectionTarget& target) {
+    // A caller-resolved caret wins (issue #1326 slice 2): the host hit-tested with the painted
+    // advances and the aligned content box, which the stub hit test below cannot reproduce.
+    if (target.caret.has_value()) {
+        return std::min(*target.caret, target.text.size());
+    }
     const TextHit hit = hit_test_point(target.text, target.style, target.constraints, target.x,
                                        target.y, target.metrics);
     return hit.byte_offset;

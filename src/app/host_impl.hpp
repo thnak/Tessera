@@ -11,8 +11,10 @@
 #include "memo_style_provider.hpp"
 #include "quality_stage.hpp"
 #include "safe_area_state.hpp"
+#include "static_selection_bridge.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/app/window_chrome.hpp"
+#include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/window_cutout_fold.hpp"
 #include "tessera/rendering/damage.hpp"
 #include "tessera/ui/dormancy.hpp"
@@ -232,6 +234,11 @@ struct AppHost::Impl {
 
     std::unique_ptr<ui::style::SceneStyleTree> tree;
     std::unique_ptr<ui::paint::SceneStyleProvider> provider;
+    // Static-text selection (issue #1326 slice 2): the bridge lent to the attached router, and
+    // the native clipboard it copies through. Owned here so both outlive every dispatch; the
+    // destructor clears the bridge from the router before either dies.
+    std::unique_ptr<hal::Clipboard> selection_clipboard;
+    ui::StaticSelectionBridge selection_bridge{};
     // One resolve per node per restyle, shared by layout input and the style sync (#711).
     MemoStyleProvider restyle_memo;
     ui::layout::LayoutEngine engine;
