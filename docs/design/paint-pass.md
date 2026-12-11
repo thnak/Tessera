@@ -483,7 +483,7 @@ lifetime rules and measurements: [`thorvg-spike/10-paint-integration.md`](thorvg
 ### 10.2 Text decoration: caret and selection (task-58)
 
 `PaintData::decoration` is an optional `TextDecoration` (caret byte offset, half-open selection
-begin/end byte offsets, `caret_visible`, `blink_phase`). Paint consumes byte offsets only: it maps
+begin/end byte offsets, `caret_visible`, `blink_phase`, `scroll_x`). Paint consumes byte offsets only: it maps
 them through the same metrics source and line boxes as the wrap path (`PaintContext::
 text_metrics_source`, deterministic stub by default) and never reads the edit buffer. Newline bytes
 belong to the preceding line end: a caret at a newline paints at that line's end (before the break),
@@ -491,7 +491,7 @@ a caret at the next line's first byte paints at that line's start, and a caret a
 after the last glyph; offsets past the text clamp to the end. Selection intervals intersecting a
 line paint from the measured prefix advance of the start boundary to the measured advance of the end
 boundary; fully covered lines paint their full line width (a selected newline itself has no
-rectangle).
+rectangle). A non-wrapping field's line paints shifted left by its horizontal window (`field_scroll_x`) so glyphs, selection, preedit and caret move together under the field's `overflow: hidden` clip; `text_field_geometry` applies the identical shift. A wrapping field never scrolls sideways.
 
 Z-order: selection fills are emitted before the glyph runs and the caret fill after them. Both are
 ordinary `PaintSink::fill_rect` calls, so node/scroll clips and damage-region replay clip them like

@@ -37,6 +37,10 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0px;
+  /* A field clips its own text: the single-line window scrolls under the caret
+     (TextDecoration::scroll_x) instead of painting past the border, and a wrapped
+     area's lines stay inside the box. */
+  overflow: hidden;
   padding: 0px var(--control-padding-x);
   border-width: var(--border-width);
   border-style: solid;

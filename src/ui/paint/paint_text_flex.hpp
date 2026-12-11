@@ -49,6 +49,18 @@ computed_text_align_last(const style::ComputedStyle& style);
 [[nodiscard]] float aligned_line_x(PaintTextAlign align, float content_left, float content_width,
                                    float line_width);
 
+// The horizontal scroll a single-line editable field paints with (its `TextDecoration::scroll_x`
+// made consistent): the stored offset clamped to `[0, max(0, line width - content width)]`, and
+// advanced just enough that the caret's x sits inside the content window. A caret already visible
+// keeps the stored offset (typing does not jitter the text); a caret past the right edge scrolls
+// only until it is back in view, so the text follows the caret as a browser's field does. Returns
+// zero when the line fits, which keeps every fitting field byte-identical to the unscrollable
+// behaviour. `caret_x` is the caret's offset from the line start (`caret_box`'s prefix advance).
+// Shared by the decoration paint and `text_field_geometry`, so the painted caret, the IME anchor
+// rect and a pointer hit all read the one window.
+[[nodiscard]] float field_scroll_x(float stored_scroll_x, float caret_x, float line_width,
+                                   float content_width);
+
 // The alignment one line paints with: the paragraph alignment except for the last of `line_count`
 // lines, which uses `last` when the caller resolved one.
 [[nodiscard]] inline PaintTextAlign line_align(PaintTextAlign align,

@@ -127,6 +127,21 @@ public:
         return placeholder_;
     }
 
+    // The single-line field's horizontal scroll, in logical pixels from the content box's start
+    // edge (`TextDecoration::scroll_x`): paint shows the text window that keeps the caret in view
+    // and the field's own `overflow: hidden` clips it, so typed text scrolls under the caret
+    // instead of spilling past the border (docs/specs/text-editing-v1.md section 7,
+    // `scrollPolicy: "caret"`). The runtime advances it after every event from the caret's painted
+    // prefix and the node's content-box width, the same metrics paint uses; it only ever moves
+    // when the caret would leave the window, and it clamps back when the text or the box shrinks.
+    // A multiline field wraps instead and keeps it at zero.
+    [[nodiscard]] float scroll_x() const {
+        return scroll_x_;
+    }
+    void set_scroll_x(float scroll_x) {
+        scroll_x_ = scroll_x < 0.0f ? 0.0f : scroll_x;
+    }
+
     // Number of `TextChange` events emitted since construction (diagnostics/tests).
     [[nodiscard]] std::size_t change_events() const {
         return change_events_;
@@ -152,6 +167,7 @@ private:
     // the paint default, so a host that never wires a blink paints a steady caret.
     bool caret_blink_visible_ = true;
     bool submit_on_enter_ = false;
+    float scroll_x_ = 0.0f;
     hal::TextInputPurpose purpose_ = hal::TextInputPurpose::Normal;
     std::string placeholder_;
 };
