@@ -2947,6 +2947,8 @@ function include/tessera/ui/animation/loop_bridge.hpp tessera::ui::animation::ti
 header include/tessera/ui/animation/motion_path.hpp
 class include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionPath
 struct include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionPathOptions
+struct include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionSpeed
+enum include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionSpeedKind
 function include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::motion_dash_offset
 function include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::motion_point_at
 

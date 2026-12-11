@@ -15,9 +15,11 @@ using tessera::rendering::path::PathSegment;
 using tessera::rendering::path::PointF;
 using tessera::rendering::path::SegmentKind;
 using tessera::ui::animation::Easing;
+using tessera::ui::animation::EasingKind;
 using tessera::ui::animation::motion_dash_offset;
 using tessera::ui::animation::motion_point_at;
 using tessera::ui::animation::MotionPath;
+using tessera::ui::animation::MotionSpeed;
 using tessera::ui::animation::ScalarTrack;
 using tessera::ui::animation::Timeline;
 using tessera::ui::animation::TimeRange;
@@ -164,6 +166,61 @@ void invalid_segments_are_skipped() {
     expect(near_point(path.point_at(1.0F), 10.0F, 0.0F), "the end is the last valid point");
 }
 
+void speed_profiles() {
+    const std::vector<PathSegment> segments{move(0.0F, 0.0F), line(100.0F, 0.0F)};
+    const MotionPath path(segments);
+    Timeline timeline(4.0);
+    // The track value itself is eased (ease-in), but Linear/ConstantSpeed profiles must ignore
+    // that and use window time / physical distance instead.
+    const Easing ease_in{EasingKind::CubicBezier, 0.42F, 0.0F, 1.0F, 1.0F};
+    const auto track = timeline.add_track(ScalarTrack{{1.0, 3.0}, 0.0, 1.0, ease_in});
+
+    timeline.seek(2.0); // halfway through the window; ease-in track value is below 0.5
+    const auto tracked = motion_point_at(path, timeline, track);
+    const auto linear = motion_point_at(path, timeline, track, MotionSpeed::linear());
+    expect(tracked.x < 49.0F, "the track profile keeps the track easing (slow start)");
+    expect(near_point(linear, 50.0F, 0.0F), "the linear profile ignores the track easing");
+    expect(near(motion_dash_offset(path, timeline, track, MotionSpeed::linear()), 50.0F),
+           "the linear dash follows the linear profile");
+
+    const auto eased = motion_point_at(path, timeline, track, MotionSpeed::eased(ease_in));
+    expect(near_point(eased, tracked.x, tracked.y, 1e-3F),
+           "an eased linear profile matches the ease-in track at the midpoint");
+
+    // Constant speed: 25 units/s reaches the midpoint after 2s inside the window, and the whole
+    // 100-unit path after 4s even though the window is only 2s long.
+    timeline.seek(3.0);
+    expect(near_point(motion_point_at(path, timeline, track, MotionSpeed::constant_speed(25.0F)),
+                      50.0F, 0.0F),
+           "constant speed advances by units per second");
+    expect(near(static_cast<float>(
+                    path.duration_for(timeline, track, MotionSpeed::constant_speed(25.0F))),
+                4.0F),
+           "constant-speed duration is length / rate");
+    expect(
+        near(static_cast<float>(path.duration_for(timeline, track, MotionSpeed::linear())), 2.0F),
+        "linear duration is the track window");
+
+    timeline.seek(4.0);
+    expect(near_point(motion_point_at(path, timeline, track, MotionSpeed::constant_speed(25.0F)),
+                      75.0F, 0.0F),
+           "constant speed keeps travelling after the window end until the rate covers the path");
+    timeline.seek(0.5);
+    expect(near_point(motion_point_at(path, timeline, track, MotionSpeed::constant_speed(25.0F)),
+                      0.0F, 0.0F),
+           "constant speed has not started before the window");
+    timeline.seek(3.0);
+    expect(near_point(motion_point_at(path, timeline, track, MotionSpeed::constant_speed(0.0F)),
+                      0.0F, 0.0F),
+           "a stopped constant speed stays at the start");
+    expect(path.duration_for(timeline, track, MotionSpeed::constant_speed(0.0F)) == 0.0,
+           "a stopped constant speed has no duration");
+
+    const auto prefix = path.polyline_at(timeline, track, MotionSpeed::linear());
+    expect(!prefix.empty() && near_point(prefix.front().back(), 100.0F, 0.0F),
+           "the linear prefix reaches the end at the window end");
+}
+
 void timeline_along() {
     const std::vector<PathSegment> segments{move(0.0F, 0.0F), line(100.0F, 0.0F)};
     const MotionPath path(segments);
@@ -194,6 +251,7 @@ int main() {
     curves();
     closes_and_subpaths();
     invalid_segments_are_skipped();
+    speed_profiles();
     timeline_along();
     return failures == 0 ? 0 : 1;
 }

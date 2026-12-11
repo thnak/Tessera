@@ -232,18 +232,84 @@ std::vector<std::vector<PointF>> MotionPath::polyline_to(float progress) const {
     return out;
 }
 
+float MotionPath::progress_at(const Timeline& timeline, TrackId track,
+                              MotionSpeed speed) const noexcept {
+    const ScalarTrack* found = timeline.track(track);
+    if (found == nullptr) {
+        return 0.0F;
+    }
+    switch (speed.kind) {
+    case MotionSpeedKind::Track: {
+        const double progress = timeline.sample(track);
+        return std::isfinite(progress) ? std::clamp(static_cast<float>(progress), 0.0F, 1.0F)
+                                       : 0.0F;
+    }
+    case MotionSpeedKind::Linear: {
+        const double q = segment(timeline.time(), found->range.begin, found->range.end);
+        const float eased = ease(speed.easing, static_cast<float>(q));
+        return std::clamp(eased, 0.0F, 1.0F);
+    }
+    case MotionSpeedKind::ConstantSpeed: {
+        if (!(length_ > 0.0F) || !std::isfinite(speed.units_per_second) ||
+            speed.units_per_second <= 0.0F) {
+            return 0.0F;
+        }
+        const double elapsed = std::max(0.0, timeline.time() - found->range.begin);
+        const double distance = elapsed * static_cast<double>(speed.units_per_second);
+        const double raw = std::clamp(distance / static_cast<double>(length_), 0.0, 1.0);
+        return std::clamp(ease(speed.easing, static_cast<float>(raw)), 0.0F, 1.0F);
+    }
+    }
+    return 0.0F;
+}
+
+PointF MotionPath::point_at(const Timeline& timeline, TrackId track,
+                            MotionSpeed speed) const noexcept {
+    return point_at(progress_at(timeline, track, speed));
+}
+
+float MotionPath::dash_offset_at(const Timeline& timeline, TrackId track,
+                                 MotionSpeed speed) const noexcept {
+    return dash_offset(progress_at(timeline, track, speed));
+}
+
+std::vector<std::vector<PointF>> MotionPath::polyline_at(const Timeline& timeline, TrackId track,
+                                                         MotionSpeed speed) const {
+    return polyline_to(progress_at(timeline, track, speed));
+}
+
+double MotionPath::duration_for(const Timeline& timeline, TrackId track,
+                                MotionSpeed speed) const noexcept {
+    const ScalarTrack* found = timeline.track(track);
+    if (found == nullptr) {
+        return 0.0;
+    }
+    if (speed.kind == MotionSpeedKind::ConstantSpeed) {
+        if (!(length_ > 0.0F) || !std::isfinite(speed.units_per_second) ||
+            speed.units_per_second <= 0.0F) {
+            return 0.0;
+        }
+        return static_cast<double>(length_) / static_cast<double>(speed.units_per_second);
+    }
+    return found->range.length();
+}
+
 PointF motion_point_at(const MotionPath& path, const Timeline& timeline, TrackId track) noexcept {
-    const double progress = timeline.sample(track);
-    const float clamped =
-        std::isfinite(progress) ? std::clamp(static_cast<float>(progress), 0.0F, 1.0F) : 0.0F;
-    return path.point_at(clamped);
+    return path.point_at(timeline, track, MotionSpeed::track());
 }
 
 float motion_dash_offset(const MotionPath& path, const Timeline& timeline, TrackId track) noexcept {
-    const double progress = timeline.sample(track);
-    const float clamped =
-        std::isfinite(progress) ? std::clamp(static_cast<float>(progress), 0.0F, 1.0F) : 0.0F;
-    return path.dash_offset(clamped);
+    return path.dash_offset_at(timeline, track, MotionSpeed::track());
+}
+
+PointF motion_point_at(const MotionPath& path, const Timeline& timeline, TrackId track,
+                       MotionSpeed speed) noexcept {
+    return path.point_at(timeline, track, speed);
+}
+
+float motion_dash_offset(const MotionPath& path, const Timeline& timeline, TrackId track,
+                         MotionSpeed speed) noexcept {
+    return path.dash_offset_at(timeline, track, speed);
 }
 
 } // namespace tessera::ui::animation

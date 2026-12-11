@@ -34,6 +34,7 @@ using ui::animation::EasingKind;
 using ui::animation::motion_dash_offset;
 using ui::animation::motion_point_at;
 using ui::animation::MotionPath;
+using ui::animation::MotionSpeed;
 using ui::animation::ScalarTrack;
 using ui::animation::Timeline;
 using ui::animation::TrackId;
@@ -78,7 +79,7 @@ void draw_segment(rendering::software::CpuCanvas& canvas, path::PointF a, path::
 }
 
 std::vector<std::uint8_t> frame(Timeline& timeline, const MotionPath& route, TrackId along,
-                                double t) {
+                                double t, MotionSpeed speed = MotionSpeed::track()) {
     timeline.seek(t);
     rendering::software::CpuCanvas canvas(kWidth, kHeight);
     canvas.clear(rhi::rgba8(18, 22, 30));
@@ -90,14 +91,14 @@ std::vector<std::uint8_t> frame(Timeline& timeline, const MotionPath& route, Tra
             draw_segment(canvas, subpath[i - 1], subpath[i], rhi::rgba8(52, 60, 78), kStrokeHalf);
         }
     }
-    const auto prefix = route.polyline_to(static_cast<float>(timeline.sample(along)));
+    const auto prefix = route.polyline_at(timeline, along, speed);
     for (const auto& subpath : prefix) {
         for (std::size_t i = 1; i < subpath.size(); ++i) {
             draw_segment(canvas, subpath[i - 1], subpath[i], rhi::rgba8(56, 189, 248), kStrokeHalf);
         }
     }
 
-    const path::PointF dot = route.point_at(static_cast<float>(timeline.sample(along)));
+    const path::PointF dot = route.point_at(timeline, along, speed);
     canvas.fill_rect({dot.x - kDotHalf, dot.y - kDotHalf, kDotHalf * 2.0F, kDotHalf * 2.0F},
                      rhi::rgba8(255, 255, 255));
 
@@ -164,8 +165,21 @@ int main(int argc, char** argv) {
     const path::PointF end = motion_point_at(route, timeline, along);
     expect(end.x == 216.0F && end.y == 66.0F, "the dot ends at the route end");
 
+    // Speed profiles are explicit choices, not a hidden default. Compare away from the symmetric
+    // midpoint (where ease-in-out and linear coincide): early on, the three dots sit at
+    // different places on the route.
+    const auto linear_frame = frame(timeline, route, along, 0.75, MotionSpeed::linear());
+    const auto constant_frame =
+        frame(timeline, route, along, 1.5, MotionSpeed::constant_speed(60.0F));
+    expect(linear_frame != frame(timeline, route, along, 0.75),
+           "the linear profile differs from the track-eased profile");
+    expect(constant_frame != frame(timeline, route, along, 1.5, MotionSpeed::linear()),
+           "constant speed differs from normalized linear time");
+
     const bool ok = check_golden("path_0750", frame(timeline, route, along, 0.75)) &&
                     check_golden("path_1500", frame(timeline, route, along, 1.5)) &&
-                    check_golden("path_2250", frame(timeline, route, along, 2.25));
+                    check_golden("path_2250", frame(timeline, route, along, 2.25)) &&
+                    check_golden("path_linear_0750", linear_frame) &&
+                    check_golden("path_constspeed_1500", constant_frame);
     return ok && failures == 0 ? 0 : 1;
 }
