@@ -36,6 +36,9 @@ using tessera::ui::figure::FlowEmphasisSpec;
 using tessera::ui::figure::FlowFigureBuilder;
 using tessera::ui::figure::FlowFigureError;
 using tessera::ui::figure::FlowFigurePaintOptions;
+using tessera::ui::figure::FlowGradientFill;
+using tessera::ui::figure::FlowGradientShape;
+using tessera::ui::figure::FlowGradientStop;
 using tessera::ui::figure::FlowLabelAlign;
 using tessera::ui::figure::FlowNodeId;
 using tessera::ui::figure::FlowNodeSpec;
@@ -69,7 +72,16 @@ bool intersects(const Rect& lhs, const Rect& rhs) {
            rhs.y < lhs.bottom();
 }
 
-enum class Kind : std::uint8_t { FillRect, FillRoundedRect, FillRoundedRing, Text, Image, Vector };
+enum class Kind : std::uint8_t {
+    FillRect,
+    FillRoundedRect,
+    FillRoundedRing,
+    Text,
+    Image,
+    Vector,
+    LinearGradient,
+    RadialGradient
+};
 
 // Every paint command the figure emits, flattened in call order.
 class RecordingSink final : public tessera::ui::paint::PaintSink {
@@ -96,6 +108,24 @@ public:
     }
     void draw_image(const tessera::ui::paint::ImageDraw& draw) override {
         events.push_back({Kind::Image, draw.rect, draw.tint, std::string(draw.asset)});
+    }
+    void fill_linear_gradient(const tessera::ui::paint::GradientDraw& draw) override {
+        for (std::size_t i = 0; i < draw.stop_count; ++i) {
+            events.push_back({Kind::LinearGradient, draw.rect, draw.stops[i].color,
+                              std::to_string(draw.stops[i].offset)});
+        }
+        if (draw.stop_count == 0) {
+            events.push_back({Kind::LinearGradient, draw.rect, {}, {}});
+        }
+    }
+    void fill_radial_gradient(const tessera::ui::paint::RadialGradientDraw& draw) override {
+        for (std::size_t i = 0; i < draw.stop_count; ++i) {
+            events.push_back({Kind::RadialGradient, draw.rect, draw.stops[i].color,
+                              std::to_string(draw.stops[i].offset)});
+        }
+        if (draw.stop_count == 0) {
+            events.push_back({Kind::RadialGradient, draw.rect, {}, {}});
+        }
     }
     void draw_vector(const tessera::ui::paint::VectorDraw& draw) override {
         events.push_back({Kind::Vector, draw.rect, draw.tint, std::string(draw.asset)});

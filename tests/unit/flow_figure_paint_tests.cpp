@@ -43,6 +43,9 @@ using tessera::ui::figure::FlowEmphasisSpec;
 using tessera::ui::figure::FlowFigureBuilder;
 using tessera::ui::figure::FlowFigureError;
 using tessera::ui::figure::FlowFigurePaintOptions;
+using tessera::ui::figure::FlowGradientFill;
+using tessera::ui::figure::FlowGradientShape;
+using tessera::ui::figure::FlowGradientStop;
 using tessera::ui::figure::FlowLabelAlign;
 using tessera::ui::figure::FlowNodeId;
 using tessera::ui::figure::FlowNodeSpec;
@@ -126,6 +129,91 @@ void node_media_payloads() {
     expect(image_at + 1 < sink.events.size() &&
                sink.events[image_at + 1].kind == Kind::FillRoundedRing,
            "the node border paints right after its image");
+}
+
+// Gradient fills: a node with a gradient replaces its solid fill (linear and radial alike),
+// stop alphas carry the node opacity, and a gradient-less node keeps the solid path.
+void node_gradient_fills() {
+    FlowFigureBuilder builder;
+    builder.set_size({220U, 90U});
+
+    FlowNodeSpec linear_node;
+    linear_node.box = {10.0F, 10.0F, 60.0F, 40.0F};
+    linear_node.gradient_fill =
+        FlowGradientFill{FlowGradientShape::Linear,
+                         90.0F,
+                         0.5F,
+                         0.5F,
+                         0.5F,
+                         0.5F,
+                         {{0.0F, {1.0F, 0.0F, 0.0F, 1.0F}}, {1.0F, {0.0F, 0.0F, 1.0F, 1.0F}}}};
+    (void)builder.add_node(linear_node);
+
+    FlowNodeSpec radial_node;
+    radial_node.box = {120.0F, 10.0F, 60.0F, 40.0F};
+    radial_node.gradient_fill =
+        FlowGradientFill{FlowGradientShape::Radial,
+                         180.0F,
+                         0.25F,
+                         0.5F,
+                         0.5F,
+                         1.0F,
+                         {{0.0F, {0.0F, 1.0F, 0.0F, 0.8F}}, {1.0F, {0.0F, 0.0F, 0.0F, 0.2F}}}};
+    (void)builder.add_node(radial_node);
+
+    FlowNodeSpec plain_node;
+    plain_node.box = {10.0F, 60.0F, 60.0F, 20.0F};
+    (void)builder.add_node(plain_node);
+
+    auto built = builder.build();
+    if (!expect(built.has_value(), "the gradient fixture builds")) {
+        return;
+    }
+    const CompiledFlowFigure& figure = *built;
+    const RecordingSink sink = paint_at(figure, 0.0, 0.5F);
+
+    std::size_t linear_stops = 0;
+    std::size_t radial_stops = 0;
+    bool saw_red_half_alpha = false;
+    bool saw_radial_dim_stop = false;
+    bool plain_solid_painted = false;
+    for (const RecordingSink::Event& event : sink.events) {
+        if (event.kind == Kind::LinearGradient) {
+            ++linear_stops;
+            if (near(event.color.r, 1.0F) && near(event.color.a, 0.5F)) {
+                saw_red_half_alpha = true;
+            }
+            expect(near(event.rect.x, 10.0F) && near(event.rect.y, 10.0F),
+                   "the linear gradient fills its node box");
+        }
+        if (event.kind == Kind::RadialGradient) {
+            ++radial_stops;
+            expect(near(event.rect.x, 120.0F) && near(event.rect.y, 10.0F),
+                   "the radial gradient fills its node box");
+            if (near(event.color.a, 0.1F)) {
+                saw_radial_dim_stop = true; // 0.2 stop alpha halved by node opacity 0.5
+            }
+        }
+        if (event.kind == Kind::FillRoundedRect && near(event.rect.y, 60.0F)) {
+            plain_solid_painted = true;
+        }
+    }
+    expect(linear_stops == 2, "the linear node emits both stops and no solid fill for it");
+    expect(radial_stops == 2, "the radial node emits both stops");
+    expect(saw_red_half_alpha, "node opacity folds into linear stop alphas");
+    expect(saw_radial_dim_stop, "node opacity folds into radial stop alphas");
+    expect(plain_solid_painted, "a gradient-less node keeps the solid fill path");
+    // count() includes alpha, so at opacity 0.5 the halved theme fill no longer equals the
+    // theme colour itself; count by RGB here (the plain node is the only solid fill).
+    std::size_t solid_fills = 0;
+    for (const RecordingSink::Event& event : sink.events) {
+        if (event.kind == Kind::FillRoundedRect && near(event.color.r, figure.theme.node_fill.r) &&
+            near(event.color.g, figure.theme.node_fill.g) &&
+            near(event.color.b, figure.theme.node_fill.b)) {
+            ++solid_fills;
+        }
+    }
+    expect(solid_fills == 1, "only the plain node uses the theme solid fill");
 }
 
 void start_frame(const CompiledFlowFigure& figure) {
@@ -305,6 +393,7 @@ int main() {
     paint_options(figure);
     clamp_to_border_box(figure);
     node_media_payloads();
+    node_gradient_fills();
 
     return failures == 0 ? 0 : 1;
 }

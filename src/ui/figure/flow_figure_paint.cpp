@@ -227,7 +227,44 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
         const float radius =
             node.corner_radius.has_value() ? *node.corner_radius : theme.node_radius;
         const rhi::Color fill = node.fill.has_value() ? *node.fill : theme.node_fill;
-        sink.fill_rounded_rect(rect, with_opacity(fill, alpha), std::max(0.0F, radius));
+        if (node.gradient_fill.has_value() && !node.gradient_fill->stops.empty()) {
+            // The gradient replaces the solid fill inside the same rounded clip the border
+            // uses; stop alphas get the node opacity exactly like a solid colour would.
+            const FlowGradientFill& gradient = *node.gradient_fill;
+            paint::RoundedClip clip;
+            clip.rect = rect;
+            const float r = std::max(0.0F, radius);
+            clip.top_left = clip.top_right = clip.bottom_right = clip.bottom_left = r;
+            const std::size_t count = std::min(gradient.stops.size(), paint::kMaxDrawStops);
+            if (gradient.shape == FlowGradientShape::Linear) {
+                paint::GradientDraw draw;
+                draw.rect = rect;
+                draw.clip = clip;
+                draw.angle_degrees = gradient.angle_degrees;
+                for (std::size_t i = 0; i < count; ++i) {
+                    draw.stops[i] = {gradient.stops[i].offset,
+                                     with_opacity(gradient.stops[i].color, alpha)};
+                }
+                draw.stop_count = count;
+                sink.fill_linear_gradient(draw);
+            } else {
+                paint::RadialGradientDraw draw;
+                draw.rect = rect;
+                draw.clip = clip;
+                draw.center_x = rect.x + gradient.center_x * rect.width;
+                draw.center_y = rect.y + gradient.center_y * rect.height;
+                draw.radius_x = gradient.radius_x * rect.width;
+                draw.radius_y = gradient.radius_y * rect.height;
+                for (std::size_t i = 0; i < count; ++i) {
+                    draw.stops[i] = {gradient.stops[i].offset,
+                                     with_opacity(gradient.stops[i].color, alpha)};
+                }
+                draw.stop_count = count;
+                sink.fill_radial_gradient(draw);
+            }
+        } else {
+            sink.fill_rounded_rect(rect, with_opacity(fill, alpha), std::max(0.0F, radius));
+        }
         // Media payloads sit in the node box under its border and label: the fill is their
         // backdrop, and a missing/corrupt asset is the sink's silent no-op, like scene images.
         if (!node.image_asset.empty()) {

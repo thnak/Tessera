@@ -58,6 +58,27 @@ struct FlowFigureTheme {
     double reveal_min_seconds = 0.25;
 };
 
+enum class FlowGradientShape : std::uint8_t { Linear, Radial };
+
+struct FlowGradientStop {
+    float offset = 0.0F; // 0..1 along the gradient line/ramp
+    rhi::Color color{};
+};
+
+// Optional gradient fill for a node, painted instead of the solid fill. Stops are authored in
+// declaration order and handed to the sink as-is (the sink owns ramp sampling); more than
+// kMaxDrawStops (32) stops keeps the first 32. Radial centre/radii are fractions of the node
+// box, so a figure rescales without recomputing geometry.
+struct FlowGradientFill {
+    FlowGradientShape shape = FlowGradientShape::Linear;
+    float angle_degrees = 180.0F; // CSS gradient line direction (linear only)
+    float center_x = 0.5F;        // radial centre, fraction of box width
+    float center_y = 0.5F;        // radial centre, fraction of box height
+    float radius_x = 0.5F;        // radial radius, fraction of box width
+    float radius_y = 0.5F;        // radial radius, fraction of box height
+    std::vector<FlowGradientStop> stops{};
+};
+
 struct FlowNodeSpec {
     FlowNodeId id = kNoFlowNode; // 0 = builder assigns
     rhi::Rect box{};             // figure-local pixels; width/height must be positive
@@ -70,8 +91,9 @@ struct FlowNodeSpec {
     std::optional<rhi::Color> label_color{};
     // Embedded-asset names painted into the node box (after the fill, under the border and label).
     // Empty draws nothing, exactly like an empty label; the sink resolves and fits the asset.
-    std::string image_asset{};  // raster image (draw_image)
-    std::string vector_asset{}; // vector asset (draw_vector)
+    std::string image_asset{};                       // raster image (draw_image)
+    std::string vector_asset{};                      // vector asset (draw_vector)
+    std::optional<FlowGradientFill> gradient_fill{}; // replaces the solid fill when set
 };
 
 struct FlowEdgeSpec {

@@ -4502,11 +4502,14 @@ struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowE
 struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowEmphasisSpec
 struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowFigureSpec
 struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowFigureTheme
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowGradientFill
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowGradientStop
 struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowNodeSpec
 struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowStepSpec
 struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowTaskSpec
 enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowCuePlacement
 enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowEmphasisKind
+enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowGradientShape
 enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowLabelAlign
 enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowRouteKind
 alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowCueId
