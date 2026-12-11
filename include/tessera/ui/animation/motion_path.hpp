@@ -7,6 +7,7 @@
 #include "tessera/ui/animation/timeline.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -24,7 +25,7 @@ struct MotionPathOptions {
 //   profile. This is the compositional case: one Timeline track can drive a scalar, a dot and a
 //   dash reveal together.
 // - `linear`: time inside the track window maps linearly to arc-length progress, regardless of
-//   the track easing.
+//   the track easing and its from/to values.
 // - `constant_speed`: distance is speed * elapsed time since the track window begins, so longer
 //   paths take proportionally longer and the traversal lasts length / speed seconds (the window
 //   end does not truncate it; the timeline duration still bounds playback).
@@ -56,10 +57,6 @@ struct MotionSpeed {
     [[nodiscard]] static MotionSpeed constant_speed(float units_per_second,
                                                     Easing easing = {}) noexcept {
         return MotionSpeed{MotionSpeedKind::ConstantSpeed, units_per_second, easing};
-    }
-
-    [[nodiscard]] static MotionSpeed eased(Easing easing) noexcept {
-        return MotionSpeed{MotionSpeedKind::Linear, 0.0F, easing};
     }
 };
 
@@ -111,23 +108,30 @@ public:
     polyline_to(float progress) const;
 
     // Point/dash samples driven by a Timeline track and an explicit speed profile. With
-    // MotionSpeed::track() these are exactly motion_point_at/motion_dash_offset below.
+    // MotionSpeed::track() these are exactly motion_point_at/motion_dash_offset below. The
+    // profile easing (Linear/ConstantSpeed) is applied to the mapped progress and the result is
+    // clamped to [0, 1], so an overshooting easing flattens at the path ends. Except for the
+    // Track profile, the track's own easing and from/to values are ignored.
     [[nodiscard]] rendering::path::PointF
     point_at(const Timeline& timeline, TrackId track,
-             MotionSpeed speed = MotionSpeed::track()) const noexcept;
-    [[nodiscard]] float dash_offset_at(const Timeline& timeline, TrackId track,
-                                       MotionSpeed speed = MotionSpeed::track()) const noexcept;
+             const MotionSpeed& speed = MotionSpeed::track()) const noexcept;
+    [[nodiscard]] float
+    dash_offset_at(const Timeline& timeline, TrackId track,
+                   const MotionSpeed& speed = MotionSpeed::track()) const noexcept;
     [[nodiscard]] std::vector<std::vector<rendering::path::PointF>>
     polyline_at(const Timeline& timeline, TrackId track,
-                MotionSpeed speed = MotionSpeed::track()) const;
-    // Seconds needed to traverse the whole path at this profile. Track/Linear are normalized to
-    // the track window; ConstantSpeed is length / units_per_second.
-    [[nodiscard]] double duration_for(const Timeline& timeline, TrackId track,
-                                      MotionSpeed speed) const noexcept;
+                const MotionSpeed& speed = MotionSpeed::track()) const;
+    // Nominal traversal seconds for this profile: the track window for Track/Linear (a full
+    // traversal only when the track runs 0 -> 1), or length / units_per_second measured from
+    // the window begin for ConstantSpeed, which may exceed the timeline duration. A missing
+    // track gives 0 except for a valid ConstantSpeed profile, whose rate needs no track.
+    [[nodiscard]] double
+    duration_for(const Timeline& timeline, TrackId track,
+                 const MotionSpeed& speed = MotionSpeed::track()) const noexcept;
 
 private:
     [[nodiscard]] float progress_at(const Timeline& timeline, TrackId track,
-                                    MotionSpeed speed) const noexcept;
+                                    const MotionSpeed& speed) const noexcept;
     [[nodiscard]] rendering::path::PointF sample_at(float distance, float* angle) const noexcept;
 
     std::vector<std::vector<rendering::path::PointF>> subpaths_;
@@ -144,16 +148,5 @@ motion_point_at(const MotionPath& path, const Timeline& timeline, TrackId track)
 // The dash offset a Timeline track produces on `path` right now, for stroke reveal.
 [[nodiscard]] float motion_dash_offset(const MotionPath& path, const Timeline& timeline,
                                        TrackId track) noexcept;
-
-// Explicit-speed variants. `speed` chooses whether the track value itself is the progress
-// (Track), elapsed window time is mapped linearly (Linear), or distance advances at a physical
-// rate (ConstantSpeed). An easing in the profile is applied after the Linear/ConstantSpeed
-// mapping; constant speed with an easing is therefore an eased traversal whose nominal rate is
-// still reported by MotionPath::duration_for.
-[[nodiscard]] rendering::path::PointF motion_point_at(const MotionPath& path,
-                                                      const Timeline& timeline, TrackId track,
-                                                      MotionSpeed speed) noexcept;
-[[nodiscard]] float motion_dash_offset(const MotionPath& path, const Timeline& timeline,
-                                       TrackId track, MotionSpeed speed) noexcept;
 
 } // namespace tessera::ui::animation

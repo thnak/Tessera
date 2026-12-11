@@ -177,22 +177,22 @@ void speed_profiles() {
 
     timeline.seek(2.0); // halfway through the window; ease-in track value is below 0.5
     const auto tracked = motion_point_at(path, timeline, track);
-    const auto linear = motion_point_at(path, timeline, track, MotionSpeed::linear());
+    const auto linear = path.point_at(timeline, track, MotionSpeed::linear());
     expect(tracked.x < 49.0F, "the track profile keeps the track easing (slow start)");
     expect(near_point(linear, 50.0F, 0.0F), "the linear profile ignores the track easing");
-    expect(near(motion_dash_offset(path, timeline, track, MotionSpeed::linear()), 50.0F),
+    expect(near(path.dash_offset_at(timeline, track, MotionSpeed::linear()), 50.0F),
            "the linear dash follows the linear profile");
 
-    const auto eased = motion_point_at(path, timeline, track, MotionSpeed::eased(ease_in));
+    const auto eased = path.point_at(timeline, track, MotionSpeed::linear(ease_in));
     expect(near_point(eased, tracked.x, tracked.y, 1e-3F),
            "an eased linear profile matches the ease-in track at the midpoint");
 
     // Constant speed: 25 units/s reaches the midpoint after 2s inside the window, and the whole
     // 100-unit path after 4s even though the window is only 2s long.
     timeline.seek(3.0);
-    expect(near_point(motion_point_at(path, timeline, track, MotionSpeed::constant_speed(25.0F)),
-                      50.0F, 0.0F),
-           "constant speed advances by units per second");
+    expect(
+        near_point(path.point_at(timeline, track, MotionSpeed::constant_speed(25.0F)), 50.0F, 0.0F),
+        "constant speed advances by units per second");
     expect(near(static_cast<float>(
                     path.duration_for(timeline, track, MotionSpeed::constant_speed(25.0F))),
                 4.0F),
@@ -202,23 +202,36 @@ void speed_profiles() {
         "linear duration is the track window");
 
     timeline.seek(4.0);
-    expect(near_point(motion_point_at(path, timeline, track, MotionSpeed::constant_speed(25.0F)),
-                      75.0F, 0.0F),
-           "constant speed keeps travelling after the window end until the rate covers the path");
+    expect(
+        near_point(path.point_at(timeline, track, MotionSpeed::constant_speed(25.0F)), 75.0F, 0.0F),
+        "constant speed keeps travelling after the window end until the rate covers the path");
     timeline.seek(0.5);
-    expect(near_point(motion_point_at(path, timeline, track, MotionSpeed::constant_speed(25.0F)),
-                      0.0F, 0.0F),
-           "constant speed has not started before the window");
+    expect(
+        near_point(path.point_at(timeline, track, MotionSpeed::constant_speed(25.0F)), 0.0F, 0.0F),
+        "constant speed has not started before the window");
     timeline.seek(3.0);
-    expect(near_point(motion_point_at(path, timeline, track, MotionSpeed::constant_speed(0.0F)),
-                      0.0F, 0.0F),
-           "a stopped constant speed stays at the start");
+    expect(
+        near_point(path.point_at(timeline, track, MotionSpeed::constant_speed(0.0F)), 0.0F, 0.0F),
+        "a stopped constant speed stays at the start");
     expect(path.duration_for(timeline, track, MotionSpeed::constant_speed(0.0F)) == 0.0,
            "a stopped constant speed has no duration");
 
     const auto prefix = path.polyline_at(timeline, track, MotionSpeed::linear());
     expect(!prefix.empty() && near_point(prefix.front().back(), 100.0F, 0.0F),
            "the linear prefix reaches the end at the window end");
+
+    // Edge cases: a missing track still has a well-defined constant-speed duration, and an
+    // overshooting easing is clamped to the path instead of extrapolating past its end.
+    expect(near(static_cast<float>(
+                    path.duration_for(timeline, 99, MotionSpeed::constant_speed(25.0F))),
+                4.0F),
+           "constant-speed duration needs no track");
+    expect(path.duration_for(timeline, 99, MotionSpeed::linear()) == 0.0,
+           "a missing track has no linear duration");
+    const Easing overshoot{EasingKind::CubicBezier, 0.0F, 2.0F, 1.0F, 2.0F};
+    timeline.seek(2.5);
+    expect(near_point(path.point_at(timeline, track, MotionSpeed::linear(overshoot)), 100.0F, 0.0F),
+           "an overshooting easing clamps to the path end");
 }
 
 void timeline_along() {

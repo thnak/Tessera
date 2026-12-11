@@ -17,6 +17,7 @@ add_library(tessera_animation STATIC
     spring_runtime.cpp
     style_overlay.cpp
     timeline.cpp
+    timeline_player.cpp
     transform_interpolation.cpp
     transition.cpp
     animation_shorthand.cpp

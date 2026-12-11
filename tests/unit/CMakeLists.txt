@@ -2409,6 +2409,14 @@ target_link_libraries(animation_loop_tests PRIVATE tessera_animation_loop)
 
 add_test(NAME animation_loop COMMAND animation_loop_tests)
 
+# TimelinePlayer + the timeline loop bridge (ADR-134 slice 3a): wake, visibility hold and poster.
+add_executable(timeline_player_tests
+    timeline_player_tests.cpp)
+
+target_link_libraries(timeline_player_tests PRIVATE tessera_animation_loop)
+
+add_test(NAME timeline_player COMMAND timeline_player_tests)
+
 add_executable(animation_callback_tests
     animation_callback_tests.cpp)
 

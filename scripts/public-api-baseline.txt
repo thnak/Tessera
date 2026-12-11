@@ -2943,6 +2943,7 @@ function include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::samp
 header include/tessera/ui/animation/loop_bridge.hpp
 class include/tessera/ui/animation/loop_bridge.hpp tessera::runtime::RuntimeLoop
 function include/tessera/ui/animation/loop_bridge.hpp tessera::ui::animation::tick_animations
+function include/tessera/ui/animation/loop_bridge.hpp tessera::ui::animation::tick_timeline
 
 header include/tessera/ui/animation/motion_path.hpp
 class include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionPath
@@ -3007,6 +3008,10 @@ function include/tessera/ui/animation/timeline.hpp tessera::ui::animation::fade
 function include/tessera/ui/animation/timeline.hpp tessera::ui::animation::segment
 function include/tessera/ui/animation/timeline.hpp tessera::ui::animation::smoothstep
 constant include/tessera/ui/animation/timeline.hpp tessera::ui::animation::kNoTrack
+
+header include/tessera/ui/animation/timeline_player.hpp
+class include/tessera/ui/animation/timeline_player.hpp tessera::ui::animation::TimelinePlayer
+struct include/tessera/ui/animation/timeline_player.hpp tessera::ui::animation::TimelineTickResult
 
 header include/tessera/ui/animation/transition.hpp
 struct include/tessera/ui/animation/transition.hpp tessera::ui::animation::TransitionParseResult
