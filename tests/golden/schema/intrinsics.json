@@ -2440,6 +2440,11 @@
           "payload": "WheelEvent"
         },
         {
+          "name": "onContextMenu",
+          "note": "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the default menu (#1327)",
+          "payload": "ContextMenuEvent"
+        },
+        {
           "name": "onKeyDown",
           "note": "delivered while this node or a descendant holds focus",
           "payload": "KeyEvent"
@@ -2591,6 +2596,11 @@
         {
           "name": "onWheel",
           "payload": "WheelEvent"
+        },
+        {
+          "name": "onContextMenu",
+          "note": "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the default menu (#1327)",
+          "payload": "ContextMenuEvent"
         },
         {
           "name": "onKeyDown",
@@ -2771,6 +2781,11 @@
           "payload": "WheelEvent"
         },
         {
+          "name": "onContextMenu",
+          "note": "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the default menu (#1327)",
+          "payload": "ContextMenuEvent"
+        },
+        {
           "name": "onKeyDown",
           "payload": "KeyEvent"
         },
@@ -2901,6 +2916,11 @@
           "name": "onSubmit",
           "note": "TextInput: Enter; TextArea trigger [Q5]",
           "payload": "TextSubmitEvent"
+        },
+        {
+          "name": "onContextMenu",
+          "note": "the default text menu request; `preventDefault` suppresses it (#1327)",
+          "payload": "ContextMenuEvent"
         },
         {
           "name": "onFocus",
@@ -3139,6 +3159,11 @@
           "name": "onSubmit",
           "note": "TextInput: Enter; TextArea trigger [Q5]",
           "payload": "TextSubmitEvent"
+        },
+        {
+          "name": "onContextMenu",
+          "note": "the default text menu request; `preventDefault` suppresses it (#1327)",
+          "payload": "ContextMenuEvent"
         },
         {
           "name": "onFocus",
@@ -3670,6 +3695,11 @@
           "payload": "WheelEvent"
         },
         {
+          "name": "onContextMenu",
+          "note": "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the default menu (#1327)",
+          "payload": "ContextMenuEvent"
+        },
+        {
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
@@ -4147,6 +4177,20 @@
           "note": "a ref attached in the same component; absent: a window anchor",
           "type": "name of a useRef<View>",
           "value": "name"
+        },
+        {
+          "lowersTo": "props.anchorPointX",
+          "name": "anchorPointX",
+          "note": "x of `anchorPoint={{ x, y }}` in window logical px; with `anchorPointY` the point anchor",
+          "type": "float",
+          "value": "expr"
+        },
+        {
+          "lowersTo": "props.anchorPointY",
+          "name": "anchorPointY",
+          "note": "y of `anchorPoint={{ x, y }}` in window logical px; with `anchorPointX` the point anchor",
+          "type": "float",
+          "value": "expr"
         },
         {
           "default": "\"overlay\"",
@@ -5502,6 +5546,32 @@
       ],
       "name": "ScrollEvent",
       "note": "All sizes in dp."
+    },
+    {
+      "fields": [
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "sceneX",
+          "type": "float"
+        },
+        {
+          "name": "sceneY",
+          "type": "float"
+        },
+        {
+          "name": "keyboard",
+          "type": "bool"
+        }
+      ],
+      "name": "ContextMenuEvent",
+      "note": "Node-local px; `keyboard` is true for Shift+F10 / Menu key (issue #1327)."
     },
     {
       "fields": [

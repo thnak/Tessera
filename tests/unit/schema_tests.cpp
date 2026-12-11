@@ -65,8 +65,8 @@ const schema::AliasAttr* find_attr(const schema::AliasRow& alias, std::string_vi
 void test_schema_version_and_counts() {
     check_eq(std::to_string(schema::kSchemaVersion), "1", "the schema version");
     check(schema::elements().size() == 15, "15 intrinsic elements (README section 3)");
-    check(schema::type_records().size() == 16,
-          "16 payload records (common-and-events.md section 2 plus ImageLoadEvent, #1358)");
+    check(schema::type_records().size() == 17,
+          "17 payload records (section 2 plus ImageLoadEvent #1358 and ContextMenuEvent #1327)");
     check(schema::aliases().size() == 101, "60 mapped/partial and 41 unmapped aliases");
     check(schema::dom_types().size() == 14, "14 DOM types (html-aliases.md section 4)");
     // 128 since ADR-068 slice 4 added `clip-path` (issue #672); 130 with `list-style-type` and
@@ -194,7 +194,8 @@ void test_element_details() {
           "onChange payload");
     check(find_event(*boundary, "onError") != nullptr, "ErrorBoundary onError is an event");
     check(find_event(*custom, "onPointer") != nullptr, "CustomElement onPointer");
-    check(schema::find_element("TextInput")->events.size() == 19, "TextInput event rows");
+    check(schema::find_element("TextInput")->events.size() == 20,
+          "TextInput event rows (20 since onContextMenu, #1327)");
     check(schema::find_element("Image")->events.size() == 11 &&
               find_event(*schema::find_element("Image"), "onSizeChange") != nullptr,
           "Image observes size, load outcome and the eight animation events");

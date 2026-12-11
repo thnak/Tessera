@@ -127,6 +127,14 @@ export interface ScrollEvent {
   contentHeight: number;
 }
 
+export interface ContextMenuEvent {
+  x: number;
+  y: number;
+  sceneX: number;
+  sceneY: number;
+  keyboard: boolean;
+}
+
 export interface WheelEvent {
   deltaX: number;
   deltaY: number;
@@ -224,6 +232,7 @@ export interface ViewProps extends CommonProps {
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
@@ -255,6 +264,7 @@ export interface TextProps extends CommonProps {
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
@@ -283,6 +293,7 @@ export interface ButtonProps extends CommonProps {
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
@@ -313,6 +324,7 @@ export interface TextInputProps extends CommonProps {
   scrollPolicy?: "caret" | "none" | "always";
   onChange?: (e: TextChangeEvent) => void;
   onSubmit?: (e: TextSubmitEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
@@ -348,6 +360,7 @@ export interface TextAreaProps extends CommonProps {
   wrap?: "word" | "none";
   onChange?: (e: TextChangeEvent) => void;
   onSubmit?: (e: TextSubmitEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
@@ -426,6 +439,7 @@ export interface ScrollProps extends CommonProps {
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;
@@ -499,6 +513,8 @@ export interface SuspenseProps extends CommonProps {
 export interface OverlayProps extends CommonProps {
   open: boolean;
   anchor?: name of a useRef<View>;
+  anchorPointX?: number;
+  anchorPointY?: number;
   layer?: "overlay" | "modal" | "tooltip" | "toast";
   side?: "top" | "bottom" | "start" | "end" | "center";
   align?: "start" | "center" | "end";
