@@ -1388,6 +1388,19 @@ if (TARGET tessera_app_window)
         SKIP_REGULAR_EXPRESSION "skipped"
         TIMEOUT 60)
 
+    # The re-resolvable sheet forms (issue #1251): a PreparedStyleSheet resolves @media against the
+    # window/capture rectangle and re-resolves on a breakpoint crossing; a CompiledStyleSheet keeps
+    # its frozen answer.
+    add_executable(app_window_prepared_sheet_tests
+        app_window_prepared_sheet_tests.cpp)
+    target_compile_definitions(app_window_prepared_sheet_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_prepared_sheet_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_prepared_sheet COMMAND app_window_prepared_sheet_tests)
+    set_tests_properties(app_window_prepared_sheet PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped"
+        TIMEOUT 120)
+
     # Multi-window (issue #228, docs/design/multi-window.md): two windows present through one shared
     # `WindowDevice`, closing one leaves the other running, and a resize of one does not relayout the
     # other. It runs on whatever device the lane has; a lane with no presentation surface prints
