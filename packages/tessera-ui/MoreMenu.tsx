@@ -25,9 +25,5 @@ export function MoreMenu({
   align = "end",
   children,
 }: MoreMenuProps) {
-  return (
-    <Menu label={label} triggerLabel="..." disabled={disabled} align={align}>
-      {children}
-    </Menu>
-  );
+  return <Menu label={label} triggerLabel="..." disabled={disabled} align={align}>{children}</Menu>;
 }

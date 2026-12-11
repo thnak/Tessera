@@ -43,9 +43,7 @@ export function Layout({
   return (
     <View className="tlay">
       {header && (
-        <View role="banner" aria-label={headerLabel} className="tlay-header">
-          {header}
-        </View>
+        <View role="banner" aria-label={headerLabel} className="tlay-header">{header}</View>
       )}
       <View className={panelEdge === "end" ? "tlay-body tlay-end" : "tlay-body tlay-start"}>
         {panel && (
@@ -58,14 +56,10 @@ export function Layout({
             {panel}
           </View>
         )}
-        <View role="main" aria-label={contentLabel} className="tlay-content">
-          {children}
-        </View>
+        <View role="main" aria-label={contentLabel} className="tlay-content">{children}</View>
       </View>
       {footer && (
-        <View role="contentinfo" aria-label={footerLabel} className="tlay-footer">
-          {footer}
-        </View>
+        <View role="contentinfo" aria-label={footerLabel} className="tlay-footer">{footer}</View>
       )}
     </View>
   );
