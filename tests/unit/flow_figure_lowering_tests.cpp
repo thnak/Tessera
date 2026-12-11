@@ -176,8 +176,20 @@ void test_diagnostics() {
     expect(figure("<FlowStep at=\"a\" />"), "TESSERA_FLOWFIGURE_BAD_CHILD",
            "a step is written inside a task");
     expect(figure("<Box />"), "TESSERA_FLOWFIGURE_UNKNOWN_ELEMENT", "an unknown item element");
-    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"curved\" />"),
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"diagonal\" />"),
            "TESSERA_FLOWFIGURE_BAD_VALUE", "a route outside the enum");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"curved\" />"), "",
+           "the curved route is in the enum");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"smooth\" />"), "",
+           "the smooth route is in the enum");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"10,20 100,25.5 180,90\" />"), "",
+           "a signed decimal point list is accepted");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"10,20 30\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "a point needs both coordinates");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"10;20\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "points are whitespace-separated");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" waypoints=\"1e2,20\" />"),
+           "TESSERA_FLOWFIGURE_BAD_VALUE", "coordinates have no exponent spelling");
     expect(figure("<FlowEdge from=\"a\" to=\"b\" route={\"straight\"} />"), "",
            "a braced string literal is still a literal");
     expect(figure("<FlowEdge from=\"a\" to=\"b\" route={1 + 1} />"), "TESSERA_FLOWFIGURE_PROP_TYPE",
@@ -241,7 +253,8 @@ void test_node_media_props() {
 export function A() {
   return (
     <FlowFigure width={320} height={200}>
-      <FlowNode id="a" x={0} y={0} width={100} height={40} image="hero.png" vector="icon.svg" />
+      <FlowNode id="a" x={0} y={0} width={100} height={40} image="hero.png" vector="icon.svg"
+                pattern="tiles.png" patternSize={24} />
       <FlowNode id="b" x={0} y={100} width={100} height={40} />
     </FlowFigure>
   );
@@ -264,6 +277,10 @@ export function A() {
              "the node image literal is preserved");
     check_eq(text_prop(root.children[0], "vector"), "icon.svg",
              "the node vector literal is preserved");
+    check_eq(text_prop(root.children[0], "pattern"), "tiles.png",
+             "the node pattern literal is preserved");
+    check(number_prop(root.children[0], "patternSize").value_or(-1.0) == 24.0,
+          "the node patternSize literal");
     check_eq(text_prop(root.children[1], "image"), "", "no image prop stays empty");
     check_eq(text_prop(root.children[1], "vector"), "", "no vector prop stays empty");
 }

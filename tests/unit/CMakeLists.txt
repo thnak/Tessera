@@ -2467,6 +2467,11 @@ target_link_libraries(flow_figure_golden_tests PRIVATE
 add_test(NAME flow_figure_golden COMMAND flow_figure_golden_tests)
 
 # FlowFigureBuilder compilation: spec validation, derived schedules/reveals, error values.
+add_executable(flow_figure_routes_tests
+    flow_figure_routes_tests.cpp)
+target_link_libraries(flow_figure_routes_tests PRIVATE tessera_flow_figure)
+add_test(NAME flow_figure_routes COMMAND flow_figure_routes_tests)
+
 add_executable(flow_figure_build_tests
     flow_figure_build_tests.cpp)
 
@@ -2481,6 +2486,12 @@ add_executable(flow_figure_paint_tests
 target_link_libraries(flow_figure_paint_tests PRIVATE tessera_flow_figure)
 
 add_test(NAME flow_figure_paint COMMAND flow_figure_paint_tests)
+
+add_executable(flow_figure_paint_fit_pattern_tests
+    flow_figure_paint_fit_pattern_tests.cpp)
+target_include_directories(flow_figure_paint_fit_pattern_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+target_link_libraries(flow_figure_paint_fit_pattern_tests PRIVATE tessera_flow_figure)
+add_test(NAME flow_figure_paint_fit_pattern COMMAND flow_figure_paint_fit_pattern_tests)
 
 # PaintHookMux (ADR-135): registered hooks forward in add order, then the direct hook, both
 # directly and through FramePipeline's paint_frame.
