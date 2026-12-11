@@ -4960,6 +4960,9 @@ struct include/tessera/ui/paint/paint_cache_signature.hpp tessera::ui::paint::Pa
 function include/tessera/ui/paint/paint_cache_signature.hpp tessera::ui::paint::same_paint_signature
 constant include/tessera/ui/paint/paint_cache_signature.hpp tessera::ui::paint::kPaintClipHashSeed
 
+header include/tessera/ui/paint/paint_hook_mux.hpp
+class include/tessera/ui/paint/paint_hook_mux.hpp tessera::ui::paint::PaintHookMux
+
 header include/tessera/ui/paint/paint_pass.hpp
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::NodePaintHook
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::PaintView

@@ -409,7 +409,7 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
     context.reduce_effects = reduce_effects_;
     context.high_contrast = high_contrast_;
     context.glass = config_.glass;
-    context.node_hook = node_hook_;
+    context.node_hook = effective_node_paint_hook();
     // The parse cache is cheap and always on: an entry is per style identity, so it is bounded by
     // the number of distinct `background-image` values in the tree, and turning it off would put
     // the per-frame re-parse back on the hot path.
@@ -448,7 +448,7 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
     context.reduce_effects = reduce_effects_;
     context.high_contrast = high_contrast_;
     context.glass = config_.glass;
-    context.node_hook = node_hook_;
+    context.node_hook = effective_node_paint_hook();
     context.background_layers = &background_layers_;
     // Responsive images: the same media snapshot and parse cache every paint of this pipeline uses,
     // so a `<source media>` re-selects with the cascade (#1299).

@@ -2467,6 +2467,15 @@ target_link_libraries(flow_figure_paint_tests PRIVATE tessera_flow_figure)
 
 add_test(NAME flow_figure_paint COMMAND flow_figure_paint_tests)
 
+# PaintHookMux (ADR-134): registered hooks forward in add order, then the direct hook, both
+# directly and through FramePipeline's paint_frame.
+add_executable(paint_hook_mux_tests
+    paint_hook_mux_tests.cpp)
+
+target_link_libraries(paint_hook_mux_tests PRIVATE tessera_frame tessera_runtime)
+
+add_test(NAME paint_hook_mux COMMAND paint_hook_mux_tests)
+
 add_executable(animation_callback_tests
     animation_callback_tests.cpp)
 
