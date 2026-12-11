@@ -60,7 +60,9 @@ std::uint64_t NetImageLoader::acquire(std::string_view url, ui::paint::RemoteIma
          record->waiters.size() == 1)) {
         // A new load, or a retry of a failed one by a fresh holder (a node built again after an
         // offline spell). A failure that other holders still see is not retried per acquire.
+        impl.in_acquire = true;
         impl.start(*record);
+        impl.in_acquire = false;
     }
     return lease;
 }
@@ -148,6 +150,9 @@ void NetImageLoader::Impl::finish(Record& record, State state, Failure failure) 
 }
 
 void NetImageLoader::Impl::notify(const Record& record) {
+    if (in_acquire) {
+        return;
+    }
     // Copied first: a waiter's mark never calls back into the loader, but a copy keeps that a
     // property of this function rather than of every waiter.
     ui::paint::RemoteImageWaiter* targets[16];

@@ -80,6 +80,10 @@ struct NetImageLoader::Impl : std::enable_shared_from_this<NetImageLoader::Impl>
     NetImageLoaderStats counters;
     std::vector<NetImageDiagnostic> ring;
     std::size_t ring_next = 0;
+    // True while `acquire` runs (it may be called from the paint pass): a load that fails before
+    // returning (a refused submit) is seen through `view` at once, so its holders are not marked
+    // dirty from inside the paint pass.
+    bool in_acquire = false;
 };
 
 } // namespace tessera::appfw

@@ -166,6 +166,16 @@ void memory_hits_and_the_memory_bound() {
            "unheld bytes stay under the memory bound, oldest first");
 }
 
+void a_refused_submit_fails_without_a_callback_into_paint() {
+    Harness h;
+    h.fake.set_available(false); // the client refuses before anything starts
+    CountingWaiter waiter;
+    const auto lease = h.loader.acquire(kUrl, &waiter);
+    expect(h.loader.view(lease).state == State::failed, "the refusal is visible at once");
+    expect(waiter.changes == 0, "and no holder is marked from inside acquire (the paint pass)");
+    h.loader.release(lease);
+}
+
 void rejected_schemes_get_no_lease() {
     Harness h;
     CountingWaiter waiter;
@@ -190,6 +200,7 @@ int main() {
     offline_without_a_cache_fails_fast();
     the_last_release_cancels_the_fetch();
     memory_hits_and_the_memory_bound();
+    a_refused_submit_fails_without_a_callback_into_paint();
     rejected_schemes_get_no_lease();
     return g_failures == 0 ? 0 : 1;
 }
