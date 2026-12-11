@@ -232,6 +232,37 @@ void hover_ring() {
     expect(plain_rings == 0, "no hover ring without a hovered node");
 }
 
+void multiline_emission() {
+    // ADR-135 slice 23: a wrapped node label paints one run per line (the sink never lays out
+    // text), in order, each at its built rect.
+    FlowFigureBuilder builder;
+    builder.set_size({200U, 120U});
+    FlowNodeSpec narrow;
+    narrow.box = {0.0F, 0.0F, 40.0F, 60.0F};
+    narrow.label = "alpha beta gamma delta";
+    (void)builder.add_node(narrow);
+    auto built = builder.build();
+    if (!expect(built.has_value(), "the multiline paint fixture builds")) {
+        return;
+    }
+    const RecordingSink sink = paint_at(*built, 0.0);
+    std::string joined;
+    std::size_t runs = 0;
+    for (const RecordingSink::Event& event : sink.events) {
+        if (event.kind != Kind::Text) {
+            continue;
+        }
+        ++runs;
+        if (!joined.empty()) {
+            joined += " ";
+        }
+        joined += event.text;
+        expect(event.rect.width <= 40.0F, "each emitted line fits the node box width");
+    }
+    expect(runs >= 2, "the wrapped label paints multiple runs");
+    expect(joined == "alpha beta gamma delta", "the runs spell the label in order");
+}
+
 } // namespace
 
 int main() {
@@ -244,5 +275,6 @@ int main() {
     node_pattern_fill();
     dashed_edges();
     hover_ring();
+    multiline_emission();
     return failures == 0 ? 0 : 1;
 }

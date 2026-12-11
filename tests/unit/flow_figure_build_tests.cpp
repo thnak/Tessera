@@ -24,6 +24,7 @@ using tessera::ui::figure::build_flow_figure;
 using tessera::ui::figure::CompiledEdge;
 using tessera::ui::figure::CompiledFlowFigure;
 using tessera::ui::figure::CompiledLabel;
+using tessera::ui::figure::CompiledLabelLine;
 using tessera::ui::figure::FlowCueId;
 using tessera::ui::figure::FlowCuePlacement;
 using tessera::ui::figure::FlowCueSpec;
@@ -294,6 +295,39 @@ void duration_derivation() {
     }
 }
 
+void multiline_labels() {
+    // ADR-135 slice 23: a label wider than its node box wraps into measured lines; the lines
+    // stay inside the box, keep the authored words in order, and the whole-label rect is their
+    // union. A label that fits keeps the historical single-run form (no lines stored).
+    FlowFigureSpec spec;
+    spec.size = {200, 120};
+    FlowNodeSpec narrow = box_node(1, 0.0F, 0.0F, 40.0F, 60.0F, "alpha beta gamma delta");
+    FlowNodeSpec wide = box_node(2, 100.0F, 0.0F, 40.0F, 60.0F, "In");
+    spec.nodes = {narrow, wide};
+    auto built = build_flow_figure(spec);
+    if (!expect(built.has_value(), "the multiline figure builds")) {
+        return;
+    }
+    if (!expect(built->node_labels.size() == 2, "both labels compile")) {
+        return;
+    }
+    const CompiledLabel& wrapped = built->node_labels[0];
+    expect(wrapped.lines.size() >= 2, "the long label wraps to multiple lines");
+    expect(wrapped.rect.height > 14.0F, "the wrapped rect is taller than one line");
+    std::string joined;
+    for (const CompiledLabelLine& line : wrapped.lines) {
+        expect(line.rect.x >= 0.0F && line.rect.right() <= 40.0F + 1e-3F,
+               "each wrapped line stays inside the node box");
+        if (!joined.empty()) {
+            joined += " ";
+        }
+        joined += line.text;
+    }
+    expect(joined == "alpha beta gamma delta",
+           "the wrapped lines keep the authored words in order");
+    expect(built->node_labels[1].lines.empty(), "a fitting label keeps the single-run form");
+}
+
 void validation_errors() {
     expect_error("empty figure", FlowFigureSpec{}, FlowFigureErrorCode::EmptyFigure);
 
@@ -456,6 +490,7 @@ int main() {
     derived_legs(f);
     derived_reveals(f);
     duration_derivation();
+    multiline_labels();
     validation_errors();
     route_resolution();
     labels_and_cue_bubble(f);

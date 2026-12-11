@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "flow_figure_internal.hpp"
 #include "tessera/ui/figure/flow_figure_painter.hpp"
 
 #include <algorithm>
@@ -24,106 +25,8 @@ bool same_point(PointF lhs, PointF rhs) noexcept {
     return lhs.x == rhs.x && lhs.y == rhs.y;
 }
 
-// Intersection of two rects, empty when they do not overlap. Segment stamps and task dots can
-// reach past the figure's border box; clipping keeps neighbour pixels out of the paint cache and
-// skips stamps that wholly miss the box.
-rhi::Rect intersect(rhi::Rect lhs, rhi::Rect rhs) noexcept {
-    const float left = std::max(lhs.x, rhs.x);
-    const float top = std::max(lhs.y, rhs.y);
-    const float right = std::min(lhs.right(), rhs.right());
-    const float bottom = std::min(lhs.bottom(), rhs.bottom());
-    if (right <= left || bottom <= top) {
-        return {};
-    }
-    return {left, top, right - left, bottom - top};
-}
-
 PointF centre(const rhi::Rect& rect) noexcept {
     return {rect.x + rect.width * 0.5F, rect.y + rect.height * 0.5F};
-}
-
-// Whether a stamp at absolute (already slot-scaled) distance `d` along its edge is inside an
-// "on" run. A non-positive leg means solid strokes, the historical behaviour.
-bool dash_on_at(float dash_on, float dash_off, float d) noexcept {
-    if (!(dash_on > 0.0F) || !(dash_off > 0.0F)) {
-        return true;
-    }
-    return std::fmod(d, dash_on + dash_off) < dash_on;
-}
-
-// Stamp a short segment as overlapping square stamps, the same approach the simple motion host
-// uses: steps of one pixel keep orthogonal/curved routes continuous without a stroke primitive.
-// `travelled` is the figure-local distance already walked along this edge before `from`, so a
-// dash phase continues across segment joins instead of restarting at each one.
-void draw_segment(paint::PaintSink& sink, PointF from, PointF to, const rhi::Rect& origin,
-                  float scale, rhi::Color color, float stroke_width, float dash_on, float dash_off,
-                  float travelled) noexcept {
-    const float half = std::max(0.5F, stroke_width * 0.5F);
-    const float x0 = origin.x + from.x * scale;
-    const float y0 = origin.y + from.y * scale;
-    const float x1 = origin.x + to.x * scale;
-    const float y1 = origin.y + to.y * scale;
-    const float seg_len = std::hypot(to.x - from.x, to.y - from.y);
-    const float steps = std::max({1.0F, std::abs(x1 - x0), std::abs(y1 - y0)});
-    const int count = static_cast<int>(std::ceil(steps));
-    for (int i = 0; i <= count; ++i) {
-        const float t = static_cast<float>(i) / static_cast<float>(count);
-        if (!dash_on_at(dash_on, dash_off, (travelled + t * seg_len) * scale)) {
-            continue;
-        }
-        const rhi::Rect stamp = intersect(
-            {x0 + (x1 - x0) * t - half, y0 + (y1 - y0) * t - half, half * 2.0F, half * 2.0F},
-            origin);
-        if (stamp.width > 0.0F && stamp.height > 0.0F) {
-            sink.fill_rect(stamp, color);
-        }
-    }
-}
-
-// Draws the revealed prefix correctly by walking cumulative lengths point by point. The flat
-// polyline is dense (MotionPath flattening), so a per-point walk stays allocation-free.
-void draw_prefix_walk(paint::PaintSink& sink, const CompiledEdge& edge, double progress,
-                      const rhi::Rect& origin, float scale, rhi::Color color,
-                      float stroke_width) noexcept {
-    const float dash_on = edge.spec.dash_on * scale;
-    const float dash_off = edge.spec.dash_off * scale;
-    const float target = static_cast<float>(std::clamp(progress, 0.0, 1.0)) * edge.length;
-    float travelled = 0.0F;
-    for (const auto& subpath : edge.flat) {
-        for (std::size_t i = 1; i < subpath.size(); ++i) {
-            const PointF a = subpath[i - 1];
-            const PointF b = subpath[i];
-            const float seg_len = std::hypot(b.x - a.x, b.y - a.y);
-            if (travelled + seg_len <= target) {
-                draw_segment(sink, a, b, origin, scale, color, stroke_width, dash_on, dash_off,
-                             travelled);
-                travelled += seg_len;
-            } else {
-                const float local = seg_len > 0.0F ? (target - travelled) / seg_len : 0.0F;
-                const PointF end{a.x + (b.x - a.x) * local, a.y + (b.y - a.y) * local};
-                if (local > 0.0F) {
-                    draw_segment(sink, a, end, origin, scale, color, stroke_width, dash_on,
-                                 dash_off, travelled);
-                }
-                return;
-            }
-        }
-    }
-}
-
-void draw_full(paint::PaintSink& sink, const CompiledEdge& edge, const rhi::Rect& origin,
-               float scale, rhi::Color color, float stroke_width) noexcept {
-    const float dash_on = edge.spec.dash_on * scale;
-    const float dash_off = edge.spec.dash_off * scale;
-    float travelled = 0.0F;
-    for (const auto& subpath : edge.flat) {
-        for (std::size_t i = 1; i < subpath.size(); ++i) {
-            draw_segment(sink, subpath[i - 1], subpath[i], origin, scale, color, stroke_width,
-                         dash_on, dash_off, travelled);
-            travelled +=
-                std::hypot(subpath[i].x - subpath[i - 1].x, subpath[i].y - subpath[i - 1].y);
-        }
-    }
 }
 
 double emphasis_alpha(const animation::Timeline& timeline, const FlowEmphasisSpec& spec) noexcept {
@@ -248,7 +151,7 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
     for (const CompiledEdge& edge : figure.edges) {
         const float width = (edge.spec.width > 0.0F ? edge.spec.width : theme.edge_width) * scale;
         const rhi::Color track = edge.spec.color.has_value() ? *edge.spec.color : theme.edge_track;
-        draw_full(sink, edge, origin, scale, with_opacity(track, alpha), width);
+        draw_flow_edge_full(sink, edge, origin, scale, with_opacity(track, alpha), width);
     }
     for (const CompiledEdge& edge : figure.edges) {
         const double progress = timeline.sample(edge.reveal);
@@ -257,8 +160,8 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
                 (edge.spec.width > 0.0F ? edge.spec.width : theme.edge_width) * scale;
             const rhi::Color active =
                 edge.spec.color.has_value() ? *edge.spec.color : theme.edge_active;
-            draw_prefix_walk(sink, edge, progress, origin, scale, with_opacity(active, alpha),
-                             width);
+            draw_flow_edge_prefix(sink, edge, progress, origin, scale, with_opacity(active, alpha),
+                                  width);
         }
     }
 
@@ -354,18 +257,36 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
         }
     }
 
+    // One label = one run, or one run per wrapped line (ADR-135 slice 23): line rects were
+    // resolved at build time, so this loop only applies the view transform (which is why the
+    // sink can stay layout-free).
+    auto emit_label = [&](const CompiledLabel& label, float label_alpha) {
+        if (!label.lines.empty()) {
+            for (const CompiledLabelLine& line : label.lines) {
+                paint::TextDraw run;
+                run.rect = place(line.rect);
+                run.text = line.text;
+                run.font_size = label.font_size * scale;
+                run.color = with_opacity(label.color, label_alpha);
+                sink.draw_text(run);
+            }
+            return;
+        }
+        paint::TextDraw run;
+        run.rect = place(label.rect);
+        run.text = label.text;
+        run.font_size = label.font_size * scale;
+        run.color = with_opacity(label.color, label_alpha);
+        sink.draw_text(run);
+    };
+
     // 3. Node labels (measured at build; the run rect is figure-local).
     if (options.paint_text) {
         for (const CompiledLabel& label : figure.node_labels) {
             if (label.text.empty()) {
                 continue;
             }
-            paint::TextDraw run;
-            run.rect = place(label.rect);
-            run.text = label.text;
-            run.font_size = label.font_size * scale;
-            run.color = with_opacity(label.color, alpha);
-            sink.draw_text(run);
+            emit_label(label, alpha);
         }
     }
 
@@ -431,7 +352,7 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
         const float px = origin.x + point.x * scale;
         const float py = origin.y + point.y * scale;
         const rhi::Rect dot =
-            intersect({px - radius, py - radius, radius * 2.0F, radius * 2.0F}, border_box);
+            intersect_rects({px - radius, py - radius, radius * 2.0F, radius * 2.0F}, border_box);
         if (dot.width > 0.0F && dot.height > 0.0F) {
             sink.fill_rect(dot, with_opacity(color, alpha));
         }
@@ -454,8 +375,8 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
                     lx = point.x - radius / scale - kGap - label.rect.width;
                 }
                 const float ly = point.y - label.rect.height * 0.5F;
-                const rhi::Rect run_rect =
-                    intersect(place({lx, ly, label.rect.width, label.rect.height}), border_box);
+                const rhi::Rect run_rect = intersect_rects(
+                    place({lx, ly, label.rect.width, label.rect.height}), border_box);
                 if (run_rect.width > 0.0F && run_rect.height > 0.0F) {
                     paint::TextDraw run;
                     run.rect = run_rect;
@@ -482,12 +403,7 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
             sink.fill_rounded_rect(bubble, with_opacity(theme.cue_fill, cue_alpha),
                                    std::min(6.0F * scale, bubble.height * 0.5F));
             if (options.paint_text && !cue.text.text.empty()) {
-                paint::TextDraw run;
-                run.rect = place(cue.text.rect);
-                run.text = cue.text.text;
-                run.font_size = cue.text.font_size * scale;
-                run.color = with_opacity(cue.text.color, cue_alpha);
-                sink.draw_text(run);
+                emit_label(cue.text, cue_alpha);
             }
         }
     }

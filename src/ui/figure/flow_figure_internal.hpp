@@ -4,6 +4,7 @@
 
 #include "tessera/rendering/path/path_model.hpp"
 #include "tessera/ui/figure/flow_figure.hpp"
+#include "tessera/ui/paint/paint_sink.hpp"
 
 #include <cstddef>
 #include <span>
@@ -30,5 +31,21 @@ std::vector<rendering::path::PathSegment> curved_segments(const rendering::rhi::
                                                           const rendering::rhi::Rect& to);
 std::vector<rendering::path::PathSegment>
 segments_from_points(std::span<const rendering::path::PointF> points);
+
+// Edge stroke stamping (flow_figure_strokes.cpp): the muted full track and the revealed
+// prefix, walking the build-time flattened polylines allocation-free. `scale` is the view
+// transform scale; dash legs come from the edge spec (solid unless both are positive).
+// Rect intersection shared by the painter and the stroke stamping (moved here when the
+// stamping split out): empty when the rects do not overlap, so stamps that wholly miss the
+// slot are skipped instead of leaking into neighbour paint-cache pixels.
+[[nodiscard]] rendering::rhi::Rect intersect_rects(rendering::rhi::Rect lhs,
+                                                   rendering::rhi::Rect rhs) noexcept;
+
+void draw_flow_edge_full(paint::PaintSink& sink, const CompiledEdge& edge,
+                         const rendering::rhi::Rect& origin, float scale,
+                         rendering::rhi::Color color, float stroke_width) noexcept;
+void draw_flow_edge_prefix(paint::PaintSink& sink, const CompiledEdge& edge, double progress,
+                           const rendering::rhi::Rect& origin, float scale,
+                           rendering::rhi::Color color, float stroke_width) noexcept;
 
 } // namespace tessera::ui::figure

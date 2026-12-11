@@ -1851,7 +1851,7 @@ host-level borrowed attach (`attach_chart`, deliberately no TSX prop: a surface 
 object); the pattern fill landed last (runtime + TSX `pattern`/`patternSize`; the painter tiles
 `draw_image` cells and a new optional `uv` on `ImageDraw` crops edge cells instead of a new sink
 primitive) — item (4) is closed. Task labels (`FlowTaskSpec::label`) now paint beside their dot (runtime; the TSX `label`
-prop already lowered into the spec). Text stays single-line until then; (5) ~~scale-to-fit~~ landed as opt-in `FlowFigureFit::Contain` (uniform scale +
+prop already lowered into the spec). Multiline labels/cues landed in slice 23 (greedy wrap through the build measurer, per-line runs at paint; task labels stay single-line); (5) ~~scale-to-fit~~ landed as opt-in `FlowFigureFit::Contain` (uniform scale +
 centre at paint time, host-set via `set_fit`); responsive *recompile* (re-measuring
 labels at a new size) remains open if ever needed; (6) ~~curved/bezier edges~~ landed as `FlowRouteKind::Curved` (one cubic between the
 dominant-axis portals; runtime + TSX `route="curved"`); spline controls through waypoints

@@ -4477,6 +4477,7 @@ struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledCu
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledEdge
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledFlowFigure
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledLabel
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledLabelLine
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledTask
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledTaskLeg
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::FlowFigureBuildOptions

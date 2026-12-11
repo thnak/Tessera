@@ -40,7 +40,7 @@ five collections.
 
 | Struct | Role |
 |---|---|
-| `FlowNodeSpec` | A box in figure-local pixels with an id, a single-line label, label alignment, and per-node overrides for corner radius, fill, border and label colour. |
+| `FlowNodeSpec` | A box in figure-local pixels with an id, a label (wrapped to the box width when it does not fit, see Text below), label alignment, and per-node overrides for corner radius, fill, border and label colour. |
 | `FlowEdgeSpec` | A directed connection (`from` → `to`) with a route kind, optional explicit waypoints, colour/width overrides, and an optional reveal window and easing. |
 | `FlowTaskSpec` | A travelling dot: a list of `FlowStepSpec`s, a start time, label, colour and radius. |
 | `FlowStepSpec` | A dwell at node `at`, a hold, an optional travel duration, an optional `via` edge and travel easing. |
@@ -111,10 +111,13 @@ Compilation proceeds in dependency order:
 7. **Text.** [`measure_labels_and_cues`](../../src/ui/figure/flow_figure_labels.cpp)
    measures every node label and cue bubble once, using
    `FlowFigureBuildOptions::measurer` or the deterministic `StubTextMeasurer` when
-   none is supplied. Labels are single-line, no-wrap; cue bubbles are anchored
-   above/below/left/right of the target (or a free position) and clamped to the
-   figure size. Measurement can be disabled for tests. Paint later consumes only the
-   stored rects and strings.
+   none is supplied. Labels wrap greedily through that measurer when they exceed their
+   box (words are never split; hard newlines are kept), storing per-line rects the
+   painter emits one run per line; a label that fits keeps the single-run form. Cue
+   bubbles anchor above/below/left/right of the target (or a free position), wrap to
+   the figure width, and are clamped to the figure size. Task labels stay single-line
+   (they ride a moving dot with no box to wrap into). Measurement can be disabled for
+   tests. Paint later consumes only the stored rects and strings.
 
 The compiled result keeps the theme and size, the resolved nodes and labels, the
 edges with their flattened routes, the tasks with their legs, the cues with their
