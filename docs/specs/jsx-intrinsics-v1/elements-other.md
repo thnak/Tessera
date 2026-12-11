@@ -11,7 +11,7 @@ lowering and the cases that section does not state.
 
 | Element | Props (11.1) | IR | Children | Events | Ref | `className`/`style` |
 |---|---|---|---|---|---|---|
-| `Image` | `src` (L, required), `alt` (E, required), `fit` (L, default `"contain"`), `decodeSize` (L, default `"display"`), `srcSet` (L), `sizes` (L), `sources` (E) | `props.src`, `props.alt`, `props.fit`, `props.decodeSize`, `props.srcSet`, `props.sizes`, `sources` | none | `onSizeChange`, `onLoad`, `onError` | `Image` | yes |
+| `Image` | `src` (E, required; an asset path or an `https://` URL, #1300), `alt` (E, required), `fit` (L, default `"contain"`), `decodeSize` (L, default `"display"`), `srcSet` (L), `sizes` (L), `placeholder` (L), `loading` (L, default `"eager"`), `sources` (E) | `props.src`, `props.alt`, `props.fit`, `props.decodeSize`, `props.srcSet`, `props.sizes`, `props.placeholder`, `props.loading`, `sources` | none | `onSizeChange`, `onLoad`, `onError` | `Image` | yes |
 | `Path` | `d` (L, required), `viewBox` (L, required), `fill`, `stroke` (L, default `"none"`), `strokeWidth` (L, default `1`), `strokeLinecap` (L, default `"butt"`), `strokeLinejoin` (L, default `"miter"`), `fillRule` (L, default `"nonzero"`), `label` (E) | `props.d`, `props.viewBox`, `props.fill`, `props.stroke`, `props.strokeWidth`, `props.strokeLinecap`, `props.strokeLinejoin`, `props.fillRule`, `props.label` | none | none | `Path` | yes |
 | `Spacer` | `size` (length), `grow` (L, default `0`); one of the two | `props.size`, `props.grow` | none | none | none | no |
 
@@ -36,6 +36,14 @@ lowering and the cases that section does not state.
   (`vw` against the snapshot's viewport, `px` literal), so a 400 px file in a 200 px box is 2x. An
   absent, unmatched or unsupported `sizes` value falls back to the content-box width; a `sizes` on
   an `x` list or without a `srcSet` is `TESSERA_CODEGEN_UNSUPPORTED`.
+- **Network sources (#1300).** A literal `https://` `src` (or `srcSet`/`<picture>` candidate) is kept
+  verbatim and the node gets a `RemoteImageBinding` (`bind_remote_image`) before its payload moves
+  in; a dynamic `src` is applied by `apply_state` through `paint::apply_image_src`, which applies the
+  scheme rule at run time (`include/tessera/ui/paint/image_src.hpp`). `placeholder` lowers to
+  `PaintImageStyle::placeholder_color` (a hex colour) or `placeholder_asset` (a project path);
+  `loading="lazy"` to `PaintImageStyle::lazy`. While a network candidate is pending the sink draws
+  the placeholder and reports nothing; the bytes arriving mark the node Paint dirty. The fetch, the
+  caches and the bounds are [`network-images.md`](../../design/network-images.md).
 - A `<picture>` (`html-aliases.md` section 5.1) lowers onto a **priority-grouped** list: each
   `<source>` becomes one group in source order and the `<img>` fallback is the last group. The
   runtime selects the density winner of the first group whose `media` matches, so a matching

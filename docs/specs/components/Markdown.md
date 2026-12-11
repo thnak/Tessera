@@ -25,7 +25,7 @@ verified_by: [none]
 Release notes, help and chat output arrive as Markdown. The renderer maps each block to the matching library component so styling follows the theme.
 
 - **Owns:** parsing and mapping blocks to components, link activation.
-- **Does not own:** sanitizing untrusted source beyond the block set (no raw HTML), network images (#1300), and syntax colouring.
+- **Does not own:** sanitizing untrusted source beyond the block set (no raw HTML), fetching images (the platform `Image`, which takes `https://` sources since #1300), and syntax colouring.
 
 ## 3. Public concepts
 
@@ -69,7 +69,7 @@ No precedence rules.
 | Blockquote | delegatesTo | `Blockquote` |
 | Table | delegatesTo | `Table` |
 | Divider | delegatesTo | `Divider` |
-| Image | delegatesTo | `Image` (literal `src` only until #1300) |
+| Image | delegatesTo | `Image` (asset or `https://` `src`, also a runtime value, #1300) |
 
 - **Attributes:** to be set with the implementation.
 - **Variables:** none yet (tokens only).
@@ -88,7 +88,7 @@ Would compose `Heading`, `Text`, `CodeBlock`, `Blockquote`, `Table`, `Divider`, 
 
 ## 9. Current state
 
-**Blocked.** Missing capabilities: (1) a runtime Markdown parser producing a node tree, with (2) a dynamic, heterogeneous child list: the subset allows `.map` over a list of one JSX element shape only (`jsx-subset-v1-jsx.md` 10.5), so mixed blocks (heading, list, code) from data cannot be expressed; (3) runtime-sourced `Image` (#1300). A compile-time Markdown-to-TSX lowering of a literal `source` (an owner-written constant) is possible later but is a compiler feature (new lowering pass), not a component. The rich-text/post-V1 `RichTextView` shares the same need.
+**Blocked.** Missing capabilities: (1) a runtime Markdown parser producing a node tree, with (2) a dynamic, heterogeneous child list: the subset allows `.map` over a list of one JSX element shape only (`jsx-subset-v1-jsx.md` 10.5), so mixed blocks (heading, list, code) from data cannot be expressed. (Runtime-sourced and network `Image` sources landed with #1300.) A compile-time Markdown-to-TSX lowering of a literal `source` (an owner-written constant) is possible later but is a compiler feature (new lowering pass), not a component. The rich-text/post-V1 `RichTextView` shares the same need.
 
 ## 10. Decisions and open questions
 

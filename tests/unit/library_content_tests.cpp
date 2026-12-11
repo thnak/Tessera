@@ -55,6 +55,13 @@ int main() {
                              "CodeBlock.tsx", "Thumbnail.tsx", "Timer.tsx", "Timestamp.tsx"}) {
         add_library(project, file);
     }
+    // #1300: a Thumbnail fed a network URL (no child), the call site the platform piece unblocked.
+    project.add(parse_file("app/ThumbDemo.tsx",
+                           "import { Thumbnail } from \"../packages/tessera-ui/Thumbnail\";\n"
+                           "export function ThumbDemo() {\n"
+                           "  return <Thumbnail label=\"Cover\" src=\"https://img.example/c.png\" "
+                           "onError={() => {}} />;\n"
+                           "}\n"));
     auto result = project.lower("content");
     check(result.has_value(), "the components lower: " + first_message(result));
     if (!result) {
@@ -79,6 +86,9 @@ int main() {
         check(has_prop(*stamp, "date", "int"), "Timestamp date is an int key");
         check(has_prop(*stamp, "months", "list<string>"), "Timestamp months is a string list");
     }
+    if (const ir::Component* thumb = find_component(*result, "Thumbnail")) {
+        check(has_prop(*thumb, "src", "string"), "Thumbnail src is a string (#1300)");
+    }
     if (const ir::Component* cite = find_component(*result, "Citation")) {
         check(has_prop(*cite, "number", "int"), "Citation number is an int");
     }
@@ -96,5 +106,13 @@ int main() {
     const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
     check(generated.has_value(),
           "the module generates C++: " + (generated ? std::string() : generated.error().front()));
+    if (generated) {
+        bool applies_src = false;
+        for (const codegen::GeneratedFile& file : *generated) {
+            applies_src = applies_src || file.text.find("tessera::ui::paint::apply_image_src(") !=
+                                             std::string::npos;
+        }
+        check(applies_src, "the Thumbnail picture applies its runtime src (#1300)");
+    }
     return jsx_test::finish("library content");
 }

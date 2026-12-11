@@ -184,6 +184,33 @@ for (int attempt = 0; attempt < 8 && app.text_of(9001) == std::nullopt; ++attemp
 }
 ```
 
+### Network images
+
+An `Image` with an `https://` source (#1300, [`design/network-images.md`](../design/network-images.md))
+needs a `RemoteImageSource` installed before the scene is built. Use the real loader over the same
+fakes, so the test covers dedup, the placeholder and `onLoad`/`onError` exactly as the app runs them:
+
+```cpp
+appfw::FakeNet net(app.completions(), app.clock());
+appfw::NetResponse photo;
+photo.status = 200;
+photo.body = png_bytes;                 // any small PNG, JPEG or WebP
+net.push_response(photo, 20);           // due 20 ms after the request starts
+app.attach(net);
+
+appfw::NetClient client(appfw::NetClientConfig{}, net, app.executor(), app.completions(),
+                        app.timers(), app.clock());
+appfw::NetImageLoader images({}, client);           // memory only; pass a CacheStore for disk
+ui::paint::ScopedRemoteImageSource install(&images); // before build(); the scene dies first
+```
+
+Until the response is due the node paints its `placeholder`; after `settle()` it paints the image and
+`onLoad` has run. `net.set_offline(true)` is the offline case, `push_response` with status 404, a
+GIF body or a delay past `NetImageLoaderConfig::timeout_ms` are the failure cases, and a
+`FakeFileSystem` behind a `CacheStore` covers the disk cache (`fail_at(FailStep::Write)` is a full
+disk). `images.stats()` counts fetches, revalidations, hits and cancellations, so a test asserts what
+happened instead of inferring it from pixels.
+
 ## 6. Back, Escape and the overlays
 
 `TestApp` installs the host as the pump's input filter, as the window driver does. That is what routes

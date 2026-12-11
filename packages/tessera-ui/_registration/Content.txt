@@ -15,7 +15,8 @@ AvatarGroup, Blockquote, Citation, CodeBlock, Thumbnail, Timer, Timestamp
   <Blockquote attribution="Ada Lovelace"><Text>That brain of mine is something more than merely mortal.</Text></Blockquote>
   <Citation label="RFC 9110" number={1} onFollow={() => {}} />
   <CodeBlock label="Example" title="main.cpp" language="C++" lines={["int main() {", "  return 0;", "}"]} highlightFrom={2} highlightTo={2} onCopy={() => setCopied(true)} copied={copied} />
-  <Thumbnail label="Cover"><Image src="assets/banners/banner-01.png" alt="" /></Thumbnail>
+  <Thumbnail label="Cover" src="assets/banners/banner-01.png" />
+  <Thumbnail label="Remote" src="https://img.example/cover.jpg" onError={() => {}} />
   <Thumbnail label="Cover" uploading={true} progress={40} removable={true} removeLabel="Remove photo" onRemove={() => {}}><Image src="assets/banners/banner-01.png" alt="" /></Thumbnail>
   <Timer label="Elapsed" elapsed={3725} running={true} showHours={true} />
   <Timestamp label="Created" date={20261208} time={1030} showTime={true} copyable={true} onCopy={() => {}} />
@@ -28,7 +29,7 @@ AvatarGroup, Blockquote, Citation, CodeBlock, Thumbnail, Timer, Timestamp
   Timer: 3725 s with showHours reads 01:02:05; without showHours 62:05; negative reads 00:00; not a live region.
   Timestamp: date 20261208 time 1030 showTime reads "8 Dec 2026 10:30"; format iso reads "2026-12-08"; short reads "8 Dec"; date 0 reads the empty label; Tooltip text is "2026-12-08 10:30".
 Blockers/notes:
-  - Thumbnail takes the Image as a child (an Image src must be a literal until #1300).
+  - Thumbnail takes its picture as `src` (an asset path or an https URL, lazy, #1300); the child slot remains.
   - Timer and Timestamp cannot tick or compute relative time: no timer hook in the subset (ADR-090); the owner supplies values.
   - Timestamp's hover card is a one-row Tooltip; a multi-row card needs a rich overlay content surface.
   - Markdown is blocked on a heterogeneous dynamic child list or a compile-time Markdown lowering.

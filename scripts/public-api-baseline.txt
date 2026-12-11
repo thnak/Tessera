@@ -436,6 +436,20 @@ header include/tessera/appfw/net_fake.hpp
 class include/tessera/appfw/net_fake.hpp tessera::appfw::FakeNet
 struct include/tessera/appfw/net_fake.hpp tessera::appfw::FakeNetScript
 
+header include/tessera/appfw/net_image_entry.hpp
+struct include/tessera/appfw/net_image_entry.hpp tessera::appfw::NetImageEntry
+function include/tessera/appfw/net_image_entry.hpp tessera::appfw::cache_control_no_store
+function include/tessera/appfw/net_image_entry.hpp tessera::appfw::decode_net_image_entry
+function include/tessera/appfw/net_image_entry.hpp tessera::appfw::encode_net_image_entry
+function include/tessera/appfw/net_image_entry.hpp tessera::appfw::net_image_cache_name
+
+header include/tessera/appfw/net_image_loader.hpp
+class include/tessera/appfw/net_image_loader.hpp tessera::appfw::NetImageLoader
+struct include/tessera/appfw/net_image_loader.hpp tessera::appfw::NetImageDiagnostic
+struct include/tessera/appfw/net_image_loader.hpp tessera::appfw::NetImageLoaderConfig
+struct include/tessera/appfw/net_image_loader.hpp tessera::appfw::NetImageLoaderStats
+function include/tessera/appfw/net_image_loader.hpp tessera::appfw::net_image_cache_config
+
 header include/tessera/appfw/net_redirect.hpp
 function include/tessera/appfw/net_redirect.hpp tessera::appfw::follow_redirect
 function include/tessera/appfw/net_redirect.hpp tessera::appfw::is_followable_redirect
@@ -4782,6 +4796,12 @@ constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kImageSou
 constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kMaxImageSourceGroups
 constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kMaxImageSources
 
+header include/tessera/ui/paint/image_src.hpp
+enum include/tessera/ui/paint/image_src.hpp tessera::ui::paint::ImageSrcKind
+function include/tessera/ui/paint/image_src.hpp tessera::ui::paint::classify_image_src
+function include/tessera/ui/paint/image_src.hpp tessera::ui::paint::image_src_lower
+constant include/tessera/ui/paint/image_src.hpp tessera::ui::paint::kMaxImageUrlBytes
+
 header include/tessera/ui/paint/layer_promotion.hpp
 class include/tessera/ui/paint/layer_promotion.hpp tessera::ui::paint::LayerPromotion
 struct include/tessera/ui/paint/layer_promotion.hpp tessera::ui::paint::LayerPromotionConfig
@@ -4867,6 +4887,21 @@ class include/tessera/ui/paint/paint_text_metrics.hpp tessera::ui::paint::StubPa
 struct include/tessera/ui/paint/paint_text_metrics.hpp tessera::ui::paint::CaretBox
 function include/tessera/ui/paint/paint_text_metrics.hpp tessera::ui::paint::caret_box
 constant include/tessera/ui/paint/paint_text_metrics.hpp tessera::ui::paint::kStubTextMetricsId
+
+header include/tessera/ui/paint/remote_image.hpp
+class include/tessera/ui/paint/remote_image.hpp tessera::ui::paint::RemoteImageHandle
+class include/tessera/ui/paint/remote_image.hpp tessera::ui::paint::RemoteImageSource
+class include/tessera/ui/paint/remote_image.hpp tessera::ui::paint::RemoteImageWaiter
+class include/tessera/ui/paint/remote_image.hpp tessera::ui::paint::ScopedRemoteImageSource
+struct include/tessera/ui/paint/remote_image.hpp tessera::ui::paint::RemoteImageView
+enum include/tessera/ui/paint/remote_image.hpp tessera::ui::paint::RemoteImageFailure
+enum include/tessera/ui/paint/remote_image.hpp tessera::ui::paint::RemoteImageState
+
+header include/tessera/ui/paint/remote_image_binding.hpp
+class include/tessera/ui/paint/remote_image_binding.hpp tessera::ui::paint::RemoteImageBinding
+struct include/tessera/ui/paint/remote_image_binding.hpp tessera::ui::PaintData
+function include/tessera/ui/paint/remote_image_binding.hpp tessera::ui::paint::apply_image_src
+function include/tessera/ui/paint/remote_image_binding.hpp tessera::ui::paint::bind_remote_image
 
 header include/tessera/ui/paint/scene_style_sync.hpp
 struct include/tessera/ui/paint/scene_style_sync.hpp tessera::ui::paint::SceneStyleSyncResult
@@ -8020,12 +8055,15 @@ prop packages/tessera-ui/Thumbnail.tsx Thumbnail.children
 prop packages/tessera-ui/Thumbnail.tsx Thumbnail.empty
 prop packages/tessera-ui/Thumbnail.tsx Thumbnail.label
 prop packages/tessera-ui/Thumbnail.tsx Thumbnail.loading
+prop packages/tessera-ui/Thumbnail.tsx Thumbnail.onError
+prop packages/tessera-ui/Thumbnail.tsx Thumbnail.onLoad
 prop packages/tessera-ui/Thumbnail.tsx Thumbnail.onRemove
 prop packages/tessera-ui/Thumbnail.tsx Thumbnail.placeholder
 prop packages/tessera-ui/Thumbnail.tsx Thumbnail.progress
 prop packages/tessera-ui/Thumbnail.tsx Thumbnail.removable
 prop packages/tessera-ui/Thumbnail.tsx Thumbnail.removeLabel
 prop packages/tessera-ui/Thumbnail.tsx Thumbnail.size
+prop packages/tessera-ui/Thumbnail.tsx Thumbnail.src
 prop packages/tessera-ui/Thumbnail.tsx Thumbnail.uploading
 prop packages/tessera-ui/Thumbnail.tsx Thumbnail.uploadingLabel
 
