@@ -66,8 +66,15 @@ bool passes_read_only(const ir::Component& component) {
 void check_field(const char* tsx_path, const char* name) {
     const std::string text = read(tsx_path);
     check(!text.empty(), std::string(name) + ".tsx is readable");
-    auto fixture = parse_file(std::string("packages/tessera-ui/") + name + ".tsx", text);
-    auto result = lowering::lower_module(fixture->module_source(), name);
+    // The field composes the multi-root FieldLabel and FieldStatus (ADR-133), its sibling files.
+    const std::string dir = std::string(tsx_path).substr(0, std::string(tsx_path).rfind('/') + 1);
+    Project project;
+    for (const char* part : {"FieldLabel", "FieldStatus"}) {
+        project.add(parse_file(std::string("packages/tessera-ui/") + part + ".tsx",
+                               read((dir + part + ".tsx").c_str())));
+    }
+    project.add(parse_file(std::string("packages/tessera-ui/") + name + ".tsx", text));
+    auto result = project.lower(name);
     check(result.has_value(), std::string(name) + " lowers: " + first_message(result));
     if (!result) {
         return;

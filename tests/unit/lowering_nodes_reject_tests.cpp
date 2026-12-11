@@ -17,10 +17,12 @@ void test_component_reference_is_slice_9() {
     check_eq(first_code(result), "TESSERA_IR_UNSUPPORTED", "the code");
 }
 
+// A returned fragment is a multi-root component (ADR-133, lowering_multi_root_tests); an empty one
+// has no root to splice.
 void test_root_fragment_is_rejected() {
-    const auto fixture = parse(component("", "<><View /><View /></>"));
+    const auto fixture = parse(component("", "<></>"));
     const auto result = lower(*fixture);
-    check(!result.has_value(), "a component cannot return a fragment");
+    check(!result.has_value(), "a component cannot return an empty fragment");
     check_eq(first_code(result), "TESSERA_IR_UNSUPPORTED", "the code");
 }
 

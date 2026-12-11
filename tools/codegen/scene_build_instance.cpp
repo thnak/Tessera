@@ -51,18 +51,26 @@ void Builder::apply(const Context& context) {
     loop_path_ = context.loop_path;
 }
 
+const ir::Component* Builder::find_callee(const ir::Node& node) const {
+    if (module_ == nullptr) {
+        return nullptr;
+    }
+    for (const ir::Component& candidate : module_->components) {
+        if (candidate.id == node.component || candidate.name == node.component) {
+            return &candidate;
+        }
+    }
+    return nullptr;
+}
+
+// `host` is the instance's host node, or the caller's parent for a multi-root callee (ADR-133),
+// whose roots join that parent.
 bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t depth) {
     if (module_ == nullptr || instances_ == nullptr) {
         return unsupported("a user component instance (`" + node.id +
                            "`) needs the project's components, which this build was not given");
     }
-    const ir::Component* callee = nullptr;
-    for (const ir::Component& candidate : module_->components) {
-        if (candidate.id == node.component || candidate.name == node.component) {
-            callee = &candidate;
-            break;
-        }
-    }
+    const ir::Component* callee = find_callee(node);
     if (callee == nullptr) {
         return unsupported("a user component instance (`" + node.id + "`) names `" +
                            node.component + "`, which is not in the project");

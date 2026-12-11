@@ -230,6 +230,8 @@ struct ComponentInstance {
     // A conditional instance whose subtree is built on the first show instead of in build()
     // (docs/design/compiler-node-state.md, "lazy branch"); see mark_lazy_branches.
     bool lazy = false;
+    // A multi-root instance (ADR-133): it has no node, so the owner applies it in its own pass.
+    bool hostless = false;
 
     [[nodiscard]] bool in_template() const {
         return template_ordinal != 0;

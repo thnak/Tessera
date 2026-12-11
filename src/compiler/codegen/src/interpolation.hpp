@@ -8,6 +8,7 @@
 #include "value_ops.hpp"
 
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -67,6 +68,7 @@ void emit_metadata_apply(CppWriter& writer, MetadataField field, std::string_vie
                                     const std::vector<DynamicMetadata>& metadata_entries,
                                     const std::vector<ControlledInput>& controlled_inputs,
                                     const DynamicPlan& plan, const FormPlan& forms, bool has_props,
-                                    std::string& error);
+                                    std::string& error,
+                                    std::span<const ComponentInstance> instances = {});
 
 } // namespace tessera::compiler::codegen::internal

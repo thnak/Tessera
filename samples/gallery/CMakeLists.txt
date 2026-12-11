@@ -49,7 +49,7 @@ set(_gallery_tags
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Meter.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Details.tsx)
 set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptyState TextField
-    TextAreaField List ListItem
+    TextAreaField FieldLabel FieldStatus List ListItem
     Accordion AccordionItem Section Breadcrumb BreadcrumbItem Pagination PaginationPage Stepper Step Timeline TimelineItem Stat Descriptions DescriptionItem Gauge Table TableRow TableCell TableHeadCell Tree TreeItem TreeLeaf Toolbar ToolbarGroup ToolbarSeparator Sidebar SidebarItem SidebarGroup BottomNavigation BottomNavigationItem Rating RangeSlider PinInput FieldSet ValidationSummary CopyButton
     Dialog AlertDialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarMonth CalendarRow CalendarDay MonthGrid YearGrid CalendarPresets CalendarPresetItem DatePicker
     RangeDay RangeRow RangeMonth RangeCalendar DateRangePicker TimeCell TimeColumn TimePanel TimePicker DateTimePicker MonthPicker MonthPickerRow MonthPickerCell YearPicker YearPickerRow YearPickerCell WeekStrip WeekStripDay HeatmapCalendar HeatmapColumn HeatmapCell BannerCalendar BannerSlide AgendaCalendar AgendaRow AgendaDay AgendaDot AgendaItem Countdown

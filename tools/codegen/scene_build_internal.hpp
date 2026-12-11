@@ -99,6 +99,8 @@ private:
     // the instance's host node, and a `Slot` splices the instance's children back in under the
     // caller's scope.
     bool build_instance(const ir::Node& node, ui::Node& host, std::size_t depth);
+    // The component a `Component` node instantiates, or null when the project lacks it.
+    [[nodiscard]] const ir::Component* find_callee(const ir::Node& node) const;
     // A `Suspense` boundary: its live subtree, spliced into `parent` (no scene node of its own).
     bool build_suspense(const ir::Node& node, ui::Node& parent, std::size_t depth);
     // An `Overlay` (ADR-081): its content, mounted inline under a placeholder node.

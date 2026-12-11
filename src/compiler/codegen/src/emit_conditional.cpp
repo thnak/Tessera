@@ -54,6 +54,11 @@ struct WalkTarget {
     // A slot host walk reports how many nodes the caller's slot content holds once the walk is
     // done, so the callee's own walk can skip them (#1180). Empty for any other walk.
     std::string slot_owner;
+    // ADR-133: `Base::apply_children_<p>` of this walk, which a changing-count multi-root instance
+    // calls back before it attaches a root (empty for an item walk), and the statement a
+    // multi-root component's own root walk starts with to have its owner re-place it first.
+    std::string refresh;
+    std::string prologue;
 };
 
 // ADR-131: an indexed slot's position. Every entry was built by the caller and is owned here; the
@@ -117,8 +122,30 @@ bool emit_entry(CppWriter& writer, const ir::Component& component,
             writer.line("position += this->" + ident + "_count_;");
             break;
         }
+        if (child.roots != 1) {
+            // ADR-133: a multi-root instance with a fixed root count, appended by build().
+            writer.line("position += " + std::to_string(child.roots) +
+                        "; // the roots of a multi-root instance");
+            break;
+        }
         writer.line("++position; // a static child is attached by build()");
         break;
+    case DynamicChildKind::Roots: {
+        // ADR-133: a multi-root instance whose root count changes. Its own walk attaches from the
+        // start it recorded, so it is re-placed here, then skipped by its live count.
+        if (target.item || !target.slot_owner.empty()) {
+            return fail(error, "a multi-root instance whose roots change is not slot content or "
+                               "inside a list template");
+        }
+        const std::string instance = "this->" + instance_member(child.ordinal);
+        writer.line(instance + ".place_roots(parent, position);");
+        // An earlier sibling may change its count after this walk; the instance then asks this
+        // walk to re-place it before it attaches a root of its own.
+        writer.line(instance + ".set_roots_owner(this, [](void* owner) { static_cast<" +
+                    target.refresh + "(); });");
+        writer.line("position += " + instance + ".root_count();");
+        break;
+    }
     case DynamicChildKind::List: {
         if (target.item) {
             return fail(error, "a nested list template inside a list template is deferred");
@@ -260,6 +287,9 @@ bool emit_walk(CppWriter& writer, const ir::Component& component,
                const DynamicGroup& group, const WalkTarget& target, std::string& error) {
     writer.open(target.head);
     writer.line(target.parent_check);
+    if (!target.prologue.empty()) {
+        writer.line(target.prologue);
+    }
     if (!target.void_params.empty()) {
         std::size_t start = 0;
         while (start <= target.void_params.size()) {
@@ -312,6 +342,13 @@ bool emit_apply_children(CppWriter& writer, const ir::Component& component,
     target.parent = "*children_parent_" + ordinal + "_";
     target.branch_prefix = "branch_";
     target.field_suffix = "_";
+    target.refresh = component.name + "Base*>(owner)->apply_children_" + ordinal;
+    if (group.parent_ordinal == 1 && component.root.kind == ir::NodeKind::Fragment) {
+        // ADR-133: the roots start where the caller put them, refreshed from the caller's walk.
+        target.start = "this->roots_index_";
+        target.prologue =
+            "if (this->roots_refresh_ != nullptr) { this->roots_refresh_(this->roots_owner_); }";
+    }
     if (group.slot_host) {
         target.start = "this->" + instance_member(group.parent_ordinal) + ".slot_index()";
         target.slot_owner = "this->" + instance_member(group.parent_ordinal);

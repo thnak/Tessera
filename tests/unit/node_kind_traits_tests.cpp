@@ -48,10 +48,13 @@ bool check_table_names_match_the_ir() {
 }
 
 bool check_every_kind_is_reachable() {
-    // The last enumerator is Stage3D, so a table of the right length covers every kind exactly
-    // once.
-    return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::Stage3D) + 1,
+    // The last enumerator is Fragment (ADR-133), so a table of the right length covers every kind
+    // exactly once.
+    return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::Fragment) + 1,
                   "one row per kind") &&
+           expect(node_kind_traits(NodeKind::Fragment).name == std::string_view("Fragment"),
+                  "the last row is Fragment") &&
+           expect(!node_kind_traits(NodeKind::Fragment).has_style, "a Fragment has no style") &&
            expect(node_kind_traits(NodeKind::Stage3D).name == std::string_view("Stage3D"),
                   "the last row is Stage3D") &&
            expect(node_kind_traits(NodeKind::Stage3D).has_element, "Stage3D has `element`") &&

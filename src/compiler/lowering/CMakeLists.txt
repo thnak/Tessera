@@ -112,7 +112,9 @@ target_compile_features(tessera_lowering_bootstrap PUBLIC cxx_std_23)
 # committed copy (which cross-compiling builds consume, because they cannot execute the generator)
 # is current. Stale committed data fails the host build rather than silently shipping to mobile.
 set(_tessera_library_tsx_dir ${PROJECT_SOURCE_DIR}/packages/tessera-ui)
-set(_tessera_library_tsx ${_tessera_library_tsx_dir}/Field.tsx ${_tessera_library_tsx_dir}/Form.tsx)
+# ADR-133: Field composes the multi-root FieldLabel and FieldStatus, so they ship beside it.
+set(_tessera_library_tsx ${_tessera_library_tsx_dir}/Field.tsx ${_tessera_library_tsx_dir}/Form.tsx
+    ${_tessera_library_tsx_dir}/FieldLabel.tsx ${_tessera_library_tsx_dir}/FieldStatus.tsx)
 set(_tessera_library_committed_cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/generated/library_components_generated.cpp)
 
@@ -175,12 +177,13 @@ if (NOT CMAKE_CROSSCOMPILING)
         COMMAND $<TARGET_FILE:tessera_library_ir_gen>
                 --emit-library-cpp ${_tessera_library_generated_cpp}
                 packages/tessera-ui/Field.tsx packages/tessera-ui/Form.tsx
+                packages/tessera-ui/FieldLabel.tsx packages/tessera-ui/FieldStatus.tsx
         DEPENDS
             tessera_library_ir_gen
             ${_tessera_library_tsx}
             ${CMAKE_CURRENT_SOURCE_DIR}/src/library_components_generated.hpp
         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-        COMMENT "Generating the library component IR from packages/tessera-ui/{Field,Form}.tsx"
+        COMMENT "Generating the library component IR from packages/tessera-ui/{Field,Form,FieldLabel,FieldStatus}.tsx"
         VERBATIM)
 else ()
     # A cross build cannot execute the host generator; it consumes the committed copy that the host

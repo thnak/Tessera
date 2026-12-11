@@ -24,6 +24,9 @@ Excluded from the limit, with the reason recorded in the script:
 
 * `tools/poc/`, `tests/golden/` -- Phase 0 PoC targets and generated goldens (`.g.hpp` is codegen
   output; nobody hand-splits it), both named as exceptions in the definition of done,
+* `generated/` -- committed generator output that the build compares byte-for-byte with the
+  generator (src/compiler/lowering/generated, the bundled library registry), so it cannot be
+  hand-split either,
 * `third_party/` -- vendored, not ours to restyle,
 * `build*/`, `.git/` -- not source.
 
@@ -69,6 +72,7 @@ EXEMPT_PARTS: Dict[str, str] = {
     "third_party": "vendored dependency, not ours to restyle",
     "poc": "Phase 0 proof-of-concept target (definition of done exception)",
     "golden": "generated golden (codegen output, never hand-split)",
+    "generated": "committed generator output, compared byte-for-byte with the generator",
     # The Android app shell's Gradle/NDK build tree (issue #189). Gradle writes it under
     # android/app/.cxx, which is not a `build*` prefix, so the prefix test below does not catch it.
     ".cxx": "Android NDK build tree, not source",

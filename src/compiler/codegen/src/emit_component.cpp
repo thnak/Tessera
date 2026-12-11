@@ -264,7 +264,10 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     if (!emit_node(writer, component.root, state, root_variable, error)) {
         return false;
     }
-    writer.line("parent.add_child(std::move(" + root_variable + "));");
+    if (component.root.kind != ir::NodeKind::Fragment) {
+        writer.line("parent.add_child(std::move(" + root_variable +
+                    "));"); // ADR-133: else appended
+    }
     if (has_update) {
         writer.line("apply_state();");
     }
@@ -287,7 +290,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     }
     if (has_update) {
         if (!emit_apply_state(writer, component, module.types, dynamic_text, dynamic_metadata,
-                              controlled_inputs, plan, forms, has_props, error)) {
+                              controlled_inputs, plan, forms, has_props, error, instances)) {
             return false;
         }
     } else {
@@ -419,7 +422,7 @@ bool emit_component(const ir::Component& component, const ir::IrModule& module,
     // The dynamic plan next: it is the authoritative validation of conditional/list forms, so its
     // diagnostics win over the per-collector checks below.
     DynamicPlan plan;
-    if (!collect_dynamic_plan(component, module.types, plan, error)) {
+    if (!collect_dynamic_plan(component, module.types, plan, error, &module)) {
         return false;
     }
     if (!mark_lazy_branches(module, plan, instances, error)) {

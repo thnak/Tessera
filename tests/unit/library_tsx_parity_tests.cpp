@@ -41,6 +41,8 @@ using namespace lowering_module_test;
 namespace fs = std::filesystem;
 
 constexpr std::string_view kFieldFile = "packages/tessera-ui/Field.tsx";
+constexpr std::string_view kFieldLabelFile = "packages/tessera-ui/FieldLabel.tsx";
+constexpr std::string_view kFieldStatusFile = "packages/tessera-ui/FieldStatus.tsx";
 constexpr std::string_view kFormFile = "packages/tessera-ui/Form.tsx";
 
 std::string source_path(std::string_view file) {
@@ -396,7 +398,18 @@ void check_component(std::string_view file, std::string_view name) {
         check(false, "the library component source is readable: " + std::string(file));
         return;
     }
-    const auto result = lowering::lower_module(fixture->module_source(), "library");
+    // Field composes the multi-root FieldLabel and FieldStatus (ADR-133), so the library files
+    // lower together, as the build generator lowers them.
+    Project project;
+    for (const std::string_view part : {kFieldFile, kFieldLabelFile, kFieldStatusFile}) {
+        if (part != file) {
+            if (std::unique_ptr<FileFixture> sibling = parse_source_file(part)) {
+                project.add(std::move(sibling));
+            }
+        }
+    }
+    project.add(parse_source_file(file));
+    const auto result = project.lower("library");
     check(result.has_value(),
           std::string(name) + " lowers through the ordinary path: " + first_message(result));
     if (!result) {
@@ -433,6 +446,8 @@ void check_component(std::string_view file, std::string_view name) {
 
 int main() {
     check_component(kFieldFile, "Field");
+    check_component(kFieldLabelFile, "FieldLabel");
+    check_component(kFieldStatusFile, "FieldStatus");
     check_component(kFormFile, "Form");
     return jsx_test::finish("library TSX parity tests");
 }

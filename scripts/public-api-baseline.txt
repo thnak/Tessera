@@ -7207,11 +7207,24 @@ prop packages/tessera-ui/Field.tsx Field.value
 part packages/tessera-ui/Field.tsx Field::field-label
 part packages/tessera-ui/Field.tsx Field::field-status
 
+component packages/tessera-ui/FieldLabel.tsx FieldLabel
+prop packages/tessera-ui/FieldLabel.tsx FieldLabel.className
+prop packages/tessera-ui/FieldLabel.tsx FieldLabel.label
+part packages/tessera-ui/FieldLabel.tsx FieldLabel::field-label
+
 component packages/tessera-ui/FieldSet.tsx FieldSet
 prop packages/tessera-ui/FieldSet.tsx FieldSet.children
 prop packages/tessera-ui/FieldSet.tsx FieldSet.description
 prop packages/tessera-ui/FieldSet.tsx FieldSet.disabled
 prop packages/tessera-ui/FieldSet.tsx FieldSet.label
+
+component packages/tessera-ui/FieldStatus.tsx FieldStatus
+prop packages/tessera-ui/FieldStatus.tsx FieldStatus.error
+prop packages/tessera-ui/FieldStatus.tsx FieldStatus.errorClass
+prop packages/tessera-ui/FieldStatus.tsx FieldStatus.help
+prop packages/tessera-ui/FieldStatus.tsx FieldStatus.helpClass
+prop packages/tessera-ui/FieldStatus.tsx FieldStatus.hideEmpty
+part packages/tessera-ui/FieldStatus.tsx FieldStatus::field-status
 
 component packages/tessera-ui/FileInput.tsx FileInput
 prop packages/tessera-ui/FileInput.tsx FileInput.browseLabel
