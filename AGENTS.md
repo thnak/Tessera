@@ -1833,6 +1833,23 @@ front end, so land them one at a time. Stage 0 is closed (#239), so #236, #240 a
 `src/compiler/codegen/CMakeLists.txt` carries the goldens and fixture wiring of every migrated
 codegen family, so a lane adding a family edits it alone.
 
+**Motion timeline / FlowFigure after PR #1635 (ADR-135; renumbered from 134 after list indexing
+took ADR-134 on main, #1636).** Landed: Timeline/MotionPath/players, MotionFigureHost and
+FlowFigureHost, the FramePipeline TickHost seam, PaintHookMux, AppHost registration forwarding,
+TSX `<FlowFigure>` lowering + codegen + compiled-runtime test, real Step `via` resolution, and the
+dominant-axis orthogonal router. Remaining work, in order: (1) close the stale ADR branch PR #1634
+if still open — ADR-135 here supersedes it; (2) fix the outdated bullet in
+`docs/design/flow-figure.md` that still describes codegen emission as a future slice; (3) widen
+`scripts/check_public_api.py` coverage to `include/tessera/app/host.hpp` (today even
+`set_update_scheduler` is unscanned) and regenerate the baseline; (4) node payloads beyond a
+coloured label: image/vector (`draw_image`/`draw_vector`), chart/texture slot (compose with
+`ChartSurfaceHost` or borrow a surface), gradient fills (sink hooks exist, painter does not use
+them), and a real pattern fill (no sink primitive yet); text stays single-line until then, and
+`FlowTaskSpec::label` is not painted yet; (5) scale-to-fit/responsive rebuild instead of 1:1
+painting; (6) curved/bezier edge authoring beyond waypoints and automatic edge avoidance;
+(7) true dashed strokes; (8) interaction/scrubbing and access-node hit testing; (9) per-step ARIA
+announcements for cues/steps.
+
 The detailed history of what landed and why is in
 [`docs/architecture/implementation-log.md`](docs/architecture/implementation-log.md). Keep the B1
 RHI, batched 2D renderer and scene graph stable.
