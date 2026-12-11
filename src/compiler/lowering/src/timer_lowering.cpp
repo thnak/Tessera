@@ -42,7 +42,8 @@ ir::Service timer_host_service(HookState& state, const jsx::Expr& call) {
 // clamped silently. `setTimeout` is not clamped.
 void warn_if_below_clamp(HookState& state, const jsx::Expr& call, const std::string& name,
                          const ir::Expr& delay) {
-    if (name != "setInterval" || delay.kind != ir::ExprKind::Literal) {
+    const bool periodic = name == "setInterval" || name == "useNow";
+    if (!periodic || delay.kind != ir::ExprKind::Literal) {
         return;
     }
     double ms = 0.0;
@@ -53,17 +54,29 @@ void warn_if_below_clamp(HookState& state, const jsx::Expr& call, const std::str
     } else {
         return;
     }
-    if (ms >= kMinTimerIntervalMs) {
+    // `useNow(0)` (or less) reads the clock once and arms nothing, so it is never clamped.
+    if (ms >= kMinTimerIntervalMs || (name == "useNow" && ms <= 0.0)) {
         return;
     }
     state.out->warnings.push_back(jsx::Diagnostic{
         "TESSERA_JSX_TIMER_INTERVAL_CLAMPED", jsx::Severity::Warning,
-        "the interval of `setInterval` is raised to " +
+        "the interval of `" + name + "` is raised to " +
             std::to_string(static_cast<int>(kMinTimerIntervalMs)) + " ms at run time",
         state.context.source_map.resolve(call.span),
         "write a delay of at least " + std::to_string(static_cast<int>(kMinTimerIntervalMs)) +
             " ms, or drive the change with an animation (ADR-090)",
         std::nullopt, std::string(state.context.file)});
+}
+
+// The generated component reaches the host through this requirement, so startup validation names
+// a component that needs a `TimerHost` the composition root did not provide.
+void require_timer_host(HookState& state, const jsx::Expr& call) {
+    for (const ir::Service& service : state.out->services) {
+        if (service.id == "svc::timer_host") {
+            return;
+        }
+    }
+    state.out->services.push_back(timer_host_service(state, call));
 }
 
 } // namespace
@@ -153,23 +166,55 @@ std::optional<ir::Action> lower_timer_start(HookState& state, const jsx::Expr& c
         return std::nullopt;
     }
     warn_if_below_clamp(state, call, name, *delay);
+    require_timer_host(state, call);
     ir::Action action;
     action.kind = ir::ActionKind::StartTimer;
     action.target = "timer::" + std::to_string(state.next_timer++);
     action.value = std::move(delay);
     action.method = name == "setTimeout" ? "timeout" : "interval";
     action.callback = std::move(handler);
-    // The generated component reaches the host through this requirement, so startup validation
-    // names a component that needs a `TimerHost` the composition root did not provide.
-    bool declared = false;
-    for (const ir::Service& service : state.out->services) {
-        declared = declared || service.id == "svc::timer_host";
-    }
-    if (!declared) {
-        state.out->services.push_back(timer_host_service(state, call));
-    }
     return action;
 }
+
+namespace {
+
+// Issue #1611: `tesseraClock(setter, ms)`, the statement `useNow` rewrites to. A `startTimer`
+// of method `now` whose `result` is the state cell the clock writes.
+std::optional<ir::Action> lower_clock_tick(HookState& state, const jsx::Expr& call,
+                                           ComponentNames& names) {
+    constexpr std::string_view kClockRule =
+        "`useNow(ms)` is a component-body statement `const now = useNow(ms);` "
+        "(docs/specs/jsx-subset-v1-jsx.md section 12.1)";
+    if (state.out == nullptr || state.in_timer_callback || call.operands.size() != 3 ||
+        !call.operands[1] || !call.operands[2] ||
+        call.operands[1]->kind != jsx::ExprKind::Identifier) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED", "the clock of `useNow` is not in its form",
+                  call.span, kClockRule);
+        return std::nullopt;
+    }
+    const NamedSetter* setter = state.out->find_setter(call.operands[1]->text);
+    if (setter == nullptr) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "`" + call.operands[1]->text + "` is not the setter of a state cell", call.span,
+                  kClockRule);
+        return std::nullopt;
+    }
+    ir::ExprPtr period = lower_component_expression(state, *call.operands[2], names);
+    if (!period) {
+        return std::nullopt;
+    }
+    warn_if_below_clamp(state, call, "useNow", *period);
+    require_timer_host(state, call);
+    ir::Action action;
+    action.kind = ir::ActionKind::StartTimer;
+    action.target = "timer::" + std::to_string(state.next_timer++);
+    action.value = std::move(period);
+    action.method = "now";
+    action.result = setter->state_id;
+    return action;
+}
+
+} // namespace
 
 bool lower_timer_const(HookState& state, const jsx::Expr& statement, ComponentNames& names,
                        std::vector<ir::Action>& actions) {
@@ -191,6 +236,9 @@ std::optional<ir::Action> lower_timer_call(HookState& state, const jsx::Expr& ca
                                            const jsx::Expr& callee, ComponentNames& names) {
     if (is_timer_start_name(state, callee.text)) {
         return lower_timer_start(state, call, names);
+    }
+    if (callee.text == "tesseraClock" && state.context.analysis.find(callee.text) == nullptr) {
+        return lower_clock_tick(state, call, names);
     }
     if ((callee.text != "clearTimeout" && callee.text != "clearInterval") ||
         state.context.analysis.find(callee.text) != nullptr) {

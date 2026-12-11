@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: MIT
 
 // The timer sugar of the shim pass (ADR-104 section 6, issue #1526): `useTimeout`, `useInterval`
-// and `useDebouncedValue` are not new IR, they are the timer forms of an effect.
+// and `useDebouncedValue` are not new IR, they are the timer forms of an effect. `useNow` (issue
+// #1611) is the same kind of rewrite around the `tesseraClock` intrinsic, the `now` timer.
 //
 //   useTimeout(fn, ms);              ->  useEffect(() => { setTimeout(fn, ms); }, [ms]);
 //   useInterval(fn, ms);             ->  useEffect(() => { setInterval(fn, ms); }, [ms]);
 //   const d = useDebouncedValue<T>(v, ms);
 //     ->  const [d, tesseraDebounce_d] = useState<T>(v);
 //         useEffect(() => { setTimeout(() => tesseraDebounce_d(v), ms); }, [v, ms]);
+//   const now = useNow(ms);
+//     ->  const [now, tesseraNow_now] = useState(0.0);
+//         useEffect(() => { tesseraClock(tesseraNow_now, ms); }, [ms]);
 //
 // The effect owns the timer, so a change of `ms` (or `v`) cancels the pending one and starts it
 // again, which is the debounce, and unmount cancels it. `fn` is an arrow of setter, dispatch and

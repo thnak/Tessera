@@ -4,6 +4,7 @@
 #include "tessera/runtime/clock.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <optional>
 #include <utility>
@@ -44,6 +45,22 @@ bool TimerHost::arm_interval(TimerSlot& slot, double period_ms, std::function<vo
     slot.id = *id;
     slot.armed = true;
     return true;
+}
+
+double TimerHost::now_ms() const noexcept {
+    return std::floor(clock_->now_seconds() * 1000.0) + epoch_offset_ms_;
+}
+
+void TimerHost::set_epoch_offset_ms(double offset_ms) noexcept {
+    if (std::isfinite(offset_ms)) {
+        epoch_offset_ms_ = offset_ms;
+    }
+}
+
+double system_epoch_offset_ms(const runtime::Clock& clock) {
+    const auto since_epoch = std::chrono::system_clock::now().time_since_epoch();
+    const auto unix_ms = std::chrono::duration_cast<std::chrono::milliseconds>(since_epoch).count();
+    return static_cast<double>(unix_ms) - std::floor(clock.now_seconds() * 1000.0);
 }
 
 void TimerHost::disarm(TimerSlot& slot) noexcept {

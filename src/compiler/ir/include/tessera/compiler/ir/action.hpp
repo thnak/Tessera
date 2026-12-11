@@ -49,7 +49,10 @@ enum class ActionKind : std::uint8_t {
     // `target` is the call site's `timer::<n>` id, `value` the pure delay in milliseconds, `method`
     // `timeout` or `interval` and `callback` the parameterless inline `handler::N` the timer runs.
     // The effect owns the timer: its cleanup, a deps change and unmount cancel it, and starting it
-    // again restarts it. Valid only in a handler that is an effect's body.
+    // again restarts it. Valid only in a handler that is an effect's body. Issue #1611: `method`
+    // `now` is the clock of `useNow(ms)`: no callback; `result` is the `float` `state::` cell
+    // it writes with the host clock (`TimerHost::now_ms`) when the effect runs and then every
+    // `value` ms, or only once when `value` is at most 0.
     StartTimer,
     // `clearTimeout(t)` / `clearInterval(t)` on a handle the same effect stored: `target` is that
     // call site's `timer::<n>` id. No value.
