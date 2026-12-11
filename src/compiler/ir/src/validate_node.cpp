@@ -350,12 +350,12 @@ void NodeWalker::check_loop(const Node& node, const LocalNames& outer, int loop_
         context.report("TESSERA_IR_LOOP", "a loop's windowing is `auto` or `on` when present",
                        node.source);
     }
-    // Section 5: a source is a list `Ref`, or a `listFilter`/`listSlice` whose list is
+    // Section 5: a source is a list `Ref`, or a `listFilter`/`listSlice`/`listSort` whose list is
     // (recursively) an allowed source. A derived source's element type is its innermost list's, so
     // codegen resolves the same ref this rule does (`list_source_ref`).
     if (!loop.source || !is_list_source(*loop.source)) {
         context.report("TESSERA_IR_UNSUPPORTED",
-                       "a loop source must be a list reference or a `filter`/`slice` of one",
+                       "a loop source must be a list reference or a `filter`/`slice`/`sort` of one",
                        node.source);
     } else {
         validate_expr(context, scope, outer, loop.source.get(), node.source);

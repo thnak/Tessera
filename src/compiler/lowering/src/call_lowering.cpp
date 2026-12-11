@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 // Call lowering: the pure functions of docs/specs/ir-v1.md section 4.2, named without a namespace,
-// and the pure methods of ADR-066 item 3 (`filter`, `slice` on a list; the total string methods).
+// and the pure methods of ADR-066 item 3 (`filter`, `slice` on a list; the total string methods),
+// plus the list sort forms of issue #1625.
 
 #include "expression_lowering_internal.hpp"
 
@@ -17,7 +18,7 @@ constexpr std::string_view kUnsupported = "TESSERA_IR_UNSUPPORTED";
 constexpr std::string_view kMalformed = "TESSERA_IR_MALFORMED";
 
 constexpr std::string_view kFunctions[] = {"min", "max", "clamp", "abs", "floor", "ceil", "round",
-                                           "toInt", "toFloat", "length", "formatNumber",
+                                           "toInt", "toFloat", "length", "formatNumber", "compare",
                                            // Issue #803: the strict whole-string parses. Each
                                            // takes a fallback, so they are functions, not
                                            // methods.
@@ -119,6 +120,112 @@ ir::ExprPtr lower_list_slice(LoweringState& state, const jsx::Expr& call,
         bounds.push_back(std::move(bound));
     }
     return ir::make_list_slice(std::move(list), std::move(bounds));
+}
+
+// `list.sort()` / `list.sortBy(item => <key>)` / `list.sort((a, b) => <bool>)` (issue #1625). All
+// three forms return a new list: expressions are pure, so the receiver is never mutated (unlike
+// JS `Array.prototype.sort`). The comparator is a single-expression arrow like a filter predicate:
+// one parameter is a key selector, two are a strict-less predicate.
+ir::ExprPtr lower_sort(LoweringState& state, const jsx::Expr& call, const jsx::Expr& receiver,
+                       bool key_only) {
+    if (call.operands.size() > 2) {
+        fail(state, kMalformed, "`sort` takes at most one argument", call.span);
+        return nullptr;
+    }
+    if (call.operands.size() == 2 && !call.operands[1]) {
+        fail(state, kMalformed, "a `sort` argument is missing", call.span);
+        return nullptr;
+    }
+    ir::ExprPtr list = lower_expr(state, receiver);
+    if (!list) {
+        return nullptr;
+    }
+    if (call.operands.size() == 1) {
+        if (key_only) {
+            fail(state, kUnsupported, "`sortBy` takes one key arrow: `list.sortBy(item => <key>)`",
+                 call.span);
+            return nullptr;
+        }
+        return ir::make_list_sort(std::move(list), "default", "", "", nullptr);
+    }
+    const jsx::Expr& arrow = *call.operands[1];
+    if (arrow.kind != jsx::ExprKind::Arrow || arrow.arrow_block_body ||
+        arrow.operands.size() != 1 || !arrow.operands[0]) {
+        fail(state, kUnsupported, "the `sort` argument is a single-expression arrow, not a block",
+             arrow.span,
+             "write `list.sortBy(item => item.name)` or `list.sort((a, b) => a.age < b.age)`");
+        return nullptr;
+    }
+    if (arrow.params.size() == 1) {
+        // The binding is a scope for the key expression only, and shadows an outer name.
+        const std::string item = arrow.params.front();
+        state.scope.push_back(item);
+        ir::ExprPtr key = lower_expr(state, *arrow.operands[0]);
+        state.scope.pop_back();
+        if (!key) {
+            return nullptr;
+        }
+        return ir::make_list_sort(std::move(list), "key", item, "", std::move(key));
+    }
+    if (arrow.params.size() == 2 && !key_only && arrow.params[0] != arrow.params[1]) {
+        const std::string first = arrow.params[0];
+        const std::string second = arrow.params[1];
+        state.scope.push_back(first);
+        state.scope.push_back(second);
+        ir::ExprPtr less = lower_expr(state, *arrow.operands[0]);
+        state.scope.pop_back();
+        state.scope.pop_back();
+        if (!less) {
+            return nullptr;
+        }
+        return ir::make_list_sort(std::move(list), "less", first, second, std::move(less));
+    }
+    fail(state, kUnsupported,
+         key_only ? "`sortBy` takes one key arrow: `list.sortBy(item => <key>)`"
+                  : "`sort` takes no argument, one key arrow or a two-parameter comparator",
+         arrow.span);
+    return nullptr;
+}
+
+// `list.sortBy(item => key).thenBy(other => key)` (issue #1625). A stable sort applied after
+// another is the *more* significant key, so `thenBy` inserts the new key as the inner sort and
+// keeps the receiver's key as the outer one: the result orders by (primary, then secondary),
+// which is LINQ's ThenBy, with no new IR kind.
+ir::ExprPtr lower_then_by(LoweringState& state, const jsx::Expr& call, const jsx::Expr& receiver) {
+    if (call.operands.size() != 2 || !call.operands[1] ||
+        call.operands[1]->kind != jsx::ExprKind::Arrow) {
+        fail(state, kUnsupported, "`thenBy` takes one key arrow: `list.sortBy(f).thenBy(g)`",
+             call.span);
+        return nullptr;
+    }
+    const jsx::Expr& arrow = *call.operands[1];
+    if (arrow.params.size() != 1 || arrow.arrow_block_body || arrow.operands.size() != 1 ||
+        !arrow.operands[0]) {
+        fail(state, kUnsupported, "the `thenBy` key is a single expression with one parameter",
+             arrow.span, "write `list.sortBy(r => r.age).thenBy(r => r.name)`");
+        return nullptr;
+    }
+    ir::ExprPtr sorted = lower_expr(state, receiver);
+    if (!sorted) {
+        return nullptr;
+    }
+    if (sorted->kind != ir::ExprKind::ListSort || sorted->op != "key" ||
+        sorted->operands.size() != 2 || !sorted->operands[0] || !sorted->operands[1]) {
+        fail(state, kUnsupported, "`thenBy` refines a `sortBy` result", call.span,
+             "write `list.sortBy(primary).thenBy(secondary)`");
+        return nullptr;
+    }
+    const std::string item = arrow.params.front();
+    state.scope.push_back(item);
+    ir::ExprPtr key = lower_expr(state, *arrow.operands[0]);
+    state.scope.pop_back();
+    if (!key) {
+        return nullptr;
+    }
+    ir::ExprPtr inner =
+        ir::make_list_sort(std::move(sorted->operands[0]), "key", item, "", std::move(key));
+    return ir::make_list_sort(std::move(inner), "key", sorted->id, "",
+                              std::move(sorted->operands[1]));
 }
 
 // A pure string method (ADR-066 item 3): `s.trim()`, `s.toUpperCase()`, `s.startsWith(p)`,
@@ -244,6 +351,16 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         }
         if (callee.text == "slice") {
             return lower_list_slice(state, expr, receiver);
+        }
+        // Issue #1625: `sort()` (default order), `sort((a, b) => less)` and `sortBy(item => key)`.
+        if (callee.text == "sort") {
+            return lower_sort(state, expr, receiver, false);
+        }
+        if (callee.text == "sortBy") {
+            return lower_sort(state, expr, receiver, true);
+        }
+        if (callee.text == "thenBy") {
+            return lower_then_by(state, expr, receiver);
         }
         // ADR-111 item 4: `set.has(x)` is the list membership test `includes`.
         if (callee.text == "has" && expr.operands.size() == 2 && expr.operands[1]) {

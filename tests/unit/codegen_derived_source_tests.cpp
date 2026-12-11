@@ -163,11 +163,40 @@ void test_derived_source_shapes() {
     }
 }
 
+// Issue #1625: a `sort` source is a derived source too, with the same cache and element type.
+void test_sort_source() {
+    ir::IrModule module = make_filtered_module();
+    module.components[0].root.children[0].loop->source =
+        ir::make_list_sort(ir::make_ref("prop::rows"), "default", "", "", nullptr);
+    const auto result = generate_base(module);
+    check(result.has_value(), "a `sort` source generates");
+    if (result) {
+        check((*result)[0].text.find("tessera::ui::sorted_list(prop_rows_)") != std::string::npos,
+              "a `sort` source emits the sort helper over the ref");
+    }
+    // A key sort with `compare`: the key lambda binds the item and the call is the shared order.
+    ir::IrModule keyed = make_filtered_module();
+    std::vector<ir::ExprPtr> args;
+    args.push_back(ir::make_ref("row"));
+    args.push_back(ir::make_ref("row"));
+    keyed.components[0].root.children[0].loop->source = ir::make_list_sort(
+        ir::make_ref("prop::rows"), "key", "row", "", ir::make_call("compare", std::move(args)));
+    const auto keyed_result = generate_base(keyed);
+    check(keyed_result.has_value(), "a `sortBy` source generates");
+    if (keyed_result) {
+        check((*keyed_result)[0].text.find("tessera::ui::sort_by(prop_rows_, [&](const auto& row) "
+                                           "{ return tessera::ui::compare_values(row, row); })") !=
+                  std::string::npos,
+              "a `sortBy` source emits the key sort with compare_values");
+    }
+}
+
 } // namespace
 
 int main() {
     test_derived_source_shape();
     test_derived_source_shapes();
+    test_sort_source();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

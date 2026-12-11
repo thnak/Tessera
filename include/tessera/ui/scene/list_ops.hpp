@@ -60,6 +60,80 @@ template<typename T>
     return std::vector<T>(list.begin() + bounds[0], list.begin() + bounds[1]);
 }
 
+// `compare(a, b)` (issue #1625): -1, 0 or 1 with the total order `list.sort` uses. Numbers compare
+// by value with NaN last, strings byte-wise (locale-independent), bools false < true. A pair that
+// is not two scalars of one kind does not compile, like any other ill-typed call.
+template<typename A, typename B> [[nodiscard]] int compare_values(A a, B b) {
+    if constexpr (std::is_convertible_v<A, std::string> && std::is_convertible_v<B, std::string>) {
+        const std::string left = a;
+        const std::string right = b;
+        const int order = left.compare(right);
+        return order < 0 ? -1 : (order > 0 ? 1 : 0);
+    } else if constexpr (std::is_same_v<A, bool> && std::is_same_v<B, bool>) {
+        if (a == b) {
+            return 0;
+        }
+        return a ? 1 : -1;
+    } else {
+        using Common = std::common_type_t<A, B>;
+        const Common left = static_cast<Common>(a);
+        const Common right = static_cast<Common>(b);
+        if constexpr (std::is_floating_point_v<Common>) {
+            if (std::isnan(left) || std::isnan(right)) {
+                if (std::isnan(left) && std::isnan(right)) {
+                    return 0;
+                }
+                return std::isnan(left) ? 1 : -1;
+            }
+        }
+        if (left < right) {
+            return -1;
+        }
+        return right < left ? 1 : 0;
+    }
+}
+
+// `list.sort()` (issue #1625): a new list in the element type's default order, stably sorted. The
+// source is not mutated, unlike JS `Array.prototype.sort`. `compare_values` keeps NaN a total order
+// (`operator<` alone is not one, and `std::stable_sort` with a non-order is undefined behavior).
+template<typename T> [[nodiscard]] std::vector<T> sorted_list(const std::vector<T>& list) {
+    std::vector<T> out = list;
+    std::stable_sort(out.begin(), out.end(),
+                     [](const T& a, const T& b) { return compare_values(a, b) < 0; });
+    return out;
+}
+
+// `list.sort((a, b) => <bool>)` (issue #1625): a new list stably sorted by the strict-less
+// predicate, the same contract as `std::sort`'s comparator.
+template<typename T, typename Less>
+[[nodiscard]] std::vector<T> sort_list(const std::vector<T>& list, Less less) {
+    std::vector<T> out = list;
+    std::stable_sort(out.begin(), out.end(), less);
+    return out;
+}
+
+// `list.sortBy(item => <key>)` (issue #1625): a new list stably sorted by a key expression. The
+// key is evaluated once per element (decorate-sort-undecorate), not once per comparison, and keys
+// compare with `compare_values` (byte-wise for `std::string`, so locale-independent, NaN last).
+template<typename T, typename Key>
+[[nodiscard]] std::vector<T> sort_by(const std::vector<T>& list, Key key) {
+    std::vector<std::pair<Key, T>> decorated;
+    decorated.reserve(list.size());
+    for (const T& item : list) {
+        decorated.emplace_back(key(item), item);
+    }
+    std::stable_sort(decorated.begin(), decorated.end(),
+                     [](const std::pair<Key, T>& a, const std::pair<Key, T>& b) {
+                         return compare_values(a.first, b.first) < 0;
+                     });
+    std::vector<T> out;
+    out.reserve(decorated.size());
+    for (auto& entry : decorated) {
+        out.push_back(std::move(entry.second));
+    }
+    return out;
+}
+
 // `[...a, x, ...b]` (ADR-111 item 3). A spread part is a vector; an element part is wrapped by
 // `list_items`, so the two are told apart by type. The result's element type is the first vector
 // part's, and an element converts to it as a C++ assignment would (`int` to `double`, a literal to

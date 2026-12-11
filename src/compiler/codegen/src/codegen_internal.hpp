@@ -128,6 +128,12 @@ struct ExprEmission {
                                             const LocalBindings& locals,
                                             std::span<const ir::RecordType> records);
 
+// Emits `list.sort(...)` (issue #1625) over `tessera::ui::sorted_list`, `sort_by` or `sort_list`.
+// Defined in emit_list_sort.cpp.
+[[nodiscard]] ExprEmission emit_list_sort(const ir::Expr& expr, const ir::Component& component,
+                                          const LocalBindings& locals,
+                                          std::span<const ir::RecordType> records);
+
 // Emits an IR template: folded text when no part substitutes, else one immediately invoked lambda
 // that appends each part with the formatting of the text bindings (#1222). Defined in
 // emit_message.cpp.

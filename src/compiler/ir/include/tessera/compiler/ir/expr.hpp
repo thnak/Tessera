@@ -49,6 +49,12 @@ enum class ExprKind : std::uint8_t {
     // is their concatenation. A single element is written as a one-element `array`, so the kind
     // needs no per-operand flag. The result is a list of the operands' element type.
     ListConcat,
+    // `list.sort(...)` (issue #1625): `operands[0]` is the list. `op` is the mode:
+    // `"default"` (no comparator), `"key"` (`sortBy(item => <key>)`, `id` binds the item and
+    // `operands[1]` is the key) or `"less"` (`sort((a, b) => <bool>)`, `id` and `id2` bind the two
+    // items and `operands[1]` is the strict-less predicate). The result is a list of the same
+    // element type, stably sorted; the source is never mutated.
+    ListSort,
 };
 
 struct Null {};
@@ -78,8 +84,9 @@ struct RecordField {
 struct Expr {
     ExprKind kind = ExprKind::Literal;
     LiteralValue literal;            // Literal
-    std::string id;                  // Ref: reference id; Call: callee
-    std::string op;                  // Binary, Unary
+    std::string id;                  // Ref: reference id; Call: callee; ListSort: first binding
+    std::string id2;                 // ListSort: second comparator binding (`"less"` only)
+    std::string op;                  // Binary, Unary; ListSort: mode
     std::vector<ExprPtr> operands;   // Binary, Unary, Conditional, Call
     std::vector<TemplatePart> parts; // Template
     std::string type;                // Record: the declared record name
@@ -119,6 +126,11 @@ ExprPtr make_record_update(std::string type, std::string base, std::vector<Recor
 // array.
 ExprPtr make_list_concat(std::vector<ExprPtr> parts);
 
+// `list.sort(...)` (issue #1625): the list, the mode (`default`, `key` or `less`), the binding
+// names (item; item and other) and the key expression or less predicate (absent for `default`).
+ExprPtr make_list_sort(ExprPtr list, std::string mode, std::string item, std::string other,
+                       ExprPtr value);
+
 // A catalog message read: the message id and one named argument per placeholder value.
 ExprPtr make_message(std::string id, std::vector<RecordField> arguments);
 
@@ -126,14 +138,15 @@ TemplatePart text_part(std::string text);
 TemplatePart expr_part(ExprPtr expr);
 
 // docs/specs/ir-v1-expr.md section 5: the source a `loop` may repeat over. It is a list `Ref`, or a
-// `listFilter`/`listSlice` whose own list is (recursively) an allowed source; the element type of
-// a derived list is the element type of its innermost list, so the rule is one recursion. Anything
-// else (a literal, a call, a record update, a `binary`) is not a source. The IR validator and
-// codegen share this one predicate so an accepted module and a runnable module cannot disagree.
+// `listFilter`/`listSlice`/`listSort` whose own list is (recursively) an allowed source; the
+// element type of a derived list is the element type of its innermost list, so the rule is one
+// recursion. Anything else (a literal, a call, a record update, a `binary`) is not a source. The
+// IR validator and codegen share this one predicate so an accepted module and a runnable module
+// cannot disagree.
 [[nodiscard]] bool is_list_source(const Expr& expr);
 
 // The innermost `Ref` of an allowed list source: the ref itself, or the ref under any number of
-// `listFilter`/`listSlice` wrappers. Null when `expr` is not an allowed list source.
+// `listFilter`/`listSlice`/`listSort` wrappers. Null when `expr` is not an allowed list source.
 [[nodiscard]] const Expr* list_source_ref(const Expr& expr);
 
 } // namespace tessera::compiler::ir

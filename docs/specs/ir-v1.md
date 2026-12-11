@@ -182,7 +182,7 @@ it is an IR record of its own, referenced from `events`:
   The evaluator and the generated C++ run the same branch, which is the differential property the
   ADR asks for.
 - `forEach` (additive, ADR-111 item 1) is `for (const x of list) { ... }`: `item` names the loop local, `list` is
-  the source (a list `ref`, or a `listFilter`/`listSlice` of one, the `loop` source rule) and `then` the body, whose
+  the source (a list `ref`, or a `listFilter`/`listSlice`/`listSort` of one, the `loop` source rule) and `then` the body, whose
   actions are those of an `if` branch. The item is visible in the body only and must not shadow a name in
   scope; a missing item, a source that is not a list source, or a `target` is `TESSERA_IR_MALFORMED`. The
   source is read once before the body runs. Generated C++ is `for (const auto& x : <source>)`, typed from the

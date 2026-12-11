@@ -173,6 +173,22 @@ void test_loops() {
                 "row", ir::make_literal(true));
         },
         kUnsupported);
+    // Issue #1625: a `sort` is a derivation of a list source too.
+    expect(
+        "a sort of a ref is a valid loop source",
+        [](auto& m) {
+            row_node(m).loop->source =
+                ir::make_list_sort(ir::make_ref("state::rows"), "default", "", "", nullptr);
+        },
+        "");
+    expect(
+        "a sort over a non-ref is not a loop source",
+        [](auto& m) {
+            row_node(m).loop->source = ir::make_list_sort(
+                ir::make_binary("+", ir::make_ref("state::rows"), ir::make_ref("state::rows")),
+                "default", "", "", nullptr);
+        },
+        kUnsupported);
     expect(
         "loop without an item name", [](auto& m) { row_node(m).loop->item.clear(); },
         std::string(kMalformed) + kUnresolved + kUnresolved);

@@ -31,6 +31,7 @@ std::string scalar_problem(const ValidationContext& context, const ComponentScop
     case ExprKind::ListFilter:
     case ExprKind::ListSlice:
     case ExprKind::ListConcat:
+    case ExprKind::ListSort:
     case ExprKind::Record:
     case ExprKind::RecordUpdate:
         return "a key part is a scalar, not a list or a record";

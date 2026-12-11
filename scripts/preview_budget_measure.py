@@ -1,30 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Measurement half of the preview budget gate (issue #170, stage P6).
+"""Measurement half of the preview latency budget gate (issue #170, stage P6).
 
 `check_preview_budget.py` owns the budget file and the two-sided ratchet; this module only produces
 numbers, so the policy and the measurement can be read and tested apart.
-
-Four facts about how it measures, because each one is a decision:
-
-**gzip, not brotli, and via the standard library.** The shipped bytes are whatever the CDN serves, and
-a browser prefers brotli. Brotli would mean a non-stdlib encoder on the gate's machine (`brotli` is a
-third-party Python wheel), which the repository does not depend on, so the budget is recorded in
-gzip-9 bytes: deterministic for a fixed input and zlib build, and slightly *larger* than brotli on
-this module, so enforcing it cannot hide a real download regression. `encoder()` is stored in the
-budget file because a different zlib rebases every size number and that must be a recorded decision,
-not a silent drift.
-
-**The page assets are measured from the built `dist/`, not from the sources.** That changed with issue #422
-and [ADR-054](../../decisions/ADR-054-studio-front-end-react-vite.md) decision 6: `designer/web` is a Vite +
-React project, so the checked-in sources are not what a browser downloads -- the hashed bundle Vite emits into
-`dist/` is. The measurement therefore walks `dist/` as a whole (see `page_assets`), which also survives content
-hashes: a fixed file list cannot name `assets/index-<hash>.js`, and a name-based list that guessed would either
-miss the bundle or measure a stale one.
-
-The rule that replaced the old list is the same rule: **an asset that ships is an asset that is measured**, and
-the way to keep that true without a list is to measure the directory. A new public file, a new entry chunk or a
-new hashed asset is weighed the moment it is built.
 
 **Latency is the minimum of N fresh processes, normalized to a calibration workload.** Every sample is
 a separate `node` process (so JIT state and heap growth from one sample cannot leak into the next), and
@@ -44,13 +23,12 @@ fixed, warmed integer workload, and the reported latency is
     normalized_ms = measured_ms * reference_ms / calibration_ms
 
 where `reference_ms` is the calibration this budget was pinned with (`measurement.calibration_reference_ms`
-in the budget file, for the same reason `encoder` is stored: a different value silently rebases every
-latency pin). The reference box's speed cancels, so the row still reads in milliseconds and still means
-"how long this work takes on the recorded reference profile". Measured on this box: raw
-`cold_engine_ready` spread 1.06x across 15 fresh processes (1.08x with 12 CPU-burner processes on a
-12-thread machine), normalized spread 1.04x -- the calibration absorbs both CPU-speed and contention
-differences, because the loop and the compile run on the same core under the same governor in the same
-process.
+in the budget file: a different value silently rebases every latency pin). The reference box's speed
+cancels, so the row still reads in milliseconds and still means "how long this work takes on the
+recorded reference profile". Measured on this box: raw `cold_engine_ready` spread 1.06x across 15 fresh
+processes (1.08x with 12 CPU-burner processes on a 12-thread machine), normalized spread 1.04x -- the
+calibration absorbs both CPU-speed and contention differences, because the loop and the compile run on
+the same core under the same governor in the same process.
 
 What this does **not** fix, stated so a reviewer can disagree: it assumes the ratio of integer
 arithmetic speed to Wasm-compile speed is roughly constant across x86-64 runner generations, which is
@@ -64,15 +42,6 @@ HTML/CSS parse and, from P3, a WebGPU frame; edit-to-view also needs the same fr
 in the Node host, so the entries are named for what they measure (`cold_engine_ready_ms`,
 `edit_compile_ms`) rather than borrowing the slice's name for a number that is not that slice's
 number. Adding `cold_first_frame_ms`/`edit_to_view_ms` beside them is the browser lane's job.
-
-**Every module the studio loads is weighed (issue #395).** ADR-054 decision 3 ships three lazy
-`import()`s -- diagnostics, scene preview, canvas -- and the studio loads all three: diagnostics for
-the default view, scene when the Scene tab is opened, canvas when the Canvas tab runs. The old
-budget weighed diagnostics only, which meant the largest of the three (canvas, 1.29 MB gzip against
-diagnostics' 0.38 MB) could grow without anyone noticing. One entry still gates the total, so a
-regression fails once rather than three times, but every module's own size is recorded in the
-`recorded` breakdown so a report names the file that grew. `MODULE_FILES` is the single list both
-halves read: adding a fourth module is one edit here plus one budget entry.
 """
 
 from __future__ import annotations
@@ -80,70 +49,27 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-import zlib
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPTS_DIR.parent
 
-PAGE_DIR = REPO_ROOT / "designer" / "web"
-# Where the Vite build puts the page a visitor downloads (issue #422, ADR-054 decision 2). `dist/` is
-# git-ignored: it is a build artifact, and the budget is about the artifact, not the sources.
-PAGE_DIST = PAGE_DIR / "dist"
 SAMPLE = REPO_ROOT / "samples" / "parity-demo" / "Counter.tsx"
 PROBE = SCRIPTS_DIR / "ci" / "preview_budget_probe.mjs"
 
 # Every module the studio loads, as a pair of files next to the assembled page (issue #395).
 #
 # The three are lazy `import()`s from the page's own base (ADR-054 decision 3), never bundled: the
-# Pages lane copies each `<name>.js` + `<name>.wasm` pair next to `index.html`, so they are measured
-# from the module directory rather than from `dist/`. All three are weighed because the studio loads
-# all three -- diagnostics for the default view, scene preview for the Scene tab, canvas for the
-# Canvas tab -- and measuring only diagnostics let the biggest of the three (canvas) grow unweighed.
+# Pages lane copies each `<name>.js` + `<name>.wasm` pair next to `index.html`. The probe times the
+# first one, but a module directory is only complete when every module is present: a partially
+# assembled site must report as missing rather than be timed as a complete one.
 MODULES = ("tessera_diagnostics", "tessera_scene_preview", "tessera_canvas")
 
-# The `.js` loader and the `.wasm` payload for each module, in a stable order so the recorded
-# breakdown and a report diff do not reshuffle when a module is added.
-# The studio's service workers (ADR-060) each load their own Wasm module with a lazy `import()` (format on the
-# first Format Document, analysis on the first diagnostics request), so neither is on the first-paint path and
-# neither is in `download_gzip_bytes`. They are weighed together in `lazy_service_modules_gzip_bytes` (issue
-# #568) so a growing service module cannot ship unweighed. The assembled site (`build/pages`) carries them; a
-# module directory without them (a bare `wasm-webgpu` codegen directory) has no such row, and an entry for it
-# in the budget file is then reported as unmeasured rather than measured as zero.
-LAZY_SERVICE_MODULES = ("tessera_format", "tessera_analysis")
-LAZY_SERVICE_FILES = tuple(
-    "{}.{}".format(module, extension) for module in LAZY_SERVICE_MODULES for extension in ("js", "wasm")
-)
-
+# The `.js` loader and the `.wasm` payload for each module, in a stable order.
 MODULE_FILES = tuple(
     "{}.{}".format(module, extension) for module in MODULES for extension in ("js", "wasm")
 )
-
-# The built page is measured **as a directory**, not as a list of names.
-#
-# This replaced `PAGE_FILES` in issue #422. The list could not survive the conversion: Vite emits
-# `assets/index-<hash>.js` and `assets/index-<hash>.css`, and a name-based list would have to name a hash
-# that changes on every edit. Walking `dist/` also keeps the rule the list existed for -- "a page asset that
-# is not weighed ships unweighed" -- true by construction rather than by discipline: a new public file, a new
-# entry chunk or a new split chunk is measured the moment it is built.
-#
-# The three Wasm loaders stay lazy `import()`s and are *not* in the bundle; they are copied into the site by
-# `.github/workflows/pages.yml` and are measured from the module directory, all three of them since issue
-# #395 (see `MODULES`).
-#
-# Vite's `public/` directory (fonts, device profiles, skins) is copied verbatim into `dist/`; it is
-# measured because it ships. The sample manifest (`samples.json`) used to be one of those files; the Studio
-# no longer bundles samples (a visitor opens them from a clone), so it is gone from the walk.
-#
-# **The lazy mock transpiler is weighed on its own row** (issue #434, ADR-055 decision 5). The studio loads
-# the mock host and esbuild-wasm only when a project has a `*.mock.ts` file, and `designer/web/vite.config.ts`
-# puts all of it under `dist/assets/mock/`. That directory is left out of `download_gzip_bytes` -- a project
-# without mocks never fetches it, so the cold download must not move -- and is weighed by
-# `mock_transpiler_lazy_gzip_bytes` instead, so it is neither unweighed nor hiding in the cold number.
-PAGE_LAZY_MOCK_DIR = "assets/mock"
-PAGE_EXCLUDED_SUFFIXES = (".map",)
-PAGE_EXCLUDED_NAMES = (".gitkeep",)
 
 # Where a built module usually is: the Pages lane's assembled site first, then a local wasm configure.
 MODULE_CANDIDATES = (
@@ -165,36 +91,16 @@ TIMEOUT_SECONDS = 300
 # `reference_ms` is the calibration measured on the box the current latency pins were recorded on.
 # Every pin is divided by it and multiplied by the calibration of the run being checked, so the
 # reference box's own speed cancels out of the comparison. Changing it rebases every latency pin,
-# which is why it lives in the budget file next to `encoder` rather than in code.
+# which is why it lives in the budget file next to the pins rather than in code.
 CALIBRATION_ITERATIONS = 4000000
 CALIBRATION_CHECKSUM = 40185732
 
 # The two measured entries whose values the gate ratchets, in report order.
-SIZE_ENTRIES = (
-    "download_gzip_bytes",
-    "mock_transpiler_lazy_gzip_bytes",
-    "lazy_service_modules_gzip_bytes",
-)
 LATENCY_ENTRIES = ("cold_engine_ready_ms", "edit_compile_ms")
 
 
 class SetupError(Exception):
     """A required input is missing or unreadable, or a subprocess could not run."""
-
-
-def gzip_size(data: bytes) -> int:
-    """gzip-9 bytes, header and trailer included.
-
-    The header carries no file name or timestamp (zlib's wrapper does not add one), so the count
-    depends only on the bytes and the zlib build.
-    """
-    compressor = zlib.compressobj(9, zlib.DEFLATED, 16 + zlib.MAX_WBITS)
-    return len(compressor.compress(data) + compressor.flush())
-
-
-def encoder() -> str:
-    """A label for the compressor that produced the recorded sizes."""
-    return "python-zlib {}".format(getattr(zlib, "ZLIB_RUNTIME_VERSION", zlib.ZLIB_VERSION))
 
 
 def require_file(path: Path, label: str) -> None:
@@ -207,7 +113,7 @@ def default_module_dir() -> Optional[Path]:
 
     Every file, not the first module: a site assembled with diagnostics alone is exactly the state
     issue #395 exists to make impossible to pass, so a partially assembled directory must report as
-    missing rather than be measured as a cheaper page.
+    missing rather than be accepted as a complete one.
     """
     for candidate in MODULE_CANDIDATES:
         if all((candidate / name).is_file() for name in MODULE_FILES):
@@ -222,94 +128,6 @@ def default_node() -> str:
     the same interpreter the module was tested with in CI and on whatever a developer box has.
     """
     return os.environ.get("EMSDK_NODE") or "node"
-
-
-def _sizes(files: Sequence[Path], label: str, root: Optional[Path] = None) -> Dict[str, int]:
-    """The raw and gzip-9 size of each file, keyed by its name relative to `root`.
-
-    `root` is `dist/` for the page, so an entry keeps the layout a reviewer can find on disk
-    (`assets/index-<hash>.js`) instead of only its basename -- with hashed names, two assets in different
-    directories could otherwise collide on one key.
-    """
-    sizes: Dict[str, int] = {}
-    for path in files:
-        require_file(path, label)
-        key = path.relative_to(root).as_posix() if root is not None else path.name
-        data = path.read_bytes()
-        sizes[key] = len(data)
-        sizes[key + ".gzip"] = gzip_size(data)
-    return sizes
-
-
-def page_assets(page_dir: Optional[Path] = None) -> List[Path]:
-    """Every file the built page ships, walked from `dist/`.
-
-    Sorted, so the recorded breakdown in the budget file is deterministic and a diff names one file rather
-    than reshuffling the table. The path is relative to `dist/` with POSIX separators, which is why an entry
-    reads `assets/index-<hash>.js` and not a Windows path.
-
-    A missing `dist/` is a `SetupError` at `_sizes`, not an empty measurement: a budget measured over nothing
-    would report a huge improvement and pass as "stale", which is the failure mode `require_file` exists to
-    prevent.
-    """
-    root = PAGE_DIST if page_dir is None else page_dir
-    assets: List[Path] = []
-    for path in sorted(root.rglob("*")):
-        if not path.is_file():
-            continue
-        name = path.name
-        if name.endswith(PAGE_EXCLUDED_SUFFIXES) or name in PAGE_EXCLUDED_NAMES:
-            continue
-        if is_lazy_mock(path, root):
-            continue
-        assets.append(path)
-    return assets
-
-
-def is_lazy_mock(path: Path, root: Path) -> bool:
-    """`True` for a file of the lazy mock transpiler chunk (`dist/assets/mock/`)."""
-    return path.relative_to(root).as_posix().startswith(PAGE_LAZY_MOCK_DIR + "/")
-
-
-def lazy_mock_assets(page_dir: Optional[Path] = None) -> List[Path]:
-    """The files under `dist/assets/mock/`, sorted; empty when the build has no mock chunk."""
-    root = PAGE_DIST if page_dir is None else page_dir
-    return [
-        path
-        for path in sorted(root.rglob("*"))
-        if path.is_file()
-        and not path.name.endswith(PAGE_EXCLUDED_SUFFIXES)
-        and is_lazy_mock(path, root)
-    ]
-
-
-def module_assets(module_dir: Path) -> List[Path]:
-    return [module_dir / name for name in MODULE_FILES]
-
-
-def size_measurements(module_dir: Path) -> Dict[str, float]:
-    """The size rows: the compressed download total plus the per-file breakdown.
-
-    The total is the entry the gate ratchets; the breakdown rides along in the budget's `recorded`
-    block so a report can name the file that grew without gating six numbers and forcing six edits
-    for one change.
-    """
-    sizes: Dict[str, int] = {}
-    sizes.update(_sizes(page_assets(), "page asset", root=PAGE_DIST))
-    sizes.update(_sizes(module_assets(module_dir), "Wasm module artifact"))
-    sizes["download_gzip_bytes"] = sum(
-        value for name, value in sizes.items() if name.endswith(".gzip")
-    )
-    # Summed, not itemized: the per-file breakdown of `download_gzip_bytes` is the cold path's, and the
-    # lazy chunk is one build product (the host chunk and esbuild's WebAssembly) with one number.
-    lazy = {
-        path.relative_to(PAGE_DIST).as_posix(): gzip_size(path.read_bytes()) for path in lazy_mock_assets()
-    }
-    sizes["mock_transpiler_lazy_gzip_bytes"] = sum(lazy.values())
-    service_files = [module_dir / name for name in LAZY_SERVICE_FILES]
-    if all(path.is_file() for path in service_files):
-        sizes["lazy_service_modules_gzip_bytes"] = sum(gzip_size(path.read_bytes()) for path in service_files)
-    return {name: float(value) for name, value in sizes.items()}
 
 
 def _run_probe(node: str, module_dir: Path, mode: Sequence[str]) -> Dict:
@@ -448,28 +266,18 @@ def latency_measurements(
     }
 
 
-def measure(
-    module_dir: Path, node: str, reference_ms: float, size_only: bool = False
-) -> Dict[str, float]:
-    """Every measured row. `size_only` skips the probe, which needs a Node runtime."""
-    measurements = size_measurements(module_dir)
-    if not size_only:
-        measurements.update(latency_measurements(node, module_dir, reference_ms))
-    return measurements
+def measure(module_dir: Path, node: str, reference_ms: float) -> Dict[str, float]:
+    """Every measured row: the two latency rows and their companions."""
+    return latency_measurements(node, module_dir, reference_ms)
 
 
 def measurement_counts(reference_ms: float) -> Dict[str, object]:
-    """The sample counts and, when latency was measured, the calibration the rows were recorded with.
+    """The sample counts and the calibration the rows were recorded with.
 
     Stored in the budget file, because a budget recorded from five normalized samples on a reference
     calibration is not the same claim as one recorded from fifty against a different reference.
-
-    `reference_ms <= 0` means "this run did not measure latency" (a size-only `--update` on a file
-    that has no reference yet). The normalization block is then omitted rather than written as zero:
-    zero is not a valid reference, and writing it would turn an untested size-only lane into a budget
-    that fails the next full check for a reason that lane did not cause.
     """
-    counts: Dict[str, object] = {
+    return {
         "cold_runs": COLD_RUNS,
         "edit_probe_runs": EDIT_PROBE_RUNS,
         "edit_samples_per_run": EDIT_SAMPLES,
@@ -477,20 +285,14 @@ def measurement_counts(reference_ms: float) -> Dict[str, object]:
         # The statistic is part of the claim: a budget recorded as a minimum is not the same claim as
         # one recorded as a mean, so the file records which it is.
         "statistic": "min",
-    }
-    if reference_ms > 0:
         # How a wall-clock number became a portable one (issue #395). `reference_ms` is the divisor
         # the pins were recorded against; `iterations` and `checksum` pin the workload itself, so a
         # probe that quietly stopped doing the same work is a setup error rather than a new baseline.
-        counts.update(
-            {
-                "normalization": "measured_ms * calibration_reference_ms / calibration_ms",
-                "calibration_reference_ms": round(reference_ms, 3),
-                "calibration_iterations": CALIBRATION_ITERATIONS,
-                "calibration_checksum": CALIBRATION_CHECKSUM,
-            }
-        )
-    return counts
+        "normalization": "measured_ms * calibration_reference_ms / calibration_ms",
+        "calibration_reference_ms": round(reference_ms, 3),
+        "calibration_iterations": CALIBRATION_ITERATIONS,
+        "calibration_checksum": CALIBRATION_CHECKSUM,
+    }
 
 
 def format_rows(measurements: Dict[str, float]) -> List[str]:

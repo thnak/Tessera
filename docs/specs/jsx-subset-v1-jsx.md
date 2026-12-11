@@ -110,18 +110,20 @@ Only this form is accepted:
 ```
 
 - The receiver is a list-typed name (prop, state, local, or loop item field), a top-level array
-  constant, or a `filter`/`slice` of one (`rows.filter(r => r.on)`, `rows.slice(0, 5)`,
-  `rows.slice(0, 5).filter(r => r.on)`). A `useMemo` that returns one of those is inlined into a
-  local, so the loop's receiver is the derived expression itself. The callback has one or two
-  parameters (item, optional index) and its body is a single JSX element expression (no block body).
+  constant, or a `filter`/`slice`/`sort` of one (`rows.filter(r => r.on)`, `rows.slice(0, 5)`,
+  `rows.slice(0, 5).filter(r => r.on)`). A `useMemo`
+  that returns one of those is inlined into a local, so the loop's receiver is the derived
+  expression itself. The callback has one or two parameters (item, optional index) and its body is
+  a single JSX element expression (no block body).
 - The derived source is cached: recomputed only when an input cell changes, then key-diffed like a
   plain reference. The returned element has `key={...}` with a pure string/integer expression. Two
   live items with the same key are reported once at run time (debug/headless), and the later one's
   key is made unique by its position so both render.
 - Nesting of dynamic lists is limited to depth 2 ([`ir-v1.md`](ir-v1.md) section 5). A derived
   source nested inside a loop may read the outer loop item.
-- Other array methods (`reduce`, `forEach`, `sort`, `concat`, ...) are rejected
-  (`TESSERA_JSX_SUBSET_ARRAY_METHOD`). Sorting happens in the state setter or in developer C++.
+- Other array methods (`reduce`, `forEach`, `reverse`, `concat`, ...) are rejected
+  (`TESSERA_JSX_SUBSET_ARRAY_METHOD`).
+- Sorting (ADR-132): `sort()`, `sortBy(r => key)`, `sort((a, b) => less)` are stable and pure; `sortBy(k).thenBy(k2)` refines, and `compare(a, b)` is the order as -1/0/1.
 - Large collections use `VirtualList`/`VirtualGrid` ([`virtualization-v1.md`](virtualization-v1.md)),
   not `.map`; their item template still requires a plain list reference.
 
@@ -237,7 +239,7 @@ and no silent skipping.
 | Missing or extra effect dependency | `TESSERA_REACT_EFFECT_DEPS` | Match dependencies exactly |
 | Missing key on a list element | `TESSERA_REACT_LIST_KEY` | Add `key` |
 | Types in `.jsx`; `enum`, `interface ... extends`, a generic `interface`, `never`, `object`, etc. | `TESSERA_JSX_SUBSET_TYPES` | Use the types of section 5 |
-| Array methods other than `.map`, `.filter` and `.slice` (`reduce`, `forEach`, `sort`, ...) | `TESSERA_JSX_SUBSET_ARRAY_METHOD` | Sort in a setter or in developer C++ |
+| Array methods other than `.map`, `.filter`, `.slice` and `.sort` (`reduce`, `forEach`, `reverse`, ...) | `TESSERA_JSX_SUBSET_ARRAY_METHOD` | Compute the list into a local, or do it in developer C++ |
 | Bare `number` type | `TESSERA_JSX_TYPE_NUMBER` | Write `int` or `float` (section 5); the help text names the likely one from the member or variable name (`count` gives `int`, `price` gives `float`; ADR-111 item 5) |
 | `any` or `unknown` as a type | `TESSERA_JSX_TYPE_ANY` | Write the concrete type, or declare a record (ADR-058 typing rule 3) |
 | `Record<K, V>`, `Map<K, V>`, `ReadonlyMap` with a key other than `string`, or without type arguments; bare `Set` | `TESSERA_JSX_TYPE_MAP` | `Record<string, V>`, `Map<string, V>` and `ReadonlyMap<string, V>` are accepted as the keyed collection `map<string,V>` (ADR-111 item 4, ir-v1.md section 2): read `m[k]` or `m.get(k)`, test `m.has(k)`, `Object.keys(m)`, write by copy `{ ...m, [k]: v }` or `new Map(m).set(k, v)` / `.delete(k)`, empty `{}` or `new Map()`; a mutating `.set` on a map held in state, `.size`, `Object.entries`, `for...of` over a map, a numeric or other key type and a map of maps are not accepted. `Set<T>`, `ReadonlySet<T>` and `new Set(list)` are accepted as a unique list `T[]` (not here: a bare `Set` without its type argument is this code) |

@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <string>
 
 namespace tessera::compiler::eval::detail {
@@ -215,6 +216,18 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
         }
         // min(max(x, lo), hi), typed as the arguments are: all int stays int.
         return select(select(args[0], args[1], false), args[2], true);
+    }
+    if (name == "compare") {
+        // Issue #1625: -1, 0 or 1 with the same total order as `list.sort`, so a comparator is
+        // `compare(a.key, b.key) < 0`.
+        if (args.size() != 2) {
+            return arity(name, 2);
+        }
+        const std::optional<int> order = compare_order(args[0], args[1]);
+        if (!order.has_value()) {
+            return needs(name, "two values of one orderable type");
+        }
+        return Value::of_int(*order);
     }
     if (name == "abs") {
         if (args.size() != 1) {

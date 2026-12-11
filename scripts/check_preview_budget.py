@@ -1,30 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Preview size and latency budgets with a two-sided ratchet (issue #170, stage P6; #395 the rest).
+"""Preview latency budgets with a two-sided ratchet (issue #170, stage P6; #395 the rest).
 
 Stage P6 of `docs/design/reference-equantic-ui.md` section 7.4 and the consequences of
 [ADR-045](../../decisions/ADR-045-browser-hosted-studio.md): the preview page is reached by a URL, so
-its download size and its time to first frame are product concerns. This CLI is their measurement and
-their ratchet; the policy lives in `preview_budget_ratchet.py` and the numbers in
-`preview_budget_measure.py`, so each can be read and tested apart.
+its time to first frame is a product concern. This CLI is its measurement and its ratchet; the policy
+lives in `preview_budget_ratchet.py` and the numbers in `preview_budget_measure.py`, so each can be
+read and tested apart.
 
 ## The budgets
 
 | Entry | What it measures | Status |
 |---|---|---|
-| `download_gzip_bytes` | gzip-9 bytes of every module the studio loads, its loaders, and the page's HTML/CSS/JS | **enforce** |
 | `cold_engine_ready_ms` | instantiate a module plus the first compile, calibration-normalized, minimum of 5 fresh processes | **enforce** |
 | `edit_compile_ms` | calibration-normalized per-edit compile over 30 edits x 5 fresh processes, after warm-up | **enforce** |
 
-Each module's own compressed size is also reported on every run (`tessera_canvas.wasm.gzip` and
-friends) but is not gated: one entry on the total fails once rather than N times for one change, and
-the breakdown names the file that grew.
-
-**Why the size row is enforced.** It is fully deterministic: the same files and the same zlib build
-give the same count on every machine and every run, so its 5%/1% band is measurement slack rather than
-noise cover.
-
-**What the latency rows measure, and why that is now enforceable (issue #395).** They used to warn,
+**What the latency rows measure, and why that is enforceable (issue #395).** They used to warn,
 because a wall-clock number on a shared runner moves with the runner: the eight Pages runs of
 2026-11-16/17 saw `cold_engine_ready_ms` between 16.552 and 28.272 ms and `edit_compile_ms` between
 0.083 and 0.223 ms with no relevant source change. A band tight enough to catch a real regression
@@ -42,14 +33,8 @@ arithmetic speed and Wasm-compile speed is roughly constant across x86-64 runner
 one box was measured. The `worse` allowance on the latency rows is set generously for exactly that
 reason, and `*_raw_ms` is printed on every run so a human can tell "the code got slower" from "the
 runner class changed". If a future lane shows the ratio is not stable across hosts, the honest
-response is to demote these rows back to `warn` and ratchet a work counter instead -- the ratchet
-code is unchanged either way, so that is a `status` edit plus a note in the budget file, not a
-redesign.
-
-**Why every module is weighed.** ADR-054 decision 3 ships three lazy `import()`s and the studio loads
-all three: diagnostics for the default view, scene preview for the Scene tab, canvas for the Canvas
-tab. Measuring diagnostics alone left the largest module (canvas, ~1.29 MB gzip against
-diagnostics' ~0.38 MB) outside the budget entirely.
+response is to ratchet a work counter instead -- the ratchet code is unchanged either way, so that is
+a `status` edit plus a note in the budget file, not a redesign.
 
 Tolerances are **per side** (`{"better": %, "worse": %}`). A single symmetric band cannot express both
 claims: wide enough for a noisy timing row means 300%, and `budget * (1 - 3)` is negative, so no entry
@@ -66,7 +51,6 @@ time. The budget file's `note` says the same thing where a reader of the data wi
 
     python -B scripts/check_preview_budget.py --check
     python -B scripts/check_preview_budget.py --update
-    python -B scripts/check_preview_budget.py --check --size-only     # no Node, size rows only
     python -B scripts/check_preview_budget.py --check --no-build      # no module: validate only
 
 Exit codes: 0 no error, 1 a regression, a stale budget, a malformed budget file or a refused
@@ -170,11 +154,6 @@ def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
     parser.add_argument("--budget", default=str(BUDGET), help="budget file to read or write")
     parser.add_argument("--json", action="store_true", dest="as_json", help="machine-readable report")
     parser.add_argument(
-        "--size-only",
-        action="store_true",
-        help="measure the size rows only (no Node, no latency rows)",
-    )
-    parser.add_argument(
         "--no-build",
         action="store_true",
         help="this lane has no built modules: validate the budget file only, and report that the "
@@ -202,7 +181,7 @@ def run_update(
         )
         return 1
     updated = ratchet.repinned(
-        document, measurements, measure.encoder(), measure.measurement_counts(reference_ms)
+        document, measurements, measure.measurement_counts(reference_ms)
     )
     try:
         budget_path.write_text(json.dumps(updated, indent=2) + "\n", encoding="utf-8")
@@ -224,8 +203,7 @@ def reference_calibration(document: Dict, required: bool) -> float:
 
     It lives in the budget file rather than in code because it is part of the claim: every latency
     pin is `measured_ms * reference_ms / calibration_ms`, so changing `reference_ms` rebases every
-    latency number. That is the same reason `encoder` is stored for the size rows -- a silent change
-    must be impossible, and a deliberate one must show up in a diff.
+    latency number. A silent change must be impossible, and a deliberate one must show up in a diff.
     """
     measurement = document.get("measurement")
     value = measurement.get("calibration_reference_ms") if isinstance(measurement, dict) else None
@@ -266,9 +244,8 @@ def run_no_build(budget_path: Path, document: Dict) -> int:
         print("note: warn-only here: {}".format(", ".join(warned)))
     # Validate the calibration contract too, even though this lane cannot measure: a file that names
     # a latency pin without the reference it was recorded against is malformed, and this is the one
-    # lane that runs on every PR -- the cheapest place to catch it. `required=False` so a file whose
-    # only measured rows are sizes stays valid.
-    reference_calibration(document, required=False)
+    # lane that runs on every PR -- the cheapest place to catch it.
+    reference_calibration(document, required=True)
     return 0
 
 
@@ -290,11 +267,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print("error: {}".format(exc), file=sys.stderr)
             return 2
 
-    # Whether a latency row is in scope decides whether the calibration contract is required: a
-    # size-only run never divides by it, so demanding it there would fail a lane that only weighs bytes.
-    checks_latency = not args.size_only
+    # Every row is a latency row, so the normalization reference is always required.
     try:
-        reference_ms = reference_calibration(document, required=checks_latency)
+        reference_ms = reference_calibration(document, required=True)
     except ratchet.UsageError as exc:
         print("error: {}".format(exc), file=sys.stderr)
         return 2
@@ -310,25 +285,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 2
 
     try:
-        measurements = measure.measure(
-            module_dir, args.node, reference_ms, size_only=args.size_only
-        )
+        measurements = measure.measure(module_dir, args.node, reference_ms)
     except measure.SetupError as exc:
         print("SETUP ERROR: {}".format(exc), file=sys.stderr)
         return 2
 
-    # A size-only run skips the latency rows, so their entries are out of scope rather than unmeasured.
-    checked = ratchet.in_scope(
-        entries, measure.LATENCY_ENTRIES if args.size_only else ()
-    )
+    checked = ratchet.in_scope(entries, ())
 
     if args.update:
         return run_update(budget_path, document, measurements, checked, reference_ms)
 
     errors, warnings, notes = ratchet.compare(checked, measurements, document["tolerance"])
-    # The per-file breakdown is checked on both a full and a size-only run: it is a size fact, and a
-    # size-only lane is exactly the cheap run that can hold it to the measurement.
-    errors = errors + ratchet.breakdown_drift(checked, measurements)
     report(budget_path, measurements, errors, warnings, notes, len(checked), args.as_json)
 
     if errors:

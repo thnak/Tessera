@@ -5185,6 +5185,7 @@ variable include/tessera/ui/scene/list_diagnostics.hpp tessera::ui::g_list_key_d
 header include/tessera/ui/scene/list_ops.hpp
 struct include/tessera/ui/scene/list_ops.hpp tessera::ui::ListItems
 struct include/tessera/ui/scene/list_ops.hpp tessera::ui::list_detail::FirstElement
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::compare_values
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::concat_list
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::filter_list
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::length_of
@@ -5193,6 +5194,9 @@ function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_items
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::parse_number_or
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_bounds
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_list
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::sort_by
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::sort_list
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::sorted_list
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_endsWith
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_includes
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_slice
