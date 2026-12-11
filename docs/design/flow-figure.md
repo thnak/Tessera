@@ -209,8 +209,10 @@ sibling painted later covers it like ordinary content.
 
 ## What is deliberately deferred
 
-- TSX `FlowFigure` lowering and codegen: the builder is designed to be emitted, but
-  no compiler element or rule exists yet.
+- TSX `FlowFigure` lowering is implemented (ADR-134): `<FlowFigure>` and its items lower to the
+  additive `FlowFigure` / `FlowFigureItem` IR nodes with literal-only props (section 3.9 of
+  [`ir-v1.md`](../specs/ir-v1.md)); emission of those nodes to the builder is the next slice, so
+  codegen does not consume them yet.
 - Scale-to-fit and responsive rebuild: figures carry an intrinsic size and paint
   1:1; there is no layout-driven rescale or recompile.
 - Curved-edge authoring beyond explicit waypoints: routes are straight or orthogonal

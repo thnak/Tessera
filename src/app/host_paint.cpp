@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: MIT
+//
+// The direct-paint half of `AppHost` (issue #1112, ADR-134): `paint_scene` builds the one
+// PaintContext the host paints with — the pipeline's animated view, canvas colour, background
+// layers, effective node paint hook, and media snapshot. Split out of `host.cpp`, which is at
+// its size budget, in the same way as `host_appearance.cpp` and `host_viewport.cpp`.
+
+#include "host_impl.hpp"
+#include "tessera/ui/paint/paint_pass.hpp"
+
+namespace tessera::app {
+
+ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
+                                           ui::paint::PaintContext context) {
+    const ui::frame::InterpolationPaintView animated = impl_->pipeline->interpolation_view();
+    if (!animated.empty()) {
+        context.view = &animated;
+    }
+    if (!context.canvas.has_value()) {
+        context.canvas = impl_->canvas_color;
+    }
+    if (context.background_layers == nullptr) {
+        context.background_layers = impl_->pipeline->background_layer_cache();
+    }
+    // Content hooks of hosted nodes (#1112, ADR-134): the pipeline's effective hook (registered
+    // hooks in add order, then the direct one) is what paint_frame forwards, so a figure host shows
+    // up on this path too. A caller-supplied hook wins, mirroring how `view` and `canvas` fill only
+    // when unset.
+    if (context.node_hook == nullptr) {
+        context.node_hook = impl_->pipeline->effective_node_paint_hook();
+    }
+    // Responsive images (#1299): the host's one media snapshot, the same one the cascade resolved
+    // against, so a `@media` breakpoint and a `<source media>` re-select together. The host owns
+    // the snapshot, so it is authoritative here; a test that wants another context calls
+    // `paint::paint_scene` directly.
+    context.image_media = impl_->pipeline->image_media_cache();
+    context.media = impl_->media_context;
+    impl_->pipeline->set_media_context(impl_->media_context);
+    return ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
+}
+
+} // namespace tessera::app

@@ -30,6 +30,9 @@ add_library(tessera_app STATIC
     # The viewport rule of issue #436 (`resize` / `set_window_metrics`): the window IS the media
     # context, and the cascade is re-resolved only when a `@media` answer can actually change.
     host_viewport.cpp
+    # The direct-paint half of AppHost (#1112, ADR-134): the one PaintContext paint_scene builds
+    # and the effective node paint hook it forwards. Split out of host.cpp, at its size budget.
+    host_paint.cpp
     # Whether the selector tree and its memo survive a restyle, and which subtrees recompute.
     host_style_tree.cpp
     # The ADR-041 settle loop's host half (issue #693): the shared restyle-and-layout sequence, the

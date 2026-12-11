@@ -5793,6 +5793,11 @@ target_compile_definitions(lowering_stage_tests PRIVATE
     TESSERA_IR_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/ir")
 add_test(NAME lowering_stage COMMAND lowering_stage_tests)
 
+# ADR-134: the TSX front end of the motion figure (lowering, validation, containment).
+add_executable(flow_figure_lowering_tests flow_figure_lowering_tests.cpp)
+target_link_libraries(flow_figure_lowering_tests PRIVATE tessera_lowering tessera_ir tessera_ir_ids)
+add_test(NAME flow_figure_lowering COMMAND flow_figure_lowering_tests)
+
 add_executable(stage_tier0_tests stage_tier0_tests.cpp)
 target_link_libraries(stage_tier0_tests PRIVATE tessera_stage)
 add_test(NAME stage_tier0 COMMAND stage_tier0_tests)

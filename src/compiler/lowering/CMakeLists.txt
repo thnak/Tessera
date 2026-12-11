@@ -41,6 +41,7 @@ set(_tessera_lowering_core_sources
     src/node_attributes.cpp
     src/node_overlay.cpp
     src/node_stage.cpp
+    src/node_flow_figure.cpp
     src/node_image_sources.cpp
     src/node_children.cpp
     src/windowing.cpp

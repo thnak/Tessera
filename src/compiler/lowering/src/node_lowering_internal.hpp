@@ -212,6 +212,17 @@ struct AttributeInfo {
 [[nodiscard]] bool is_stage_element(const NodeState& state, const jsx::JsxNode& element);
 [[nodiscard]] std::optional<ir::Node> lower_stage_node(NodeState& state,
                                                        const jsx::JsxNode& element);
+
+// ADR-134 (node_flow_figure.cpp): `<FlowFigure>` and its data items. `is_flow_figure_element` is
+// true for a `FlowFigure` tag that no component of the file shadows; `lower_flow_figure_node`
+// builds the whole subtree (a `FlowFigure` root with `FlowFigureItem` children), or reports and
+// returns nothing. `is_flow_figure_tag` answers whether a tag is any element of the closed catalog
+// (the root or one item); children are checked against it by the lowering.
+[[nodiscard]] bool is_flow_figure_tag(std::string_view tag);
+[[nodiscard]] bool is_flow_figure_element(const NodeState& state, const jsx::JsxNode& element);
+[[nodiscard]] std::optional<ir::Node> lower_flow_figure_node(NodeState& state,
+                                                             const jsx::JsxNode& element);
+
 // One attribute of a box element lowered by the generic rules (className, style, id, aria-*, ...);
 // the 2D half of a `Stage`.
 [[nodiscard]] bool lower_box_attribute(NodeState& state, const ElementInfo& element,

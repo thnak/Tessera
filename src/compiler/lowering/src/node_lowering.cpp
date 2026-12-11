@@ -146,6 +146,10 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
     if (is_stage_element(state, element)) {
         return lower_stage_node(state, element);
     }
+    // ADR-134: `<FlowFigure>` owns its whole subtree of data items.
+    if (is_flow_figure_element(state, element)) {
+        return lower_flow_figure_node(state, element);
+    }
     std::optional<ElementInfo> info = resolve_element(state, element);
     if (!info) {
         return std::nullopt;
