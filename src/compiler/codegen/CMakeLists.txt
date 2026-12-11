@@ -73,6 +73,7 @@ add_library(tessera_codegen STATIC
     src/emit_vector.cpp
     src/emit_vector_stroke.cpp
     src/emit_image.cpp
+    src/emit_image_remote.cpp
     # Image load outcome (#1358, ADR-098): tracker declarations and the flush-time dispatcher.
     src/emit_image_load.cpp
     src/form_binding.cpp
@@ -3097,6 +3098,19 @@ if (TESSERA_BUILD_TESTS)
     target_compile_features(codegen_image_tsx_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME codegen_image_tsx_runtime
         COMMAND codegen_image_tsx_runtime_tests)
+    # Network images from TSX (#1300): the same generated directory, a literal https Image and a
+    # dynamic src driven through the generated apply_state against a scripted source.
+    add_executable(codegen_image_remote_runtime_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_remote_runtime_tests.cpp
+        ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp)
+    target_include_directories(codegen_image_remote_runtime_tests PRIVATE
+        ${_tessera_image_tsx_dir}
+        ${PROJECT_SOURCE_DIR}/tests/unit
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+    target_link_libraries(codegen_image_remote_runtime_tests PRIVATE
+        tessera_scene tessera_paint tessera_appfw_core)
+    target_compile_features(codegen_image_remote_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME codegen_image_remote_runtime COMMAND codegen_image_remote_runtime_tests)
 
     # The project image bundle end to end: `assets.images` -> `<module>_images.hpp`, and the
     # `Image` node's payload names the same asset (#1299 slice 1). Runs the built CLI, like

@@ -130,6 +130,11 @@ bool collect_metadata(const ir::Node& node, const ir::Component& component,
                 return false;
             }
         }
+        // A dynamic Image `src` (#1300 decision 4): applied and scheme-checked at run time.
+        if (node.kind == ir::NodeKind::Image &&
+            !dynamic_value(MetadataField::ImageSrc, "src", prop("src"))) {
+            return false;
+        }
     }
     for (const ir::Node& child : node.children) {
         if (!collect_metadata(child, component, records, in_template, ordinal, entries, error)) {
@@ -200,6 +205,8 @@ std::string metadata_member(const DynamicMetadata& entry) {
         }
         return base + name;
     }
+    case MetadataField::ImageSrc:
+        return base + "src";
     case MetadataField::Aria: {
         std::string name = "aria_";
         for (const char c : entry.name) {
@@ -236,7 +243,8 @@ bool collect_node_metadata_sites(const ir::Node& node, const ir::Component& comp
     if (node.kind != ir::NodeKind::Component) {
         for (const auto& [name, value] : node.props) {
             const bool metadata = name == "id" || name == "className" || name == "role" ||
-                                  name.rfind("aria-", 0) == 0;
+                                  name.rfind("aria-", 0) == 0 ||
+                                  (name == "src" && node.kind == ir::NodeKind::Image);
             if (metadata && !collect(name, value.get())) {
                 return false;
             }
@@ -315,6 +323,10 @@ void emit_metadata_apply(CppWriter& writer, MetadataField field, std::string_vie
     case MetadataField::Aria:
         writer.line(node + "->set_aria(" + literal_text(ir::LiteralValue{std::string(name)}) +
                     ", " + value + ");");
+        break;
+    case MetadataField::ImageSrc:
+        // The node borrows the generated string (#1300); the helper re-marks Paint itself.
+        writer.line("tessera::ui::paint::apply_image_src(*" + node + ", " + value + ");");
         break;
     case MetadataField::Style:
         writer.line(node + "->set_inline_style(" +

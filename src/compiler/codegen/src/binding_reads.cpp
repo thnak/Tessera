@@ -93,8 +93,8 @@ void Walk::node_bindings(const ir::Node& node, unsigned self) {
         BindingKind kind = BindingKind::Attribute;
         if (node.kind == ir::NodeKind::Component) {
             kind = BindingKind::InstanceProp;
-        } else if (is_metadata_prop(name)) {
-            kind = BindingKind::Metadata;
+        } else if (is_metadata_prop(name) || (name == "src" && node.kind == ir::NodeKind::Image)) {
+            kind = BindingKind::Metadata; // a dynamic Image src is applied like metadata (#1300)
         }
         put(kind, self, name, reads_of(value.get()));
     }

@@ -117,23 +117,56 @@ void test_rejects_missing_src() {
     child(module, 0).props.erase("src");
     const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
     check(!result.has_value(), "a missing src is rejected");
-    check(contains(first_error(result), "needs a literal `src`"), "the error names the src rule");
+    check(contains(first_error(result), "needs a `src`"), "the error names the src rule");
 }
 
-void test_rejects_dynamic_src() {
-    ir::IrModule module = make_image_module();
-    child(module, 0).props["src"] = ir::make_ref("prop::path");
-    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
-    check(!result.has_value(), "a non-literal src is rejected");
-    check(contains(first_error(result), "needs a literal `src`"), "the error names the src rule");
-}
-
-void test_rejects_url_src() {
+// #1300: an https src is a network source (bound to the node), every other scheme is rejected.
+void test_url_src_schemes() {
     ir::IrModule module = make_image_module();
     child(module, 0).props["src"] = ir::make_literal(std::string("https://example.com/a.png"));
     const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
-    check(!result.has_value(), "a URL src is rejected in this slice");
-    check(contains(first_error(result), "#1300"), "the error names the network follow-up");
+    check(result.has_value(), "an https src generates: " + first_error(result));
+    if (result) {
+        const std::string source = concatenated(*result);
+        check(contains(source, "image_mut().asset = \"https://example.com/a.png\";"),
+              "the URL is the payload's source");
+        check(contains(source, "tessera::ui::paint::bind_remote_image(paint_node_2, &*node_2);"),
+              "the node binding is created before the payload moves");
+        check(contains(source, "#include \"tessera/ui/paint/remote_image_binding.hpp\""),
+              "the generated source includes the binding header");
+    }
+    for (const char* bad : {"http://example.com/a.png", "file:///a.png", "data:image/png;base64,x",
+                            "//example.com/a.png"}) {
+        ir::IrModule rejected = make_image_module();
+        child(rejected, 0).props["src"] = ir::make_literal(std::string(bad));
+        const codegen::CodegenResult failed = codegen::generate(rejected, {}, std::nullopt);
+        check(!failed.has_value() && contains(first_error(failed), "https://"),
+              std::string("a rejected scheme fails the build: ") + bad);
+    }
+}
+
+void test_placeholder_and_loading() {
+    ir::IrModule module = make_image_module();
+    child(module, 0).props["placeholder"] = ir::make_literal(std::string("#ff000080"));
+    child(module, 0).props["loading"] = ir::make_literal(std::string("lazy"));
+    child(module, 1).props["placeholder"] = ir::make_literal(std::string("assets/blur.png"));
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "placeholder/loading generate: " + first_error(result));
+    if (result) {
+        const std::string source = concatenated(*result);
+        check(contains(source, "placeholder_color = tessera::rendering::rhi::Color{1.0f, 0.0f, "
+                               "0.0f, 0.5019608f};"),
+              "a hex placeholder becomes a colour");
+        check(contains(source, "image_mut().lazy = true;"), "loading=lazy");
+        check(contains(source, "placeholder_asset = \"assets/blur.png\";"),
+              "an asset placeholder is named");
+    }
+    ir::IrModule url = make_image_module();
+    child(url, 0).props["placeholder"] = ir::make_literal(std::string("https://x.example/p.png"));
+    check(!codegen::generate(url, {}, std::nullopt).has_value(), "a URL placeholder is rejected");
+    ir::IrModule loading = make_image_module();
+    child(loading, 0).props["loading"] = ir::make_literal(std::string("soon"));
+    check(!codegen::generate(loading, {}, std::nullopt).has_value(), "an unknown loading fails");
 }
 
 void test_rejects_bad_path() {
@@ -360,8 +393,8 @@ int main() {
     test_alt_mapping();
     test_decode_original();
     test_rejects_missing_src();
-    test_rejects_dynamic_src();
-    test_rejects_url_src();
+    test_url_src_schemes();
+    test_placeholder_and_loading();
     test_rejects_bad_path();
     test_fit_maps_to_image_fit();
     test_backslash_and_leading_slash();

@@ -20,6 +20,7 @@
 #include "emit_events.hpp"
 #include "emit_forms.hpp"
 #include "emit_handler_captures.hpp"
+#include "emit_image.hpp"
 #include "emit_image_load.hpp"
 #include "emit_item_captures.hpp"
 #include "emit_layout_observe.hpp"
@@ -175,6 +176,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     if (plan.has_lists) {
         writer.line("#include <array>");
         writer.line("#include <cstddef>");
+    }
+    if (tree_uses_remote_images(component.root)) {
+        writer.line("#include \"tessera/ui/paint/remote_image_binding.hpp\"");
     }
     if (plan.has_virtual) {
         writer.line("#include \"tessera/ui/virtual/scroll_anchor.hpp\"");

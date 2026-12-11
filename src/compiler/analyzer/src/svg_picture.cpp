@@ -63,7 +63,10 @@ ExprPtr candidate_expr(std::string_view entry, Span span) {
     }
     const std::size_t space = entry.find_first_of(" \t");
     const std::string_view url = entry.substr(0, space);
-    if (url.empty() || url.find(':') != std::string_view::npos) {
+    // A project path, or an `https://` URL (#1300); any other scheme is not a source V1 loads.
+    const bool https =
+        url.size() > 8 && (url.substr(0, 8) == "https://" || url.substr(0, 8) == "HTTPS://");
+    if (url.empty() || (url.find(':') != std::string_view::npos && !https)) {
         return nullptr;
     }
     auto object = std::make_unique<Expr>();
@@ -214,7 +217,9 @@ bool srcset_names_url(std::string_view src_set) {
         const std::string_view url = entry.substr(0, entry.find_first_of(" \t"));
         const std::size_t colon = url.find(':');
         const std::size_t slash = url.find('/');
-        if (colon != std::string_view::npos && (slash == std::string_view::npos || colon < slash)) {
+        const bool https = url.size() > 8 && url.substr(0, 8) == "https://";
+        if (!https && colon != std::string_view::npos &&
+            (slash == std::string_view::npos || colon < slash)) {
             return true;
         }
     }
@@ -368,9 +373,9 @@ void convert_picture(JsxNode& picture, DiagnosticSink& sink) {
             const std::string* src_set = string_of(*source, "srcSet");
             if (src_set != nullptr && srcset_names_url(*src_set)) {
                 sink.report(kPictureCode, Severity::Warning,
-                            "`<source>` names a URL; network image sources are issue #1300, so the "
-                            "`<img>` is used",
-                            source->span, "use a project-relative asset path");
+                            "`<source>` names a URL whose scheme V1 does not load (only https:// "
+                            "and project paths, #1300), so the `<img>` is used",
+                            source->span, "use an https:// URL or a project-relative asset path");
             } else {
                 sink.report(kPictureCode, Severity::Warning,
                             "`<source>` has a dynamic or malformed `srcSet`; the `<img>` is used",
