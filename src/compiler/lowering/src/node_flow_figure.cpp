@@ -112,7 +112,7 @@ bool is_blank_text(const jsx::JsxNode& node) {
     return true;
 }
 
-constexpr std::string_view kRoutes[] = {"straight", "orthogonal"};
+constexpr std::string_view kRoutes[] = {"straight", "orthogonal", "curved"};
 constexpr std::string_view kPlacements[] = {"above", "below", "left", "right"};
 constexpr std::string_view kEmphasisKinds[] = {"ring", "highlight"};
 constexpr std::string_view kGradientShapes[] = {"linear", "radial"};

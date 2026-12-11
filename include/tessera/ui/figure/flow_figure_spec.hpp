@@ -32,7 +32,15 @@ inline constexpr FlowTaskId kNoFlowTask = 0;
 using FlowCueId = std::uint32_t;
 inline constexpr FlowCueId kNoFlowCue = 0;
 
-enum class FlowRouteKind : std::uint8_t { Straight, Orthogonal };
+enum class FlowRouteKind : std::uint8_t {
+    Straight,
+    Orthogonal,
+    // One cubic bezier between the same dominant-axis portals the orthogonal route bends at:
+    // control points leave the source portal along its exit direction and enter the target
+    // portal along its entry direction, each offset by half the portal distance (the usual
+    // elbow-curve shape). Explicit waypoints still win and stay a polyline.
+    Curved
+};
 enum class FlowLabelAlign : std::uint8_t { Start, Center, End };
 enum class FlowCuePlacement : std::uint8_t { Above, Below, Left, Right };
 enum class FlowEmphasisKind : std::uint8_t { Highlight, Ring };

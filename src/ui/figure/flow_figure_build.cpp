@@ -32,61 +32,6 @@ bool finite_rect(const rhi::Rect& rect) noexcept {
     return finite(rect.x) && finite(rect.y) && finite(rect.width) && finite(rect.height);
 }
 
-PointF centre(const rhi::Rect& rect) noexcept {
-    return {rect.x + rect.width * 0.5F, rect.y + rect.height * 0.5F};
-}
-
-std::vector<PathSegment> segments_from_points(std::span<const PointF> points) {
-    std::vector<PathSegment> out;
-    if (points.empty()) {
-        return out;
-    }
-    out.reserve(points.size());
-    out.push_back(PathSegment{SegmentKind::move_to, points.front(), {}, {}});
-    for (std::size_t i = 1; i < points.size(); ++i) {
-        out.push_back(PathSegment{SegmentKind::line_to, points[i], {}, {}});
-    }
-    return out;
-}
-
-// Orthogonal portal: leave the source box on the side facing the target, travel at mid-gap,
-// then enter the target side. The dominant axis picks the portal pair: a mostly-horizontal
-// relation leaves through a vertical side and bends at mid-gap x; a mostly-vertical one
-// leaves through a horizontal side and bends at mid-gap y. Picking by dx alone sent a
-// vertically stacked pair out of the right sides, so the route hugged the right edges and
-// its end stamps poked past the boxes as stray dots.
-std::vector<PointF> orthogonal_points(const rhi::Rect& from, const rhi::Rect& to) {
-    const PointF fc = centre(from);
-    const PointF tc = centre(to);
-    const float dx = tc.x - fc.x;
-    const float dy = tc.y - fc.y;
-    if (std::abs(dy) > std::abs(dx)) {
-        const bool downward = dy > 0.0F;
-        const PointF a{fc.x, downward ? from.bottom() : from.y};
-        const PointF b{tc.x, downward ? to.y : to.bottom()};
-        const float mid_y = (a.y + b.y) * 0.5F;
-        if (std::abs(b.x - a.x) < 0.01F) {
-            return {a, b};
-        }
-        return {a, {a.x, mid_y}, {b.x, mid_y}, b};
-    }
-    const bool to_right = dx >= 0.0F;
-    const PointF a{to_right ? from.right() : from.x, fc.y};
-    const PointF b{to_right ? to.x : to.right(), tc.y};
-    const float mid_x = (a.x + b.x) * 0.5F;
-    if (std::abs(b.y - a.y) < 0.01F) {
-        return {a, b};
-    }
-    return {a, {mid_x, a.y}, {mid_x, b.y}, b};
-}
-
-std::vector<PointF> straight_points(const rhi::Rect& from, const rhi::Rect& to) {
-    const PointF fc = centre(from);
-    const PointF tc = centre(to);
-    const bool to_right = tc.x >= fc.x;
-    return {{to_right ? from.right() : from.x, fc.y}, {to_right ? to.x : to.right(), tc.y}};
-}
-
 bool empty_window(const anim::TimeRange& window) noexcept {
     return !(window.end > window.begin);
 }
@@ -273,11 +218,13 @@ build_flow_figure(FlowFigureSpec spec, const FlowFigureBuildOptions& options) {
             points = edge_spec.waypoints;
         } else if (edge_spec.route == FlowRouteKind::Straight) {
             points = straight_points(out.nodes[from_it->second].box, out.nodes[to_it->second].box);
-        } else {
+        } else if (edge_spec.route == FlowRouteKind::Orthogonal) {
             points =
                 orthogonal_points(out.nodes[from_it->second].box, out.nodes[to_it->second].box);
         }
-        if (points.size() < 2) {
+        // The empty waypoint-less curved route has no points yet (its geometry is the cubic),
+        // so only the polyline routes require two points here.
+        if (points.size() < 2 && !(edge_spec.route == FlowRouteKind::Curved && points.empty())) {
             return std::unexpected(fail(FlowFigureErrorCode::NoRouteGeometry, edge_spec.id,
                                         "edge has no route points"));
         }
@@ -289,7 +236,12 @@ build_flow_figure(FlowFigureSpec spec, const FlowFigureBuildOptions& options) {
         }
         CompiledEdge edge;
         edge.spec = edge_spec;
-        edge.path = anim::MotionPath(segments_from_points(points));
+        if (edge_spec.route == FlowRouteKind::Curved && edge_spec.waypoints.empty()) {
+            edge.path = anim::MotionPath(
+                curved_segments(out.nodes[from_it->second].box, out.nodes[to_it->second].box));
+        } else {
+            edge.path = anim::MotionPath(segments_from_points(points));
+        }
         edge.flat = edge.path.polyline_to(1.0F);
         edge.length = edge.path.length();
         if (!(edge.length > 0.0F)) {

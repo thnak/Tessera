@@ -214,8 +214,10 @@ struct Emitter {
     }
 
     static std::string route_text(const std::string& route) {
-        return "tessera::ui::figure::FlowRouteKind::" +
-               std::string(route == "straight" ? "Straight" : "Orthogonal");
+        const char* name = route == "straight" ? "Straight"
+                           : route == "curved" ? "Curved"
+                                               : "Orthogonal";
+        return "tessera::ui::figure::FlowRouteKind::" + std::string(name);
     }
 
     bool emit_edges(const ir::Node& root) {

@@ -7,6 +7,7 @@
 add_library(tessera_flow_figure STATIC
     flow_figure_build.cpp
     flow_figure_labels.cpp
+    flow_figure_routes.cpp
     flow_figure_paint.cpp)
 
 target_include_directories(tessera_flow_figure PUBLIC

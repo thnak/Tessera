@@ -2467,6 +2467,11 @@ target_link_libraries(flow_figure_golden_tests PRIVATE
 add_test(NAME flow_figure_golden COMMAND flow_figure_golden_tests)
 
 # FlowFigureBuilder compilation: spec validation, derived schedules/reveals, error values.
+add_executable(flow_figure_routes_tests
+    flow_figure_routes_tests.cpp)
+target_link_libraries(flow_figure_routes_tests PRIVATE tessera_flow_figure)
+add_test(NAME flow_figure_routes COMMAND flow_figure_routes_tests)
+
 add_executable(flow_figure_build_tests
     flow_figure_build_tests.cpp)
 

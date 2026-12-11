@@ -235,8 +235,9 @@ sibling painted later covers it like ordinary content.
   `FlowFigureFit::Contain`): one uniform scale centres the intrinsic figure in the
   node box at paint time. There is still no layout-driven recompile; labels measured
   at build time simply scale with the figure.
-- Curved-edge authoring beyond explicit waypoints: routes are straight or orthogonal
-  polylines; no spline controls or automatic edge avoidance.
+- Curved edges exist as one cubic between the orthogonal portals (control points half
+  the portal distance out along the exit/entry directions); arbitrary spline controls,
+  waypoint smoothing and automatic edge avoidance remain deferred.
 - True dashed strokes: the painter stamps continuous segments, so a dash pattern
   would need a new sink operation.
 - Interaction and scrubbing: no hit-testing of nodes, hover/click, or user-driven

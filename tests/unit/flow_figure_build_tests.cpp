@@ -293,37 +293,6 @@ void duration_derivation() {
     }
 }
 
-void straight_vs_orthogonal() {
-    FlowFigureSpec spec;
-    spec.size = {200, 120};
-    spec.nodes = {box_node(1, 0.0F, 0.0F, 40.0F, 20.0F), box_node(2, 100.0F, 60.0F, 40.0F, 20.0F)};
-    spec.edges = {edge_of(1, 1, 2, FlowRouteKind::Straight),
-                  edge_of(2, 1, 2, FlowRouteKind::Orthogonal)};
-    auto built = build_flow_figure(spec);
-    if (!expect(built.has_value(), "a two-node figure builds with both route kinds")) {
-        return;
-    }
-    const CompiledEdge* straight = edge_by_id(*built, 1);
-    const CompiledEdge* orthogonal = edge_by_id(*built, 2);
-    if (!expect(straight != nullptr && orthogonal != nullptr, "both routes compile")) {
-        return;
-    }
-    const auto flat_points = [](const CompiledEdge& edge) {
-        std::size_t total = 0;
-        for (const auto& subpath : edge.flat) {
-            total += subpath.size();
-        }
-        return total;
-    };
-    expect(flat_points(*straight) >= 2, "the straight route keeps its two endpoints");
-    expect(flat_points(*orthogonal) >= 3,
-           "the orthogonal route bends through at least one mid-point");
-    expect(flat_points(*orthogonal) >= flat_points(*straight),
-           "orthogonal flattening is at least as dense");
-    expect(orthogonal->length >= straight->length,
-           "the orthogonal route is never shorter than the straight one");
-}
-
 void validation_errors() {
     expect_error("empty figure", FlowFigureSpec{}, FlowFigureErrorCode::EmptyFigure);
 
@@ -486,7 +455,6 @@ int main() {
     derived_legs(f);
     derived_reveals(f);
     duration_derivation();
-    straight_vs_orthogonal();
     validation_errors();
     route_resolution();
     labels_and_cue_bubble(f);

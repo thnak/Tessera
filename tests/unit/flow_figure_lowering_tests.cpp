@@ -176,8 +176,10 @@ void test_diagnostics() {
     expect(figure("<FlowStep at=\"a\" />"), "TESSERA_FLOWFIGURE_BAD_CHILD",
            "a step is written inside a task");
     expect(figure("<Box />"), "TESSERA_FLOWFIGURE_UNKNOWN_ELEMENT", "an unknown item element");
-    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"curved\" />"),
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"diagonal\" />"),
            "TESSERA_FLOWFIGURE_BAD_VALUE", "a route outside the enum");
+    expect(figure("<FlowEdge from=\"a\" to=\"b\" route=\"curved\" />"), "",
+           "the curved route is in the enum");
     expect(figure("<FlowEdge from=\"a\" to=\"b\" route={\"straight\"} />"), "",
            "a braced string literal is still a literal");
     expect(figure("<FlowEdge from=\"a\" to=\"b\" route={1 + 1} />"), "TESSERA_FLOWFIGURE_PROP_TYPE",
