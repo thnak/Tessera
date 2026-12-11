@@ -20,6 +20,10 @@
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/scene/static_selection.hpp"
 
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
 namespace tessera::ui {
 
 [[nodiscard]] StaticSelectionBridge
@@ -29,5 +33,38 @@ make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
 
 // Deletes the state behind `bridge` and resets it. The router must no longer hold the bridge.
 void destroy_static_selection_bridge(StaticSelectionBridge& bridge);
+
+namespace detail {
+
+// Test-only seam (issue #1326 slice 3a): runs a scope capture against `root` through the same
+// collector the press path uses and returns the entries as (id, serial, text_bytes, block_before)
+// tuples in document order, so tests can pin capture behaviour without reaching into BridgeState.
+// The press-time capture itself is covered through the router (a candidate press leaves a
+// snapshot the next capture replaces); this hook only makes the collector directly drivable.
+struct ScopeProbeEntry {
+    NodeId id = 0;
+    std::uint32_t serial = 0;
+    std::uint32_t text_bytes = 0;
+    bool block_before = false;
+};
+
+// Captures with `bridge`'s style provider. Returns false (and an empty vector) when the collector
+// refused (depth/entry caps, duplicate ids).
+[[nodiscard]] bool capture_scope_for_test(const StaticSelectionBridge& bridge, const Node& root,
+                                          std::vector<ScopeProbeEntry>& entries);
+
+// Validates `offset` for the entry at `entry_index` of the probe capture against the live scene.
+// `alive` is false for a gone node or a serial mismatch (a rebuilt node wearing the id);
+// `clamped_offset` fits the node's live text length when alive.
+struct ScopeProbeValidation {
+    bool alive = false;
+    std::size_t clamped_offset = 0;
+};
+[[nodiscard]] ScopeProbeValidation validate_scope_for_test(const StaticSelectionBridge& bridge,
+                                                           const Node& root,
+                                                           std::uint32_t entry_index,
+                                                           std::size_t offset);
+
+} // namespace detail
 
 } // namespace tessera::ui

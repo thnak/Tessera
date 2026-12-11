@@ -20,6 +20,8 @@ add_library(tessera_app STATIC
     # that may name the controller, the paint geometry and the hal clipboard together; the router
     # in `tessera_scene` sees only plain data through it.
     ../ui/scene/static_selection.cpp
+    ../ui/scene/static_selection_scope.cpp
+    ../ui/scene/static_selection_scope.hpp
     static_selection_bridge.hpp
     # The adaptive-quality ladder of AppHost::Impl (god-type audit slice 10): the controller, its
     # diagnostics recording, and the two application rules a decision implies.
@@ -102,8 +104,11 @@ target_include_directories(tessera_app PUBLIC
 
 # The adaptive-quality controller is private runtime state (src/runtime/adaptive_quality.hpp, like
 # this module's own window_config.hpp); the host owns it but app code never sees the type.
+# `src/app` itself is on the path so the selection bridge TU in src/ui/scene (compiled into this
+# target) finds its own header.
 target_include_directories(tessera_app PRIVATE
-    ${PROJECT_SOURCE_DIR}/src/runtime)
+    ${PROJECT_SOURCE_DIR}/src/runtime
+    ${PROJECT_SOURCE_DIR}/src/app)
 
 target_link_libraries(tessera_app PUBLIC
     tessera_accessibility

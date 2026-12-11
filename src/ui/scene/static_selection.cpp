@@ -27,6 +27,8 @@
 // the next copy/reset, and the node itself is gone either way.
 
 #include "node_lookup.hpp"
+#include "static_selection_bridge.hpp" // src/app, on this target's private include path
+#include "static_selection_scope.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/text_field_geometry.hpp"
@@ -69,6 +71,11 @@ struct BridgeState {
     // The node whose PaintData decoration this bridge published last, resolved by id on every
     // use - never dereferenced raw across calls, so a destroyed node cannot dangle here.
     NodeId decorated_id = 0;
+    // The scope snapshot from the last press that started a static selection (issue #1326 slice
+    // 3a): plain data for the cross-node slices, captured at press and read by nothing yet.
+    // Cleared on a press that names no candidate, so a stale snapshot never outlives the gesture
+    // that took it; capacity is retained across captures (clear() keeps it).
+    ScopeSnapshot scope;
 };
 
 const style::ComputedStyle& empty_style() {
@@ -76,9 +83,14 @@ const style::ComputedStyle& empty_style() {
     return none;
 }
 
+// The host's current provider through the slot (see BridgeState::styles_slot): re-read on
+// every call because rebuilds replace the object. Null when no host lent one.
+paint::StyleProvider* styles_of(const BridgeState& state) {
+    return state.styles_slot != nullptr ? *state.styles_slot : nullptr;
+}
+
 const style::ComputedStyle& style_of(BridgeState& state, const Node& node) {
-    paint::StyleProvider* const styles =
-        state.styles_slot != nullptr ? *state.styles_slot : nullptr;
+    paint::StyleProvider* const styles = styles_of(state);
     return styles != nullptr ? styles->resolve(node) : empty_style();
 }
 
@@ -253,6 +265,16 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
         if (state->controller.range().start.node != 0) {
             state->decorated_id = node->id();
         }
+        // Capture the scope snapshot for the cross-node slices (issue #1326 slice 3a). Gated to
+        // presses that actually started a selection on a candidate: a press on chrome or empty
+        // scene must not pay a whole-tree walk, and a snapshot taken here is exactly the scope a
+        // later cross-node drag or Ctrl+A would resolve against. Nothing reads it yet; capture
+        // refusal (too deep, too many candidates) leaves an empty snapshot and changes nothing.
+        if (state->controller.range().start.node != 0) {
+            (void)collect_scope_snapshot(state->scope, root, styles_of(*state));
+        } else {
+            state->scope.clear();
+        }
         return plain(state->controller.range());
     }
     case StaticSelectionAction::Drag: {
@@ -333,7 +355,8 @@ StaticSelectionBridge make_static_selection_bridge(paint::StyleProvider* const* 
                                                    hal::Clipboard* clipboard) {
     // The state outlives the bridge: the installing host owns it and clears the bridge from the
     // router before destroying it (the same borrowed contract as the host services).
-    auto* state = new BridgeState{styles_slot, metrics, clipboard, SelectionController{}, 0, 0};
+    auto* state = new BridgeState{styles_slot, metrics, clipboard,      SelectionController{},
+                                  0,           0,       ScopeSnapshot{}};
     StaticSelectionBridge bridge;
     bridge.user = state;
     bridge.candidate = &candidate_hook;
@@ -346,5 +369,36 @@ void destroy_static_selection_bridge(StaticSelectionBridge& bridge) {
     delete static_cast<BridgeState*>(bridge.user);
     bridge = StaticSelectionBridge{};
 }
+
+namespace detail {
+
+bool capture_scope_for_test(const StaticSelectionBridge& bridge, const Node& root,
+                            std::vector<ScopeProbeEntry>& entries) {
+    entries.clear();
+    auto* state = static_cast<BridgeState*>(bridge.user);
+    if (state == nullptr) {
+        return false;
+    }
+    const bool captured = collect_scope_snapshot(state->scope, root, styles_of(*state));
+    entries.reserve(state->scope.entries.size());
+    for (const ScopeEntry& entry : state->scope.entries) {
+        entries.push_back(
+            ScopeProbeEntry{entry.id, entry.serial, entry.text_bytes, entry.block_before});
+    }
+    return captured;
+}
+
+ScopeProbeValidation validate_scope_for_test(const StaticSelectionBridge& bridge, const Node& root,
+                                             std::uint32_t entry_index, std::size_t offset) {
+    auto* state = static_cast<BridgeState*>(bridge.user);
+    if (state == nullptr) {
+        return {};
+    }
+    const ScopeValidation validation =
+        validate_scope_offset(state->scope, root, entry_index, offset);
+    return ScopeProbeValidation{validation.alive, validation.clamped_offset};
+}
+
+} // namespace detail
 
 } // namespace tessera::ui
