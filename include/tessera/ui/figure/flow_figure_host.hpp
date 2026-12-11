@@ -72,6 +72,12 @@ public:
     // node (drives a "jump to step" interaction without the host owning pointer plumbing).
     // True when a node was hit and the seek happened (the frame is damaged either way).
     bool click(const Node& node, rendering::path::PointF world_point);
+    // Hover (ADR-135 slice 22): forwards a pointer position like click/drag; the hovered figure
+    // node (drives the painter's static highlight ring) updates only on change. True when the
+    // hover changed. `pointer_leave` clears it; both damage the node on change.
+    bool pointer_move(const Node& node, rendering::path::PointF world_point);
+    bool pointer_leave(const Node& node);
+    [[nodiscard]] FlowNodeId hover_node(const Node& node) const noexcept;
     // Drag scrubbing (ADR-135 slice 20): seeks proportionally to the pointer's figure-local x
     // across the figure width (the usual timeline-scrub mapping). Stateless like `click` — the
     // caller owns the gesture and forwards every move; the host seeks, damages, and re-seeds its

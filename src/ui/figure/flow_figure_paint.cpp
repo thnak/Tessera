@@ -404,6 +404,20 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
         }
     }
 
+    // 4b. Hover ring (slice 22): a static Highlight ring on the hovered node, independent of
+    // the timeline emphasis windows above (`paint_emphasis` gates only the latter).
+    if (options.hover_node != kNoFlowNode) {
+        for (const FlowNodeSpec& node : figure.nodes) {
+            if (node.id != options.hover_node) {
+                continue;
+            }
+            sink.fill_rounded_ring(place(node.box), with_opacity(theme.highlight, alpha),
+                                   std::max(0.0F, theme.node_radius * scale),
+                                   theme.emphasis_width * scale);
+            break;
+        }
+    }
+
     // 5. Task dots on top of nodes/edges, each label riding beside its dot.
     for (std::size_t task_index = 0; task_index < figure.tasks.size(); ++task_index) {
         const CompiledTask& task = figure.tasks[task_index];

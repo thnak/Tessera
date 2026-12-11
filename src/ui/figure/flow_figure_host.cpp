@@ -321,6 +321,35 @@ bool FlowFigureHost::drag_to(const Node& node, rendering::path::PointF world_poi
     return true;
 }
 
+bool FlowFigureHost::pointer_move(const Node& node, rendering::path::PointF world_point) {
+    Entry* entry = const_cast<Entry*>(find(node));
+    if (entry == nullptr) {
+        return false;
+    }
+    const FlowNodeId hit = node_at(node, world_point);
+    if (hit == entry->paint_options.hover_node) {
+        return false;
+    }
+    entry->paint_options.hover_node = hit;
+    entry->node->mark_dirty(kRepaint);
+    return true;
+}
+
+bool FlowFigureHost::pointer_leave(const Node& node) {
+    Entry* entry = const_cast<Entry*>(find(node));
+    if (entry == nullptr || entry->paint_options.hover_node == kNoFlowNode) {
+        return false;
+    }
+    entry->paint_options.hover_node = kNoFlowNode;
+    entry->node->mark_dirty(kRepaint);
+    return true;
+}
+
+FlowNodeId FlowFigureHost::hover_node(const Node& node) const noexcept {
+    const Entry* entry = find(node);
+    return entry != nullptr ? entry->paint_options.hover_node : kNoFlowNode;
+}
+
 bool FlowFigureHost::set_fit(const Node& node, FlowFigureFit fit) {
     Entry* entry = const_cast<Entry*>(find(node));
     if (entry == nullptr) {

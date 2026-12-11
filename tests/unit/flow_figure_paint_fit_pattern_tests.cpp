@@ -196,6 +196,42 @@ void dashed_edges() {
     expect(solid_stamps > stamps, "dash_off=0 falls back to a continuous stroke");
 }
 
+void hover_ring() {
+    // ADR-135 slice 22: the hover ring is a static Highlight on the hovered node, emitted
+    // regardless of the timeline (t=0 has no emphasis windows open in the fixture).
+    auto built = make_figure();
+    if (!expect(built.has_value(), "the fixture builds")) {
+        return;
+    }
+    const CompiledFlowFigure& figure = *built;
+
+    FlowFigurePaintOptions hovered;
+    hovered.hover_node = figure.nodes.front().id;
+    const RecordingSink sink = paint_at(figure, 0.0, 1.0F, hovered);
+    const Color& highlight = figure.theme.highlight;
+    std::size_t rings = 0;
+    bool on_first_node = false;
+    for (const RecordingSink::Event& event : sink.events) {
+        if (event.kind == Kind::FillRoundedRing && same_color(event.color, highlight)) {
+            ++rings;
+            const Rect& box = figure.nodes.front().box;
+            on_first_node = near(event.rect.x, box.x) && near(event.rect.y, box.y) &&
+                            near(event.rect.width, box.width) &&
+                            near(event.rect.height, box.height);
+        }
+    }
+    expect(rings == 1 && on_first_node, "exactly one hover ring on the hovered node");
+
+    const RecordingSink plain = paint_at(figure, 0.0, 1.0F);
+    std::size_t plain_rings = 0;
+    for (const RecordingSink::Event& event : plain.events) {
+        if (event.kind == Kind::FillRoundedRing && same_color(event.color, highlight)) {
+            ++plain_rings;
+        }
+    }
+    expect(plain_rings == 0, "no hover ring without a hovered node");
+}
+
 } // namespace
 
 int main() {
@@ -207,5 +243,6 @@ int main() {
     contain_fit(*built);
     node_pattern_fill();
     dashed_edges();
+    hover_ring();
     return failures == 0 ? 0 : 1;
 }

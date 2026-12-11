@@ -35,6 +35,10 @@ struct FlowFigurePaintOptions {
     bool paint_emphasis = true;
     FlowFigureChartPainter chart{};
     FlowFigureFit fit = FlowFigureFit::None;
+    // Hover ring (ADR-135 slice 22): the figure node under the pointer, painted as a static
+    // Highlight ring in the theme highlight colour after the timeline emphasis. kNoFlowNode
+    // (the default) paints no ring, exactly like a figure without emphasis specs.
+    FlowNodeId hover_node = kNoFlowNode;
 };
 
 // The figure-local -> slot mapping the painter applies (ADR-135 slice 19): one source of truth

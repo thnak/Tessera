@@ -432,6 +432,34 @@ bool step_announcements() {
     return ok;
 }
 
+bool hover_tracking() {
+    // ADR-135 slice 22: pointer_move follows node_at; changes damage, repeats do not.
+    Scene scene;
+    bool ok = expect(scene.host.hover_node(*scene.figure_node) == tessera::ui::figure::kNoFlowNode,
+                     "no hover before any pointer move");
+    scene.settle();
+    ok = expect(scene.host.pointer_move(*scene.figure_node, {20, 40}),
+                "moving onto a node changes hover") &&
+         ok;
+    ok = expect(scene.host.hover_node(*scene.figure_node) == 1, "the first node is hovered") && ok;
+    ok = expect(has_flag(scene.figure_node->dirty(), tessera::ui::Dirty::Paint),
+                "hover change damages the node") &&
+         ok;
+    ok = expect(!scene.host.pointer_move(*scene.figure_node, {30, 45}),
+                "moving within the same node does not change hover") &&
+         ok;
+    ok = expect(scene.host.pointer_move(*scene.figure_node, {150, 40}),
+                "moving to the second node changes hover") &&
+         ok;
+    ok = expect(scene.host.pointer_leave(*scene.figure_node), "leaving clears hover") && ok;
+    ok = expect(!scene.host.pointer_leave(*scene.figure_node), "leaving twice changes nothing") &&
+         ok;
+    ok = expect(scene.host.hover_node(*scene.figure_node) == tessera::ui::figure::kNoFlowNode,
+                "hover is empty after leave") &&
+         ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -443,5 +471,6 @@ int main() {
     ok = hit_testing_and_click_seek() && ok;
     ok = drag_scrubs_the_timeline() && ok;
     ok = step_announcements() && ok;
+    ok = hover_tracking() && ok;
     return ok ? 0 : 1;
 }

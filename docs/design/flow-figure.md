@@ -197,7 +197,8 @@ topmost figure node under a point; `click` additionally seeks the player to the 
 moment any task rests at that node (a step's begin, or the previous leg's arrival), so a "jump
 to step" interaction needs no extra plumbing in the host. `drag_to` scrubs proportionally
 across the figure width (stateless: the caller owns the gesture and forwards every move).
-Hover styling is not built.
+Hover styling draws a static Highlight ring on the hovered node (host `pointer_move` /
+`pointer_leave`, painter option `hover_node`), independent of the timeline emphasis.
 
 A node can also borrow a chart surface: `attach_chart(node, node_id, surface)` paints a
 [`ChartSurface`](../specs/chart-line-v1.md) into that figure node's box after its media and
@@ -253,8 +254,8 @@ sibling painted later covers it like ordinary content.
 - Dashed strokes are painter-level: `dash_on`/`dash_off` runs are honoured by the same
   stamps (phase from the route start, shared by track and revealed prefix), so no sink
   dash operation is needed; per-edge phase offsets are not supported.
-- Interaction: the host offers hit testing, click-to-seek and drag scrubbing (below);
-  hover styling is not built.
+- Interaction: the host offers hit testing, click-to-seek, drag scrubbing and a hover
+  ring (below); there is no hover-driven data readout.
 - Per-step announcements landed with the host: `aria-live="polite"` is declared on the
   figure node at attach, and `aria-valuetext` names the occupied steps
   (`"<task>: <node>"`, `"A to B"` while travelling), rewritten only when a step key
