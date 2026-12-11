@@ -29,6 +29,11 @@ function include/tessera/app/bench_report.hpp tessera::app::write_bench_report
 header include/tessera/app/caret_seam.hpp
 class include/tessera/app/caret_seam.hpp tessera::app::CaretSeam
 
+header include/tessera/app/context_menu.hpp
+class include/tessera/app/context_menu.hpp tessera::app::DefaultContextMenu
+class include/tessera/app/context_menu.hpp tessera::hal::Clipboard
+class include/tessera/app/context_menu.hpp tessera::ui::Node
+
 header include/tessera/app/frame_guard.hpp
 class include/tessera/app/frame_guard.hpp tessera::app::BusyRetryBudget
 class include/tessera/app/frame_guard.hpp tessera::app::FrameFailureGuard
@@ -41,12 +46,14 @@ constant include/tessera/app/frame_times.hpp tessera::app::kBenchWarmupFrames
 header include/tessera/app/host.hpp
 class include/tessera/app/host.hpp tessera::app::AppHost
 class include/tessera/app/host.hpp tessera::app::WindowChrome
+class include/tessera/app/host.hpp tessera::hal::Clipboard
 class include/tessera/app/host.hpp tessera::ui::InputRouter
 class include/tessera/app/host.hpp tessera::ui::text::TextMeasurer
 struct include/tessera/app/host.hpp tessera::app::AdaptiveQualityPolicy
 struct include/tessera/app/host.hpp tessera::app::HostConfig
 struct include/tessera/app/host.hpp tessera::app::HostFrame
 struct include/tessera/app/host.hpp tessera::app::WindowChromeOptions
+struct include/tessera/app/host.hpp tessera::ui::InputDispatchResult
 enum include/tessera/app/host.hpp tessera::app::BackDispatch
 alias include/tessera/app/host.hpp tessera::app::BackHandler
 
@@ -4573,6 +4580,7 @@ constant include/tessera/ui/key_code.hpp tessera::ui::key::kEscape
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kF1
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kHome
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kInsert
+constant include/tessera/ui/key_code.hpp tessera::ui::key::kMenu
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kMeta
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kPageDown
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kPageUp
@@ -5123,6 +5131,7 @@ header include/tessera/ui/scene/event_payloads.hpp
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::AnimationEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ClickEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::CompositionEvent
+struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ContextMenuEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ErrorInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::FocusEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ImageLoadEvent
@@ -5142,6 +5151,7 @@ function include/tessera/ui/scene/event_payloads.hpp tessera::ui::bind_text_chan
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::bind_text_submit
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::click_event
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::composition_event
+function include/tessera/ui/scene/event_payloads.hpp tessera::ui::context_menu_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::error_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::event_text
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::focus_event_info
@@ -6128,6 +6138,13 @@ header include/tessera/ui/text/composition_state.hpp
 class include/tessera/ui/text/composition_state.hpp tessera::ui::text::CompositionState
 struct include/tessera/ui/text/composition_state.hpp tessera::ui::text::PreeditRange
 
+header include/tessera/ui/text/context_menu_model.hpp
+struct include/tessera/ui/text/context_menu_model.hpp tessera::ui::text::ContextMenuItem
+struct include/tessera/ui/text/context_menu_model.hpp tessera::ui::text::ContextMenuModel
+function include/tessera/ui/text/context_menu_model.hpp tessera::ui::text::activate_context_menu_command
+function include/tessera/ui/text/context_menu_model.hpp tessera::ui::text::build_context_menu
+constant include/tessera/ui/text/context_menu_model.hpp tessera::ui::text::kContextMenuItemCount
+
 header include/tessera/ui/text/edit_buffer.hpp
 class include/tessera/ui/text/edit_buffer.hpp tessera::ui::text::EditBuffer
 struct include/tessera/ui/text/edit_buffer.hpp tessera::ui::text::CaretPosition
@@ -6943,6 +6960,12 @@ prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.disable
 prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.label
 prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.onSelect
 prop packages/tessera-ui/ComplexSelectorOption.tsx ComplexSelectorOption.selected
+
+component packages/tessera-ui/ContextMenu.tsx ContextMenu
+prop packages/tessera-ui/ContextMenu.tsx ContextMenu.children
+prop packages/tessera-ui/ContextMenu.tsx ContextMenu.disabled
+prop packages/tessera-ui/ContextMenu.tsx ContextMenu.label
+prop packages/tessera-ui/ContextMenu.tsx ContextMenu.trigger
 
 component packages/tessera-ui/CopyButton.tsx CopyButton
 prop packages/tessera-ui/CopyButton.tsx CopyButton.copied
