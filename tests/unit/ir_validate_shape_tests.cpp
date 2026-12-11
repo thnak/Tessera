@@ -182,13 +182,6 @@ void test_loops() {
         },
         "");
     expect(
-        "a sortBy item resolves inside the key",
-        [](auto& m) {
-            row_node(m).loop->source = ir::make_list_sort(ir::make_ref("state::rows"), "key", "row",
-                                                          "", ir::make_ref("row.value"));
-        },
-        "");
-    expect(
         "a sort over a non-ref is not a loop source",
         [](auto& m) {
             row_node(m).loop->source = ir::make_list_sort(

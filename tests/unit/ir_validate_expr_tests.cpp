@@ -69,6 +69,13 @@ void test_expressions() {
         },
         "");
     expect(
+        "a key sort binds its item",
+        [&](auto& m) {
+            set_text(
+                m, ir::make_list_sort(ir::make_ref("state::n"), "key", "x", "", ir::make_ref("x")));
+        },
+        "");
+    expect(
         "a less sort binds both items",
         [&](auto& m) {
             set_text(

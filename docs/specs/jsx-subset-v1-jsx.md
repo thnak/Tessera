@@ -127,11 +127,8 @@ Only this form is accepted:
   (`int`, `float`, `string` byte-wise, `bool`), `rows.sortBy(r => r.name)` (or `rows.sort(r =>
   r.name)`) sorts by a key expression, and `rows.sort((a, b) => a.age < b.age)` sorts by a
   strict-less predicate. All three are stable, return a new list, and never mutate the receiver.
-  A `sort` may also appear in a handler or a state setter argument, like any pure expression.
-  `rows.sortBy(primary).thenBy(secondary)` refines a `sortBy` with a secondary key: because every
-  sort is stable, the result orders by (primary, secondary), as LINQ's `ThenBy` does. `thenBy` on
-  anything that is not a `sortBy` result is an error. `compare(a, b)` is the pure function behind
-  the order (-1/0/1), so a comparator can be `rows.sort((a, b) => compare(a.name, b.name) < 0)`.
+  `sortBy(primary).thenBy(secondary)` refines with a secondary key (stable sorts nest, LINQ's
+  `ThenBy`); `compare(a, b)` is the order as -1/0/1, so `sort((a, b) => compare(a.x, b.x) < 0)`.
 - Large collections use `VirtualList`/`VirtualGrid` ([`virtualization-v1.md`](virtualization-v1.md)),
   not `.map`; their item template still requires a plain list reference.
 
