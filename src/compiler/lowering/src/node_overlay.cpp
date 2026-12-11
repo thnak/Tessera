@@ -63,7 +63,9 @@ bool check_overlay_literal(NodeState& state, const ElementInfo& element, std::st
         return token_in({"start", "center", "end"});
     }
     if (name == "focus") {
-        return token_in({"content", "none"});
+        // `first` (OverlayFocus::First): the popup opens without taking focus (a listbox that
+        // opens while typing) and a later `focus_first` — the input's ArrowDown — moves into it.
+        return token_in({"content", "none", "first"});
     }
     if (name == "id") {
         const auto* text = std::get_if<std::string>(&value.literal);

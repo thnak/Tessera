@@ -57,8 +57,14 @@ struct PixelText {
 }
 
 [[nodiscard]] inline Node* first_focusable(Node& node) {
+    // The same walk the FocusManager's focusable collection makes: a subtree that is not
+    // rendered (`display: none` filter rows, `visibility: hidden`) is skipped whole, so the
+    // first node found is one `request_focus` will actually accept.
+    if (!node.rendered()) {
+        return nullptr;
+    }
     for (const auto& child : node.children()) {
-        if (child->focusable()) {
+        if (child->focusable() && child->rendered()) {
             return child.get();
         }
         if (Node* found = first_focusable(*child)) {

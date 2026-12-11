@@ -29,6 +29,8 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "scrollBy";
         } else if (action.kind == ActionKind::PreventDefault) {
             kind = "preventDefault";
+        } else if (action.kind == ActionKind::OverlayFocusFirst) {
+            kind = "overlayFocusFirst";
         } else if (action.kind == ActionKind::CallProp) {
             kind = "callProp";
         } else if (action.kind == ActionKind::If) {

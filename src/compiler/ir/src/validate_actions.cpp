@@ -276,16 +276,18 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
         }
         if (action.kind == ActionKind::Focus || action.kind == ActionKind::Blur ||
             action.kind == ActionKind::ScrollIntoView ||
-            action.kind == ActionKind::PreventDefault) {
+            action.kind == ActionKind::PreventDefault ||
+            action.kind == ActionKind::OverlayFocusFirst) {
             if (action.kind != ActionKind::PreventDefault &&
+                action.kind != ActionKind::OverlayFocusFirst &&
                 (!starts_with(action.target, "ref::") || scope.ids.count(action.target) == 0)) {
                 context.report("TESSERA_IR_UNRESOLVED",
                                "action target `" + action.target + "` is not a ref", where);
             }
             if (action.value || !action.args.empty()) {
                 context.report("TESSERA_IR_MALFORMED",
-                               "a `focus`, `blur`, `scrollIntoView` or `preventDefault` action "
-                               "carries no value",
+                               "a `focus`, `blur`, `scrollIntoView`, `preventDefault` or "
+                               "`focusFirst` action carries no value",
                                where);
             }
             continue;

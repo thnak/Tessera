@@ -209,7 +209,7 @@ overlay content root while `open` is true.
 | `side` | `"top"`, `"bottom"`, `"start"`, `"end"`, `"center"` | no | `"bottom"` | E | `props.side` | With no `anchor`, the window edge the overlay sits against. A string-token expression (ADR-100); a literal is a closed token, a runtime value outside the set keeps the default |
 | `align` | `"start"`, `"center"`, `"end"` | no | `"center"` | E | `props.align` | As `side` |
 | `gap` | number | no | `0` | E | `props.gap` | Logical pixels, at least 0 (a negative runtime value is clamped to 0; a negative literal is `TESSERA_IR_UNSUPPORTED`) |
-| `focus` | `"content"`, `"none"` | no | layer default | L | `props.focus` | |
+| `focus` | `"content"`, `"none"`, `"first"` | no | layer default | L | `props.focus` | `"first"` opens without taking focus (`OverlayFocus::First`); a handler's `focusFirst()` then descends into the content (see below) |
 | `dismissOnEscape`, `dismissOnOutside` | bool | no | layer default | E | `props.<name>` | A bool expression (ADR-100), so a Dialog can take them as props. Absent: the layer default |
 | `persistent` | bool | no | `false` | E | `props.persistent` | A bool expression (ADR-100) |
 | `priority` | int | no | `0` | L | `props.priority` | Orders entries of one layer |
@@ -225,6 +225,12 @@ overlay content root while `open` is true.
   a non-finite coordinate counts as 0.
 - Children: exactly one element (`TESSERA_JSX_CHILDREN_COUNT`), not conditional, looped or a fragment.
   Wrap siblings in a `View`.
+- `focus="first"`: the handler statement `focusFirst()` (no arguments, no receiver) moves focus
+  to the first focusable node of this component's one `focus="first"` Overlay content, through the
+  component's FocusManager; before the entry mounts the request stays pending on the entry and the
+  host's per-frame `apply_focus` resolves it after layout. Lowering accepts it in any handler;
+  codegen rejects it (`TESSERA_CODEGEN_UNSUPPORTED`) when the component has no `focus="first"`
+  Overlay. Closing while focus is inside returns it to where it was, exactly as for `"content"`.
 - Placement: an `Overlay` is a child of a container, never the component root, and never inside a
   `.map` list template (the host owns one content root per entry). Each `<Overlay>` of a component is
   its own binding.

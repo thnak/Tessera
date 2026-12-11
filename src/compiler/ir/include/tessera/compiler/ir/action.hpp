@@ -106,7 +106,14 @@ enum class ActionKind : std::uint8_t {
     // }` and `result_type` stays the value type); for `race` the join's own `result` and
     // `result_type` name the winner's value and every child's `result` is empty. `idempotent`:
     // every child method is. Valid where an `Await` is.
-    Join
+    Join,
+    // `overlay.focusFirst()` in a handler (the `focus="first"` Overlay policy): `target` is the
+    // Overlay node's `node::N` id and there is no value. The generated code calls the binding's
+    // `focus_first` through the component's FocusManager, moving focus to the first focusable
+    // node of the popup content; before the entry mounts the host keeps the request pending and
+    // its per-frame `apply_focus` resolves it after layout. Unlike `Focus` the target is a popup,
+    // not a ref, so no node needs to exist yet when the handler runs.
+    OverlayFocusFirst
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults

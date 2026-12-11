@@ -97,6 +97,8 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
             uses_behaviors(*target) || node_instances_use_behaviors(module, target->root, 1);
         entry.services =
             uses_services(*target) || node_instances_use_services(module, target->root, 1);
+        entry.focus = component_uses_focus_actions(*target) ||
+                      node_instances_use_focus(module, target->root, 1);
         if (!collect_instance_props(module, owner, node, *target, entry, error) ||
             !check_multi_root_use(module, owner, node, in_template, error)) {
             return false;

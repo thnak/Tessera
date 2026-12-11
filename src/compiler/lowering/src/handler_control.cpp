@@ -125,6 +125,19 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
         if (dispatch) {
             return dispatch;
         }
+        // `focusFirst()`: move focus into the component's one `focus="first"` Overlay. The
+        // action carries no target; codegen resolves the binding (and errors when there is not
+        // exactly one), because lowering a handler cannot see the whole component tree here.
+        if (callee.text == "focusFirst") {
+            if (statement.operands.size() != 1) {
+                fail_hook(state, "TESSERA_IR_UNSUPPORTED", "`focusFirst()` takes no arguments",
+                          statement.span, kBodyRule);
+                return std::nullopt;
+            }
+            ir::Action action;
+            action.kind = ir::ActionKind::OverlayFocusFirst;
+            return action;
+        }
         if (const rules::Symbol* setter = state.context.analysis.find(callee.text);
             setter != nullptr && setter->kind == rules::SymbolKind::StateSetter) {
             // The setter of a writable environment hook (`useThemeState`, #1236) is not a state

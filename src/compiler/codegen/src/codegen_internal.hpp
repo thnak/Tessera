@@ -227,6 +227,10 @@ struct ComponentInstance {
     // True when the referenced component (or one nested under it) declares a `useService`, so the
     // owner's mount(context) must hand the context to this instance (issue #1216).
     bool services = false;
+    // True when the referenced component (or one nested under it) uses `ref.focus()` / `ref.blur()`
+    // / `focusFirst()`, so the owner's attach_behaviors must lend it the router's FocusManager
+    // through `set_focus_manager` (the actions are silent no-ops without one).
+    bool focus = false;
     // A conditional instance whose subtree is built on the first show instead of in build()
     // (docs/design/compiler-node-state.md, "lazy branch"); see mark_lazy_branches.
     bool lazy = false;
@@ -310,6 +314,10 @@ struct DynamicMetadata {
 // Whether a handler holds `ref.focus()` / `ref.blur()`, also inside an `if` branch
 // (emit_focus.cpp): the generated base then declares `focus_manager_`.
 [[nodiscard]] bool component_uses_focus_actions(const ir::Component& component);
+// True when a component instance in the subtree of `node` uses a focus action, directly or through
+// its own instances (the transitive half of `component_uses_focus_actions`, for forwarding).
+[[nodiscard]] bool node_instances_use_focus(const ir::IrModule& module, const ir::Node& node,
+                                            unsigned depth);
 // `r.scrollIntoView()` (ADR-110): the header then includes the scroll system.
 [[nodiscard]] bool component_uses_scroll_actions(const ir::Component& component);
 // The scene-action includes of the header: `scroll.hpp` and `focus.hpp` (emit_focus.cpp).

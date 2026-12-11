@@ -8,11 +8,11 @@ ComboBox
   <ComboBox label="Locked" options={["A"]} disabled />
 (c) Headless expectations (combobox_headless):
   - label text, a textbox named by label, a button named "<label> options" (aria-expanded false).
-  - typing edits the text and opens nothing; ArrowDown in the input (or a click on the toggle) opens one overlay entry with role=listbox named by label.
+  - typing a non-empty query edits the text and opens one overlay entry with role=listbox named by label while focus stays in the textbox; clearing the text closes it; ArrowDown in the input (or a click on the toggle) opens it too.
   - focus enters the listbox; Down/Up rove, "Da Nang"/"Hanoi" typeahead works; "Hoi An" (disabled) is skipped.
   - choosing "Hue" writes "Hue" into the input, aria-selected=true on it, onChange(2) once, popup closes, focus returns.
   - typing after a choice clears aria-selected. Escape / outside press closes. Disabled never opens.
-  - type "ha" in the input, then ArrowDown: only rows whose label contains "ha" (any case) are shown; a hidden row is not focusable and onChange still reports the position in options (ADR-100).
+  - type "ha" in the input: only rows whose label contains "ha" (any case) are shown as it opens; ArrowDown then moves focus in; a hidden row is not focusable and onChange still reports the position in options (ADR-100).
 (d) Covered by tests/unit/library_menu_select_tests.cpp (see _registration/Menu.txt (d)).
 (e) docs/README.md: see _registration/Menu.txt (e).
 (g) Runtime run 2026-12-08: samples/gallery/wavec_runtime_tests.cpp (ctest gallery_wavec_runtime) implements the section (c) expectations over the page "wavec"; the results and the fixes are in the component spec section 9.

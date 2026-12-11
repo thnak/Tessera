@@ -150,6 +150,20 @@ void emit_overlay_fields(CppWriter& writer, const DynamicPlan& plan) {
                     " = nullptr; // the host content root it sits in");
         writer.line("std::unique_ptr<tessera::ui::OverlayBinding> " + binding_member(site.ordinal) +
                     ";");
+        if (string_prop(*site.node, "focus") == "first") {
+            // The `focusFirst()` action emitter calls this helper by the node's IR id with the
+            // `::` stripped (`node::7` -> `overlay_focus_first_node_7`), the same spelling the
+            // action side derives, so the ordinal stays in one place (the binding member).
+            std::string helper = site.node->id;
+            for (char& c : helper) {
+                if (c == ':') {
+                    c = '_';
+                }
+            }
+            writer.line("bool overlay_focus_first_" + helper + "() { return " +
+                        binding_member(site.ordinal) + " && " + binding_member(site.ordinal) +
+                        "->focus_first(focus_manager_); }");
+        }
     }
 }
 
@@ -177,7 +191,10 @@ bool emit_overlay_mount(CppWriter& writer, const ir::Component& component,
         }
         if (const std::string focus = string_prop(node, "focus"); !focus.empty()) {
             writer.line(std::string("base.focus = tessera::ui::OverlayFocus::") +
-                        (focus == "content" ? "Content" : "None") + ";");
+                        (focus == "content" ? "Content"
+                         : focus == "first" ? "First"
+                                            : "None") +
+                        ";");
         }
         bool flag = false;
         if (bool_prop(node, "dismissOnEscape", flag)) {
@@ -362,6 +379,13 @@ bool emit_overlay_update(CppWriter& writer, const ir::Component& component, cons
             }
             writer.line(binding + "->" + option.setter + "(" + option.wrap_open + emitted.text +
                         option.wrap_close + ");");
+        }
+        if (string_prop(node, "focus") == "first") {
+            const std::string live_now = "this->" + live_member(site.ordinal);
+            const std::string owned_now = "this->" + owned_slot(site.ordinal);
+            writer.line(binding + "->set_first_focusable_id(" + owned_now + " != nullptr ? " +
+                        owned_now + "->id() : (" + live_now + " != nullptr ? " + live_now +
+                        "->id() : tessera::ui::NodeId{0}));");
         }
         writer.line(binding + "->update(static_cast<bool>(" + condition.text + "));");
         writer.close("");

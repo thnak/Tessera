@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/overlay/overlay_binding.hpp"
+#include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
 #include <utility>
@@ -103,6 +104,11 @@ void OverlayBinding::set_on_dismiss(std::function<void(OverlayDismissReason)> ca
 }
 
 void OverlayBinding::update(bool open) {
+    if (!open) {
+        // A close edge forgets a remembered descent: it asked for focus inside a popup that is
+        // not opening, and carrying it to the next open would yank focus months later.
+        focus_first_pending_ = false;
+    }
     if (open == requested_) {
         return;
     }
@@ -152,6 +158,35 @@ void OverlayBinding::update(bool open) {
         }
     };
     state_->handle = host_.open(std::move(spec));
+    if (focus_first_pending_) {
+        // The handler asked before this edge existed (see focus_first): the entry is pending
+        // until the host flushes it, so the request goes pending on the entry for apply_focus.
+        focus_first_pending_ = false;
+        host_.request_first_focus(state_->handle);
+    }
+}
+
+bool OverlayBinding::focus_first(FocusManager* focus_manager) {
+    if (focus_manager == nullptr || base_.focus != OverlayFocus::First) {
+        return false;
+    }
+    if (!state_->handle) {
+        // No entry yet: the handler runs ahead of the apply_state whose update() carries the
+        // open edge (set_open(true); focusFirst(); apply_state();), so remember the descent
+        // for that edge instead of dropping it. A following update(false) forgets it again.
+        focus_first_pending_ = true;
+        return false;
+    }
+    if (host_.focus_first(state_->handle)) {
+        return true;
+    }
+    // Not mounted yet (the open edge was recorded this frame and the host flushes at the frame
+    // boundary): keep the request pending on the entry, and the host's per-frame `apply_focus`
+    // resolves it once the content is in the tree. The subtree id the update wrote before the
+    // open edge says where to descend; without one the whole content root is the scope and a
+    // mounted entry would already have moved above, so only a pending entry defers.
+    host_.request_first_focus(state_->handle);
+    return false;
 }
 
 bool OverlayBinding::is_open() const {

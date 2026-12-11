@@ -5085,10 +5085,10 @@ struct include/tessera/ui/scale/window_render_scale.hpp tessera::ui::scale::Rend
 enum include/tessera/ui/scale/window_render_scale.hpp tessera::ui::scale::RenderScaleChange
 
 header include/tessera/ui/scene/behavior_forward.hpp
-class include/tessera/ui/scene/behavior_forward.hpp tessera::ui::InputRouter
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::attach_behaviors_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::detach_behaviors_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::dispatch_behavior_accelerator_of
+function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::lend_focus_manager_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::refresh_behaviors_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::tick_behaviors_of
 
@@ -7717,6 +7717,7 @@ prop packages/tessera-ui/PinInput.tsx PinInput.error
 prop packages/tessera-ui/PinInput.tsx PinInput.label
 prop packages/tessera-ui/PinInput.tsx PinInput.length
 prop packages/tessera-ui/PinInput.tsx PinInput.mask
+prop packages/tessera-ui/PinInput.tsx PinInput.numeric
 prop packages/tessera-ui/PinInput.tsx PinInput.onChange
 prop packages/tessera-ui/PinInput.tsx PinInput.onComplete
 prop packages/tessera-ui/PinInput.tsx PinInput.readOnly

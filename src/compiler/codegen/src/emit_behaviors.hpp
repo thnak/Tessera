@@ -39,7 +39,8 @@ namespace tessera::compiler::codegen::internal {
 
 // True when the generated base needs the attach/refresh/detach_behaviors seam: the component
 // declares a behavior itself, or one of its component instances (transitively) does, in which case
-// the seam only forwards to the children (issue #1174).
+// the seam only forwards to the children (issue #1174); or the component (or a nested instance)
+// uses a focus action, in which case the seam lends the instance the router's FocusManager.
 [[nodiscard]] bool has_behavior_seam(const ir::Component& component,
                                      const std::vector<ComponentInstance>& instances);
 

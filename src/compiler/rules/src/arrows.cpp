@@ -67,6 +67,14 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         if (is_dispatch_call(ctx, expr)) {
             return true;
         }
+        // `focusFirst()`: descend into the component's one `focus="first"` Overlay (ArrowDown
+        // into a listbox that opened while typing). No symbol: like `e.stopPropagation` below,
+        // the receiver is the component itself, and lowering rejects it when the component has
+        // no such Overlay (or more than one).
+        if (callee.text == "focusFirst" && expr.operands.size() == 1 &&
+            ctx.out.find(callee.text) == nullptr) {
+            return true;
+        }
         const Symbol* symbol = ctx.out.find(callee.text);
         if (symbol != nullptr && symbol->kind == SymbolKind::TransitionStart) {
             return is_transition_start_call(ctx, expr);

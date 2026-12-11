@@ -193,6 +193,76 @@ void test_non_modal_focus_and_restore() {
     expect(focus.focused() == base_button, "a tooltip never takes focus");
 }
 
+// OverlayFocus::First: opening takes no focus (a listbox that opens while typing), a later
+// focus_first descends into the named subtree, a request made before mount stays pending for
+// the per-frame apply_focus, and the close restores the input while focus is still inside.
+void test_first_focus_policy() {
+    Fixture f;
+    FocusManager focus;
+    focus.set_root(f.root);
+    f.host->attach_focus_manager(focus);
+    Node* base_button = f.root.children().front()->children().front().get();
+    focus.request_focus(base_button);
+
+    // The popup content: a wrapper (the generated child's subtree root) holding two focusable
+    // rows, so the descent by subtree id is what lands on the first row, not the wrapper.
+    const NodeId kScope = 140;
+    const NodeId kRowA = 141;
+    const NodeId kRowB = 142;
+    OverlaySpec popup = spec("listbox", OverlayLayer::Overlay, 139);
+    popup.focus = tessera::ui::OverlayFocus::First;
+    popup.first_focusable_id = kScope;
+    popup.mount = [kScope, kRowA, kRowB](Node& content) {
+        Node& scope = content.add_child(std::make_unique<Node>(kScope));
+        scope.set_element_kind("View");
+        box(scope, kRowA, true);
+        box(scope, kRowB, true);
+    };
+    const OverlayHandle handle = f.host->open_overlay(std::move(popup));
+    f.frame();
+    expect(focus.focused() == base_button,
+           "a First popup opens without taking focus (typing keeps it in the input)");
+
+    expect(f.host->overlays().focus_first(handle), "focus_first descends into the mounted popup");
+    expect(focus.focused() != nullptr && focus.focused()->id() == kRowA,
+           "focus lands on the first row of the named subtree");
+
+    f.host->close_overlay(handle);
+    f.frame();
+    expect(focus.focused() == base_button, "closing returns focus to the input");
+
+    // A request made before the entry mounts (the ArrowDown that opens this very popup) stays
+    // pending and the next apply_focus resolves it.
+    OverlaySpec pending = spec("listbox2", OverlayLayer::Overlay, 149);
+    pending.focus = tessera::ui::OverlayFocus::First;
+    pending.first_focusable_id = kScope;
+    pending.mount = [kScope, kRowA, kRowB](Node& content) {
+        Node& scope = content.add_child(std::make_unique<Node>(kScope));
+        scope.set_element_kind("View");
+        box(scope, kRowA, true);
+        box(scope, kRowB, true);
+    };
+    const OverlayHandle second = f.host->open_overlay(std::move(pending));
+    f.host->overlays().request_first_focus(second);
+    f.frame();
+    expect(focus.focused() != nullptr && focus.focused()->id() == kRowA,
+           "a pending First request resolves at the frame drain");
+
+    // Focus that left the popup is not pulled back by the close.
+    focus.request_focus(base_button);
+    f.host->close_overlay(second);
+    f.frame();
+    expect(focus.focused() == base_button, "focus that left the popup stays put on close");
+
+    // A non-First entry ignores both calls.
+    OverlaySpec plain = spec("plain", OverlayLayer::Overlay, 150, 0, true);
+    const OverlayHandle third = f.host->open_overlay(std::move(plain));
+    f.frame();
+    f.host->overlays().request_first_focus(third);
+    expect(!f.host->overlays().focus_first(third) && focus.focused() == base_button,
+           "focus_first is a no-op for a non-First entry");
+}
+
 // Section 10.3: a failed mount is reported and can fall back to deterministic content.
 void test_failed_mount_fallback_and_report() {
     Fixture f;
@@ -358,6 +428,7 @@ int main() {
     test_handle_lifetime_and_close_if();
     test_reentrant_open_and_failure();
     test_non_modal_focus_and_restore();
+    test_first_focus_policy();
     test_failed_mount_fallback_and_report();
     test_modal_blocks_pointer_and_traps_focus();
     test_modal_semantics();

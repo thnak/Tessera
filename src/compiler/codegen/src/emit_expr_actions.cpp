@@ -21,6 +21,7 @@
 #include "tessera/compiler/ir/suspense_reads.hpp"
 
 #include <cstddef>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -106,6 +107,48 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
                     ") {\nfocus_manager_->clear_focus();\n}\n";
         }
         body += "}\n";
+        return true;
+    }
+    if (action.kind == ir::ActionKind::OverlayFocusFirst) {
+        // `focusFirst()` (the `focus="first"` Overlay policy): the component's one such binding
+        // takes the call through its FocusManager; with none the handler is a silent no-op in the
+        // generated code but a codegen error here, because a handler naming a popup the component
+        // does not have is a mistake the author should see at generation time.
+        const std::function<const ir::Node*(const ir::Node&)> find_first =
+            [&](const ir::Node& node) -> const ir::Node* {
+            if (node.kind == ir::NodeKind::Overlay) {
+                const auto found = node.props.find("focus");
+                if (found != node.props.end() && found->second &&
+                    found->second->kind == ir::ExprKind::Literal) {
+                    const auto* text = std::get_if<std::string>(&found->second->literal);
+                    if (text != nullptr && *text == "first") {
+                        return &node;
+                    }
+                }
+            }
+            for (const ir::Node& child : node.children) {
+                if (const ir::Node* hit = find_first(child); hit != nullptr) {
+                    return hit;
+                }
+            }
+            return nullptr;
+        };
+        const ir::Node* overlay = find_first(component.root);
+        if (overlay == nullptr) {
+            error = "TESSERA_CODEGEN_UNSUPPORTED: `focusFirst()` needs a `focus=\"first\"` "
+                    "Overlay in this component";
+            return false;
+        }
+        // The binding member is named by the OverlaySite ordinal, which only the overlay plan
+        // knows; the helper `overlay_focus_first_<node::N>` is declared next to the fields, so
+        // the action just calls it (the ordinal lives in exactly one place).
+        std::string helper = overlay->id;
+        for (char& c : helper) {
+            if (c == ':') {
+                c = '_';
+            }
+        }
+        body += "(void)overlay_focus_first_" + helper + "();\n";
         return true;
     }
     if (action.kind == ir::ActionKind::ScrollIntoView) {

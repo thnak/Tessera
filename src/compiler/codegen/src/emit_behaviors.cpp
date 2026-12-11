@@ -97,11 +97,12 @@ bool node_instances_use_behaviors(const ir::IrModule& module, const ir::Node& no
 
 bool has_behavior_seam(const ir::Component& component,
                        const std::vector<ComponentInstance>& instances) {
-    if (uses_behaviors(component)) {
+    if (uses_behaviors(component) || component_uses_focus_actions(component)) {
         return true;
     }
-    return std::any_of(instances.begin(), instances.end(),
-                       [](const ComponentInstance& instance) { return instance.behaviors; });
+    return std::any_of(instances.begin(), instances.end(), [](const ComponentInstance& instance) {
+        return instance.behaviors || instance.focus;
+    });
 }
 
 std::string behavior_member(const ir::Behavior& behavior) {
@@ -260,11 +261,13 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
         return true;
     }
     const bool own = uses_behaviors(component);
+    const bool own_focus = component_uses_focus_actions(component);
     bool item_behaviors = false;
     // Static instances forward in declaration order; per-item instances through the item tables.
+    // A focus-only instance joins the same lists: attach_behaviors lends it the FocusManager.
     std::vector<const ComponentInstance*> forwarded;
     for (const ComponentInstance& instance : instances) {
-        if (!instance.behaviors) {
+        if (!instance.behaviors && !instance.focus) {
             continue;
         }
         if (instance.in_template()) {
@@ -279,6 +282,11 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     // target that did not resolve (a conditional branch that did not take, an empty list) leaves
     // the behavior detached rather than attached to nothing.
     writer.open("void " + component.name + "::attach_behaviors(tessera::ui::InputRouter& router)");
+    if (own_focus) {
+        // `ref.focus()` / `focusFirst()` act through the router's FocusManager: attach is the
+        // one owner-driven moment that knows it, so lend it here (and clear it at detach).
+        writer.line("focus_manager_ = &router.focus_manager();");
+    }
     if (own) {
         writer.line("const tessera::ui::behavior::Services services = "
                     "tessera::ui::behavior::make_services(router);");
@@ -451,10 +459,19 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
             writer.line("this->" + behavior_member(component.behaviors[index]) + ".detach();");
         }
     }
+    if (own_focus) {
+        // The lend ends with the attach: a detached component must not act through a router
+        // that may already be gone.
+        writer.line("focus_manager_ = nullptr;");
+    }
     writer.close("");
     writer.line("");
     // The deadline seam (behavior-hooks-v1.md section 8, `tick`; #1376).
-    writer.open("void " + component.name + "::tick_behaviors(double now_s)");
+    // A focus-only seam has no deadlines of its own or below: naming the parameter would trip
+    // -Werror unused-parameter, so the tick body is only emitted when it does work.
+    const bool tick_works = own || !forwarded.empty() || item_behaviors;
+    writer.open("void " + component.name +
+                (tick_works ? "::tick_behaviors(double now_s)" : "::tick_behaviors(double)"));
     emit_output_hash(writer, output_reads, "outputs_before");
     for (const ir::Behavior& behavior : component.behaviors) {
         if (model_backed_behavior(behavior)) {

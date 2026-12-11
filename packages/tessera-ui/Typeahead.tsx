@@ -9,11 +9,13 @@
 // Choosing a row writes its label into the input, reports its 1-based position through
 // `onChange(index: int)` (a string is not a callback payload in V1, #1091) and closes the popup;
 // editing the text clears the choice. The clear button empties the text and the choice and calls
-// `onClear`. ArrowDown in the input or a click on the field's toggle opens the popup and focus moves
-// into the listbox (`focusGroup="vertical"` with `typeahead`: arrows rove, Home and End jump, a typed
-// letter jumps to the next row starting with it). The popup does not open while typing, because an
-// `Overlay` with `focus="content"` takes focus from the input; opening without stealing it needs a
-// non-focus-taking overlay policy (the spec, section 9).
+// `onClear`. Typing a non-empty query opens the popup while focus stays in the input (the Overlay
+// is `focus="first"`: opening takes no focus, so the user keeps typing); clearing the text closes
+// it. ArrowDown in the input opens the popup (when closed) and moves focus into the listbox
+// (`focusGroup="vertical"` with `typeahead`: arrows rove, Home and End jump, a typed letter jumps
+// to the next row starting with it); closing returns focus to the input. There is no
+// `aria-activedescendant`: while the popup is open on typing the input keeps focus and the listbox
+// is pointer-only until ArrowDown moves in, so row navigation is by focus, not by description.
 //
 // Parts: `ttyp`, `ttyp-label`, `ttyp-field`, `ttyp-input`, `ttyp-clear`, `ttyp-empty`
 // from `typeahead.css`; the popup and rows reuse `tsel-popup` and `tsel-opt` from `select.css`, which
@@ -74,8 +76,14 @@ export function Typeahead({
           onChange={(e: TextChangeEvent) => {
             setText(e.value);
             setChosen(0);
+            setOpen(e.value !== "" && !disabled);
           }}
-          onKeyDown={(e: KeyEvent) => e.key === "ArrowDown" && !disabled && setOpen(true)}
+          onKeyDown={(e: KeyEvent) => {
+            if (e.key === "ArrowDown" && !disabled) {
+              setOpen(true);
+              focusFirst();
+            }
+          }}
         />
         {loading && <Spinner label="Loading" size="sm" />}
         {text !== "" && !disabled && (
@@ -102,7 +110,7 @@ export function Typeahead({
         side="bottom"
         align="start"
         gap={4}
-        focus="content"
+        focus="first"
         id="listbox"
         onDismiss={() => setOpen(false)}
       >
