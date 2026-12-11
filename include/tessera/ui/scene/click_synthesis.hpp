@@ -15,6 +15,12 @@ namespace tessera::ui {
 // InputRouter owns one and does the dispatching; this class holds only the bounded press state and
 // the pure rules, so the rules are unit-testable without a scene.
 //
+// Clicks on one node form a *streak* (issue #1326): consecutive clicks within
+// `kDoubleClickSeconds` and `kDoubleClickSlop` of the previous one count 1, 2, 3, ... A timeout,
+// a slop break, or a different node restarts the count at 1. The `DoubleClick` event still fires
+// exactly when the streak reaches 2; a third click continues the streak without re-firing it, so
+// triple-click owners (word/paragraph selection, issue #1326) read the count from `register_click`.
+//
 // Pointer rule (DOM-like): a click needs a press and a release of the same primary pointer, the
 // left button (or a touch/pen contact), no slop excursion, and a release that hits inside the
 // scene. It fires on the nearest common ancestor of the pressed node and the node under the release
@@ -59,10 +65,18 @@ public:
     // Removes and returns the press for `input.pointer_id`; false when none is recorded.
     bool take(std::uint32_t pointer_id, Press& out);
     void cancel(std::uint32_t pointer_id);
-    // Records a completed pointer click on `target` at (x, y) and time `t` (seconds). True when it
-    // is the second click of a double click; the pair is then consumed, so a third click starts
-    // over.
-    bool register_click(NodeId target, float x, float y, double t);
+    // Records a completed pointer click on `target` at (x, y) and time `t` (seconds) and returns
+    // its streak: 1 for a fresh click, 2 for a second click within the double-click window
+    // (`kDoubleClickSeconds`/`kDoubleClickSlop`, same node), 3 for a third in a row, and so on.
+    // A timeout, a slop break, or a different node restarts the streak at 1. The `DoubleClick`
+    // event is still exactly the streak-2 case (see `synthesize_pointer_click`).
+    [[nodiscard]] std::uint32_t register_click(NodeId target, float x, float y, double t);
+    // The streak a press at (x, y) on `target` at time `t` WOULD complete if released as a click
+    // there: the previous streak plus one when that click is still within the double-click window
+    // of it, else 1. This is a peek: it consumes and resets nothing, so calling it at `PointerDown`
+    // (word selection must start on the second press, before the release) leaves `register_click`
+    // the authority on the count the release actually completes.
+    [[nodiscard]] std::uint32_t streak_at_press(NodeId target, float x, float y, double t) const;
     void clear();
 
     [[nodiscard]] static bool button_can_click(PointerButton button) {
@@ -98,6 +112,10 @@ private:
     float last_click_x_ = 0.0f;
     float last_click_y_ = 0.0f;
     double last_click_t_ = 0.0;
+    // Streak of the last recorded click (issue #1326): how many consecutive in-window clicks on
+    // `last_click_id_` led to it, so the next one registers as one more. 0 when no click is
+    // recorded (`last_click_id_ == 0`).
+    std::uint32_t last_click_streak_ = 0;
 };
 
 } // namespace tessera::ui
