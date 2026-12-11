@@ -2990,6 +2990,16 @@ function include/tessera/ui/animation/style_overlay.hpp tessera::ui::animation::
 function include/tessera/ui/animation/style_overlay.hpp tessera::ui::animation::apply_declarations
 function include/tessera/ui/animation/style_overlay.hpp tessera::ui::animation::collect_animation_declarations
 
+header include/tessera/ui/animation/timeline.hpp
+class include/tessera/ui/animation/timeline.hpp tessera::ui::animation::Timeline
+struct include/tessera/ui/animation/timeline.hpp tessera::ui::animation::ScalarTrack
+struct include/tessera/ui/animation/timeline.hpp tessera::ui::animation::TimeRange
+alias include/tessera/ui/animation/timeline.hpp tessera::ui::animation::TrackId
+function include/tessera/ui/animation/timeline.hpp tessera::ui::animation::fade
+function include/tessera/ui/animation/timeline.hpp tessera::ui::animation::segment
+function include/tessera/ui/animation/timeline.hpp tessera::ui::animation::smoothstep
+constant include/tessera/ui/animation/timeline.hpp tessera::ui::animation::kNoTrack
+
 header include/tessera/ui/animation/transition.hpp
 struct include/tessera/ui/animation/transition.hpp tessera::ui::animation::TransitionParseResult
 struct include/tessera/ui/animation/transition.hpp tessera::ui::animation::TransitionSpec

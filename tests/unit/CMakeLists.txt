@@ -2233,6 +2233,27 @@ target_link_libraries(animation_tests PRIVATE tessera_animation)
 
 add_test(NAME animation COMMAND animation_tests)
 
+# The motion timeline (ADR-134): pure-time track sampling, envelopes, stagger and playback state.
+add_executable(animation_timeline_tests
+    animation_timeline_tests.cpp)
+
+target_link_libraries(animation_timeline_tests PRIVATE tessera_animation)
+
+add_test(NAME animation_timeline COMMAND animation_timeline_tests)
+
+# Golden frames of a timeline-driven figure: the CPU canvas pixels at fixed seek times are
+# compared bit-exactly. Regenerate: `animation_timeline_golden_tests --update-goldens`.
+add_executable(animation_timeline_golden_tests
+    animation_timeline_golden_tests.cpp)
+
+target_compile_definitions(animation_timeline_golden_tests PRIVATE
+    TESSERA_MOTION_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/motion_timeline")
+
+target_link_libraries(animation_timeline_golden_tests PRIVATE
+    tessera_animation tessera_software tessera_golden tessera_stb)
+
+add_test(NAME animation_timeline_golden COMMAND animation_timeline_golden_tests)
+
 add_executable(box_shadow_interpolation_tests
     box_shadow_interpolation_tests.cpp)
 
