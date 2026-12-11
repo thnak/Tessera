@@ -9,6 +9,7 @@
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
