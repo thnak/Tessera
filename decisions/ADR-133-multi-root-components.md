@@ -57,6 +57,9 @@ fragment return everywhere, and the owner's direction is to accept as much real 
    (`set_roots_owner`), and the instance's own root walk calls it first: the caller re-places
    every instance from live counts (and asks its own caller first, when it is multi-root too)
    before any root attaches. The callback is a plain function pointer, so nothing allocates.
+   The owner's `apply_state()` also applies each multi-root instance right after writing its
+   props (the instance's `apply_state()` is dirty-gated), so the roots repaint in the owner's own
+   pass, as a hand-written subtree would, instead of waiting for the instance's scheduler ticket.
 6. **Teardown.** The roots are owned by the caller's parent node, as children always are; a hidden
    conditional root stays in the instance's branch slot. A list row or a conditional subtree that
    holds a multi-root instance removes its roots with it, and the instance is torn down with its

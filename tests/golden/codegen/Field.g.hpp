@@ -254,6 +254,8 @@ namespace demo {
       using namespace Field_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
+      this->child_2_.apply_state();
+      this->child_3_.apply_state();
       apply_children_1();
       dirty_.clear(consumed_dirty);
     }

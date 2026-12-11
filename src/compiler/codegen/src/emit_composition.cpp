@@ -101,6 +101,7 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
             !check_multi_root_use(module, owner, node, in_template, error)) {
             return false;
         }
+        entry.hostless = instance_root_shape(&module, node).multi;
         instances.push_back(std::move(entry));
         for (const ir::Node& child : node.children) {
             if (slot_type(*target, child.slot).empty()) {

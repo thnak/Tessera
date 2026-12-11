@@ -344,7 +344,7 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
                       const std::vector<DynamicMetadata>& metadata_entries,
                       const std::vector<ControlledInput>& controlled_inputs,
                       const DynamicPlan& plan, const FormPlan& forms, bool has_props,
-                      std::string& error) {
+                      std::string& error, std::span<const ComponentInstance> instances) {
     writer.open("void " + component.name + "::apply_state()");
     // The bits this pass consumes. A setter that fires during the pass raises a bit that is not in
     // the snapshot, so it survives for the next pass (ADR-056 decision 2).
@@ -353,6 +353,13 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
     // this component's update(), which runs apply_state() and then the child updates.
     if (has_props) {
         writer.line("apply_props();");
+    }
+    // ADR-133: a multi-root instance's roots are part of this tree, so the props just written
+    // repaint them in this pass, not at a later scheduler flush (apply_state is dirty-gated).
+    for (const ComponentInstance& instance : instances) {
+        if (instance.hostless && !instance.in_template()) {
+            writer.line("this->" + instance_member(instance.ordinal) + ".apply_state();");
+        }
     }
     // The controller is seeded during build(); its values/errors are re-read after the props.
     emit_form_state_calls(writer, forms);

@@ -290,7 +290,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     }
     if (has_update) {
         if (!emit_apply_state(writer, component, module.types, dynamic_text, dynamic_metadata,
-                              controlled_inputs, plan, forms, has_props, error)) {
+                              controlled_inputs, plan, forms, has_props, error, instances)) {
             return false;
         }
     } else {
