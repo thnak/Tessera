@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/input.hpp"
+#include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
+#include "tessera/ui/text/text_measure.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -147,6 +149,34 @@ void TextInputRuntime::publish_decoration() {
     if (buffer.text().empty() && !preedit.active) {
         decoration.placeholder = placeholder_;
     }
+    // The single-line window follows the caret (`scrollPolicy: "caret"`): the painted prefix up
+    // to the caret decides how far the text has scrolled, measured with the same deterministic
+    // stub paint uses when no font source is wired, so the runtime and the decoration paint agree
+    // without the runtime owning a metrics source. A multiline field wraps onto new lines and
+    // never scrolls sideways. The update runs before the dirty comparison below, so a scroll-only
+    // change (a caret move past the edge, a resize) still republishes.
+    if (!controller_->multiline()) {
+        const TextStyle text_style;
+        const paint::StubPaintTextMetrics metrics;
+        const float caret_prefix =
+            metrics.advance(std::string_view(buffer.text())
+                                .substr(0, std::min<std::size_t>(decoration.caret_byte_offset,
+                                                                 buffer.text().size())),
+                            text_style);
+        const float line_width = metrics.advance(buffer.text(), text_style);
+        const float content_width = std::max(0.0f, target_->bounds().width);
+        const float maximum = std::max(0.0f, line_width - content_width);
+        float next = std::clamp(scroll_x_, 0.0f, maximum);
+        if (caret_prefix < next) {
+            next = caret_prefix;
+        } else if (caret_prefix > next + content_width) {
+            next = caret_prefix - content_width;
+        }
+        scroll_x_ = std::clamp(next, 0.0f, maximum);
+    } else {
+        scroll_x_ = 0.0f;
+    }
+    decoration.scroll_x = scroll_x_;
     // The painted text follows the buffer. A field whose node was built with an empty payload (the
     // Android shell's, and any generated field that starts empty) would otherwise paint nothing
     // while the buffer filled up: the caret would move over blank space. The comparison is on the

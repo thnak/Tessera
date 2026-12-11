@@ -176,6 +176,21 @@ int main() {
             check(css.find(selector) != std::string::npos, name + ": a rule for " + selector);
         }
     }
+    // The settings rows and fields keep their text inside their boxes: Switch/Radio rows take the
+    // full control height (not the compact toolbar height), and a text field clips its own text so
+    // a long single-line value scrolls under the caret instead of spilling past the border.
+    const std::string switch_css = read_file(std::string(TESSERA_LIBRARY_DIR) + "/switch.css");
+    check(switch_css.find("min-height: var(--control-height)") != std::string::npos,
+          "switch.css: a settings row takes the full control height");
+    const std::string radio_css = read_file(std::string(TESSERA_LIBRARY_DIR) + "/radio.css");
+    check(radio_css.find("min-height: var(--control-height)") != std::string::npos,
+          "radio.css: an option row takes the full control height");
+    check(radio_css.find("margin-bottom: var(--space-3)") != std::string::npos,
+          "radio.css: options keep a full step between rows");
+    const std::string textfield_css =
+        read_file(std::string(TESSERA_LIBRARY_DIR) + "/textfield.css");
+    check(textfield_css.find("overflow: hidden") != std::string::npos,
+          "textfield.css: a field clips its own text");
     if (failures != 0) {
         return 1;
     }

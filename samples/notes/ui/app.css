@@ -6,7 +6,10 @@
    it without a rule of their own. detail.css holds the detail pane and the settings page; below 760px
    narrow.css makes the layout one pane at a time. */
 
-/* A component's host box would shrink-wrap its content and hide the flex sizing of what it holds. */
+/* A component's host box would shrink-wrap its content and hide the flex sizing of what it holds.
+   SettingsPage is deliberately absent: its root is the page's `<Scroll>`, and a `display: contents`
+   host would flatten that Scroll out of the layout tree (its Card would become a `.detail` child
+   and the scroller would measure no content). */
 Shell,
 Sidebar,
 ListPane,
@@ -15,7 +18,6 @@ NotebookFrame,
 EditorPlaceholder,
 NoteEditor,
 TrashDetail,
-SettingsPage,
 SideRow,
 MdRun,
 ListRow {

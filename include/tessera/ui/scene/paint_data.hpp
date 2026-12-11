@@ -177,6 +177,13 @@ struct TextDecoration {
     // PaintData is at its recorded slot budget; the runtime publishes it only while the buffer is
     // empty, so a non-empty field carries none. The caret still draws at the line start over it.
     std::string placeholder;
+    // Horizontal scroll of a single-line field's text window, in logical pixels from the content
+    // box's start edge (CSS `scrollLeft` semantics): glyph runs, selection, preedit and caret all
+    // paint at `x - scroll_x`, and the node's own `overflow: hidden` clip shows only the window.
+    // Zero (the default) is the pre-scroll behaviour byte-for-byte. The runtime owns the value
+    // (it follows the caret) and paint only consumes it, like every other offset here; a multiline
+    // field wraps onto new lines instead and leaves it at zero.
+    float scroll_x = 0.0f;
 
     [[nodiscard]] bool has_selection() const {
         return selection_begin != selection_end;

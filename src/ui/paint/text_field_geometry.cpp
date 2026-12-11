@@ -8,6 +8,7 @@
 
 #include "paint_properties.hpp"
 #include "paint_text_flex.hpp"
+#include "paint_text_runs.hpp"
 #include "tessera/ui/paint/text_field_geometry.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/text/text_paint.hpp"
@@ -100,6 +101,19 @@ std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyl
         line.baseline = fallback.ascent;
         geometry.layout.lines.push_back(line);
     }
+    // The single-line field's horizontal window (`TextDecoration::scroll_x`, kept consistent by
+    // `field_scroll_x`): the same shift `paint_text_lines` applies, so the caret box is the rect
+    // paint drew and a hit lands on the glyph under the pointer. Only a non-wrapping field
+    // scrolls; the stored offset is zero until the runtime scrolls, which keeps fitting text and
+    // unscrollable callers byte-identical.
+    float scroll_x = 0.0f;
+    const TextDecoration* decoration = data->decoration() ? &*data->decoration() : nullptr;
+    if (!wrap && decoration != nullptr && !geometry.layout.lines.empty()) {
+        const text::TextLine& only = geometry.layout.lines.front();
+        const std::size_t caret = std::min(decoration->caret_byte_offset, data->text.size());
+        const float prefix = detail::line_offset_x(data->text, only, caret, geometry.style, source);
+        scroll_x = field_scroll_x(decoration->scroll_x, prefix, only.width, width);
+    }
     float line_top = geometry.content.y;
     for (const text::TextLine& line : geometry.layout.lines) {
         float line_x = geometry.content.x;
@@ -108,7 +122,8 @@ std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyl
         } else if (align == PaintTextAlign::End) {
             line_x += width - line.width;
         }
-        geometry.lines.push_back({line, std::max(geometry.content.x, line_x), line_top});
+        const float aligned = std::max(geometry.content.x, line_x);
+        geometry.lines.push_back({line, aligned - scroll_x, line_top});
         line_top += line.height;
     }
     return geometry;
@@ -169,6 +184,8 @@ std::optional<text::TextHit> text_field_hit(const Node& node, const style::Compu
     const std::size_t end = std::min(std::max(on->line.end, begin), text.size());
     text::TextConstraints one_line;
     one_line.wrap = false;
+    // `x` is in the field's coordinates and `on->x` already carries the horizontal scroll, so the
+    // glyph under the pointer is the one painted there.
     const text::TextHit local = text::hit_test_point(
         std::string_view(text).substr(begin, end - begin), field->style, one_line, x - on->x, 0.0f,
         metrics.metrics(field->style), &advance_of, &metrics);

@@ -4,7 +4,9 @@
 // RadioGroup, Radio, Button) driving real things: the theme (the store's `dark` flag; main.cpp applies it with `AppHost::set_theme`), the language, the font
 // scale (a class on the root that rescales the type tokens), the notebook new notes go to, and
 // Export/Import of the whole library as JSON through the Storage service. Each choice is persisted
-// (src/persistence.cpp).
+// (src/persistence.cpp). The card rides in a real `<Scroll>` (not `overflow-y: auto`, which only
+// clips in this engine): focusing or tabbing to a control scrolls it into view, so a window
+// shorter than the card still reaches every row.
 
 import { useService, useObservable } from "tessera";
 import { useTranslation } from "react-i18next";
@@ -30,9 +32,10 @@ export function SettingsPage() {
   const setLang = useNotesUi((s) => s.setLang);
   const setScale = useNotesUi((s) => s.setScale);
   return (
-    <View className="s-page">
-      <Card>
-        <Stack gap="md">
+    <Scroll axis="y" className="s-page">
+      <View className="s-card">
+        <Card>
+        <Stack gap="lg">
           <Heading level={1}>{t("settings.title")}</Heading>
           <Divider />
           <Stack>
@@ -140,7 +143,8 @@ export function SettingsPage() {
             <Text className="muted">{t("settings.keys_list2")}</Text>
           </Stack>
         </Stack>
-      </Card>
-    </View>
+        </Card>
+      </View>
+    </Scroll>
   );
 }

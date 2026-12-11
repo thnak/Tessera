@@ -183,7 +183,7 @@ Events: `onChange`, `onSubmit`, `onFocus`, `onBlur`, `onSelectionChange`,
 - Controlled mode: the field applies edits optimistically, then syncs `value`; a rejected value
   restores the previous state deterministically.
 - Uncontrolled mode owns state internally and exposes it via ref/snapshot.
-- `TextArea` scrolls the caret into view; `TextInput` never wraps and centres its line vertically in the content box (a `TextArea` is top-aligned).
+- `TextArea` scrolls the caret into view; `TextInput` never wraps and centres its line vertically in the content box (a `TextArea` is top-aligned). A `TextInput`/`TextArea` clips its own text by default (`overflow: hidden` in the user-agent and library field sheets): a single-line value longer than the field scrolls horizontally under the caret (`scrollPolicy: "caret"`, the default) instead of painting past the border. The offset lives in `TextDecoration::scroll_x`, is advanced by `TextInputRuntime` after every event (and clamped by paint/geometry, so a shrunk box or an installed value still shows the caret), and the same window drives the painted caret, the IME anchor rect and pointer hit testing. A multiline field wraps onto new lines and keeps the offset at zero; `scrollPolicy: "none"`/`"always"` are accepted by the schema but not yet honoured by the runtime.
 - Validation/errors are form concerns, not text editing; see [`forms-and-validation-v1.md`](forms-and-validation-v1.md).
 
 ## 8. Layout, paint, and accessibility

@@ -14,6 +14,7 @@
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
 #include <cstdlib>
@@ -270,6 +271,11 @@ class NotesApp final : public testing::TestApp {
         if (node == nullptr) {
             return false;
         }
+        // A target below a scroll container's fold is unreachable by a pointer until the
+        // container scrolls it into view (what tabbing/focus does for a keyboard user); reveal it
+        // first, then click where it now paints.
+        (void)tessera::ui::scroll_into_view(const_cast<Node&>(*node));
+        settle_frame();
         const auto bounds = node->world_bounds();
         if (bounds.width <= 0.0f || bounds.height <= 0.0f) {
             return false; // not laid out: display none, or a collapsed box

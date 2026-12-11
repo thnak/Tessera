@@ -83,6 +83,24 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
         local_layout.lines.push_back(line);
     }
 
+    // The horizontal window of a non-wrapping field (docs/specs/text-editing-v1.md section 7,
+    // `scrollPolicy: "caret"`): the line paints shifted left by the scroll that keeps the caret
+    // inside the content box. The metrics source measures the caret prefix the same way the caret
+    // box below does, so the painted caret lands exactly where the geometry helpers put the IME
+    // rect. A wrapping field never scrolls sideways, and a line that fits scrolls by zero. The
+    // window is resolved even for a stored zero: a caret already past the edge (a value installed
+    // without the runtime scrolling, or a box that just shrank) still pulls the text into view.
+    const bool scrolls = !wrap && !local_layout.lines.empty();
+    const text::TextLine& caret_line = local_layout.lines.front();
+    const float caret_prefix =
+        scrolls
+            ? line_offset_x(text, caret_line, std::min(decoration.caret_byte_offset, text.size()),
+                            text_style, *metrics_source)
+            : 0.0f;
+    const float scroll_x =
+        scrolls ? field_scroll_x(decoration.scroll_x, caret_prefix, caret_line.width, content.width)
+                : 0.0f;
+
     struct LineGeometry {
         text::TextLine line;
         float x = 0.0f;
@@ -95,7 +113,8 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
         const text::TextLine& line = local_layout.lines[index];
         const PaintTextAlign this_align =
             line_align(align, last_align, index, local_layout.lines.size());
-        const float line_x = aligned_line_x(this_align, content.x, content.width, line.width);
+        const float line_x =
+            aligned_line_x(this_align, content.x, content.width, line.width) - scroll_x;
         lines.push_back(LineGeometry{line, line_x, line_top});
         line_top += line.height;
     }

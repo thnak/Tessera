@@ -92,6 +92,17 @@ float aligned_line_x(PaintTextAlign align, float content_left, float content_wid
     return x < content_left ? content_left : x;
 }
 
+float field_scroll_x(float stored_scroll_x, float caret_x, float line_width, float content_width) {
+    const float maximum = std::max(0.0f, line_width - content_width);
+    float scroll = std::clamp(stored_scroll_x, 0.0f, maximum);
+    if (caret_x < scroll) {
+        scroll = caret_x;
+    } else if (caret_x > scroll + content_width) {
+        scroll = caret_x - content_width;
+    }
+    return std::clamp(scroll, 0.0f, maximum);
+}
+
 FlexTextCentering flex_text_centering(ElementKind element_kind, const style::ComputedStyle& style) {
     FlexTextCentering result;
     if (element_kind != ElementKind::Text ||
