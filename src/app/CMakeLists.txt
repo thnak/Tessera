@@ -120,7 +120,11 @@ target_link_libraries(tessera_app PUBLIC
     tessera_virtual
     # The window size classes and the environment consumer set (issue #692).
     tessera_responsive
-    tessera_runtime)
+    tessera_runtime
+    # `host_context_menu.cpp` (issue #1327) builds and activates the default text context menu
+    # through the editing runtime; linking it here hides nothing from app consumers because the
+    # window driver and the samples already pull the same library in.
+    tessera_text_edit)
 
 target_compile_features(tessera_app PUBLIC cxx_std_23)
 
