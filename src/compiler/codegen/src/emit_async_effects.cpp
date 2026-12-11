@@ -307,7 +307,7 @@ private:
             writer_.line("co_await " + call + ";");
             return true;
         }
-        writer_.line("const auto " + action.result + " = co_await " + call + ";");
+        writer_.line(awaited_local(action.result_type, action.result, "co_await " + call));
         writer_.line("(void)" + action.result + ";");
         scope.push_back(ir::Param{action.result, action.result_type});
         return true;

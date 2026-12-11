@@ -24,8 +24,14 @@ WindowDevice::WindowDevice(const WindowDeviceOptions& options)
     : pacer_(runtime::FramePacerConfig{0.0, 0.0, false}) {
     // Issue #1611: the one wall-clock read of the timer path, so `useNow` reads Unix ms.
     timer_host_.set_epoch_offset_ms(appfw::system_epoch_offset_ms(clock_));
-    (void)services_.provide<appfw::TimerHost>(timer_host_);
-    (void)services_.freeze();
+    // A fresh scope cannot refuse its first service or its freeze; if it ever does, the app still
+    // runs, only without app-provided timers, so this reports instead of failing the window.
+    if (auto provided = services_.provide<appfw::TimerHost>(timer_host_); !provided) {
+        std::fputs("tessera: the window could not provide its TimerHost\n", stderr);
+    }
+    if (auto frozen = services_.freeze(); !frozen) {
+        std::fputs("tessera: the window service scope could not be frozen\n", stderr);
+    }
     device_ = detail::create_device(options.validation, options.surface, options.backend);
     if (device_ == nullptr) {
         return;

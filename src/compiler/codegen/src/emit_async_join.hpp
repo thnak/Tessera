@@ -12,6 +12,7 @@
 
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace tessera::compiler::codegen::internal {
@@ -20,6 +21,13 @@ namespace tessera::compiler::codegen::internal {
 // context expression `context`; false with `error` set on failure.
 using JoinCallText =
     std::function<bool(const ir::Action& child, const std::string& context, std::string& out)>;
+
+// The declaration of the local an awaited value is bound to. A service method's `int` is
+// `std::int64_t` in C++ while an `int` state cell or local is `int`, so a scalar local is declared
+// with its IR type's C++ spelling and converted once here; assigning a `const auto` int64 to an int
+// cell was an implicit narrowing (MSVC C4244 under /WX). Other types keep `const auto`.
+[[nodiscard]] std::string awaited_local(std::string_view ir_type, const std::string& name,
+                                        const std::string& value);
 
 // Emits the join as `index`-th of its handler and appends the locals it binds to `scope`
 // (`settled<T>` for an `allSettled` member).

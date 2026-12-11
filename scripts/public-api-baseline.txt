@@ -5328,8 +5328,6 @@ enum include/tessera/ui/scene/node_types.hpp tessera::ui::UserSelect
 alias include/tessera/ui/scene/node_types.hpp tessera::ui::NodeId
 
 header include/tessera/ui/scene/paint_data.hpp
-struct include/tessera/ui/scene/paint_data.hpp tessera::ui::LinearGradient
-struct include/tessera/ui/scene/paint_data.hpp tessera::ui::LinearGradientStop
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintData
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintDataRareBlock
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintDataTextBlock
@@ -5338,16 +5336,20 @@ struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintImageStyle
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintSpan
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintTextStyle
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintVectorStyle
-struct include/tessera/ui/scene/paint_data.hpp tessera::ui::RadialGradientGeometry
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::TextDecoration
-enum include/tessera/ui/scene/paint_data.hpp tessera::ui::GradientShape
 enum include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintKind
 enum include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintTextAlign
 enum include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintWrap
-alias include/tessera/ui/scene/paint_data.hpp tessera::ui::RadialGradient
 function include/tessera/ui/scene/paint_data.hpp tessera::ui::TESSERA_CACHE_LINE_GROUP
 function include/tessera/ui/scene/paint_data.hpp tessera::ui::TESSERA_CACHE_LINE_SLAB_GROUP
 constant include/tessera/ui/scene/paint_data.hpp tessera::ui::kMaxPaintSpans
+
+header include/tessera/ui/scene/paint_gradient.hpp
+struct include/tessera/ui/scene/paint_gradient.hpp tessera::ui::LinearGradient
+struct include/tessera/ui/scene/paint_gradient.hpp tessera::ui::LinearGradientStop
+struct include/tessera/ui/scene/paint_gradient.hpp tessera::ui::RadialGradientGeometry
+enum include/tessera/ui/scene/paint_gradient.hpp tessera::ui::GradientShape
+alias include/tessera/ui/scene/paint_gradient.hpp tessera::ui::RadialGradient
 
 header include/tessera/ui/scene/scroll.hpp
 function include/tessera/ui/scene/scroll.hpp tessera::ui::advance_scroll_animation

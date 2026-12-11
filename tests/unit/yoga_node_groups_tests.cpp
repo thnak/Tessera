@@ -24,6 +24,9 @@ namespace {
 
 using namespace facebook::yoga;
 
+// MSVC iterator-debugging builds use 128-byte lines (NodeGroups.h, kNodeLine); the one-cache-line
+// budget is a release-layout guarantee, checked by every other build.
+#if !(defined(_MSC_VER) && defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL != 0)
 TESSERA_CACHE_LINE_SLAB_GROUP(NodeHotGroup);
 TESSERA_CACHE_LINE_SLAB_GROUP(NodeFlexGroup);
 TESSERA_CACHE_LINE_SLAB_GROUP(NodeEdgesGroup);
@@ -31,8 +34,9 @@ TESSERA_CACHE_LINE_SLAB_GROUP(NodeRareGroup);
 TESSERA_CACHE_LINE_SLAB_GROUP(NodeBoxGroup);
 TESSERA_CACHE_LINE_SLAB_GROUP(NodeCacheGroup);
 TESSERA_CACHE_LINE_SLAB_GROUP(NodeConfigGroup);
-static_assert(sizeof(Node) == 64, "a Node is its hot group");
 static_assert(detail::kNodeBytes == 448, "seven lines per node, never eight");
+#endif
+static_assert(sizeof(Node) == detail::kNodeLine, "a Node is its hot group");
 static_assert(detail::kNodeBlockSlots * detail::kNodeBytes <= detail::kNodeBlockBytes);
 
 bool g_ok = true;

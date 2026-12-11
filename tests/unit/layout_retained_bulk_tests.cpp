@@ -163,19 +163,19 @@ int main() {
         // and the tree must hold exactly the live nodes, not the ones that left.
         RetainedTree churn;
         std::size_t steady_nodes = 0;
-        for (std::uint32_t step = 0; step < 80; ++step) {
-            const std::uint64_t first = 2000 + static_cast<std::uint64_t>(step) * 25;
+        for (std::uint32_t churn_step = 0; churn_step < 80; ++churn_step) {
+            const std::uint64_t first = 2000 + static_cast<std::uint64_t>(churn_step) * 25;
             const LayoutInput scene_input = list(range(first, first + 100));
             const LayoutResult warm = churn.layout(scene_input, viewport, cache);
             const LayoutResult cold =
                 layout_cold(scene_input, viewport, viewport.width, viewport.height, cache,
                             /*as_grid_item=*/false);
-            if (!same_boxes(warm, cold, 40000 + step)) {
+            if (!same_boxes(warm, cold, 40000 + churn_step)) {
                 return 1;
             }
-            if (step == 1) {
+            if (churn_step == 1) {
                 steady_nodes = churn.node_count();
-            } else if (step > 1 &&
+            } else if (churn_step > 1 &&
                        !expect(churn.node_count() == steady_nodes,
                                "recycled nodes do not leave stale entries in the tree")) {
                 return 1;
