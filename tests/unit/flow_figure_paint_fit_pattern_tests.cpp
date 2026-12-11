@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// FlowFigure paint mapping (ADR-135 slices 15/17): Contain scale-to-fit placement and the
-// pattern tile grid. Split out of flow_figure_paint_tests.cpp so each file stays under the size
-// limit; it shares the recording-sink support header with that file.
+// FlowFigure paint extras (ADR-135 slices 15/17/18): Contain scale-to-fit placement, the
+// pattern tile grid and dashed edge strokes. Split out of flow_figure_paint_tests.cpp so each
+// file stays under the size limit; it shares the recording-sink support header with that file.
 
 #include "flow_figure_paint_test_support.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -18,7 +18,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        err() << "flow-paint-fit: " << message << "\n";
+        err() << "flow-paint-extras: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -121,6 +121,81 @@ void node_pattern_fill() {
            "the corner cell samples the clipped leading portion of the asset");
 }
 
+void dashed_edges() {
+    // ADR-135 slice 18: dash_on/dash_off runs along the route, phase from the route start,
+    // shared by the muted track. A horizontal 100px edge at y=40 with 10 on / 5 off: stamps
+    // exist in the first on-run and the second, and none in the first off-gap.
+    FlowFigureBuilder builder;
+    builder.set_size({200U, 80U});
+    FlowNodeSpec left;
+    left.box = {0.0F, 30.0F, 20.0F, 20.0F};
+    FlowNodeSpec right;
+    right.box = {120.0F, 30.0F, 20.0F, 20.0F};
+    const FlowNodeId a = builder.add_node(left);
+    const FlowNodeId b = builder.add_node(right);
+    FlowEdgeSpec edge;
+    edge.from = a;
+    edge.to = b;
+    edge.route = tessera::ui::figure::FlowRouteKind::Straight;
+    edge.color = Color{0.9F, 0.2F, 0.2F, 1.0F};
+    edge.dash_on = 10.0F;
+    edge.dash_off = 5.0F;
+    (void)builder.add_edge(edge);
+    auto built = builder.build();
+    if (!expect(built.has_value(), "the dashed fixture builds")) {
+        return;
+    }
+    const RecordingSink sink = paint_at(*built, 0.0);
+
+    // The route runs (20,40) -> (120,40); the track colour isolates its stamps from nodes/dots.
+    const Color& track = edge.color.value();
+    bool in_first_on = false;
+    bool in_first_off = false;
+    bool in_second_on = false;
+    std::size_t stamps = 0;
+    for (const RecordingSink::Event& event : sink.events) {
+        if (event.kind != Kind::FillRect || !same_color(event.color, track)) {
+            continue;
+        }
+        ++stamps;
+        const float cx = event.rect.x + event.rect.width * 0.5F;
+        if (cx >= 22.0F && cx <= 29.0F) {
+            in_first_on = true;
+        }
+        if (cx >= 31.0F && cx <= 34.0F) {
+            in_first_off = true;
+        }
+        if (cx >= 36.0F && cx <= 44.0F) {
+            in_second_on = true;
+        }
+    }
+    expect(stamps > 40, "the dashed track stamps most of the route");
+    expect(in_first_on, "stamps paint inside the first on-run");
+    expect(!in_first_off, "no stamps paint inside the first off-gap");
+    expect(in_second_on, "stamps return in the second on-run (phase is continuous)");
+
+    // Solid fallback: a zero leg disables dashing entirely (more stamps than the dashed run).
+    FlowFigureBuilder solid_builder;
+    solid_builder.set_size({200U, 80U});
+    (void)solid_builder.add_node(left);
+    (void)solid_builder.add_node(right);
+    FlowEdgeSpec solid_edge = edge;
+    solid_edge.dash_off = 0.0F;
+    (void)solid_builder.add_edge(solid_edge);
+    auto solid_built = solid_builder.build();
+    if (!expect(solid_built.has_value(), "the solid fixture builds")) {
+        return;
+    }
+    const RecordingSink solid = paint_at(*solid_built, 0.0);
+    std::size_t solid_stamps = 0;
+    for (const RecordingSink::Event& event : solid.events) {
+        if (event.kind == Kind::FillRect && same_color(event.color, track)) {
+            ++solid_stamps;
+        }
+    }
+    expect(solid_stamps > stamps, "dash_off=0 falls back to a continuous stroke");
+}
+
 } // namespace
 
 int main() {
@@ -131,5 +206,6 @@ int main() {
     }
     contain_fit(*built);
     node_pattern_fill();
+    dashed_edges();
     return failures == 0 ? 0 : 1;
 }

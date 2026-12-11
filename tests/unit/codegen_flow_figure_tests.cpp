@@ -123,7 +123,7 @@ constexpr const char* kCurvedSource =
     "      <FlowFigure width={320} height={200}>\n"
     "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} />\n"
     "        <FlowNode id=\"b\" x={140} y={60} width={60} height={30} />\n"
-    "        <FlowEdge from=\"a\" to=\"b\" route=\"curved\" />\n"
+    "        <FlowEdge from=\"a\" to=\"b\" route=\"curved\" dashOn={8} dashOff={4} />\n"
     "      </FlowFigure>\n"
     "    </View>\n"
     "  );\n"
@@ -295,6 +295,8 @@ void test_curved_route_emission() {
     check(!text.empty(), "a generated header was produced for the curved fixture");
     check(contains(text, ".route = tessera::ui::figure::FlowRouteKind::Curved"),
           "route=\"curved\" emits the Curved kind");
+    check(contains(text, ".dash_on = 8.0F"), "dashOn emits .dash_on");
+    check(contains(text, ".dash_off = 4.0F"), "dashOff emits .dash_off");
 }
 
 void test_unknown_via_is_codegen_error() {

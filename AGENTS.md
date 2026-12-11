@@ -1856,7 +1856,7 @@ centre at paint time, host-set via `set_fit`); responsive *recompile* (re-measur
 labels at a new size) remains open if ever needed; (6) ~~curved/bezier edges~~ landed as `FlowRouteKind::Curved` (one cubic between the
 dominant-axis portals; runtime + TSX `route="curved"`); spline controls through waypoints
 and automatic edge avoidance remain open;
-(7) true dashed strokes; (8) interaction/scrubbing and access-node hit testing; (9) per-step ARIA
+(7) ~~true dashed strokes~~ landed painter-level (`dash_on`/`dash_off` on the edge spec + TSX `dashOn`/`dashOff`; stamps skip off-runs with route-start phase; solid unless both positive); (8) interaction/scrubbing and access-node hit testing; (9) per-step ARIA
 announcements for cues/steps.
 
 The detailed history of what landed and why is in

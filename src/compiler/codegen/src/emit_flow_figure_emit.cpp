@@ -92,20 +92,6 @@ struct Emitter {
         return found->second;
     }
 
-    bool rect_text(double x, double y, double width, double height, std::string& out) {
-        std::string x_text;
-        std::string y_text;
-        std::string width_text;
-        std::string height_text;
-        if (!float_text(x, x_text) || !float_text(y, y_text) || !float_text(width, width_text) ||
-            !float_text(height, height_text)) {
-            return false;
-        }
-        out = "tessera::rendering::rhi::Rect{" + x_text + ", " + y_text + ", " + width_text + ", " +
-              height_text + "}";
-        return true;
-    }
-
     bool emit_root(const ir::Node& root) {
         std::optional<double> width;
         std::optional<double> height;
@@ -179,8 +165,8 @@ struct Emitter {
                 return fail("two FlowNode items share the id `" + *tsx_id +
                             "`; the string id must be unique");
             }
-            std::string rect;
-            if (!rect_text(*x, *y, *width, *height, rect)) {
+            const std::optional<std::string> rect = flow_detail::rect_text(*x, *y, *width, *height);
+            if (!rect) {
                 return fail(where(item, "x") + " has a non-finite box");
             }
             const std::string id = std::to_string(next_node_id);
@@ -196,7 +182,7 @@ struct Emitter {
                 gradient_fill = *built;
             }
             std::string spec =
-                "tessera::ui::figure::FlowNodeSpec{.id = " + id + "U, .box = " + rect;
+                "tessera::ui::figure::FlowNodeSpec{.id = " + id + "U, .box = " + *rect;
             if (label) {
                 spec += ", .label = " + literal_text(ir::LiteralValue{*label});
             }
@@ -242,9 +228,13 @@ struct Emitter {
             std::optional<std::string> from;
             std::optional<std::string> to;
             std::optional<std::string> route;
+            std::optional<double> dash_on;
+            std::optional<double> dash_off;
             std::optional<std::string> edge_id;
             if (!string(item, "from", true, from) || !string(item, "to", true, to) ||
-                !string(item, "route", false, route) || !string(item, "id", false, edge_id)) {
+                !string(item, "route", false, route) || !string(item, "id", false, edge_id) ||
+                !number(item, "dashOn", false, dash_on) ||
+                !number(item, "dashOff", false, dash_off)) {
                 return false;
             }
             const std::optional<std::string> from_var = resolve(*from);
@@ -263,6 +253,9 @@ struct Emitter {
                 "tessera::ui::figure::FlowEdgeSpec{.from = " + *from_var + ", .to = " + *to_var;
             if (route) {
                 spec += ", .route = " + route_text(*route);
+            }
+            if (!flow_detail::append_dash_fields(spec, error, where(item), dash_on, dash_off)) {
+                return false;
             }
             spec += "}";
             // The returned id is always captured: a later Step may name this edge through `via`,

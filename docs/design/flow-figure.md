@@ -241,8 +241,9 @@ sibling painted later covers it like ordinary content.
 - Curved edges exist as one cubic between the orthogonal portals (control points half
   the portal distance out along the exit/entry directions); arbitrary spline controls,
   waypoint smoothing and automatic edge avoidance remain deferred.
-- True dashed strokes: the painter stamps continuous segments, so a dash pattern
-  would need a new sink operation.
+- Dashed strokes are painter-level: `dash_on`/`dash_off` runs are honoured by the same
+  stamps (phase from the route start, shared by track and revealed prefix), so no sink
+  dash operation is needed; per-edge phase offsets are not supported.
 - Interaction and scrubbing: no hit-testing of nodes, hover/click, or user-driven
   seek; playback is host- and player-driven.
 - Per-step accessibility announcements: cues and steps are visual only, with no

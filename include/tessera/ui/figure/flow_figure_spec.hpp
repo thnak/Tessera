@@ -120,6 +120,12 @@ struct FlowEdgeSpec {
     std::vector<rendering::path::PointF> waypoints{};
     std::optional<rhi::Color> color{};
     float width = 0.0F; // 0 = theme edge width
+    // True dashed strokes (ADR-135 slice 18): on/off run lengths in figure-local pixels,
+    // applied by the painter's segment stamps (both track and revealed prefix share the phase,
+    // measured from the route start). Solid unless BOTH are positive; a zero in either keeps
+    // the historical continuous stroke. No sink dash primitive is involved.
+    float dash_on = 0.0F;
+    float dash_off = 0.0F;
     // Empty (begin == end) derives a reveal window from task legs or declaration order.
     anim::TimeRange reveal{};
     anim::Easing reveal_easing{};

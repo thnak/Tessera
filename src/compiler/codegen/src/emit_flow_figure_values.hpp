@@ -317,4 +317,40 @@ gradient_fill_text(std::string& error, const std::string& where,
     return out;
 }
 
+// The `tessera::rendering::rhi::Rect{...}` spelling of a node box (moved from the emitter so
+// emit_flow_figure_emit.cpp stays under the size limit).
+inline std::optional<std::string> rect_text(double x, double y, double width, double height) {
+    std::string x_text;
+    std::string y_text;
+    std::string width_text;
+    std::string height_text;
+    if (!float_text(x, x_text) || !float_text(y, y_text) || !float_text(width, width_text) ||
+        !float_text(height, height_text)) {
+        return std::nullopt;
+    }
+    return "tessera::rendering::rhi::Rect{" + x_text + ", " + y_text + ", " + width_text + ", " +
+           height_text + "}";
+}
+
+// Appends `.dash_on` / `.dash_off` to an edge spec under construction (ADR-135 slice 18).
+// False (with `error` set) on a non-finite value; absent props append nothing (solid stroke).
+inline bool append_dash_fields(std::string& spec, std::string& error, const std::string& where,
+                               const std::optional<double>& dash_on,
+                               const std::optional<double>& dash_off) {
+    auto field = [&](const char* tsx_name, const char* name, const std::optional<double>& value) {
+        if (!value) {
+            return true;
+        }
+        std::string text;
+        if (!float_text(*value, text)) {
+            error = "TESSERA_CODEGEN_FLOWFIGURE: " + where + " prop `" + tsx_name +
+                    "` has a non-finite value";
+            return false;
+        }
+        spec += ", ." + std::string(name) + " = " + text;
+        return true;
+    };
+    return field("dashOn", "dash_on", dash_on) && field("dashOff", "dash_off", dash_off);
+}
+
 } // namespace tessera::compiler::codegen::internal::flow_detail
