@@ -355,8 +355,8 @@ StaticSelectionBridge make_static_selection_bridge(paint::StyleProvider* const* 
                                                    hal::Clipboard* clipboard) {
     // The state outlives the bridge: the installing host owns it and clears the bridge from the
     // router before destroying it (the same borrowed contract as the host services).
-    auto* state =
-        new BridgeState{styles_slot, metrics, clipboard, SelectionController{}, 0, 0, ScopeSnapshot{}};
+    auto* state = new BridgeState{styles_slot, metrics, clipboard,      SelectionController{},
+                                  0,           0,       ScopeSnapshot{}};
     StaticSelectionBridge bridge;
     bridge.user = state;
     bridge.candidate = &candidate_hook;
