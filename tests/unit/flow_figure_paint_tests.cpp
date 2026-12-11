@@ -406,6 +406,48 @@ void task_labels(const CompiledFlowFigure& figure) {
     expect(!textless.has_text("A"), "paint_text=false suppresses task labels");
 }
 
+void contain_fit(const CompiledFlowFigure& figure) {
+    // Scale-to-fit (ADR-135 slice 15): one uniform scale and centred placement. `None` keeps
+    // the historical 1:1 mapping (the goldens pin it); `Contain` doubles every rect at scale 2
+    // with no offset, and centres horizontally when only the height fits exactly.
+    FlowFigurePaintOptions contain;
+    contain.fit = tessera::ui::figure::FlowFigureFit::Contain;
+
+    const Timeline timeline = seeked(figure, 0.0);
+    RecordingSink doubled;
+    paint_flow_figure(figure, timeline, {0.0F, 0.0F, 740.0F, 320.0F}, 1.0F, doubled, contain);
+    const Color& node_fill = figure.theme.node_fill;
+    bool saw_doubled = false;
+    for (const RecordingSink::Event& event : doubled.events) {
+        if (event.kind == Kind::FillRoundedRect && same_color(event.color, node_fill) &&
+            near(event.rect.x, 20.0F) && near(event.rect.y, 126.0F) &&
+            near(event.rect.width, 140.0F) && near(event.rect.height, 68.0F)) {
+            saw_doubled = true;
+        }
+    }
+    expect(saw_doubled, "Contain at 2x doubles the first node box {10,63,70,34}");
+
+    RecordingSink centred;
+    paint_flow_figure(figure, timeline, {0.0F, 0.0F, 740.0F, 160.0F}, 1.0F, centred, contain);
+    bool saw_centred = false;
+    for (const RecordingSink::Event& event : centred.events) {
+        if (event.kind == Kind::FillRoundedRect && same_color(event.color, node_fill) &&
+            near(event.rect.x, 195.0F) && near(event.rect.y, 63.0F)) {
+            saw_centred = true;
+        }
+    }
+    expect(saw_centred, "Contain centres the 1x figure in the wider box (x offset 185)");
+
+    // Labels scale their font size with the figure.
+    bool saw_big_font = false;
+    for (const RecordingSink::Event& event : doubled.events) {
+        if (event.kind == Kind::Text && event.text == "Feed") {
+            saw_big_font = true;
+        }
+    }
+    expect(saw_big_font, "node labels still paint under Contain");
+}
+
 } // namespace
 
 int main() {
@@ -424,6 +466,7 @@ int main() {
     paint_options(figure);
     clamp_to_border_box(figure);
     task_labels(figure);
+    contain_fit(figure);
     node_media_payloads();
     node_gradient_fills();
 

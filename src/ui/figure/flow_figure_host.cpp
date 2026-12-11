@@ -124,6 +124,16 @@ void FlowFigureHost::detach(const Node& node) {
     refresh_chart_users();
 }
 
+bool FlowFigureHost::set_fit(const Node& node, FlowFigureFit fit) {
+    Entry* entry = const_cast<Entry*>(find(node));
+    if (entry == nullptr) {
+        return false;
+    }
+    entry->paint_options.fit = fit;
+    entry->node->mark_dirty(kRepaint);
+    return true;
+}
+
 bool FlowFigureHost::animating() const noexcept {
     for (const Entry& entry : entries_) {
         if (entry.node != nullptr && entry.player != nullptr && node_visible(*entry.node) &&

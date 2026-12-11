@@ -231,8 +231,10 @@ sibling painted later covers it like ordinary content.
   [`ir-v1.md`](../specs/ir-v1.md)), codegen emits the builder calls into the generated base, and
   the compiled-runtime test compiles the generated header and drives it through a host. A Step
   `via` names a `FlowEdge` by its `id` prop and resolves to that edge's numeric id at codegen.
-- Scale-to-fit and responsive rebuild: figures carry an intrinsic size and paint
-  1:1; there is no layout-driven rescale or recompile.
+- Scale-to-fit is opt-in per host (`FlowFigureHost::set_fit` with
+  `FlowFigureFit::Contain`): one uniform scale centres the intrinsic figure in the
+  node box at paint time. There is still no layout-driven recompile; labels measured
+  at build time simply scale with the figure.
 - Curved-edge authoring beyond explicit waypoints: routes are straight or orthogonal
   polylines; no spline controls or automatic edge avoidance.
 - True dashed strokes: the painter stamps continuous segments, so a dash pattern

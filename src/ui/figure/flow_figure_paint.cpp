@@ -45,12 +45,12 @@ PointF centre(const rhi::Rect& rect) noexcept {
 // Stamp a short segment as overlapping square stamps, the same approach the simple motion host
 // uses: steps of one pixel keep orthogonal/curved routes continuous without a stroke primitive.
 void draw_segment(paint::PaintSink& sink, PointF from, PointF to, const rhi::Rect& origin,
-                  rhi::Color color, float stroke_width) noexcept {
+                  float scale, rhi::Color color, float stroke_width) noexcept {
     const float half = std::max(0.5F, stroke_width * 0.5F);
-    const float x0 = origin.x + from.x;
-    const float y0 = origin.y + from.y;
-    const float x1 = origin.x + to.x;
-    const float y1 = origin.y + to.y;
+    const float x0 = origin.x + from.x * scale;
+    const float y0 = origin.y + from.y * scale;
+    const float x1 = origin.x + to.x * scale;
+    const float y1 = origin.y + to.y * scale;
     const float steps = std::max({1.0F, std::abs(x1 - x0), std::abs(y1 - y0)});
     const int count = static_cast<int>(std::ceil(steps));
     for (int i = 0; i <= count; ++i) {
@@ -67,7 +67,8 @@ void draw_segment(paint::PaintSink& sink, PointF from, PointF to, const rhi::Rec
 // Draws the revealed prefix correctly by walking cumulative lengths point by point. The flat
 // polyline is dense (MotionPath flattening), so a per-point walk stays allocation-free.
 void draw_prefix_walk(paint::PaintSink& sink, const CompiledEdge& edge, double progress,
-                      const rhi::Rect& origin, rhi::Color color, float stroke_width) noexcept {
+                      const rhi::Rect& origin, float scale, rhi::Color color,
+                      float stroke_width) noexcept {
     const float target = static_cast<float>(std::clamp(progress, 0.0, 1.0)) * edge.length;
     float travelled = 0.0F;
     for (const auto& subpath : edge.flat) {
@@ -76,13 +77,13 @@ void draw_prefix_walk(paint::PaintSink& sink, const CompiledEdge& edge, double p
             const PointF b = subpath[i];
             const float seg_len = std::hypot(b.x - a.x, b.y - a.y);
             if (travelled + seg_len <= target) {
-                draw_segment(sink, a, b, origin, color, stroke_width);
+                draw_segment(sink, a, b, origin, scale, color, stroke_width);
                 travelled += seg_len;
             } else {
                 const float local = seg_len > 0.0F ? (target - travelled) / seg_len : 0.0F;
                 const PointF end{a.x + (b.x - a.x) * local, a.y + (b.y - a.y) * local};
                 if (local > 0.0F) {
-                    draw_segment(sink, a, end, origin, color, stroke_width);
+                    draw_segment(sink, a, end, origin, scale, color, stroke_width);
                 }
                 return;
             }
@@ -91,10 +92,10 @@ void draw_prefix_walk(paint::PaintSink& sink, const CompiledEdge& edge, double p
 }
 
 void draw_full(paint::PaintSink& sink, const CompiledEdge& edge, const rhi::Rect& origin,
-               rhi::Color color, float stroke_width) noexcept {
+               float scale, rhi::Color color, float stroke_width) noexcept {
     for (const auto& subpath : edge.flat) {
         for (std::size_t i = 1; i < subpath.size(); ++i) {
-            draw_segment(sink, subpath[i - 1], subpath[i], origin, color, stroke_width);
+            draw_segment(sink, subpath[i - 1], subpath[i], origin, scale, color, stroke_width);
         }
     }
 }
@@ -205,28 +206,50 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
     }
     const FlowFigureTheme& theme = figure.theme;
 
+    // The figure-local -> slot mapping (slice 15): `place` transforms a figure-local rect, and
+    // `origin` carries just the offset the edge stamps add. With fit None both are the identity
+    // over border_box, bit-identical to the historical 1:1 paint (the goldens pin that).
+    float scale = 1.0F;
+    if (options.fit == FlowFigureFit::Contain && figure.size.width > 0U &&
+        figure.size.height > 0U) {
+        scale = std::min(border_box.width / static_cast<float>(figure.size.width),
+                         border_box.height / static_cast<float>(figure.size.height));
+    }
+    const float origin_x =
+        border_box.x + (border_box.width - static_cast<float>(figure.size.width) * scale) * 0.5F;
+    const float origin_y =
+        border_box.y + (border_box.height - static_cast<float>(figure.size.height) * scale) * 0.5F;
+    const rhi::Rect origin{options.fit == FlowFigureFit::Contain ? origin_x : border_box.x,
+                           options.fit == FlowFigureFit::Contain ? origin_y : border_box.y,
+                           border_box.width, border_box.height};
+    const auto place = [&](const rhi::Rect& local) {
+        return rhi::Rect{origin.x + local.x * scale, origin.y + local.y * scale,
+                         local.width * scale, local.height * scale};
+    };
+
     // 1. Edge tracks (the full route, muted) then revealed prefixes (active colour).
     for (const CompiledEdge& edge : figure.edges) {
-        const float width = edge.spec.width > 0.0F ? edge.spec.width : theme.edge_width;
+        const float width = (edge.spec.width > 0.0F ? edge.spec.width : theme.edge_width) * scale;
         const rhi::Color track = edge.spec.color.has_value() ? *edge.spec.color : theme.edge_track;
-        draw_full(sink, edge, border_box, with_opacity(track, alpha), width);
+        draw_full(sink, edge, origin, scale, with_opacity(track, alpha), width);
     }
     for (const CompiledEdge& edge : figure.edges) {
         const double progress = timeline.sample(edge.reveal);
         if (progress > 0.0) {
-            const float width = edge.spec.width > 0.0F ? edge.spec.width : theme.edge_width;
+            const float width =
+                (edge.spec.width > 0.0F ? edge.spec.width : theme.edge_width) * scale;
             const rhi::Color active =
                 edge.spec.color.has_value() ? *edge.spec.color : theme.edge_active;
-            draw_prefix_walk(sink, edge, progress, border_box, with_opacity(active, alpha), width);
+            draw_prefix_walk(sink, edge, progress, origin, scale, with_opacity(active, alpha),
+                             width);
         }
     }
 
     // 2. Node fills and borders.
     for (const FlowNodeSpec& node : figure.nodes) {
-        const rhi::Rect rect{border_box.x + node.box.x, border_box.y + node.box.y, node.box.width,
-                             node.box.height};
+        const rhi::Rect rect = place(node.box);
         const float radius =
-            node.corner_radius.has_value() ? *node.corner_radius : theme.node_radius;
+            (node.corner_radius.has_value() ? *node.corner_radius : theme.node_radius) * scale;
         const rhi::Color fill = node.fill.has_value() ? *node.fill : theme.node_fill;
         if (node.gradient_fill.has_value() && !node.gradient_fill->stops.empty()) {
             // The gradient replaces the solid fill inside the same rounded clip the border
@@ -288,7 +311,7 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
         const rhi::Color border = node.border.has_value() ? *node.border : theme.node_border;
         if (theme.node_border_width > 0.0F) {
             sink.fill_rounded_ring(rect, with_opacity(border, alpha), std::max(0.0F, radius),
-                                   theme.node_border_width);
+                                   theme.node_border_width * scale);
         }
     }
 
@@ -299,10 +322,9 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
                 continue;
             }
             paint::TextDraw run;
-            run.rect = {border_box.x + label.rect.x, border_box.y + label.rect.y, label.rect.width,
-                        label.rect.height};
+            run.rect = place(label.rect);
             run.text = label.text;
-            run.font_size = label.font_size;
+            run.font_size = label.font_size * scale;
             run.color = with_opacity(label.color, alpha);
             sink.draw_text(run);
         }
@@ -325,21 +347,20 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
             if (target == nullptr) {
                 continue;
             }
-            const rhi::Rect rect{border_box.x + target->box.x, border_box.y + target->box.y,
-                                 target->box.width, target->box.height};
-            const float width = spec.width > 0.0F ? spec.width : theme.emphasis_width;
+            const rhi::Rect rect = place(target->box);
+            const float width = (spec.width > 0.0F ? spec.width : theme.emphasis_width) * scale;
             const rhi::Color base = spec.color.has_value() ? *spec.color : theme.highlight;
             const float eased = static_cast<float>(a);
             if (spec.kind == FlowEmphasisKind::Highlight) {
                 sink.fill_rounded_ring(rect, with_opacity(base, alpha * eased),
-                                       std::max(0.0F, theme.node_radius), width);
+                                       std::max(0.0F, theme.node_radius * scale), width);
             } else {
                 // Ring grows outward as the window progresses, fading as it expands.
-                const float grow = width * 2.0F + eased * 8.0F;
+                const float grow = width * 2.0F + eased * 8.0F * scale;
                 const rhi::Rect ring{rect.x - grow, rect.y - grow, rect.width + grow * 2.0F,
                                      rect.height + grow * 2.0F};
                 sink.fill_rounded_ring(ring, with_opacity(base, alpha * (1.0F - eased * 0.5F)),
-                                       std::max(0.0F, theme.node_radius + grow), width);
+                                       std::max(0.0F, theme.node_radius * scale + grow), width);
             }
         }
     }
@@ -351,12 +372,13 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
         if (!finite(point)) {
             continue;
         }
-        const float radius = task.spec.radius > 0.0F ? task.spec.radius : theme.task_radius;
+        const float radius =
+            (task.spec.radius > 0.0F ? task.spec.radius : theme.task_radius) * scale;
         const rhi::Color color = task.spec.color.has_value() ? *task.spec.color : theme.task;
+        const float px = origin.x + point.x * scale;
+        const float py = origin.y + point.y * scale;
         const rhi::Rect dot =
-            intersect({border_box.x + point.x - radius, border_box.y + point.y - radius,
-                       radius * 2.0F, radius * 2.0F},
-                      border_box);
+            intersect({px - radius, py - radius, radius * 2.0F, radius * 2.0F}, border_box);
         if (dot.width > 0.0F && dot.height > 0.0F) {
             sink.fill_rect(dot, with_opacity(color, alpha));
         }
@@ -366,20 +388,26 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
                 // Right of the dot by default; flip to the left when the right edge would
                 // leave the figure (a long label at the last node).
                 constexpr float kGap = 4.0F;
-                float lx = point.x + radius + kGap;
-                if (lx + label.rect.width > border_box.width &&
-                    point.x - radius - kGap - label.rect.width >= 0.0F) {
-                    lx = point.x - radius - kGap - label.rect.width;
+                // The flip test stays in figure-local space against the intrinsic width (the
+                // slot's are scaled), then the run rect goes through `place` like every label.
+                // A zero intrinsic width has no figure-local right edge; the slot width is the
+                // fallback that keeps the historical fit-None behaviour.
+                const float local_width = figure.size.width > 0U
+                                              ? static_cast<float>(figure.size.width)
+                                              : border_box.width;
+                float lx = point.x + radius / scale + kGap;
+                if (lx + label.rect.width > local_width &&
+                    point.x - radius / scale - kGap - label.rect.width >= 0.0F) {
+                    lx = point.x - radius / scale - kGap - label.rect.width;
                 }
                 const float ly = point.y - label.rect.height * 0.5F;
-                const rhi::Rect run_rect = intersect(
-                    {border_box.x + lx, border_box.y + ly, label.rect.width, label.rect.height},
-                    border_box);
+                const rhi::Rect run_rect =
+                    intersect(place({lx, ly, label.rect.width, label.rect.height}), border_box);
                 if (run_rect.width > 0.0F && run_rect.height > 0.0F) {
                     paint::TextDraw run;
                     run.rect = run_rect;
                     run.text = label.text;
-                    run.font_size = label.font_size;
+                    run.font_size = label.font_size * scale;
                     run.color = with_opacity(label.color, alpha);
                     sink.draw_text(run);
                 }
@@ -397,16 +425,14 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
                 continue;
             }
             const float cue_alpha = static_cast<float>(a) * alpha;
-            const rhi::Rect bubble{border_box.x + cue.bubble.x, border_box.y + cue.bubble.y,
-                                   cue.bubble.width, cue.bubble.height};
+            const rhi::Rect bubble = place(cue.bubble);
             sink.fill_rounded_rect(bubble, with_opacity(theme.cue_fill, cue_alpha),
-                                   std::min(6.0F, bubble.height * 0.5F));
+                                   std::min(6.0F * scale, bubble.height * 0.5F));
             if (options.paint_text && !cue.text.text.empty()) {
                 paint::TextDraw run;
-                run.rect = {border_box.x + cue.text.rect.x, border_box.y + cue.text.rect.y,
-                            cue.text.rect.width, cue.text.rect.height};
+                run.rect = place(cue.text.rect);
                 run.text = cue.text.text;
-                run.font_size = cue.text.font_size;
+                run.font_size = cue.text.font_size * scale;
                 run.color = with_opacity(cue.text.color, cue_alpha);
                 sink.draw_text(run);
             }

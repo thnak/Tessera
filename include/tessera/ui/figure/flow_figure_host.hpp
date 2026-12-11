@@ -53,6 +53,11 @@ public:
     void set_reduced_motion(bool enabled) override;
     [[nodiscard]] bool advance(double dt_seconds) override;
 
+    // Scale-to-fit (ADR-135 slice 15): paints the figure uniformly scaled and centred into
+    // the node box instead of 1:1. Takes effect on the next paint; false when the node has no
+    // attached figure.
+    bool set_fit(const Node& node, FlowFigureFit fit);
+
     [[nodiscard]] FlowFigureHostTick tick(double dt);
 
     void paint_node_content(const Node& node, const rendering::rhi::Rect& border_box, float opacity,

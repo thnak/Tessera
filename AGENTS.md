@@ -1849,8 +1849,9 @@ fills landed at runtime and through TSX (`gradient`/`stops`/geometry props), and
 chart/texture slot landed as a
 host-level borrowed attach (`attach_chart`, deliberately no TSX prop: a surface is a runtime
 object); remaining in this item is a real pattern fill (no sink primitive yet). Task labels (`FlowTaskSpec::label`) now paint beside their dot (runtime; the TSX `label`
-prop already lowered into the spec). Text stays single-line until then; (5) scale-to-fit/responsive rebuild instead of 1:1
-painting; (6) curved/bezier edge authoring beyond waypoints and automatic edge avoidance;
+prop already lowered into the spec). Text stays single-line until then; (5) ~~scale-to-fit~~ landed as opt-in `FlowFigureFit::Contain` (uniform scale +
+centre at paint time, host-set via `set_fit`); responsive *recompile* (re-measuring
+labels at a new size) remains open if ever needed; (6) curved/bezier edge authoring beyond waypoints and automatic edge avoidance;
 (7) true dashed strokes; (8) interaction/scrubbing and access-node hit testing; (9) per-step ARIA
 announcements for cues/steps.
 

@@ -6,6 +6,8 @@
 #include "tessera/ui/figure/flow_figure.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 
+#include <cstdint>
+
 namespace tessera::ui::figure {
 
 // Optional per-node chart slot (ADR-135): the host installs this so a node with an attached
@@ -19,11 +21,20 @@ struct FlowFigureChartPainter {
     void* user = nullptr;
 };
 
+// How the figure's intrinsic size maps into the paint slot (ADR-135 slice 15). `None` is the
+// historical 1:1 mapping from the slot origin; `Contain` applies one uniform scale (the
+// smaller of the two axis ratios) and centres the scaled figure in the slot, so a figure
+// authored at one size still fills a differently sized host box without distorting. Only the
+// painter's final mapping changes: labels and cue bubbles were measured at build time for the
+// intrinsic size and simply scale with it, and `flow_task_point` stays figure-local.
+enum class FlowFigureFit : std::uint8_t { None, Contain };
+
 struct FlowFigurePaintOptions {
     bool paint_text = true;
     bool paint_cues = true;
     bool paint_emphasis = true;
     FlowFigureChartPainter chart{};
+    FlowFigureFit fit = FlowFigureFit::None;
 };
 
 // Paints a compiled figure into `border_box` (the host node's paint slot). Figure-local

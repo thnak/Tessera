@@ -242,6 +242,51 @@ bool chart_slot_paints_textures() {
     return ok;
 }
 
+bool contain_fit_scales_paint() {
+    // Scale-to-fit (ADR-135 slice 15): set_fit switches the entry's paint mapping. The figure
+    // is 210x90 with one node at {10,30,60,30}; painted into a doubled box under Contain the
+    // node fill must land at the doubled rect.
+    FlowFigureSpec spec;
+    spec.size = {210, 90};
+    FlowNodeSpec node_spec;
+    node_spec.id = 1;
+    node_spec.box = {10, 30, 60, 30};
+    node_spec.label = "In";
+    spec.nodes.push_back(node_spec);
+    auto built = tessera::ui::figure::build_flow_figure(spec);
+    bool ok = expect(built.has_value(), "sized figure builds");
+    if (!built) {
+        return false;
+    }
+
+    Scene scene;
+    scene.host.detach(*scene.figure_node);
+    TimelinePlayer player(built->timeline);
+    ok = expect(scene.host.attach(*scene.figure_node, std::move(*built), player),
+                "sized figure attaches") &&
+         ok;
+    ok = expect(scene.host.set_fit(*scene.figure_node, tessera::ui::figure::FlowFigureFit::Contain),
+                "set_fit applies to an attached node") &&
+         ok;
+
+    RecordingSink sink;
+    scene.host.paint_node_content(*scene.figure_node, {0, 0, 420, 180}, 1.0F, sink);
+    bool saw_doubled = false;
+    for (const auto& call : sink.calls) {
+        if (call.kind == Call::Kind::Rounded && call.rect.x == 20 && call.rect.y == 60 &&
+            call.rect.width == 120 && call.rect.height == 60) {
+            saw_doubled = true;
+        }
+    }
+    ok = expect(saw_doubled, "Contain doubles the node fill in a doubled box") && ok;
+
+    tessera::ui::Node stranger{77};
+    ok = expect(!scene.host.set_fit(stranger, tessera::ui::figure::FlowFigureFit::Contain),
+                "set_fit on an unattached node is false") &&
+         ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -249,5 +294,6 @@ int main() {
     ok = whole_frame_damage_during_cue() && ok;
     ok = hidden_and_reduced_motion() && ok;
     ok = chart_slot_paints_textures() && ok;
+    ok = contain_fit_scales_paint() && ok;
     return ok ? 0 : 1;
 }
