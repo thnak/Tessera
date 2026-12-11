@@ -176,6 +176,15 @@ void test_aria_pairs() {
     check(node.aria_attributes().size() == 1, "replacing does not add a pair");
     check_eq(node.aria_attributes()[0].value, "open", "the value is replaced");
 
+    // One pair drops out without disturbing the rest (the dynamic aria value that became empty,
+    // Item's aria-selected outside the option form): order is kept, a missing name reports false.
+    check(node.set_aria("aria-hidden", "true"), "a second pair is stored");
+    check(node.remove_aria("aria-label"), "removing a stored pair reports it");
+    check(node.aria_attributes().size() == 1, "one pair remains");
+    check_eq(node.aria_attributes()[0].name, "aria-hidden", "the surviving pair is untouched");
+    check(!node.remove_aria("aria-label"), "removing an absent pair reports false");
+    check(!node.remove_aria("aria-selected"), "removing a never-set pair reports false");
+
     check(!node.set_aria("", "x"), "an empty aria name is rejected");
     // Metadata views are borrowed: keep the test storage alive for the life of the node. The
     // capacity is reserved up front because a reallocation would move the strings and leave the

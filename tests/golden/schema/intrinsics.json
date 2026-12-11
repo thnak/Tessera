@@ -1832,9 +1832,9 @@
         "Suspense",
         "Overlay"
       ],
-      "note": "one of the role tokens; an explicit role replaces the implied role",
+      "note": "one of the role tokens; an explicit role replaces the implied role. An expression is applied at run time (dynamic role metadata); a value outside the tokens degrades to the generic role in the accessibility tree",
       "type": "enum literal",
-      "value": "literal"
+      "value": "expr"
     },
     {
       "lowersTo": "props.tag",

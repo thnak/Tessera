@@ -73,13 +73,15 @@ constexpr PropRow kCommonProps[] = {
      "`aria-labelledby={id}` can pair a label with its field"},
     {"role",
      "enum literal",
-     ValueKind::Literal,
+     ValueKind::Expression,
      false,
      "",
      "props.role",
      {},
      tags(kHiddenExcept),
-     "one of the role tokens; an explicit role replaces the implied role"},
+     "one of the role tokens; an explicit role replaces the implied role. An expression is applied "
+     "at run time (dynamic role metadata); a value outside the tokens degrades to the generic role "
+     "in the accessibility tree"},
     {"tag",
      "string",
      ValueKind::Literal,

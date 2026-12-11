@@ -321,8 +321,16 @@ void emit_metadata_apply(CppWriter& writer, MetadataField field, std::string_vie
         writer.line(node + "->set_role(" + value + ");");
         break;
     case MetadataField::Aria:
+        // An empty dynamic value is no attribute (the preview's `metadata_string` rule): a
+        // conditional that yields "" for the forms an attribute does not belong on must leave no
+        // pair behind, not an empty one.
+        writer.open("if (" + value + ".empty())");
+        writer.line(node + "->remove_aria(" + literal_text(ir::LiteralValue{std::string(name)}) +
+                    ");");
+        writer.close("} else {");
         writer.line(node + "->set_aria(" + literal_text(ir::LiteralValue{std::string(name)}) +
                     ", " + value + ");");
+        writer.line("}");
         break;
     case MetadataField::ImageSrc:
         // The node borrows the generated string (#1300); the helper re-marks Paint itself.

@@ -1921,6 +1921,29 @@ if (TESSERA_BUILD_TESTS)
         tessera_style)
     add_test(NAME scene_component COMMAND scene_component_tests)
 
+    # An expression `role` follows state in the preview (Item's `as`, FR6), split from
+    # scene_component_tests by size; same fixtures and link surface.
+    add_executable(scene_role_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scene_role_tests.cpp
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_role_tests PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(scene_role_tests
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_compile_definitions(scene_role_tests PRIVATE
+        TESSERA_REPO_ROOT="${PROJECT_SOURCE_DIR}")
+    target_link_libraries(scene_role_tests PRIVATE
+        tessera_behavior
+        tessera_automation_scene
+        tessera_css_module
+        tessera_ir_eval
+        tessera_text_edit
+        tessera_ir_ids
+        tessera_layout
+        tessera_lowering
+        tessera_scene
+        tessera_style)
+    add_test(NAME scene_role COMMAND scene_role_tests)
+
     # ADR-131: named and indexed slots and slot forwarding in the preview builder.
     add_executable(scene_slots_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_slots_tests.cpp

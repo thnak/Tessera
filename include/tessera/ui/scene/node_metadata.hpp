@@ -144,6 +144,9 @@ public:
     // Stores or replaces one `aria-*` pair. False when the pair cap is reached or the name is
     // empty; the name is truncated to kMaxAriaNameBytes and the value to kMaxAriaValueBytes.
     bool set_aria(std::string_view name, std::string_view value);
+    // Drops one pair; true when it existed. Pairs borrow their text, so an owner of that text
+    // removes them before the text dies.
+    bool remove_aria(std::string_view name);
     void clear_aria();
     // The stored pairs in insertion order: the accessor the accessibility bridge consumes.
     [[nodiscard]] std::span<const AriaAttribute> aria_attributes() const {
