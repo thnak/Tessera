@@ -138,6 +138,9 @@ ListRow {
 }
 
 .muted {
+  /* A hint line keeps its height in a Stack: without this Yoga shrinks the text box and the
+     next row paints over its glyphs. */
+  flex-shrink: 0;
   color: var(--on-surface-muted);
   font-size: var(--font-size-label);
 }
