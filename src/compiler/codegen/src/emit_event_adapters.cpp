@@ -18,11 +18,14 @@ void emit_event_adapters(CppWriter& writer, std::string_view component_name,
         if (adapter.item_capture) {
             continue; // emitted by emit_item_capture_adapters, whose context is the item record
         }
-        const std::string thunk_params =
-            adapter.size_change  ? "(void* context, const tessera::ui::layout::SizeChange& size)"
-            : adapter.image_load ? "(void* context, std::size_t index)"
-            : adapter.image_load_error ? "(void* context)"
-                                       : "(void* context, const tessera::ui::Event& event)";
+        std::string thunk_params = "(void* context, const tessera::ui::Event& event)";
+        if (adapter.size_change) {
+            thunk_params = "(void* context, const tessera::ui::layout::SizeChange& size)";
+        } else if (adapter.image_load) {
+            thunk_params = "(void* context, std::size_t index)";
+        } else if (adapter.image_load_error) {
+            thunk_params = "(void* context)";
+        }
         writer.open("void " + adapter.function + thunk_params);
         writer.line("auto* component = static_cast<" + std::string(component_name) +
                     "*>(context);");

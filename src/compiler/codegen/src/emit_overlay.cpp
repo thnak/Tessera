@@ -141,7 +141,6 @@ bool emit_overlay_node(NodeEmitContext& context) {
 
 void emit_overlay_fields(CppWriter& writer, const DynamicPlan& plan) {
     for (const OverlaySite& site : plan.overlays) {
-        const std::string ordinal = std::to_string(site.ordinal);
         writer.line("// ADR-081: `<Overlay>` " + site.node->id +
                     ". The content subtree is owned here while the host entry is closed.");
         writer.line("std::unique_ptr<tessera::ui::Node> " + owned_slot(site.ordinal) + ";");
