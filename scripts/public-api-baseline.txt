@@ -140,6 +140,8 @@ class include/tessera/app/window_device.hpp tessera::app::WindowHost
 class include/tessera/app/window_device.hpp tessera::app::detail::ImageStack
 class include/tessera/app/window_device.hpp tessera::app::detail::TextStack
 class include/tessera/app/window_device.hpp tessera::app::detail::VectorStack
+class include/tessera/app/window_device.hpp tessera::appfw::NetImageHost
+class include/tessera/app/window_device.hpp tessera::ui::paint::RemoteImageSource
 struct include/tessera/app/window_device.hpp tessera::app::WindowDeviceOptions
 struct include/tessera/app/window_device.hpp tessera::app::WindowOptions
 alias include/tessera/app/window_device.hpp tessera::app::rhi
@@ -442,6 +444,18 @@ function include/tessera/appfw/net_image_entry.hpp tessera::appfw::cache_control
 function include/tessera/appfw/net_image_entry.hpp tessera::appfw::decode_net_image_entry
 function include/tessera/appfw/net_image_entry.hpp tessera::appfw::encode_net_image_entry
 function include/tessera/appfw/net_image_entry.hpp tessera::appfw::net_image_cache_name
+
+header include/tessera/appfw/net_image_host.hpp
+class include/tessera/appfw/net_image_host.hpp tessera::appfw::NetImageHost
+class include/tessera/appfw/net_image_host.hpp tessera::hal::FileSystem
+class include/tessera/appfw/net_image_host.hpp tessera::runtime::Clock
+class include/tessera/appfw/net_image_host.hpp tessera::runtime::CompletionQueue
+class include/tessera/appfw/net_image_host.hpp tessera::runtime::TimerQueue
+struct include/tessera/appfw/net_image_host.hpp tessera::appfw::NetImageHostConfig
+struct include/tessera/appfw/net_image_host.hpp tessera::appfw::NetImageHostServices
+function include/tessera/appfw/net_image_host.hpp tessera::appfw::net_image_cache_root
+function include/tessera/appfw/net_image_host.hpp tessera::appfw::platform_cache_root
+function include/tessera/appfw/net_image_host.hpp tessera::appfw::platform_net_image_services
 
 header include/tessera/appfw/net_image_loader.hpp
 class include/tessera/appfw/net_image_loader.hpp tessera::appfw::NetImageLoader

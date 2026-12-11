@@ -187,8 +187,10 @@ for (int attempt = 0; attempt < 8 && app.text_of(9001) == std::nullopt; ++attemp
 ### Network images
 
 An `Image` with an `https://` source (#1300, [`design/network-images.md`](../design/network-images.md))
-needs a `RemoteImageSource` installed before the scene is built. Use the real loader over the same
-fakes, so the test covers dedup, the placeholder and `onLoad`/`onError` exactly as the app runs them:
+loads through a `RemoteImageSource`. A real app needs no wiring: the window device installs a lazy
+`NetImageHost` (design section 7). A headless test has no window device, so it installs the real
+loader over the same fakes, which covers dedup, the placeholder and `onLoad`/`onError` exactly as
+the app runs them:
 
 ```cpp
 appfw::FakeNet net(app.completions(), app.clock());
