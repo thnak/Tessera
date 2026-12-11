@@ -165,7 +165,8 @@ either: a field scrolls with its caret and has no wheel surface of its own. Evid
 InputRouter synthesizes it: the second pointer click on the same node within 500 ms and 8 px (the
 router's `ClickSynthesizer::kDoubleClickSeconds`/`kDoubleClickSlop`; an input timestamp, never the wall
 clock) dispatches `EventType::DoubleClick` right after that click's own `Click`, bubbling through
-bindings like `onClick`. The pair is consumed, so a third click starts a new one. A click handler is
+bindings like `onClick`. The event fires only on that second click: click streaks grow past it
+(issue #1326), so a third click in the window is a triple click, not a new double. A click handler is
 not delayed or suppressed, as in a browser. Evidence: `double_click`, `lowering_nodes`.
 `onLongPress` stays open: the gesture arena emits it through a synchronous callback, so it needs
 input-to-scene dispatch (see [interaction-defaults-v1.md](../interaction-defaults-v1.md) section 6).

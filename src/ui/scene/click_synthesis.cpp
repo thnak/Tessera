@@ -73,19 +73,30 @@ void ClickSynthesizer::cancel(std::uint32_t pointer_id) {
     (void)take(pointer_id, discarded);
 }
 
-bool ClickSynthesizer::register_click(NodeId target, float x, float y, double t) {
-    const bool second = last_click_id_ != 0 && last_click_id_ == target &&
-                        t - last_click_t_ >= 0.0 && t - last_click_t_ <= kDoubleClickSeconds &&
-                        std::hypot(x - last_click_x_, y - last_click_y_) <= kDoubleClickSlop;
-    last_click_id_ = second ? 0 : target;
+std::uint32_t ClickSynthesizer::register_click(NodeId target, float x, float y, double t) {
+    // One more than the previous streak when this click continues it (same node, inside the
+    // double-click window measured from that click), else a fresh streak. The 2 case is the
+    // `DoubleClick` event; 3 and up continue the streak (triple-click word/paragraph selection,
+    // issue #1326) without re-firing it.
+    const std::uint32_t streak = streak_at_press(target, x, y, t);
+    last_click_id_ = target;
     last_click_x_ = x;
     last_click_y_ = y;
     last_click_t_ = t;
-    return second;
+    last_click_streak_ = streak;
+    return streak;
+}
+
+std::uint32_t ClickSynthesizer::streak_at_press(NodeId target, float x, float y, double t) const {
+    const bool continues = last_click_id_ != 0 && last_click_id_ == target &&
+                           t - last_click_t_ >= 0.0 && t - last_click_t_ <= kDoubleClickSeconds &&
+                           std::hypot(x - last_click_x_, y - last_click_y_) <= kDoubleClickSlop;
+    return continues ? last_click_streak_ + 1U : 1U;
 }
 
 void ClickSynthesizer::clear() {
     last_click_id_ = 0;
+    last_click_streak_ = 0;
     presses_ = {};
     press_count_ = 0;
     space_armed_id_ = 0;
