@@ -5236,6 +5236,15 @@ target_include_directories(static_selection_tests PRIVATE
 target_link_libraries(static_selection_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
 add_test(NAME static_selection COMMAND static_selection_tests)
 
+# The scope snapshot collector (issue #1326 slice 3a): capture order/filtering/caps and id+serial
+# validation, driven through the bridge's test seam. Same link shape as static_selection above.
+add_executable(static_selection_scope_tests
+    static_selection_scope_tests.cpp)
+target_include_directories(static_selection_scope_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_scope_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
+add_test(NAME static_selection_scope COMMAND static_selection_scope_tests)
+
 # The `ui/services.json` reader (docs/specs/services-manifest-v1.md, issue #177).
 add_executable(services_manifest_tests
     services_manifest_tests.cpp)
