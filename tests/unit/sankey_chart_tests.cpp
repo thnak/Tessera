@@ -29,13 +29,13 @@ public:
         return "counting";
     }
     [[nodiscard]] std::expected<path::RasterStats, path::RasterError>
-    rasterize(std::span<const path::PathShape> shapes, const path::RasterTarget&) override {
+    rasterize(std::span<const path::PathShape> batch, const path::RasterTarget&) override {
         ++calls;
-        this->shapes += shapes.size();
+        shapes += batch.size();
         if (refuse) {
             return std::unexpected(path::RasterError::backend_failure);
         }
-        return path::RasterStats{static_cast<std::uint32_t>(shapes.size())};
+        return path::RasterStats{static_cast<std::uint32_t>(batch.size())};
     }
     std::size_t calls = 0;
     std::size_t shapes = 0;
