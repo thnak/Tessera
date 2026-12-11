@@ -20,6 +20,7 @@
 #include "tessera/ui/chart/options_chart.hpp"
 #include "tessera/ui/chart/pie_chart.hpp"
 #include "tessera/ui/chart/polar_chart.hpp"
+#include "tessera/ui/chart/sankey_chart.hpp"
 #include "tessera/ui/chart/sparkline.hpp"
 
 #include <cstddef>
@@ -117,6 +118,17 @@ public:
                                                                 const MapConfig& config,
                                                                 std::string label = {});
     [[nodiscard]] MapChartRaster* map() noexcept;
+
+    // A Sankey diagram (sankey_chart.hpp, docs/design/chart-companion-types.md section 5): node
+    // labels, hover dimming and readout, update tween by node id, reduced motion and accessibility
+    // text (the links as the value text and the data table). The raster is reachable through
+    // sankey() for set_spec(). Throws what SankeyChartRaster refuses (a zero or oversized raster)
+    // and std::runtime_error when the device refuses the texture.
+    [[nodiscard]] static std::unique_ptr<ChartSurface> make_sankey(rendering::rhi::Device& device,
+                                                                   path::PathRasterizer& rasterizer,
+                                                                   const SankeyChartConfig& config,
+                                                                   std::string label = {});
+    [[nodiscard]] SankeyChartRaster* sankey() noexcept;
 
     // Replaces an options surface's spec and redraws on the next update(). False, with the old spec
     // kept, for a spec with an Error diagnostic and for a surface that is not an options chart;

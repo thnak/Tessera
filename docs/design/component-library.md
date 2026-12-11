@@ -261,7 +261,7 @@ capability, never by a suppressed diagnostic.
 | LinkProvider | blocked, spec only | a static context carrying a handler (ADR-066) |
 | InternationalizationProvider | blocked, spec only | the i18n runtime and a per-subtree locale scope |
 | BottomSheetSwitcher | blocked, spec only | named or indexed slots |
-| SankeyChart | blocked, spec only | a Sankey `ChartSurface` factory over `SankeyRaster` |
+| SankeyChart | built (#1614) | `ChartSurface::make_sankey` and the `type: "sankey"` records; node and link keyboard focus, node drag and ribbon grow-in are not built |
 | Carousel | partial | scroll rail only; no `scroll_to` or live offset from TSX |
 | CommandPalette | partial | no per-row shortcut hints (list indexing, jsx-subset-v1 section 8.2); no group headings |
 | DropdownMenu, MoreMenu | built | same markup as `Menu`: a component cannot forward `{children}` as slot content |

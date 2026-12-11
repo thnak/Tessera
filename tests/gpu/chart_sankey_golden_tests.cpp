@@ -8,7 +8,9 @@
 //  - determinism: two independent runs produce identical bytes;
 //  - golden: a gradient diagram and a hovered, looped, solid-ribbon diagram side by side against
 //    tests/golden/baseline/chart_sankey/sankey_panel.png, bit-exact. Regenerate with
-//    `--update-goldens` on the reference host.
+//    `--update-goldens` on the reference host;
+//  - surface golden: the same budget through SankeyChartRaster (the make_sankey unit), plain and
+//    hovered with solid ribbons, against sankey_surface.png.
 //
 // With ThorVG compiled out the test prints "chart-sankey-golden: skipped" and CTest skips it.
 
@@ -17,6 +19,7 @@
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_sankey_draw.hpp"
+#include "tessera/ui/chart/sankey_chart.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -134,6 +137,37 @@ std::vector<std::uint8_t> panel(path::PathRasterizer& rasterizer) {
     return image;
 }
 
+// The same budget through SankeyChartRaster, the unit ChartSurface::make_sankey hosts (issue
+// #1614): the plain diagram, then the same raster hovered on the housing node with solid ribbons
+// (the links that do not reach housing dim).
+std::vector<std::uint8_t> surface_panel(path::PathRasterizer& rasterizer) {
+    std::vector<std::uint8_t> image(static_cast<std::size_t>(2 * kW) * kH * 4U);
+    chart::SankeyChartConfig config;
+    config.width = kW;
+    config.height = kH;
+    config.background = kBackground;
+    config.spec.data = budget(false);
+    config.spec.options.node_width = 12.0f;
+    config.spec.options.node_padding = 10.0f;
+    const auto place = [&](const chart::SankeyChartRaster& r, std::uint32_t x0) {
+        for (std::uint32_t y = 0; y < kH; ++y) {
+            std::copy_n(r.pixels().data() + static_cast<std::size_t>(y) * kW * 4U, kW * 4U,
+                        image.data() + (static_cast<std::size_t>(y) * 2 * kW + x0) * 4U);
+        }
+    };
+    chart::SankeyChartRaster left(rasterizer, config);
+    (void)left.update();
+    place(left, 0);
+    config.spec.options.gradient = false;
+    chart::SankeyChartRaster right(rasterizer, config);
+    const chart::SankeyNodeLayout& housing = right.layout().nodes[3];
+    (void)right.set_hover_point(
+        {housing.x + 0.5f * housing.width, housing.y + 0.5f * housing.height});
+    (void)right.update();
+    place(right, kW);
+    return image;
+}
+
 bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixels) {
     const std::filesystem::path baseline =
         std::filesystem::path(TESSERA_SANKEY_GOLDEN_DIR) / (name + ".png");
@@ -191,5 +225,8 @@ int main(int argc, char** argv) {
     const auto image = panel(*rasterizer);
     expect(image == panel(*second), "two independent runs produce identical bytes");
     ok = check_golden("sankey_panel", image) && ok;
+    const auto surface = surface_panel(*rasterizer);
+    expect(surface == surface_panel(*second), "the surface raster is deterministic too");
+    ok = check_golden("sankey_surface", surface) && ok;
     return ok && g_failures == 0 ? 0 : 1;
 }

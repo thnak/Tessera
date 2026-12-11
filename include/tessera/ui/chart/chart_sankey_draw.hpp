@@ -108,6 +108,10 @@ public:
     [[nodiscard]] ChartRasterUpdate draw(const SankeyScene& scene,
                                          const SankeyDrawOptions& options = {},
                                          const ChartTextOverlay& text = {});
+    // Composites `shapes`, then `text`, over the current image without clearing it (a tooltip over
+    // the last draw()). The whole image is reported as changed.
+    [[nodiscard]] ChartRasterUpdate draw_over(std::span<const path::PathShape> shapes,
+                                              const ChartTextOverlay& text = {});
 
     [[nodiscard]] std::span<const std::uint8_t> pixels() const noexcept {
         return pixels_;

@@ -454,6 +454,9 @@ ChartSurfaceAccessibility ChartSurface::accessibility() const {
             }
         }
     }
+    if (const auto* sankey = const_cast<ChartSurface*>(this)->sankey()) {
+        a.data_table = sankey->data_table_text();
+    }
     if (!a.value.empty()) {
         return a;
     }

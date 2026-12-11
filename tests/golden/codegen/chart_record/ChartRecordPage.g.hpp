@@ -212,6 +212,7 @@ namespace demo {
           this->child_2_.note_dirty(Chart::kBit_prop_options_grid_);
           this->child_2_.note_dirty(Chart::kBit_prop_options_legend_);
           this->child_2_.note_dirty(Chart::kBit_prop_options_markers_);
+          this->child_2_.note_dirty(Chart::kBit_prop_options_sankey_);
           this->child_2_.note_dirty(Chart::kBit_prop_options_stroke_);
           this->child_2_.note_dirty(Chart::kBit_prop_options_subtitle_);
           this->child_2_.note_dirty(Chart::kBit_prop_options_theme_);
