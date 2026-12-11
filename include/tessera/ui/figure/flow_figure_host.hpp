@@ -3,12 +3,14 @@
 #pragma once
 
 #include "tessera/ui/animation/timeline_player.hpp"
+#include "tessera/ui/chart/chart_surface.hpp"
 #include "tessera/ui/figure/flow_figure.hpp"
 #include "tessera/ui/figure/flow_figure_painter.hpp"
 #include "tessera/ui/frame/tick_host.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 
 #include <cstddef>
+#include <utility>
 #include <vector>
 
 namespace tessera::ui::figure {
@@ -32,6 +34,15 @@ public:
 
     bool attach(Node& node, CompiledFlowFigure figure, animation::TimelinePlayer& player);
     void detach(const Node& node);
+
+    // Chart slot (ADR-135): borrows a chart surface into one figure node's box, painted after
+    // the node's media and under its border and label. The surface is runtime-owned (it needs a
+    // device and a series), so it attaches here rather than living in the compiled spec; the
+    // host never owns it and the caller must keep it alive while attached. Re-attaching the same
+    // node replaces the surface; an unknown node id or a figure without that node is false.
+    bool attach_chart(const Node& node, FlowNodeId node_id, chart::ChartSurface& surface);
+    bool detach_chart(const Node& node, FlowNodeId node_id);
+    [[nodiscard]] bool has_chart(const Node& node, FlowNodeId node_id) const noexcept;
     [[nodiscard]] std::size_t size() const noexcept {
         return entries_.size();
     }
@@ -51,13 +62,24 @@ private:
     struct Entry {
         Node* node = nullptr;
         CompiledFlowFigure figure;
+        // Borrowed chart surfaces by figure node id, in attach order. A vector keeps paint
+        // allocation-free; figure node counts are small.
+        std::vector<std::pair<FlowNodeId, chart::ChartSurface*>> charts;
         FlowFigurePaintOptions paint_options{};
         animation::TimelinePlayer* player = nullptr;
         FlowFigureFrameState last_state;
         bool have_last = false;
     };
 
+    // Bridge installed on every entry's paint options so the painter (which must not link
+    // tessera_chart) can reach the entry's borrowed surfaces. `user` points at the entry.
+    static void paint_chart_into(void* user, FlowNodeId node_id, const rendering::rhi::Rect& rect,
+                                 float opacity, paint::PaintSink& sink);
+
     [[nodiscard]] const Entry* find(const Node& node) const noexcept;
+    // The painter bridge stores its entry by pointer, and entries_ may move on reallocation or
+    // erase, so the stored pointers are re-seated after every structural change.
+    void refresh_chart_users() noexcept;
     std::vector<Entry> entries_;
     // Last value pushed by the pipeline; started false to match AnimationRuntime's default.
     bool reduced_motion_ = false;

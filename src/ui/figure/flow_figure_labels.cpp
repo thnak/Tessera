@@ -83,6 +83,27 @@ void measure_labels_and_cues(CompiledFlowFigure& out, const FlowFigureSpec& spec
                                              theme.font_size, color, options.measure_text));
     }
 
+    out.task_labels.reserve(out.tasks.size());
+    for (const CompiledTask& task : out.tasks) {
+        // Colour follows the dot: the task's own colour when authored, else the theme task
+        // colour, so a default-white dot gets a readable default label on the figure ground.
+        const rhi::Color color = task.spec.color.has_value() ? *task.spec.color : theme.node_text;
+        CompiledLabel label;
+        label.text = task.spec.label;
+        label.font_size = theme.font_size;
+        label.color = color;
+        label.rect = {0.0F, 0.0F, 0.0F, theme.font_size};
+        if (options.measure_text && !task.spec.label.empty()) {
+            const text::TextMetrics metrics =
+                measure_label(measurer, task.spec.label, theme.font_size);
+            label.rect.width = std::isfinite(metrics.width) ? metrics.width : 0.0F;
+            label.rect.height = std::isfinite(metrics.height) && metrics.height > 0.0F
+                                    ? metrics.height
+                                    : theme.font_size;
+        }
+        out.task_labels.push_back(std::move(label));
+    }
+
     out.cues.reserve(spec.cues.size());
     for (const FlowCueSpec& cue_spec : spec.cues) {
         CompiledCue cue;

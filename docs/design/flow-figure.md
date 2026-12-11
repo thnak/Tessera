@@ -131,12 +131,19 @@ the compiled figure and a timeline at its current time and paints into a `PaintS
    activates.
 2. Revealed prefixes in the active colour, walking the flattened polyline and
    stopping exactly at `progress * length`.
-3. Node fills, then node borders (rounded; the border is skipped when the theme
-   width is zero).
+3. Node fills (solid, or the node's gradient fill when it has one), then media:
+   a node's image or vector asset fills its box, and an attached chart surface (below)
+   paints over that. The gradient fill is authored in TSX too: `gradient="linear"|"radial"`,
+   a `stops` string of `offset:#rrggbb[aa]` entries (at most 32, the sink cap), `angle` for
+   linear and `cx`/`cy`/`rx`/`ry` for radial; the combination is validated at lowering and
+   again at codegen, which emits a `FlowGradientFill` into the node spec. Node borders come after the media (rounded; the border is
+   skipped when the theme width is zero).
 4. Node labels, when text is enabled.
 5. Emphasis: `Highlight` draws a static rounded ring; `Ring` grows outward and fades
    as its window progresses.
-6. Task dots, drawn as small filled rects of `2 * radius`, above nodes and edges.
+6. Task dots, drawn as small filled rects of `2 * radius`, above nodes and edges, each
+   followed by its label when it has one: the text is measured at build time and painted
+   right of the dot (flipped to the left when the right edge would leave the figure).
 7. Cue bubbles last, so captions sit above everything else, with their text inside.
 
 Edges are drawn without a stroke primitive: each segment is stamped as overlapping
@@ -180,6 +187,16 @@ Each `tick(dt)`:
   even if every dot is still.
 - reports counts in `FlowFigureHostTick` (`advanced`, `finished`, `damaged`).
 
+A node can also borrow a chart surface: `attach_chart(node, node_id, surface)` paints a
+[`ChartSurface`](../specs/chart-line-v1.md) into that figure node's box after its media and
+under its border and label, via `paint_chart_surface`. The surface is not part of the compiled
+spec — it is a runtime object that needs a device and a series, so it attaches at the host,
+like `ChartSurfaceHost` attaches one to a scene node; the caller keeps it alive while
+attached, and detaching paints nothing. The painter itself stays chart-free:
+`FlowFigurePaintOptions.chart` is an optional function-pointer callback the host installs, so
+`tessera_flow_figure` gains no chart dependency while `tessera_flow_figure_host` links
+`tessera_chart`. There is no TSX prop for it, by the same reasoning.
+
 Reduced motion is not reimplemented in the host. It delegates to the
 `TimelinePlayer` ([`timeline_player.hpp`](../../include/tessera/ui/animation/timeline_player.hpp)),
 whose `set_reduced_motion` seeks the timeline to its poster frame and pauses, so a
@@ -209,10 +226,11 @@ sibling painted later covers it like ordinary content.
 
 ## What is deliberately deferred
 
-- TSX `FlowFigure` lowering is implemented (ADR-135): `<FlowFigure>` and its items lower to the
+- TSX `FlowFigure` is implemented end to end (ADR-135): `<FlowFigure>` and its items lower to the
   additive `FlowFigure` / `FlowFigureItem` IR nodes with literal-only props (section 3.9 of
-  [`ir-v1.md`](../specs/ir-v1.md)); emission of those nodes to the builder is the next slice, so
-  codegen does not consume them yet.
+  [`ir-v1.md`](../specs/ir-v1.md)), codegen emits the builder calls into the generated base, and
+  the compiled-runtime test compiles the generated header and drives it through a host. A Step
+  `via` names a `FlowEdge` by its `id` prop and resolves to that edge's numeric id at codegen.
 - Scale-to-fit and responsive rebuild: figures carry an intrinsic size and paint
   1:1; there is no layout-driven rescale or recompile.
 - Curved-edge authoring beyond explicit waypoints: routes are straight or orthogonal

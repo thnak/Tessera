@@ -8,10 +8,22 @@
 
 namespace tessera::ui::figure {
 
+// Optional per-node chart slot (ADR-135): the host installs this so a node with an attached
+// chart surface paints it into its box after its media and under its border and label. A plain
+// function pointer keeps tessera_flow_figure free of any chart dependency; the callback owns
+// clipping to `rect` and the opacity fold, exactly like the image/vector draws beside it.
+struct FlowFigureChartPainter {
+    using Paint = void (*)(void* user, FlowNodeId node_id, const rendering::rhi::Rect& rect,
+                           float opacity, paint::PaintSink& sink);
+    Paint paint = nullptr;
+    void* user = nullptr;
+};
+
 struct FlowFigurePaintOptions {
     bool paint_text = true;
     bool paint_cues = true;
     bool paint_emphasis = true;
+    FlowFigureChartPainter chart{};
 };
 
 // Paints a compiled figure into `border_box` (the host node's paint slot). Figure-local

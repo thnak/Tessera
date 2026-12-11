@@ -19,6 +19,7 @@ namespace {
 
 using flow_detail::double_text;
 using flow_detail::float_text;
+using flow_detail::gradient_stops_text;
 using flow_detail::literal_number;
 using flow_detail::literal_string;
 using flow_detail::prop;
@@ -151,9 +152,23 @@ struct Emitter {
             std::optional<double> width;
             std::optional<double> height;
             std::optional<std::string> label;
+            std::optional<std::string> image;
+            std::optional<std::string> vector;
+            std::optional<std::string> gradient;
+            std::optional<std::string> stops;
+            std::optional<double> angle;
+            std::optional<double> cx;
+            std::optional<double> cy;
+            std::optional<double> rx;
+            std::optional<double> ry;
             if (!string(item, "id", true, tsx_id) || !number(item, "x", true, x) ||
                 !number(item, "y", true, y) || !number(item, "width", true, width) ||
-                !number(item, "height", true, height) || !string(item, "label", false, label)) {
+                !number(item, "height", true, height) || !string(item, "label", false, label) ||
+                !string(item, "image", false, image) || !string(item, "vector", false, vector) ||
+                !string(item, "gradient", false, gradient) ||
+                !string(item, "stops", false, stops) || !number(item, "angle", false, angle) ||
+                !number(item, "cx", false, cx) || !number(item, "cy", false, cy) ||
+                !number(item, "rx", false, rx) || !number(item, "ry", false, ry)) {
                 return false;
             }
             if (node_vars.contains(*tsx_id)) {
@@ -167,10 +182,28 @@ struct Emitter {
             const std::string id = std::to_string(next_node_id);
             const std::string var = "flow_node_" + id;
             node_vars.emplace(*tsx_id, var);
+            std::string gradient_fill;
+            if (gradient || stops || angle || cx || cy || rx || ry) {
+                const std::optional<std::string> built = flow_detail::gradient_fill_text(
+                    error, where(item), gradient, stops, angle, cx, cy, rx, ry);
+                if (!built) {
+                    return false;
+                }
+                gradient_fill = *built;
+            }
             std::string spec =
                 "tessera::ui::figure::FlowNodeSpec{.id = " + id + "U, .box = " + rect;
             if (label) {
                 spec += ", .label = " + literal_text(ir::LiteralValue{*label});
+            }
+            if (image) {
+                spec += ", .image_asset = " + literal_text(ir::LiteralValue{*image});
+            }
+            if (vector) {
+                spec += ", .vector_asset = " + literal_text(ir::LiteralValue{*vector});
+            }
+            if (!gradient_fill.empty()) {
+                spec += ", .gradient_fill = " + gradient_fill;
             }
             spec += "}";
             writer.line("[[maybe_unused]] const tessera::ui::figure::FlowNodeId " + var +
