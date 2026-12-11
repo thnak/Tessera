@@ -30,8 +30,10 @@ struct InteractionStyleSyncResult {
 //   pointer-events: auto|none -> Node::set_pointer_events (the hit test skips a `none` node but
 //                                still searches its subtree, so a descendant with `auto`
 //                                re-enables)
-//   user-select: auto|none|text -> Node::set_user_select (Node::text_selection_allowed gates the
-//                                selection gesture; editable text ignores it)
+//   user-select: auto|none|text|all|contain -> Node::set_user_select
+//                                (Node::text_selection_allowed gates the selection gesture;
+//                                editable text ignores it; `contain` declares a selection scope,
+//                                issue #1326 slice 3b)
 //   visibility: visible|hidden|collapse -> Node::set_style_hidden (paint, hit testing and the
 //                                accessibility tree skip the subtree; the layout box stays, so
 //                                unlike `display: none` the parent does not reflow)

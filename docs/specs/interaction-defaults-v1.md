@@ -45,9 +45,20 @@ reads that table, and a change to a value is a change to the table and its test.
   1. A focused editable field selects its own content.
   2. Otherwise the selectable text of the nearest **selection scope** ancestor.
   3. When no ancestor declares a scope, the whole window content.
-  The way a scope is declared (a CSS value or property) is the open point of #1326 and is decided in
-  that issue's slice, with the `user-select` rules of [text-editing-v1.md](text-editing-v1.md) section 6
-  unchanged: `user-select: none` islands are skipped.
+  A scope is declared by `user-select: contain` on an element (implemented, #1326 slice 3b). The
+  property is inherited, so descendants of a contain element store `contain` too; the scope for a
+  node is the **top of the contiguous contain run** containing it - the highest ancestor (itself
+  included) storing `contain`, which is the element whose specified value is `contain` because its
+  parent is not. Nested contain-inside-contain therefore resolves to the outermost of the run, and
+  a contain element under an `auto` parent scopes to itself. The `user-select` rules of
+  [text-editing-v1.md](text-editing-v1.md) section 6 are unchanged: `user-select: none` islands are
+  skipped, and a scope selection persists like a drag selection (until the next press, or until a
+  covered node leaves the scene, goes hidden, becomes unselectable, or a rebuilt node takes its
+  id). The chord is Ctrl+A, and Meta+A with no Control held (the macOS spelling); Alt-held never
+  counts, and Ctrl+Meta does not - the same shape as the copy chord. Implemented so far: the chord
+  captures the scope at chord time and installs its full extent (first node's bytes in the
+  controller, extent indices on the plain-data range); paint fan-out to the later covered nodes,
+  drag-across-nodes, and the multi-node copy join are #1326 slice 3c.
 - **Range across `Text` nodes** inside one scope, in reading order, with a bounded size and a
   plain-text copy that puts a newline between blocks. The controller refuses a range across scopes.
 - **Selection paint and handles**: `::selection` (#1306), and touch handles for static text as for
