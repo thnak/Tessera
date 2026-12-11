@@ -22,6 +22,11 @@ enum class EventType : std::uint8_t {
     Text,
     KeyDown,
     KeyUp,
+    // Dispatched by `FocusManager` to the (previous) focused node through the normal capture ->
+    // target -> bubble path; generated bindings run on every bubble-path node like `Click`, so a
+    // wrapper's `onFocus`/`onBlur` sees a descendant's focus (the Tooltip trigger). Focus does not
+    // bubble like the web's `focus`/`blur` non-bubbling pair: Tessera has one pair, and `focusin`/
+    // `focusout` have no separate spelling.
     Focus,
     Blur,
     // Boundary events fired when the hover target changes. `PointerOver`/`PointerOut` bubble from

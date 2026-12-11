@@ -214,6 +214,27 @@ void test_tooltip() {
     check(f.open_in(OverlayLayer::Tooltip) == 1, "tooltip: shows again");
     f.key(key::kEscape);
     check(f.open_in(OverlayLayer::Tooltip) == 0, "tooltip: Escape dismisses it");
+
+    // Keyboard focus on the wrapped control shows the hint too (Focus/Blur bindings bubble to
+    // the wrapper): focus the Save button inside the trigger wrapper, then blur it.
+    ui::Node* save = f.by_role("button", "Save", wrapper);
+    check(save != nullptr, "tooltip: the wrapped Save button exists");
+    if (save == nullptr) {
+        return;
+    }
+    f.focus(*save);
+    check(f.open_in(OverlayLayer::Tooltip) == 1, "tooltip: keyboard focus opens the hint");
+    f.hover_at(790.0f, 630.0f);
+    check(f.open_in(OverlayLayer::Tooltip) == 1,
+          "tooltip: pointer leave while focused keeps the hint");
+    // Focus leaving hides it (the wrapper itself is not focusable, so focus moves to the next
+    // button on the page).
+    ui::Node* other = f.by_role("button", "Delete project");
+    check(other != nullptr, "tooltip: another button exists to take focus");
+    if (other != nullptr) {
+        f.focus(*other);
+        check(f.open_in(OverlayLayer::Tooltip) == 0, "tooltip: blur closes the hint");
+    }
 }
 
 void test_menu() {

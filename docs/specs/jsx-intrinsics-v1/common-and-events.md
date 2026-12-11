@@ -234,6 +234,10 @@ is `TESSERA_IR_UNSUPPORTED`). `autoFocus` (a flag or `{true}`) asks to hold focu
 first shown and needs `tabIndex` on the same node; the first such node in tree order wins and it
 never steals focus that is already held. `onKeyDown`/`onKeyUp` (`KeyEvent`) and `onFocus`/`onBlur`
 (`FocusEvent`) are delivered while the node, or a descendant for the key events, holds focus.
+`Focus`/`Blur` bindings bubble through ancestors like `Click` (unlike the web's non-bubbling
+`focus`/`blur`; there is no separate `focusin`/`focusout` spelling), so a wrapper's
+`onFocus`/`onBlur` sees a descendant's focus — the Tooltip trigger pattern. Key bindings stay
+Target-only: an ancestor's `onKeyDown` never sees a key pressed on a descendant.
 
 Semantics are required, because inference is allowed only for text and labels
 ([`accessibility-v1.md`](../accessibility-v1.md) G-18): a node with `tabIndex` and no `role` is

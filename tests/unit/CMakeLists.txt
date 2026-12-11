@@ -534,6 +534,14 @@ target_link_libraries(event_stop_propagation_tests PRIVATE tessera_scene)
 
 add_test(NAME event_stop_propagation COMMAND event_stop_propagation_tests)
 
+# Focus/Blur bindings bubble to a wrapper (the Tooltip trigger); key bindings stay Target-only.
+add_executable(event_focus_bubble_tests
+    event_focus_bubble_tests.cpp)
+
+target_link_libraries(event_focus_bubble_tests PRIVATE tessera_scene)
+
+add_test(NAME event_focus_bubble COMMAND event_focus_bubble_tests)
+
 add_executable(double_click_tests
     double_click_tests.cpp)
 
