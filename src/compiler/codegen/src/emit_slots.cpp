@@ -4,6 +4,7 @@
 // component, the build() parameters, which slots record their position, direct forwards, and the
 // header members. The `children` slot keeps the members and the bytes it had before (#1171).
 
+#include "emit_multi_root.hpp"
 #include "emit_slots.hpp"
 
 #include <algorithm>
@@ -28,15 +29,20 @@ bool any_node(const ir::Node& node, const auto& test) {
 
 // True when the Slot `name` has a conditional or list sibling, so its index among its siblings
 // moves at run time and the callee's own walk records it (#1180).
-bool slot_has_dynamic_siblings(const ir::Node& root, std::string_view name) {
+bool slot_has_dynamic_siblings(const ir::IrModule& module, const ir::Node& root,
+                               std::string_view name) {
     return any_node(root, [&](const ir::Node& parent) {
         const bool holds =
             std::any_of(parent.children.begin(), parent.children.end(), [&](const ir::Node& child) {
                 return child.kind == ir::NodeKind::Slot && child.name == name && !child.slot_index;
             });
         return holds && std::any_of(parent.children.begin(), parent.children.end(),
-                                    [](const ir::Node& sibling) {
-                                        return sibling.condition || sibling.loop.has_value();
+                                    [&](const ir::Node& sibling) {
+                                        // ADR-133: a multi-root instance whose count changes.
+                                        const RootShape shape =
+                                            instance_root_shape(&module, sibling);
+                                        return sibling.condition || sibling.loop.has_value() ||
+                                               (shape.multi && shape.dynamic);
                                     });
     });
 }
@@ -66,8 +72,8 @@ void direct_forwards_into(const ir::Node& root, std::string_view id, std::string
     });
 }
 
-bool find_forward(const ir::Node& node, std::string_view name, unsigned& ordinal,
-                  DirectForward& out) {
+bool find_forward(const ir::IrModule* module, const ir::Node& node, std::string_view name,
+                  unsigned& ordinal, DirectForward& out) {
     const unsigned self = ++ordinal;
     if (node.kind == ir::NodeKind::Component) {
         for (const ir::Node& child : node.children) {
@@ -81,20 +87,22 @@ bool find_forward(const ir::Node& node, std::string_view name, unsigned& ordinal
                 if (&sibling == &child) {
                     seen = true;
                 } else if (sibling.slot == child.slot) {
-                    out.before += seen ? 0 : 1;
-                    ++out.others;
+                    // A multi-root sibling puts its fixed root count in the slot (ADR-133).
+                    const std::size_t nodes = instance_root_shape(module, sibling).count;
+                    out.before += seen ? 0 : nodes;
+                    out.others += nodes;
                 }
             }
             return true;
         }
     }
     for (const ir::Node& child : node.children) {
-        if (find_forward(child, name, ordinal, out)) {
+        if (find_forward(module, child, name, ordinal, out)) {
             return true;
         }
     }
-    return (node.fallback && find_forward(*node.fallback, name, ordinal, out)) ||
-           (node.item_template && find_forward(*node.item_template, name, ordinal, out));
+    return (node.fallback && find_forward(module, *node.fallback, name, ordinal, out)) ||
+           (node.item_template && find_forward(module, *node.item_template, name, ordinal, out));
 }
 
 } // namespace
@@ -155,7 +163,7 @@ bool slot_needs_position(const ir::IrModule& module, const ir::Component& compon
     if (type.empty() || type == "list<element>") {
         return false; // an indexed slot's entries are attached by the callee's own walk
     }
-    if (slot_has_dynamic_siblings(component.root, name)) {
+    if (slot_has_dynamic_siblings(module, component.root, name)) {
         return true;
     }
     for (const ir::Component& owner : module.components) {
@@ -174,10 +182,11 @@ bool slot_needs_position(const ir::IrModule& module, const ir::Component& compon
 }
 
 std::optional<DirectForward> find_direct_forward(const ir::Component& component,
-                                                 std::string_view name) {
+                                                 std::string_view name,
+                                                 const ir::IrModule* module) {
     DirectForward forward;
     unsigned ordinal = 0;
-    if (!find_forward(component.root, name, ordinal, forward)) {
+    if (!find_forward(module, component.root, name, ordinal, forward)) {
         return std::nullopt;
     }
     return forward;
@@ -200,7 +209,7 @@ void emit_slot_members(CppWriter& writer, const ir::IrModule& module,
             continue;
         }
         if (const std::optional<DirectForward> forward =
-                find_direct_forward(component, param.name)) {
+                find_direct_forward(component, param.name, &module)) {
             // The content lands in the inner instance's slot, so its position is the inner one
             // plus the static nodes before it (ADR-131 decision 5).
             const std::string inner = "this->" + instance_member(forward->ordinal);

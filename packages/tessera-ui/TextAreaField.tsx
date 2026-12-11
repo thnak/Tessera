@@ -9,8 +9,10 @@
 // lines; Enter inserts a line break, so there is no `onSubmit`.
 //
 // Why it does not compose `Field`: `Field` requires an `onValidate` payload callback that only a
-// surrounding `Form` can satisfy, so the same label, helper and error structure is restated here
-// (#1064, #1091). Parts: `ttf`, `ttf-label`, `ttf-area`, `ttf-help` and `ttf-error`, from
+// surrounding `Form` can satisfy (#1064, #1091). It composes the parts `Field` is made of instead:
+// `FieldLabel` and `FieldStatus` (issue #1386), multi-root components (ADR-133) whose lines land
+// directly in this container, so the tree is the one these fields always had. Parts: `ttf`,
+// `ttf-label`, `ttf-area`, `ttf-help` and `ttf-error`, from
 // `textfield.css` (shared with `TextField`); the label also carries the shared `field-label` part
 // and the help/error texts `field-status`. The state classes are `ttf-invalid` and `ttf-disabled`. A text area has one free event slot (see `TextField`), so focus, blur and submit
 // are not forwarded.
@@ -22,6 +24,8 @@
 // flag: the field takes focus and can be selected and copied, but no edit is committed.
 
 import { TextChangeEvent, useState } from "tessera";
+import { FieldLabel } from "./FieldLabel";
+import { FieldStatus } from "./FieldStatus";
 
 export type TextAreaFieldProps = {
   label: string;
@@ -51,7 +55,7 @@ export function TextAreaField({
   const [value, setValue] = useState<string>(defaultValue);
   return (
     <View className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"} ${readOnly ? "ttf-readonly" : "ttf-editable"}`}>
-      <Text part="field-label" className="ttf-label">{label}</Text>
+      <FieldLabel label={label} className="ttf-label" />
       <TextArea
         className="ttf-area"
         rows={rows}
@@ -67,8 +71,13 @@ export function TextAreaField({
           onChange();
         }}
       />
-      {helper !== "" && <Text part="field-status" className="ttf-help">{helper}</Text>}
-      {error !== "" && <Text part="field-status" className="ttf-error">{error}</Text>}
+      <FieldStatus
+        help={helper}
+        error={error}
+        helpClass="ttf-help"
+        errorClass="ttf-error"
+        hideEmpty
+      />
     </View>
   );
 }

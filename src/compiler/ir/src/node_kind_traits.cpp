@@ -11,8 +11,8 @@
 namespace tessera::compiler::ir {
 namespace {
 
-// One row per kind, and `Stage3D` last: the table cannot be short or long without failing here.
-static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::Stage3D) + 1,
+// One row per kind, and `Fragment` last: the table cannot be short or long without failing here.
+static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::Fragment) + 1,
               "kNodeKindTraits needs exactly one row per NodeKind, in declaration order");
 
 // The names must match `node_kind_name`, which is what the validators print in diagnostics. A
@@ -40,7 +40,12 @@ static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Stage)].name ==
               "row 16 is Stage");
 static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Stage3D)].name ==
                   std::string_view("Stage3D"),
-              "the last row is Stage3D");
+              "row 18 is Stage3D");
+static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Fragment)].name ==
+                  std::string_view("Fragment"),
+              "the last row is Fragment");
+static_assert(!node_kind_traits(NodeKind::Fragment).has_style,
+              "a Fragment owns no node, so it carries no style (ADR-133)");
 
 // The field-group columns are the questions the validators ask, so a misaligned column is a silent
 // behavioural change. These spot-check the kinds whose answers are load-bearing.

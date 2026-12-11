@@ -3542,6 +3542,21 @@ target_link_libraries(ir_validate_slots_tests PRIVATE tessera_lowering tessera_i
 
 add_test(NAME ir_validate_slots COMMAND ir_validate_slots_tests)
 
+# ADR-133: multi-root components through lowering and validation.
+add_executable(lowering_multi_root_tests
+    lowering_multi_root_tests.cpp)
+
+target_link_libraries(lowering_multi_root_tests PRIVATE tessera_lowering tessera_ir_ids)
+
+add_test(NAME lowering_multi_root COMMAND lowering_multi_root_tests)
+
+add_executable(ir_validate_multi_root_tests
+    ir_validate_multi_root_tests.cpp)
+
+target_link_libraries(ir_validate_multi_root_tests PRIVATE tessera_lowering tessera_ir_ids)
+
+add_test(NAME ir_validate_multi_root COMMAND ir_validate_multi_root_tests)
+
 add_executable(lowering_module_stylesheet_tests
     lowering_module_stylesheet_tests.cpp)
 

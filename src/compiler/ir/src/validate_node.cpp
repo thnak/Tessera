@@ -387,6 +387,7 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
     check_identity(node);
     check_shape(node);
     check_spans(node);
+    validate_fragment_node(context, node, is_root);
     if (node.kind == NodeKind::Overlay) {
         validate_overlay_node(context, scope, node, loop_depth, is_root);
     }

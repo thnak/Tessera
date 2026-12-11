@@ -7,6 +7,8 @@
 //
 // Sources:
 //   packages/tessera-ui/Field.tsx
+//   packages/tessera-ui/FieldLabel.tsx
+//   packages/tessera-ui/FieldStatus.tsx
 //   packages/tessera-ui/Form.tsx
 
 #include "library_components_generated.hpp"
@@ -25,66 +27,50 @@ namespace {
 
 ir::Node component_0_node_2() {
     ir::Node node;
-    node.kind = ir::NodeKind::Text;
+    node.kind = ir::NodeKind::Component;
     node.id = "node::2";
-    node.ui_id = "16603166749855439579";
+    node.ui_id = "16040571258099274163";
     node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 2710;
-    node.source.length = 39;
-    node.source.line = 61;
+    node.source.offset = 2837;
+    node.source.length = 28;
+    node.source.line = 64;
     node.source.column = 7;
-    node.source.end_line = 61;
-    node.source.end_column = 46;
-    node.props.emplace("part", ir::make_literal(std::string("field-label")));
-    node.text = [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::expr_part(ir::make_ref("prop::label"))); return ir::make_template(std::move(parts)); }();
+    node.source.end_line = 64;
+    node.source.end_column = 35;
+    node.component = "comp::FieldLabel";
+    node.props.emplace("label", ir::make_ref("prop::label"));
     return node;
 }
 
 ir::Node component_0_node_3() {
     ir::Node node;
-    node.kind = ir::NodeKind::Text;
+    node.kind = ir::NodeKind::Component;
     node.id = "node::3";
-    node.ui_id = "7351904718123816501";
+    node.ui_id = "12032920139688919361";
     node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 2756;
-    node.source.length = 40;
-    node.source.line = 62;
+    node.source.offset = 2872;
+    node.source.length = 42;
+    node.source.line = 65;
     node.source.column = 7;
-    node.source.end_line = 62;
-    node.source.end_column = 47;
-    node.props.emplace("part", ir::make_literal(std::string("field-status")));
-    node.text = [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::expr_part(ir::make_ref("prop::value"))); return ir::make_template(std::move(parts)); }();
+    node.source.end_line = 65;
+    node.source.end_column = 49;
+    node.component = "comp::FieldStatus";
+    node.props.emplace("error", ir::make_ref("prop::error"));
+    node.props.emplace("help", ir::make_ref("prop::value"));
     return node;
 }
 
 ir::Node component_0_node_4() {
     ir::Node node;
-    node.kind = ir::NodeKind::Text;
-    node.id = "node::4";
-    node.ui_id = "3781542426697379738";
-    node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 2803;
-    node.source.length = 40;
-    node.source.line = 63;
-    node.source.column = 7;
-    node.source.end_line = 63;
-    node.source.end_column = 47;
-    node.props.emplace("part", ir::make_literal(std::string("field-status")));
-    node.text = [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::expr_part(ir::make_ref("prop::error"))); return ir::make_template(std::move(parts)); }();
-    return node;
-}
-
-ir::Node component_0_node_5() {
-    ir::Node node;
     node.kind = ir::NodeKind::Slot;
-    node.id = "node::5";
-    node.ui_id = "911974670629136882";
+    node.id = "node::4";
+    node.ui_id = "12124561143054690926";
     node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 2850;
+    node.source.offset = 2921;
     node.source.length = 10;
-    node.source.line = 64;
+    node.source.line = 66;
     node.source.column = 7;
-    node.source.end_line = 64;
+    node.source.end_line = 66;
     node.source.end_column = 17;
     return node;
 }
@@ -95,17 +81,16 @@ ir::Node component_0_node_1() {
     node.id = "node::1";
     node.ui_id = "10146996134403813801";
     node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 2679;
-    node.source.length = 193;
-    node.source.line = 60;
+    node.source.offset = 2806;
+    node.source.length = 137;
+    node.source.line = 63;
     node.source.column = 5;
-    node.source.end_line = 65;
+    node.source.end_line = 67;
     node.source.end_column = 12;
     node.props.emplace("className", ir::make_literal(std::string("field")));
     node.children.push_back(component_0_node_2());
     node.children.push_back(component_0_node_3());
     node.children.push_back(component_0_node_4());
-    node.children.push_back(component_0_node_5());
     return node;
 }
 
@@ -115,11 +100,11 @@ ir::Component make_component_0() {
     component.component_id = "6844064291674359490";
     component.name = "Field";
     component.source.file = "packages/tessera-ui/Field.tsx";
-    component.source.offset = 2467;
-    component.source.length = 412;
-    component.source.line = 47;
+    component.source.offset = 2594;
+    component.source.length = 356;
+    component.source.line = 50;
     component.source.column = 1;
-    component.source.end_line = 67;
+    component.source.end_line = 69;
     component.source.end_column = 2;
     {
         ir::Prop prop;
@@ -203,6 +188,183 @@ ir::Component make_component_0() {
 
 ir::Node component_1_node_2() {
     ir::Node node;
+    node.kind = ir::NodeKind::Text;
+    node.id = "node::2";
+    node.ui_id = "7019917356851770739";
+    node.source.file = "packages/tessera-ui/FieldLabel.tsx";
+    node.source.offset = 977;
+    node.source.length = 61;
+    node.source.line = 18;
+    node.source.column = 12;
+    node.source.end_line = 18;
+    node.source.end_column = 73;
+    node.props.emplace("className", ir::make_ref("prop::className"));
+    node.props.emplace("part", ir::make_literal(std::string("field-label")));
+    node.text = [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::expr_part(ir::make_ref("prop::label"))); return ir::make_template(std::move(parts)); }();
+    return node;
+}
+
+ir::Node component_1_node_1() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Fragment;
+    node.id = "node::1";
+    node.ui_id = "16165810551467583884";
+    node.source.file = "packages/tessera-ui/FieldLabel.tsx";
+    node.source.offset = 975;
+    node.source.length = 66;
+    node.source.line = 18;
+    node.source.column = 10;
+    node.source.end_line = 18;
+    node.source.end_column = 76;
+    node.children.push_back(component_1_node_2());
+    return node;
+}
+
+ir::Component make_component_1() {
+    ir::Component component;
+    component.id = "comp::FieldLabel";
+    component.component_id = "14800554604630570767";
+    component.name = "FieldLabel";
+    component.source.file = "packages/tessera-ui/FieldLabel.tsx";
+    component.source.offset = 888;
+    component.source.length = 156;
+    component.source.line = 17;
+    component.source.column = 1;
+    component.source.end_line = 19;
+    component.source.end_column = 2;
+    {
+        ir::Prop prop;
+        prop.name = "label";
+        prop.type = "string";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::string(""));
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "className";
+        prop.type = "string";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::string(""));
+        component.props.push_back(std::move(prop));
+    }
+    component.root = component_1_node_1();
+    return component;
+}
+
+ir::Node component_2_node_2() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Text;
+    node.id = "node::2";
+    node.ui_id = "1499705417079370277";
+    node.source.file = "packages/tessera-ui/FieldStatus.tsx";
+    node.source.offset = 1304;
+    node.source.length = 61;
+    node.source.line = 33;
+    node.source.column = 39;
+    node.source.end_line = 33;
+    node.source.end_column = 100;
+    node.props.emplace("className", ir::make_ref("prop::helpClass"));
+    node.props.emplace("part", ir::make_literal(std::string("field-status")));
+    node.text = [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::expr_part(ir::make_ref("prop::help"))); return ir::make_template(std::move(parts)); }();
+    node.condition = ir::make_binary("||", ir::make_unary("!", ir::make_ref("prop::hideEmpty")), ir::make_binary("!=", ir::make_ref("prop::help"), ir::make_literal(std::string(""))));
+    return node;
+}
+
+ir::Node component_2_node_3() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Text;
+    node.id = "node::3";
+    node.ui_id = "4467992712218888345";
+    node.source.file = "packages/tessera-ui/FieldStatus.tsx";
+    node.source.offset = 1416;
+    node.source.length = 63;
+    node.source.line = 35;
+    node.source.column = 9;
+    node.source.end_line = 35;
+    node.source.end_column = 72;
+    node.props.emplace("className", ir::make_ref("prop::errorClass"));
+    node.props.emplace("part", ir::make_literal(std::string("field-status")));
+    node.text = [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::expr_part(ir::make_ref("prop::error"))); return ir::make_template(std::move(parts)); }();
+    node.condition = ir::make_binary("||", ir::make_unary("!", ir::make_ref("prop::hideEmpty")), ir::make_binary("!=", ir::make_ref("prop::error"), ir::make_literal(std::string(""))));
+    return node;
+}
+
+ir::Node component_2_node_1() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Fragment;
+    node.id = "node::1";
+    node.ui_id = "164149934201770275";
+    node.source.file = "packages/tessera-ui/FieldStatus.tsx";
+    node.source.offset = 1263;
+    node.source.length = 233;
+    node.source.line = 32;
+    node.source.column = 5;
+    node.source.end_line = 37;
+    node.source.end_column = 8;
+    node.children.push_back(component_2_node_2());
+    node.children.push_back(component_2_node_3());
+    return node;
+}
+
+ir::Component make_component_2() {
+    ir::Component component;
+    component.id = "comp::FieldStatus";
+    component.component_id = "15789664314568569628";
+    component.name = "FieldStatus";
+    component.source.file = "packages/tessera-ui/FieldStatus.tsx";
+    component.source.offset = 1110;
+    component.source.length = 393;
+    component.source.line = 24;
+    component.source.column = 1;
+    component.source.end_line = 39;
+    component.source.end_column = 2;
+    {
+        ir::Prop prop;
+        prop.name = "help";
+        prop.type = "string";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::string(""));
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "error";
+        prop.type = "string";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::string(""));
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "helpClass";
+        prop.type = "string";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::string(""));
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "errorClass";
+        prop.type = "string";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::string(""));
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "hideEmpty";
+        prop.type = "bool";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(false);
+        component.props.push_back(std::move(prop));
+    }
+    component.root = component_2_node_1();
+    return component;
+}
+
+ir::Node component_3_node_2() {
+    ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
     node.ui_id = "1127654960336062052";
@@ -216,7 +378,7 @@ ir::Node component_1_node_2() {
     return node;
 }
 
-ir::Node component_1_node_1() {
+ir::Node component_3_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -229,11 +391,11 @@ ir::Node component_1_node_1() {
     node.source.end_line = 60;
     node.source.end_column = 50;
     node.props.emplace("className", ir::make_literal(std::string("form")));
-    node.children.push_back(component_1_node_2());
+    node.children.push_back(component_3_node_2());
     return node;
 }
 
-ir::Component make_component_1() {
+ir::Component make_component_3() {
     ir::Component component;
     component.id = "comp::Form";
     component.component_id = "6375188264202811166";
@@ -317,12 +479,14 @@ ir::Component make_component_1() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_1_node_1();
+    component.root = component_3_node_1();
     return component;
 }
 
-constexpr std::array<LibraryComponent, 2> kLibraryComponents{{
+constexpr std::array<LibraryComponent, 4> kLibraryComponents{{
     {.name = "Field", .id = "comp::Field"},
+    {.name = "FieldLabel", .id = "comp::FieldLabel"},
+    {.name = "FieldStatus", .id = "comp::FieldStatus"},
     {.name = "Form", .id = "comp::Form"},
 }};
 
@@ -336,8 +500,14 @@ ir::Component make_library_component(const LibraryComponent& component) {
     if (component.name == "Field") {
         return make_component_0();
     }
-    if (component.name == "Form") {
+    if (component.name == "FieldLabel") {
         return make_component_1();
+    }
+    if (component.name == "FieldStatus") {
+        return make_component_2();
+    }
+    if (component.name == "Form") {
+        return make_component_3();
     }
     // Unreachable through library_components(); keep a total answer for the encoding.
     ir::Component empty;

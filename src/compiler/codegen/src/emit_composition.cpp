@@ -12,6 +12,7 @@
 #include "emit_dynamic.hpp"
 #include "emit_events.hpp"
 #include "emit_layout_observe.hpp"
+#include "emit_multi_root.hpp"
 #include "emit_node.hpp"
 #include "emit_props.hpp"
 #include "emit_services.hpp"
@@ -96,9 +97,11 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
             uses_behaviors(*target) || node_instances_use_behaviors(module, target->root, 1);
         entry.services =
             uses_services(*target) || node_instances_use_services(module, target->root, 1);
-        if (!collect_instance_props(module, owner, node, *target, entry, error)) {
+        if (!collect_instance_props(module, owner, node, *target, entry, error) ||
+            !check_multi_root_use(module, owner, node, in_template, error)) {
             return false;
         }
+        entry.hostless = instance_root_shape(&module, node).multi;
         instances.push_back(std::move(entry));
         for (const ir::Node& child : node.children) {
             if (slot_type(*target, child.slot).empty()) {
@@ -209,6 +212,25 @@ bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& st
         return true;
     }
     std::string child_variable;
+    if (instance_root_shape(state.module, child).multi) {
+        // ADR-133: a multi-root instance appends its roots to a holder, and they join the slot in
+        // order. Its root count is fixed here (check_multi_root_use), so nothing records it.
+        const std::string holder = "roots_" + std::to_string(child_ordinal);
+        writer.line("// " + child.id + " is a multi-root instance: its roots join the slot");
+        writer.line("auto " + holder + " = std::make_unique<tessera::ui::Node>();");
+        const std::string outer = state.parent_variable;
+        state.parent_variable = holder;
+        const bool built = emit_node(writer, child, state, child_variable, error);
+        state.parent_variable = outer;
+        if (!built) {
+            return false;
+        }
+        writer.open("while (!" + holder + "->children().empty())");
+        writer.line(slot + ".push_back(" + holder + "->remove_child(*" + holder +
+                    "->children().front()));");
+        writer.close("");
+        return true;
+    }
     if (!emit_node(writer, child, state, child_variable, error)) {
         return false;
     }
@@ -288,13 +310,27 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
     }
     const unsigned ordinal = state.next_var;
     variable = "node_" + std::to_string(state.next_var++);
-    writer.line("// " + node.id + " (\"" + node.component +
-                "\" instance, slot children: " + std::to_string(node.children.size()) + ")");
-    writer.line("auto " + variable + " = std::make_unique<tessera::ui::Node>(" + id + ");");
-    writer.line(variable + "->set_element_kind(\"Component\");");
-    // The component name types the host for selector matching: the host side of a `::part()`
-    // selector names the component (`Button::part(label)`, stylesheet-v1 section 6.3).
-    writer.line(variable + "->set_component_name(\"" + target->name + "\");");
+    // ADR-133: a multi-root instance has no host node. Its build() appends the roots to the node
+    // whose child loop is running (or a slot holder), and check_multi_root_use already refused
+    // the forms that would need a node of its own.
+    const bool hostless = instance_root_shape(state.module, node).multi;
+    if (hostless && state.parent_variable.empty()) {
+        return fail(error, "the multi-root instance `" + node.id + "` has no parent to join");
+    }
+    const std::string into = hostless ? state.parent_variable : variable;
+    const std::string host_ptr = hostless ? "&*" + state.parent_variable : variable + ".get()";
+    if (hostless) {
+        writer.line("// " + node.id + " (\"" + node.component +
+                    "\" instance, multi-root: its roots join " + into + ", ADR-133)");
+    } else {
+        writer.line("// " + node.id + " (\"" + node.component +
+                    "\" instance, slot children: " + std::to_string(node.children.size()) + ")");
+        writer.line("auto " + variable + " = std::make_unique<tessera::ui::Node>(" + id + ");");
+        writer.line(variable + "->set_element_kind(\"Component\");");
+        // The component name types the host for selector matching: the host side of a `::part()`
+        // selector names the component (`Button::part(label)`, stylesheet-v1 section 6.3).
+        writer.line(variable + "->set_component_name(\"" + target->name + "\");");
+    }
     if (!node.automation_id.empty()) {
         unsigned long long automation = 0;
         const char* begin = node.automation_id.data();
@@ -361,16 +397,15 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
                     return false;
                 }
             }
-            writer.line(field + "->build(*" + variable + build_args(ordinal) + ");");
+            writer.line(field + "->build(*" + into + build_args(ordinal) + ");");
             if (const DynamicGroup* group =
                     state.plan != nullptr ? state.plan->group(ordinal) : nullptr;
                 group != nullptr && group->slot_host) {
-                writer.line(
-                    state.item_out + ".group_parent_" + std::to_string(ordinal) + " = " +
-                    (fills_named(*group) ? variable + ".get()" : field + "->slot_parent()") + ";");
+                writer.line(state.item_out + ".group_parent_" + std::to_string(ordinal) + " = " +
+                            (fills_named(*group) ? host_ptr : field + "->slot_parent()") + ";");
             }
         } else {
-            writer.line(field + "->build(*" + variable + ");");
+            writer.line(field + "->build(*" + into + ");");
         }
         // Lifecycle and the update scheduler follow the owner: an item created after the owner was
         // mounted starts mounted, and its ticket joins the scheduler the owner was given.
@@ -397,6 +432,9 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
             writer.line(field + "->attach_behaviors(*this->behavior_router_);");
             writer.indent -= 1;
             writer.line("}");
+        }
+        if (hostless) {
+            variable.clear(); // the roots are already in the parent
         }
         return true;
     }
@@ -430,19 +468,20 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
     writer.line("this->" + member + ".node_id_base_ = " + id +
                 " * tessera::ui::kNodeIdBaseStride;");
     if (takes) {
-        writer.line("this->" + member + ".build(*" + variable + build_args(ordinal) + ");");
+        writer.line("this->" + member + ".build(*" + into + build_args(ordinal) + ");");
         // The callee's provider over its slot reaches this slot content through one sink per
         // context (issue #1170); the first delivery happens at registration.
         emit_slot_context_hookup(writer, *state.module, node, ordinal, *target);
     } else {
-        writer.line("this->" + member + ".build(*" + variable + ");");
+        writer.line("this->" + member + ".build(*" + into + ");");
     }
     if (const DynamicGroup* group = state.plan != nullptr ? state.plan->group(ordinal) : nullptr;
         group != nullptr && group->slot_host) {
-        writer.line(
-            "this->children_parent_" + std::to_string(ordinal) + "_ = " +
-            (fills_named(*group) ? variable + ".get()" : "this->" + member + ".slot_parent()") +
-            ";");
+        writer.line("this->children_parent_" + std::to_string(ordinal) + "_ = " +
+                    (fills_named(*group) ? host_ptr : "this->" + member + ".slot_parent()") + ";");
+    }
+    if (hostless) {
+        variable.clear(); // the roots are already in the parent
     }
     return true;
 }

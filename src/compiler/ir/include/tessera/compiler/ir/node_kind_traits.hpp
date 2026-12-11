@@ -74,6 +74,7 @@ inline constexpr NodeKindTraits kNodeKindTraits[] = {
     {"Slot", false, false, false, false, false, false, true, false, false, false, false},
     {"Stage", false, false, false, false, false, true, false, false, false, false, false},
     {"Stage3D", true, false, false, false, false, false, false, false, false, false, false},
+    {"Fragment", false, false, false, false, false, false, false, false, false, false, false},
 };
 
 inline constexpr std::size_t kNodeKindCount = sizeof(kNodeKindTraits) / sizeof(kNodeKindTraits[0]);

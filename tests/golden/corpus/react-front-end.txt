@@ -1,7 +1,7 @@
 corpus: 58 file(s)
 front end accepted: 46 (79.3%), 12 rejected
 front end accepted with a component declaration: 46 (79.3%)
-pipeline accepted: 38 (65.5%)
+pipeline accepted: 39 (67.2%)
 warnings: 2
 
 front-end rejections (code, occurrences, files):
@@ -25,8 +25,8 @@ front-end first rejections (code, files):
   TESSERA_REACT_UNKNOWN_HOOK 1
 
 pipeline rejections (first blocking code, files):
-  TESSERA_IR_UNSUPPORTED 4
   TESSERA_JSX_PARSE_UNEXPECTED_TOKEN 4
+  TESSERA_IR_UNSUPPORTED 3
   TESSERA_IR_UNKNOWN_PROP 2
   TESSERA_JSX_SUBSET_DOM 2
   TESSERA_IR_BINDING 1
@@ -43,7 +43,7 @@ files:
   rejected react/components/async-component.tsx components=0: TESSERA_JSX_PARSE_UNEXPECTED_TOKEN pipeline=TESSERA_JSX_PARSE_UNEXPECTED_TOKEN
   rejected react/components/class-component.tsx components=0: TESSERA_JSX_PARSE_UNEXPECTED_TOKEN pipeline=TESSERA_JSX_PARSE_UNEXPECTED_TOKEN
   accepted react/components/export-default.tsx components=1 pipeline=ok
-  accepted react/components/fragment-root.tsx components=1 pipeline=TESSERA_IR_UNSUPPORTED
+  accepted react/components/fragment-root.tsx components=1 pipeline=ok
   accepted react/components/function-component.tsx components=1 pipeline=ok
   accepted react/components/helper-function.tsx components=1 pipeline=TESSERA_IR_UNSUPPORTED
   accepted react/components/jsdoc-in-props-type.tsx components=1 pipeline=ok

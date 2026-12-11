@@ -109,7 +109,8 @@ void test_library_components_are_ordinary_components() {
         std::cerr << "  error: " << first_error(result) << "\n";
         return;
     }
-    check(result->size() == 4, "four components, one header-only base each");
+    // Field, the multi-root FieldLabel and FieldStatus it composes (ADR-133), Form and two pages.
+    check(result->size() == 6, "six components, one header-only base each");
 
     const std::string field_header = file_text(*result, "Field.g.hpp");
     const std::string form_header = file_text(*result, "Form.g.hpp");

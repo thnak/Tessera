@@ -7,7 +7,9 @@
 #include <charconv>
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -107,11 +109,25 @@ assign_module_identity(ir::IrModule& module, std::string_view salt, bool mirror_
             module.components[index].component_id = std::to_string((*component_ids)[index]);
         }
     }
+    // A multi-root component (ADR-133) builds no node for its Fragment root or for an instance of
+    // it, so neither mirrors an automation id.
+    std::set<std::string_view> multi_root;
+    for (const ir::Component& component : module.components) {
+        if (component.root.kind == ir::NodeKind::Fragment) {
+            multi_root.insert(component.id);
+        }
+    }
+    const auto has_scene_node = [&multi_root](const ir::Node& node) {
+        if (node.kind == ir::NodeKind::Slot || node.kind == ir::NodeKind::Fragment) {
+            return false;
+        }
+        return node.kind != ir::NodeKind::Component || multi_root.count(node.component) == 0;
+    };
     for (std::size_t i = 0; i < slots.size(); ++i) {
         slots[i].node->ui_id = std::to_string((*node_ids)[i].ui_id);
         // A Slot is a bare position marker with no scene node, so it carries no automation id
         // (the validator rejects one); it still has its `uiId`.
-        if (mirror_automation_id && slots[i].node->kind != ir::NodeKind::Slot) {
+        if (mirror_automation_id && has_scene_node(*slots[i].node)) {
             slots[i].node->automation_id = slots[i].node->ui_id;
         }
     }
