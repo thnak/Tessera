@@ -158,8 +158,17 @@ struct TextDecoration {
     std::size_t caret_byte_offset = 0;
     std::size_t selection_begin = 0;
     std::size_t selection_end = 0;
+    // The caret blink phase shares the padding after `caret_visible`; the single-line scroll
+    // (below) rides in the same hole, so the record keeps its 128-byte ledger ceiling.
     bool caret_visible = true;
     float blink_phase = 1.0f;
+    // Horizontal scroll of a single-line field's text window, in logical pixels from the content
+    // box's start edge (CSS `scrollLeft` semantics): glyph runs, selection, preedit and caret all
+    // paint at `x - scroll_x`, and the node's own `overflow: hidden` clip shows only the window.
+    // Zero (the default) is the pre-scroll behaviour byte-for-byte. The runtime owns the value
+    // (it follows the caret) and paint only consumes it, like every other offset here; a multiline
+    // field wraps onto new lines instead and leaves it at zero.
+    float scroll_x = 0.0f;
     // IME preedit (paint-pass.md section 10.2, text-editing-v1 section 12). While composing, the
     // preedit bytes are NOT part of `PaintData::text`: `preedit_begin`/`preedit_end` are the
     // half-open buffer bytes the composition will replace (equal offsets = insertion point) and
@@ -177,13 +186,6 @@ struct TextDecoration {
     // PaintData is at its recorded slot budget; the runtime publishes it only while the buffer is
     // empty, so a non-empty field carries none. The caret still draws at the line start over it.
     std::string placeholder;
-    // Horizontal scroll of a single-line field's text window, in logical pixels from the content
-    // box's start edge (CSS `scrollLeft` semantics): glyph runs, selection, preedit and caret all
-    // paint at `x - scroll_x`, and the node's own `overflow: hidden` clip shows only the window.
-    // Zero (the default) is the pre-scroll behaviour byte-for-byte. The runtime owns the value
-    // (it follows the caret) and paint only consumes it, like every other offset here; a multiline
-    // field wraps onto new lines instead and leaves it at zero.
-    float scroll_x = 0.0f;
 
     [[nodiscard]] bool has_selection() const {
         return selection_begin != selection_end;
