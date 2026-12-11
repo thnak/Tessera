@@ -126,10 +126,10 @@ int main() {
         const std::string entry =
             R"({"elementsVersion":1,"elements":[{"id":"Gauge","cppClass":"app::Gauge",)"
             R"("source":"s.cpp"}]})";
-        auto parsed = cli::parse_elements_manifest(entry);
-        if (parsed && parsed->size() == 1) {
-            (*parsed)[0].id = "x\nlet injected = 1;";
-            const std::string ts = cli::write_elements_typings(*parsed);
+        auto hand_built = cli::parse_elements_manifest(entry);
+        if (hand_built && hand_built->size() == 1) {
+            (*hand_built)[0].id = "x\nlet injected = 1;";
+            const std::string ts = cli::write_elements_typings(*hand_built);
             check(ts.find("// x\\nlet injected = 1;\n") != std::string::npos,
                   "a hand-built id is escaped onto one comment line");
         } else {

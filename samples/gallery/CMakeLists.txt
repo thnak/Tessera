@@ -387,6 +387,10 @@ endif ()
 add_executable(gallery main.cpp golden.cpp golden.hpp form_module.cpp form_module.hpp
                resources.cpp resources.hpp ${_gallery_outputs})
 target_include_directories(gallery PRIVATE ${_gallery_gen})
+# main.cpp includes every generated page; MSVC runs out of COFF sections without /bigobj (C1128).
+if(MSVC)
+    target_compile_options(gallery PRIVATE /bigobj)
+endif()
 target_link_libraries(gallery PRIVATE
     tessera_app_window
     tessera_scene

@@ -32,9 +32,19 @@ std::string_view tessera_test_name(Named value) {
     return value == Named::A ? "Named::A" : "Named::B";
 }
 
+// MSVC deprecates tmpfile (C4996, an error under /WX); tmpfile_s is its replacement.
+std::FILE* temp_file() {
+#if defined(_WIN32)
+    std::FILE* file = nullptr;
+    return tmpfile_s(&file) == 0 ? file : nullptr;
+#else
+    return std::tmpfile();
+#endif
+}
+
 // Runs `emit` with err() pointed at a temporary file and returns what was written.
 template<typename Fn> std::string capture_err(Fn&& emit) {
-    std::FILE* file = std::tmpfile();
+    std::FILE* file = temp_file();
     tessera::testing::detail::g_err_file = file;
     emit();
     tessera::testing::detail::g_err_file = nullptr;
@@ -103,7 +113,7 @@ void test_enums() {
 }
 
 void test_line_flushing() {
-    std::FILE* file = std::tmpfile();
+    std::FILE* file = temp_file();
     tessera::testing::detail::g_err_file = file;
     {
         auto line = tessera::testing::err();
@@ -124,7 +134,7 @@ void test_line_flushing() {
 }
 
 void test_out_stream() {
-    std::FILE* file = std::tmpfile();
+    std::FILE* file = temp_file();
     tessera::testing::detail::g_out_file = file;
     tessera::testing::out() << "to stdout " << 5 << "\n";
     tessera::testing::detail::g_out_file = nullptr;
