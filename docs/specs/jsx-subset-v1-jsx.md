@@ -28,11 +28,10 @@ Child       = JsxElement | JsxText | "{" ChildExpr "}" ;
   closed member table of [`startup-api-v1.md`](startup-api-v1.md) section 4 and never become runtime
   tags ([ADR-042](../../decisions/ADR-042-jsx-startup-surface.md)).
 - Opening and closing tag names must match. A mismatch is a parse error that names both tags.
-- A fragment `<>...</>` as a child of another element places its children directly in the parent
-  in order. A fragment as the component's returned element makes a multi-root component: its
-  children are the roots, which an instance places in the caller's parent with no node of its own
-  ([`ir-v1-multi-root.md`](ir-v1-multi-root.md), ADR-133). A fragment with no root, or with `{children}`
-  or an `Overlay` as a root, is `TESSERA_IR_UNSUPPORTED`.
+- A fragment `<>...</>` as a child places its children directly in the parent, in order. Returned
+  by a component, it makes a multi-root component whose roots an instance places in the caller's
+  parent with no node of its own ([`ir-v1-multi-root.md`](ir-v1-multi-root.md), ADR-133); an empty
+  fragment, or one with `{children}` or an `Overlay` as a root, is `TESSERA_IR_UNSUPPORTED`.
 
 ### 10.2 Attributes
 
