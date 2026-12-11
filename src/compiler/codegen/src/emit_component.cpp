@@ -18,6 +18,7 @@
 #include "emit_dynamic.hpp"
 #include "emit_environment.hpp"
 #include "emit_events.hpp"
+#include "emit_flow_figure.hpp"
 #include "emit_forms.hpp"
 #include "emit_handler_captures.hpp"
 #include "emit_image.hpp"
@@ -274,6 +275,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         writer.line("parent.add_child(std::move(" + root_variable +
                     "));"); // ADR-133: else appended
     }
+    // ADR-135: a `<FlowFigure>` is static data, so its figure is compiled once here; a later slice
+    // that lets it read state adds an update pass beside this build call.
+    emit_flow_figure_build(writer, plan);
     if (has_update) {
         writer.line("apply_state();");
     }
@@ -309,6 +313,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     if (!emit_stage_sources(writer, component, module, plan, error)) {
+        return false;
+    }
+    if (!emit_flow_figure_sources(writer, component, plan, error)) {
         return false;
     }
     // ADR-067 spike #661: the boundary swap and the fake-resource seams.

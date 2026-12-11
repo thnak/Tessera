@@ -458,7 +458,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     // One tracker member per adapted image node, its pending report, and the flush-time dispatch
     // (#1358, ADR-098). Emitted only for a component that binds one; every other base is unchanged.
     emit_image_load_declarations(writer, header_adapters);
-    if (!plan.groups.empty() || !plan.lists.empty() || !plan.stages.empty()) {
+    if (!plan.groups.empty() || !plan.lists.empty() || !plan.stages.empty() ||
+        !plan.flow_figures.empty()) {
         emit_dynamic_declarations(writer, plan);
     }
     emit_pending_declarations(writer, component, plan, module.types);

@@ -30,6 +30,21 @@
       }
     },
     {
+      "name": "dev-mold",
+      "inherits": "base",
+      "displayName": "Ninja Debug (mold linker)",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "TESSERA_ENABLE_TRACING": "ON",
+        "TESSERA_PARSE_COUNTERS": "ON",
+        "TESSERA_PRECOMPILE_STD_HEADERS": "ON",
+        "CMAKE_EXE_LINKER_FLAGS": "-fuse-ld=mold",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fuse-ld=mold",
+        "CMAKE_MODULE_LINKER_FLAGS": "-fuse-ld=mold"
+      }
+    },
+    {
       "name": "release",
       "inherits": "base",
       "displayName": "Ninja Release",
@@ -171,6 +186,10 @@
     {
       "name": "dev",
       "configurePreset": "dev"
+    },
+    {
+      "name": "dev-mold",
+      "configurePreset": "dev-mold"
     },
     {
       "name": "release",

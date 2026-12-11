@@ -21,6 +21,7 @@ add_library(tessera_codegen STATIC
     src/emit_dirty.cpp
     src/emit_dynamic_header.cpp
     src/emit_dynamic_plan.cpp
+    src/emit_dynamic_plan_template.cpp
     src/emit_dynamic_plan_query.cpp
     src/emit_dynamic_plan_util.cpp
     src/emit_events.cpp
@@ -55,6 +56,8 @@ add_library(tessera_codegen STATIC
     src/emit_storage.cpp
     src/emit_overlay.cpp
     src/emit_stage.cpp
+    src/emit_flow_figure.cpp
+    src/emit_flow_figure_emit.cpp
     src/emit_services.cpp
     src/emit_timers.cpp
     src/emit_mutations.cpp
@@ -3679,5 +3682,8 @@ if (TESSERA_BUILD_TESTS)
 
         # ADR-126: the Stage element, compiled versus evaluated (emit tool + runtime).
         include(${CMAKE_CURRENT_SOURCE_DIR}/stage_tests.cmake)
+
+        # ADR-135: the FlowFigure element, compiled (emit tool + runtime).
+        include(${CMAKE_CURRENT_SOURCE_DIR}/flow_figure_tests.cmake)
     endif ()
 endif ()

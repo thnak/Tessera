@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: MIT
+//
+// FlowFigureHost (ADR-135 sample slice): a compiled FlowFigure hosted as in-pass node
+// content. The host syncs visibility from node.rendered(), holds hidden figures, applies
+// the reduced-motion poster through the player, damages only when the whole sampled
+// frame changed, and goes quiet once the animation settles.
+
+#include "paint_cache_test_support.hpp"
+#include "tessera/ui/figure/flow_figure.hpp"
+#include "tessera/ui/figure/flow_figure_host.hpp"
+
+#include <cmath>
+#include <memory>
+
+namespace {
+
+using namespace paint_cache_test;
+using tessera::ui::has_flag;
+using tessera::ui::animation::TimelinePlayer;
+using tessera::ui::figure::CompiledFlowFigure;
+using tessera::ui::figure::FlowFigureBuilder;
+using tessera::ui::figure::FlowFigureHost;
+using tessera::ui::figure::FlowFigureSpec;
+
+using tessera::ui::figure::FlowEdgeSpec;
+using tessera::ui::figure::FlowNodeSpec;
+using tessera::ui::figure::FlowStepSpec;
+using tessera::ui::figure::FlowTaskSpec;
+using tessera::ui::figure::kNoFlowNode;
+
+// A small two-node figure: one edge, one travelling task, one cue. Times are derived:
+// task departs at 0.2 (first hold) and arrives after length/120 seconds.
+CompiledFlowFigure make_figure() {
+    FlowFigureBuilder builder;
+    builder.set_hold(0.3);
+    FlowNodeSpec node_a;
+    node_a.box = {10, 30, 60, 30};
+    node_a.label = "In";
+    const auto a = builder.add_node(node_a);
+    FlowNodeSpec node_b;
+    node_b.box = {140, 30, 60, 30};
+    node_b.label = "Out";
+    const auto b = builder.add_node(node_b);
+    builder.add_edge(FlowEdgeSpec{
+        0, a, b, tessera::ui::figure::FlowRouteKind::Orthogonal, {}, {}, 0.0F, {0.0, 0.0}, {}});
+    builder.add_task(
+        FlowTaskSpec{0,
+                     "job",
+                     {FlowStepSpec{a, 0.2, 0.0, 0, {}}, FlowStepSpec{b, 0.3, 0.0, 0, {}}},
+                     0.0,
+                     {},
+                     0.0F});
+    auto built = builder.build();
+    if (!built) {
+        // Defensive only: the fixture above is valid. Return a one-node figure rather than
+        // default-constructing one (Timeline's constructor is explicit).
+        FlowFigureBuilder fallback;
+        FlowNodeSpec only;
+        only.box = {0, 0, 10, 10};
+        (void)fallback.add_node(only);
+        auto minimal = fallback.build();
+        return std::move(*minimal);
+    }
+    return std::move(*built);
+}
+
+struct Scene {
+    Node root{1};
+    Node* figure_node = nullptr;
+    CountingStyles styles;
+    TimelinePlayer player;
+    FlowFigureHost host;
+
+    Scene() {
+        root.set_bounds({0, 0, 220, 100});
+        figure_node = &root.add_child(std::make_unique<Node>(2));
+        figure_node->set_bounds({0, 0, 210, 90});
+        styles.set(1, styled({{"background-color", "#101010"}}));
+        styles.set(2, styled({{"background-color", "#202020"}}));
+
+        CompiledFlowFigure figure = make_figure();
+        player = TimelinePlayer(figure.timeline);
+        (void)host.attach(*figure_node, std::move(figure), player);
+    }
+
+    void settle() {
+        clear_all(root);
+    }
+};
+
+bool near(double lhs, double rhs) {
+    return std::abs(lhs - rhs) <= 1e-9;
+}
+
+bool attach_detach_and_settled_idle() {
+    Scene scene;
+    bool ok = expect(scene.host.size() == 1, "one figure attached");
+    ok = expect(has_flag(scene.figure_node->dirty(), tessera::ui::Dirty::Paint),
+                "attach damages the node") &&
+         ok;
+
+    // Not playing yet: ticks advance nothing and damage nothing.
+    scene.settle();
+    auto tick = scene.host.tick(0.25);
+    ok = expect(tick.advanced == 0 && tick.damaged == 0 && !scene.host.animating(),
+                "a non-playing figure is idle") &&
+         ok;
+
+    // Play to the end in small steps, then the host must go quiet.
+    scene.player.play();
+    for (int i = 0; i < 40 && tick.finished == 0; ++i) {
+        tick = scene.host.tick(0.25);
+    }
+    ok = expect(tick.finished == 1, "the figure finishes") && ok;
+    scene.settle();
+    tick = scene.host.tick(0.25);
+    ok = expect(tick.advanced == 0 && tick.damaged == 0 && !scene.host.animating(),
+                "a settled figure damages nothing and wakes nothing") &&
+         ok;
+
+    scene.host.detach(*scene.figure_node);
+    ok = expect(scene.host.size() == 0 &&
+                    has_flag(scene.figure_node->dirty(), tessera::ui::Dirty::Paint),
+                "detach damages so the area repaints") &&
+         ok;
+    scene.host.detach(*scene.figure_node);
+    ok = expect(scene.host.size() == 0, "a second detach is a no-op") && ok;
+    return ok;
+}
+
+bool whole_frame_damage_during_cue() {
+    // A cue-only figure: no tasks, just a fading caption. The dot-based damage test of
+    // MotionFigureHost would miss this; the whole-frame fingerprint must catch it.
+    FlowFigureSpec spec;
+    spec.hold = 0.0;
+    FlowNodeSpec cue_node;
+    cue_node.id = 1;
+    cue_node.box = {10, 30, 60, 30};
+    cue_node.label = "In";
+    spec.nodes.push_back(std::move(cue_node));
+    spec.cues.push_back(tessera::ui::figure::FlowCueSpec{
+        0, 1, {}, tessera::ui::figure::FlowCuePlacement::Above, {0.0, 1.0}, 0.5, 0.5, "Wait"});
+    auto built = tessera::ui::figure::build_flow_figure(spec);
+    bool ok = expect(built.has_value(), "cue-only figure builds");
+    if (!built) {
+        return false;
+    }
+
+    Scene scene;
+    // Replace the scene's figure with the cue-only one on a fresh host/player pair.
+    scene.host.detach(*scene.figure_node);
+    TimelinePlayer player(built->timeline);
+    ok = expect(scene.host.attach(*scene.figure_node, std::move(*built), player),
+                "cue figure attaches") &&
+         ok;
+    scene.settle();
+    player.play();
+    const auto tick = scene.host.tick(0.25); // inside cue fade-in
+    ok = expect(tick.advanced == 1 && tick.damaged == 1, "a cue fade alone damages the node") && ok;
+    return ok;
+}
+
+bool hidden_and_reduced_motion() {
+    Scene scene;
+    scene.player.play();
+    scene.figure_node->set_visible(false);
+    scene.settle();
+    auto tick = scene.host.tick(0.5);
+    bool ok = expect(tick.advanced == 0 && tick.damaged == 0, "a hidden figure holds time");
+    ok = expect(near(scene.player.timeline().time(), 0.0), "hidden time is held") && ok;
+
+    scene.figure_node->set_visible(true);
+    tick = scene.host.tick(0.5);
+    ok = expect(tick.advanced == 1 && near(scene.player.timeline().time(), 0.5),
+                "showing resumes from the held time") &&
+         ok;
+
+    // Reduced motion: poster frame (end of this figure) and paused.
+    scene.player.set_reduced_motion(true);
+    ok = expect(!scene.player.playing() && !scene.host.animating(),
+                "reduced motion pauses the figure") &&
+         ok;
+    return ok;
+}
+
+} // namespace
+
+int main() {
+    bool ok = attach_detach_and_settled_idle();
+    ok = whole_frame_damage_during_cue() && ok;
+    ok = hidden_and_reduced_motion() && ok;
+    return ok ? 0 : 1;
+}

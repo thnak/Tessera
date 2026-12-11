@@ -793,6 +793,20 @@ target_link_libraries(app_host_environment_tests PRIVATE
 
 add_test(NAME app_host_environment COMMAND app_host_environment_tests)
 
+# AppHost registration forwarding (ADR-135): a borrower registers a TickHost and node paint hooks
+# on the public host; the registrations tick/paint through begin_frame/paint_scene and survive a
+# resize because the pipeline is retargeted in place rather than rebuilt.
+add_executable(app_host_registration_tests
+    app_host_registration_tests.cpp)
+
+target_link_libraries(app_host_registration_tests PRIVATE
+    tessera_app
+    tessera_runtime
+    tessera_harness_testing
+    tessera_motion_figure_host)
+
+add_test(NAME app_host_registration COMMAND app_host_registration_tests)
+
 # Embedded stylesheet registration (issue #81, ADR-048): blobs load in table (import-graph) order,
 # a later sheet wins an equal cascade key, and a corrupt blob is reported and skipped. Painting goes
 # through a deterministic CPU sink; no GPU, font or wall clock.
@@ -2233,6 +2247,48 @@ target_link_libraries(animation_tests PRIVATE tessera_animation)
 
 add_test(NAME animation COMMAND animation_tests)
 
+# The motion timeline (ADR-135): pure-time track sampling, envelopes, stagger and playback state.
+add_executable(animation_timeline_tests
+    animation_timeline_tests.cpp)
+
+target_link_libraries(animation_timeline_tests PRIVATE tessera_animation)
+
+add_test(NAME animation_timeline COMMAND animation_timeline_tests)
+
+# Golden frames of a timeline-driven figure: the CPU canvas pixels at fixed seek times are
+# compared bit-exactly. Regenerate: `animation_timeline_golden_tests --update-goldens`.
+add_executable(animation_timeline_golden_tests
+    animation_timeline_golden_tests.cpp)
+
+target_compile_definitions(animation_timeline_golden_tests PRIVATE
+    TESSERA_MOTION_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/motion_timeline")
+
+target_link_libraries(animation_timeline_golden_tests PRIVATE
+    tessera_animation tessera_software tessera_golden tessera_stb)
+
+add_test(NAME animation_timeline_golden COMMAND animation_timeline_golden_tests)
+
+# MotionPath (ADR-135 slice 2): arc-length sampling over the path model plus the Timeline bridges.
+add_executable(motion_path_tests
+    motion_path_tests.cpp)
+
+target_link_libraries(motion_path_tests PRIVATE tessera_animation)
+
+add_test(NAME motion_path COMMAND motion_path_tests)
+
+# Golden frames of a dot travelling a MotionPath: the track sample is the path progress.
+# Regenerate: `motion_path_golden_tests --update-goldens`.
+add_executable(motion_path_golden_tests
+    motion_path_golden_tests.cpp)
+
+target_compile_definitions(motion_path_golden_tests PRIVATE
+    TESSERA_MOTION_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/motion_timeline")
+
+target_link_libraries(motion_path_golden_tests PRIVATE
+    tessera_animation tessera_software tessera_golden tessera_stb)
+
+add_test(NAME motion_path_golden COMMAND motion_path_golden_tests)
+
 add_executable(box_shadow_interpolation_tests
     box_shadow_interpolation_tests.cpp)
 
@@ -2366,6 +2422,73 @@ add_executable(animation_loop_tests
 target_link_libraries(animation_loop_tests PRIVATE tessera_animation_loop)
 
 add_test(NAME animation_loop COMMAND animation_loop_tests)
+
+# TimelinePlayer + the timeline loop bridge (ADR-135 slice 3a): wake, visibility hold and poster.
+add_executable(timeline_player_tests
+    timeline_player_tests.cpp)
+
+target_link_libraries(timeline_player_tests PRIVATE tessera_animation_loop)
+
+add_test(NAME timeline_player COMMAND timeline_player_tests)
+
+# MotionFigureHost (ADR-135 slice 4): TimelinePlayer + MotionPath as in-pass node content.
+add_executable(motion_figure_host_tests
+    motion_figure_host_tests.cpp)
+
+target_include_directories(motion_figure_host_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+
+target_link_libraries(motion_figure_host_tests PRIVATE tessera_motion_figure_host tessera_paint)
+
+add_test(NAME motion_figure_host COMMAND motion_figure_host_tests)
+
+# FlowFigureHost (ADR-135 sample slice): compiled declarative figures as node content.
+add_executable(flow_figure_host_tests
+    flow_figure_host_tests.cpp)
+
+target_include_directories(flow_figure_host_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+
+target_link_libraries(flow_figure_host_tests PRIVATE tessera_flow_figure_host tessera_paint)
+
+add_test(NAME flow_figure_host COMMAND flow_figure_host_tests)
+
+# Golden frames of a compiled FlowFigure (CPU sink, text glyphs excluded by design): the
+# factory fixture at three seek times, compared bit-exactly. Regenerate with
+# `flow_figure_golden_tests --update-goldens`.
+add_executable(flow_figure_golden_tests
+    flow_figure_golden_tests.cpp)
+
+target_compile_definitions(flow_figure_golden_tests PRIVATE
+    TESSERA_FLOW_FIGURE_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/flow_figure")
+
+target_link_libraries(flow_figure_golden_tests PRIVATE
+    tessera_flow_figure tessera_software tessera_golden tessera_stb)
+
+add_test(NAME flow_figure_golden COMMAND flow_figure_golden_tests)
+
+# FlowFigureBuilder compilation: spec validation, derived schedules/reveals, error values.
+add_executable(flow_figure_build_tests
+    flow_figure_build_tests.cpp)
+
+target_link_libraries(flow_figure_build_tests PRIVATE tessera_flow_figure)
+
+add_test(NAME flow_figure_build COMMAND flow_figure_build_tests)
+
+# FlowFigure painting: recording-sink order, opacity folding, sampled frame states.
+add_executable(flow_figure_paint_tests
+    flow_figure_paint_tests.cpp)
+
+target_link_libraries(flow_figure_paint_tests PRIVATE tessera_flow_figure)
+
+add_test(NAME flow_figure_paint COMMAND flow_figure_paint_tests)
+
+# PaintHookMux (ADR-135): registered hooks forward in add order, then the direct hook, both
+# directly and through FramePipeline's paint_frame.
+add_executable(paint_hook_mux_tests
+    paint_hook_mux_tests.cpp)
+
+target_link_libraries(paint_hook_mux_tests PRIVATE tessera_frame tessera_runtime)
+
+add_test(NAME paint_hook_mux COMMAND paint_hook_mux_tests)
 
 add_executable(animation_callback_tests
     animation_callback_tests.cpp)
@@ -4458,6 +4581,16 @@ target_link_libraries(frame_pipeline_spring_tests PRIVATE tessera_frame tessera_
 
 add_test(NAME frame_pipeline_spring COMMAND frame_pipeline_spring_tests)
 
+# TickHost integration (ADR-135): the pipeline advances registered content hosts, pushes reduced
+# motion ahead of them, and wakes the loop while a host still owes a frame.
+add_executable(frame_pipeline_tick_host_tests
+    frame_pipeline_tick_host_tests.cpp)
+
+target_link_libraries(frame_pipeline_tick_host_tests PRIVATE
+    tessera_frame tessera_runtime tessera_motion_figure_host)
+
+add_test(NAME frame_pipeline_tick_host COMMAND frame_pipeline_tick_host_tests)
+
 add_executable(webgpu_mapping_tests
     webgpu_mapping_tests.cpp)
 
@@ -5688,6 +5821,17 @@ target_link_libraries(lowering_stage_tests PRIVATE tessera_lowering tessera_ir t
 target_compile_definitions(lowering_stage_tests PRIVATE
     TESSERA_IR_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/ir")
 add_test(NAME lowering_stage COMMAND lowering_stage_tests)
+
+# ADR-135: the TSX front end of the motion figure (lowering, validation, containment).
+add_executable(flow_figure_lowering_tests flow_figure_lowering_tests.cpp)
+target_link_libraries(flow_figure_lowering_tests PRIVATE tessera_lowering tessera_ir tessera_ir_ids)
+add_test(NAME flow_figure_lowering COMMAND flow_figure_lowering_tests)
+
+# ADR-135 codegen: the emitted FlowFigureBuilder calls of a tiny `<FlowFigure>`.
+add_executable(codegen_flow_figure_tests codegen_flow_figure_tests.cpp)
+target_link_libraries(codegen_flow_figure_tests PRIVATE
+    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+add_test(NAME codegen_flow_figure COMMAND codegen_flow_figure_tests)
 
 add_executable(stage_tier0_tests stage_tier0_tests.cpp)
 target_link_libraries(stage_tier0_tests PRIVATE tessera_stage)

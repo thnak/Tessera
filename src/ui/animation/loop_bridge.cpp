@@ -14,4 +14,12 @@ AnimationTickResult tick_animations(AnimationRuntime& runtime, runtime::RuntimeL
     return result;
 }
 
+TimelineTickResult tick_timeline(TimelinePlayer& player, runtime::RuntimeLoop& loop, double dt) {
+    TimelineTickResult result = player.tick(dt);
+    if (result.keep_awake || result.finished) {
+        loop.request_frame();
+    }
+    return result;
+}
+
 } // namespace tessera::ui::animation

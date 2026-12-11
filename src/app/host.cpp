@@ -473,26 +473,7 @@ bool AppHost::reduced_motion() const {
 
 // `AppHost::media_context` lives in host_viewport.cpp, beside the one writer of the snapshot.
 
-ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
-                                           ui::paint::PaintContext context) {
-    const ui::frame::InterpolationPaintView animated = impl_->pipeline->interpolation_view();
-    if (!animated.empty()) {
-        context.view = &animated;
-    }
-    if (!context.canvas.has_value()) {
-        context.canvas = impl_->canvas_color;
-    }
-    if (context.background_layers == nullptr) {
-        context.background_layers = impl_->pipeline->background_layer_cache();
-    }
-    // Responsive images (#1299): the host's one media snapshot, the same one the cascade resolved
-    // against, so a `@media` breakpoint and a `<source media>` re-select together. The host owns
-    // the snapshot, so it is authoritative here; a test that wants another context calls
-    // `paint::paint_scene` directly.
-    context.image_media = impl_->pipeline->image_media_cache();
-    context.media = impl_->media_context;
-    impl_->pipeline->set_media_context(impl_->media_context);
-    return ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
-}
+// `AppHost::paint_scene` lives in host_paint.cpp: building the one PaintContext it paints with
+// is worth stating in one place, and host.cpp is at its size budget.
 
 } // namespace tessera::app

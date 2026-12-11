@@ -35,6 +35,7 @@ add_library(tessera_ir STATIC
     src/validate_overlay.cpp
     src/validate_slot.cpp
     src/validate_stage.cpp
+    src/validate_flow_figure.cpp
     src/validate_captures.cpp
     src/validate_record.cpp
     src/validate_record_value.cpp

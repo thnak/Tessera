@@ -197,13 +197,23 @@ struct StageSite {
     const ir::Node* node = nullptr; // the IR node, for its props and its Stage3D subtree
 };
 
+// One `<FlowFigure>` element (ADR-135). Like a Stage it owns no scene node for its data subtree;
+// its box is an ordinary node and the `FlowFigureItem` descendants are data the generated base
+// compiles into one `figure::CompiledFlowFigure`.
+struct FlowFigureSite {
+    unsigned ordinal = 0;           // the FlowFigure node's pre-order ordinal
+    unsigned index = 0;             // 0-based among the component's FlowFigure nodes (member names)
+    const ir::Node* node = nullptr; // the IR node, for its props and its item subtree
+};
+
 struct DynamicPlan {
-    std::vector<OverlaySite> overlays;   // ascending ordinal
-    std::vector<StageSite> stages;       // ascending ordinal
-    std::vector<DynamicGroup> groups;    // ascending parent ordinal (IR walk order)
-    std::vector<ListTemplate> lists;     // ascending template ordinal
-    std::vector<SuspenseSite> suspenses; // ascending boundary ordinal
-    unsigned max_ordinal = 0;            // last pre-order ordinal (item ids use max_ordinal + 1)
+    std::vector<OverlaySite> overlays;        // ascending ordinal
+    std::vector<StageSite> stages;            // ascending ordinal
+    std::vector<FlowFigureSite> flow_figures; // ascending ordinal (ADR-135)
+    std::vector<DynamicGroup> groups;         // ascending parent ordinal (IR walk order)
+    std::vector<ListTemplate> lists;          // ascending template ordinal
+    std::vector<SuspenseSite> suspenses;      // ascending boundary ordinal
+    unsigned max_ordinal = 0; // last pre-order ordinal (item ids use max_ordinal + 1)
     bool has_conditionals = false;
     bool has_lists = false;
     bool has_virtual = false; // at least one VirtualList/VirtualGrid item template

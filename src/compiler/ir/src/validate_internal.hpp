@@ -117,6 +117,11 @@ void validate_span(ValidationContext& context, const SourceSpan& span, const std
 // `validate_stage_node` for a Stage or Stage3D itself.
 void validate_stage_children(ValidationContext& context, const Node& node);
 void validate_stage_node(ValidationContext& context, const Node& node);
+// ADR-135: the structural rules of the FlowFigure nodes (validate_flow_figure.cpp).
+// `validate_flow_figure_children` runs for every node (a FlowFigureItem belongs inside its figure);
+// `validate_flow_figure_node` for a FlowFigure or FlowFigureItem itself.
+void validate_flow_figure_children(ValidationContext& context, const Node& node);
+void validate_flow_figure_node(ValidationContext& context, const Node& node);
 // ADR-131 (validate_slot.cpp): named and indexed slots. `SlotWalk` is where the walker found a
 // `Slot`: its loop depth and visible locals, whether it is the root, and whether it is written
 // directly as the slot content of a Component node (a forward into that component's slot).

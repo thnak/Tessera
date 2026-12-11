@@ -58,6 +58,15 @@ enum class NodeKind : std::uint8_t {
     // roots, which an instance splices into the caller's parent where the instance is written. It
     // is additive: a module without one writes the bytes it wrote before.
     Fragment,
+    // ADR-135: the declarative animated figure. It is a box root in the 2D tree (its size and
+    // style are ordinary box props, like Stage) and its children are `FlowFigureItem` data nodes,
+    // which the lowering compiles to the figure builder in `ui/figure/`. It is additive: a module
+    // without one writes the bytes it wrote before.
+    FlowFigure,
+    // ADR-135: one data item of a `FlowFigure` (node, edge, task, cue or emphasis). `element`
+    // names the item kind, `props` are its literals, and it owns no scene node, layout box or
+    // paint of its own; the figure painter draws every item through the compiled figure.
+    FlowFigureItem,
 };
 
 std::string_view node_kind_name(NodeKind kind);

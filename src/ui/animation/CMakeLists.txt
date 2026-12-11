@@ -7,6 +7,7 @@ add_library(tessera_animation STATIC
     easing_linear.cpp
     keyframes.cpp
     gradient_interpolation.cpp
+    motion_path.cpp
     property_dirty.cpp
     runtime.cpp
     runtime_names.cpp
@@ -15,6 +16,8 @@ add_library(tessera_animation STATIC
     spring.cpp
     spring_runtime.cpp
     style_overlay.cpp
+    timeline.cpp
+    timeline_player.cpp
     transform_interpolation.cpp
     transition.cpp
     animation_shorthand.cpp
@@ -42,3 +45,16 @@ target_include_directories(tessera_animation_loop PUBLIC
 target_link_libraries(tessera_animation_loop PUBLIC tessera_animation tessera_runtime)
 
 target_compile_features(tessera_animation_loop PUBLIC cxx_std_23)
+
+# Scene/paint host for TimelinePlayer + MotionPath figures. Separate from tessera_animation so
+# the pure timeline core keeps no scene or paint dependency, like tessera_chart_host.
+add_library(tessera_motion_figure_host STATIC
+    motion_figure_host.cpp)
+
+target_include_directories(tessera_motion_figure_host PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+
+target_link_libraries(tessera_motion_figure_host PUBLIC
+    tessera_animation tessera_paint tessera_scene)
+
+target_compile_features(tessera_motion_figure_host PUBLIC cxx_std_23)
