@@ -287,6 +287,41 @@ bool subrange_run_boundary() {
     return ok;
 }
 
+bool preserved_edge_blanks_paint() {
+    // `white-space-collapse: preserve` (issue #1252): the painted sequence is the literal range
+    // the wrap kept, so the edge blank of an inline piece paints (and advances) instead of
+    // vanishing at the line edge, while the default collapsing mode still trims it.
+    using tessera::ui::text::WhiteSpaceCollapse;
+    TextStyle style = style_for(WhiteSpace::Normal);
+    style.white_space_collapse = WhiteSpaceCollapse::Preserve;
+    const TextLayout layout = layout_text("a ", style, kMetrics, TextConstraints{200.0f, true});
+    bool ok = expect(layout.lines.size() == 1 && near(layout.lines[0].width, 16.0f),
+                     "preserve line box keeps the trailing blank");
+    PaintedSegmentCursor cursor("a ", layout.lines[0].begin, layout.lines[0].end,
+                                WhiteSpace::Normal, true, WhiteSpaceCollapse::Preserve);
+    PaintedSegment segment;
+    float painted = 0.0f;
+    std::size_t count = 0;
+    while (cursor.next(segment)) {
+        painted += stub_advance(segment.source, style);
+        ok = expect(!segment.collapsed, "a preserved run never paints as a collapsed space") && ok;
+        ++count;
+    }
+    ok = expect(count == 1 && near(painted, layout.lines[0].width),
+                "preserve paints the literal edge blank and advances by it") &&
+         ok;
+    // The default collapsing cursor over the same layout range trims the blank.
+    PaintedSegmentCursor collapsed("a ", 0, 2, WhiteSpace::Normal, true);
+    count = 0;
+    while (collapsed.next(segment)) {
+        ++count;
+    }
+    ok = expect(count == 1 && segment.source_end == 1,
+                "collapse still trims the trailing blank in paint") &&
+         ok;
+    return ok;
+}
+
 bool deterministic() {
     const TextStyle style = style_for(WhiteSpace::Normal);
     const TextLayout first = layout_for("foo   bar\nbaz\t qux", WhiteSpace::Normal, 60.0f);
@@ -328,6 +363,7 @@ int main() {
     ok = pinned_preserving_modes() && ok;
     ok = pinned_overwide() && ok;
     ok = subrange_run_boundary() && ok;
+    ok = preserved_edge_blanks_paint() && ok;
     ok = deterministic() && ok;
 
     if (!ok) {

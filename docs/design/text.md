@@ -228,7 +228,7 @@ field, so a stylesheet value reaches the wrap without a second parse.
 - **Trimming** is the task-106 LB18 rule: a whitespace run belongs to the segment before it, so a
   break always sits *after* the spaces and the wrap trims both edges of every segment. A trailing
   space never advances a line and never reaches the painted slice; a leading space never starts one.
-  `nowrap` is one line, so the same edge rule trims its two ends.
+  `nowrap` is one line, so the same edge rule trims its two ends; `white-space-collapse: preserve` (issue #1252) opts a collapsing mode out of both.
 - **`break-spaces`** preserves every run and gives each ASCII collapsible whitespace character its
   own line unit, so a break opportunity exists after every preserved space and a line may start,
   end, or consist only of spaces. A non-space run stays one unit unless it is wider than the

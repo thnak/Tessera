@@ -262,6 +262,8 @@ TESSERA_STYLE_PROPERTY(UserSelect, "user-select", "auto", true)
 TESSERA_STYLE_PROPERTY(VerticalAlign, "vertical-align", "baseline", false)
 TESSERA_STYLE_PROPERTY(Visibility, "visibility", "visible", true)
 TESSERA_STYLE_PROPERTY(WhiteSpace, "white-space", "normal", true)
+// CSS Text 4: `preserve` keeps a collapsing mode's edge blanks (issue #1252).
+TESSERA_STYLE_PROPERTY(WhiteSpaceCollapse, "white-space-collapse", "collapse", true)
 TESSERA_STYLE_PROPERTY(Width, "width", "auto", false)
 TESSERA_STYLE_PROPERTY(WillChange, "will-change", "auto", false)
 // The OS backdrop of the root window (glass-v1.md section 6): an ordinary cascade property so a

@@ -106,6 +106,15 @@ bool computed_values() {
                "text-wrap: nowrap folds pre-wrap into pre") &&
         expect(computed_style({{"text-wrap", "pretty"}}).white_space == WhiteSpace::Normal,
                "pretty is wrap") &&
+        expect(computed_style({{"white-space-collapse", "preserve"}}).white_space_collapse ==
+                   tessera::ui::text::WhiteSpaceCollapse::Preserve,
+               "white-space-collapse: preserve") &&
+        expect(computed_style({{"white-space-collapse", "collapse"}}).white_space_collapse ==
+                   tessera::ui::text::WhiteSpaceCollapse::Collapse,
+               "white-space-collapse: collapse") &&
+        expect(computed_style({{"white-space-collapse", "breaks"}}).white_space_collapse ==
+                   tessera::ui::text::WhiteSpaceCollapse::Collapse,
+               "white-space-collapse: breaks computes as collapse (no breaks mode in V1)") &&
         expect(computed_style({{"text-indent", "2em"}}).text_indent == 20.0f, "text-indent: 2em") &&
         expect(computed_style({{"text-indent", "-4px"}}).text_indent == -4.0f,
                "a negative indent hangs") &&
@@ -254,7 +263,9 @@ bool validation_rules() {
                                                           {"text-indent", "-1.5em"},
                                                           {"text-indent", "0"},
                                                           {"line-clamp", "3"},
-                                                          {"line-clamp", "none"}}) {
+                                                          {"line-clamp", "none"},
+                                                          {"white-space-collapse", "preserve"},
+                                                          {"white-space-collapse", "collapse"}}) {
         ok = expect(accepted(property, value), "a valid value is accepted") && ok;
         ok = expect(supported(property, value), "@supports agrees with the validator") && ok;
     }
@@ -268,7 +279,8 @@ bool validation_rules() {
                                                           {"text-indent", "2em hanging"},
                                                           {"line-clamp", "0"},
                                                           {"line-clamp", "2.5"},
-                                                          {"line-clamp", "-1"}}) {
+                                                          {"line-clamp", "-1"},
+                                                          {"white-space-collapse", "sideways"}}) {
         ok = expect(rejected(property, value), "an invalid value is rejected") && ok;
         ok = expect(!supported(property, value), "@supports rejects it too") && ok;
     }

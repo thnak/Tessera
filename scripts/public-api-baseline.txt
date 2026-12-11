@@ -6366,6 +6366,7 @@ enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::OverflowWrap
 enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextOverflow
 enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextTransform
 enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::WhiteSpace
+enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::WhiteSpaceCollapse
 enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::WordBreak
 function include/tessera/ui/text/text_measure.hpp tessera::ui::text::apply_text_transform
 function include/tessera/ui/text/text_measure.hpp tessera::ui::text::text_style_from

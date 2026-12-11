@@ -60,7 +60,8 @@ bool line_clamp_valid(const std::string& token) {
 
 bool is_text_flow_property(std::string_view property) {
     return one_of(property, {"overflow-wrap", "word-break", "hyphens", "text-wrap", "text-indent",
-                             "line-clamp", "white-space", "text-transform", "text-overflow"});
+                             "line-clamp", "white-space", "white-space-collapse", "text-transform",
+                             "text-overflow"});
 }
 
 bool text_flow_value_valid(std::string_view property, std::string_view value) {
@@ -70,6 +71,10 @@ bool text_flow_value_valid(std::string_view property, std::string_view value) {
     }
     if (property == "white-space") {
         return one_of(token, {"normal", "nowrap", "pre", "pre-wrap", "pre-line", "break-spaces"});
+    }
+    if (property == "white-space-collapse") {
+        return one_of(token,
+                      {"collapse", "preserve", "breaks", "preserve-breaks", "preserve-spaces"});
     }
     if (property == "text-transform") {
         return one_of(token, {"none", "capitalize", "uppercase", "lowercase"});
@@ -98,6 +103,9 @@ bool text_flow_value_valid(std::string_view property, std::string_view value) {
 }
 
 std::string text_flow_message(std::string_view property) {
+    if (property == "white-space-collapse") {
+        return "white-space-collapse takes collapse or preserve";
+    }
     if (property == "overflow-wrap") {
         return "overflow-wrap takes normal, anywhere or break-word";
     }

@@ -62,6 +62,17 @@ enum class WhiteSpace : std::uint8_t {
     return mode == WhiteSpace::BreakSpaces;
 }
 
+// CSS `white-space-collapse` (CSS Text 4): what a collapsible whitespace run does.
+//   * Collapse - runs collapse to one space advance and a line's edges trim (the initial value,
+//     and the behaviour every `white-space` mode above already has).
+//   * Preserve - runs are preserved verbatim and line edges keep their spaces (a line may still
+//     wrap at a preserved space). Only the two collapsing modes can take it: `pre`, `pre-wrap`
+//     and `break-spaces` already preserve, so the property is a no-op for them.
+enum class WhiteSpaceCollapse : std::uint8_t {
+    Collapse,
+    Preserve,
+};
+
 // CSS `text-overflow`, paint-side only (docs/design/text.md section 6.3). The property never
 // changes measurement, line boxes or baselines: every mode lays out exactly as it does with Clip.
 //   * Clip     - paint the laid-out line verbatim, even when it is wider than its content box.
@@ -138,12 +149,18 @@ struct TextStyle {
     bool text_wrap_balance = false;
     // CSS `line-clamp`: keep the first N lines (0 = none); the last kept line is marked clamped.
     std::uint16_t max_lines = 0;
-    // The five fields above that change line breaks, as one word for the cache keys.
+    // CSS `white-space-collapse`: `preserve` keeps a run's edge blanks (the leading blank of an
+    // inline piece such as a bold run or a search hit, which collapsing would trim away at its
+    // line edge; issue #1252). It changes advances and line breaks, so it rides `flow_key`.
+    WhiteSpaceCollapse white_space_collapse = WhiteSpaceCollapse::Collapse;
+    // The fields above that change line breaks (white_space itself rides the cache key beside
+    // them), as one word for the cache keys.
     [[nodiscard]] constexpr std::uint64_t flow_key() const {
         return static_cast<std::uint64_t>(overflow_wrap) |
                (static_cast<std::uint64_t>(word_break) << 1U) |
                (static_cast<std::uint64_t>(text_wrap_balance) << 2U) |
-               (static_cast<std::uint64_t>(max_lines) << 3U);
+               (static_cast<std::uint64_t>(max_lines) << 3U) |
+               (static_cast<std::uint64_t>(white_space_collapse) << 19U);
     }
     WhiteSpace white_space = WhiteSpace::Normal;
     TextTransform text_transform = TextTransform::None;

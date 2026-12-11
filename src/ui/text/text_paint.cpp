@@ -63,7 +63,7 @@ PaintedEllipsis fit_ellipsis_prefix(std::string_view text, std::size_t begin, st
 
     // Walk the painted sequence once (section 6.2): segments tile the line range, so the cut maps
     // back to a source byte. Only the segment that straddles the budget is searched further.
-    PaintedSegmentCursor cursor(text, begin, end, mode, true);
+    PaintedSegmentCursor cursor(text, begin, end, mode, true, style.white_space_collapse);
     PaintedSegment segment;
     float used = 0.0f;
     std::size_t cut = begin;
@@ -84,14 +84,16 @@ PaintedEllipsis fit_ellipsis_prefix(std::string_view text, std::size_t begin, st
 }
 
 PaintedSegmentCursor::PaintedSegmentCursor(std::string_view text, std::size_t begin,
-                                           std::size_t end, WhiteSpace mode,
-                                           bool trim_edges) noexcept
+                                           std::size_t end, WhiteSpace mode, bool trim_edges,
+                                           WhiteSpaceCollapse white_space_collapse) noexcept
     : text_(text),
-      collapse_(white_space_collapses(mode)) {
+      collapse_(white_space_collapses(mode) &&
+                white_space_collapse != WhiteSpaceCollapse::Preserve) {
     begin_ = std::min(begin, text.size());
     end_ = std::min(std::max(end, begin_), text.size());
     pos_ = begin_;
-    if (trim_edges && white_space_trims_edges(mode)) {
+    if (trim_edges && white_space_trims_edges(mode) &&
+        white_space_collapse != WhiteSpaceCollapse::Preserve) {
         // The line edges are content for the trimming modes: a collapsible run only ever advances a
         // line between two units, so an edge run (the whitespace-only line box being the only one
         // the wrap keeps) paints nothing. `pre` and `break-spaces` never trim, so they keep it.
