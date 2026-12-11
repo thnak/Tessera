@@ -3,6 +3,7 @@
 // List concatenation, list sort and the handler loop (ADR-111 items 1 and 3, issue #1625), split
 // from evaluator.cpp, which is at the 500-line hard limit.
 
+#include "operators.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 
 #include <algorithm>

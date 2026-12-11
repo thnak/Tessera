@@ -26,9 +26,6 @@ bool expect(bool condition, const std::string& message) {
     return condition;
 }
 
-ir::ExprPtr lit(std::int64_t value) {
-    return ir::make_literal(value);
-}
 ir::ExprPtr lit(int value) {
     return ir::make_literal(std::int64_t{value});
 }
