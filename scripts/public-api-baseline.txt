@@ -4477,6 +4477,7 @@ struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledCu
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledEdge
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledFlowFigure
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledLabel
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledLabelLine
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledTask
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledTaskLeg
 struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::FlowFigureBuildOptions
@@ -4492,8 +4493,11 @@ header include/tessera/ui/figure/flow_figure_painter.hpp
 struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureChartPainter
 struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureFrameState
 struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigurePaintOptions
+struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureViewTransform
+enum include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureFit
 function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_figure_frame_changed
 function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_figure_sample_state
+function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_figure_view_transform
 function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_task_point
 function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::paint_flow_figure
 
@@ -5038,6 +5042,7 @@ struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::Subt
 header include/tessera/ui/paint/text_field_geometry.hpp
 function include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::text_field_caret_box
 function include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::text_field_hit
+function include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::text_node_hit
 
 header include/tessera/ui/paint/text_layout_cache.hpp
 class include/tessera/ui/paint/text_layout_cache.hpp tessera::ui::paint::TextLayoutCache
@@ -5554,6 +5559,12 @@ struct include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateCell
 alias include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateScalar
 alias include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateSnapshot
 function include/tessera/ui/scene/state_snapshot.hpp tessera::ui::state_cell
+
+header include/tessera/ui/scene/static_selection.hpp
+struct include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionBridge
+struct include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionRange
+enum include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionAction
+function include/tessera/ui/scene/static_selection.hpp tessera::ui::selection_scope_root
 
 header include/tessera/ui/scene/string_map.hpp
 class include/tessera/ui/scene/string_map.hpp tessera::ui::StringMap

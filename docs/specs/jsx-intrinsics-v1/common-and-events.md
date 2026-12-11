@@ -168,7 +168,8 @@ Evidence: `lowering_gesture_events`, `codegen_generate`, `scene_event_binding`, 
 InputRouter synthesizes it: the second pointer click on the same node within 500 ms and 8 px (the
 router's `ClickSynthesizer::kDoubleClickSeconds`/`kDoubleClickSlop`; an input timestamp, never the wall
 clock) dispatches `EventType::DoubleClick` right after that click's own `Click`, bubbling through
-bindings like `onClick`. The pair is consumed, so a third click starts a new one. **Click-delay
+bindings like `onClick`. The event fires only on that second click: click streaks grow past it
+(issue #1326), so a third click in the window is a triple click, not a new double. **Click-delay
 rule (the actual synthesis order): a click handler is never delayed or suppressed waiting for a
 possible double click** — every click dispatches at its release, and the double click follows
 the second one, as in a browser. Evidence: `double_click`, `lowering_nodes`.

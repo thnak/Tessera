@@ -32,7 +32,20 @@ inline constexpr FlowTaskId kNoFlowTask = 0;
 using FlowCueId = std::uint32_t;
 inline constexpr FlowCueId kNoFlowCue = 0;
 
-enum class FlowRouteKind : std::uint8_t { Straight, Orthogonal };
+enum class FlowRouteKind : std::uint8_t {
+    Straight,
+    Orthogonal,
+    // One cubic bezier between the same dominant-axis portals the orthogonal route bends at:
+    // control points leave the source portal along its exit direction and enter the target
+    // portal along its entry direction, each offset by half the portal distance (the usual
+    // elbow-curve shape). Explicit waypoints still win and stay a polyline.
+    Curved,
+    // Catmull-Rom spline through explicit waypoints (>= 3), flattened by MotionPath at build
+    // time. With fewer than three waypoints it is the plain waypoint polyline; with none the
+    // builder falls back to the orthogonal portal route, so `Smooth` alone never invents a
+    // curve between portals (that is what `Curved` already does).
+    Smooth
+};
 enum class FlowLabelAlign : std::uint8_t { Start, Center, End };
 enum class FlowCuePlacement : std::uint8_t { Above, Below, Left, Right };
 enum class FlowEmphasisKind : std::uint8_t { Highlight, Ring };
@@ -94,6 +107,14 @@ struct FlowNodeSpec {
     std::string image_asset{};                       // raster image (draw_image)
     std::string vector_asset{};                      // vector asset (draw_vector)
     std::optional<FlowGradientFill> gradient_fill{}; // replaces the solid fill when set
+    // Pattern fill (ADR-135 slice 17): an image tiled over the node box in square cells of
+    // `pattern_size` figure-local pixels (edge cells are clipped samples of the asset through
+    // the draw's uv, not stretched). Painted over the fill/gradient and under the media above.
+    // Empty asset or a non-positive size draws nothing; the tile count grows with box area over
+    // cell area, so the author owns that cost. Appended at the tail so aggregate initializations
+    // written against the older field order keep their meaning: new payload fields go last.
+    std::string pattern_asset{};
+    float pattern_size = 0.0F;
 };
 
 struct FlowEdgeSpec {
@@ -108,6 +129,13 @@ struct FlowEdgeSpec {
     // Empty (begin == end) derives a reveal window from task legs or declaration order.
     anim::TimeRange reveal{};
     anim::Easing reveal_easing{};
+    // True dashed strokes (ADR-135 slice 18): on/off run lengths in figure-local pixels,
+    // applied by the painter's segment stamps (both track and revealed prefix share the phase,
+    // measured from the route start). Solid unless BOTH are positive; a zero in either keeps
+    // the historical continuous stroke. No sink dash primitive is involved. Tail-appended like
+    // the node pattern fields so older aggregate initializations keep their meaning.
+    float dash_on = 0.0F;
+    float dash_off = 0.0F;
 };
 
 struct FlowStepSpec {

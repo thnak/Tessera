@@ -134,11 +134,13 @@ void InputRouter::synthesize_pointer_click(Node& root, const InputEvent& input) 
     Node* const released = root.hit_test_deep(input.x, input.y);
     if (Node* const target = ClickSynthesizer::common_ancestor(pressed, released)) {
         const NodeId target_id = target->id();
-        // Only a primary press is ever recorded, so every click that gets here may pair up.
-        const bool is_double =
+        // Only a primary press is ever recorded, so every click that gets here may pair up. The
+        // streak extends past 2 (issue #1326) but the DoubleClick event is still exactly the
+        // streak-2 click: a third click in the window does not re-fire it.
+        const std::uint32_t streak =
             clicks_.register_click(target_id, input.x, input.y, input.timestamp_s);
         (void)dispatch_click(*target, ClickSource::Pointer, &input);
-        if (is_double && resolve(CaptureEntry{input.pointer_id, target_id, target}) != nullptr) {
+        if (streak == 2U && resolve(CaptureEntry{input.pointer_id, target_id, target}) != nullptr) {
             (void)dispatch_double_click(*target, input);
         }
     }

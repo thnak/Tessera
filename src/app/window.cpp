@@ -32,10 +32,16 @@ namespace rhi = tessera::rendering::rhi;
 
 } // namespace
 
-WindowHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet,
-                       WindowOptions window_options, ui::UpdateScheduler* update_scheduler,
-                       WindowDevice& group_ref, WindowHost& owner_ref)
+// The shared body behind both sheet forms (issue #1251). The compiled form freezes its `@media`
+// answers; the prepared form is resolved against the window this constructor creates and kept by
+// the AppHost for every later breakpoint crossing.
+WindowHost::Impl::Impl(
+    ui::Node& root,
+    std::variant<ui::style::CompiledStyleSheet, ui::style::PreparedStyleSheet> sheet_variant,
+    WindowOptions window_options, ui::UpdateScheduler* update_scheduler, WindowDevice& group_ref,
+    WindowHost& owner_ref)
     : root(root),
+      sheet(std::move(sheet_variant)),
       options(std::move(window_options)),
       scheduler(update_scheduler),
       group(&group_ref),
@@ -151,7 +157,16 @@ WindowHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet,
     // The startup preference is recorded once so a later broadcast only moves the host when the
     // value actually changed (Win32 broadcasts settings for unrelated changes too).
     motion = MotionPreference(config.reduced_motion);
-    host = std::make_unique<AppHost>(root, std::move(sheet), *loop, config);
+    // The prepared form resolves against THIS window's metrics (issue #1251): the platform window
+    // exists by now, so `metrics` is the rectangle the first frame presents at, and `AppHost`'s
+    // prepared constructor keeps the sheet for every resize that crosses a breakpoint afterwards.
+    // `config.appearance` is already set above, so the first resolution sees the OS scheme too.
+    if (const auto* prepared = std::get_if<ui::style::PreparedStyleSheet>(&sheet)) {
+        host = std::make_unique<AppHost>(root, *prepared, *loop, config);
+    } else {
+        host = std::make_unique<AppHost>(
+            root, std::move(std::get<ui::style::CompiledStyleSheet>(sheet)), *loop, config);
+    }
     // The first insets apply at once, so a SafeArea never animates in from zero on startup.
     host->set_window_metrics(metrics);
     host->attach_input_router(pump.router());
@@ -217,11 +232,13 @@ WindowHost::Impl::~Impl() {
     }
 }
 
-WindowHost::WindowHost(ui::Node& root, ui::style::CompiledStyleSheet sheet, WindowOptions options,
-                       ui::UpdateScheduler* scheduler)
-    : impl_(nullptr) {
-    // Validate before the group is constructed: a negative or non-finite cap would throw from a
-    // member initializer where the message is opaque.
+// The funnel behind all four public constructors: the single-window form builds a private group
+// from the device-describing fields of `options`, the group form registers the window once the
+// Impl exists. One body so a new sheet form cannot drift from the validation and registration.
+void WindowHost::construct_impl(
+    ui::Node& root,
+    std::variant<ui::style::CompiledStyleSheet, ui::style::PreparedStyleSheet> sheet,
+    WindowOptions options, WindowDevice* shared_group, ui::UpdateScheduler* scheduler) {
     if (!std::isfinite(options.max_fps) || options.max_fps < 0.0) {
         throw std::invalid_argument("tessera app window: max_fps must be finite and non-negative");
     }
@@ -238,171 +255,46 @@ WindowHost::WindowHost(ui::Node& root, ui::style::CompiledStyleSheet sheet, Wind
     device_options.font_path = options.font_path;
     device_options.extra_font_paths = options.extra_font_paths;
     device_options.app_name = options.title;
-    auto group = std::make_unique<WindowDevice>(device_options);
+    std::unique_ptr<WindowDevice> owned_group;
+    WindowDevice* group = shared_group;
+    if (group == nullptr) {
+        owned_group = std::make_unique<WindowDevice>(device_options);
+        group = owned_group.get();
+    }
     impl_ = std::make_unique<Impl>(root, std::move(sheet), std::move(options), scheduler, *group,
                                    *this);
-    impl_->owned_group = std::move(group);
+    impl_->owned_group = std::move(owned_group);
+    // Registration ran inside Impl, before impl_ existed, so the group could not reach this native
+    // window to join it to its completion wake; the idempotent re-registration does that now. For
+    // the private group this is a no-op (it is already registered), and it costs one list walk.
+    if (impl_->available) {
+        (void)group->register_window(*this);
+    }
+}
+
+WindowHost::WindowHost(ui::Node& root, ui::style::CompiledStyleSheet sheet, WindowOptions options,
+                       ui::UpdateScheduler* scheduler)
+    : impl_(nullptr) {
+    construct_impl(root, std::move(sheet), std::move(options), nullptr, scheduler);
 }
 
 WindowHost::WindowHost(ui::Node& root, ui::style::CompiledStyleSheet sheet, WindowOptions options,
                        WindowDevice& group, ui::UpdateScheduler* scheduler)
     : impl_(nullptr) {
-    if (!std::isfinite(options.max_fps) || options.max_fps < 0.0) {
-        throw std::invalid_argument("tessera app window: max_fps must be finite and non-negative");
-    }
-    if (!std::isfinite(options.refresh_hz) || options.refresh_hz < 0.0) {
-        throw std::invalid_argument("tessera app window: refresh_hz must be finite and >= 0");
-    }
-    impl_ =
-        std::make_unique<Impl>(root, std::move(sheet), std::move(options), scheduler, group, *this);
-    // Registration ran inside Impl, before impl_ existed, so the group could not reach this native
-    // window to join it to its completion wake; the idempotent re-registration does that now.
-    if (impl_->available) {
-        (void)group.register_window(*this);
-    }
+    construct_impl(root, std::move(sheet), std::move(options), &group, scheduler);
 }
 
-WindowHost::~WindowHost() {
-    // The queue outlives the host (a shell's services do), and its wake names a source the host's
-    // group frees, so a host destroyed while attached detaches first.
-    if (impl_ != nullptr && impl_->attached_completions != nullptr) {
-        attach_completions(nullptr);
-    }
+WindowHost::WindowHost(ui::Node& root, const ui::style::PreparedStyleSheet& sheet,
+                       WindowOptions options, ui::UpdateScheduler* scheduler)
+    : impl_(nullptr) {
+    construct_impl(root, sheet, std::move(options), nullptr, scheduler);
 }
 
-bool WindowHost::available() const {
-    return impl_->available;
+WindowHost::WindowHost(ui::Node& root, const ui::style::PreparedStyleSheet& sheet,
+                       WindowOptions options, WindowDevice& group, ui::UpdateScheduler* scheduler)
+    : impl_(nullptr) {
+    construct_impl(root, sheet, std::move(options), &group, scheduler);
 }
-
-hal::Window* WindowHost::window() const {
-    // Null while the constructor is still building `impl_`: the group's wake join reaches here
-    // from register_window, which runs inside Impl's constructor.
-    return impl_ != nullptr ? impl_->window.get() : nullptr;
-}
-
-WindowFrameStats WindowHost::run(std::uint32_t max_frames) {
-    return impl_->run(max_frames);
-}
-
-void WindowHost::attach_completions(runtime::CompletionQueue* completions) {
-    if (!impl_->available || impl_->group == nullptr || !impl_->group->available()) {
-        return;
-    }
-    WindowDevice& group = *impl_->group;
-    // The previous queue's wake names the group's wake source, which `set_completion_wake` frees or
-    // replaces: clear it first, or a later post from a worker fires into the freed source.
-    if (impl_->attached_completions != nullptr) {
-        impl_->attached_completions->set_wake(nullptr, nullptr);
-    }
-    impl_->attached_completions = completions;
-    if (completions == nullptr) {
-        group.set_completion_wake(nullptr);
-        group.loop().set_completion_queue(nullptr);
-        return;
-    }
-    group.loop().set_completion_queue(completions);
-    group.set_completion_wake(completions);
-}
-
-ui::FocusManager& WindowHost::focus_manager() {
-    return impl_->pump.router().focus_manager();
-}
-
-ui::InputRouter& WindowHost::input_router() {
-    return impl_->pump.router();
-}
-
-void WindowHost::set_input_hook(InputHook hook, void* user) {
-    impl_->pump.set_post_dispatch(hook, user);
-}
-
-void WindowHost::set_frame_hook(FrameHook hook, void* user) {
-    impl_->frame_hook = {hook, user};
-}
-
-void WindowHost::Impl::call_frame_hook() {
-    if (frame_hook.first != nullptr) {
-        frame_hook.first(frame_hook.second);
-    }
-}
-
-bool WindowHost::pump_once() {
-    return impl_->pump_once(true);
-}
-
-void WindowHost::pump_live_frame() {
-    impl_->live_resize_frame();
-}
-
-bool WindowHost::pump_once(const runtime::RuntimeTick& tick, bool advance_pacer) {
-    return impl_->pump_once(tick, advance_pacer);
-}
-
-bool WindowHost::post_input(const ui::InputEvent& event) {
-    if (!impl_->available) {
-        return false;
-    }
-    return impl_->pump.queue().push(event);
-}
-
-void WindowHost::apply_metrics(const hal::WindowMetrics& metrics) {
-    impl_->apply_metrics(metrics);
-}
-
-// The lifecycle seam (ADR-050 section 1 rule 1, AF3). The driver forwards what it already folds;
-// the caller owns the sink and must clear it before the sink dies, so a hand-written main that
-// installs nothing keeps today's behaviour exactly.
-void WindowHost::set_lifecycle_sink(LifecycleSink* sink) {
-    impl_->lifecycle_sink = sink;
-}
-
-// Full-screen (docs/specs/window-chrome-v1.md section 13, issue #232). The platform owns the
-// mechanism, the bounds to restore and the resolved state; the driver's part is the one diagnostic
-// a platform without the feature owes the caller, and requesting the frame that shows the new size.
-void WindowHost::set_fullscreen(bool fullscreen) {
-    impl_->set_fullscreen(fullscreen);
-}
-
-bool WindowHost::fullscreen() const {
-    return impl_->fullscreen();
-}
-
-bool WindowHost::fullscreen_supported() const {
-    return impl_->fullscreen_supported();
-}
-
-void WindowHost::set_visible(bool visible) {
-    impl_->set_visible(visible);
-}
-
-bool WindowHost::visible() const {
-    return impl_->visible();
-}
-
-void WindowHost::set_caret_active(bool active) {
-    impl_->set_caret_active(active);
-}
-
-bool WindowHost::caret_visible() const {
-    return impl_->caret.caret_visible();
-}
-
-const WindowFrameStats& WindowHost::stats() const {
-    return impl_->stats;
-}
-
-AppHost& WindowHost::host() {
-    if (impl_->host == nullptr) {
-        throw std::logic_error("tessera app window: host() requires an available window");
-    }
-    return *impl_->host;
-}
-
-#if defined(TESSERA_VULKAN_TEST_HOOKS)
-rendering::rhi::Device& WindowHost::device_for_testing() {
-    return *impl_->device;
-}
-#endif
 
 void WindowHost::Impl::apply_metrics(const hal::WindowMetrics& metrics) {
     if (!available) {

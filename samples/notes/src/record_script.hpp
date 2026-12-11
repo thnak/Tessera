@@ -12,6 +12,7 @@
 #include "tessera/app/window.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/style/prepared_stylesheet.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -33,7 +34,7 @@ void record_step(AppRoot& root, std::uint32_t frame, std::uint32_t fps);
 // Returns 0 on success, 1 on an I/O error and 0 with a "skipped" line without a Vulkan device.
 // `start_scene` puts the seeded library and the first route in place; `configure` runs on the host
 // (the theme asset); `set_dark` applies the theme the store's dark flag chose.
-int run_record(tessera::ui::Node& root, tessera::ui::style::CompiledStyleSheet sheet,
+int run_record(tessera::ui::Node& root, const tessera::ui::style::PreparedStyleSheet& sheet,
                tessera::app::CaptureOptions shot, AppRoot& app_root,
                tessera::ui::UpdateScheduler& scheduler, const RecordOptions& options,
                const std::function<void()>& start_scene,

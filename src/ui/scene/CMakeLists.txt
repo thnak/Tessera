@@ -34,6 +34,13 @@ add_library(tessera_scene STATIC
     input_dispatch_click.cpp
     input_dispatch_scrollbar.cpp
     input_router_state.cpp
+    # The router's half of static-text selection (issue #1326 slice 2): plain-data decisions
+    # only. The bridge implementation is `static_selection.cpp` in `tessera_app`, the one library
+    # that may link paint + text-edit + hal clipboard together. The scope collector (slice 3a) is
+    # `static_selection_scope.cpp` there for the same reason; only its header is named here so the
+    # bridge TU finds it without a new include path.
+    static_selection_router.cpp
+    static_selection_scope.hpp
     scroll.cpp
     scroll_animation.cpp
     scroll_registry.cpp

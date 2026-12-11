@@ -35,13 +35,30 @@ reads that table, and a change to a value is a change to the table and its test.
   (the enclosing block). Boundaries follow Unicode UAX #29 (word and grapheme) and UAX #14 (line
   break) and are identical on every platform; the OS word-break is not used. Click count and slop
   come from the table of section 3.
+- **Static range lifetime (single node).** A press-and-drag over one static `Text` node selects
+  its dragged bytes; the selection **persists after release until the next press** (or until it
+  becomes unreadable: the node leaves the scene, goes hidden, becomes `user-select: none`, or
+  its text shrinks past the range). Ctrl+C (Cmd+C on macOS) copies it when no editable field
+  consumed the chord; an empty range copies nothing. Spanned text is not selectable in this
+  slice: publishing a selection there would strip the span styling.
 - **Select all (Ctrl+A, Cmd+A on macOS).** Decided 2026-12-05 (#1326):
   1. A focused editable field selects its own content.
   2. Otherwise the selectable text of the nearest **selection scope** ancestor.
   3. When no ancestor declares a scope, the whole window content.
-  The way a scope is declared (a CSS value or property) is the open point of #1326 and is decided in
-  that issue's slice, with the `user-select` rules of [text-editing-v1.md](text-editing-v1.md) section 6
-  unchanged: `user-select: none` islands are skipped.
+  A scope is declared by `user-select: contain` on an element (implemented, #1326 slice 3b). The
+  property is inherited, so descendants of a contain element store `contain` too; the scope for a
+  node is the **top of the contiguous contain run** containing it - the highest ancestor (itself
+  included) storing `contain`, which is the element whose specified value is `contain` because its
+  parent is not. Nested contain-inside-contain therefore resolves to the outermost of the run, and
+  a contain element under an `auto` parent scopes to itself. The `user-select` rules of
+  [text-editing-v1.md](text-editing-v1.md) section 6 are unchanged: `user-select: none` islands are
+  skipped, and a scope selection persists like a drag selection (until the next press, or until a
+  covered node leaves the scene, goes hidden, becomes unselectable, or a rebuilt node takes its
+  id). The chord is Ctrl+A, and Meta+A with no Control held (the macOS spelling); Alt-held never
+  counts, and Ctrl+Meta does not - the same shape as the copy chord. Implemented so far: the chord
+  captures the scope at chord time and installs its full extent (first node's bytes in the
+  controller, extent indices on the plain-data range); paint fan-out to the later covered nodes,
+  drag-across-nodes, and the multi-node copy join are #1326 slice 3c.
 - **Range across `Text` nodes** inside one scope, in reading order, with a bounded size and a
   plain-text copy that puts a newline between blocks. The controller refuses a range across scopes.
 - **Selection paint and handles**: `::selection` (#1306), and touch handles for static text as for

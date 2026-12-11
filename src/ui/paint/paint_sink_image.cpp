@@ -215,17 +215,30 @@ Batched2DSink::ImageAttempt Batched2DSink::draw_image_attempt(const ImageDraw& d
         draw.position; // px offsets are CSS px; the placement runs in device px
     position.x.px *= device_scale;
     position.y.px *= device_scale;
-    const ImagePlacement placement =
+    const ImagePlacement fitted =
         image_fit_placement(device_rect, static_cast<float>((*decoded)->source_width),
                             static_cast<float>((*decoded)->source_height), draw.fit,
                             1.0f / (device_scale > 0.0f ? device_scale : 1.0f), position);
-    if (!placement.visible) {
+    if (!fitted.visible) {
         return ImageAttempt::failed;
+    }
+    // An explicit uv (ADR-135 slice 17) replaces the whole fit placement: the caller owns both
+    // the sample window and the destination (a pattern cell must fill its clipped rect exactly,
+    // not letterbox through contain). The fitted visibility above still gates degenerate draws.
+    ImagePlacement placement = fitted;
+    bool uv_is_partial = false;
+    if (draw.uv) {
+        placement.uv = *draw.uv;
+        placement.dest = device_rect;
+        uv_is_partial = draw.uv->x > 0.0f || draw.uv->y > 0.0f ||
+                        draw.uv->x + draw.uv->width < 1.0f || draw.uv->y + draw.uv->height < 1.0f;
     }
     const rhi::Rect dest_rect = placement.dest;
     const rhi::Extent2D raster{request->raster_width, request->raster_height};
     const rhi::Filter filter = image_filter_for_draw(dest_rect, raster, dest_rect.x, dest_rect.y);
-    const bool exact = filter == rhi::Filter::Nearest;
+    // The exact (nearest, resampled-in-shader) path samples the WHOLE texture, so a partial uv
+    // must take the regular uv quad even at an otherwise aligned ratio.
+    const bool exact = filter == rhi::Filter::Nearest && !uv_is_partial;
     const bool mips = image_.textures->supports_mipmaps();
     const rhi::Extent2D source{(*decoded)->width, (*decoded)->height};
     const std::uint32_t levels = exact ? 1U : image_levels_for_draw(device_rect, source, mips);
