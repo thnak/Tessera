@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: MIT
+
+// ADR-134 codegen: a `<FlowFigure>` is data, so codegen emits `FlowFigureBuilder` calls in
+// `build_flow_figure_<k>()` instead of scene nodes. This test runs the real front end (parse,
+// analyse, lower) over a tiny figure (two nodes, one edge, one task with two steps, one cue) and
+// pins the emitted source: the builder calls in order, the numeric ids the string ids map to by
+// declaration order, the Rect/TimeRange literals, and `play()` on the figure's player.
+//
+// The generated header is not compiled here. The compiled-versus-evaluated lane of the Stage
+// element (codegen_stage_emit + codegen_stage_runtime_tests) is the pattern for a later slice; this
+// test pins the emitted text the runtime test would consume.
+
+#include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/compiler/jsx/hook_expansion.hpp"
+#include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/compiler/lowering/node_lowering.hpp"
+#include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/testing/err_stream.hpp"
+
+#include <iostream>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace {
+
+namespace codegen = tessera::compiler::codegen;
+namespace ir = tessera::compiler::ir;
+namespace jsx = tessera::compiler::jsx;
+namespace lowering = tessera::compiler::lowering;
+namespace rules = tessera::compiler::rules;
+
+int failures = 0;
+
+void check(bool condition, std::string_view message) {
+    if (!condition) {
+        tessera::testing::err() << "FAIL: " << message << "\n";
+        ++failures;
+    }
+}
+
+bool contains(const std::string& text, std::string_view needle) {
+    return text.find(needle) != std::string::npos;
+}
+
+std::size_t occurrences(const std::string& text, std::string_view needle) {
+    std::size_t count = 0;
+    for (std::size_t at = text.find(needle); at != std::string::npos;
+         at = text.find(needle, at + needle.size())) {
+        ++count;
+    }
+    return count;
+}
+
+// `first` occurs before `second` (and both are present).
+bool before(const std::string& text, std::string_view first, std::string_view second) {
+    const std::size_t first_at = text.find(first);
+    const std::size_t second_at = text.find(second);
+    return first_at != std::string::npos && second_at != std::string::npos && first_at < second_at;
+}
+
+constexpr const char* kSource =
+    "export function Figure() {\n"
+    "  return (\n"
+    "    <View>\n"
+    "      <FlowFigure width={320} height={200} hold={0.5} duration={4}>\n"
+    "        <FlowNode id=\"a\" x={10} y={20} width={60} height={30} label=\"In\" />\n"
+    "        <FlowNode id=\"b\" x={140} y={20} width={60} height={30} label=\"Out\" />\n"
+    "        <FlowEdge from=\"a\" to=\"b\" route=\"straight\" />\n"
+    "        <FlowTask label=\"job\" start={0.25}>\n"
+    "          <FlowStep at=\"a\" hold={0.2} />\n"
+    "          <FlowStep at=\"b\" travel={0.4} />\n"
+    "        </FlowTask>\n"
+    "        <FlowCue target=\"b\" text=\"Done\" begin={1} end={2} placement=\"below\" />\n"
+    "      </FlowFigure>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
+std::string generated_header() {
+    const std::string text = kSource;
+    const jsx::ModuleParseResult parsed = jsx::parse_module(text);
+    const jsx::SourceMap map(text);
+    jsx::DiagnosticSink sink(map, jsx::Limits{});
+    check(parsed.ok(), "the fixture parses");
+    if (!parsed.ok()) {
+        return {};
+    }
+    const jsx::ExpansionMetrics metrics =
+        jsx::expand_custom_hooks(*parsed.root, map, jsx::FrontEndOptions{}, sink);
+    const rules::AnalyzedModule analyzed =
+        rules::analyze_module(*parsed.root, map, jsx::Limits{}, nullptr, &metrics.call_sites);
+    check(!analyzed.has_errors(), "the fixture analyses");
+    if (analyzed.has_errors()) {
+        return {};
+    }
+    const std::vector<lowering::ModuleSource> sources{
+        lowering::ModuleSource{"ui/Figure.tsx", parsed.root.get(), &analyzed, &map}};
+    lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "demo");
+    check(lowered.has_value(), "the fixture lowers");
+    if (!lowered) {
+        return {};
+    }
+    ir::IrModule module;
+    module.name = lowered->name;
+    module.components = std::move(lowered->components);
+    module.bindings = std::move(lowered->bindings);
+    module.stylesheets = std::move(lowered->stylesheets);
+    module.types = std::move(lowered->types);
+    module.stores = std::move(lowered->stores);
+    const codegen::CodegenResult generated = codegen::generate(module);
+    check(generated.has_value(), "codegen accepts the fixture");
+    if (!generated) {
+        tessera::testing::err() << "codegen: " << generated.error().front() << "\n";
+        return {};
+    }
+    for (const codegen::GeneratedFile& file : *generated) {
+        if (file.path.ends_with(".g.hpp")) {
+            return file.text;
+        }
+    }
+    return {};
+}
+
+void test_builder_calls_in_order() {
+    const std::string text = generated_header();
+    check(!text.empty(), "a generated header was produced");
+
+    check(contains(text, "builder.set_size(tessera::rendering::rhi::Extent2D{320U, 200U});"),
+          "the authored size is a set_size call");
+    check(contains(text, "builder.set_duration(4.0);"), "duration reaches the builder");
+    check(contains(text, "builder.set_hold(0.5);"), "hold reaches the builder");
+
+    // String ids map to numeric ids by Node declaration order from 1.
+    check(contains(text,
+                   "tessera::ui::figure::FlowNodeSpec{.id = 1U, .box = "
+                   "tessera::rendering::rhi::Rect{10.0F, 20.0F, 60.0F, 30.0F}, .label = \"In\"}"),
+          "node 1 keeps its box and label in field order");
+    check(contains(text, "tessera::ui::figure::FlowNodeSpec{.id = 2U"), "the second node is id 2");
+    check(contains(text, ".from = flow_node_1, .to = flow_node_2, .route = "
+                         "tessera::ui::figure::FlowRouteKind::Straight"),
+          "the edge resolves both string ids");
+    check(contains(text, ".at = flow_node_1, .hold = 0.2"), "the first step dwells at node 1");
+    check(contains(text, ".at = flow_node_2, .travel = 0.4"), "the second step travels to node 2");
+    check(contains(text, ".label = \"job\""), "the task label reaches the builder");
+    check(contains(text, ".steps = {"), "the steps are one initializer list");
+    check(contains(text, ".start = 0.25"), "the task start reaches the builder");
+    check(contains(text, ".target = flow_node_2, .placement = "
+                         "tessera::ui::figure::FlowCuePlacement::Below, .window = "
+                         "tessera::ui::animation::TimeRange{1.0, 2.0}, .text = \"Done\""),
+          "the cue resolves its target and keeps its window and text");
+
+    check(before(text, "builder.set_size(", "builder.add_node("),
+          "the size is set before the nodes");
+    check(before(text, "builder.add_node(", "builder.add_edge("), "the nodes precede the edges");
+    check(before(text, "builder.add_edge(", "builder.add_task("), "the edge precedes the task");
+    check(before(text, "builder.add_task(", "builder.add_cue("), "the task precedes the cue");
+    check(before(text, "builder.add_cue(", "builder.build()"), "the cue precedes build()");
+
+    check(contains(text, "flow_figure_0_player_.play();"), "the player starts playing");
+    check(contains(text, "flow_figure_0_built_ = true;"), "the one-shot guard is armed");
+    // Once in the class declaration, once in build()'s body.
+    check(occurrences(text, "build_flow_figure_0();") >= 2,
+          "build() compiles the figure through the generated declaration");
+    check(contains(text, "[[nodiscard]] const tessera::ui::figure::CompiledFlowFigure& "
+                         "flow_figure_0() const"),
+          "the compiled figure has an accessor");
+    check(contains(text, "[[nodiscard]] tessera::ui::animation::TimelinePlayer& "
+                         "flow_figure_0_player()"),
+          "the player has an accessor");
+    check(contains(text, "[[nodiscard]] const tessera::ui::figure::FlowFigureError& "
+                         "flow_figure_0_error() const"),
+          "the build error has an accessor");
+}
+
+} // namespace
+
+int main() {
+    test_builder_calls_in_order();
+    if (failures != 0) {
+        tessera::testing::err() << failures << " check(s) failed\n";
+        return 1;
+    }
+    std::cout << "codegen flow figure tests passed\n";
+    return 0;
+}

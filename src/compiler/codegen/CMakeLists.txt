@@ -21,6 +21,7 @@ add_library(tessera_codegen STATIC
     src/emit_dirty.cpp
     src/emit_dynamic_header.cpp
     src/emit_dynamic_plan.cpp
+    src/emit_dynamic_plan_template.cpp
     src/emit_dynamic_plan_query.cpp
     src/emit_dynamic_plan_util.cpp
     src/emit_events.cpp
@@ -55,6 +56,8 @@ add_library(tessera_codegen STATIC
     src/emit_storage.cpp
     src/emit_overlay.cpp
     src/emit_stage.cpp
+    src/emit_flow_figure.cpp
+    src/emit_flow_figure_emit.cpp
     src/emit_services.cpp
     src/emit_timers.cpp
     src/emit_mutations.cpp

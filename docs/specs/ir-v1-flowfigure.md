@@ -34,3 +34,9 @@ Containment is closed:
 `element` and the reference props (`id`, `from`, `to`, `at`, `target`, `via`) are strings; codegen
 maps them to the numeric ids and timeline targets of the compiled figure. The TSX lowering and the
 codegen emission are described in [`docs/design/flow-figure.md`](../design/flow-figure.md).
+
+Codegen assigns numeric `FlowNodeId`s by `Node` declaration order starting at 1 and resolves every
+`from`, `to`, `at` and `target` string to that id; an unknown string id is a hard codegen
+(`TESSERA_CODEGEN_FLOWFIGURE`) error. The generated base compiles the figure once in `build()` and
+starts its `TimelinePlayer`. A `Step` `via` string is not resolved to an edge id in this slice: the
+step is emitted without `via` and the builder derives the unique edge between the two nodes.

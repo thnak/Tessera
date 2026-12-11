@@ -30,6 +30,7 @@
 // are produced per item by the generated build_item_<n>().
 
 #include "emit_dynamic.hpp"
+#include "emit_flow_figure.hpp"
 #include "emit_node.hpp"
 #include "emit_node_groups.hpp"
 #include "emit_overlay.hpp"
@@ -139,6 +140,19 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
         const unsigned skipped = descendant_count(node);
         writer.line("// " + node.id + " (a Stage: its " + std::to_string(skipped) +
                     " 3D element(s) are built into a scene by apply_state())");
+        state.next_id += skipped;
+        state.next_var += skipped;
+        emit_span_paint_data(context);
+        emit_virtual_item_template_skip(context);
+        return true;
+    }
+    // ADR-134: a FlowFigure's descendants are data (FlowFigureItem nodes), not scene nodes; the
+    // generated base compiles them into the figure in build(). The counters advance past them so
+    // ordinals stay aligned with the plan walk, exactly as for a Stage.
+    if (node.kind == ir::NodeKind::FlowFigure) {
+        const unsigned skipped = descendant_count(node);
+        writer.line("// " + node.id + " (a FlowFigure: its " + std::to_string(skipped) +
+                    " data item(s) are compiled into the figure by build())");
         state.next_id += skipped;
         state.next_var += skipped;
         emit_span_paint_data(context);
