@@ -2,9 +2,22 @@
 
 #include "emit_async_join.hpp"
 
+#include <optional>
 #include <string>
+#include <string_view>
 
 namespace tessera::compiler::codegen::internal {
+
+std::string awaited_local(std::string_view ir_type, const std::string& name,
+                          const std::string& value) {
+    if (ir_type == "int" || ir_type == "float") {
+        const std::optional<std::string> cpp = cpp_type(ir_type);
+        if (cpp) {
+            return "const " + *cpp + " " + name + " = static_cast<" + *cpp + ">(" + value + ");";
+        }
+    }
+    return "const auto " + name + " = " + value + ";";
+}
 
 bool emit_join_step(CppWriter& writer, const ir::Action& join, int index,
                     const JoinCallText& call_text, std::vector<ir::Param>& scope,
@@ -38,7 +51,7 @@ bool emit_join_step(CppWriter& writer, const ir::Action& join, int index,
         if (join.result.empty()) {
             writer.line("(void)" + joined + ";");
         } else {
-            writer.line("const auto " + join.result + " = " + joined + ";");
+            writer.line(awaited_local(join.result_type, join.result, joined));
             writer.line("(void)" + join.result + ";");
             scope.push_back(ir::Param{join.result, join.result_type});
         }
@@ -51,8 +64,9 @@ bool emit_join_step(CppWriter& writer, const ir::Action& join, int index,
         if (child.result.empty()) {
             continue;
         }
-        writer.line("const auto " + child.result + " = std::move(std::get<" + std::to_string(i) +
-                    ">(" + joined + "));");
+        const std::string member = "std::move(std::get<" + std::to_string(i) + ">(" + joined + "))";
+        writer.line(settled ? "const auto " + child.result + " = " + member + ";"
+                            : awaited_local(child.result_type, child.result, member));
         writer.line("(void)" + child.result + ";");
         scope.push_back(ir::Param{child.result, settled ? "settled<" + child.result_type + ">"
                                                         : child.result_type});

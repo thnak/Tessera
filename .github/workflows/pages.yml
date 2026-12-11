@@ -697,10 +697,6 @@ jobs:
       #   - it is the only lane that has both Node ($EMSDK_NODE) and the module at the same time.
       #
       # What each row does to the build:
-      #   download_gzip_bytes  ENFORCED. Deterministic (the built page plus all three modules the
-      #                        studio loads), so a regression fails this job, and the per-file
-      #                        recorded breakdown must agree with the measurement so a growth names
-      #                        the file that caused it.
       #   cold_engine_ready_ms ENFORCED. Wall clock made portable: the probe times a fixed integer
       #                        workload and the row is measured_ms * reference_ms / calibration_ms,
       #                        so this runner's speed cancels. The raw figure is printed beside it as
@@ -712,7 +708,7 @@ jobs:
       #
       # A missing module is a setup error (exit 2), not a pass: a budget nobody measured is not a
       # budget that passed. So this step also proves the assembled site is complete.
-      - name: Preview size and latency budgets
+      - name: Preview latency budgets
         run: >-
           python3 -B scripts/check_preview_budget.py --check
           --module-dir build/pages

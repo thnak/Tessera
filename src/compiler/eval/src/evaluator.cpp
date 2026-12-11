@@ -247,6 +247,8 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         List kept(items->begin() + from, items->begin() + to);
         return Value::of_list(std::move(kept));
     }
+    case ir::ExprKind::ListSort:
+        return eval_list_sort(expr, scope, depth);
     case ir::ExprKind::ListConcat:
         return eval_list_concat(expr, scope, depth);
     case ir::ExprKind::Message: // the installed resolver, else the visible id (issues #1046, #1105)

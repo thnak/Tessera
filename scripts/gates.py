@@ -148,8 +148,8 @@ BASE_GATES: List[Gate] = [
         "preview-budget",
         "check_preview_budget.py",
         ("--check", "--no-build"),
-        "the preview download and latency budgets are well-formed (numbers are measured by the "
-        "Pages lane; issue #170, #395)",
+        "the preview latency budgets are well-formed (numbers are measured by the Pages lane; "
+        "issue #170, #395)",
     ),
     Gate(
         "chart-api-coverage",

@@ -44,10 +44,14 @@ std::string read_env(const char* name) {
 void create_directories(hal::FileSystem& files, const std::string& path) {
     for (std::size_t index = 1; index < path.size(); ++index) {
         if (path[index] == '/' || path[index] == '\\') {
-            (void)files.create_directory(path.substr(0, index));
+            if (auto made = files.create_directory(path.substr(0, index)); !made) {
+                continue; // an existing directory is the common case
+            }
         }
     }
-    (void)files.create_directory(path);
+    if (auto made = files.create_directory(path); !made) {
+        return; // the disk cache's writes fail and are counted; the image never depends on it
+    }
 }
 
 } // namespace

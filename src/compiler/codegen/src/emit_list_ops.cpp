@@ -16,6 +16,8 @@ namespace {
 // listed once.
 constexpr std::string_view kListOps[] = {"trim", "toUpperCase", "toLowerCase", "startsWith",
                                          "endsWith", "includes", "slice", "toFixed", "unique",
+                                         // Issue #1625: `compare(a, b)` is `compare_values`.
+                                         "compare",
                                          // Issue #1250: `length` emits
                                          // `tessera::ui::length_of` from the same header.
                                          "length",
@@ -52,7 +54,7 @@ bool uses_list_ops_in(const ir::Expr* expr) {
 
 bool uses_list_ops(const ir::Expr& expr) {
     if (expr.kind == ir::ExprKind::ListFilter || expr.kind == ir::ExprKind::ListSlice ||
-        expr.kind == ir::ExprKind::ListConcat) {
+        expr.kind == ir::ExprKind::ListConcat || expr.kind == ir::ExprKind::ListSort) {
         return true;
     }
     if (expr.kind == ir::ExprKind::Call) {

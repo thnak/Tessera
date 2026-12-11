@@ -194,6 +194,19 @@ ExprPtr make_list_concat(std::vector<ExprPtr> parts) {
     return expr;
 }
 
+ExprPtr make_list_sort(ExprPtr list, std::string mode, std::string item, std::string other,
+                       ExprPtr value) {
+    auto expr = make_expr(ExprKind::ListSort);
+    expr->op = std::move(mode);
+    expr->id = std::move(item);
+    expr->id2 = std::move(other);
+    expr->operands.push_back(std::move(list));
+    if (value) {
+        expr->operands.push_back(std::move(value));
+    }
+    return expr;
+}
+
 bool is_list_source(const Expr& expr) {
     switch (expr.kind) {
     case ExprKind::Ref:
@@ -204,6 +217,9 @@ bool is_list_source(const Expr& expr) {
         return expr.operands.size() == 2 && expr.operands[0] != nullptr &&
                is_list_source(*expr.operands[0]);
     case ExprKind::ListSlice:
+        return !expr.operands.empty() && expr.operands[0] != nullptr &&
+               is_list_source(*expr.operands[0]);
+    case ExprKind::ListSort:
         return !expr.operands.empty() && expr.operands[0] != nullptr &&
                is_list_source(*expr.operands[0]);
     default:

@@ -49,7 +49,15 @@ namespace facebook::yoga {
 
 namespace detail {
 
+// One group's line. MSVC builds with iterator debugging (Debug: _ITERATOR_DEBUG_LEVEL 2) add a proxy
+// pointer to every std::vector, which pushes NodeTreeLinks to 40 bytes and the hot group past 64;
+// those builds use 128-byte lines (twice the node memory, debug only). Every other build, and every
+// release build, keeps the one-cache-line layout this file is about.
+#if defined(_MSC_VER) && defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL != 0
+inline constexpr std::size_t kNodeLine = 128;
+#else
 inline constexpr std::size_t kNodeLine = 64;
+#endif
 inline constexpr std::size_t kNodeGroupCount = 7;
 inline constexpr std::size_t kNodeBlockBytes = 64 * 1024;
 inline constexpr std::size_t kNodeBlockSlots = kNodeBlockBytes / (kNodeGroupCount * kNodeLine);
@@ -67,14 +75,14 @@ inline constexpr std::size_t kNodeBytes = kNodeGroupCount * kNodeLine;
 #pragma warning(disable : 4324)
 #endif
 
-struct alignas(64) NodeHotGroup {
+struct alignas(detail::kNodeLine) NodeHotGroup {
   static constexpr std::size_t kIndex = 0;
   NodeTreeLinks links;
   NodeLayoutResult result;
   NodeDirtyState dirty;
 };
 
-struct alignas(64) NodeFlexGroup {
+struct alignas(detail::kNodeLine) NodeFlexGroup {
   static constexpr std::size_t kIndex = 1;
   NodeStyleFlex flex;
   NodeStyleSize size;
@@ -83,29 +91,29 @@ struct alignas(64) NodeFlexGroup {
   NodeMeasureStamp stamp;
 };
 
-struct alignas(64) NodeEdgesGroup {
+struct alignas(detail::kNodeLine) NodeEdgesGroup {
   static constexpr std::size_t kIndex = 2;
   NodeStyleBox box;
 };
 
-struct alignas(64) NodeRareGroup {
+struct alignas(detail::kNodeLine) NodeRareGroup {
   static constexpr std::size_t kIndex = 3;
   NodeCallbacks callbacks;
   NodeMeasureOverflow overflow;
   NodeStyleInsets insets;
 };
 
-struct alignas(64) NodeBoxGroup {
+struct alignas(detail::kNodeLine) NodeBoxGroup {
   static constexpr std::size_t kIndex = 4;
   NodeLayoutBox box;
 };
 
-struct alignas(64) NodeCacheGroup {
+struct alignas(detail::kNodeLine) NodeCacheGroup {
   static constexpr std::size_t kIndex = 5;
   NodeMeasureCache cache;
 };
 
-struct alignas(64) NodeConfigGroup {
+struct alignas(detail::kNodeLine) NodeConfigGroup {
   static constexpr std::size_t kIndex = 6;
   StyleValuePool pool;
   NodeContext ctx;
@@ -115,10 +123,10 @@ struct alignas(64) NodeConfigGroup {
 #pragma warning(pop)
 #endif
 
-static_assert(sizeof(NodeHotGroup) == 64 && sizeof(NodeFlexGroup) == 64 &&
-              sizeof(NodeEdgesGroup) == 64 && sizeof(NodeRareGroup) == 64 &&
-              sizeof(NodeBoxGroup) == 64 && sizeof(NodeCacheGroup) == 64 &&
-              sizeof(NodeConfigGroup) == 64, "a node group is exactly one cache line");
+static_assert(sizeof(NodeHotGroup) == detail::kNodeLine && sizeof(NodeFlexGroup) == detail::kNodeLine &&
+              sizeof(NodeEdgesGroup) == detail::kNodeLine && sizeof(NodeRareGroup) == detail::kNodeLine &&
+              sizeof(NodeBoxGroup) == detail::kNodeLine && sizeof(NodeCacheGroup) == detail::kNodeLine &&
+              sizeof(NodeConfigGroup) == detail::kNodeLine, "a node group is exactly one line");
 static_assert(detail::kNodeBlockSlots * detail::kNodeBytes <= detail::kNodeBlockBytes,
               "the seven arrays of a block fit it");
 

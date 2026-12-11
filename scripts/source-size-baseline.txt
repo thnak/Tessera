@@ -7,14 +7,14 @@
 # once the file is split under the limit.
 #
 # path lines
-src/app/window.cpp 519
-src/compiler/lowering/src/module_lowering.cpp 566
+include/tessera/ui/scene/paint_data.hpp 502
+src/compiler/lowering/src/module_lowering.cpp 564
 src/platform/linux/window.cpp 757
-src/platform/windows/window.cpp 608
-src/rendering/backend/vulkan/src/vulkan_command_list.cpp 684
+src/platform/windows/window.cpp 607
+src/rendering/backend/vulkan/src/vulkan_command_list.cpp 636
 src/rendering/backend/vulkan/src/vulkan_internal.hpp 599
 src/rendering/backend/vulkan/src/vulkan_swapchain.cpp 565
 tests/unit/adaptive_quality_tests.cpp 804
 tests/unit/frame_pipeline_tests.cpp 563
-tests/unit/input_router_tests.cpp 507
-tools/codegen/regenerate.cpp 603
+tests/unit/input_router_tests.cpp 505
+tools/codegen/regenerate.cpp 562

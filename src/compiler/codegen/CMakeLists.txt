@@ -34,6 +34,8 @@ add_library(tessera_codegen STATIC
     src/emit_expr_actions.cpp
     src/emit_control.cpp
     src/emit_list_concat.cpp
+    # Issue #1625: `list.sort(...)`, split from emit_expr.cpp at the 500-line hard limit.
+    src/emit_list_sort.cpp
     src/emit_map_ops.cpp
     src/emit_message.cpp
     src/emit_expr_names.cpp

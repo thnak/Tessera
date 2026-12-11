@@ -69,7 +69,7 @@ std::unique_ptr<rhi::Texture> VulkanDevice::create_texture(const rhi::TextureDes
         const rhi::TextureRegion full{0, 0, desc.extent.width, desc.extent.height};
         row_pitch = rhi::checked_region_pitch(desc.extent, bpp, full, desc.row_pitch);
         if (desc.extent.height != 0 &&
-            row_pitch > std::numeric_limits<std::size_t>::max() / desc.extent.height) {
+            row_pitch > (std::numeric_limits<std::size_t>::max)() / desc.extent.height) {
             // The staged bytes must not wrap: a wrapped size would let a short staging buffer carry
             // a much larger copy, the same out-of-bounds read in a different shape.
             throw std::invalid_argument("create_texture: row pitch overflows the staging size");

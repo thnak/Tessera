@@ -61,6 +61,56 @@ void test_expressions() {
     expect(
         "function off the allowlist", [&](auto& m) { set_text(m, ir::make_call("Math.sin", {})); },
         kUnsupported);
+    // Issue #1625: `list.sort(...)`. `default` binds nothing, `key` binds one name and `less` two.
+    expect(
+        "a default sort is accepted",
+        [&](auto& m) {
+            set_text(m, ir::make_list_sort(ir::make_ref("state::n"), "default", "", "", nullptr));
+        },
+        "");
+    expect(
+        "a key sort binds its item",
+        [&](auto& m) {
+            set_text(
+                m, ir::make_list_sort(ir::make_ref("state::n"), "key", "x", "", ir::make_ref("x")));
+        },
+        "");
+    expect(
+        "a less sort binds both items",
+        [&](auto& m) {
+            set_text(
+                m, ir::make_list_sort(ir::make_ref("state::n"), "less", "a", "b",
+                                      ir::make_binary("<", ir::make_ref("a"), ir::make_ref("b"))));
+        },
+        "");
+    expect(
+        "an unknown sort mode",
+        [&](auto& m) {
+            set_text(m, ir::make_list_sort(ir::make_ref("state::n"), "middle", "a", "",
+                                           ir::make_literal(true)));
+        },
+        kMalformed);
+    expect(
+        "a less sort without a second item",
+        [&](auto& m) {
+            set_text(m, ir::make_list_sort(ir::make_ref("state::n"), "less", "a", "",
+                                           ir::make_literal(true)));
+        },
+        kMalformed);
+    expect(
+        "only a less sort binds a second item",
+        [&](auto& m) {
+            set_text(m, ir::make_list_sort(ir::make_ref("state::n"), "key", "a", "b",
+                                           ir::make_ref("a")));
+        },
+        kMalformed);
+    expect(
+        "a sort mode decides its operand count",
+        [&](auto& m) {
+            set_text(m, ir::make_list_sort(ir::make_ref("state::n"), "default", "", "",
+                                           ir::make_literal(true)));
+        },
+        kMalformed);
     expect(
         "binary with one operand",
         [&](auto& m) {

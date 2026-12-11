@@ -110,7 +110,7 @@ corpus did not exercise. As written it is accepted 34.9% at the front end and 4.
 |---|---|---|---|---|
 | `cond && <X />`, `cond ? <A /> : <B />` | accepted; `cond` must be `bool` | keep | | No truthiness; the diagnostic names the fix |
 | `.map(item => <X key=... />)`, single expression body | accepted | keep | | `VirtualList` for large lists |
-| `.filter(...).map(...)`, `.slice()`, `.sort()` in JSX | rejected (`TESSERA_JSX_SUBSET_ARRAY_METHOD`, measured: the first rejection of 3 of 50 corpus files) | add `filter` and `slice`, and `.length` as `length(list)`; `sort` later | M | A pure list expression with a pure arrow predicate in the IR allowlist. Real, but not the largest gap: the parser gaps below outrank it |
+| `.filter(...).map(...)`, `.slice()`, `.sort()` in JSX | accepted: `filter`/`slice` lower to `listFilter`/`listSlice` (ADR-066 item 3), `sort()`/`sortBy(key)`/`sort(less)` to `listSort` (ADR-132) | keep | | A pure list expression with a pure arrow predicate in the IR. Sorting is stable and returns a new list; strings order byte-wise, and `sortBy` is the Tessera addition for key selectors |
 | Block-body `.map`, `if` in render | rejected | no | | Render stays an expression; compute into `const` locals |
 | Template strings | accepted | keep | | |
 | `??`, `?.` | rejected (`TESSERA_JSX_SUBSET_OPERATOR`, measured) | add | S | They map onto `optional<T>`: `a ?? b` and `a?.b` as IR expressions with a type rule |

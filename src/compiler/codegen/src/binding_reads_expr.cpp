@@ -24,10 +24,10 @@ namespace {
 // here the analysis would fall back to "every cell" and recompute the source cache needlessly.
 bool pure_callee(std::string_view callee) {
     static constexpr std::string_view kPure[] = {
-        "min",          "max",     "clamp",       "abs",         "floor",
-        "ceil",         "round",   "toInt",       "toFloat",     "length",
-        "formatNumber", "trim",    "toUpperCase", "toLowerCase", "startsWith",
-        "slice",        "toFixed", "endsWith",    "includes",
+        "min",          "max",     "clamp",   "abs",         "floor",
+        "ceil",         "round",   "toInt",   "toFloat",     "length",
+        "formatNumber", "compare", "trim",    "toUpperCase", "toLowerCase",
+        "startsWith",   "slice",   "toFixed", "endsWith",    "includes",
     };
     return std::find(std::begin(kPure), std::end(kPure), callee) != std::end(kPure);
 }
@@ -399,6 +399,32 @@ void ReadCollector::add(const ir::Expr* expr) {
             locals_.push_back(expr->id);
         }
         add(expr->operands[1].get());
+        if (had_item) {
+            locals_.pop_back();
+        }
+        return;
+    }
+    case ir::ExprKind::ListSort: {
+        // Issue #1625: `list.sort(...)` reads the list and whatever the key or comparator reads.
+        // The bindings are locals, not cells, for the same reason as a filter's item (issue #830).
+        if (!expr->operands.empty()) {
+            add(expr->operands[0].get());
+        }
+        if (expr->operands.size() < 2) {
+            return;
+        }
+        const bool had_item = !expr->id.empty();
+        if (had_item) {
+            locals_.push_back(expr->id);
+        }
+        const bool had_other = !expr->id2.empty();
+        if (had_other) {
+            locals_.push_back(expr->id2);
+        }
+        add(expr->operands[1].get());
+        if (had_other) {
+            locals_.pop_back();
+        }
         if (had_item) {
             locals_.pop_back();
         }

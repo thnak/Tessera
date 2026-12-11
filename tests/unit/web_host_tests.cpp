@@ -133,7 +133,7 @@ int main() {
     // canvas has) is not a sample and never reaches the queue or the frame scheduler.
     {
         WebHost guarded(callbacks_for(page));
-        const std::size_t before = guarded.input_queue().size();
+        const std::size_t queued_before = guarded.input_queue().size();
         const int frames_before = page.frame_requests;
         const float nan = std::numeric_limits<float>::quiet_NaN();
         const float inf = std::numeric_limits<float>::infinity();
@@ -161,7 +161,7 @@ int main() {
         wheel = DomWheelSample{};
         wheel.delta_x = 1.0e30F;
         guarded.on_wheel(wheel);
-        expect(guarded.input_queue().size() == before,
+        expect(guarded.input_queue().size() == queued_before,
                "an invalid pointer or wheel sample is dropped, not queued");
         expect(page.frame_requests == frames_before, "a dropped sample does not request a frame");
 
@@ -170,7 +170,7 @@ int main() {
         wheel = DomWheelSample{};
         wheel.delta_y = 100.0F;
         guarded.on_wheel(wheel);
-        expect(guarded.input_queue().size() == before + 2, "a valid sample still queues");
+        expect(guarded.input_queue().size() == queued_before + 2, "a valid sample still queues");
     }
     {
         // A resize outside what `AppHost::resize` accepts (1..65535, a scale of at most 8) is

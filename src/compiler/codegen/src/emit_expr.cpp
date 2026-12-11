@@ -283,6 +283,8 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         text += ")";
         return ExprEmission{std::move(text), {}};
     }
+    case ir::ExprKind::ListSort:
+        return emit_list_sort(expr, component, locals, records);
     case ir::ExprKind::ListConcat:
         return emit_list_concat(expr, component, locals, records);
     case ir::ExprKind::Message:
@@ -338,6 +340,23 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                 return receiver;
             }
             return ExprEmission{"tessera::ui::length_of(" + receiver.text + ")", {}};
+        }
+        // Issue #1625: `compare(a, b)` is the total order of `list.sort`, shared with the
+        // evaluator's rule through `compare_values`.
+        if (expr.id == "compare") {
+            if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
+                return fail("`compare` takes two arguments");
+            }
+            ExprEmission left = emit_expr(*expr.operands[0], component, locals, records);
+            if (!left.error.empty()) {
+                return left;
+            }
+            ExprEmission right = emit_expr(*expr.operands[1], component, locals, records);
+            if (!right.error.empty()) {
+                return right;
+            }
+            return ExprEmission{
+                "tessera::ui::compare_values(" + left.text + ", " + right.text + ")", {}};
         }
         // ADR-066 item 3: the total string methods, emitted as the same helpers the evaluator uses
         // so the two agree byte for byte. Each takes its receiver as the first argument.

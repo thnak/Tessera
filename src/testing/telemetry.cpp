@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <string>
 
 #if defined(_WIN32)
 #include <process.h>
@@ -19,6 +20,32 @@ namespace tessera::testing {
 namespace {
 
 namespace diag = tessera::diagnostics;
+
+// MSVC deprecates getenv and fopen (C4996, an error under /WX); the _s forms are its replacements.
+std::string env_value(const char* name) {
+#if defined(_WIN32)
+    char* buffer = nullptr;
+    std::size_t size = 0;
+    if (_dupenv_s(&buffer, &size, name) != 0 || buffer == nullptr) {
+        return {};
+    }
+    std::string value(buffer);
+    std::free(buffer); // NOLINT(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory)
+    return value;
+#else
+    const char* value = std::getenv(name); // NOLINT(concurrency-mt-unsafe): read once at first use
+    return value == nullptr ? std::string() : std::string(value);
+#endif
+}
+
+std::FILE* open_append(const char* path) {
+#if defined(_WIN32)
+    std::FILE* file = nullptr;
+    return fopen_s(&file, path, "ab") == 0 ? file : nullptr;
+#else
+    return std::fopen(path, "ab");
+#endif
+}
 
 // Writes the record's message as one line; the message is already a complete JSON document.
 class JsonLineSink final : public diag::LogSink {
@@ -92,9 +119,9 @@ Telemetry* active() {
     State& s = state();
     if (!s.resolved) {
         s.resolved = true;
-        const char* path = std::getenv("TESSERA_TEST_TELEMETRY");
-        if (path != nullptr && *path != '\0') {
-            if (std::FILE* file = std::fopen(path, "ab")) {
+        const std::string path = env_value("TESSERA_TEST_TELEMETRY");
+        if (!path.empty()) {
+            if (std::FILE* file = open_append(path.c_str())) {
                 s.telemetry = std::make_unique<Telemetry>(file);
             }
         }
@@ -156,7 +183,7 @@ void telemetry_configure(const char* path) {
     s.resolved = true;
     s.telemetry.reset();
     if (path != nullptr && *path != '\0') {
-        if (std::FILE* file = std::fopen(path, "ab")) {
+        if (std::FILE* file = open_append(path)) {
             s.telemetry = std::make_unique<Telemetry>(file);
         }
     }

@@ -22,8 +22,8 @@ constexpr std::string_view kUnaryOps[] = {"!", "-", "+"};
 // shape.
 constexpr std::string_view kFunctions[] = {
     "min", "max", "clamp", "abs", "floor", "ceil", "round", "toInt", "toFloat", "length",
-    "formatNumber", "trim", "toUpperCase", "toLowerCase", "startsWith", "slice", "toFixed",
-    "parseIntOr", "parseFloatOr", "endsWith", "includes", "unique",
+    "formatNumber", "compare", "trim", "toUpperCase", "toLowerCase", "startsWith", "slice",
+    "toFixed", "parseIntOr", "parseFloatOr", "endsWith", "includes", "unique",
     // ADR-111 item 4: the `map<string,V>` operations (ir-v1-expr.md section 4.2).
     "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete", "mapKeys"};
 // `element` is a named slot and `list<element>` an indexed one (ADR-131).
@@ -270,6 +270,54 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
             require_expr(context, scope, locals, part.get(), where, "a concat part");
         }
         break;
+    case ExprKind::ListSort: {
+        // Issue #1625: `list.sort(...)`. `op` is the mode: `default` takes only the list, `key`
+        // binds one name for the key expression, and `less` binds two for the predicate. Like a
+        // filter's item, the bindings are expression scopes: the list is validated with the outer
+        // locals and the value with the inner ones.
+        const bool is_default = expr->op == "default";
+        const bool is_key = expr->op == "key";
+        const bool is_less = expr->op == "less";
+        if (!is_default && !is_key && !is_less) {
+            context.report("TESSERA_IR_MALFORMED", "a list sort mode is `default`, `key` or `less`",
+                           where);
+        }
+        if (expr->operands.size() != (is_default ? 1U : 2U)) {
+            context.report("TESSERA_IR_MALFORMED",
+                           is_default ? "a default list sort needs 1 operand"
+                                      : "a list sort with a comparator needs 2 operands",
+                           where);
+        }
+        if (!is_default && expr->id.empty()) {
+            context.report("TESSERA_IR_MALFORMED", "a list sort comparator needs an item name",
+                           where);
+        }
+        if (is_less) {
+            if (expr->id2.empty()) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a list sort comparator needs a second item name", where);
+            } else if (expr->id2 == expr->id) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "the two list sort comparator items are distinct names", where);
+            }
+        } else if (!expr->id2.empty()) {
+            context.report("TESSERA_IR_MALFORMED", "only a `less` list sort binds a second item",
+                           where);
+        }
+        if (!expr->operands.empty() && expr->operands[0]) {
+            require_expr(context, scope, locals, expr->operands[0].get(), where, "an operand");
+        }
+        if (expr->operands.size() == 2 && !expr->id.empty() && expr->operands[1]) {
+            LocalNames inner = locals;
+            inner.push_back(expr->id);
+            if (is_less && !expr->id2.empty()) {
+                inner.push_back(expr->id2);
+            }
+            require_expr(context, scope, inner, expr->operands[1].get(), where,
+                         is_key ? "a sort key" : "a sort comparator");
+        }
+        break;
+    }
     case ExprKind::Message: {
         // Issue #1046: a catalog read. The id must be written, argument names must be distinct
         // identifiers (they are the pattern's placeholder names) and each value a valid expression.

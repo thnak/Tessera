@@ -567,12 +567,12 @@ validation layers are mandatory in debug builds; clang-tidy/format are gates. Tw
   opt-in handle and `DISABLED` gates it; run it with `-DTESSERA_BENCHMARK_STYLESHEET=ON`.
 - `scripts/check_preview_budget.py` (gate `preview-budget`, issue #170, P6 of
   [`../design/reference-equantic-ui.md`](../design/reference-equantic-ui.md) section 7.4; #395) budgets
-  the preview's download, cold engine-ready and edit-to-view compile against
+  the preview's cold engine-ready and edit-to-view compile against
   `tests/golden/perf/preview_budget.json`, two-sided (as the memory gate below): worse by
   `tolerance.worse` *and* better by `tolerance.better` both fail, because unrecorded improvement means
-  the budget went stale; `--update` tightens but refuses to loosen. **All three rows are enforced**,
-  the download covering every studio module with a checked per-file breakdown, and the latencies
-  dividing out a fixed workload so the runner's speed cancels (5.3 of `../design/studio-page.md`).
+  the budget went stale; `--update` tightens but refuses to loosen. **Both rows are enforced**, and
+  the latencies divide out a fixed workload so the runner's speed cancels (5.3 of
+  `../design/studio-page.md`); the WASM binary size rows were removed by owner request.
 - `scripts/check_memory_budget.py` (gate `memory-budget`, issue #13) is the memory counterpart:
   `tests/benchmarks/memory/memory_sizes_probe.cpp` prints the quantities and the gate ratchets
   `tests/golden/perf/memory_budget.json` two-sided. `sizeof`/allocation rows are **enforced** at 0%
