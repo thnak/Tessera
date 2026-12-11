@@ -1413,6 +1413,13 @@ if (TARGET tessera_app_window)
     set_tests_properties(app_window_overlay PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # Issue #1611 (ADR-104 follow-up 3): a device group provides the TimerHost that `useNow` and timer
+    # effects require, anchored once, and idles while no timer is armed. Null backend, no surface.
+    add_executable(app_window_services_tests app_window_services_tests.cpp)
+    target_link_libraries(app_window_services_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_services COMMAND app_window_services_tests)
+    set_tests_properties(app_window_services PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
+
     add_executable(app_window_multi_tests
         app_window_multi_tests.cpp)
     target_compile_definitions(app_window_multi_tests PRIVATE

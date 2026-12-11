@@ -88,7 +88,7 @@ Composes `View` and `Text`; uses `useNow` (so it requires the `TimerHost` servic
 
 ## 9. Current state
 
-Implemented, self-ticking (#1611). Limits: whole seconds only, hours above 99 widen the field, and the app must provide a `TimerHost` (its clock anchored to the Unix epoch for `startedAt` taken from data).
+Implemented, self-ticking (#1611). Limits: whole seconds only, hours above 99 widen the field, and the design-time preview runs no effect, so it shows the run as of the fixed preview instant (2026-01-01T00:00:00Z). The `TimerHost` comes from the window's device group (`WindowDevice::services()`, anchored to the Unix epoch at startup) or `TestApp`, so an app does no timer wiring; `codegen_clock_tsx_app` mounts it in a `TestApp` and checks it ticks and that a paused Timer presents nothing.
 
 ## 10. Decisions and open questions
 

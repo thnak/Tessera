@@ -193,6 +193,8 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
     target_link_libraries(tessera_app_window PUBLIC
         tessera_accessibility
         tessera_app
+        # Issue #1611: the group's built-in TimerHost service (WindowDevice::services()).
+        tessera_appfw_core
         # `bind_behaviors` (tessera/app/behavior_host.hpp) and every generated component that uses a
         # behavior hook (issue #1183): a window app links the behavior engine through the driver.
         tessera_behavior

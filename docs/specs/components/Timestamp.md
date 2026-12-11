@@ -98,7 +98,7 @@ Composes `Tooltip` (an `Overlay`), `CopyButton`, `View`, `Text`; uses `useNow` (
 
 ## 9. Current state
 
-Implemented as formatted text or ticking relative time (#1611), a one-row tooltip and an optional copy button. Not done: the multi-row hover card (blocked on a rich hover-card surface, a Popover with hover trigger), zone rules (the owner passes `utcOffset`) and plural-aware locale text.
+Implemented as formatted text or ticking relative time (#1611), a one-row tooltip and an optional copy button. Not done: the multi-row hover card (blocked on a rich hover-card surface, a Popover with hover trigger), zone rules (the owner passes `utcOffset`) and plural-aware locale text. In the design-time preview (no effects, no clock) `relative` measures against the fixed preview instant 2026-01-01T00:00:00Z, so the preview is deterministic but not live. In an app the `TimerHost` comes from the window's device group (`WindowDevice::services()`) or `TestApp`; no wiring is needed.
 
 ## 10. Decisions and open questions
 

@@ -104,12 +104,15 @@ std::vector<Statement> expand_now(Statement& statement, DiagnosticSink& sink) {
     const std::string name = statement.names.front();
     const std::string setter = "tesseraNow_" + name;
 
-    auto zero = std::make_unique<Expr>();
-    zero->kind = ExprKind::Number;
-    zero->span = span;
-    zero->text = "0.0"; // a float literal: the cell holds milliseconds as `float`
+    // The initial value is a fixed preview instant, 2026-01-01T00:00:00Z in Unix ms (a float
+    // literal: the cell is `float`). A design-time preview runs no effect and has no clock, so it
+    // shows this deterministic "now"; at run time the effect overwrites it on mount.
+    auto preview_now = std::make_unique<Expr>();
+    preview_now->kind = ExprKind::Number;
+    preview_now->span = span;
+    preview_now->text = "1767225600000.0";
     auto initial = make_call("useState", span);
-    initial->operands.push_back(std::move(zero));
+    initial->operands.push_back(std::move(preview_now));
     Statement cell = make_const(name, std::move(initial), span);
     cell.names.push_back(setter);
     cell.array_pattern = true;

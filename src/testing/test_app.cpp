@@ -123,11 +123,11 @@ TestApp::TestApp(Config config)
             return static_cast<app::AppHost*>(user)->handle_overlay_input(event);
         },
         &host_);
-    // Issue #838: the update scheduler is kit-owned and installed here, not in each fixture: the
-    // two-step wiring a fixture had to repeat (`set_update_scheduler` plus `attach_scheduler`) left
-    // a setter marking a ticket nothing ever flushed, with no hint why.
+    // Issue #838: the scheduler is kit-owned, so no fixture can forget `set_update_scheduler`.
     host_.set_update_scheduler(&scheduler_);
     install_host_services();
+    // ADR-104 follow-up 3 (#1611): the timers of effects and `useNow` resolve with no wiring.
+    (void)services_.provide<appfw::TimerHost>(timer_host_);
     pump_.set_post_dispatch(
         [](void* user, ui::InputRouter&, std::span<const ui::BindingId> fired) {
             for (const BehaviorHook& hook : static_cast<TestApp*>(user)->behavior_hooks_) {

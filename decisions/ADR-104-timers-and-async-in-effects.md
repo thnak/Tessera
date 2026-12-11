@@ -65,7 +65,8 @@ state after the dependency changed) are unrepresentable.
    arms nothing. So the effect still owns the tick (a changed `ms` restarts it, unmount cancels it), the wake is
    the queue's next deadline, and a paused or static component costs no queue entry. `now_ms()` is
    `floor(clock * 1000)` plus an epoch offset the composition root sets once (`system_epoch_offset_ms`), so the
-   value is Unix milliseconds in an app and exact under a `ManualClock`. Not contentious enough for its own ADR:
+   value is Unix milliseconds in an app and exact under a `ManualClock`. The hook's initial value is a fixed preview
+   instant (2026-01-01T00:00:00Z), which is what a design-time preview, which runs no effect, renders. Not contentious enough for its own ADR:
    it adds no capability beyond decision 1 (a reader could write the same effect if a clock read existed in the
    subset), and ADR-090 stands because the period clamp applies.
 
@@ -131,9 +132,8 @@ What landed of decision 2, and where it deliberately narrows the text above:
 
 - Timers cost one `TimerSlot` (16 bytes) per call site and one queue entry while armed; nothing is allocated per
   fire. Arming copies the callback into the queue once.
-- A component that uses a timer now needs a `TimerHost` in its service scope. The composition root provides one
-  next to the loop's `TimerQueue` (`ServiceContext::provide<TimerHost>`); wiring it into `Application`/`Window` is
-  follow-up, so today the owner of the loop provides it.
+- A component that uses a timer now needs a `TimerHost` in its service scope. The window's device group provides one next
+  to the loop's `TimerQueue` (`WindowDevice::services()`, #1611), and `TestApp` does the same on its `ManualClock`.
 - ADR-090 stands: the clamp and the rejection of `requestAnimationFrame` keep timers from becoming a render loop.
 
 ## Alternatives considered
@@ -147,8 +147,9 @@ What landed of decision 2, and where it deliberately narrows the text above:
 
 Open and exact: (1) the rest of async effects, Decision 2 (`await` of `Task<T>` and `onError` are decided by [ADR-124](ADR-124-promise-style-handler-apis.md), whose async handlers also reuse the effect machinery; `onError`; routing a host failure to the boundary; the
 `void run(); async function run()` spelling; `await` of another `Task<T>`; providing `AsyncEffectHost` from
-`Application`/`Window` next to `TimerHost`; the service awaits and `try/catch` landed, see slice 2); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) providing
-`TimerHost` from `Application`/`Window`; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the
+`Application`/`Window` next to `TimerHost`; the service awaits and `try/catch` landed, see slice 2); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) done (#1611): `WindowDevice` (the loop's owner, which every `WindowHost` presents through)
+provides a `TimerHost` on its clock and timer queue, anchored once with `system_epoch_offset_ms`, in a frozen
+`services()` scope (`WindowHost::services()` forwards it), and `TestApp` provides one on its `ManualClock`; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the
 app-level `Suspended` pause exists today); (5) done: a literal `setInterval` delay below the clamp lowers with `TESSERA_JSX_TIMER_INTERVAL_CLAMPED` (warning).
 
 ## Owner decisions (2026-12-08)

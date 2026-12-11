@@ -26,6 +26,8 @@
 
 #pragma once
 
+#include "tessera/appfw/service_context.hpp"
+#include "tessera/appfw/timer_host.hpp"
 #include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
@@ -145,6 +147,19 @@ public:
     }
     [[nodiscard]] runtime::DeviceRecoveryController* recovery() noexcept {
         return recovery_.get();
+    }
+
+    // The built-in services of the group (ADR-104 follow-up 3, issue #1611): today the
+    // `TimerHost` (`tessera.timers`) that timer effects and `useNow` require, on this group's
+    // clock and timer queue and anchored to the Unix epoch once at construction. Frozen, so a
+    // root component can `mount(services())` directly, or an app passes it as the parent of its
+    // own scope (`ServiceContext(capacity, &group.services())`). An armed timer is the loop's
+    // next deadline; with none armed nothing is scheduled, so a static app still idles.
+    [[nodiscard]] const appfw::ServiceContext& services() const noexcept {
+        return services_;
+    }
+    [[nodiscard]] appfw::TimerHost& timer_host() noexcept {
+        return timer_host_;
     }
 
     // Installs the cross-thread wake a parked run joins (issue #842). Passing the group's
@@ -330,6 +345,10 @@ private:
     runtime::FramePacer pacer_;
     std::unique_ptr<runtime::DeviceRecoveryController> recovery_;
     runtime::SteadyClock clock_;
+    // Issue #1611: borrows `clock_` and `timers_`, so it is declared after both; `services_`
+    // holds a pointer to it, so it is declared after it.
+    appfw::TimerHost timer_host_{clock_, timers_};
+    appfw::ServiceContext services_{4};
     // The cross-thread wake a parked run joins (issue #842). Created lazily by
     // `set_completion_wake`, null until then so a device that never opts in keeps today's sleep.
     std::unique_ptr<hal::WakeSource> wake_;
