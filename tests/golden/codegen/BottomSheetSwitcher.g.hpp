@@ -739,7 +739,6 @@ namespace bottomsheet_switcher_demo {
       }
       state_wasActive_ = prop_active_;
       dirty_.set(kBit_state_wasActive_);
-      update_effects();
       apply_state();
     }
     template <class Self>

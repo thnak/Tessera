@@ -1821,7 +1821,6 @@ namespace pininput_demo {
       dirty_.set(kBit_state_pasteCell_);
       }
       update_behavior_options();
-      update_effects();
       apply_state();
     }
     template <class Self>
@@ -1841,7 +1840,6 @@ namespace pininput_demo {
       }
       }
       update_behavior_options();
-      update_effects();
       apply_state();
     }
     template <class Self>

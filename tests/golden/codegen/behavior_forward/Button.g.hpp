@@ -746,7 +746,6 @@ namespace behavior_forward {
       state_wasLoading_ = prop_loading_;
       dirty_.set(kBit_state_wasLoading_);
       update_behavior_options();
-      update_effects();
       apply_state();
     }
     template <class Self>
