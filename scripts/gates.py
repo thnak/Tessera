@@ -39,6 +39,12 @@ Usage:
   python -B scripts/gates.py --only docs,pins
   python -B scripts/gates.py --archive build/package/out/tessera-0.0.1-linux-x86_64.tar.gz
   python -B scripts/gates.py --json --quiet
+  python -B scripts/gates.py --jobs 1        # one gate at a time, output streamed live
+
+Gates are independent read-only checks, so they run concurrently (--jobs, default: every core).
+Each gate's output is captured and printed whole, in the documented order, as soon as it and every
+gate before it have finished, so the log reads the same as a sequential run. --jobs 1 runs them one
+after another and streams each gate's output live.
 """
 
 from __future__ import annotations
@@ -49,6 +55,7 @@ import os
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
@@ -251,6 +258,30 @@ def run_gate(gate: Gate, repo_root: Path, quiet: bool, capture: bool) -> GateRes
     return GateResult(gate.name, status, result.returncode, duration, output)
 
 
+def run_gates(
+    gates: Sequence[Gate], repo_root: Path, quiet: bool, capture: bool, jobs: int
+) -> List[GateResult]:
+    """Runs `gates` with up to `jobs` at once and returns their results in the given order.
+
+    Concurrent gates always capture their output (interleaved streams would be unreadable); the
+    output of gate i is printed once gates 0..i have finished, so the order matches a sequential run.
+    """
+    if jobs <= 1 or len(gates) <= 1:
+        return [run_gate(gate, repo_root, quiet, capture) for gate in gates]
+    with ThreadPoolExecutor(max_workers=min(jobs, len(gates))) as pool:
+        futures = [pool.submit(run_gate, gate, repo_root, True, True) for gate in gates]
+        results: List[GateResult] = []
+        for gate, future in zip(gates, futures):
+            result = future.result()
+            if not quiet and not capture:
+                print("== gate: {} ==".format(gate.name))
+                if result.output:
+                    print(result.output, end="" if result.output.endswith("\n") else "\n")
+                sys.stdout.flush()
+            results.append(result)
+    return results
+
+
 def select_gates(args: argparse.Namespace) -> List[Gate]:
     gates = list(BASE_GATES)
     if args.archive:
@@ -318,6 +349,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument(
         "--wgsl", action="store_true", help="also validate authored WGSL (needs naga-cli)"
     )
+    parser.add_argument(
+        "--jobs",
+        "-j",
+        type=int,
+        default=0,
+        metavar="N",
+        help="gates run at once (default 0: every core; 1: sequential with live output)",
+    )
     args = parser.parse_args(argv)
 
     repo_root = Path(args.repo_root).resolve()
@@ -336,9 +375,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 2
 
     capture = args.as_json or args.quiet
-    results: List[GateResult] = []
-    for gate in gates:
-        results.append(run_gate(gate, repo_root, args.quiet, capture))
+    jobs = args.jobs if args.jobs and args.jobs > 0 else (os.cpu_count() or 1)
+    results = run_gates(gates, repo_root, args.quiet, capture, jobs)
 
     failed = any(result.status == "fail" for result in results)
     setup_errors = any(result.status == "setup-error" for result in results)

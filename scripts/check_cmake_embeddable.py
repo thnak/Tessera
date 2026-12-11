@@ -25,6 +25,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -45,21 +46,32 @@ TOP_LEVEL_RE = re.compile(
 )
 
 
+def skipped_dir(name: str) -> bool:
+    # Dot-directories hold tool state and agent worktrees (full copies of the tree), never source.
+    # Build trees at any depth (a sample's own build/, FetchContent's _deps/) are generated and hold
+    # third-party CMake; descending into them made this gate the slowest one and failed it locally.
+    return (
+        name in SKIP_DIRS
+        or name.startswith(".")
+        or name.startswith("build")
+        or name == "_deps"
+    )
+
+
 def cmake_files() -> List[Path]:
     found: List[Path] = []
-    for path in REPO_ROOT.rglob("*"):
-        if not path.is_file():
-            continue
-        if path.name != "CMakeLists.txt" and path.suffix != ".cmake":
-            continue
-        rel = path.relative_to(REPO_ROOT).as_posix()
-        parts = rel.split("/")
-        # Dot-directories hold tool state and agent worktrees (full copies of the tree), never source.
-        if any(part in SKIP_DIRS or part.startswith(".") for part in parts[:-1]):
-            continue
-        if any(rel.startswith(prefix) for prefix in SKIP_PREFIXES):
-            continue
-        found.append(path)
+    # os.walk with pruning: the skipped trees are never listed, unlike rglob, which walks them all
+    # and filters afterwards.
+    for directory, dirs, files in os.walk(REPO_ROOT):
+        dirs[:] = [name for name in dirs if not skipped_dir(name)]
+        for name in files:
+            if name != "CMakeLists.txt" and not name.endswith(".cmake"):
+                continue
+            path = Path(directory) / name
+            rel = path.relative_to(REPO_ROOT).as_posix()
+            if any(rel.startswith(prefix) for prefix in SKIP_PREFIXES):
+                continue
+            found.append(path)
     return sorted(found)
 
 

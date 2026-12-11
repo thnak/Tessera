@@ -59,7 +59,7 @@ The manual `cmake -S . -B build ...` path still works, but presets are the suppo
 Run the fast release gates with one command from the repository root:
 
 ```bash
-python -B scripts/gates.py            # --only docs,pins runs a subset
+python -B scripts/gates.py            # --only docs,pins runs a subset; gates run in parallel (--jobs 1: sequential)
 ```
 
 `--archive <path>` also validates a distributable archive, `--list` prints the gate order, and

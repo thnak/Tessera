@@ -28,13 +28,15 @@ fi
 files=()
 while IFS= read -r -d '' file; do
     files+=("$file")
-done < <(find "$root" -type f \
+# Dot-directories below the root (.git, .claude with its agent worktrees, .codegraph) are pruned
+# while walking: they hold full copies of the tree or tool state, never source. The test is on the
+# path below "$root", so running this from inside a worktree still works.
+done < <(find "$root" \( -path "$root/*" -type d -name '.*' \) -prune -o -type f \
     \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' -o -name '*.cc' -o -name '*.cxx' \) \
     ! -path '*/build/*' ! -path '*/tests/golden/*' ! -path '*/packages/*/icons/*' \
     ! -path '*/third_party/stb/*' \
     ! -path '*/third_party/volk/*' ! -path '*/third_party/vma/*' \
-    ! -path '*/third_party/yoga/*' \
-    ! -path '*/.git/*' -print0)
+    ! -path '*/third_party/yoga/*' -print0)
 
 # One clang-format process per batch of files, several batches at once: a sequential loop spawned the
 # formatter once per file and dominated pre-push time. Override with FORMAT_JOBS.

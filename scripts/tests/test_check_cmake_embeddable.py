@@ -93,5 +93,13 @@ class CmakeEmbeddableGateTests(unittest.TestCase):
         self.assertEqual(self.run_gate().returncode, 0)
 
 
+    def test_nested_build_trees_are_out_of_scope(self) -> None:
+        # A sample's own build dir and FetchContent's _deps hold third-party CMake (#1608 follow-up).
+        self.write("samples/app/build/ninja/_deps/lib/CMakeLists.txt", "set(a ${CMAKE_BINARY_DIR})\n")
+        self.write("samples/app/_deps/lib/CMakeLists.txt", "set(a ${CMAKE_SOURCE_DIR})\n")
+        self.write("samples/app/CMakeLists.txt", "add_executable(a ${PROJECT_SOURCE_DIR}/m.cpp)\n")
+        result = self.run_gate()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
 if __name__ == "__main__":
     unittest.main()
