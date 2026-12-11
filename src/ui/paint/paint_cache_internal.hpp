@@ -247,6 +247,24 @@ inline SubtreeRecord make_subtree_record(PaintCache::Recorder& recorder, const P
     return record;
 }
 
+// Stores a node's own record. A network image (#1300) resolves through its node's handle at draw
+// time, so its paint is never replayed: the node is painted live and its old entry is dropped.
+inline void commit_paint_record(PaintCache& cache, PaintCache::Recorder& recording,
+                                PaintCacheSignature signature, const Node& node,
+                                const PaintCounts& counts, bool pushed_clip,
+                                const RoundedClip& clip, float effective_opacity) {
+    if (recording.has_remote_image()) {
+        cache.erase(node.id());
+        return;
+    }
+    PaintRecord record = recording.finish();
+    record.set_counts(counts);
+    record.pushed_clip = pushed_clip;
+    record.set_clip(clip);
+    record.effective_opacity = effective_opacity;
+    cache.insert(std::move(signature), node.paint_data(), std::move(record));
+}
+
 inline ClipScope pushed_clip_scope(const ClipScope& parent, const RoundedClip& clip) {
     ClipScope child = parent;
     child.hash = extend_paint_clip_hash(parent.hash, clip);
