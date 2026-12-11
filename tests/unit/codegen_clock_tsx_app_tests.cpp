@@ -75,7 +75,8 @@ void test_timer_ticks_with_no_wiring() {
     check_has(texts(app.root()), "00|:|05", "the Timer read the app clock at mount");
     check(app.timers().size() == 1, "its tick is one deadline on the app's timer queue");
     const std::size_t before = app.frames_painted();
-    app.advance(1.0);
+    // Half a period past each deadline, so the fixed-step accumulation never lands on its edge.
+    app.advance(1.5);
     check_has(texts(app.root()), "00|:|06", "the app loop fired the tick");
     check(app.frames_painted() > before, "the tick painted a frame");
     app.advance(2.0);
