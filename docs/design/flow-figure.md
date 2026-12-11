@@ -190,6 +190,14 @@ Each `tick(dt)`:
   even if every dot is still.
 - reports counts in `FlowFigureHostTick` (`advanced`, `finished`, `damaged`).
 
+Interaction follows the `ChartSurfaceHost` precedent: the caller forwards world-space
+pointer positions and the host maps them through the same view transform the painter used
+(`flow_figure_view_transform`, the one source of truth for fit math). `node_at` resolves the
+topmost figure node under a point; `click` additionally seeks the player to the earliest
+moment any task rests at that node (a step's begin, or the previous leg's arrival), so a "jump
+to step" interaction needs no extra plumbing in the host. Hover and drag scrubbing are not
+built.
+
 A node can also borrow a chart surface: `attach_chart(node, node_id, surface)` paints a
 [`ChartSurface`](../specs/chart-line-v1.md) into that figure node's box after its media and
 under its border and label, via `paint_chart_surface`. The surface is not part of the compiled
@@ -244,7 +252,7 @@ sibling painted later covers it like ordinary content.
 - Dashed strokes are painter-level: `dash_on`/`dash_off` runs are honoured by the same
   stamps (phase from the route start, shared by track and revealed prefix), so no sink
   dash operation is needed; per-edge phase offsets are not supported.
-- Interaction and scrubbing: no hit-testing of nodes, hover/click, or user-driven
-  seek; playback is host- and player-driven.
+- Interaction: the host offers hit testing and click-to-seek (below); there is no
+  hover styling and no drag scrubbing yet.
 - Per-step accessibility announcements: cues and steps are visual only, with no
   ARIA-style live region integration.

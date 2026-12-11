@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/rendering/path/path_model.hpp"
 #include "tessera/ui/animation/timeline_player.hpp"
 #include "tessera/ui/chart/chart_surface.hpp"
 #include "tessera/ui/figure/flow_figure.hpp"
@@ -10,6 +11,7 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -58,6 +60,18 @@ public:
     // attached figure.
     bool set_fit(const Node& node, FlowFigureFit fit);
 
+    // Hit testing (ADR-135 slice 19), mirroring ChartSurfaceHost's input routing: the caller
+    // forwards world-space pointer positions and the host maps them through the same fit view
+    // transform the painter used. `node_at` resolves the topmost figure node under the point
+    // (nodes later in declaration order paint above earlier ones); kNoFlowNode on a miss or an
+    // unattached node.
+    [[nodiscard]] FlowNodeId node_at(const Node& node,
+                                     rendering::path::PointF world_point) const noexcept;
+    // Clicking a figure node seeks the player to the earliest moment any task rests at that
+    // node (drives a "jump to step" interaction without the host owning pointer plumbing).
+    // True when a node was hit and the seek happened (the frame is damaged either way).
+    bool click(const Node& node, rendering::path::PointF world_point);
+
     [[nodiscard]] FlowFigureHostTick tick(double dt);
 
     void paint_node_content(const Node& node, const rendering::rhi::Rect& border_box, float opacity,
@@ -85,6 +99,9 @@ private:
     // The painter bridge stores its entry by pointer, and entries_ may move on reallocation or
     // erase, so the stored pointers are re-seated after every structural change.
     void refresh_chart_users() noexcept;
+    // World -> figure-local through the entry's current fit view over the node's world bounds.
+    [[nodiscard]] static std::optional<rendering::path::PointF>
+    to_local(const Entry& entry, rendering::path::PointF world_point) noexcept;
     std::vector<Entry> entries_;
     // Last value pushed by the pipeline; started false to match AnimationRuntime's default.
     bool reduced_motion_ = false;

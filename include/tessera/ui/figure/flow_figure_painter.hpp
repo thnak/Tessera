@@ -37,6 +37,29 @@ struct FlowFigurePaintOptions {
     FlowFigureFit fit = FlowFigureFit::None;
 };
 
+// The figure-local -> slot mapping the painter applies (ADR-135 slice 19): one source of truth
+// shared by `paint_flow_figure` and the host's hit testing, so a click resolves through exactly
+// the transform that drew the figure. `scale` is 1 under None; `origin` is the slot point the
+// figure-local origin maps to.
+struct FlowFigureViewTransform {
+    rendering::path::PointF origin;
+    float scale = 1.0F;
+
+    [[nodiscard]] rendering::path::PointF to_slot(rendering::path::PointF local) const noexcept {
+        return {origin.x + local.x * scale, origin.y + local.y * scale};
+    }
+    [[nodiscard]] rendering::path::PointF to_local(rendering::path::PointF slot) const noexcept {
+        if (!(scale > 0.0F)) {
+            return slot;
+        }
+        return {(slot.x - origin.x) / scale, (slot.y - origin.y) / scale};
+    }
+};
+
+[[nodiscard]] FlowFigureViewTransform
+flow_figure_view_transform(const CompiledFlowFigure& figure, const rendering::rhi::Rect& border_box,
+                           FlowFigureFit fit) noexcept;
+
 // Paints a compiled figure into `border_box` (the host node's paint slot). Figure-local
 // coordinates map 1:1 from the slot origin; the caller owns clipping and z-order. Allocation
 // free: edges use the build-time flattened polylines, labels/cues were measured at build.

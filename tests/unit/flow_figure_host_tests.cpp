@@ -294,6 +294,72 @@ bool contain_fit_scales_paint() {
     return ok;
 }
 
+bool hit_testing_and_click_seek() {
+    // ADR-135 slice 19: world points resolve through the same fit transform the painter used.
+    // The Scene fixture's figure is 210x90 in a (0,0,210,90) node: "In" spans x 10..70 and
+    // "Out" x 140..200 at y 30..60, both at 1:1 under the default fit.
+    Scene scene;
+    bool ok = expect(scene.host.node_at(*scene.figure_node, {20, 40}) == 1,
+                     "a point in the first node hits it");
+    ok = expect(scene.host.node_at(*scene.figure_node, {150, 40}) == 2,
+                "a point in the second node hits it") &&
+         ok;
+    ok = expect(scene.host.node_at(*scene.figure_node, {100, 10}) ==
+                    tessera::ui::figure::kNoFlowNode,
+                "a point between nodes misses") &&
+         ok;
+
+    // Clicking "Out" seeks to the leg arrival (0.2 hold + 70px at the 120px/s task speed).
+    scene.settle();
+    ok = expect(scene.host.click(*scene.figure_node, {150, 40}), "clicking a node seeks") && ok;
+    ok = expect(near(scene.player.timeline().time(), 0.2 + 70.0 / 120.0),
+                "the seek lands on the arrival at the clicked node") &&
+         ok;
+    ok = expect(has_flag(scene.figure_node->dirty(), tessera::ui::Dirty::Paint),
+                "the click damages the node") &&
+         ok;
+    ok = expect(scene.host.click(*scene.figure_node, {20, 40}), "clicking the first node seeks") &&
+         ok;
+    ok = expect(near(scene.player.timeline().time(), 0.0),
+                "the first node's rest is the task begin") &&
+         ok;
+    ok = expect(!scene.host.click(*scene.figure_node, {100, 10}), "a miss does not seek") && ok;
+
+    // Under Contain in a doubled world box, hit testing maps through the 2x view. Uses a sized
+    // figure (the shared fixture has no intrinsic size, so Contain has nothing to scale).
+    FlowFigureSpec sized;
+    sized.size = {210, 90};
+    FlowNodeSpec first;
+    first.id = 1;
+    first.box = {10, 30, 60, 30};
+    sized.nodes.push_back(first);
+    FlowNodeSpec second;
+    second.id = 2;
+    second.box = {140, 30, 60, 30};
+    sized.nodes.push_back(second);
+    auto sized_built = tessera::ui::figure::build_flow_figure(sized);
+    ok = expect(sized_built.has_value(), "the sized figure builds") && ok;
+    if (!sized_built) {
+        return ok;
+    }
+    Scene sized_scene;
+    sized_scene.host.detach(*sized_scene.figure_node);
+    TimelinePlayer sized_player(sized_built->timeline);
+    ok = expect(sized_scene.host.attach(*sized_scene.figure_node, std::move(*sized_built),
+                                        sized_player),
+                "the sized figure attaches") &&
+         ok;
+    sized_scene.figure_node->set_bounds({0, 0, 420, 180});
+    ok = expect(sized_scene.host.set_fit(*sized_scene.figure_node,
+                                         tessera::ui::figure::FlowFigureFit::Contain),
+                "contain applies") &&
+         ok;
+    ok = expect(sized_scene.host.node_at(*sized_scene.figure_node, {300, 80}) == 2,
+                "contain maps the doubled point back to the second node") &&
+         ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -302,5 +368,6 @@ int main() {
     ok = hidden_and_reduced_motion() && ok;
     ok = chart_slot_paints_textures() && ok;
     ok = contain_fit_scales_paint() && ok;
+    ok = hit_testing_and_click_seek() && ok;
     return ok ? 0 : 1;
 }

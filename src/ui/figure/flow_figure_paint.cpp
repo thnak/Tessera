@@ -235,19 +235,10 @@ void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeli
     // The figure-local -> slot mapping (slice 15): `place` transforms a figure-local rect, and
     // `origin` carries just the offset the edge stamps add. With fit None both are the identity
     // over border_box, bit-identical to the historical 1:1 paint (the goldens pin that).
-    float scale = 1.0F;
-    if (options.fit == FlowFigureFit::Contain && figure.size.width > 0U &&
-        figure.size.height > 0U) {
-        scale = std::min(border_box.width / static_cast<float>(figure.size.width),
-                         border_box.height / static_cast<float>(figure.size.height));
-    }
-    const float origin_x =
-        border_box.x + (border_box.width - static_cast<float>(figure.size.width) * scale) * 0.5F;
-    const float origin_y =
-        border_box.y + (border_box.height - static_cast<float>(figure.size.height) * scale) * 0.5F;
-    const rhi::Rect origin{options.fit == FlowFigureFit::Contain ? origin_x : border_box.x,
-                           options.fit == FlowFigureFit::Contain ? origin_y : border_box.y,
-                           border_box.width, border_box.height};
+    const FlowFigureViewTransform view =
+        flow_figure_view_transform(figure, border_box, options.fit);
+    const float scale = view.scale;
+    const rhi::Rect origin{view.origin.x, view.origin.y, border_box.width, border_box.height};
     const auto place = [&](const rhi::Rect& local) {
         return rhi::Rect{origin.x + local.x * scale, origin.y + local.y * scale,
                          local.width * scale, local.height * scale};

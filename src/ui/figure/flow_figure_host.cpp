@@ -124,6 +124,76 @@ void FlowFigureHost::detach(const Node& node) {
     refresh_chart_users();
 }
 
+std::optional<rendering::path::PointF>
+FlowFigureHost::to_local(const Entry& entry, rendering::path::PointF world) noexcept {
+    const rendering::rhi::Rect box = entry.node->world_bounds();
+    if (!(box.width > 0.0F) || !(box.height > 0.0F)) {
+        return std::nullopt;
+    }
+    const FlowFigureViewTransform view =
+        flow_figure_view_transform(entry.figure, box, entry.paint_options.fit);
+    return view.to_local(world);
+}
+
+FlowNodeId FlowFigureHost::node_at(const Node& node,
+                                   rendering::path::PointF world_point) const noexcept {
+    const Entry* entry = find(node);
+    if (entry == nullptr) {
+        return kNoFlowNode;
+    }
+    const std::optional<rendering::path::PointF> local = to_local(*entry, world_point);
+    if (!local) {
+        return kNoFlowNode;
+    }
+    // Reverse order: later nodes paint above earlier ones, so they win the hit.
+    for (std::size_t i = entry->figure.nodes.size(); i > 0; --i) {
+        const FlowNodeSpec& spec = entry->figure.nodes[i - 1];
+        const rendering::rhi::Rect& box = spec.box;
+        if (local->x >= box.x && local->x < box.right() && local->y >= box.y &&
+            local->y < box.bottom()) {
+            return spec.id;
+        }
+    }
+    return kNoFlowNode;
+}
+
+bool FlowFigureHost::click(const Node& node, rendering::path::PointF world_point) {
+    Entry* entry = const_cast<Entry*>(find(node));
+    if (entry == nullptr || entry->player == nullptr) {
+        return false;
+    }
+    const FlowNodeId hit = node_at(node, world_point);
+    if (hit == kNoFlowNode) {
+        return false;
+    }
+    // Earliest rest at the node: a task's first step rests from its begin; a later step rests
+    // from the previous leg's arrival. Seek there so the dot is settled on the clicked node.
+    bool found = false;
+    double best = 0.0;
+    for (const CompiledTask& task : entry->figure.tasks) {
+        for (std::size_t step = 0; step < task.spec.steps.size(); ++step) {
+            if (task.spec.steps[step].at != hit) {
+                continue;
+            }
+            const double at = step == 0 ? task.begin
+                                        : (step - 1 < task.legs.size() ? task.legs[step - 1].arrive
+                                                                       : task.finish);
+            if (!found || at < best) {
+                best = at;
+                found = true;
+            }
+        }
+    }
+    if (!found) {
+        return false;
+    }
+    entry->player->seek(best);
+    entry->last_state = flow_figure_sample_state(entry->figure, entry->player->timeline());
+    entry->have_last = true;
+    entry->node->mark_dirty(kRepaint);
+    return true;
+}
+
 bool FlowFigureHost::set_fit(const Node& node, FlowFigureFit fit) {
     Entry* entry = const_cast<Entry*>(find(node));
     if (entry == nullptr) {
