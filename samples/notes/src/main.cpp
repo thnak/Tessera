@@ -38,7 +38,7 @@
 #include "tessera/ui/scene/behavior_forward.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
-#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
 #include <algorithm>
@@ -295,16 +295,12 @@ int main(int argc, char** argv) {
         (void)scheduler.flush();
     };
 
-    // The sheet is resolved against the window size, so the narrow-window @media rules answer for
-    // it (a default media context says 1280x720). The window path cannot re-resolve on a later drag
-    // resize: see docs/guides/native-app.md.
-    const auto sheet_for_window = [&] {
-        tessera::ui::style::MediaContext media;
-        media.viewport_width = static_cast<double>(options.width);
-        media.viewport_height = static_cast<double>(options.height);
-        return tessera::ui::style::compile_stylesheet(css, tessera::ui::style::Origin::Author, {},
-                                                      media);
-    };
+    // The media-independent prepared sheet (issue #1251): the window and capture paths resolve it
+    // against their own rectangle and re-resolve it when a resize crosses the narrow-window
+    // breakpoint, so `@media (max-width: ...)` follows the window instead of a size frozen at
+    // startup (the workaround this replaced: a hand-compiled sheet per size).
+    const tessera::ui::style::PreparedStyleSheet sheet =
+        tessera::ui::style::prepare_stylesheet(css);
 
     if (!record_dir.empty()) {
         // A scripted session as frames (see record_script.hpp); the session sets its own language
@@ -317,8 +313,7 @@ int main(int argc, char** argv) {
         notes::RecordOptions record;
         record.directory = record_dir;
         record.fps = static_cast<std::uint32_t>(fps);
-        return notes::run_record(root, sheet_for_window(), shot, app_root, scheduler, record,
-                                 start_scene,
+        return notes::run_record(root, sheet, shot, app_root, scheduler, record, start_scene,
                                  [](tessera::app::AppHost& host, const std::string& name) {
                                      (void)configure_theme(host, name);
                                  });
@@ -340,7 +335,7 @@ int main(int argc, char** argv) {
         };
         // --check-row K: check row K after the first frame, as a click on its check box does, so
         // the capture shows the re-render that follows a change (the static --check does not).
-        const auto frame = tessera::app::capture_frame(root, sheet_for_window(), shot, [&] {
+        const auto frame = tessera::app::capture_frame(root, sheet, shot, [&] {
             const auto& ids = app_root.notes().visible_ids();
             if (check_row >= 0 && static_cast<std::size_t>(check_row) < ids.size()) {
                 app_root.notes().check_id(ids[static_cast<std::size_t>(check_row)]);
@@ -387,7 +382,7 @@ int main(int argc, char** argv) {
     }
     group.loop().set_completion_queue(&completions);
     group.set_completion_wake(&completions);
-    tessera::app::WindowHost host(root, sheet_for_window(), options, group, &scheduler);
+    tessera::app::WindowHost host(root, sheet, options, group, &scheduler);
     if (!host.available()) {
         std::cout << "notes: skipped (no window backend or presentation surface)\n";
         return 0;

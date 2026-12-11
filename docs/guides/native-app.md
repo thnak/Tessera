@@ -60,7 +60,7 @@ cmake --build --preset dev
 | Confirmation dialog | inline confirm row driven by `ask()`/`confirm()` | #1248 |
 | Enter in a text field | Ctrl+Enter hotkey with `allowInTextInput` | #1246 |
 | Import/export a file | one JSON entry in the storage root; merge on import | #1247 |
-| Narrow window | `@media (max-width: 760px)` plus classes on the body; the sheet is compiled for the window size | #1251 |
+| Narrow window | `@media (max-width: 760px)` plus classes on the body; the app hands the window/capture paths a `PreparedStyleSheet`, so the rule follows the window size and re-resolves on a drag-resize (#1251) | — |
 | Highlight spacing, markdown runs | U+00A0 at piece edges | #1252 |
 | Multi-line note body | none: a single-line field, plus a rendered Preview tab | #1252 |
 
@@ -84,7 +84,6 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | No file picker, Storage is app-private | [#1247](https://github.com/thnak/Tessera/issues/1247) |
 | No Dialog/Modal component | [#1248](https://github.com/thnak/Tessera/issues/1248) |
 | String `+` and `.length` are not lowered | [#1250](https://github.com/thnak/Tessera/issues/1250) |
-| Window and capture cannot follow a viewport `@media` | [#1251](https://github.com/thnak/Tessera/issues/1251) |
 | List indent, edge blanks, Text wrap, no multi-line field | [#1252](https://github.com/thnak/Tessera/issues/1252) |
 
 Fixed directly while building the sample:
@@ -96,6 +95,11 @@ Fixed directly while building the sample:
 - `TestApp::mount(component, context)` attaches the scheduler before `mount(context)`, so nested children render their `t()` props (#1249).
 - `TestApp` resolves the stylesheet against the configured window, so viewport `@media` rules answer
   (`tests/unit/testing/kit_tests.cpp`).
+- `WindowHost` and `capture_frame`/`capture_sequence` take a `PreparedStyleSheet`
+  (`ui::style::prepare_stylesheet(css)`), resolved against the window/capture size and re-resolved
+  when a resize crosses a breakpoint, so viewport `@media` rules follow the window (#1251); a
+  `CompiledStyleSheet` keeps its frozen answer. Tests: `app_capture_prepared_sheet` (unit) and
+  `app_window_prepared_sheet` (GPU).
 - A component prop named `id` is a prop in a list template, not node metadata (#1220).
 - A handler passes a text field's `e.value` to a service call (#1221).
 - The context and accelerator dispatch reach nested components (#1216, #1217); the host drives `VirtualList` and a row can be a component (#1218, #1219).
@@ -110,4 +114,3 @@ Fixed directly while building the sample:
 - Close over a loop record in a row handler, or give a row a dynamic class (#1239, #1240).
 - Load a locale or persist a store without hand-written glue (#1226, #1227).
 - Submit a field with Enter, edit multi-line text, open a modal or pick a file (#1246, #1252, #1248, #1247).
-- Re-resolve a viewport `@media` on a window drag-resize (#1251).

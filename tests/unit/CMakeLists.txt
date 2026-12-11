@@ -817,6 +817,17 @@ target_link_libraries(app_host_stylesheet_tests PRIVATE tessera_app tessera_runt
 
 add_test(NAME app_host_stylesheet COMMAND app_host_stylesheet_tests)
 
+# The capture rig's sheet selection (issue #1251): a PreparedStyleSheet resolves @media against the
+# capture rectangle and re-resolves on a breakpoint crossing, where a CompiledStyleSheet keeps its
+# frozen default-context answer. Deterministic AppHost only; the painted pixels are the GPU test's
+# (app_window_prepared_sheet).
+add_executable(app_capture_prepared_sheet_tests
+    app_capture_prepared_sheet_tests.cpp)
+
+target_link_libraries(app_capture_prepared_sheet_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME app_capture_prepared_sheet COMMAND app_capture_prepared_sheet_tests)
+
 # Embedded theme asset registration (issue #81, ADR-048): the host loads the generated blob, injects
 # only the active theme's tokens, switches themes and rejects a corrupt blob without losing the
 # current theme. Painting goes through a deterministic CPU sink; no GPU, font or wall clock.
