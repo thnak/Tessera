@@ -318,6 +318,45 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
         }
         break;
     }
+    case ExprKind::ListIndex: {
+        // Issue #1610 (ADR-134): `list[i]`. Three operands (list, index, fallback); the fallback
+        // is what makes the read total, so it is required, and it may be a record value (the zero
+        // record of a record element). A literal index must be an int; a path is dotted names.
+        if (expr->operands.size() != 3) {
+            context.report("TESSERA_IR_MALFORMED",
+                           "a list index needs 3 operands (list, index, fallback)", where);
+        }
+        for (std::size_t i = 0; i < expr->operands.size() && i < 3; ++i) {
+            static constexpr const char* kWhat[] = {"an indexed list", "a list index",
+                                                    "a list index fallback"};
+            require_expr(context, scope, locals, expr->operands[i].get(), where, kWhat[i], i == 2);
+        }
+        if (expr->operands.size() > 1 && expr->operands[1] &&
+            expr->operands[1]->kind == ExprKind::Literal &&
+            !std::holds_alternative<std::int64_t>(expr->operands[1]->literal)) {
+            context.report("TESSERA_IR_MALFORMED", "a literal list index must be an int", where);
+        }
+        if (!expr->operands.empty() && expr->operands[0]) {
+            validate_list_index_path(context, scope, *expr->operands[0], expr->id, where);
+        }
+        if (!expr->id.empty()) {
+            std::string_view rest = expr->id;
+            while (true) {
+                const std::size_t dot = rest.find('.');
+                const std::string_view segment = rest.substr(0, dot);
+                if (segment.empty() || !valid_type(segment) || contains(kPrimitiveTypes, segment)) {
+                    context.report("TESSERA_IR_MALFORMED",
+                                   "a list index field path is dotted member names", where);
+                    break;
+                }
+                if (dot == std::string_view::npos) {
+                    break;
+                }
+                rest = rest.substr(dot + 1);
+            }
+        }
+        break;
+    }
     case ExprKind::Message: {
         // Issue #1046: a catalog read. The id must be written, argument names must be distinct
         // identifiers (they are the pattern's placeholder names) and each value a valid expression.

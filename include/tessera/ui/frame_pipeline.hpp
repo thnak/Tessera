@@ -7,12 +7,14 @@
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/animation/spring_runtime.hpp"
 #include "tessera/ui/animation/style_bridge.hpp"
+#include "tessera/ui/frame/tick_host.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_lookup_buffer.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/layer_promotion.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
+#include "tessera/ui/paint/paint_hook_mux.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/dirty_pass.hpp"
@@ -324,6 +326,12 @@ public:
         return springs_;
     }
 
+    // Registers a borrowed host. Ticked once per tick(), after the animation/spring advances and
+    // before dirty collection. Returns false if already registered (pointer identity).
+    [[nodiscard]] bool add_tick_host(frame::TickHost& host);
+    // Returns false if not registered. The caller must remove before the host is destroyed.
+    [[nodiscard]] bool remove_tick_host(const frame::TickHost& host) noexcept;
+
     void set_interpolation(bool enabled) {
         config_.interpolation = enabled;
         if (!enabled) {
@@ -343,8 +351,30 @@ public:
     }
     // Content hook of hosted nodes (charts, #1112); borrowed, null clears. Hosting a node changes
     // what its record holds, so the owner marks that node paint-dirty itself.
+    //
+    // This is the *direct* hook: it paints after every hook registered through
+    // add_node_paint_hook(), so with nothing registered it behaves exactly as before that seam and
+    // a single host keeps the deterministic, allocation-free path.
     void set_node_paint_hook(const paint::NodePaintHook* hook) {
-        node_hook_ = hook;
+        node_hook_mux_.set_direct(hook);
+    }
+
+    // Registers an additional borrowed content hook, painted in registration order before the
+    // direct hook (see set_node_paint_hook). Returns false if already registered (pointer
+    // identity). Like hosting any node, the owner marks the node paint-dirty when its content
+    // changes; removing a hook before destroying it is the caller's responsibility.
+    [[nodiscard]] bool add_node_paint_hook(paint::NodePaintHook& hook) {
+        return node_hook_mux_.add(hook);
+    }
+    // Returns false if not registered.
+    [[nodiscard]] bool remove_node_paint_hook(const paint::NodePaintHook& hook) noexcept {
+        return node_hook_mux_.remove(hook);
+    }
+    // The effective hook every paint of this pipeline hands to its PaintContext, or null when none
+    // is installed. Exposed so a driver that builds its own context (AppHost::paint_scene) forwards
+    // exactly what paint_frame does.
+    [[nodiscard]] const paint::NodePaintHook* effective_node_paint_hook() const noexcept {
+        return node_hook_mux_.empty() ? nullptr : &node_hook_mux_;
     }
     // High-contrast themes ignore `backdrop-filter` entirely (glass-v1 section 3.5): the
     // stylesheet's opaque fallback shows and the paint pass emits no glass draws. It is
@@ -379,6 +409,9 @@ private:
     rendering::DamageAccumulator* damage_ = nullptr;
     DirtyPass* dirty_ = nullptr;
     UpdateScheduler* scheduler_ = nullptr;
+    // Borrowed content hosts ticked every frame (`tick_host.hpp`); the vector grows only at
+    // registration, and registration order is tick order.
+    std::vector<frame::TickHost*> tick_hosts_;
     animation::SpringRuntime springs_;
     FramePipelineConfig config_;
     bool frame_due_ = false;
@@ -444,7 +477,9 @@ private:
     double alpha_ = 0.0;
     bool interpolate_ = false;
     bool reduce_effects_ = false;
-    const paint::NodePaintHook* node_hook_ = nullptr;
+    // Registered hooks in add order plus the one direct hook, always painted last. Borrowed; see
+    // paint_hook_mux.hpp for the order contract.
+    paint::PaintHookMux node_hook_mux_;
     bool high_contrast_ = false;
 };
 

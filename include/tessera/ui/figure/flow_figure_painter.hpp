@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/figure/flow_figure.hpp"
+#include "tessera/ui/paint/paint_sink.hpp"
+
+namespace tessera::ui::figure {
+
+struct FlowFigurePaintOptions {
+    bool paint_text = true;
+    bool paint_cues = true;
+    bool paint_emphasis = true;
+};
+
+// Paints a compiled figure into `border_box` (the host node's paint slot). Figure-local
+// coordinates map 1:1 from the slot origin; the caller owns clipping and z-order. Allocation
+// free: edges use the build-time flattened polylines, labels/cues were measured at build.
+void paint_flow_figure(const CompiledFlowFigure& figure, const animation::Timeline& timeline,
+                       const rendering::rhi::Rect& border_box, float opacity,
+                       paint::PaintSink& sink, FlowFigurePaintOptions options = {});
+
+// The sample point of one compiled task at `timeline`'s current time, in figure-local
+// coordinates. Single-step tasks sit at their step's node centre.
+[[nodiscard]] rendering::path::PointF flow_task_point(const CompiledFlowFigure& figure,
+                                                      const CompiledTask& task,
+                                                      const animation::Timeline& timeline) noexcept;
+
+// Whole-frame sampled state: every task point, every edge reveal sample, and every cue/emphasis
+// window alpha at the timeline's current time. The host fingerprints one figure's state per tick
+// and damages the node when the fingerprint changes, so a frame where only a cue fades still
+// repaints even while every dot is still.
+struct FlowFigureFrameState {
+    std::vector<rendering::path::PointF> task_points; // parallel to figure.tasks
+    std::vector<double> reveals;                      // track sample per edge
+    std::vector<double> cue_alpha;                    // fade() per cue window
+    std::vector<double> emphasis_alpha;               // segment() per emphasis window
+
+    [[nodiscard]] bool matches(const FlowFigureFrameState& other) const noexcept;
+};
+
+// Samples `timeline`'s current time into a comparable frame state (no allocation beyond the
+// vectors themselves).
+[[nodiscard]] FlowFigureFrameState
+flow_figure_sample_state(const CompiledFlowFigure& figure,
+                         const animation::Timeline& timeline) noexcept;
+
+// Whether two sampled frames would paint differently. Named for the host's damage test.
+[[nodiscard]] inline bool flow_figure_frame_changed(const FlowFigureFrameState& previous,
+                                                    const FlowFigureFrameState& current) noexcept {
+    return !previous.matches(current);
+}
+
+} // namespace tessera::ui::figure

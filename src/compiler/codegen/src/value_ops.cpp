@@ -92,6 +92,22 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
         const std::string_view base = expr_ir_type(*expr.operands[0], component, records, locals);
         return base.empty() ? std::string_view{} : walk_members(records, base, expr.id);
     }
+    // Issue #1610: a filter, slice or sort has its list's type, and `list[i]` the element's (or the
+    // member's along its path), so a filter predicate over records and `{rows[i].label}` are typed.
+    if ((expr.kind == ir::ExprKind::ListFilter || expr.kind == ir::ExprKind::ListSlice ||
+         expr.kind == ir::ExprKind::ListSort || expr.kind == ir::ExprKind::ListIndex) &&
+        !expr.operands.empty() && expr.operands[0]) {
+        const std::string_view list = expr_ir_type(*expr.operands[0], component, records, locals);
+        if (expr.kind != ir::ExprKind::ListIndex) {
+            return list;
+        }
+        constexpr std::string_view kList = "list<";
+        if (list.size() <= kList.size() + 1 || list.substr(0, kList.size()) != kList) {
+            return {};
+        }
+        const std::string_view element = list.substr(kList.size(), list.size() - kList.size() - 1);
+        return expr.id.empty() ? element : walk_members(records, element, expr.id);
+    }
     if (expr.kind != ir::ExprKind::Ref) {
         return {};
     }
@@ -236,6 +252,18 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
     case ir::ExprKind::ListSort:
         // ADR-066 item 3: a list operation yields a list, which is not interpolated in v1.
         return std::nullopt;
+    case ir::ExprKind::ListIndex: {
+        // Issue #1610: the element's (or member's) declared type; else the fallback's, which is the
+        // zero value of the result type or the `?? d` the source wrote.
+        if (const std::string_view type = expr_ir_type(expr, component, records, locals);
+            !type.empty()) {
+            return text_value_type(type);
+        }
+        if (expr.operands.size() != 3 || !expr.operands[2]) {
+            return std::nullopt;
+        }
+        return infer_type(*expr.operands[2], component, records, locals);
+    }
     case ir::ExprKind::RecordUpdate:
         // A record update yields a record, which has no printable text form either.
         return std::nullopt;
@@ -247,6 +275,17 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
 }
 
 } // namespace
+std::string list_element_ir_type(const ir::Expr& list, const ir::Component& component,
+                                 std::span<const ir::RecordType> records,
+                                 const LocalBindings& locals) {
+    const std::string_view type = expr_ir_type(list, component, records, locals);
+    constexpr std::string_view kList = "list<";
+    if (type.size() <= kList.size() + 1 || type.substr(0, kList.size()) != kList) {
+        return {};
+    }
+    return std::string(type.substr(kList.size(), type.size() - kList.size() - 1));
+}
+
 std::optional<TextValueType> infer_text_type(const ir::Expr& expr, const ir::Component& component,
                                              std::span<const ir::RecordType> records,
                                              const LocalBindings& locals) {

@@ -188,11 +188,12 @@ bool emit_node_creation(NodeEmitContext& context) {
 }
 
 bool emit_element_kind(NodeEmitContext& context) {
-    // A Stage is an ordinary box in the 2D scene (ADR-126); its 3D scene lives in the generated
-    // base.
-    const std::string kind = context.node.kind == ir::NodeKind::Stage
-                                 ? std::string("View")
-                                 : std::string(ir::node_kind_name(context.node.kind));
+    // A Stage is an ordinary box in the 2D scene (ADR-126); a FlowFigure is too (ADR-135). Their
+    // data subtrees live in the generated base, not in scene nodes.
+    const std::string kind =
+        context.node.kind == ir::NodeKind::Stage || context.node.kind == ir::NodeKind::FlowFigure
+            ? std::string("View")
+            : std::string(ir::node_kind_name(context.node.kind));
     context.writer.line(context.variable + "->set_element_kind(\"" + kind + "\");");
     if (context.node.kind != ir::NodeKind::VirtualList &&
         context.node.kind != ir::NodeKind::VirtualGrid) {

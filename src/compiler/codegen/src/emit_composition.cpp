@@ -11,6 +11,7 @@
 #include "emit_composition_graph.hpp"
 #include "emit_dynamic.hpp"
 #include "emit_events.hpp"
+#include "emit_flow_figure.hpp"
 #include "emit_layout_observe.hpp"
 #include "emit_multi_root.hpp"
 #include "emit_node.hpp"
@@ -159,6 +160,11 @@ std::vector<std::string> component_includes(const ir::IrModule& module,
     collect_include_names(module, component.root, names);
     if (!collect_stage_nodes(component.root).empty()) {
         names.push_back("tessera/stage/builder"); // ADR-126: the Stage builder
+    }
+    if (!collect_flow_figure_nodes(component.root).empty()) {
+        // ADR-135: the compiled figure, its player and its error type.
+        names.push_back("tessera/ui/animation/timeline_player");
+        names.push_back("tessera/ui/figure/flow_figure");
     }
     std::sort(names.begin(), names.end());
     names.erase(std::unique(names.begin(), names.end()), names.end());

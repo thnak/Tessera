@@ -381,6 +381,24 @@ public:
     // detached first.
     void set_update_scheduler(ui::UpdateScheduler* scheduler);
 
+    // Registers a borrowed per-frame content host (ADR-135): the pipeline advances it inside
+    // every begin_frame() after the animation/spring runtime, pushes the host's reduced-motion
+    // preference ahead of each advance, and wakes the loop while the host still owes a frame.
+    // False when already registered. The host must outlive the registration or be removed first.
+    [[nodiscard]] bool add_tick_host(ui::frame::TickHost& host);
+    // Removes a tick host; false when it was not registered.
+    [[nodiscard]] bool remove_tick_host(const ui::frame::TickHost& host) noexcept;
+
+    // Registers a borrowed node paint hook (ADR-135): in addition to the direct hook below,
+    // registered hooks paint in registration order inside their node's paint slot. False when
+    // already registered. The hook must outlive the registration or be removed first.
+    [[nodiscard]] bool add_node_paint_hook(ui::paint::NodePaintHook& hook);
+    // Removes a registered paint hook; false when it was not registered.
+    [[nodiscard]] bool remove_node_paint_hook(const ui::paint::NodePaintHook& hook) noexcept;
+    // The one direct paint hook, painted after every registered hook. Null clears it; clear it
+    // before the hook dies. (forwards FramePipeline::set_node_paint_hook)
+    void set_node_paint_hook(ui::paint::NodePaintHook* hook);
+
     // The window's layout-observation set (ADR-041, issue #693). Generated components attach their
     // `LayoutObservation`s here at mount; the host publishes the committed layout after every
     // layout pass and delivers the changed sizes once per tick, in bounded settle rounds, before

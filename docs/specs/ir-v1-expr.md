@@ -26,11 +26,12 @@ V1 expressions are pure and statically analyzable:
 | `listFilter` | `{ "kind": "listFilter", "item": "row", "list": Expr, "predicate": Expr }` | `list.filter(item => <bool>)` (ADR-066 item 3); the result is a list of the same element type |
 | `listSlice` | `{ "kind": "listSlice", "list": Expr, "bounds": [Expr] }` | `list.slice(start[, end])` (ADR-066 item 3); both bounds are clamped to the list |
 | `listSort` | `{ "kind": "listSort", "mode": "key", "item": "row", "list": Expr, "value": Expr }` | `list.sort()` (`mode` `default`, no `value`), `list.sortBy(item => <key>)` (`mode` `key`) or `list.sort((a, b) => <bool>)` (`mode` `less`, `item` and `other` are the two bindings, ADR-132); the result is a stably sorted list of the same element type and the source is never mutated. `value` is the key or the strict-less predicate |
+| `listIndex` | `{ "kind": "listIndex", "list": Expr, "index": Expr, "field": "label", "fallback": Expr }` | `list[i]` (ADR-134): the element at the `int` index, then the optional dotted member path `field`; an index outside the list reads `fallback`, the zero value of the result type unless the source wrote `list[i] ?? d`. Total, never an error |
 | `listConcat` | `{ "kind": "listConcat", "parts": [Expr] }` | `[...a, x, ...b]` (ADR-111 item 3): every part is a list, an element is a one-element `array`; the result is the concatenation in source order |
 | `message` | `{ "kind": "message", "id": "orders.count", "args": [{ "name": "count", "value": Expr }] }` | catalog message read (issue #1046, [`message-format.md`](../design/message-format.md)); the result is a string that depends on the locale epoch. `id` is non-empty, argument names are distinct one-word names, values are expressions. Additive and optional, `irVersion` stays `1`. The pure evaluator formats it through an installed resolver and otherwise yields the visible id; codegen emits a `LocaleService::message` read when the component binds the locale service and its epoch observable (the i18n shim does) |
 | `recordUpdate` | `{ "kind": "recordUpdate", "type": "Size", "base": "state::size", "fields": [{ "name": "w", "value": Expr }] }` | `{ ...record, field: value }` (ADR-066 item 3, ADR-051); an omitted member keeps the base's value |
 
-Rejected: member access on arbitrary objects, array indexing except list items, assignments,
+Rejected: member access on arbitrary objects, indexing anything but a list (`listIndex`) or a map (`mapGet`), assignments,
 function expressions, `await`, `yield`, `new`, dynamic imports, and any call with side effects.
 
 **`optionalField` and `coalesce` (additive, ADR-066 item 1).** Both are optional in the format: a
@@ -42,13 +43,18 @@ evaluator and the generated C++ implement the same rule: the evaluator's `null` 
 `std::optional` are the absent value. In a text position `coalesce` is typed as its fallback and
 `optionalField` as the (unwrapped) field; a bare `optionalField` prints the zero value when absent.
 
-**`listFilter`, `listSlice`, `listSort` and `recordUpdate` (additive).** All of them are optional in
+**`listFilter`, `listSlice`, `listSort`, `listIndex` and `recordUpdate` (additive).** All of them are optional in
 the format, so a module that writes none is byte-identical to the IR before them and
 `irVersion` stays `1`. `listFilter` binds `item` in the predicate's own scope, so the predicate cannot
 see or write the enclosing one; the predicate is one expression, not a body. `listSlice` clamps both
 bounds to the list, as JavaScript does, so an out-of-range bound is not an error. `listSort`
 (ADR-132) binds `item` (and, in `less` mode, `other`) in the value's own scope; it is stable, returns
-a new list and never mutates the source. `recordUpdate`
+a new list and never mutates the source. `listIndex` (ADR-134) always carries its `fallback`, so
+an out-of-range index is not an error and needs no type table: the evaluator evaluates the fallback
+(only then), and generated C++ reads a zero fallback through `list_at`, a reference to the element
+or to one static zero per element type. The fallback is a record-value position (a record element's
+zero value is a record); a declared list must be a value list and `field` must name its members
+(section 9). `recordUpdate`
 names its base by ref id and writes only the members it changes, so the result keeps the record's
 member order and an omitted member keeps the base's value. The evaluator and the generated C++
 (`tessera/ui/scene/list_ops.hpp`) share one definition of each rule.
@@ -132,7 +138,8 @@ Adding a function to this table is a change to this specification and to the eva
 - **Where a record value is allowed.** Only a `useState` initial of a record type, a prop default of
   a record type, a field of another record value, or (ADR-103, below) a record-typed prop of a Component node. A record
   value anywhere else (a binary operand, a condition, a template part, an event payload) is `TESSERA_IR_RECORD_VALUE` and only its members
-  take part.
+  take part. A `list<Record>` `useState` initial is an `array` of `record` values of the element record
+  (ADR-134), each validated like a record initial; a `listIndex` fallback is a record-value position too.
 - **Component props (ADR-103).** A prop of a Component node whose callee declares it as a record, a
   `list<Record>` or an `optional<Record>` is a fourth record-value position. The value is a `record` of exactly
   the declared record (an `array` of them for a list), validated like a prop default but with the caller's
@@ -411,6 +418,7 @@ text, not a re-parsed model.
 | `record` value | `kind`, `type`, `fields` in member order, each value an expression object | declared record type, every non-optional member once in member order, no duplicate/unknown field, member-typed field values, three allowed positions, a literal/nested-record/array-of-literals value (`TESSERA_IR_RECORD_VALUE`, `TESSERA_IR_UNSUPPORTED`, `TESSERA_IR_UNKNOWN_TYPE`) |
 | `Stage` / `Stage3D` | `kind`, `element` (a `Stage3D`), catalog `props`, `Stage3D` `children` | child kinds, no style/events/text/key/condition/loop on a `Stage3D` (`TESSERA_IR_STAGE`), clock refs only in `Stage3D` props and only the three fields (`TESSERA_IR_STAGE_CLOCK`), a clock reading prop inside the frame grammar and at most 64 ops (`TESSERA_IR_STAGE_FRAME`) |
 | dotted `ref` member | the `id` string with its `.member` path | the base resolves, and every segment is a member of the declared record (`TESSERA_IR_UNRESOLVED`) |
+| `listIndex` | `list`, `index`, `field` when present, `fallback` | three operands, a literal index is an `int`, `field` is dotted names (`TESSERA_IR_MALFORMED`); a declared list is a value list (`TESSERA_IR_SLOT` for `list<element>`, `TESSERA_IR_UNSUPPORTED` otherwise) whose `field` names members (`TESSERA_IR_UNRESOLVED`) |
 
 Deliberately not covered: intrinsic prop/event schemas (the IR is a leaf and does not link
 `tessera_schema`), the `Children` type of a prop other than the `children` declaration, a dotted
@@ -497,6 +505,6 @@ keep this normative spec under the size limit.
 - Expression extensions beyond the functions of section 4.2 (a locale-aware or Unicode-aware case
   fold, a regular-expression match, `indexOf`); locale-aware formatting.
 - Incremental IR diffs for hot reload.
-- Record values: the dynamic field values the first slice rejects (section 4.3), and a `list<record>`
-  member's value form (declarable now, no value form yet). ADR-051 lists lowering, codegen and
-  evaluator parity as the follow-up slices.
+- Record values: the dynamic field values the first slice rejects (section 4.3). A `list<record>`
+  value is an `array` of `record` values (a member, a prop argument or a state initial, ADR-103 and
+  ADR-134); a prop bound to a list the caller holds is compared in place and copied only on change.

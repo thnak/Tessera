@@ -62,6 +62,8 @@ namespace slots {
       // Indexed slot `panels` (ADR-131): the caller's entries, owned here while detached;
       // apply_state() attaches the one at the index.
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_panels_owned_;
+      // The entry count (`panels.length`, issue #1610), fixed when build() takes the entries.
+      std::int32_t slot_panels_entries_ = 0;
       std::vector<tessera::ui::Node*> slot_panels_live_;
       int slot_panels_shown_ = -1;
     public:
@@ -154,6 +156,7 @@ namespace slots {
     template <class Self>
     inline void SwitcherBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot_panels) {
       using namespace Switcher_detail;
+      this->slot_panels_entries_ = static_cast<std::int32_t>(slot_panels.size());
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(5059062501927285571ull + node_id_base_));
       node_1->set_element_kind("View");

@@ -31,6 +31,7 @@ set(_tessera_lowering_core_sources
     src/hook_lowering_support.cpp
     src/hook_lookups.cpp
     src/hook_type.cpp
+    src/index_lowering.cpp
     src/literal_lowering.cpp
     src/map_lowering.cpp
     src/module_css.cpp
@@ -41,6 +42,7 @@ set(_tessera_lowering_core_sources
     src/node_attributes.cpp
     src/node_overlay.cpp
     src/node_stage.cpp
+    src/node_flow_figure.cpp
     src/node_image_sources.cpp
     src/node_children.cpp
     src/windowing.cpp

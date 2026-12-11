@@ -128,6 +128,16 @@ struct ExprEmission {
                                             const LocalBindings& locals,
                                             std::span<const ir::RecordType> records);
 
+// `length(prop::panels)` of an indexed slot (ADR-131, issue #1610): the entry count member the
+// generated build() records, or empty when `expr` is not a `list<element>` prop ref.
+[[nodiscard]] std::string slot_entries_count(const ir::Expr& expr, const ir::Component& component);
+
+// Emits `list[i]` (issue #1610, ADR-134) over `tessera::ui::list_at` (a zero fallback, no copy),
+// `list_at_or` or `list_member_or`. Defined in emit_list_sort.cpp.
+[[nodiscard]] ExprEmission emit_list_index(const ir::Expr& expr, const ir::Component& component,
+                                           const LocalBindings& locals,
+                                           std::span<const ir::RecordType> records);
+
 // Emits `list.sort(...)` (issue #1625) over `tessera::ui::sorted_list`, `sort_by` or `sort_list`.
 // Defined in emit_list_sort.cpp.
 [[nodiscard]] ExprEmission emit_list_sort(const ir::Expr& expr, const ir::Component& component,

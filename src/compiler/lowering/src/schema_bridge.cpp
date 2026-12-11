@@ -129,8 +129,12 @@ std::string next_node_id(NodeState& state) {
 }
 
 ir::ExprPtr lower_node_expression(NodeState& state, const jsx::Expr& expr, bool frame_functions) {
-    const ExpressionLoweringContext context{state.context.source_map, state.context.file,
-                                            &state.names, frame_functions};
+    ExpressionLoweringContext context{state.context.source_map, state.context.file, &state.names,
+                                      frame_functions};
+    // Issue #1610: the declared types an index read dispatches on.
+    context.props = state.context.declared_props;
+    context.records = state.context.records;
+    context.states = &state.hooks.state;
     ExpressionLoweringResult lowered = lower_expression(expr, context);
     if (!lowered) {
         if (!state.error && !lowered.error().empty()) {

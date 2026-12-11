@@ -189,6 +189,9 @@ private:
     // Issue #1625: `list.sort(...)`, pure and stable (evaluator_list.cpp).
     [[nodiscard]] std::expected<Value, EvalError>
     eval_list_sort(const ir::Expr& expr, const Scope& scope, std::size_t depth);
+    // Issue #1610 (ADR-134): `list[i]`, total through its fallback (evaluator_list.cpp).
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_list_index(const ir::Expr& expr, const Scope& scope, std::size_t depth);
     [[nodiscard]] std::expected<void, EvalError> run_for_each(const ir::Action& action,
                                                               Scope& scope);
     void report_modulo_zero(const ir::Expr& expr);

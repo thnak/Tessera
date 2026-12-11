@@ -49,6 +49,10 @@ std::string_view node_kind_name(NodeKind kind) {
         return "Stage3D";
     case NodeKind::Fragment:
         return "Fragment";
+    case NodeKind::FlowFigure:
+        return "FlowFigure";
+    case NodeKind::FlowFigureItem:
+        return "FlowFigureItem";
     }
     return "";
 }
@@ -204,6 +208,15 @@ ExprPtr make_list_sort(ExprPtr list, std::string mode, std::string item, std::st
     if (value) {
         expr->operands.push_back(std::move(value));
     }
+    return expr;
+}
+
+ExprPtr make_list_index(ExprPtr list, ExprPtr index, ExprPtr fallback, std::string path) {
+    auto expr = make_expr(ExprKind::ListIndex);
+    expr->id = std::move(path);
+    expr->operands.push_back(std::move(list));
+    expr->operands.push_back(std::move(index));
+    expr->operands.push_back(std::move(fallback));
     return expr;
 }
 

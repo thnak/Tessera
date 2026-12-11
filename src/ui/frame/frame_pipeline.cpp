@@ -87,6 +87,25 @@ void FramePipeline::set_update_scheduler(UpdateScheduler* scheduler) {
     }
 }
 
+bool FramePipeline::add_tick_host(frame::TickHost& host) {
+    if (std::find(tick_hosts_.begin(), tick_hosts_.end(), &host) != tick_hosts_.end()) {
+        return false;
+    }
+    tick_hosts_.push_back(&host);
+    return true;
+}
+
+bool FramePipeline::remove_tick_host(const frame::TickHost& host) noexcept {
+    const auto found =
+        std::find_if(tick_hosts_.begin(), tick_hosts_.end(),
+                     [&host](const frame::TickHost* candidate) { return candidate == &host; });
+    if (found == tick_hosts_.end()) {
+        return false;
+    }
+    tick_hosts_.erase(found);
+    return true;
+}
+
 FrameTick FramePipeline::tick(Node& root, double dt) {
     return tick_impl(root, dt, 0.0, false);
 }
@@ -116,6 +135,22 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
     result.animation = animation::tick_animations(*animations_, *loop_, dt);
 
     tick_springs(root, dt, result.animation);
+
+    // Content hosts advance after the animation/spring runtime so they share its dt,
+    // and before dirty collection so any node they damage is part of this frame. The pipeline
+    // pushes the runtime's reduced-motion flag every tick; a host dedupes it to its players.
+    bool tick_host_awake = false;
+    if (!tick_hosts_.empty()) {
+        const bool reduced_motion = animations_ != nullptr && animations_->reduced_motion();
+        for (frame::TickHost* host : tick_hosts_) {
+            host->set_reduced_motion(reduced_motion);
+            tick_host_awake = host->advance(dt) || tick_host_awake;
+        }
+        if (tick_host_awake && loop_ != nullptr) {
+            loop_->request_frame();
+        }
+    }
+
     // One lookup answers both halves of the animation stage (the dirty marks and the paint
     // samples), so a tick resolves its targets once, not once per half.
     detail::NodeLookup lookup(node_lookup_buffer_);
@@ -374,7 +409,7 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
     context.reduce_effects = reduce_effects_;
     context.high_contrast = high_contrast_;
     context.glass = config_.glass;
-    context.node_hook = node_hook_;
+    context.node_hook = effective_node_paint_hook();
     // The parse cache is cheap and always on: an entry is per style identity, so it is bounded by
     // the number of distinct `background-image` values in the tree, and turning it off would put
     // the per-frame re-parse back on the hot path.
@@ -413,7 +448,7 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
     context.reduce_effects = reduce_effects_;
     context.high_contrast = high_contrast_;
     context.glass = config_.glass;
-    context.node_hook = node_hook_;
+    context.node_hook = effective_node_paint_hook();
     context.background_layers = &background_layers_;
     // Responsive images: the same media snapshot and parse cache every paint of this pipeline uses,
     // so a `<source media>` re-selects with the cascade (#1299).

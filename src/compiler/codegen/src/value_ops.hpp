@@ -39,6 +39,13 @@ declared_text_type(const ir::Component& component, std::span<const ir::RecordTyp
                                                            std::span<const ir::RecordType> records,
                                                            const LocalBindings& locals = {});
 
+// The element IR type of a list expression (a list ref, a loop local, or a filter/slice/sort of
+// one), or empty when it is not statically known. Issue #1610: a filter predicate's and a sort
+// key's item are typed with it, so `rows.filter((r) => r.label !== "")` reads a record member.
+[[nodiscard]] std::string list_element_ir_type(const ir::Expr& list, const ir::Component& component,
+                                               std::span<const ir::RecordType> records,
+                                               const LocalBindings& locals = {});
+
 // True when `expr` has a printable text form (interpolation or scalar formatting).
 [[nodiscard]] bool printable_text_expression(const ir::Expr& expr, const ir::Component& component,
                                              std::span<const ir::RecordType> records,

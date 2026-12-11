@@ -33,7 +33,11 @@ std::string callee_name(const jsx::Expr& call) {
 
 ir::ExprPtr lower_component_expression(HookState& state, const jsx::Expr& expr,
                                        const NameResolver& names) {
-    const ExpressionLoweringContext context{state.context.source_map, state.context.file, &names};
+    ExpressionLoweringContext context{state.context.source_map, state.context.file, &names};
+    // Issue #1610: the declared types an index read dispatches on.
+    context.props = state.context.declared_props;
+    context.records = state.context.records;
+    context.states = state.context.states != nullptr ? state.context.states : state.states_view;
     ExpressionLoweringResult lowered = lower_expression(expr, context);
     if (!lowered) {
         if (!state.error && !lowered.error().empty()) {

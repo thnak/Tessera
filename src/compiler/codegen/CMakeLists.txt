@@ -21,6 +21,7 @@ add_library(tessera_codegen STATIC
     src/emit_dirty.cpp
     src/emit_dynamic_header.cpp
     src/emit_dynamic_plan.cpp
+    src/emit_dynamic_plan_template.cpp
     src/emit_dynamic_plan_query.cpp
     src/emit_dynamic_plan_util.cpp
     src/emit_events.cpp
@@ -56,6 +57,8 @@ add_library(tessera_codegen STATIC
     src/emit_storage.cpp
     src/emit_overlay.cpp
     src/emit_stage.cpp
+    src/emit_flow_figure.cpp
+    src/emit_flow_figure_emit.cpp
     src/emit_services.cpp
     src/emit_timers.cpp
     src/emit_mutations.cpp
@@ -2804,6 +2807,30 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME codegen_slots_runtime COMMAND codegen_slots_runtime_tests)
     endif ()
 
+    # Issue #1610, ADR-134: list indexing, record list prop arguments and an indexed slot's entry
+    # count, lowered from TSX (tests/unit/list_index_fixture.hpp). `codegen_list_index_tests --write`
+    # owns tests/golden/codegen/list_index.
+    set(_tessera_codegen_list_index_golden_dir ${_tessera_codegen_golden_dir}/list_index)
+    add_executable(codegen_list_index_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_index_tests.cpp)
+    target_link_libraries(codegen_list_index_tests PRIVATE
+        tessera_lowering tessera_codegen tessera_ir_ids)
+    target_include_directories(codegen_list_index_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(codegen_list_index_tests PRIVATE
+        TESSERA_CODEGEN_LIST_INDEX_GOLDEN_DIR="${_tessera_codegen_list_index_golden_dir}")
+    add_test(NAME codegen_list_index COMMAND codegen_list_index_tests)
+
+    if (EXISTS ${_tessera_codegen_list_index_golden_dir}/Board.g.hpp)
+        add_executable(codegen_list_index_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_index_runtime_tests.cpp)
+        target_include_directories(codegen_list_index_runtime_tests PRIVATE
+            ${_tessera_codegen_list_index_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/list_index)
+        target_link_libraries(codegen_list_index_runtime_tests PRIVATE tessera_scene tessera_virtual)
+        target_compile_features(codegen_list_index_runtime_tests PRIVATE cxx_std_23)
+        add_test(NAME codegen_list_index_runtime COMMAND codegen_list_index_runtime_tests)
+    endif ()
+
     # ADR-133: multi-root components, lowered from TSX (tests/unit/multi_root_fixture.hpp).
     # `codegen_multi_root_tests --write` owns tests/golden/codegen/multi_root.
     set(_tessera_codegen_multi_root_golden_dir ${_tessera_codegen_golden_dir}/multi_root)
@@ -3691,5 +3718,8 @@ if (TESSERA_BUILD_TESTS)
 
         # ADR-126: the Stage element, compiled versus evaluated (emit tool + runtime).
         include(${CMAKE_CURRENT_SOURCE_DIR}/stage_tests.cmake)
+
+        # ADR-135: the FlowFigure element, compiled (emit tool + runtime).
+        include(${CMAKE_CURRENT_SOURCE_DIR}/flow_figure_tests.cmake)
     endif ()
 endif ()

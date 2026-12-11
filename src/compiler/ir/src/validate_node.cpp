@@ -401,6 +401,7 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
                        "only a child of a Component node fills a named slot (`slot`)", node.source);
     }
     validate_stage_node(context, node);
+    validate_flow_figure_node(context, node);
 
     LocalNames locals = outer;
     if (node.loop) {

@@ -11,8 +11,9 @@
 namespace tessera::compiler::ir {
 namespace {
 
-// One row per kind, and `Fragment` last: the table cannot be short or long without failing here.
-static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::Fragment) + 1,
+// One row per kind, and `FlowFigureItem` last: the table cannot be short or long without failing
+// here.
+static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::FlowFigureItem) + 1,
               "kNodeKindTraits needs exactly one row per NodeKind, in declaration order");
 
 // The names must match `node_kind_name`, which is what the validators print in diagnostics. A
@@ -43,7 +44,13 @@ static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Stage3D)].name 
               "row 18 is Stage3D");
 static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Fragment)].name ==
                   std::string_view("Fragment"),
-              "the last row is Fragment");
+              "row 19 is Fragment");
+static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::FlowFigure)].name ==
+                  std::string_view("FlowFigure"),
+              "row 20 is FlowFigure");
+static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::FlowFigureItem)].name ==
+                  std::string_view("FlowFigureItem"),
+              "the last row is FlowFigureItem");
 static_assert(!node_kind_traits(NodeKind::Fragment).has_style,
               "a Fragment owns no node, so it carries no style (ADR-133)");
 
@@ -102,7 +109,8 @@ constexpr int kIsTextInput = 10;
 static_assert(count_flag(kIsCollection) == 2, "two virtual collections");
 static_assert(count_flag(kIsTextInput) == 2, "two text inputs");
 static_assert(count_flag(kHasComponent) == 1, "one component kind");
-static_assert(count_flag(kHasElement) == 2, "two element-id kinds (CustomElement, Stage3D)");
+static_assert(count_flag(kHasElement) == 3,
+              "three element-id kinds (CustomElement, Stage3D, FlowFigureItem)");
 static_assert(count_flag(kHasFallback) == 2, "two boundary kinds (ErrorBoundary, Suspense)");
 static_assert(count_flag(kHasItemTemplate) == 2, "one template per collection");
 static_assert(count_flag(kIsInlineSpan) == 1, "one inline-span kind");

@@ -55,6 +55,13 @@ enum class ExprKind : std::uint8_t {
     // items and `operands[1]` is the strict-less predicate). The result is a list of the same
     // element type, stably sorted; the source is never mutated.
     ListSort,
+    // `list[i]` (issue #1610, ADR-134): `operands[0]` is the list, `operands[1]` the int index
+    // and `operands[2]` the fallback, the value of an index outside the list (the zero value of
+    // the result type unless the source wrote `list[i] ?? d`). `id` is an optional dotted member
+    // path read from the element (`rows[i].label` is the path `label`). The result is the
+    // element (or the member) when the index is in range and the fallback otherwise, so the read
+    // is total.
+    ListIndex,
 };
 
 struct Null {};
@@ -83,10 +90,10 @@ struct RecordField {
 // call {args...}. A malformed operand count is reported by the validator, not by the type.
 struct Expr {
     ExprKind kind = ExprKind::Literal;
-    LiteralValue literal;            // Literal
-    std::string id;                  // Ref: reference id; Call: callee; ListSort: first binding
-    std::string id2;                 // ListSort: second comparator binding (`"less"` only)
-    std::string op;                  // Binary, Unary; ListSort: mode
+    LiteralValue literal; // Literal
+    std::string id;  // Ref: reference id; Call: callee; ListSort: first binding; ListIndex: path
+    std::string id2; // ListSort: second comparator binding (`"less"` only)
+    std::string op;  // Binary, Unary; ListSort: mode
     std::vector<ExprPtr> operands;   // Binary, Unary, Conditional, Call
     std::vector<TemplatePart> parts; // Template
     std::string type;                // Record: the declared record name
@@ -130,6 +137,10 @@ ExprPtr make_list_concat(std::vector<ExprPtr> parts);
 // names (item; item and other) and the key expression or less predicate (absent for `default`).
 ExprPtr make_list_sort(ExprPtr list, std::string mode, std::string item, std::string other,
                        ExprPtr value);
+
+// `list[i]` (issue #1610, ADR-134): the list, the int index, the fallback for an index outside the
+// list and an optional dotted member path read from the element.
+ExprPtr make_list_index(ExprPtr list, ExprPtr index, ExprPtr fallback, std::string path = {});
 
 // A catalog message read: the message id and one named argument per placeholder value.
 ExprPtr make_message(std::string id, std::vector<RecordField> arguments);

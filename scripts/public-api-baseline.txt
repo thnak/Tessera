@@ -2950,6 +2950,19 @@ function include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::samp
 header include/tessera/ui/animation/loop_bridge.hpp
 class include/tessera/ui/animation/loop_bridge.hpp tessera::runtime::RuntimeLoop
 function include/tessera/ui/animation/loop_bridge.hpp tessera::ui::animation::tick_animations
+function include/tessera/ui/animation/loop_bridge.hpp tessera::ui::animation::tick_timeline
+
+header include/tessera/ui/animation/motion_figure_host.hpp
+class include/tessera/ui/animation/motion_figure_host.hpp tessera::ui::animation::MotionFigureHost
+struct include/tessera/ui/animation/motion_figure_host.hpp tessera::ui::animation::MotionFigureHostTick
+
+header include/tessera/ui/animation/motion_path.hpp
+class include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionPath
+struct include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionPathOptions
+struct include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionSpeed
+enum include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionSpeedKind
+function include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::motion_dash_offset
+function include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::motion_point_at
 
 header include/tessera/ui/animation/property_dirty.hpp
 function include/tessera/ui/animation/property_dirty.hpp tessera::ui::animation::declarations_dirty_paint_subtree
@@ -2996,6 +3009,20 @@ function include/tessera/ui/animation/style_overlay.hpp tessera::ui::animation::
 function include/tessera/ui/animation/style_overlay.hpp tessera::ui::animation::apply_animation_sample
 function include/tessera/ui/animation/style_overlay.hpp tessera::ui::animation::apply_declarations
 function include/tessera/ui/animation/style_overlay.hpp tessera::ui::animation::collect_animation_declarations
+
+header include/tessera/ui/animation/timeline.hpp
+class include/tessera/ui/animation/timeline.hpp tessera::ui::animation::Timeline
+struct include/tessera/ui/animation/timeline.hpp tessera::ui::animation::ScalarTrack
+struct include/tessera/ui/animation/timeline.hpp tessera::ui::animation::TimeRange
+alias include/tessera/ui/animation/timeline.hpp tessera::ui::animation::TrackId
+function include/tessera/ui/animation/timeline.hpp tessera::ui::animation::fade
+function include/tessera/ui/animation/timeline.hpp tessera::ui::animation::segment
+function include/tessera/ui/animation/timeline.hpp tessera::ui::animation::smoothstep
+constant include/tessera/ui/animation/timeline.hpp tessera::ui::animation::kNoTrack
+
+header include/tessera/ui/animation/timeline_player.hpp
+class include/tessera/ui/animation/timeline_player.hpp tessera::ui::animation::TimelinePlayer
+struct include/tessera/ui/animation/timeline_player.hpp tessera::ui::animation::TimelineTickResult
 
 header include/tessera/ui/animation/transition.hpp
 struct include/tessera/ui/animation/transition.hpp tessera::ui::animation::TransitionParseResult
@@ -4451,6 +4478,55 @@ function include/tessera/ui/dirty.hpp tessera::ui::operator_tilde
 header include/tessera/ui/dormancy.hpp
 class include/tessera/ui/dormancy.hpp tessera::ui::frame::Dormancy
 
+header include/tessera/ui/figure/flow_figure.hpp
+class include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::FlowFigureBuilder
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledCue
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledEdge
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledFlowFigure
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledLabel
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledTask
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::CompiledTaskLeg
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::FlowFigureBuildOptions
+struct include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::FlowFigureError
+enum include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::FlowFigureErrorCode
+function include/tessera/ui/figure/flow_figure.hpp tessera::ui::figure::build_flow_figure
+
+header include/tessera/ui/figure/flow_figure_host.hpp
+class include/tessera/ui/figure/flow_figure_host.hpp tessera::ui::figure::FlowFigureHost
+struct include/tessera/ui/figure/flow_figure_host.hpp tessera::ui::figure::FlowFigureHostTick
+
+header include/tessera/ui/figure/flow_figure_painter.hpp
+struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigureFrameState
+struct include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::FlowFigurePaintOptions
+function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_figure_frame_changed
+function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_figure_sample_state
+function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::flow_task_point
+function include/tessera/ui/figure/flow_figure_painter.hpp tessera::ui::figure::paint_flow_figure
+
+header include/tessera/ui/figure/flow_figure_spec.hpp
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowCueSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowEdgeSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowEmphasisSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowFigureSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowFigureTheme
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowNodeSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowStepSpec
+struct include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowTaskSpec
+enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowCuePlacement
+enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowEmphasisKind
+enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowLabelAlign
+enum include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowRouteKind
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowCueId
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowEdgeId
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowNodeId
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::FlowTaskId
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::anim
+alias include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::rhi
+constant include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::kNoFlowCue
+constant include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::kNoFlowEdge
+constant include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::kNoFlowNode
+constant include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::kNoFlowTask
+
 header include/tessera/ui/forms/field_array.hpp
 class include/tessera/ui/forms/field_array.hpp tessera::ui::forms::FieldArray
 struct include/tessera/ui/forms/field_array.hpp tessera::ui::forms::FieldArrayConfig
@@ -4495,6 +4571,9 @@ enum include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaDiagno
 function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::apply_schema
 function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::apply_schema_fields
 function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::import_zod_schema
+
+header include/tessera/ui/frame/tick_host.hpp
+class include/tessera/ui/frame/tick_host.hpp tessera::ui::frame::TickHost
 
 header include/tessera/ui/frame_interpolation.hpp
 class include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::InterpolationPaintView
@@ -4889,6 +4968,9 @@ struct include/tessera/ui/paint/paint_cache_signature.hpp tessera::ui::paint::Pa
 function include/tessera/ui/paint/paint_cache_signature.hpp tessera::ui::paint::same_paint_signature
 constant include/tessera/ui/paint/paint_cache_signature.hpp tessera::ui::paint::kPaintClipHashSeed
 
+header include/tessera/ui/paint/paint_hook_mux.hpp
+class include/tessera/ui/paint/paint_hook_mux.hpp tessera::ui::paint::PaintHookMux
+
 header include/tessera/ui/paint/paint_pass.hpp
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::NodePaintHook
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::PaintView
@@ -5199,8 +5281,11 @@ function include/tessera/ui/scene/list_ops.hpp tessera::ui::compare_values
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::concat_list
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::filter_list
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::length_of
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_at
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_at_or
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_detail::append_part
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_items
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::list_member_or
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::parse_number_or
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_bounds
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_list
@@ -6936,6 +7021,7 @@ prop packages/tessera-ui/CommandPalette.tsx CommandPalette.dismissOnEscape
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.dismissOnOutside
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.emptyLabel
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.footer
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.groups
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.items
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.label
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.loading
@@ -6943,6 +7029,7 @@ prop packages/tessera-ui/CommandPalette.tsx CommandPalette.onClose
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.onSelect
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.open
 prop packages/tessera-ui/CommandPalette.tsx CommandPalette.placeholder
+prop packages/tessera-ui/CommandPalette.tsx CommandPalette.shortcuts
 
 component packages/tessera-ui/ComplexSelector.tsx ComplexSelector
 prop packages/tessera-ui/ComplexSelector.tsx ComplexSelector.controlled
@@ -8445,6 +8532,7 @@ prop packages/tessera-ui/Typeahead.tsx Typeahead.defaultText
 prop packages/tessera-ui/Typeahead.tsx Typeahead.disabled
 prop packages/tessera-ui/Typeahead.tsx Typeahead.disabledOptions
 prop packages/tessera-ui/Typeahead.tsx Typeahead.emptyText
+prop packages/tessera-ui/Typeahead.tsx Typeahead.groups
 prop packages/tessera-ui/Typeahead.tsx Typeahead.label
 prop packages/tessera-ui/Typeahead.tsx Typeahead.loading
 prop packages/tessera-ui/Typeahead.tsx Typeahead.onChange

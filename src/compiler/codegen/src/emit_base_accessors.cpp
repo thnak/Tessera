@@ -15,6 +15,7 @@
 #include "emit_behaviors.hpp"
 #include "emit_environment.hpp"
 #include "emit_events.hpp"
+#include "emit_flow_figure.hpp"
 #include "emit_observables.hpp"
 #include "emit_props.hpp"
 #include "emit_services.hpp"
@@ -318,6 +319,8 @@ bool emit_base_members(CppWriter& writer, const ir::IrModule& module,
     // ADR-126: the scene, frame runtime and diagnostics of each `<Stage>`, only for a component
     // that has one.
     emit_stage_accessors(writer, component.root);
+    // ADR-135: the compiled figure, its player and its build error of each `<FlowFigure>`.
+    emit_flow_figure_accessors(writer, component.root);
     // ADR-050 section 3.1 (AF5): the `useService<T>()` accessor surface, emitted only for a
     // component that declares a requirement, so a component without one generates no service code.
     // The private slot tuple was already emitted in the header's field run by emit_service_fields.

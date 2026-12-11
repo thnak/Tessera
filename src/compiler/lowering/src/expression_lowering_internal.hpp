@@ -35,12 +35,18 @@ struct LoweringState {
 // ADR-111 item 4: `Record<string, T>` / `Map` forms (map_lowering.cpp).
 [[nodiscard]] bool is_map_object(const jsx::Expr& object);
 [[nodiscard]] ir::ExprPtr lower_map_object(LoweringState& state, const jsx::Expr& object);
-[[nodiscard]] ir::ExprPtr lower_map_index(LoweringState& state, const jsx::Expr& expr);
 [[nodiscard]] bool is_map_builder(const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_map_builder(LoweringState& state, const jsx::Expr& call);
 [[nodiscard]] ir::ExprPtr lower_map_get(LoweringState& state, const jsx::Expr& call,
                                         const jsx::Expr& receiver);
 [[nodiscard]] ir::ExprPtr lower_object_keys(LoweringState& state, const jsx::Expr& call);
+
+// Issue #1610 (ADR-134): `list[i]` and the member chains over it (index_lowering.cpp). The base
+// returns the `[]` node under `expr` (`a[i].b?.c` gives `a[i]` and the path `b.c`), or null when
+// `expr` is not an index read. `fallback` is the right side of `list[i] ?? d`, or null.
+[[nodiscard]] const jsx::Expr* index_read_base(const jsx::Expr& expr, std::string& path);
+[[nodiscard]] ir::ExprPtr lower_index_read(LoweringState& state, const jsx::Expr& expr,
+                                           const jsx::Expr* fallback);
 
 // Numeric literal typing (jsx-subset-v1.md section 5, "Literal types"; ir-v1.md section 4.1).
 // Shared by literal lowering and the single minimum-int fold of the unary minus.

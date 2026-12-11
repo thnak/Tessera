@@ -214,9 +214,9 @@ export function MultiPage() {
         check_classes("MultiSelectorOption.tsx", {"multiselector.css"}, "tms",
                       {"tms-opt-off", "tms-opt-enabled"});
     }
-    // ComplexSelector: a typed record option list (ADR-103) with a description line. A record value
-    // is not a prop argument in V1 (ir-v1-expr.md section 4.3), so the page leaves `options` to its
-    // default.
+    // ComplexSelector: a typed record option list (ADR-103) with a description line. The caller
+    // passes record options three ways (issue #1610, ADR-134): object literals, a record list state
+    // initialised with object literals, and a filter of that state.
     {
         Project project;
         for (const char* file : {"ComplexSelector.tsx", "ComplexSelectorOption.tsx"}) {
@@ -224,10 +224,20 @@ export function MultiPage() {
         }
         project.add(parse_file("packages/tessera-ui/ComplexPage.tsx", R"(
 import { ComplexSelector } from "./ComplexSelector";
+import type { ComplexOptionRec } from "./ComplexSelector";
+import { useState } from "tessera";
 export function ComplexPage() {
+  const [plans, setPlans] = useState<ComplexOptionRec[]>([
+    { label: "Free", description: "For one person" },
+    { label: "Pro", description: "" },
+  ]);
   return (
     <View>
       <ComplexSelector label="Plan" defaultValue={2} />
+      <ComplexSelector label="Tier" options={[{ label: "A", description: "first" }]} />
+      <ComplexSelector label="Held" options={plans} />
+      <ComplexSelector label="Described" options={plans.filter((p) => p.description !== "")} />
+      <Text>{plans[1].label}</Text>
     </View>
   );
 }

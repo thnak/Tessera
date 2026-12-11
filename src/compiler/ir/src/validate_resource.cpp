@@ -35,6 +35,16 @@ std::string scalar_problem(const ValidationContext& context, const ComponentScop
     case ExprKind::Record:
     case ExprKind::RecordUpdate:
         return "a key part is a scalar, not a list or a record";
+    case ExprKind::ListIndex:
+        // Issue #1610: an element read is a scalar when its fallback is (a record element's
+        // fallback is a record value); the index is the only other part to check.
+        if (expr.operands.size() == 3 && expr.operands[2] &&
+            expr.operands[2]->kind == ExprKind::Record) {
+            return "a key part is a scalar, not a record element";
+        }
+        return expr.operands.size() > 1 && expr.operands[1]
+                   ? scalar_problem(context, scope, *expr.operands[1])
+                   : std::string();
     case ExprKind::Ref: {
         if (starts_with(expr.id, "res::")) {
             return "a key does not read another resource (`" + expr.id + "`)";

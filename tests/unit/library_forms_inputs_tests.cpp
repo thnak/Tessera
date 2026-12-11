@@ -190,7 +190,7 @@ export function PickerPage() {
   const [n, setN] = useState<int>(0);
   return (
     <View>
-      <Typeahead label="City" options={["Hanoi", "Hue"]} disabledOptions={[2]} onChange={(v: int) => setN(v)} />
+      <Typeahead label="City" options={["Hanoi", "Hue"]} groups={["North", "Centre"]} disabledOptions={[2]} onChange={(v: int) => setN(v)} />
       <Tokenizer label="Tags" tokens={["Bug"]} suggestions={["Bug", "Docs"]} onAdd={(v: int) => setN(v)} onRemove={(v: int) => setN(v)} onClear={() => setN(0)} />
     </View>
   );
