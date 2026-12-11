@@ -793,6 +793,20 @@ target_link_libraries(app_host_environment_tests PRIVATE
 
 add_test(NAME app_host_environment COMMAND app_host_environment_tests)
 
+# AppHost registration forwarding (ADR-135): a borrower registers a TickHost and node paint hooks
+# on the public host; the registrations tick/paint through begin_frame/paint_scene and survive a
+# resize because the pipeline is retargeted in place rather than rebuilt.
+add_executable(app_host_registration_tests
+    app_host_registration_tests.cpp)
+
+target_link_libraries(app_host_registration_tests PRIVATE
+    tessera_app
+    tessera_runtime
+    tessera_harness_testing
+    tessera_motion_figure_host)
+
+add_test(NAME app_host_registration COMMAND app_host_registration_tests)
+
 # Embedded stylesheet registration (issue #81, ADR-048): blobs load in table (import-graph) order,
 # a later sheet wins an equal cascade key, and a corrupt blob is reported and skipped. Painting goes
 # through a deterministic CPU sink; no GPU, font or wall clock.

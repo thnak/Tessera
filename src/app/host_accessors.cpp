@@ -99,6 +99,26 @@ ui::animation::SpringRuntime& AppHost::springs() {
     return impl_->pipeline->springs();
 }
 
+bool AppHost::add_tick_host(ui::frame::TickHost& host) {
+    return impl_->pipeline->add_tick_host(host);
+}
+
+bool AppHost::remove_tick_host(const ui::frame::TickHost& host) noexcept {
+    return impl_->pipeline->remove_tick_host(host);
+}
+
+bool AppHost::add_node_paint_hook(ui::paint::NodePaintHook& hook) {
+    return impl_->pipeline->add_node_paint_hook(hook);
+}
+
+bool AppHost::remove_node_paint_hook(const ui::paint::NodePaintHook& hook) noexcept {
+    return impl_->pipeline->remove_node_paint_hook(hook);
+}
+
+void AppHost::set_node_paint_hook(ui::paint::NodePaintHook* hook) {
+    impl_->pipeline->set_node_paint_hook(hook);
+}
+
 float AppHost::width() const {
     return impl_->config.width;
 }
