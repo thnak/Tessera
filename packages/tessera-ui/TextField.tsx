@@ -13,7 +13,7 @@
 //
 // Why it does not compose `Field`: `Field` requires an `onValidate` payload callback that only a
 // surrounding `Form` can satisfy (#1064, #1091). It composes the parts `Field` is made of instead:
-// `FieldLabel` and `FieldStatus` (issue #1386), multi-root components (ADR-132) whose lines land
+// `FieldLabel` and `FieldStatus` (issue #1386), multi-root components (ADR-133) whose lines land
 // directly in this container, so the tree is the one these fields always had. Parts: `ttf`,
 // `ttf-label`, `ttf-input`, `ttf-help` and `ttf-error`, from
 // `textfield.css`; the label also carries the shared `field-label` part and the help/error texts
@@ -74,7 +74,13 @@ export function TextField({
         }}
         onSubmit={onSubmit}
       />
-      <FieldStatus help={helper} error={error} helpClass="ttf-help" errorClass="ttf-error" hideEmpty />
+      <FieldStatus
+        help={helper}
+        error={error}
+        helpClass="ttf-help"
+        errorClass="ttf-error"
+        hideEmpty
+      />
     </View>
   );
 }

@@ -63,7 +63,7 @@ const ir::Component* Builder::find_callee(const ir::Node& node) const {
     return nullptr;
 }
 
-// `host` is the instance's host node, or the caller's parent for a multi-root callee (ADR-132),
+// `host` is the instance's host node, or the caller's parent for a multi-root callee (ADR-133),
 // whose roots join that parent.
 bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t depth) {
     if (module_ == nullptr || instances_ == nullptr) {

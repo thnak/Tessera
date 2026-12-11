@@ -131,7 +131,7 @@ void validate_slot_prop(ValidationContext& context, const Prop& prop, const Sour
 void validate_slot_node(ValidationContext& context, const ComponentScope& scope, const Node& node,
                         const SlotWalk& walk, std::unordered_set<std::string>& placed);
 void validate_slot_content(ValidationContext& context, const Node& node);
-// ADR-132: the rules of a `Fragment`, the root of a multi-root component (validate_fragment.cpp).
+// ADR-133: the rules of a `Fragment`, the root of a multi-root component (validate_fragment.cpp).
 // Does nothing for any other node.
 void validate_fragment_node(ValidationContext& context, const Node& node, bool is_root);
 // ADR-081: the structural rules of one `Overlay` node (validate_overlay.cpp).

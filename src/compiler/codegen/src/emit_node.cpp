@@ -84,7 +84,7 @@ bool emit_node_self(NodeEmitContext& context) {
     return true;
 }
 
-// ADR-132: the Fragment root of a multi-root component owns no node. Its variable is build()'s
+// ADR-133: the Fragment root of a multi-root component owns no node. Its variable is build()'s
 // `parent`, so every root is appended where the caller wrote the instance; a component whose root
 // count can change records where its roots start for its own walk.
 void emit_fragment_creation(NodeEmitContext& context) {
@@ -93,7 +93,7 @@ void emit_fragment_creation(NodeEmitContext& context) {
     context.ordinal = state.next_var;
     context.variable = "node_" + std::to_string(state.next_var++);
     context.writer.line("// " + context.node.id +
-                        " (the Fragment root, ADR-132: its roots are appended to `parent`)");
+                        " (the Fragment root, ADR-133: its roots are appended to `parent`)");
     context.writer.line("tessera::ui::Node* const " + context.variable + " = &parent;");
     if (state.plan != nullptr && state.plan->group(context.ordinal) != nullptr) {
         context.writer.line("this->roots_index_ = parent.children().size();");
@@ -229,8 +229,8 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
         if (!emit_node(branch_writer, child, state, child_variable, error)) {
             return false;
         }
-        if (child_variable.empty()) {
-            continue; // a multi-root instance appended its roots to this node (ADR-132)
+        if (child_variable.empty() && child.kind == ir::NodeKind::Component) {
+            continue; // a multi-root instance appended its roots to this node (ADR-133)
         }
         // The child's id is read before `add_child` moves the pointer away (reading it after is a
         // null dereference).

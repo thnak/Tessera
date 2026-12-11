@@ -180,10 +180,10 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
         // A 3D element is data of its Stage, never a scene node (ADR-126).
         return unsupported("a Stage3D node (`" + node.id + "`) is built by its Stage");
     case ir::NodeKind::Fragment:
-        // ADR-132: the roots of a multi-root component join the parent, as in generated code.
+        // ADR-133: the roots of a multi-root component join the parent, as in generated code.
         return build_children(node, parent, depth);
     case ir::NodeKind::Component:
-        // ADR-132: an instance of a multi-root component has no host node; its roots are built
+        // ADR-133: an instance of a multi-root component has no host node; its roots are built
         // straight into the parent.
         if (const ir::Component* callee = find_callee(node);
             callee != nullptr && callee->root.kind == ir::NodeKind::Fragment) {

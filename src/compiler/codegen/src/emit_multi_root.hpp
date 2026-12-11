@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <string>
 
-// Multi-root components in generated C++ (ADR-132, docs/specs/ir-v1-multi-root.md). A component
+// Multi-root components in generated C++ (ADR-133, docs/specs/ir-v1-multi-root.md). A component
 // whose root is a `Fragment` has no host node: build() appends its roots to the parent it is given,
 // and the caller places them among its own children. A component whose root count can change (a
 // conditional or list root, or a nested instance whose count can) records where its roots start
@@ -33,7 +33,7 @@ struct DynamicChild;
 void classify_instance_entry(const ir::IrModule* module, const ir::Node& child,
                              DynamicChild& entry);
 
-// The instance forms V1 does not generate for a multi-root component (ADR-132): a conditional
+// The instance forms V1 does not generate for a multi-root component (ADR-133): a conditional
 // instance, an explicit automationId, a `useRef` or `onSizeChange` on it (it has no node), and an
 // instance whose root count changes inside a list template or as another instance's slot content.
 // `node` is a `Component` node of `owner`; false with `error` set.

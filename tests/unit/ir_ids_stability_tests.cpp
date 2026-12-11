@@ -50,6 +50,8 @@ using lowering_module_test::parse_file;
 constexpr std::string_view kScreen = "ui/Screen.tsx";
 constexpr std::string_view kCards = "ui/Cards.tsx";
 constexpr std::string_view kField = "packages/tessera-ui/Field.tsx";
+constexpr std::string_view kFieldLabel = "packages/tessera-ui/FieldLabel.tsx";
+constexpr std::string_view kFieldStatus = "packages/tessera-ui/FieldStatus.tsx";
 constexpr std::string_view kForm = "packages/tessera-ui/Form.tsx";
 constexpr std::string_view kAaa = "packages/tessera-ui/Aaa.tsx";
 
@@ -272,11 +274,26 @@ std::unique_ptr<FileFixture> parse_library_file(std::string_view file) {
 ir::IrModule make_library_module(bool with_inserted_component) {
     ir::IrModule module;
     module.name = "demo";
-    const auto append = [&](std::unique_ptr<FileFixture> fixture) {
+    // Field composes the multi-root FieldLabel and FieldStatus (ADR-133), so its file lowers with
+    // theirs, as the build generator lowers them.
+    const auto append = [&](std::unique_ptr<FileFixture> fixture, bool with_field_parts = false) {
         if (!fixture) {
             return false;
         }
-        auto lowered = lowering::lower_module(fixture->module_source(), "demo");
+        std::vector<std::unique_ptr<FileFixture>> parts;
+        if (with_field_parts) {
+            for (const std::string_view part : {kFieldLabel, kFieldStatus}) {
+                if (std::unique_ptr<FileFixture> sibling = parse_library_file(part)) {
+                    parts.push_back(std::move(sibling));
+                }
+            }
+        }
+        std::vector<lowering::ModuleSource> sources;
+        for (const std::unique_ptr<FileFixture>& part : parts) {
+            sources.push_back(part->module_source());
+        }
+        sources.push_back(fixture->module_source());
+        auto lowered = lowering::lower_project(sources, "demo");
         check(lowered.has_value(), "the library source lowers: " + first_message(lowered));
         if (!lowered) {
             return false;
@@ -293,9 +310,9 @@ ir::IrModule make_library_module(bool with_inserted_component) {
                                                 "}\n";
         append(parse_file(std::string(kAaa), std::string(kAaaSource)));
     }
-    append(parse_library_file(kField));
+    append(parse_library_file(kField), true);
     append(parse_library_file(kForm));
-    check(module.components.size() == (with_inserted_component ? 3U : 2U),
+    check(module.components.size() == (with_inserted_component ? 5U : 4U),
           "the library module carries the expected components");
     return module;
 }
@@ -341,7 +358,7 @@ void test_library_goldens_survive_insertion() {
 
     // The committed library data (compiled into tessera_lowering) must carry exactly the ids a
     // fresh lowering + `kLibraryIdSalt` produces; this is what keeps the committed goldens current.
-    for (const std::string_view name : {"Field", "Form"}) {
+    for (const std::string_view name : {"Field", "FieldLabel", "FieldStatus", "Form"}) {
         const lowering::LibraryComponent* library = lowering::find_library_component(name);
         check(library != nullptr, std::string(name) + " is a declared library component");
         if (library == nullptr) {
@@ -350,6 +367,15 @@ void test_library_goldens_survive_insertion() {
         ir::IrModule committed;
         committed.name = "demo";
         committed.components.push_back(lowering::make_library_component(*library));
+        // Field's base includes the multi-root parts it composes (ADR-133).
+        if (name == "Field") {
+            for (const std::string_view part : {"FieldLabel", "FieldStatus"}) {
+                if (const lowering::LibraryComponent* nested =
+                        lowering::find_library_component(part)) {
+                    committed.components.push_back(lowering::make_library_component(*nested));
+                }
+            }
+        }
         const auto generated = generate(committed);
         check(generated.has_value(), std::string(name) + " generates from committed data");
         if (!generated) {

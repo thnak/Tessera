@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-132 (docs/specs/ir-v1-multi-root.md): the `Fragment` root of a multi-root component. A
+// ADR-133 (docs/specs/ir-v1-multi-root.md): the `Fragment` root of a multi-root component. A
 // Fragment owns no scene node: its children are the component's roots, which an instance splices
 // into the caller's parent. So it is only a root, it carries nothing but its children, and a root
 // that has no position of its own in a parent (a Slot, an Overlay, a Suspense boundary) is not one

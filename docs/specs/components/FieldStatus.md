@@ -3,7 +3,7 @@
 The status lines of the tier-4 field stack of [ADR-064](../../../decisions/ADR-064-astryx-style-component-system.md)
 item 3, written against the [template](_template.md): the help (or current value) line and the error
 line. `Field`, `TextField` and `TextAreaField` compose it (issue #1386). It is a multi-root
-component ([ADR-132](../../../decisions/ADR-132-multi-root-components.md)): its two lines land directly
+component ([ADR-133](../../../decisions/ADR-133-multi-root-components.md)): its two lines land directly
 in the caller's field container, with no wrapper.
 
 ```text
@@ -86,6 +86,6 @@ part on its help and error lines.
 
 ## 10. Decisions and open questions
 
-- **DEC1:** A multi-root component with conditional roots instead of a wrapper (ADR-132): `Field`
+- **DEC1:** A multi-root component with conditional roots instead of a wrapper (ADR-133): `Field`
   keeps both lines in place, the text fields show a line only when it has text.
 - **Open:** a status icon part, once a field needs one.

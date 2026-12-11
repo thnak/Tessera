@@ -31,7 +31,7 @@ Child       = JsxElement | JsxText | "{" ChildExpr "}" ;
 - A fragment `<>...</>` as a child of another element places its children directly in the parent
   in order. A fragment as the component's returned element makes a multi-root component: its
   children are the roots, which an instance places in the caller's parent with no node of its own
-  ([`ir-v1-multi-root.md`](ir-v1-multi-root.md), ADR-132). A fragment with no root, or with `{children}`
+  ([`ir-v1-multi-root.md`](ir-v1-multi-root.md), ADR-133). A fragment with no root, or with `{children}`
   or an `Overlay` as a root, is `TESSERA_IR_UNSUPPORTED`.
 
 ### 10.2 Attributes

@@ -56,7 +56,7 @@ struct DirectForward {
     std::size_t before = 0;
     std::size_t others = 0;
 };
-// `module` resolves multi-root siblings, which count their roots (ADR-132).
+// `module` resolves multi-root siblings, which count their roots (ADR-133).
 [[nodiscard]] std::optional<DirectForward>
 find_direct_forward(const ir::Component& component, std::string_view name,
                     const ir::IrModule* module = nullptr);

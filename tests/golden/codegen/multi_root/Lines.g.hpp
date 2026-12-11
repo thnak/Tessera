@@ -145,14 +145,22 @@ namespace multi_root {
     public:
       void build(tessera::ui::Node& parent);
     private:
-      // ADR-132: a multi-root component. build() appends its roots to the parent it is
+      // ADR-133: a multi-root component. build() appends its roots to the parent it is
       // given, where the caller wrote the instance; it has no node of its own.
       // The roots start at `roots_index_` in `children_parent_1_`; a conditional or list root
       // attaches there, and the caller's walk re-places them when its own children move.
       std::size_t roots_index_ = 0;
+      // The owner's walk, which the root walk runs first so an earlier sibling that changed
+      // its own count since then cannot leave `roots_index_` stale.
+      void* roots_owner_ = nullptr;
     public:
+      void (*roots_refresh_)(void*) = nullptr;
       [[nodiscard]] std::size_t root_count() const {
           return (this->branch_2_node_ != nullptr ? 1u : 0u) + 1u + (this->branch_4_node_ != nullptr ? 1u : 0u) + (this->list_5_count_ + (this->list_5_before_ != nullptr ? 1u : 0u) + (this->list_5_after_ != nullptr ? 1u : 0u));
+      }
+      void set_roots_owner(void* owner, void (*refresh)(void*)) {
+          this->roots_owner_ = owner;
+          this->roots_refresh_ = refresh;
       }
       void place_roots(tessera::ui::Node& parent, std::size_t index) {
           this->children_parent_1_ = &parent;
@@ -328,7 +336,7 @@ namespace multi_root {
     template <class Self>
     inline void LinesBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Lines_detail;
-      // node::1 (the Fragment root, ADR-132: its roots are appended to `parent`)
+      // node::1 (the Fragment root, ADR-133: its roots are appended to `parent`)
       tessera::ui::Node* const node_1 = &parent;
       this->roots_index_ = parent.children().size();
       this->children_parent_1_ = node_1;
@@ -399,6 +407,7 @@ namespace multi_root {
     inline void LinesBase<Self>::apply_children_1() {
       using namespace Lines_detail;
       if (children_parent_1_ == nullptr) { return; }
+      if (this->roots_refresh_ != nullptr) { this->roots_refresh_(this->roots_owner_); }
       tessera::ui::Node& parent = *children_parent_1_;
       std::size_t position = this->roots_index_;
       {

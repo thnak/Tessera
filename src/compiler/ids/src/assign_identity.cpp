@@ -109,7 +109,7 @@ assign_module_identity(ir::IrModule& module, std::string_view salt, bool mirror_
             module.components[index].component_id = std::to_string((*component_ids)[index]);
         }
     }
-    // A multi-root component (ADR-132) builds no node for its Fragment root or for an instance of
+    // A multi-root component (ADR-133) builds no node for its Fragment root or for an instance of
     // it, so neither mirrors an automation id.
     std::set<std::string_view> multi_root;
     for (const ir::Component& component : module.components) {

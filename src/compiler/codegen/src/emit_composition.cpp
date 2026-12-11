@@ -212,7 +212,7 @@ bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& st
     }
     std::string child_variable;
     if (instance_root_shape(state.module, child).multi) {
-        // ADR-132: a multi-root instance appends its roots to a holder, and they join the slot in
+        // ADR-133: a multi-root instance appends its roots to a holder, and they join the slot in
         // order. Its root count is fixed here (check_multi_root_use), so nothing records it.
         const std::string holder = "roots_" + std::to_string(child_ordinal);
         writer.line("// " + child.id + " is a multi-root instance: its roots join the slot");
@@ -309,7 +309,7 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
     }
     const unsigned ordinal = state.next_var;
     variable = "node_" + std::to_string(state.next_var++);
-    // ADR-132: a multi-root instance has no host node. Its build() appends the roots to the node
+    // ADR-133: a multi-root instance has no host node. Its build() appends the roots to the node
     // whose child loop is running (or a slot holder), and check_multi_root_use already refused
     // the forms that would need a node of its own.
     const bool hostless = instance_root_shape(state.module, node).multi;
@@ -320,7 +320,7 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
     const std::string host_ptr = hostless ? "&*" + state.parent_variable : variable + ".get()";
     if (hostless) {
         writer.line("// " + node.id + " (\"" + node.component +
-                    "\" instance, multi-root: its roots join " + into + ", ADR-132)");
+                    "\" instance, multi-root: its roots join " + into + ", ADR-133)");
     } else {
         writer.line("// " + node.id + " (\"" + node.component +
                     "\" instance, slot children: " + std::to_string(node.children.size()) + ")");

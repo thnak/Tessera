@@ -2,7 +2,7 @@
 
 Normative rules for a component that returns a fragment. It extends [ir-v1.md](ir-v1.md) sections 2
 (`root`) and 3.4 (component nodes) and is the IR side of
-[ADR-132](../../decisions/ADR-132-multi-root-components.md); the source form is in
+[ADR-133](../../decisions/ADR-133-multi-root-components.md); the source form is in
 [jsx-subset-v1-jsx.md](jsx-subset-v1-jsx.md) section 10.1. The kind is additive: `irVersion` stays
 `1`, and a module without a `Fragment` serializes to the same bytes as before.
 
@@ -47,7 +47,7 @@ runtime meaning differs.
 
 ## 4. What codegen rejects
 
-`TESSERA_CODEGEN_UNSUPPORTED` (V1, ADR-132): a multi-root instance with a `condition` or `loop`, or
+`TESSERA_CODEGEN_UNSUPPORTED` (V1, ADR-133): a multi-root instance with a `condition` or `loop`, or
 with `automationId`, a `useRef` target or `onSizeChange`; and an instance whose root count can
 change (a conditional or list root, directly or through a nested multi-root instance) used as slot
 content or inside a list template. The preview builds the same trees as codegen and does not

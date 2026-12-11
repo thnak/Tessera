@@ -45,7 +45,7 @@ static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Fragment)].name
                   std::string_view("Fragment"),
               "the last row is Fragment");
 static_assert(!node_kind_traits(NodeKind::Fragment).has_style,
-              "a Fragment owns no node, so it carries no style (ADR-132)");
+              "a Fragment owns no node, so it carries no style (ADR-133)");
 
 // The field-group columns are the questions the validators ask, so a misaligned column is a silent
 // behavioural change. These spot-check the kinds whose answers are load-bearing.

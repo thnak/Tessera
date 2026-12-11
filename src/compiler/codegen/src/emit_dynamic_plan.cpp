@@ -43,7 +43,7 @@ struct PlanWalk {
     bool in_template = false;
     unsigned template_ordinal = 0; // the enclosing template's loop-node ordinal while in a template
     std::size_t current_list = 0;  // index into plan.lists while walking a template subtree
-    const ir::IrModule* module = nullptr; // resolves multi-root instances (ADR-132)
+    const ir::IrModule* module = nullptr; // resolves multi-root instances (ADR-133)
 
     bool walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
               bool is_virtual_template_root = false);

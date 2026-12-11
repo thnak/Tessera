@@ -43,7 +43,7 @@ export type FieldProps = {
 // values.
 //
 // ADR-064 tier 4 names `FieldLabel` and `FieldStatus` as parts of their own, and they are library
-// components (issue #1386). Both are multi-root (ADR-132): their `Text` lines land directly in the
+// components (issue #1386). Both are multi-root (ADR-133): their `Text` lines land directly in the
 // `field` container, so the scene tree is the one this component always built: the label
 // (`::part(field-label)`), the value and the error (both `::part(field-status)`), then the
 // widget. `part` is a space-separated literal list and is API (stylesheet-v1 section 6.3).

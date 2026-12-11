@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-132: a component that returns a fragment lowers to a `Fragment` root whose children are its
+// ADR-133: a component that returns a fragment lowers to a `Fragment` root whose children are its
 // roots (elements, conditionals, a list, instances), with `node::` ids in pre-order after the
 // Fragment; the JSON names the kind; and the forms jsx-subset-v1 section 10.1 still refuses (an
 // empty fragment, `{children}` as a root, a fragment as a conditional branch) report

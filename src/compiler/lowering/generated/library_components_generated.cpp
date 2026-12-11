@@ -192,12 +192,12 @@ ir::Node component_1_node_2() {
     node.id = "node::2";
     node.ui_id = "7019917356851770739";
     node.source.file = "packages/tessera-ui/FieldLabel.tsx";
-    node.source.offset = 995;
+    node.source.offset = 977;
     node.source.length = 61;
-    node.source.line = 23;
-    node.source.column = 7;
-    node.source.end_line = 23;
-    node.source.end_column = 68;
+    node.source.line = 18;
+    node.source.column = 12;
+    node.source.end_line = 18;
+    node.source.end_column = 73;
     node.props.emplace("className", ir::make_ref("prop::className"));
     node.props.emplace("part", ir::make_literal(std::string("field-label")));
     node.text = [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::expr_part(ir::make_ref("prop::label"))); return ir::make_template(std::move(parts)); }();
@@ -210,12 +210,12 @@ ir::Node component_1_node_1() {
     node.id = "node::1";
     node.ui_id = "16165810551467583884";
     node.source.file = "packages/tessera-ui/FieldLabel.tsx";
-    node.source.offset = 986;
-    node.source.length = 78;
-    node.source.line = 22;
-    node.source.column = 5;
-    node.source.end_line = 24;
-    node.source.end_column = 8;
+    node.source.offset = 975;
+    node.source.length = 66;
+    node.source.line = 18;
+    node.source.column = 10;
+    node.source.end_line = 18;
+    node.source.end_column = 76;
     node.children.push_back(component_1_node_2());
     return node;
 }
@@ -226,11 +226,11 @@ ir::Component make_component_1() {
     component.component_id = "14800554604630570767";
     component.name = "FieldLabel";
     component.source.file = "packages/tessera-ui/FieldLabel.tsx";
-    component.source.offset = 893;
-    component.source.length = 178;
-    component.source.line = 20;
+    component.source.offset = 888;
+    component.source.length = 156;
+    component.source.line = 17;
     component.source.column = 1;
-    component.source.end_line = 26;
+    component.source.end_line = 19;
     component.source.end_column = 2;
     {
         ir::Prop prop;
@@ -277,12 +277,12 @@ ir::Node component_2_node_3() {
     node.id = "node::3";
     node.ui_id = "4467992712218888345";
     node.source.file = "packages/tessera-ui/FieldStatus.tsx";
-    node.source.offset = 1406;
+    node.source.offset = 1416;
     node.source.length = 63;
-    node.source.line = 34;
-    node.source.column = 40;
-    node.source.end_line = 34;
-    node.source.end_column = 103;
+    node.source.line = 35;
+    node.source.column = 9;
+    node.source.end_line = 35;
+    node.source.end_column = 72;
     node.props.emplace("className", ir::make_ref("prop::errorClass"));
     node.props.emplace("part", ir::make_literal(std::string("field-status")));
     node.text = [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::expr_part(ir::make_ref("prop::error"))); return ir::make_template(std::move(parts)); }();
@@ -297,10 +297,10 @@ ir::Node component_2_node_1() {
     node.ui_id = "164149934201770275";
     node.source.file = "packages/tessera-ui/FieldStatus.tsx";
     node.source.offset = 1263;
-    node.source.length = 215;
+    node.source.length = 233;
     node.source.line = 32;
     node.source.column = 5;
-    node.source.end_line = 35;
+    node.source.end_line = 37;
     node.source.end_column = 8;
     node.children.push_back(component_2_node_2());
     node.children.push_back(component_2_node_3());
@@ -314,10 +314,10 @@ ir::Component make_component_2() {
     component.name = "FieldStatus";
     component.source.file = "packages/tessera-ui/FieldStatus.tsx";
     component.source.offset = 1110;
-    component.source.length = 375;
+    component.source.length = 393;
     component.source.line = 24;
     component.source.column = 1;
-    component.source.end_line = 37;
+    component.source.end_line = 39;
     component.source.end_column = 2;
     {
         ir::Prop prop;

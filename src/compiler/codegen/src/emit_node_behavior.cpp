@@ -282,7 +282,7 @@ void emit_dynamic_group_parent(NodeEmitContext& context) {
         return; // emit_component_node assigns it once the callee has built (#1171)
     }
     if (context.state.item_out.empty()) {
-        // ADR-132: a Fragment root's variable is already the parent pointer.
+        // ADR-133: a Fragment root's variable is already the parent pointer.
         const bool fragment = context.node.kind == ir::NodeKind::Fragment;
         context.writer.line("this->children_parent_" + std::to_string(context.ordinal) +
                             "_ = " + context.variable + (fragment ? ";" : ".get();"));

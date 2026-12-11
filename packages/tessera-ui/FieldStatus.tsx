@@ -4,7 +4,7 @@
 // value) line and the error line, two sibling `Text` parts that are both `field-status`, so a theme
 // styles them together through `::part(field-status)` or apart through their classes.
 //
-// It is a multi-root component (ADR-132): it returns a fragment of the two lines, so they land
+// It is a multi-root component (ADR-133): it returns a fragment of the two lines, so they land
 // directly in the caller's parent with no wrapper node, which is the tree `Field`, `TextField` and
 // `TextAreaField` always had. `hideEmpty` drops a line whose text is empty: the text fields show a
 // help or error line only when there is one, while `Field` always keeps both (a form's status
@@ -31,7 +31,9 @@ export function FieldStatus({
   return (
     <>
       {(!hideEmpty || help !== "") && <Text part="field-status" className={helpClass}>{help}</Text>}
-      {(!hideEmpty || error !== "") && <Text part="field-status" className={errorClass}>{error}</Text>}
+      {(!hideEmpty || error !== "") && (
+        <Text part="field-status" className={errorClass}>{error}</Text>
+      )}
     </>
   );
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Multi-root components in the design-time preview (ADR-132): a component that returns a fragment
+// Multi-root components in the design-time preview (ADR-133): a component that returns a fragment
 // has no host node, so its roots are built straight into the caller's parent, a conditional root
 // shows only while its condition holds, a list root repeats in place, a nested multi-root instance
 // splices through, and a fixed-count instance works as slot content and inside a list row. The tree

@@ -103,7 +103,7 @@ agree. `hash` stays the hash of the file bytes — it identifies the source file
 | `services` | Service[] | no | ADR-050 section 3.1 (`useService<T>()`). Additive and omitted when empty. A Service has `id` (`svc::<name>`), `name` (the TSX binding the generated accessor is named after), `type` (the C++ service interface, fully qualified, from the project's service manifest), `header` (the header declaring `type`) and `source`. Codegen resolves each entry once at mount; `service<T>()` for a `T` not in this list is `TESSERA_CG_SERVICE_UNDECLARED` |
 | `mutations` | Mutation[] | no | ADR-115 (`useMutation(svc.method, { onSuccess, onError, invalidates })`). Additive and omitted when empty. A Mutation has `id` (`mut::<name>`, the target of a `mutate` action), `service` (a declared `svc::` id, else `TESSERA_IR_UNRESOLVED`), `method`, `params` (the manifest parameter names in call order), `pendingState`/`failedState` (`bool` state ids) and `errorState` (a `string` state id, the failure code), which the lowering adds as ordinary state cells so `save.isPending`, `save.isError` and `save.error` are plain `state::` references, optional `onSuccess`/`onError` (parameterless inline `handler::N` ids), `invalidates` (`res::` ids of declared resources, invalidated after `onSuccess`) and `source`. Every reference is checked by the validator |
 | `observables` | Observable[] | no | ADR-050 open question 6 (`useObservable(svc.member)`). Additive and omitted when empty. An Observable has `id` (`obs::<name>`), `service` (a declared `svc::` id, else `TESSERA_IR_UNRESOLVED`), `member` (the manifest observable, the C++ accessor name), `type` (an IR type; a record is read by field), `key` (optional, present for a keyed member read `svc.member("key")`, the literal passed to the accessor; services-manifest-v1 `observables[].keyed`) and `source`. `obs::<name>` and `obs::<name>.<field>` are the reference ids that read it ([`ir-v1-expr.md`](ir-v1-expr.md) section 4.5) |
-| `root` | Node | yes | Exactly one root node; a `Fragment` root makes a multi-root component ([`ir-v1-multi-root.md`](ir-v1-multi-root.md), ADR-132) |
+| `root` | Node | yes | Exactly one root node; a `Fragment` root makes a multi-root component ([`ir-v1-multi-root.md`](ir-v1-multi-root.md), ADR-133) |
 
 `props[].default` and `state[].initial` are Expressions (section 4): a literal is the bare JSON value,
 any other expression its object (`{ "kind": "ref", "id": "prop::start" }`). A `Prop` is `{ "name",
@@ -554,7 +554,7 @@ A component instance is identified at design time by `(componentId, instanceKey)
   [`ir-v1-slots.md`](ir-v1-slots.md) (ADR-131).
 - **Multi-root components.** A target whose `root` is a `Fragment` has no host node: its roots
   join the caller's parent at the instance's position ([`ir-v1-multi-root.md`](ir-v1-multi-root.md),
-  ADR-132).
+  ADR-133).
 - `Component`, `Slot` and `Fragment` are additions to the node kinds in v1; all are additive, so
   `irVersion` stays `1` (section 12).
 

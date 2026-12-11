@@ -380,7 +380,7 @@ namespace multi_root {
       paint_node_2.text = "before";
       node_2->set_paint_data(std::move(paint_node_2));
       this->branch_2_owned_ = std::move(node_2);
-      // node::3 ("comp::Lines" instance, multi-root: its roots join node_1, ADR-132)
+      // node::3 ("comp::Lines" instance, multi-root: its roots join node_1, ADR-133)
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(10112194427809752221ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_3_.build(*node_1);
@@ -393,7 +393,7 @@ namespace multi_root {
       paint_node_4.text = "after";
       node_4->set_paint_data(std::move(paint_node_4));
       node_1->add_child(std::move(node_4));
-      // node::5 ("comp::Nest" instance, multi-root: its roots join node_1, ADR-132)
+      // node::5 ("comp::Nest" instance, multi-root: its roots join node_1, ADR-133)
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_5;
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(11712342360607438275ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_5_.build(*node_1);
@@ -405,7 +405,7 @@ namespace multi_root {
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_6;
       // node::7 is a multi-root instance: its roots join the slot
       auto roots_7 = std::make_unique<tessera::ui::Node>();
-      // node::7 ("comp::Pair" instance, multi-root: its roots join roots_7, ADR-132)
+      // node::7 ("comp::Pair" instance, multi-root: its roots join roots_7, ADR-133)
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_7;
       this->child_7_.node_id_base_ = static_cast<tessera::ui::NodeId>(6256941218689674605ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_7_.build(*roots_7);
@@ -549,9 +549,11 @@ namespace multi_root {
         }
       }
       this->child_3_.place_roots(parent, position);
+      this->child_3_.set_roots_owner(this, [](void* owner) { static_cast<HostBase*>(owner)->apply_children_1(); });
       position += this->child_3_.root_count();
       ++position; // a static child is attached by build()
       this->child_5_.place_roots(parent, position);
+      this->child_5_.set_roots_owner(this, [](void* owner) { static_cast<HostBase*>(owner)->apply_children_1(); });
       position += this->child_5_.root_count();
       ++position; // a static child is attached by build()
       ++position; // a static child is attached by build()
@@ -582,7 +584,7 @@ namespace multi_root {
       node_10->set_element_kind("View");
       node_10->set_class_name(tessera::ui::style::kClassList<"row">);
       node_10->set_automation_id(2144235619088509540ull);
-      // node::11 ("comp::Pair" instance, multi-root: its roots join node_10, ADR-132)
+      // node::11 ("comp::Pair" instance, multi-root: its roots join node_10, ADR-133)
       tessera_out.child_11 = std::make_unique<Pair>();
       tessera_out.child_11->prop_a_ = row;
       tessera_out.child_11->node_id_base_ = static_cast<tessera::ui::NodeId>(9547803927379006434ull + node_id_base_ + tessera_id_slot * kItemIdStride) * tessera::ui::kNodeIdBaseStride;

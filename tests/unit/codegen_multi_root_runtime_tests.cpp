@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// End-to-end runtime proof of multi-root components (ADR-132) on the ADR-040 generated base, over
+// End-to-end runtime proof of multi-root components (ADR-133) on the ADR-040 generated base, over
 // the committed tests/golden/codegen/multi_root bases (TSX in multi_root_fixture.hpp): the roots of
 // an instance are children of the caller's parent with no host node, a conditional root attaches
 // and detaches in place, a list root inserts in place, a caller's conditional sibling written

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// Developer-owned class of the forms fixture (never regenerated): the multi-root FieldLabel that the
-// library Field composes (ADR-132).
+// Developer-owned class of the forms fixture (never regenerated): the multi-root FieldLabel that
+// the library Field composes (ADR-133).
 
 #pragma once
 

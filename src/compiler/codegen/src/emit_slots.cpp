@@ -38,7 +38,7 @@ bool slot_has_dynamic_siblings(const ir::IrModule& module, const ir::Node& root,
             });
         return holds && std::any_of(parent.children.begin(), parent.children.end(),
                                     [&](const ir::Node& sibling) {
-                                        // ADR-132: a multi-root instance whose count changes.
+                                        // ADR-133: a multi-root instance whose count changes.
                                         const RootShape shape =
                                             instance_root_shape(&module, sibling);
                                         return sibling.condition || sibling.loop.has_value() ||
@@ -87,7 +87,7 @@ bool find_forward(const ir::IrModule* module, const ir::Node& node, std::string_
                 if (&sibling == &child) {
                     seen = true;
                 } else if (sibling.slot == child.slot) {
-                    // A multi-root sibling puts its fixed root count in the slot (ADR-132).
+                    // A multi-root sibling puts its fixed root count in the slot (ADR-133).
                     const std::size_t nodes = instance_root_shape(module, sibling).count;
                     out.before += seen ? 0 : nodes;
                     out.others += nodes;

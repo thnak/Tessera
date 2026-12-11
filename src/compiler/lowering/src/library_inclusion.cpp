@@ -12,7 +12,7 @@
 namespace tessera::compiler::lowering::internal {
 namespace {
 
-// The library components a library component instantiates (ADR-132: `Field` composes
+// The library components a library component instantiates (ADR-133: `Field` composes
 // `FieldLabel` and `FieldStatus`), so a module that imports one receives the others too.
 void add_nested_names(const ir::Node& node, std::vector<std::string>& names) {
     if (node.kind == ir::NodeKind::Component) {

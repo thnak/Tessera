@@ -3,7 +3,7 @@
 The label line of the tier-4 field stack of [ADR-064](../../../decisions/ADR-064-astryx-style-component-system.md)
 item 3, written against the [template](_template.md). `Field`, `TextField` and `TextAreaField`
 compose it (issue #1386). It is a multi-root component
-([ADR-132](../../../decisions/ADR-132-multi-root-components.md)): it returns a fragment, so its line
+([ADR-133](../../../decisions/ADR-133-multi-root-components.md)): it returns a fragment, so its line
 lands directly in the caller's field container.
 
 ```text
@@ -84,5 +84,5 @@ field goldens cover it).
 ## 10. Decisions and open questions
 
 - **DEC1:** A multi-root component instead of a wrapper: the line must stay a direct child of the
-  field container (ADR-132).
+  field container (ADR-133).
 - **DEC2:** `className` is a prop, so the text fields keep their `ttf-label` class.

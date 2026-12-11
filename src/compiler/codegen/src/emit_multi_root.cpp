@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// Multi-root components (ADR-132): the root shape a caller needs to count an instance, and the
+// Multi-root components (ADR-133): the root shape a caller needs to count an instance, and the
 // callee's root members. See emit_multi_root.hpp.
 
 #include "emit_dynamic.hpp"
@@ -162,7 +162,7 @@ void emit_multi_root_members(CppWriter& writer, const ir::IrModule& module,
     const unsigned root_ordinal = 1; // the Fragment is the component root
     const DynamicGroup* group = plan.group(root_ordinal);
     writer.line(
-        "// ADR-132: a multi-root component. build() appends its roots to the parent it is");
+        "// ADR-133: a multi-root component. build() appends its roots to the parent it is");
     writer.line("// given, where the caller wrote the instance; it has no node of its own.");
     if (!shape.dynamic || group == nullptr) {
         writer.line("[[nodiscard]] std::size_t root_count() const {");
@@ -181,6 +181,11 @@ void emit_multi_root_members(CppWriter& writer, const ir::IrModule& module,
     writer.line(
         "// attaches there, and the caller's walk re-places them when its own children move.");
     writer.line("std::size_t roots_index_ = 0;");
+    writer.line(
+        "// The owner's walk, which the root walk runs first so an earlier sibling that changed");
+    writer.line("// its own count since then cannot leave `roots_index_` stale.");
+    writer.line("void* roots_owner_ = nullptr;");
+    writer.line("void (*roots_refresh_)(void*) = nullptr;");
     writer.line("[[nodiscard]] std::size_t root_count() const {");
     std::string sum;
     for (const DynamicChild& child : group->children) {
@@ -190,6 +195,10 @@ void emit_multi_root_members(CppWriter& writer, const ir::IrModule& module,
         sum += (sum.empty() ? "" : " + ") + entry_count(child, plan);
     }
     writer.line("    return " + (sum.empty() ? std::string("0u") : sum) + ";");
+    writer.line("}");
+    writer.line("void set_roots_owner(void* owner, void (*refresh)(void*)) {");
+    writer.line("    this->roots_owner_ = owner;");
+    writer.line("    this->roots_refresh_ = refresh;");
     writer.line("}");
     writer.line("void place_roots(tessera::ui::Node& parent, std::size_t index) {");
     writer.line("    this->children_parent_1_ = &parent;");

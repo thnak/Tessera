@@ -112,7 +112,7 @@ target_compile_features(tessera_lowering_bootstrap PUBLIC cxx_std_23)
 # committed copy (which cross-compiling builds consume, because they cannot execute the generator)
 # is current. Stale committed data fails the host build rather than silently shipping to mobile.
 set(_tessera_library_tsx_dir ${PROJECT_SOURCE_DIR}/packages/tessera-ui)
-# ADR-132: Field composes the multi-root FieldLabel and FieldStatus, so they ship beside it.
+# ADR-133: Field composes the multi-root FieldLabel and FieldStatus, so they ship beside it.
 set(_tessera_library_tsx ${_tessera_library_tsx_dir}/Field.tsx ${_tessera_library_tsx_dir}/Form.tsx
     ${_tessera_library_tsx_dir}/FieldLabel.tsx ${_tessera_library_tsx_dir}/FieldStatus.tsx)
 set(_tessera_library_committed_cpp

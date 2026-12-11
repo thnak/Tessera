@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// The IR rules of multi-root components (ADR-132, docs/specs/ir-v1-multi-root.md section 2): each
+// The IR rules of multi-root components (ADR-133, docs/specs/ir-v1-multi-root.md section 2): each
 // mutation of the lowered `multi_root_fixture.hpp` module breaks one rule and must report exactly
 // the listed diagnostics. The unmutated module is valid.
 

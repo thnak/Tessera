@@ -62,7 +62,7 @@ namespace multi_root {
       bool text_node_2_set_ = false;
     public:
       void build(tessera::ui::Node& parent);
-      // ADR-132: a multi-root component. build() appends its roots to the parent it is
+      // ADR-133: a multi-root component. build() appends its roots to the parent it is
       // given, where the caller wrote the instance; it has no node of its own.
       [[nodiscard]] std::size_t root_count() const {
           return 2u;
@@ -148,7 +148,7 @@ namespace multi_root {
     template <class Self>
     inline void PairBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Pair_detail;
-      // node::1 (the Fragment root, ADR-132: its roots are appended to `parent`)
+      // node::1 (the Fragment root, ADR-133: its roots are appended to `parent`)
       tessera::ui::Node* const node_1 = &parent;
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14120997552761063206ull + node_id_base_));

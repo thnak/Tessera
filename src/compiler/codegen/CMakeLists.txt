@@ -1899,7 +1899,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_style)
     add_test(NAME scene_slots COMMAND scene_slots_tests)
 
-    # ADR-132: multi-root components in the preview builder.
+    # ADR-133: multi-root components in the preview builder.
     add_executable(scene_multi_root_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_multi_root_tests.cpp
         ${_tessera_scene_preview_sources})
@@ -2766,7 +2766,7 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME codegen_slots_runtime COMMAND codegen_slots_runtime_tests)
     endif ()
 
-    # ADR-132: multi-root components, lowered from TSX (tests/unit/multi_root_fixture.hpp).
+    # ADR-133: multi-root components, lowered from TSX (tests/unit/multi_root_fixture.hpp).
     # `codegen_multi_root_tests --write` owns tests/golden/codegen/multi_root.
     set(_tessera_codegen_multi_root_golden_dir ${_tessera_codegen_golden_dir}/multi_root)
     add_executable(codegen_multi_root_tests

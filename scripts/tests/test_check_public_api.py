@@ -235,7 +235,7 @@ class ClassifyTests(unittest.TestCase):
         )
 
     def test_a_multi_root_child_lends_its_parts_to_the_caller(self) -> None:
-        # ADR-132: `Label` returns a fragment, so its part matches on the caller's host; `Inner`
+        # ADR-133: `Label` returns a fragment, so its part matches on the caller's host; `Inner`
         # is spliced through `Status`. `Boxed` has a host node, so its part stays its own.
         lines = surface.spliced_parts(
             [

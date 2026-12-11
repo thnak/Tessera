@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// The TSX of the multi-root component fixtures (ADR-132, docs/specs/ir-v1-multi-root.md), shared by
+// The TSX of the multi-root component fixtures (ADR-133, docs/specs/ir-v1-multi-root.md), shared by
 // lowering_multi_root_tests, codegen_multi_root_tests (the committed goldens under
 // tests/golden/codegen/multi_root that codegen_multi_root_runtime_tests drives) and
 // scene_multi_root_tests (the preview builds the same tree).

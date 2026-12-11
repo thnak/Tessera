@@ -23,7 +23,7 @@ One fact per line, `kind path name`, sorted (see `sort_key`) and rendered by `re
     prop       <path> <Name>.<prop>          one field of `export type NameProps = {...}`
     part       <path> <Name>::<part>         one name of a literal `part="a b"` attribute, also
                                              each part of a multi-root component Name renders
-                                             (ADR-132: it matches on Name's host)
+                                             (ADR-133: it matches on Name's host)
 
 `<name>` is fully qualified (`tessera::ui::Node`) and never contains whitespace: an operator name
 with a space (`operator co_await`) is written with an underscore (`operator_co_await`).
@@ -234,7 +234,7 @@ def _owned(source: str, pattern: "re.Pattern[str]") -> List[Tuple[str, str]]:
 def spliced_parts(files: Sequence[Tuple[str, str]]) -> List[str]:
     """`part` lines a component exposes through the multi-root components it instantiates.
 
-    A multi-root component (one that returns a fragment, ADR-132) has no host node, so a
+    A multi-root component (one that returns a fragment, ADR-133) has no host node, so a
     `::part()` name on one of its roots matches against the caller's host: `FieldLabel`'s
     `field-label` is part of `Field`'s surface. Followed transitively.
     """

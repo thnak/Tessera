@@ -1,4 +1,4 @@
-# ADR-132: Multi-root components: a component may return a fragment whose roots join the caller's parent
+# ADR-133: Multi-root components: a component may return a fragment whose roots join the caller's parent
 
 - Status: **Accepted**
 - Date: 2026-12-11
@@ -52,6 +52,11 @@ fragment return everywhere, and the owner's direction is to accept as much real 
    multi-root component is re-placed the same way from the outer `place_roots`. A `Slot` beside a
    changing instance records its index in the callee's walk (`slot_needs_position`), and a forward
    offset (ADR-131 decision 5) counts a fixed-count sibling by its roots.
+   Instances update independently, so an earlier sibling can change its count after the caller's
+   walk last ran. The walk therefore also hands each changing instance a callback to itself
+   (`set_roots_owner`), and the instance's own root walk calls it first: the caller re-places
+   every instance from live counts (and asks its own caller first, when it is multi-root too)
+   before any root attaches. The callback is a plain function pointer, so nothing allocates.
 6. **Teardown.** The roots are owned by the caller's parent node, as children always are; a hidden
    conditional root stays in the instance's branch slot. A list row or a conditional subtree that
    holds a multi-root instance removes its roots with it, and the instance is torn down with its

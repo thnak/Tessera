@@ -333,7 +333,7 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
     }
     std::optional<ir::Node> root;
     if (root_element->kind == jsx::JsxKind::Fragment) {
-        // ADR-132: a returned fragment is a multi-root component. Its roots follow the View child
+        // ADR-133: a returned fragment is a multi-root component. Its roots follow the View child
         // rules (text runs become Text nodes, conditionals and lists stay in place, a nested
         // fragment splices), and an instance places them in the caller's parent, unwrapped.
         ir::Node fragment;

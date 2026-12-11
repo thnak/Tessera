@@ -58,7 +58,7 @@ bool declares_prop(const ir::Component& component, std::string_view name) {
     return false;
 }
 
-// The field lowered with the multi-root FieldLabel and FieldStatus it composes (ADR-132), which are
+// The field lowered with the multi-root FieldLabel and FieldStatus it composes (ADR-133), which are
 // its sibling files.
 lowering::ModuleLoweringResult lower_field(const std::string& path, const std::string& name,
                                            const std::string& text) {

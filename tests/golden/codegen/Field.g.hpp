@@ -10,6 +10,9 @@
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/scene/node_ids.hpp"
+#include "FieldLabel.hpp"
+#include "FieldStatus.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -24,7 +27,6 @@
 #include "tessera/ui/style/static_names.hpp"
 #include <array>
 #include <utility>
-#include <charconv>
 #include <type_traits>
 namespace demo::gen::static_names_Field {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"field">};
@@ -69,26 +71,37 @@ namespace demo {
       // prop `errors`.
       std::vector<std::string> prop_errors_ = {};
     private:
-      // Interpolated text for the node with pre-order index 2 (PaintData only; never a layout input).
-      tessera::ui::Node* text_node_2_ = nullptr;
-      std::string text_node_2_value_;
-      std::uint64_t text_node_2_hash_ = 0;
-      bool text_node_2_set_ = false;
-      // Interpolated text for the node with pre-order index 3 (PaintData only; never a layout input).
-      tessera::ui::Node* text_node_3_ = nullptr;
-      std::string text_node_3_value_;
-      std::uint64_t text_node_3_hash_ = 0;
-      bool text_node_3_set_ = false;
-      // Interpolated text for the node with pre-order index 4 (PaintData only; never a layout input).
-      tessera::ui::Node* text_node_4_ = nullptr;
-      std::string text_node_4_value_;
-      std::uint64_t text_node_4_hash_ = 0;
-      bool text_node_4_set_ = false;
+      // Component instance `comp::FieldLabel` for the node with pre-order index 2 (the instance owns its own state).
+      FieldLabel child_2_;
+      std::uint64_t child_2_prop_label_hash_ = 0;
+      // Component instance `comp::FieldStatus` for the node with pre-order index 3 (the instance owns its own state).
+      FieldStatus child_3_;
+      std::uint64_t child_3_prop_help_hash_ = 0;
+      std::uint64_t child_3_prop_error_hash_ = 0;
+      // Dynamic child set of `node::1`.
+      tessera::ui::Node* children_parent_1_ = nullptr;
     public:
       void build(tessera::ui::Node& parent);
       // Callee side of the static children slot: `slot` is the caller's content and
       // is attached where this component places its Slot (ir-v1.md section 3.4).
       void build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot);
+    private:
+      // A caller puts a conditional or list directly in the slot (#1171, #1179), or
+      // the Slot has dynamic siblings (#1180): where the Slot sits and how many
+      // nodes it holds, so the caller attaches in place and this walk skips it.
+      tessera::ui::Node* slot_parent_ = nullptr;
+      std::size_t slot_index_ = 0;
+      std::size_t slot_count_ = 0;
+    public:
+      tessera::ui::Node* slot_parent() const {
+          return slot_parent_;
+      }
+      std::size_t slot_index() const {
+          return slot_index_;
+      }
+      void set_slot_count(std::size_t count) {
+          slot_count_ = count;
+      }
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
       // unmount() runs cleanups in reverse declaration order.
       void mount();
@@ -96,6 +109,8 @@ namespace demo {
       void unmount();
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
+      // Refresh the declared props of the component instances this component owns.
+      void apply_props();
       // A hand call: marks every cell dirty, then runs flush_update() (headless tests).
       void update();
       // Runs update_effects() then apply_state() over the dirty cells; the scheduler calls it.
@@ -131,6 +146,8 @@ namespace demo {
       void schedule_update();
       // Every state and animated cell by IR id, in declaration order (tests, parity).
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
+      // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
+      void apply_children_1();
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
@@ -142,41 +159,24 @@ namespace demo {
       [[nodiscard]] const std::vector<std::string>& validators() const { return prop_validators_; }
       [[nodiscard]] const std::string& error() const { return prop_error_; }
       [[nodiscard]] const std::vector<std::string>& errors() const { return prop_errors_; }
+      // Component instance `comp::FieldLabel`: the caller's developer code writes the child's props through it.
+      [[nodiscard]] FieldLabel& child_2() { return child_2_; }
+      [[nodiscard]] const FieldLabel& child_2() const { return child_2_; }
+      // Component instance `comp::FieldStatus`: the caller's developer code writes the child's props through it.
+      [[nodiscard]] FieldStatus& child_3() { return child_3_; }
+      [[nodiscard]] const FieldStatus& child_3() const { return child_3_; }
     };
     template <class Self>
     concept FieldContract = true;
     namespace Field_detail {
-      [[maybe_unused]] inline std::string format_value(bool value) {
-        return value ? "true" : "false";
-      }
-      [[maybe_unused]] inline std::string format_value(int value) {
-        return std::to_string(value);
-      }
-      [[maybe_unused]] inline std::string format_value(std::int64_t value) {
-        return std::to_string(value);
-      }
-      [[maybe_unused]] inline std::string format_value(double value) {
-        char buffer[32];
-        const auto result = std::to_chars(buffer, buffer + sizeof buffer, value);
-        return std::string(buffer, result.ptr);
-      }
-      [[maybe_unused]] inline std::string format_value(std::string_view value) {
-        return std::string(value);
-      }
-      [[maybe_unused]] inline std::string format_value(const std::string& value) {
-        return value;
-      }
-      [[maybe_unused]] inline std::string format_value(const char* value) {
-        return std::string(value);
-      }
-      // text binding of node::2 reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_text_2 = tessera::ui::DirtyMask<11>::of({4, 10});
-      // text binding of node::3 reads: prop::value.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_text_3 = tessera::ui::DirtyMask<11>::of({9, 10});
-      // text binding of node::4 reads: prop::error.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_text_4 = tessera::ui::DirtyMask<11>::of({2, 10});
       // meta binding of node::1 `className` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_meta_1_className = tessera::ui::DirtyMask<11>::of({10});
+      // prop binding of node::2 `label` reads: prop::label.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_prop_2_label = tessera::ui::DirtyMask<11>::of({4, 10});
+      // prop binding of node::3 `error` reads: prop::error.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_prop_3_error = tessera::ui::DirtyMask<11>::of({2, 10});
+      // prop binding of node::3 `help` reads: prop::value.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_prop_3_help = tessera::ui::DirtyMask<11>::of({9, 10});
     }
     template <class Self>
     inline void FieldBase<Self>::build(tessera::ui::Node& parent) {
@@ -186,29 +186,24 @@ namespace demo {
     template <class Self>
     inline void FieldBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace Field_detail;
+      apply_props();
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(10146996134403813801ull + node_id_base_));
       node_1->set_element_kind("View");
       node_1->set_class_name(tessera::ui::style::kClassList<"field">);
-      // node::2
-      auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16603166749855439579ull + node_id_base_));
-      node_2->set_element_kind("Text");
-      node_2->set_part("field-label");
-      this->text_node_2_ = node_2.get();
-      node_1->add_child(std::move(node_2));
-      // node::3
-      auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(7351904718123816501ull + node_id_base_));
-      node_3->set_element_kind("Text");
-      node_3->set_part("field-status");
-      this->text_node_3_ = node_3.get();
-      node_1->add_child(std::move(node_3));
-      // node::4
-      auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(3781542426697379738ull + node_id_base_));
-      node_4->set_element_kind("Text");
-      node_4->set_part("field-status");
-      this->text_node_4_ = node_4.get();
-      node_1->add_child(std::move(node_4));
-      // node::5 (the caller's slot content attaches here)
+      this->children_parent_1_ = node_1.get();
+      // node::2 ("comp::FieldLabel" instance, multi-root: its roots join node_1, ADR-133)
+      std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
+      this->child_2_.node_id_base_ = static_cast<tessera::ui::NodeId>(16040571258099274163ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
+      this->child_2_.build(*node_1);
+      // node::3 ("comp::FieldStatus" instance, multi-root: its roots join node_1, ADR-133)
+      std::vector<std::unique_ptr<tessera::ui::Node>> slot_3;
+      this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(12032920139688919361ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
+      this->child_3_.build(*node_1);
+      // node::4 (the caller's slot content attaches here)
+      this->slot_parent_ = node_1.get();
+      this->slot_index_ = node_1->children().size();
+      this->slot_count_ = slot.size();
       for (auto& slot_node : slot) {
         node_1->add_child(std::move(slot_node));
       }
@@ -216,62 +211,81 @@ namespace demo {
       apply_state();
     }
     template <class Self>
+    inline void FieldBase<Self>::apply_props() {
+      using namespace Field_detail;
+      // comp::FieldLabel instance (pre-order index 2) props.
+      if (dirty_.intersects(kDirty_prop_2_label)) {
+        TESSERA_BINDING_RAN(this, "prop:2:label");
+        std::uint64_t prop_2_label_hash = tessera::ui::kEffectHashSeed;
+        prop_2_label_hash = tessera::ui::effect_hash(prop_2_label_hash, std::string_view(prop_label_));
+        if (prop_2_label_hash != child_2_prop_label_hash_) {
+          child_2_prop_label_hash_ = prop_2_label_hash;
+          this->child_2_.prop_label_ = prop_label_;
+          this->child_2_.note_dirty(FieldLabel::kBit_prop_label_);
+          this->child_2_.schedule_update();
+        }
+      }
+      // comp::FieldStatus instance (pre-order index 3) props.
+      if (dirty_.intersects(kDirty_prop_3_help)) {
+        TESSERA_BINDING_RAN(this, "prop:3:help");
+        std::uint64_t prop_3_help_hash = tessera::ui::kEffectHashSeed;
+        prop_3_help_hash = tessera::ui::effect_hash(prop_3_help_hash, std::string_view(prop_value_));
+        if (prop_3_help_hash != child_3_prop_help_hash_) {
+          child_3_prop_help_hash_ = prop_3_help_hash;
+          this->child_3_.prop_help_ = prop_value_;
+          this->child_3_.note_dirty(FieldStatus::kBit_prop_help_);
+          this->child_3_.schedule_update();
+        }
+      }
+      if (dirty_.intersects(kDirty_prop_3_error)) {
+        TESSERA_BINDING_RAN(this, "prop:3:error");
+        std::uint64_t prop_3_error_hash = tessera::ui::kEffectHashSeed;
+        prop_3_error_hash = tessera::ui::effect_hash(prop_3_error_hash, std::string_view(prop_error_));
+        if (prop_3_error_hash != child_3_prop_error_hash_) {
+          child_3_prop_error_hash_ = prop_3_error_hash;
+          this->child_3_.prop_error_ = prop_error_;
+          this->child_3_.note_dirty(FieldStatus::kBit_prop_error_);
+          this->child_3_.schedule_update();
+        }
+      }
+    }
+    template <class Self>
     inline void FieldBase<Self>::apply_state() {
       using namespace Field_detail;
       const auto consumed_dirty = dirty_;
-      if (dirty_.intersects(kDirty_text_2)) {
-        TESSERA_BINDING_RAN(this, "text:2");
-        std::uint64_t hash_2 = tessera::ui::kEffectHashSeed;
-        hash_2 = tessera::ui::effect_hash(hash_2, std::string_view(prop_label_));
-        if (!text_node_2_set_ || hash_2 != text_node_2_hash_) {
-            text_node_2_hash_ = hash_2;
-            text_node_2_set_ = true;
-            std::string next_2;
-            next_2 += format_value(prop_label_);
-            text_node_2_value_ = std::move(next_2);
-            tessera::ui::PaintData paint_2;
-            paint_2.text = text_node_2_value_;
-            text_node_2_->set_paint_data(std::move(paint_2));
-        }
-      }
-      if (dirty_.intersects(kDirty_text_3)) {
-        TESSERA_BINDING_RAN(this, "text:3");
-        std::uint64_t hash_3 = tessera::ui::kEffectHashSeed;
-        hash_3 = tessera::ui::effect_hash(hash_3, std::string_view(prop_value_));
-        if (!text_node_3_set_ || hash_3 != text_node_3_hash_) {
-            text_node_3_hash_ = hash_3;
-            text_node_3_set_ = true;
-            std::string next_3;
-            next_3 += format_value(prop_value_);
-            text_node_3_value_ = std::move(next_3);
-            tessera::ui::PaintData paint_3;
-            paint_3.text = text_node_3_value_;
-            text_node_3_->set_paint_data(std::move(paint_3));
-        }
-      }
-      if (dirty_.intersects(kDirty_text_4)) {
-        TESSERA_BINDING_RAN(this, "text:4");
-        std::uint64_t hash_4 = tessera::ui::kEffectHashSeed;
-        hash_4 = tessera::ui::effect_hash(hash_4, std::string_view(prop_error_));
-        if (!text_node_4_set_ || hash_4 != text_node_4_hash_) {
-            text_node_4_hash_ = hash_4;
-            text_node_4_set_ = true;
-            std::string next_4;
-            next_4 += format_value(prop_error_);
-            text_node_4_value_ = std::move(next_4);
-            tessera::ui::PaintData paint_4;
-            paint_4.text = text_node_4_value_;
-            text_node_4_->set_paint_data(std::move(paint_4));
-        }
-      }
+      apply_props();
+      apply_children_1();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void FieldBase<Self>::mount() {}
+    inline void FieldBase<Self>::apply_children_1() {
+      using namespace Field_detail;
+      if (children_parent_1_ == nullptr) { return; }
+      tessera::ui::Node& parent = *children_parent_1_;
+      std::size_t position = 0;
+      ++position; // a static child is attached by build()
+      this->child_3_.place_roots(parent, position);
+      this->child_3_.set_roots_owner(this, [](void* owner) { static_cast<FieldBase*>(owner)->apply_children_1(); });
+      position += this->child_3_.root_count();
+      this->slot_index_ = position;
+      position += this->slot_count_;
+    }
     template <class Self>
-    inline void FieldBase<Self>::update_effects() {}
+    inline void FieldBase<Self>::mount() {
+      using namespace Field_detail;
+      child_2_.mount();
+      child_3_.mount();
+    }
     template <class Self>
-    inline void FieldBase<Self>::unmount() {}
+    inline void FieldBase<Self>::update_effects() {
+      using namespace Field_detail;
+    }
+    template <class Self>
+    inline void FieldBase<Self>::unmount() {
+      using namespace Field_detail;
+      child_3_.unmount();
+      child_2_.unmount();
+    }
     template <class Self>
     inline void FieldBase<Self>::update() {
       using namespace Field_detail;
@@ -302,10 +316,14 @@ namespace demo {
         static_cast<FieldBase<Self>*>(context)->flush_update();
       };
       scheduler.attach(update_ticket_);
+      child_2_.attach_scheduler(scheduler);
+      child_3_.attach_scheduler(scheduler);
     }
     template <class Self>
     inline void FieldBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Field_detail;
+      child_3_.detach_scheduler(scheduler);
+      child_2_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
     }
     template <class Self>

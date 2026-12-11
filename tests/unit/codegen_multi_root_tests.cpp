@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-132: the generated shape of multi-root components over the `multi_root_fixture.hpp` TSX
+// ADR-133: the generated shape of multi-root components over the `multi_root_fixture.hpp` TSX
 // lowered end to end, plus the instance forms V1 rejects. `codegen_multi_root_tests --write`
 // rewrites tests/golden/codegen/multi_root/*.g.hpp, which codegen_multi_root_runtime_tests compiles
 // against the developer classes in tests/unit/codegen_base/fixtures/multi_root.

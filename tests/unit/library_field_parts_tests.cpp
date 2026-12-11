@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// FieldLabel and FieldStatus (issue #1386, ADR-132, docs/specs/components/FieldLabel.md and
+// FieldLabel and FieldStatus (issue #1386, ADR-133, docs/specs/components/FieldLabel.md and
 // FieldStatus.md): the field parts are multi-root library components, and Field, TextField and
 // TextAreaField compose them without changing their scene trees. The package sources lower,
 // validate and generate C++, and the preview tree of each field is the tree the hand-written
@@ -46,17 +46,16 @@ std::string read(const std::string& name) {
 }
 
 // The page: each field component once, with the status lines the hand-written trees showed.
-constexpr std::string_view kPage = R"(import { TextChangeEvent, useState } from "tessera";
+constexpr std::string_view kPage = R"(
 import { Field } from "./Field";
 import { TextField } from "./TextField";
 import { TextAreaField } from "./TextAreaField";
 export function Page() {
-  const [seen, setSeen] = useState<string>("");
   return (
     <View className="page">
       <TextField label="Name" helper="Your name" />
       <TextAreaField label="Bio" error="Too short" />
-      <Field name="email" label="Email" value="a@b.c" error="" onValidate={(e: TextChangeEvent) => setSeen(e.value)}>
+      <Field name="email" label="Email" value="a@b.c" error="">
         <TextInput className="widget" aria-label="Email" />
       </Field>
     </View>

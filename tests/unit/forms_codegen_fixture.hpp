@@ -197,7 +197,7 @@ inline ir::IrModule make_forms_module() {
     if (field != nullptr) {
         module.components.push_back(lowering::make_library_component(*field));
     }
-    // ADR-132: Field composes the multi-root FieldLabel and FieldStatus (issue #1386).
+    // ADR-133: Field composes the multi-root FieldLabel and FieldStatus (issue #1386).
     for (const char* part : {"FieldLabel", "FieldStatus"}) {
         if (const lowering::LibraryComponent* library = lowering::find_library_component(part)) {
             module.components.push_back(lowering::make_library_component(*library));
