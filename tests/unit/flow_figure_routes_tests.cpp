@@ -14,6 +14,7 @@
 
 namespace {
 
+using tessera::rendering::path::PointF;
 using tessera::testing::err;
 using tessera::ui::figure::build_flow_figure;
 using tessera::ui::figure::CompiledEdge;
@@ -200,11 +201,87 @@ void smooth_waypoints() {
            "Smooth without waypoints falls back to the orthogonal portals");
 }
 
+void orthogonal_avoidance() {
+    // ADR-135 slice 26: the dominant-axis orthogonal route is kept unless a third node's
+    // interior blocks it, then the other axis' portals are tried once; if both are blocked
+    // the dominant route is kept unchanged.
+    const auto first_point = [](const CompiledEdge& edge) {
+        return edge.flat.empty() || edge.flat.front().empty() ? PointF{-1.0F, -1.0F}
+                                                              : edge.flat.front().front();
+    };
+    const auto near_point = [](PointF a, float x, float y) {
+        return std::abs(a.x - x) < 1e-3F && std::abs(a.y - y) < 1e-3F;
+    };
+
+    // A{0,0,40,20} -> C{140,60,40,20}: dominant route leaves A's right side at (40,10) and
+    // bends at x=90. Blocker B{80,20,20,20} covers x=90 but only touches (never crosses) the
+    // alternate route's midline y=40, so the fallback leaves A's bottom at (20,20).
+    {
+        FlowFigureSpec spec;
+        spec.size = {200, 100};
+        spec.nodes = {box_node(1, 0.0F, 0.0F, 40.0F, 20.0F),
+                      box_node(2, 140.0F, 60.0F, 40.0F, 20.0F),
+                      box_node(3, 80.0F, 20.0F, 20.0F, 20.0F)};
+        spec.edges = {edge_of(1, 1, 2, FlowRouteKind::Orthogonal)};
+        auto built = build_flow_figure(spec);
+        if (!expect(built.has_value(), "the avoidance fixture builds")) {
+            return;
+        }
+        const CompiledEdge* edge = edge_by_id(*built, 1);
+        if (!expect(edge != nullptr, "the avoidance edge compiles")) {
+            return;
+        }
+        expect(near_point(first_point(*edge), 20.0F, 20.0F),
+               "a blocked dominant route falls back to the other axis portals");
+    }
+
+    // Same pair without the blocker: the dominant portals are unchanged.
+    {
+        FlowFigureSpec spec;
+        spec.size = {200, 100};
+        spec.nodes = {box_node(1, 0.0F, 0.0F, 40.0F, 20.0F),
+                      box_node(2, 140.0F, 60.0F, 40.0F, 20.0F)};
+        spec.edges = {edge_of(1, 1, 2, FlowRouteKind::Orthogonal)};
+        auto built = build_flow_figure(spec);
+        if (!expect(built.has_value(), "the unblocked fixture builds")) {
+            return;
+        }
+        const CompiledEdge* edge = edge_by_id(*built, 1);
+        if (!expect(edge != nullptr, "the unblocked edge compiles")) {
+            return;
+        }
+        expect(near_point(first_point(*edge), 40.0F, 10.0F),
+               "an unblocked route keeps the dominant portals");
+    }
+
+    // D{0,30,80,20} sits across the alternate route's vertical leg at x=20, so both axes are
+    // blocked and the dominant route is kept as-is.
+    {
+        FlowFigureSpec spec;
+        spec.size = {200, 100};
+        spec.nodes = {
+            box_node(1, 0.0F, 0.0F, 40.0F, 20.0F), box_node(2, 140.0F, 60.0F, 40.0F, 20.0F),
+            box_node(3, 80.0F, 20.0F, 20.0F, 20.0F), box_node(4, 0.0F, 30.0F, 80.0F, 20.0F)};
+        spec.edges = {edge_of(1, 1, 2, FlowRouteKind::Orthogonal)};
+        auto built = build_flow_figure(spec);
+        if (!expect(built.has_value(), "the both-blocked fixture builds")) {
+            return;
+        }
+        const CompiledEdge* edge = edge_by_id(*built, 1);
+        if (!expect(edge != nullptr, "the both-blocked edge compiles")) {
+            return;
+        }
+        expect(near_point(first_point(*edge), 40.0F, 10.0F),
+               "a doubly blocked route keeps the dominant portals");
+    }
+}
+
 } // namespace
 
 int main() {
     straight_vs_orthogonal();
     curved_route();
     smooth_waypoints();
+    orthogonal_avoidance();
     return failures == 0 ? 0 : 1;
 }

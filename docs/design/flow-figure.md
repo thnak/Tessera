@@ -257,7 +257,10 @@ sibling painted later covers it like ordinary content.
   exists: `route="smooth"` compiles three or more authored waypoints (the TSX
   `waypoints` string of `x,y` points) into a Catmull-Rom spline at build time, while one
   or two waypoints stay a polyline and zero falls back to the orthogonal portals.
-  Arbitrary spline controls and automatic edge avoidance remain deferred.
+  Arbitrary spline controls remain deferred. Automatic avoidance exists only as a
+  one-step local heuristic for portal routes: when a third node's interior blocks the
+  dominant-axis orthogonal route, the other axis' portals are tried once (kept only if
+  clear); straight, curved and waypoint routes never reroute.
 - Dashed strokes are painter-level: `dash_on`/`dash_off` runs are honoured by the same
   stamps (phase from the route start, shared by track and revealed prefix), so no sink
   dash operation is needed; per-edge phase offsets are not supported.

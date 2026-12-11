@@ -200,7 +200,13 @@ build_flow_figure(FlowFigureSpec spec, const FlowFigureBuildOptions& options) {
     out.size = spec.size;
     out.nodes = spec.nodes;
 
-    // Edges: resolve endpoints, route geometry, flatten once.
+    // Edges: resolve endpoints, route geometry, flatten once. Node boxes double as the
+    // obstacle set for the orthogonal router's one-step avoidance (ADR-135 slice 26).
+    std::vector<rhi::Rect> node_boxes;
+    node_boxes.reserve(out.nodes.size());
+    for (const FlowNodeSpec& node : out.nodes) {
+        node_boxes.push_back(node.box);
+    }
     out.edges.reserve(spec.edges.size());
     for (const FlowEdgeSpec& edge_spec : spec.edges) {
         const auto from_it = node_index.find(edge_spec.from);
@@ -222,8 +228,9 @@ build_flow_figure(FlowFigureSpec spec, const FlowFigureBuildOptions& options) {
                    edge_spec.route == FlowRouteKind::Smooth) {
             // Smooth without waypoints has no spline to smooth, so it shares the orthogonal
             // portal route instead of inventing a curve (Curved is the portal-cubic route).
-            points =
-                orthogonal_points(out.nodes[from_it->second].box, out.nodes[to_it->second].box);
+            points = orthogonal_points_avoiding(out.nodes[from_it->second].box,
+                                                out.nodes[to_it->second].box, node_boxes,
+                                                from_it->second, to_it->second);
         }
         // The empty waypoint-less curved route has no points yet (its geometry is the cubic),
         // so only the polyline routes require two points here.

@@ -142,6 +142,93 @@ std::vector<PathSegment> smooth_waypoint_segments(std::span<const PointF> points
     return out;
 }
 
+namespace {
+
+// Whether an axis-aligned segment passes through a box interior. Touching an edge is not a
+// blockage: orthogonal routes run along box edges by construction (the source/target portals).
+bool segment_crosses_interior(PointF a, PointF b, const rhi::Rect& box) noexcept {
+    if (a.y == b.y) { // horizontal
+        if (!(a.y > box.y && a.y < box.bottom())) {
+            return false;
+        }
+        const float lo = std::min(a.x, b.x);
+        const float hi = std::max(a.x, b.x);
+        return std::min(hi, box.right()) > std::max(lo, box.x);
+    }
+    if (a.x == b.x) { // vertical
+        if (!(a.x > box.x && a.x < box.right())) {
+            return false;
+        }
+        const float lo = std::min(a.y, b.y);
+        const float hi = std::max(a.y, b.y);
+        return std::min(hi, box.bottom()) > std::max(lo, box.y);
+    }
+    return false; // orthogonal candidates are axis-aligned by construction
+}
+
+bool route_blocked(const std::vector<PointF>& points, std::span<const rhi::Rect> obstacles,
+                   std::size_t from_index, std::size_t to_index) noexcept {
+    for (std::size_t i = 0; i + 1 < points.size(); ++i) {
+        for (std::size_t j = 0; j < obstacles.size(); ++j) {
+            if (j == from_index || j == to_index) {
+                continue;
+            }
+            if (segment_crosses_interior(points[i], points[i + 1], obstacles[j])) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// The orthogonal portal pair on the *other* axis (ADR-135 slice 26): when the dominant-axis
+// route is blocked, leave through the top/bottom sides (or left/right) instead, bending at
+// the mid-gap on that axis. The caller tries this only as a one-step fallback.
+std::vector<PointF> orthogonal_points_other_axis(const rhi::Rect& from, const rhi::Rect& to) {
+    const PointF fc = centre(from);
+    const PointF tc = centre(to);
+    const float dx = tc.x - fc.x;
+    const float dy = tc.y - fc.y;
+    if (std::abs(dy) > std::abs(dx)) {
+        const bool to_right = dx >= 0.0F;
+        const PointF a{to_right ? from.right() : from.x, fc.y};
+        const PointF b{to_right ? to.x : to.right(), tc.y};
+        const float mid_x = (a.x + b.x) * 0.5F;
+        if (std::abs(b.y - a.y) < 0.01F) {
+            return {a, b};
+        }
+        return {a, {mid_x, a.y}, {mid_x, b.y}, b};
+    }
+    const bool downward = dy >= 0.0F;
+    const PointF a{fc.x, downward ? from.bottom() : from.y};
+    const PointF b{tc.x, downward ? to.y : to.bottom()};
+    const float mid_y = (a.y + b.y) * 0.5F;
+    if (std::abs(b.x - a.x) < 0.01F) {
+        return {a, b};
+    }
+    return {a, {a.x, mid_y}, {b.x, mid_y}, b};
+}
+
+} // namespace
+
+// Automatic edge avoidance (ADR-135 slice 26), deliberately a local heuristic rather than a
+// router: keep the dominant-axis orthogonal route unless a third node's interior blocks it,
+// in which case try the other axis' portals once. If both are blocked the dominant route is
+// kept, so unobstructed figures (and hopeless ones) paint exactly as before this slice.
+std::vector<PointF> orthogonal_points_avoiding(const rhi::Rect& from, const rhi::Rect& to,
+                                               std::span<const rhi::Rect> obstacles,
+                                               std::size_t from_index, std::size_t to_index) {
+    std::vector<PointF> primary = orthogonal_points(from, to);
+    if (!route_blocked(primary, obstacles, from_index, to_index)) {
+        return primary;
+    }
+    std::vector<PointF> alternate = orthogonal_points_other_axis(from, to);
+    if (!route_blocked(alternate, obstacles, from_index, to_index)) {
+        return alternate;
+    }
+    return primary;
+}
+
 std::vector<PointF> straight_points(const rhi::Rect& from, const rhi::Rect& to) {
     const PointF fc = centre(from);
     const PointF tc = centre(to);
