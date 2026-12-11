@@ -39,12 +39,18 @@ export type ChartMapFlowRec = {
   straight?: boolean;
   via?: ChartGeoPointRec[];
 };
+// Sankey diagrams (type "sankey", docs/reference/chart-options-typed.md section 5.6): a series holds
+// `nodes` (an id, an optional label and colour) and `links` (a flow between two node ids).
+export type ChartSankeyNodeRec = { id: string; label?: string; color?: string };
+export type ChartSankeyLinkRec = { source: string; target: string; value: float };
 export type ChartSeriesRec = {
   name: string;
   data?: float[];
   points?: ChartPointRec[];
   regions?: ChartMapDatumRec[];
   flows?: ChartMapFlowRec[];
+  nodes?: ChartSankeyNodeRec[];
+  links?: ChartSankeyLinkRec[];
 };
 export type ChartAxisRec = {
   show?: boolean;
@@ -115,6 +121,16 @@ export type ChartGeoRec = {
   noDataText?: string;
   noData?: boolean; // draw the no-data state when nothing joins (default true)
 };
+// `sankey`: the options of type "sankey" (chart_sankey_record.hpp).
+export type ChartSankeyRec = {
+  align?: string; // left | right | center | justify
+  nodeWidth?: float;
+  nodePadding?: float;
+  loops?: boolean; // keep a cycle's back edges as loop ribbons
+  gradient?: boolean; // ribbon colour from the source to the target node
+  linkOpacity?: float;
+  showValues?: boolean; // the node value after its label
+};
 export type ChartOptionsRec = {
   xaxis?: ChartAxisRec;
   yaxis?: ChartAxisRec;
@@ -132,12 +148,13 @@ export type ChartOptionsRec = {
   subtitle?: ChartTitleRec;
   colors?: string[];
   geo?: ChartGeoRec;
+  sankey?: ChartSankeyRec;
 };
 
 export type ChartProps = {
   label: string;
   id: string;
-  type?: string; // bar | line | area | scatter | bubble | pie | donut | choropleth | bubbleMap | arcs | routes
+  type?: string; // bar | line | area | scatter | bubble | pie | donut | choropleth | bubbleMap | arcs | routes | sankey
   options?: ChartOptionsRec;
   series?: ChartSeriesRec[];
 };

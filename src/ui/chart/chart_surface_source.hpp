@@ -12,6 +12,7 @@
 #include "tessera/ui/chart/chart_surface.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 #include "tessera/ui/chart/polar_chart.hpp"
+#include "tessera/ui/chart/sankey_chart.hpp"
 
 #include <cstdint>
 #include <span>
@@ -63,6 +64,10 @@ public:
     }
     // The map raster of a make_map surface; null for every other kind.
     [[nodiscard]] virtual MapChartRaster* map_raster() noexcept {
+        return nullptr;
+    }
+    // The Sankey raster of a make_sankey surface; null for every other kind.
+    [[nodiscard]] virtual SankeyChartRaster* sankey_raster() noexcept {
         return nullptr;
     }
     // The interaction overlay of an options chart (chart_overlay.hpp); true when it changed.

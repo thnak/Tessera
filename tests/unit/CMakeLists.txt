@@ -4631,6 +4631,11 @@ foreach (chart_polar_area IN ITEMS chart_polar chart_polar_draw chart_polar_text
     add_test(NAME ${chart_polar_area} COMMAND ${chart_polar_area}_tests)
 endforeach()
 
+# Sankey diagram raster and its ChartSurface factory (issue #1614, sankey_chart.hpp).
+add_executable(sankey_chart_tests sankey_chart_tests.cpp)
+target_link_libraries(sankey_chart_tests PRIVATE tessera_chart tessera_rhi_null)
+add_test(NAME sankey_chart COMMAND sankey_chart_tests)
+
 # Axes and composition (docs/design/chart-axes-composition.md): the axis scales and the rescale tween,
 # the composed (mixed) options chart scene, text, animation and tooltip, and the synced charts.
 foreach (chart_axes_area IN ITEMS chart_axis chart_composed chart_composed_text chart_composed_anim chart_composed_interact chart_sync)

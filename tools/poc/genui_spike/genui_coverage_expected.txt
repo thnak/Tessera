@@ -152,6 +152,7 @@ RangeSlider OK
 Rating OK
 Resizable OK
 SafeArea OK
+SankeyChart OK
 ScrollableArea OK
 SearchInput OK
 Section OK

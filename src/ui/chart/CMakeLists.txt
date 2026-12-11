@@ -57,6 +57,7 @@ add_library(tessera_chart STATIC
     chart_sankey.cpp
     chart_sankey_place.cpp
     chart_sankey_raster.cpp
+    chart_sankey_surface.cpp
     chart_sankey_text.cpp
     chart_sankey_ribbon.cpp
     chart_sankey_tween.cpp
@@ -107,6 +108,8 @@ add_library(tessera_chart STATIC
     chart_polar_text.cpp
     polar_chart.cpp
     polar_chart_text.cpp
+    sankey_chart.cpp
+    sankey_chart_spec.cpp
     sparkline.cpp
     tree_chart_text.cpp
     stock_calendar.cpp

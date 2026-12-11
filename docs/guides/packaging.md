@@ -218,8 +218,9 @@ Still open (no decision yet):
 
 ## 13. Run the gates locally
 
-`scripts/gates.py` runs the fast repository gates in a fixed order, streams each gate's output and
-prints one summary table:
+`scripts/gates.py` runs the fast repository gates concurrently (`--jobs N`, default every core),
+prints each gate's output in the fixed order below and then one summary table. `--jobs 1` runs
+them one at a time and streams each gate's output live:
 
 ```bash
 python -B scripts/gates.py
