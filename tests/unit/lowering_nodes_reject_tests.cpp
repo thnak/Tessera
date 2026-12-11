@@ -149,9 +149,11 @@ void test_spread_of_the_props_parameter() {
 }
 
 void test_literal_only_props() {
-    const auto fixture = parse(component("", "<Image src={props.a} alt=\"a\" />", "props: P"));
+    const auto fixture =
+        parse(component("", "<Image src=\"a.png\" alt=\"a\" fit={props.a} />", "props: P"));
     const auto result = lower(*fixture);
-    check(!result.has_value(), "Image src is literal-only");
+    // `src` takes an expression since #1300 (validated at run time); `fit` stays literal-only.
+    check(!result.has_value(), "Image fit is literal-only");
     check_eq(first_code(result), "TESSERA_IR_UNSUPPORTED", "the code");
 }
 

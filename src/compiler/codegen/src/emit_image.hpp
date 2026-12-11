@@ -4,6 +4,7 @@
 
 #include "codegen_internal.hpp"
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 
@@ -42,5 +43,26 @@ namespace tessera::compiler::codegen::internal {
 // `TESSERA_JSX_IMAGE_ALT` case and is left to the analysis pass; this function only maps a present
 // value.
 void emit_image_alt(CppWriter& writer, const ir::Node& node, std::string_view variable);
+
+// Network images (#1300; emit_image_remote.cpp). The scheme rule of
+// include/tessera/ui/paint/image_src.hpp, mirrored because codegen links only `tessera_ir`: no
+// scheme is an asset, `https://host` is a network URL, every other scheme is rejected.
+enum class ImageSrcClass : std::uint8_t { asset, network, rejected };
+[[nodiscard]] ImageSrcClass classify_image_src_literal(std::string_view src);
+
+// Whether the node's `src` is an expression (a dynamic source, validated at run time).
+[[nodiscard]] bool image_src_is_dynamic(const ir::Node& node);
+
+// Emits the network-image options of an Image payload named `paint`: `placeholder` (a hex colour
+// or an embedded asset path), `loading` (`lazy`/`eager`), and, when `needs_binding` (a literal
+// `https://` source or a dynamic `src`), the node binding that holds its leases. False with
+// `error` set for a value outside the documented forms.
+[[nodiscard]] bool emit_image_remote_options(CppWriter& writer, const ir::Node& node,
+                                             const std::string& paint, std::string_view variable,
+                                             bool needs_binding, std::string& error);
+
+// Whether any Image in the subtree can load from the network: the generated source then includes
+// `tessera/ui/paint/remote_image_binding.hpp`.
+[[nodiscard]] bool tree_uses_remote_images(const ir::Node& node);
 
 } // namespace tessera::compiler::codegen::internal

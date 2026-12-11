@@ -409,12 +409,9 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     // The record is complete here: pops are stored as flags, so the entry never holds child ops and
     // can be committed before the child walk (a child insert may evict this very entry).
     if (recording.has_value()) {
-        PaintRecord record = recording->finish();
-        record.set_counts(detail::paint_counts_since(stats, before));
-        record.pushed_clip = pushed_clip;
-        record.set_clip(pushed_clip_value);
-        record.effective_opacity = effective_opacity;
-        pass.cache->insert(std::move(*signature), node.paint_data(), std::move(record));
+        detail::commit_paint_record(*pass.cache, *recording, std::move(*signature), node,
+                                    detail::paint_counts_since(stats, before), pushed_clip,
+                                    pushed_clip_value, effective_opacity);
         signature.reset();
     }
 

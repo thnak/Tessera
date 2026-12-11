@@ -22,9 +22,8 @@ ImageStack::ImageStack(rhi::Device& device, rhi::TextureFormat format,
                        const ui::assets::AssetBundle* assets)
     : assets_(assets),
       format_(format) {
-    if (assets == nullptr) {
-        return; // nothing to draw: the sink's image draws stay no-ops
-    }
+    // A null bundle still gets the caches: network images (#1300) decode through them, and an
+    // asset source then simply fails as missing.
     rendering::image::ImageTextureCacheConfig config;
     config.max_entries = kMaxTextureEntries;
     config.max_bytes = kMaxTextureBytes;

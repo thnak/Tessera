@@ -8,12 +8,15 @@
 #include "tessera/ui/paint/image_draw.hpp"
 #include "tessera/ui/paint/image_load.hpp"
 #include "tessera/ui/paint/image_source.hpp"
+#include "tessera/ui/paint/image_src.hpp"
+#include "tessera/ui/paint/remote_image.hpp"
 #include "tessera/ui/scene/boxed_optional.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -55,6 +58,36 @@ enum class PaintKind : std::uint8_t { Text, Vector, Image };
 // PaintData image options (embedded PNG/JPEG asset). Mirrors PaintVectorStyle: the payload carries
 // the borrowed asset name, optional device-pixel raster size, scale hint, tint and opacity, and the
 // active PaintKind selects it (text/vector/image are mutually exclusive per node).
+// The rarely set parts of an image payload, boxed in `PaintImageStyle::extras`.
+struct PaintImageExtras {
+    // Receives the load outcome (`onLoad`/`onError`, #1358). Borrowed: the owner outlives the node.
+    paint::ImageLoadObserver* load_observer = nullptr;
+    // Network sources (#1300). `remote` is the node's lease holder (`RemoteImageBinding`): shared
+    // so a payload copy (a paint-cache key) keeps it valid, and detached by the node when it leaves
+    // the tree, which cancels a fetch nobody else wants. Null when no source is a URL.
+    std::shared_ptr<paint::RemoteImageHandle> remote;
+    // `Image placeholder`: a colour or an embedded asset shown until the image is decoded.
+    std::optional<rendering::rhi::Color> placeholder_color;
+    std::string_view placeholder_asset;
+    // `loading="lazy"`: the fetch starts when the paint pass first reaches the node (near the
+    // viewport) instead of when the node is built.
+    bool lazy = false;
+
+    bool operator==(const PaintImageExtras& other) const {
+        if (load_observer != other.load_observer || remote != other.remote ||
+            placeholder_asset != other.placeholder_asset || lazy != other.lazy ||
+            placeholder_color.has_value() != other.placeholder_color.has_value()) {
+            return false;
+        }
+        if (!placeholder_color) {
+            return true;
+        }
+        const rendering::rhi::Color& a = *placeholder_color;
+        const rendering::rhi::Color& b = *other.placeholder_color;
+        return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+    }
+};
+
 struct PaintImageStyle {
     std::string_view asset;
     std::uint32_t raster_width = 0;
@@ -74,11 +107,26 @@ struct PaintImageStyle {
     // array is fixed at `kMaxImageSources`, so the box is heap-allocated only when a node lists
     // sources.
     BoxedOptional<paint::ResponseSources> sources;
-    // Receives the load outcome (`onLoad`/`onError`, #1358). Borrowed: the owner outlives the node.
-    paint::ImageLoadObserver* load_observer = nullptr;
+    // The load observer and the network-image options (#1358, #1300), boxed: most images have
+    // neither, so a plain image's payload keeps its size (node_ledger `paint_image_style`).
+    BoxedOptional<PaintImageExtras> extras;
+
+    // The extras, created on first write.
+    [[nodiscard]] PaintImageExtras& extras_mut() {
+        return extras ? *extras : extras.emplace();
+    }
+    [[nodiscard]] paint::ImageLoadObserver* load_observer() const noexcept {
+        return extras ? extras->load_observer : nullptr;
+    }
+    [[nodiscard]] paint::RemoteImageHandle* remote() const noexcept {
+        return extras ? extras->remote.get() : nullptr;
+    }
+    [[nodiscard]] bool lazy() const noexcept {
+        return extras && extras->lazy;
+    }
 
     bool operator==(const PaintImageStyle& other) const {
-        if (load_observer != other.load_observer || asset != other.asset ||
+        if (!(extras == other.extras) || asset != other.asset ||
             raster_width != other.raster_width || raster_height != other.raster_height ||
             scale != other.scale || opacity != other.opacity ||
             decode_original != other.decode_original || fit != other.fit ||
@@ -326,6 +374,18 @@ struct PaintData {
     // (never truncated, because truncation would silently paint the wrong asset).
     static constexpr std::size_t kMaxAssetBytes = 256;
 
+    // Whether an image `asset` value can be painted: an embedded name within `kMaxAssetBytes`, or
+    // an `https://` URL within `paint::kMaxImageUrlBytes` (#1300). A rejected scheme is still
+    // "storable" so the sink sees it and reports the failed source instead of painting nothing.
+    [[nodiscard]] static bool image_source_storable(std::string_view src) noexcept {
+        if (src.empty()) {
+            return false;
+        }
+        const paint::ImageSrcKind kind = paint::classify_image_src(src);
+        return kind == paint::ImageSrcKind::asset ? src.size() <= kMaxAssetBytes
+                                                  : src.size() <= paint::kMaxImageUrlBytes;
+    }
+
     PaintKind kind = PaintKind::Text;
     // Wrap opt-in: NoWrap keeps the single-line behavior (V1 default). Wrap uses the content box
     // (border box minus padding) as the wrap width through the shared text-line-box layout.
@@ -392,7 +452,7 @@ struct PaintData {
             if (image().sources.has_value() && !image().sources->empty()) {
                 return false;
             }
-            return image().asset.empty() || image().asset.size() > kMaxAssetBytes;
+            return !image_source_storable(image().asset);
         }
         return text.empty() && spans().empty();
     }

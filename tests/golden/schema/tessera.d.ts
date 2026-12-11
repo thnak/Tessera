@@ -375,6 +375,8 @@ export interface ImageProps extends CommonProps {
   decodeSize?: "display" | "original";
   srcSet?: string;
   sizes?: string;
+  placeholder?: string;
+  loading?: "eager" | "lazy";
   sources?: ImageSourceGroup[];
   onSizeChange?: (e: SizeChangeEvent) => void;
   onLoad?: (e: ImageLoadEvent) => void;

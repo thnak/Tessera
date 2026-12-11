@@ -55,6 +55,16 @@ limits can be lowered or raised with `assets.imageMaxFileBytes`, `assets.imageMa
 `assets.imageMaxDecodedBytes` ([`project-config-v1.md`](../specs/project-config-v1.md)). These values were
 chosen by the assistant as starting points and are to be re-measured on target devices.
 
+### 2.1.1 Network images
+
+An `Image` source may be an `https://` URL (#1300); the scheme decides, and `http:`, `file:` and
+`data:` are rejected. Network bytes pass the same section 2.1 checks before they are accepted, in
+the order body cap (`max_response_bytes`), signature, declared dimensions, and then decode through
+the same `ImageDecodeCache` as an embedded asset. Their encoded bytes are cached in memory (unheld
+URLs, LRU, 16 MiB) and on disk in the app's cache directory (LRU, 64 MiB, revalidated with
+`ETag`/`Last-Modified`, `no-store` honoured), and the placeholder of section 2 is the `placeholder`
+prop. The pieces, the bounds and the failure handling are [`network-images.md`](network-images.md).
+
 ### 2.2 Decode at display size
 
 The 64 MiB limit bounds a single decode; it does not make a list of thumbnails affordable (issue #14:
