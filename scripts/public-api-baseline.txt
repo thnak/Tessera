@@ -5056,6 +5056,7 @@ class include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::Subtr
 struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreePaintCacheConfig
 struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreePaintCacheStats
 struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreeRecord
+struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreeRecordTables
 struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreeStatsDelta
 
 header include/tessera/ui/paint/text_field_geometry.hpp
