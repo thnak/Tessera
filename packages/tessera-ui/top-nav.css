@@ -10,6 +10,8 @@
   flex-direction: row;
   align-items: center;
   flex-shrink: 0;
+  width: 100%;
+  min-width: 0px;
   column-gap: var(--space-4);
   min-height: var(--size-app-bar);
   padding: 0px var(--space-4);
@@ -55,6 +57,30 @@
   flex-direction: row;
   flex-grow: 1;
   align-items: center;
+  column-gap: var(--space-1);
+  min-width: 0px;
+}
+
+/* A component host box sizes to its content, so an item host would shrink-wrap the row and hug
+   its label instead of taking the measured item box: contents makes the item root the row's
+   flex item (the same rule as MenuItem in menu.css). The host then measures zero-width, so
+   `useOverflow` resolves through it to the item root (overflow behavior). */
+TopNavItem {
+  display: contents;
+}
+
+/* The measured row of the data-driven overflow path (TopNav.tsx): it clips what does not fit and
+   would wrap otherwise, and it carries the More trigger's `useOverflow` measurement. The trigger
+   itself is Menu's (`menu.css`); the row holds nothing when the bar is narrower than one item. */
+.ttn-measure {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  flex-grow: 1;
+  flex-shrink: 1;
+  align-items: center;
+  min-width: 0px;
+  overflow: hidden;
   column-gap: var(--space-1);
 }
 
@@ -105,4 +131,11 @@
 .ttni-disabled {
   opacity: var(--opacity-disabled);
   cursor: default;
+}
+
+/* The overflow cut (TopNav.tsx): a hidden item keeps its layout box (the `useOverflow` walk needs
+   stable widths, as in `OverflowList`'s clipped row) but is not painted, hit-tested, focusable or
+   in the accessibility tree; its destination is in the More menu instead. */
+.ttni.ttni-hidden {
+  visibility: hidden;
 }

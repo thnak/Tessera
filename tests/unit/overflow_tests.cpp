@@ -148,6 +148,31 @@ void test_update_recomputes() {
     expect(overflow.outputs()[0].number == 1.0, "a larger reserved slot leaves room for one");
 }
 
+void test_tick_remeasures_after_resize() {
+    // Rule 10's host half (issue #1654): the host ticks behaviors after the frame's layout, so a
+    // resize re-splits on the next tick with unchanged options. Publishing a narrower row and
+    // ticking must move the cut without any `update` call.
+    Scene scene(5, 80.0f);
+    LayoutReadModel model;
+    scene.publish(model);
+    Overflow overflow;
+    auto args = options();
+    overflow.attach(Targets{std::array<Node*, 1>{scene.row}}, Services{.layout = &model},
+                    ArgsView{args});
+    expect(overflow.outputs()[0].number == 3.0, "three fit in the 300 px row");
+
+    std::vector<LayoutBox> boxes;
+    boxes.push_back(LayoutBox{scene.root.id(), {0, 0, 400, 400}});
+    boxes.push_back(LayoutBox{scene.row->id(), {0, 0, 170, 40}});
+    for (const Node* item : scene.items) {
+        boxes.push_back(LayoutBox{item->id(), item->bounds()});
+    }
+    model.publish(LayoutResult{std::move(boxes)}, 1.0f);
+    overflow.tick(0.0);
+    expect(overflow.outputs()[0].number == 2.0, "after the resize tick only two fit in 170 px");
+    expect(overflow.outputs()[1].boolean, "the row still overflows after the tick");
+}
+
 void test_no_model_reports_nothing_fits() {
     Scene scene(3, 80.0f);
     Overflow overflow;
@@ -208,6 +233,7 @@ int main() {
     test_reserved_slot();
     test_gap_is_counted();
     test_update_recomputes();
+    test_tick_remeasures_after_resize();
     test_no_model_reports_nothing_fits();
     test_unmeasured_child_stops_the_walk();
     test_detach_resets();

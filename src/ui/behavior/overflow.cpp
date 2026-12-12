@@ -42,6 +42,14 @@ void Overflow::update(const ArgsView& args) {
     measure();
 }
 
+void Overflow::tick(double /*now_s*/) {
+    // The host ticks behaviors after the frame's layout (the post-layout hook), which is the one
+    // moment the read model holds the new boxes: re-measure there, as `Intersection` and
+    // `ElementSize` do, so a resize re-splits without waiting for an input dispatch. The options
+    // are unchanged, so `reserved_`/`gap_` stand; an unchanged answer costs one walk.
+    measure();
+}
+
 void Overflow::detach() {
     target_ = nullptr;
     model_ = nullptr;
@@ -75,8 +83,24 @@ void Overflow::measure() {
     const double available = static_cast<double>(own->content_box.width) - reserved_;
     double used = 0.0;
     std::size_t count = 0;
+    std::size_t total = 0;
     for (const auto& child : target_->children()) {
-        const std::optional<layout::LayoutInfo> box = model_->find(*child);
+        ++total;
+        // A component host (`display: contents`, as `MenuItem` and `SelectOption` use) is a
+        // zero-width wrapper: its sole child root is the item the layout actually sized.
+        // Resolve through it so a row of library components measures its items, not their
+        // hosts. An unmeasured item stops the walk below either way.
+        const Node* item = child.get();
+        if (item->children().size() == 1) {
+            const Node* only = item->children().front().get();
+            const std::optional<layout::LayoutInfo> host_box = model_->find(*item);
+            const std::optional<layout::LayoutInfo> only_box = model_->find(*only);
+            if (only_box.has_value() &&
+                (!host_box.has_value() || host_box->border_box.width == 0.0f)) {
+                item = only;
+            }
+        }
+        const std::optional<layout::LayoutInfo> box = model_->find(*item);
         if (!box.has_value()) {
             // A child the last pass did not measure (added since) cannot be counted: counting it
             // would claim a width nobody measured.
@@ -91,7 +115,7 @@ void Overflow::measure() {
         ++count;
     }
     outputs_[0].number = static_cast<double>(count);
-    outputs_[1].boolean = count < target_->children().size();
+    outputs_[1].boolean = count < total;
 }
 
 } // namespace tessera::ui::behavior
