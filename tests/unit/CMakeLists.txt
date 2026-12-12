@@ -4521,6 +4521,9 @@ endif ()
 if (TARGET library_bottomsheet_switcher_runtime_tests AND TARGET tessera_testing)
     target_link_libraries(library_bottomsheet_switcher_runtime_tests PRIVATE tessera_testing)
 endif ()
+if (TARGET library_topnav_runtime_tests AND TARGET tessera_testing)
+    target_link_libraries(library_topnav_runtime_tests PRIVATE tessera_testing)
+endif ()
 
 # App-level test support (issue #454): the `tessera_testing` kit's own contract and its acceptance
 # tests. Own directory for the same reason as the others: one `add_subdirectory` here keeps this file
@@ -5284,6 +5287,18 @@ target_link_libraries(system_buttons_tests PRIVATE tessera_app tessera_runtime t
     tessera_input_pump tessera_appfw_navigation tessera_hal_window)
 
 add_test(NAME system_buttons COMMAND system_buttons_tests)
+
+# Issue #1654: the library TopNav lowers with its data-driven More menu (useOverflow) and the
+# legacy children form; `--write` owns the goldens under tests/golden/codegen/topnav that the
+# runtime test compiles.
+add_executable(library_topnav_lowering_tests
+    library_topnav_lowering_tests.cpp)
+target_link_libraries(library_topnav_lowering_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_topnav_lowering_tests PRIVATE
+    TESSERA_UI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
+    TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
+add_test(NAME library_topnav_lowering COMMAND library_topnav_lowering_tests)
 
 # Issue #223: the library SafeArea lowers, validates under a salt and generates C++.
 add_executable(library_safe_area_lowering_tests

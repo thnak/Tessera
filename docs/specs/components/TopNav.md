@@ -3,8 +3,8 @@ component: TopNav
 family: Navigation
 tier: 3
 status: current
-implementation: packages/tessera-ui/TopNav.tsx, TopNavItem.tsx, TopNavFlex.tsx, top-nav.css; no automatic More menu; scroll-spy by composition (ScrollSpy.tsx, issue #1653)
-verified_by: [library_scrollspy_runtime, library_scrollspy_lowering]
+implementation: packages/tessera-ui/TopNav.tsx, TopNavItem.tsx, TopNavFlex.tsx, top-nav.css; automatic More menu via the items path (issue #1654); scroll-spy by composition (ScrollSpy.tsx, issue #1653)
+verified_by: [library_scrollspy_runtime, library_scrollspy_lowering, library_topnav_runtime, library_topnav_lowering]
 ---
 
 # TopNav
@@ -74,7 +74,7 @@ stylesheet reaches (the library's convention today, see [Breadcrumb](Breadcrumb.
 |---|---|---|
 | Product icon and name | target | `ttn-product`, `ttn-product-icon`, `ttn-product-name` |
 | Navigation items | target | `ttn-items`, `ttni`, `ttni-icon`, `ttni-label` |
-| More menu | delegatesTo | Menu, composed by the caller as the last child (section 9) |
+| More menu | delegatesTo | Menu owned by the bar in the data-driven path (section 9); a caller-composed trailing `Menu` in the `children` form |
 | Flex area | target | `ttn-flex` (`TopNavFlex`) |
 
 - **Attributes:** `role="navigation"`, `role="button"`, `aria-label`, `aria-current`, `aria-disabled`.
@@ -90,7 +90,7 @@ Headless expectations in `packages/tessera-ui/_registration/TopNav.txt` cover FR
 
 ## 9. Current state
 
-Implemented without the automatic More menu. Gap (capability): moving the items that do not fit into a More menu needs one Slot rendered into two containers or a slot-children count API (component-model-v1.md section 1: one Slot, no duplicate `{children}`); `useOverflow` only reports a count. Until then the caller wraps the tail in a `Menu`. The scroll-spy landed as a caller composition (`ScrollSpy.tsx`, issue #1653): the page's `onScroll` offsets mark the section in view and selection scrolls with the ref's `scrollTo` (issue #1617), deliberately with no library hook.
+The automatic More menu landed as a data-driven path (issue #1654), because a component has one Slot and cannot move slot children into a second container (component-model-v1.md section 1: one Slot, no duplicate `{children}`): pass `items` (the labels, in order) and `onSelect(index)` (1-based), and the bar measures its items row with `useOverflow` (`moreReserved`, default 72, and `moreGap`, default 4), rendering only the leading items that fit and carrying the rest in its own `Menu` (`align="end"`, so the popup anchors to the end edge in LTR and RTL). Past the cut, items stay in the row with `visibility: hidden` (`TopNavItem`'s `hidden`) so the measurement walk keeps stable widths while paint, hit testing, focus and the accessibility tree skip them. `selectedItem` (1-based, 0 is none) marks the inline item and, when the selected destination sits in the menu, the trigger reads `<moreLabel>: <its label>` so the current page is never invisible. The boundary is pinned: an item fits when its width plus the gaps before it fits the row width minus `moreReserved`; at exactly that width it stays inline, one pixel narrower it moves to the menu. The `children` form keeps working untouched: `items` is only consulted when non-empty, and a caller who composes `TopNavItem`s with a trailing hand-made `Menu` gets the classic bar. The scroll-spy landed as a caller composition (`ScrollSpy.tsx`, issue #1653): the page's `onScroll` offsets mark the section in view and selection scrolls with the ref's `scrollTo` (issue #1617), deliberately with no library hook.
 
 ## 10. Decisions and open questions
 
