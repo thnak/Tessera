@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <span>
 
 namespace tessera::ui::animation {
 namespace {
@@ -222,8 +223,8 @@ std::optional<std::string> compose_values(std::string_view property, std::string
     return compose_color(underlying, effect);
 }
 
-void compose_sample(const std::vector<AnimationSample>& earlier, const AnimationEntry& entry,
-                    AnimationSample& sample) {
+void compose_sample_span(std::span<const AnimationSample> earlier, const AnimationEntry& entry,
+                         AnimationSample& sample) {
     if (entry.timing.composition == Composition::Replace) {
         return;
     }
@@ -254,6 +255,12 @@ void compose_sample(const std::vector<AnimationSample>& earlier, const Animation
             declaration.value = std::move(*composed);
         }
     }
+}
+
+void compose_sample(const std::vector<AnimationSample>& earlier, const AnimationEntry& entry,
+                    AnimationSample& sample) {
+    compose_sample_span(std::span<const AnimationSample>(earlier.data(), earlier.size()), entry,
+                        sample);
 }
 
 } // namespace tessera::ui::animation

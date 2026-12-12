@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -41,25 +42,9 @@ void apply_reduced_motion(AnimationInput& input) {
     }
 }
 
-bool is_finished(const AnimationEntry& entry) {
-    if (!std::isfinite(entry.timing.iterations)) {
-        return false;
-    }
-    if (entry.timing.duration <= 0.0) {
-        return entry.elapsed >= entry.timing.delay;
-    }
-    const double total = entry.timing.delay + entry.timing.duration * entry.timing.iterations;
-    return std::isfinite(total) && entry.elapsed >= total;
-}
-
-AnimationSample sample_entry(const AnimationEntry& entry, double at,
-                             const std::vector<style::PropertyRegistration>* registrations) {
-    AnimationSample sample;
-    sample.id = entry.id;
-    sample.target = entry.target;
-    sample.declarations = sample_keyframes(entry.keyframes, entry.timing, at, registrations);
-    return sample;
-}
+// The tick's sampling helpers (earlier-count, sample cache, slot emission) and the tick
+// itself live in runtime_tick.cpp, split out when the retained tick_into pushed this file
+// past the size limit.
 
 } // namespace
 
@@ -104,98 +89,6 @@ AnimationId AnimationRuntime::start(AnimationInput input) {
                  fills_.end());
     entries_.push_back(std::move(entry));
     return entries_.back().id;
-}
-
-AnimationTickResult AnimationRuntime::tick(double dt) {
-    AnimationTickResult result;
-    if (!std::isfinite(dt) || dt < 0.0) {
-        result.keep_awake =
-            std::any_of(entries_.begin(), entries_.end(),
-                        [this](const AnimationEntry& entry) { return !frozen(entry); });
-        return result;
-    }
-
-    now_ += dt;
-    const std::size_t first_new_event = pending_events_.size();
-    std::vector<AnimationEntry> finished;
-    for (AnimationEntry& entry : entries_) {
-        if (frozen(entry)) {
-            continue;
-        }
-
-        entry.elapsed += dt;
-        report_progress(entry);
-        if (!is_finished(entry)) {
-            continue;
-        }
-
-        result.finished.push_back(entry.id);
-        if (entry.timing.fill == FillMode::Forwards || entry.timing.fill == FillMode::Both) {
-            entry.elapsed = entry.timing.delay + entry.timing.duration * entry.timing.iterations;
-        }
-        finished.push_back(std::move(entry));
-    }
-
-    entries_.erase(std::remove_if(entries_.begin(), entries_.end(),
-                                  [&](const AnimationEntry& entry) {
-                                      return std::any_of(finished.begin(), finished.end(),
-                                                         [&](const AnimationEntry& done) {
-                                                             return done.id == entry.id;
-                                                         });
-                                  }),
-                   entries_.end());
-
-    struct FinishedCallback {
-        AnimationId id = 0;
-        AnimationCallback callback;
-    };
-    std::vector<FinishedCallback> callbacks;
-    callbacks.reserve(finished.size());
-    for (AnimationEntry& entry : finished) {
-        const AnimationId id = entry.id;
-        AnimationCallback callback = entry.on_complete;
-        const double active = entry.timing.duration * entry.timing.iterations;
-        push_event(entry, AnimationPhase::End, active,
-                   entry.start_time + std::max(entry.timing.delay, 0.0) + active);
-        if (entry.timing.fill == FillMode::Forwards || entry.timing.fill == FillMode::Both) {
-            fills_.push_back(std::move(entry));
-        }
-        if (callback) {
-            callbacks.push_back(FinishedCallback{id, std::move(callback)});
-        }
-    }
-    // Events happened at different times inside this step (a short animation ended before a long
-    // one started its second iteration): deliver them in that order, ties by start order.
-    std::stable_sort(pending_events_.begin() + static_cast<std::ptrdiff_t>(first_new_event),
-                     pending_events_.end(),
-                     [](const AnimationEvent& lhs, const AnimationEvent& rhs) {
-                         return lhs.at != rhs.at ? lhs.at < rhs.at : lhs.id < rhs.id;
-                     });
-    for (FinishedCallback& entry : callbacks) {
-        entry.callback(entry.id);
-    }
-
-    result.samples.reserve(entries_.size() + fills_.size());
-    for (const AnimationEntry& entry : entries_) {
-        AnimationSample sample = sample_entry(entry, entry.elapsed, property_registrations_);
-        compose_sample(result.samples, entry, sample);
-        result.dirty = result.dirty | dirty_for_declarations(sample.declarations);
-        result.samples.push_back(std::move(sample));
-    }
-    for (AnimationEntry& fill : fills_) {
-        AnimationSample sample = sample_entry(fill, fill.elapsed, property_registrations_);
-        compose_sample(result.samples, fill, sample);
-        sample.held = fill.fill_reported;
-        if (!sample.held) {
-            result.dirty = result.dirty | dirty_for_declarations(sample.declarations);
-            fill.fill_reported = true;
-        }
-        result.samples.push_back(std::move(sample));
-    }
-
-    result.keep_awake = std::any_of(entries_.begin(), entries_.end(),
-                                    [this](const AnimationEntry& entry) { return !frozen(entry); });
-    return result;
 }
 
 std::size_t AnimationRuntime::non_essential_active() const {
@@ -341,6 +234,7 @@ bool AnimationRuntime::restart_target_name(std::uint64_t target, style::Symbol n
             entry.elapsed = 0.0;
             entry.paused = false;
             reset_progress(entry);
+            clear_cache(entry);
             found = true;
         }
     }
@@ -353,6 +247,7 @@ bool AnimationRuntime::restart_target_name(std::uint64_t target, style::Symbol n
         entry.elapsed = 0.0;
         entry.paused = false;
         reset_progress(entry);
+        clear_cache(entry);
         revived.push_back(std::move(entry));
         return true;
     });
@@ -374,6 +269,7 @@ bool AnimationRuntime::restart(AnimationId id) {
         active->elapsed = 0.0;
         active->paused = false;
         reset_progress(*active);
+        clear_cache(*active);
         return true;
     }
 
@@ -385,6 +281,7 @@ bool AnimationRuntime::restart(AnimationId id) {
     settled->elapsed = 0.0;
     settled->paused = false;
     reset_progress(*settled);
+    clear_cache(*settled);
     entries_.push_back(std::move(*settled));
     fills_.erase(settled);
     return true;

@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <map>
 #include <optional>
 #include <string>
@@ -56,20 +57,23 @@ NumericValue parse_numeric(std::string_view value) {
     return NumericValue{number, std::string(unit), true};
 }
 
-std::string format_number(double value) {
+void format_number_into(std::string& out, double value) {
     if (std::abs(value) < 0.00005) {
         value = 0.0;
     }
     char buffer[64] = {};
     std::snprintf(buffer, sizeof(buffer), "%.4f", value);
-    std::string result(buffer);
-    while (!result.empty() && result.back() == '0') {
-        result.pop_back();
+    std::size_t length = std::strlen(buffer);
+    while (length > 0 && buffer[length - 1] == '0') {
+        --length;
     }
-    if (!result.empty() && result.back() == '.') {
-        result.pop_back();
+    if (length > 0 && buffer[length - 1] == '.') {
+        --length;
     }
-    return result.empty() ? "0" : result;
+    out.assign(buffer, length == 0 ? std::size_t{1} : length);
+    if (length == 0) {
+        out[0] = '0';
+    }
 }
 
 // Whether `value` can be a colour: a function other than the colour ones (a `translateX(...)`) is
@@ -116,64 +120,73 @@ find_registration(const std::vector<style::PropertyRegistration>* registrations,
     return nullptr;
 }
 
-std::string interpolate_value(std::string_view property, std::string_view from, std::string_view to,
-                              double t, const style::PropertyRegistration* registration) {
+// Writes the interpolated value into `out` in place (its buffer is reused, so a retained sample
+// slot pays no allocation), returning a reference to it. The special interpolators would each
+// build their own string; the `_into` forms in their headers write here instead.
+std::string& interpolate_value_into(std::string& out, std::string_view property,
+                                    std::string_view from, std::string_view to, double t,
+                                    const style::PropertyRegistration* registration) {
     // A non-universal `@property` registration owns the interpolation: a typed pair blends by
     // type, and a mismatched pair (a different union component, or a value the syntax rejects) is
     // discrete. The untyped heuristics below would otherwise guess from the text alone.
     if (registration != nullptr && !registration->universal) {
-        if (std::optional<std::string> typed =
-                style::interpolate_registered_value(*registration, from, to, t)) {
-            return std::move(*typed);
+        if (style::interpolate_registered_value_into(out, *registration, from, to, t)) {
+            return out;
         }
-        return std::string(t < 0.5 ? from : to);
+        out.assign(t < 0.5 ? from : to);
+        return out;
     }
     if (property == "visibility" && t > 0.0 && t < 1.0 &&
         (tessera::detail::trim(from) == "visible" || tessera::detail::trim(to) == "visible")) {
         // CSS Transitions 2: a visibility interpolation stays visible for the whole run when
         // either end is visible, so a fade-out is seen before the element hides.
-        return "visible";
+        out.assign("visible");
+        return out;
     }
     if (property == "box-shadow") {
-        if (std::optional<std::string> shadow = interpolate_box_shadow(from, to, t)) {
-            return std::move(*shadow);
+        if (interpolate_box_shadow_into(out, from, to, t)) {
+            return out;
         }
     }
     if (property == "text-shadow") {
-        if (std::optional<std::string> shadow = interpolate_text_shadow(from, to, t)) {
-            return std::move(*shadow);
+        if (interpolate_text_shadow_into(out, from, to, t)) {
+            return out;
         }
     }
     if (property == "clip-path") {
-        if (std::optional<std::string> shape = interpolate_clip_path(from, to, t)) {
-            return std::move(*shape);
+        if (interpolate_clip_path_into(out, from, to, t)) {
+            return out;
         }
     }
     if (property == "transform") {
-        if (std::optional<std::string> transform = interpolate_transform(from, to, t)) {
-            return std::move(*transform);
+        if (interpolate_transform_into(out, from, to, t)) {
+            return out;
         }
     }
     if (property == "background-image") {
-        if (std::optional<std::string> gradient = interpolate_gradient(from, to, t)) {
-            return std::move(*gradient);
+        if (interpolate_gradient_into(out, from, to, t)) {
+            return out;
         }
     }
     if (may_be_color(from) && may_be_color(to)) {
         const style::ColorParseResult from_color = style::parse_color(from);
         const style::ColorParseResult to_color = style::parse_color(to);
         if (from_color.ok && to_color.ok) {
-            return style::format_color(
-                style::interpolate_color(from_color.color, to_color.color, static_cast<float>(t)));
+            style::format_color_into(out, style::interpolate_color(from_color.color, to_color.color,
+                                                                   static_cast<float>(t)));
+            return out;
         }
     }
 
     const NumericValue lhs = parse_numeric(from);
     const NumericValue rhs = parse_numeric(to);
     if (lhs.ok && rhs.ok && lhs.unit == rhs.unit) {
-        return format_number(lhs.value + (rhs.value - lhs.value) * t) + lhs.unit;
+        format_number_into(out, lhs.value + (rhs.value - lhs.value) * t);
+        out += lhs.unit;
+        return out;
     }
-    return std::string(t < 0.5 ? from : to);
+    out.assign(t < 0.5 ? from : to);
+    return out;
 }
 
 double directed_progress(double local, double iteration, Direction direction) {
@@ -195,11 +208,12 @@ double eased_progress(const KeyframeTiming& timing, double local, double iterati
                 static_cast<float>(directed_progress(local, iteration, timing.direction)));
 }
 
-std::vector<style::Declaration>
-sample_at(const style::KeyframeBlock& keyframes, double progress,
-          const std::vector<style::PropertyRegistration>* registrations) {
+void sample_at_into(std::vector<style::Declaration>& result, const style::KeyframeBlock& keyframes,
+                    double progress,
+                    const std::vector<style::PropertyRegistration>* registrations) {
     if (keyframes.steps.empty()) {
-        return {};
+        result.resize(0);
+        return;
     }
 
     const double clamped = std::clamp(progress, 0.0, 1.0) * 100.0;
@@ -209,10 +223,12 @@ sample_at(const style::KeyframeBlock& keyframes, double progress,
     }
 
     if (upper == 0) {
-        return keyframes.steps.front().declarations;
+        result = keyframes.steps.front().declarations;
+        return;
     }
     if (upper >= keyframes.steps.size()) {
-        return keyframes.steps.back().declarations;
+        result = keyframes.steps.back().declarations;
+        return;
     }
 
     const style::KeyframeStep& from = keyframes.steps[upper - 1];
@@ -233,43 +249,65 @@ sample_at(const style::KeyframeBlock& keyframes, double progress,
         return nullptr;
     };
 
-    std::vector<style::Declaration> result;
-    result.reserve(from.declarations.size() + to.declarations.size());
+    // The retained buffer is reused slot by slot: each output declaration overwrites the one at
+    // its index (strings assigned in place), and only a longer result than the buffer has ever
+    // held grows it. The buffer is never shrunk below `written` mid-sample: `resize` down then
+    // up would destroy the tail declarations' string buffers and re-allocate them next tick, so
+    // the logical shrink happens once, at the end. The `from`/`to` declarations are read through
+    // pointers into the keyframe block, never into `result`, so overwriting while reading is
+    // safe.
+    const std::size_t capacity = from.declarations.size() + to.declarations.size();
+    if (result.size() < capacity) {
+        result.resize(capacity);
+    }
+    std::size_t written = 0;
     for (const style::Declaration& declaration : from.declarations) {
         if (last_of(from.declarations, declaration.property) != &declaration) {
             continue;
         }
-        style::Declaration sampled = declaration;
+        style::Declaration& sampled = result[written++];
+        sampled.property = declaration.property;
+        sampled.value = declaration.value;
+        sampled.important = declaration.important;
+        sampled.offset = declaration.offset;
         if (const style::Declaration* target = last_of(to.declarations, declaration.property)) {
-            sampled.value =
-                interpolate_value(declaration.property, declaration.value, target->value, t,
-                                  find_registration(registrations, declaration.property));
+            interpolate_value_into(sampled.value, declaration.property, declaration.value,
+                                   target->value, t,
+                                   find_registration(registrations, declaration.property));
         }
-        result.push_back(std::move(sampled));
     }
     for (const style::Declaration& declaration : to.declarations) {
         if (last_of(to.declarations, declaration.property) == &declaration &&
             last_of(from.declarations, declaration.property) == nullptr) {
-            result.push_back(declaration);
+            result[written++] = declaration;
         }
     }
-    std::sort(result.begin(), result.end(),
+    // Sort only the written prefix, then shrink the logical size. The tail slots at or past
+    // `written` were never written this tick, so shrinking destroys only stale buffers from
+    // earlier longer samples; a steady sample of the same shape reuses the written prefix's
+    // buffers, which is where the per-tick string work is.
+    std::sort(result.begin(), result.begin() + static_cast<std::ptrdiff_t>(written),
               [](const style::Declaration& l, const style::Declaration& r) {
                   return l.property < r.property;
               });
-    return result;
+    result.resize(written);
 }
 
 } // namespace
 
-std::vector<style::Declaration>
-sample_keyframes(const style::KeyframeBlock& keyframes, const KeyframeTiming& timing,
-                 double elapsed_seconds,
-                 const std::vector<style::PropertyRegistration>* registrations) {
+void sample_keyframes_into(std::vector<style::Declaration>& out,
+                           const style::KeyframeBlock& keyframes, const KeyframeTiming& timing,
+                           double elapsed_seconds,
+                           const std::vector<style::PropertyRegistration>* registrations) {
+    // No `out.clear()` here: clearing destroys the retained declarations (and their string
+    // buffers), which is exactly the re-allocation this form exists to avoid. Every path below
+    // sets the logical size explicitly (`sample_at_into` resizes to what it wrote; the empty
+    // paths shrink to zero, which destroys only already-written-out slots).
     if (!std::isfinite(elapsed_seconds) || !std::isfinite(timing.delay) ||
         !std::isfinite(timing.duration) || timing.duration < 0.0 || std::isnan(timing.iterations) ||
         timing.iterations <= 0.0) {
-        return {};
+        out.resize(0);
+        return;
     }
 
     const bool fill_backwards = timing.fill == FillMode::Backwards || timing.fill == FillMode::Both;
@@ -277,33 +315,50 @@ sample_keyframes(const style::KeyframeBlock& keyframes, const KeyframeTiming& ti
 
     if (elapsed_seconds < timing.delay) {
         if (!fill_backwards) {
-            return {};
+            out.resize(0);
+            return;
         }
-        return sample_at(keyframes, eased_progress(timing, 0.0, 0.0), registrations);
+        sample_at_into(out, keyframes, eased_progress(timing, 0.0, 0.0), registrations);
+        return;
     }
 
     const double active = elapsed_seconds - timing.delay;
     if (timing.duration <= 0.0) {
-        return fill_forwards ? sample_at(keyframes, eased_progress(timing, 1.0, 0.0), registrations)
-                             : std::vector<style::Declaration>{};
+        if (fill_forwards) {
+            sample_at_into(out, keyframes, eased_progress(timing, 1.0, 0.0), registrations);
+        } else {
+            out.resize(0);
+        }
+        return;
     }
 
     const double total = timing.duration * timing.iterations;
     if (std::isfinite(total) && active >= total) {
         if (!fill_forwards) {
-            return {};
+            out.resize(0);
+            return;
         }
         const double whole = std::floor(timing.iterations);
         const bool exact = timing.iterations == whole;
         const double iteration = exact ? std::max(0.0, whole - 1.0) : whole;
         const double local = exact ? 1.0 : timing.iterations - whole;
-        return sample_at(keyframes, eased_progress(timing, local, iteration), registrations);
+        sample_at_into(out, keyframes, eased_progress(timing, local, iteration), registrations);
+        return;
     }
 
     const double iteration_position = active / timing.duration;
     const double iteration = std::floor(iteration_position);
     const double local = iteration_position - iteration;
-    return sample_at(keyframes, eased_progress(timing, local, iteration), registrations);
+    sample_at_into(out, keyframes, eased_progress(timing, local, iteration), registrations);
+}
+
+std::vector<style::Declaration>
+sample_keyframes(const style::KeyframeBlock& keyframes, const KeyframeTiming& timing,
+                 double elapsed_seconds,
+                 const std::vector<style::PropertyRegistration>* registrations) {
+    std::vector<style::Declaration> result;
+    sample_keyframes_into(result, keyframes, timing, elapsed_seconds, registrations);
+    return result;
 }
 
 } // namespace tessera::ui::animation
