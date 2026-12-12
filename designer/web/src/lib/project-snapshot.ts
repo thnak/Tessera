@@ -102,6 +102,46 @@ export function themeOf(
 }
 
 /**
+ * The package roots `tessera.json` names (`packages`): `{ name, root }` pairs in document order,
+ * or `[]` when there is no config, no `packages`, or one the page cannot read. A malformed entry
+ * (a missing or empty `name`/`root`) is skipped rather than staged: the module then reports the
+ * bare specifier unsupported, which is the honest answer for a half-typed config, and the codegen
+ * driver owns the precise refusal. Roots are confined the way every project path is: a value
+ * that escapes the root or climbs above it is skipped, never staged as-is.
+ */
+export function packagesOf(
+  files: readonly ProjectFile[],
+  textOf: (path: string) => string,
+): { name: string; root: string }[] {
+  if (files.find((file) => file.path === "tessera.json") === undefined) {
+    return [];
+  }
+  let packages: unknown;
+  try {
+    packages = (JSON.parse(textOf("tessera.json")) as { packages?: unknown }).packages;
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(packages)) {
+    return [];
+  }
+  const roots: { name: string; root: string }[] = [];
+  for (const item of packages as { name?: unknown; root?: unknown }[]) {
+    const name = typeof item?.name === "string" ? item.name : "";
+    const root = typeof item?.root === "string" ? item.root : "";
+    if (name === "" || root === "") {
+      continue;
+    }
+    const normalized = root.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
+    if (normalized === "" || normalized.startsWith("/") || normalized.split("/").includes("..")) {
+      continue;
+    }
+    roots.push({ name, root: normalized });
+  }
+  return roots;
+}
+
+/**
  * The text of `ui/services.json` as its buffer holds it, or `null` when the project has none or it is
  * empty. Without it a component with `useResource` has no service to bind and the preview shows no
  * resource (#976); a malformed one is the engine's diagnostic to give, so it is handed over as typed.
@@ -223,10 +263,12 @@ export function projectSnapshot(
   const theme = themeOf(files, textOf);
   const servicesManifest = servicesManifestOf(files, textOf);
   const catalog = catalogOf(files, textOf, locale);
+  const packages = packagesOf(files, textOf);
   return {
     ...(theme === null ? {} : { theme }),
     ...(servicesManifest === null ? {} : { servicesManifest }),
     ...(catalog === null ? {} : { catalog }),
+    ...(packages.length === 0 ? {} : { packages }),
     entry: entry.path,
     sources: files
       .filter((file) => file.kind === "source")

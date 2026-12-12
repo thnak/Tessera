@@ -70,11 +70,10 @@ struct ProjectInput {
     // does; the key check and the unused-key report always use `catalog`.
     std::string_view preview_catalog{};
     std::string_view preview_locale{};
-    // The project's package roots (`packages` of tessera.json). Empty in the Studio today (the
-    // page stages no package table yet), so a bare specifier stays the lowering's ordinary
-    // unsupported-import error there; the host loaders (CLI/MCP) fill it from the same config
-    // the codegen driver reads, and evaluation identity includes it: the same entry under a
-    // different package table is a different program.
+    // The project's package roots (`packages` of tessera.json). The host loaders (CLI/MCP) and
+    // the Studio stage (`wasm_project_stage`) fill it from the same config the codegen driver
+    // reads, and evaluation identity includes it: the same entry under a different package table
+    // is a different program.
     std::span<const ProjectPackage> packages{};
 };
 

@@ -17,6 +17,7 @@
 #include "diagnose.hpp"
 #include "scene_evaluate.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "wasm_project_stage.hpp"
 
 #include <array>
 #include <string>
@@ -306,6 +307,34 @@ void test_diagnosing_without_an_entry_says_so() {
            "an entry that is not a file is named");
 }
 
+// The Studio's stage mirrors the host loader's package table: `add_package` reaches
+// `ProjectInput::packages` (re-staging a name replaces its root) and `begin` forgets it, so a
+// package import evaluates over the staged project exactly as over the folder.
+void test_the_stage_carries_the_package_table() {
+    cli::ProjectStage stage;
+    stage.begin();
+    stage.add_source("ui/App.tsx", "import { Widget } from \"mykit/Widget\";\n"
+                                   "export function App(): Node {\n"
+                                   "  return (<View><Widget /></View>);\n"
+                                   "}\n");
+    stage.add_source("packages/mykit/Widget.tsx", "export function Widget(): Node {\n"
+                                                  "  return (<View><Text>Widget</Text></View>);\n"
+                                                  "}\n");
+    stage.set_entry("ui/App.tsx");
+    stage.add_package("mykit", "packages/mykit");
+    stage.add_package("mykit", "packages/mykit");
+
+    const cli::ProjectInput input = stage.input();
+    expect(input.packages.size() == 1 && input.packages[0].name == "mykit" &&
+               input.packages[0].root == "packages/mykit",
+           "the stage stages one package root per name");
+    const auto scene = cli::evaluate_project(input, "demo", {});
+    expect(scene.has_value(), "a package import evaluates over the staged project");
+
+    stage.begin();
+    expect(stage.input().packages.empty(), "begin forgets the package table");
+}
+
 } // namespace
 
 int main() {
@@ -323,6 +352,7 @@ int main() {
     test_a_missing_stylesheet_names_the_importer();
     test_a_package_import_resolves_through_its_root();
     test_configured_library_root_without_sources_uses_the_registry();
+    test_the_stage_carries_the_package_table();
     test_a_windows_path_is_the_same_file();
     if (failures != 0) {
         tessera::testing::err() << "scene_project: " << failures << " failure(s)\n";
