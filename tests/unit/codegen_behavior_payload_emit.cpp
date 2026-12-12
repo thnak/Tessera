@@ -7,27 +7,27 @@
 
 #include "codegen_behavior_payload_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::cerr << "usage: codegen_behavior_payload_emit <out-dir>\n";
+        tessera::testing::err() << "usage: codegen_behavior_payload_emit <out-dir>\n";
         return 2;
     }
     namespace fixture = tessera::test::behavior_payload;
     std::string error;
     const auto module = fixture::compile(error);
     if (!module) {
-        std::cerr << error << "\n";
+        tessera::testing::err() << error << "\n";
         return 1;
     }
     const auto generated = tessera::compiler::codegen::generate(*module, {}, std::nullopt);
     if (!generated) {
-        std::cerr << "codegen: " << generated.error().front() << "\n";
+        tessera::testing::err() << "codegen: " << generated.error().front() << "\n";
         return 1;
     }
     for (const auto& file : *generated) {

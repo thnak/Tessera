@@ -10,12 +10,12 @@
 #include "tessera/app/host.hpp"
 #include "tessera/hal/cutout.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
 #include <cmath>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -33,7 +33,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -195,7 +195,7 @@ int main() {
     }
 
     if (failures == 0) {
-        std::cout << "library safe area runtime passed\n";
+        tessera::testing::out() << "library safe area runtime passed\n";
     }
     return failures == 0 ? 0 : 1;
 }

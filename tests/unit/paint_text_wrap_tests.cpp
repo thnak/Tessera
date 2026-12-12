@@ -5,6 +5,7 @@
 // white-space mode fallbacks, damage-clipped replay, and an env-gated 200-word Debug benchmark.
 
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -17,7 +18,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -59,7 +59,7 @@ constexpr std::string_view kParagraph = "one two three four five six seven eight
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_text_wrap: " << message << "\n";
+        tessera::testing::err() << "paint_text_wrap: " << message << "\n";
     }
     return condition;
 }
@@ -471,8 +471,8 @@ void benchmark_200_words() {
     const double microseconds =
         static_cast<double>(std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count()) /
         (static_cast<double>(kIterations) * 1000.0);
-    std::cout << "paint_text_wrap bench: 200 words, 300px wrap -> " << lines << " lines, "
-              << microseconds << " us/layout (Debug)\n";
+    tessera::testing::out() << "paint_text_wrap bench: 200 words, 300px wrap -> " << lines
+                            << " lines, " << microseconds << " us/layout (Debug)\n";
 }
 
 } // namespace
@@ -492,9 +492,9 @@ int main(int argc, char** argv) {
         benchmark_200_words();
     }
     if (!ok) {
-        std::cerr << "paint_text_wrap: failed\n";
+        tessera::testing::err() << "paint_text_wrap: failed\n";
         return 1;
     }
-    std::cout << "paint_text_wrap: ok\n";
+    tessera::testing::out() << "paint_text_wrap: ok\n";
     return 0;
 }

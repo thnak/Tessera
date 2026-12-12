@@ -12,6 +12,7 @@
 #include "tessera/hal/window_cutout_fold.hpp"
 #include "tessera/harness/frame_capture.hpp"
 #include "tessera/harness/frame_check.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/capsule/live_capsule.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -22,7 +23,6 @@
 #include <deque>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -60,7 +60,7 @@ bool update_goldens = false;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "live_capsule_golden: " << message << "\n";
+        tessera::testing::err() << "live_capsule_golden: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -299,7 +299,7 @@ int main(int argc, char** argv) {
             update_goldens = true;
             continue;
         }
-        std::cerr << "live_capsule_golden: unknown argument " << argv[index] << "\n";
+        tessera::testing::err() << "live_capsule_golden: unknown argument " << argv[index] << "\n";
         return 2;
     }
     for (const Theme& theme : kThemes) {
@@ -314,13 +314,13 @@ int main(int argc, char** argv) {
         run_case(Form::MidExpand, cutout, kThemes[0]);
     }
     if (failures != 0) {
-        std::cerr << "live_capsule_golden: " << failures << " failure(s)\n";
+        tessera::testing::err() << "live_capsule_golden: " << failures << " failure(s)\n";
         return 1;
     }
     if (checked == 0) {
-        std::cout << "live_capsule_golden: skipped (no lavapipe or Vulkan device)\n";
+        tessera::testing::out() << "live_capsule_golden: skipped (no lavapipe or Vulkan device)\n";
         return 0;
     }
-    std::cout << "live_capsule_golden: ok (" << checked << " frames)\n";
+    tessera::testing::out() << "live_capsule_golden: ok (" << checked << " frames)\n";
     return 0;
 }

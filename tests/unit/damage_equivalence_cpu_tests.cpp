@@ -16,6 +16,7 @@
 #include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
@@ -26,7 +27,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -61,7 +61,8 @@ constexpr std::uint32_t kTileCount = 9;
 
 bool expect(bool condition, const char* case_name, const char* message) {
     if (!condition) {
-        std::cerr << "damage_equivalence_cpu[" << case_name << "]: " << message << "\n";
+        tessera::testing::err() << "damage_equivalence_cpu[" << case_name << "]: " << message
+                                << "\n";
     }
     return condition;
 }
@@ -252,8 +253,8 @@ bool expect_pixel(const CpuCanvas& canvas, std::uint32_t x, std::uint32_t y, std
 bool expect_equivalent(const CpuCanvas& actual, const CpuCanvas& expected, const char* case_name) {
     const PixelDiff diff = compare(actual, expected);
     if (!expect(diff.mismatched == 0, case_name, "dirty-only pixels differ from full redraw")) {
-        std::cerr << "  first mismatched pixel=" << diff.first << " mismatched=" << diff.mismatched
-                  << "\n";
+        tessera::testing::err() << "  first mismatched pixel=" << diff.first
+                                << " mismatched=" << diff.mismatched << "\n";
         return false;
     }
     return true;
@@ -486,9 +487,9 @@ int main() {
     ok = check_scissor_count_fallback() && ok;
     ok = check_determinism() && ok;
     if (!ok) {
-        std::cerr << "damage_equivalence_cpu: failed\n";
+        tessera::testing::err() << "damage_equivalence_cpu: failed\n";
         return 1;
     }
-    std::cout << "damage_equivalence_cpu: ok\n";
+    tessera::testing::out() << "damage_equivalence_cpu: ok\n";
     return 0;
 }

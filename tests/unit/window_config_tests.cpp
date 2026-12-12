@@ -19,12 +19,12 @@
 #include "tessera/hal/window.hpp"
 #include "tessera/runtime/config.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "window_config.hpp"
 
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -67,7 +67,7 @@ using tessera::ui::style::KeyframeStep;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "window_config: " << message << "\n";
+        tessera::testing::err() << "window_config: " << message << "\n";
     }
     return condition;
 }
@@ -489,9 +489,9 @@ int main() {
     ok = msaa_rule_reaches_the_presentation() && ok;
     ok = mapped_interpolation_reaches_the_paint_seam() && ok;
     if (!ok) {
-        std::cerr << "window_config: FAILED\n";
+        tessera::testing::err() << "window_config: FAILED\n";
         return 1;
     }
-    std::cout << "window_config: ok\n";
+    tessera::testing::out() << "window_config: ok\n";
     return 0;
 }

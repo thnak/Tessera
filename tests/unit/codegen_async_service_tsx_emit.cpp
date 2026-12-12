@@ -12,10 +12,10 @@
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -103,7 +103,7 @@ bool compile(const char* source, const services::ServicesManifest& manifest, Com
     out.map = std::make_unique<jsx::SourceMap>(out.text);
     jsx::DiagnosticSink sink(*out.map, jsx::Limits{});
     if (!out.parsed.ok()) {
-        std::cerr << "the fixture does not parse\n";
+        tessera::testing::err() << "the fixture does not parse\n";
         return false;
     }
     // `useAsyncEffect` becomes the async `useEffect` in this pass, before the analysis.
@@ -111,15 +111,16 @@ bool compile(const char* source, const services::ServicesManifest& manifest, Com
         jsx::expand_custom_hooks(*out.parsed.root, *out.map, jsx::FrontEndOptions{}, sink);
     for (const jsx::Diagnostic& diagnostic : sink.diagnostics()) {
         if (diagnostic.severity == jsx::Severity::Error) {
-            std::cerr << "expansion: " << diagnostic.code << ": " << diagnostic.message << "\n";
+            tessera::testing::err()
+                << "expansion: " << diagnostic.code << ": " << diagnostic.message << "\n";
             return false;
         }
     }
     out.analyzed = std::make_unique<rules::AnalyzedModule>(rules::analyze_module(
         *out.parsed.root, *out.map, jsx::Limits{}, nullptr, &metrics.call_sites, &manifest));
     if (out.analyzed->has_errors()) {
-        std::cerr << "analysis: " << out.analyzed->diagnostics.front().code << ": "
-                  << out.analyzed->diagnostics.front().message << "\n";
+        tessera::testing::err() << "analysis: " << out.analyzed->diagnostics.front().code << ": "
+                                << out.analyzed->diagnostics.front().message << "\n";
         return false;
     }
     return true;
@@ -129,7 +130,7 @@ bool compile(const char* source, const services::ServicesManifest& manifest, Com
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::cerr << "usage: codegen_async_service_tsx_emit <out-dir>\n";
+        tessera::testing::err() << "usage: codegen_async_service_tsx_emit <out-dir>\n";
         return 2;
     }
     services::ManifestService catalog;
@@ -163,8 +164,8 @@ int main(int argc, char** argv) {
                                bare.map.get()}};
     lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "demo");
     if (!lowered) {
-        std::cerr << "lowering: " << lowered.error().front().code << ": "
-                  << lowered.error().front().message << "\n";
+        tessera::testing::err() << "lowering: " << lowered.error().front().code << ": "
+                                << lowered.error().front().message << "\n";
         return 1;
     }
     ir::IrModule module;
@@ -175,7 +176,7 @@ int main(int argc, char** argv) {
     module.types = std::move(lowered->types);
     const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
     if (!generated) {
-        std::cerr << "codegen: " << generated.error().front() << "\n";
+        tessera::testing::err() << "codegen: " << generated.error().front() << "\n";
         return 1;
     }
     for (const codegen::GeneratedFile& file : *generated) {

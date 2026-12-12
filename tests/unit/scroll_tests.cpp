@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -10,7 +11,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -40,7 +40,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scroll: " << message << "\n";
+        tessera::testing::err() << "scroll: " << message << "\n";
     }
     return condition;
 }
@@ -485,6 +485,6 @@ int main() {
         return 9;
     }
 
-    std::cout << "scroll: ok\n";
+    tessera::testing::out() << "scroll: ok\n";
     return 0;
 }

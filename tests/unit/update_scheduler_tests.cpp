@@ -3,9 +3,9 @@
 // UpdateScheduler (issue #5): batching, parent-before-child order, wake edges, re-entrant dirtying
 // with a bounded pass budget, detach during a flush, and the headless no-op while detached.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -16,7 +16,7 @@ using tessera::ui::UpdateTicket;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "update_scheduler: " << message << "\n";
+        tessera::testing::err() << "update_scheduler: " << message << "\n";
     }
     return condition;
 }
@@ -486,6 +486,6 @@ int main() {
     if (!detach_during_flush()) {
         return 6;
     }
-    std::cout << "update_scheduler: ok\n";
+    tessera::testing::out() << "update_scheduler: ok\n";
     return 0;
 }

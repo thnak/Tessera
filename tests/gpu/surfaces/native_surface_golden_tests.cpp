@@ -35,13 +35,13 @@
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_device_info.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -83,7 +83,7 @@ bool update_goldens = false;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "native_surface_golden: " << message << "\n";
+        tessera::testing::err() << "native_surface_golden: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -223,7 +223,8 @@ int main(int argc, char** argv) {
             update_goldens = true;
             continue;
         }
-        std::cerr << "native_surface_golden: unknown argument " << argv[index] << "\n";
+        tessera::testing::err() << "native_surface_golden: unknown argument " << argv[index]
+                                << "\n";
         return 2;
     }
 
@@ -235,7 +236,8 @@ int main(int argc, char** argv) {
         device_desc.backend = tessera::rendering::rhi::Backend::Vulkan;
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "native_surface_golden: skipped (no Vulkan device: " << error.what() << ")\n";
+        tessera::testing::out() << "native_surface_golden: skipped (no Vulkan device: "
+                                << error.what() << ")\n";
         return failures == 0 ? 0 : 1;
     }
 
@@ -244,33 +246,36 @@ int main(int argc, char** argv) {
     const std::optional<tessera::rendering::vulkan::VulkanDeviceInfo> info =
         tessera::rendering::vulkan::device_info(*device);
     if (!info) {
-        std::cout << "native_surface_golden: skipped (device reports no Vulkan properties)\n";
+        tessera::testing::out()
+            << "native_surface_golden: skipped (device reports no Vulkan properties)\n";
         return failures == 0 ? 0 : 1;
     }
-    std::cout << "native_surface_golden: device " << info->describe() << "\n";
+    tessera::testing::out() << "native_surface_golden: device " << info->describe() << "\n";
     if (!info->software()) {
-        std::cerr
+        tessera::testing::err()
             << "native_surface_golden: refused - not a software Vulkan device: " << info->describe()
             << "\n  A golden must be rendered on lavapipe (ADR-009): set VK_ICD_FILENAMES and "
                "VK_DRIVER_FILES to the lavapipe manifest and put that manifest's directory on "
                "PATH.\n";
         // Not a failure: this host has no software device and the baseline belongs to the lane that
         // has one. The refusal is loud so it can never be mistaken for a pass.
-        std::cout << "native_surface_golden: skipped (no software Vulkan device on this host)\n";
+        tessera::testing::out()
+            << "native_surface_golden: skipped (no software Vulkan device on this host)\n";
         return failures == 0 ? 0 : 1;
     }
 
     const std::vector<std::uint8_t> first = render_surface_frame(*device);
     if (!expect(!first.empty(), "the composited surface frame rendered")) {
-        std::cerr << "native_surface_golden: failed\n";
+        tessera::testing::err() << "native_surface_golden: failed\n";
         return 1;
     }
     // Determinism proved, not assumed: two independent frames, byte-identical before either is
     // pinned. A baseline nobody can regenerate is a liability.
     const std::vector<std::uint8_t> second = render_surface_frame(*device);
     if (!expect(first == second, "two independent frames are byte-identical")) {
-        std::cerr << "native_surface_golden: the surface path is not deterministic on this device; "
-                     "refusing to pin pixels\n";
+        tessera::testing::err()
+            << "native_surface_golden: the surface path is not deterministic on this device; "
+               "refusing to pin pixels\n";
         return 1;
     }
 
@@ -299,15 +304,16 @@ int main(int argc, char** argv) {
         if (!expect(write_file(TESSERA_SURFACE_GOLDEN_PATH, *png), "the baseline was written")) {
             return 1;
         }
-        std::cout << "native_surface_golden: wrote " << TESSERA_SURFACE_GOLDEN_PATH << " from "
-                  << info->describe() << "\n";
+        tessera::testing::out() << "native_surface_golden: wrote " << TESSERA_SURFACE_GOLDEN_PATH
+                                << " from " << info->describe() << "\n";
         return 0;
     }
 
     const std::vector<std::uint8_t> baseline_bytes = read_file(TESSERA_SURFACE_GOLDEN_PATH);
     if (!expect(!baseline_bytes.empty(), "the committed baseline exists")) {
-        std::cerr << "native_surface_golden: regenerate it with --update-goldens on a software "
-                     "device\n";
+        tessera::testing::err()
+            << "native_surface_golden: regenerate it with --update-goldens on a software "
+               "device\n";
         return 1;
     }
     const auto baseline = tessera::harness::decode_png(baseline_bytes);
@@ -325,15 +331,15 @@ int main(int argc, char** argv) {
     const tessera::harness::CompareResult result =
         tessera::harness::compare_images(CompareMode::Golden, frame, &*baseline, policy);
     if (!expect(result.passed(), "the composited surface is bit-identical to the baseline")) {
-        std::cerr << "native_surface_golden: pixels=" << result.diff.pixels
-                  << " mismatched=" << result.diff.mismatched
-                  << " max_delta=" << result.diff.max_channel_delta
-                  << " mean_delta=" << result.diff.mean_channel_delta()
-                  << " outcome=" << tessera::harness::to_string(result.outcome)
-                  << " device=" << info->describe() << "\n";
+        tessera::testing::err() << "native_surface_golden: pixels=" << result.diff.pixels
+                                << " mismatched=" << result.diff.mismatched
+                                << " max_delta=" << result.diff.max_channel_delta
+                                << " mean_delta=" << result.diff.mean_channel_delta()
+                                << " outcome=" << tessera::harness::to_string(result.outcome)
+                                << " device=" << info->describe() << "\n";
         return 1;
     }
-    std::cout << "native_surface_golden: ok pixels=" << result.diff.pixels
-              << " device=" << info->describe() << "\n";
+    tessera::testing::out() << "native_surface_golden: ok pixels=" << result.diff.pixels
+                            << " device=" << info->describe() << "\n";
     return 0;
 }

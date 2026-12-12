@@ -13,6 +13,7 @@
 // device (lavapipe absent), exactly like the vector window test.
 
 #include "tessera/app/window_capture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -21,7 +22,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -92,7 +92,7 @@ bool any_pixel_differs(const std::vector<std::uint8_t>& a, const std::vector<std
 int main() {
     const std::vector<std::byte> png = read_bytes(TESSERA_CHECKER_PNG);
     if (png.empty()) {
-        std::cerr << "app_window_image: FAIL (fixture missing)\n";
+        tessera::testing::err() << "app_window_image: FAIL (fixture missing)\n";
         return 1;
     }
     const std::array<AssetEntry, 1> entries{
@@ -102,25 +102,25 @@ int main() {
     const auto with_image = capture("checker.png", &bundle);
     const auto without_bundle = capture("checker.png", nullptr);
     if (!with_image.has_value()) {
-        std::cout << "app_window_image: skipped (no capture device)\n";
+        tessera::testing::out() << "app_window_image: skipped (no capture device)\n";
         return 0;
     }
     if (!without_bundle.has_value()) {
-        std::cout << "app_window_image: skipped (no capture device)\n";
+        tessera::testing::out() << "app_window_image: skipped (no capture device)\n";
         return 0;
     }
     // A bundle-less capture paints nothing in the image box; with the bundle the checker fills it,
     // so the two frames must differ inside the node's box.
     if (!any_pixel_differs(*with_image, *without_bundle)) {
-        std::cerr << "app_window_image: FAIL (the image payload painted nothing)\n";
+        tessera::testing::err() << "app_window_image: FAIL (the image payload painted nothing)\n";
         return 1;
     }
     // A missing asset stays the documented no-op: it must match the bundle-less capture exactly.
     const auto missing = capture("nope.png", &bundle);
     if (missing.has_value() && any_pixel_differs(*missing, *without_bundle)) {
-        std::cerr << "app_window_image: FAIL (a missing asset painted)\n";
+        tessera::testing::err() << "app_window_image: FAIL (a missing asset painted)\n";
         return 1;
     }
-    std::cout << "app_window_image: passed\n";
+    tessera::testing::out() << "app_window_image: passed\n";
     return 0;
 }

@@ -2,12 +2,12 @@
 
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -33,7 +33,7 @@ using tessera::ui::style::PseudoState;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "input_pipeline: " << message << "\n";
+        tessera::testing::err() << "input_pipeline: " << message << "\n";
     }
     return condition;
 }
@@ -494,6 +494,6 @@ int main() {
         return 9;
     }
 
-    std::cout << "input_pipeline: ok\n";
+    tessera::testing::out() << "input_pipeline: ok\n";
     return 0;
 }

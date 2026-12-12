@@ -22,13 +22,13 @@
 #include "scene_stylesheet.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
 #include "tessera/ui/automation/snapshot_json.hpp"
 
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -43,7 +43,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_viewport: " << message << "\n";
+        tessera::testing::err() << "scene_viewport: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -341,8 +341,8 @@ void test_set_viewport_equals_a_cold_evaluation() {
                                   in_place + " vs " + fresh + ")");
     expect(wide != in_place,
            "and the two sizes are different frames (" + wide + " vs " + in_place + ")");
-    std::cout << "scene_viewport: digests wide=" << wide << " in-place=" << in_place
-              << " fresh=" << fresh << "\n";
+    tessera::testing::out() << "scene_viewport: digests wide=" << wide << " in-place=" << in_place
+                            << " fresh=" << fresh << "\n";
 
     // The same claim through the session's own sheet: the resized session's cascade was resolved
     // against the narrow viewport, exactly as the cold session's was. Two sessions that started
@@ -492,9 +492,9 @@ int main() {
     test_native_resize_reresolves_only_on_a_crossing();
     test_native_metrics_move_the_media_context();
     if (failures != 0) {
-        std::cerr << "scene_viewport: " << failures << " failure(s)\n";
+        tessera::testing::err() << "scene_viewport: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_viewport: ok\n";
+    tessera::testing::out() << "scene_viewport: ok\n";
     return 0;
 }

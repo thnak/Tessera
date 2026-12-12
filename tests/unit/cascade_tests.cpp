@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 
 #include <algorithm>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -23,7 +23,7 @@ using tessera::ui::style::StyleDiagnosticKind;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "cascade: " << message << "\n";
+        tessera::testing::err() << "cascade: " << message << "\n";
     }
     return condition;
 }
@@ -476,6 +476,6 @@ int main() {
         }
     }
 
-    std::cout << "cascade: ok\n";
+    tessera::testing::out() << "cascade: ok\n";
     return 0;
 }

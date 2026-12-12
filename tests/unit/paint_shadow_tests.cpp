@@ -6,12 +6,12 @@
 // edge profile, the one-shape box shadow a shader sink gets, and the outsets damage uses.
 
 #include "paint_shadow.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <utility>
 #include <vector>
@@ -35,7 +35,7 @@ constexpr Rect kNode{10, 10, 50, 40};
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_shadow: " << message << "\n";
+        tessera::testing::err() << "paint_shadow: " << message << "\n";
     }
     return condition;
 }
@@ -487,9 +487,9 @@ int main() {
     ok = inset_shadow_is_one_call() && ok;
     ok = inset_and_outer_mix() && ok;
     if (!ok) {
-        std::cerr << "paint_shadow: FAILED\n";
+        tessera::testing::err() << "paint_shadow: FAILED\n";
         return 1;
     }
-    std::cout << "paint_shadow: ok\n";
+    tessera::testing::out() << "paint_shadow: ok\n";
     return 0;
 }

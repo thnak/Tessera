@@ -11,6 +11,7 @@
 //
 // Deterministic: stub text metrics, no clock, no GPU, no fonts.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -22,7 +23,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -60,7 +60,7 @@ using tessera::ui::style::sync_interaction_style;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "property_effects: " << message << "\n";
+        tessera::testing::err() << "property_effects: " << message << "\n";
     }
     return condition;
 }
@@ -493,6 +493,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "property_effects: ok\n";
+    tessera::testing::out() << "property_effects: ok\n";
     return 0;
 }

@@ -2,12 +2,12 @@
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -35,7 +35,7 @@ using tessera::ui::style::SceneStyleTree;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_pass: " << message << "\n";
+        tessera::testing::err() << "paint_pass: " << message << "\n";
     }
     return condition;
 }
@@ -483,6 +483,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "paint_pass: ok\n";
+    tessera::testing::out() << "paint_pass: ok\n";
     return 0;
 }

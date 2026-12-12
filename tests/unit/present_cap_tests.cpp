@@ -12,11 +12,11 @@
 #include "adaptive_quality.hpp"
 #include "present_cap.hpp"
 #include "tessera/runtime/frame_pacer.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 
 namespace {
 
@@ -36,7 +36,7 @@ using tessera::runtime::kAdaptiveQualityUpgradeHits;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "present_cap: " << message << "\n";
+        tessera::testing::err() << "present_cap: " << message << "\n";
     }
     return condition;
 }
@@ -486,9 +486,9 @@ int main() {
     ok = unknown_refresh_keeps_the_configured_cap() && ok;
     ok = disabled_paths_never_change_the_cap() && ok;
     if (!ok) {
-        std::cerr << "present_cap: FAILED\n";
+        tessera::testing::err() << "present_cap: FAILED\n";
         return 1;
     }
-    std::cout << "present_cap: ok\n";
+    tessera::testing::out() << "present_cap: ok\n";
     return 0;
 }

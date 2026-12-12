@@ -4,10 +4,10 @@
 // and deterministic errors for a missing, malformed, oversized, unsupported or ambiguous input.
 
 #include "tessera/automation/app_config.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -22,7 +22,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_config: " << message << "\n";
+        tessera::testing::err() << "app_config: " << message << "\n";
         ++failures;
     }
     return condition;

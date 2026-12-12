@@ -13,12 +13,12 @@
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstdint>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <span>
@@ -42,7 +42,7 @@ namespace ui = tessera::ui;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "preview_parity: " << message << "\n";
+        tessera::testing::err() << "preview_parity: " << message << "\n";
     }
     return condition;
 }
@@ -208,6 +208,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "preview_parity: ok\n";
+    tessera::testing::out() << "preview_parity: ok\n";
     return 0;
 }

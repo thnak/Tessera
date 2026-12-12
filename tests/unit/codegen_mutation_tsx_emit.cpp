@@ -10,10 +10,10 @@
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -53,7 +53,7 @@ constexpr const char* kSource =
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::cerr << "usage: codegen_mutation_tsx_emit <out-dir>\n";
+        tessera::testing::err() << "usage: codegen_mutation_tsx_emit <out-dir>\n";
         return 2;
     }
     services::ManifestService api;
@@ -70,22 +70,22 @@ int main(int argc, char** argv) {
     const jsx::ModuleParseResult parsed = jsx::parse_module(text);
     const jsx::SourceMap map(text);
     if (!parsed.ok()) {
-        std::cerr << "the fixture does not parse\n";
+        tessera::testing::err() << "the fixture does not parse\n";
         return 1;
     }
     const rules::AnalyzedModule analyzed =
         rules::analyze_module(*parsed.root, map, {}, nullptr, nullptr, &manifest);
     if (analyzed.has_errors()) {
-        std::cerr << "analysis: " << analyzed.diagnostics.front().code << ": "
-                  << analyzed.diagnostics.front().message << "\n";
+        tessera::testing::err() << "analysis: " << analyzed.diagnostics.front().code << ": "
+                                << analyzed.diagnostics.front().message << "\n";
         return 1;
     }
     const std::vector<lowering::ModuleSource> sources{
         lowering::ModuleSource{"ui/EditForm.tsx", parsed.root.get(), &analyzed, &map}};
     lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "mutdemo");
     if (!lowered) {
-        std::cerr << "lowering: " << lowered.error().front().code << ": "
-                  << lowered.error().front().message << "\n";
+        tessera::testing::err() << "lowering: " << lowered.error().front().code << ": "
+                                << lowered.error().front().message << "\n";
         return 1;
     }
     ir::IrModule module;
@@ -96,7 +96,7 @@ int main(int argc, char** argv) {
     module.types = std::move(lowered->types);
     const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
     if (!generated) {
-        std::cerr << "codegen: " << generated.error().front() << "\n";
+        tessera::testing::err() << "codegen: " << generated.error().front() << "\n";
         return 1;
     }
     for (const codegen::GeneratedFile& file : *generated) {

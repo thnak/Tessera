@@ -6,13 +6,13 @@
 // selection arithmetic is pinned by `image_source_tests`; this pins that the paint pass feeds it
 // the right device scale and hands the full chain to the sink.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -52,7 +52,7 @@ static_assert(tessera::ui::paint::image_source_matches(kEmittedPlain),
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_image_sources: " << message << "\n";
+        tessera::testing::err() << "paint_image_sources: " << message << "\n";
     }
     return condition;
 }
@@ -448,37 +448,37 @@ bool object_fit_property_sets_the_draw() {
 
 int main() {
     if (!responsive_selection_by_device_scale()) {
-        std::cerr << "paint_image_sources: FAILED\n";
+        tessera::testing::err() << "paint_image_sources: FAILED\n";
         return 1;
     }
     if (!media_query_selects_by_breakpoint()) {
-        std::cerr << "paint_image_sources: FAILED (media)\n";
+        tessera::testing::err() << "paint_image_sources: FAILED (media)\n";
         return 1;
     }
     if (!media_change_invalidates_the_record()) {
-        std::cerr << "paint_image_sources: FAILED (cache)\n";
+        tessera::testing::err() << "paint_image_sources: FAILED (cache)\n";
         return 1;
     }
     if (!sizes_sets_the_w_measure()) {
-        std::cerr << "paint_image_sources: FAILED (sizes)\n";
+        tessera::testing::err() << "paint_image_sources: FAILED (sizes)\n";
         return 1;
     }
     if (!sizes_change_invalidates_the_record()) {
-        std::cerr << "paint_image_sources: FAILED (sizes cache)\n";
+        tessera::testing::err() << "paint_image_sources: FAILED (sizes cache)\n";
         return 1;
     }
     if (!picture_groups_select_first_match()) {
-        std::cerr << "paint_image_sources: FAILED (picture groups)\n";
+        tessera::testing::err() << "paint_image_sources: FAILED (picture groups)\n";
         return 1;
     }
     if (!picture_group_sizes_are_per_group()) {
-        std::cerr << "paint_image_sources: FAILED (picture sizes)\n";
+        tessera::testing::err() << "paint_image_sources: FAILED (picture sizes)\n";
         return 1;
     }
     if (!object_fit_property_sets_the_draw()) {
-        std::cerr << "paint_image_sources: FAILED (object-fit)\n";
+        tessera::testing::err() << "paint_image_sources: FAILED (object-fit)\n";
         return 1;
     }
-    std::cout << "paint_image_sources: ok\n";
+    tessera::testing::out() << "paint_image_sources: ok\n";
     return 0;
 }

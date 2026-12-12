@@ -21,6 +21,7 @@
 
 #include "appearance_portal.hpp"
 #include "tessera/hal/appearance.hpp"
+#include "tessera/testing/err_stream.hpp"
 // The GTK fallback parser this test drives. Included explicitly because the test names its types,
 // which is also what makes the file build on its own (Linux caught the transitive-only include the
 // Windows build happened to satisfy).
@@ -32,7 +33,6 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -53,7 +53,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "appearance_portal: " << message << "\n";
+        tessera::testing::err() << "appearance_portal: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -211,7 +211,7 @@ int main() {
     }
 
     if (failures == 0) {
-        std::cout << "appearance_portal: ok\n";
+        tessera::testing::out() << "appearance_portal: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

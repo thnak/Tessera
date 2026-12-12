@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/view_transition.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <stdexcept>
 #include <vector>
 
@@ -17,7 +17,7 @@ int failures = 0;
 
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "view_transition: " << message << "\n";
+        tessera::testing::err() << "view_transition: " << message << "\n";
         ++failures;
     }
 }

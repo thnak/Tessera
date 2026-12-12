@@ -17,12 +17,12 @@
 // the enforcement behind "every registered property has a real effect". The doc is read from
 // TESSERA_DOCS_DIR, so the check runs against the real file rather than a copy.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 
 #include <cstddef>
 #include <fstream>
-#include <iostream>
 #include <map>
 #include <set>
 #include <string>
@@ -35,7 +35,7 @@ using tessera::ui::style::PropertyRegistry;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "property_status: " << message << "\n";
+        tessera::testing::err() << "property_status: " << message << "\n";
     }
     return condition;
 }
@@ -357,6 +357,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "property_status: ok\n";
+    tessera::testing::out() << "property_status: ok\n";
     return 0;
 }

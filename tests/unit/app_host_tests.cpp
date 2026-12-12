@@ -8,6 +8,7 @@
 #include "tessera/app/host.hpp"
 #include "tessera/app/system_motion.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -16,7 +17,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -35,7 +35,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_host: " << message << "\n";
+        tessera::testing::err() << "app_host: " << message << "\n";
     }
     return condition;
 }
@@ -491,6 +491,6 @@ Text { font-size: 16px; color: #e2e8f0; }
         }
     }
 
-    std::cout << "app_host: ok\n";
+    tessera::testing::out() << "app_host: ok\n";
     return 0;
 }

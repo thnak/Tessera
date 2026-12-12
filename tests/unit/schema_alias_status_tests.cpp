@@ -5,10 +5,10 @@
 // html-aliases.md lists exactly the planned and rejected rows with the same status and issue.
 
 #include "tessera/schema/intrinsics.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <fstream>
-#include <iostream>
 #include <map>
 #include <sstream>
 #include <string>
@@ -27,7 +27,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -143,7 +143,7 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "schema_alias_status: ok (" << planned << " planned, " << rejected
-              << " rejected)\n";
+    tessera::testing::out() << "schema_alias_status: ok (" << planned << " planned, " << rejected
+                            << " rejected)\n";
     return 0;
 }

@@ -14,7 +14,6 @@
 #include <cstdio>
 #include <expected>
 #include <iomanip>
-#include <iostream>
 #include <utility>
 
 namespace {

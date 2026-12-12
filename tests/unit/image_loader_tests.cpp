@@ -5,13 +5,13 @@
 // deterministic repeated decoding. Fixtures are hand-authored MIT assets under tests/fixtures.
 
 #include "tessera/rendering/image/image_loader.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -22,7 +22,7 @@ namespace image = tessera::rendering::image;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "image_loader: " << message << "\n";
+        tessera::testing::err() << "image_loader: " << message << "\n";
     }
     return condition;
 }
@@ -31,7 +31,7 @@ namespace image = tessera::rendering::image;
     const std::string path = std::string(TESSERA_IMAGE_FIXTURE_DIR) + "/" + name;
     std::ifstream file(path, std::ios::binary);
     if (!file) {
-        std::cerr << "image_loader: cannot open fixture: " << path << "\n";
+        tessera::testing::err() << "image_loader: cannot open fixture: " << path << "\n";
         return {};
     }
     return std::vector<std::uint8_t>((std::istreambuf_iterator<char>(file)),
@@ -154,9 +154,9 @@ int main() {
     ok = decode_jpeg() && ok;
     ok = rejects_with_values() && ok;
     if (!ok) {
-        std::cerr << "image_loader: FAILED\n";
+        tessera::testing::err() << "image_loader: FAILED\n";
         return 1;
     }
-    std::cout << "image_loader: ok\n";
+    tessera::testing::out() << "image_loader: ok\n";
     return 0;
 }

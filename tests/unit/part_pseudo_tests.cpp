@@ -4,6 +4,7 @@
 // parsing, specificity, matching across the component boundary, the cascade on a real scene, the
 // undeclared-part diagnostic, `@supports selector()` and the compiled-stylesheet round trip.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/component_parts.hpp"
@@ -15,7 +16,6 @@
 #include "tessera/ui/style/supports.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -46,7 +46,7 @@ using tessera::ui::style::StyleNode;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "part_pseudo: " << message << "\n";
+        tessera::testing::err() << "part_pseudo: " << message << "\n";
     }
     return condition;
 }
@@ -478,9 +478,9 @@ int main() {
     ok = supports_queries() && ok;
     ok = blob_round_trip() && ok;
     if (!ok) {
-        std::cerr << "part_pseudo: FAILED\n";
+        tessera::testing::err() << "part_pseudo: FAILED\n";
         return 1;
     }
-    std::cout << "part_pseudo: ok\n";
+    tessera::testing::out() << "part_pseudo: ok\n";
     return 0;
 }

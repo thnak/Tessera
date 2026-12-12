@@ -16,13 +16,13 @@
 // makes `__FILE__` relative, so it is only a fallback. When the file cannot be found the test fails
 // rather than skipping: a check that cannot run is not a pass.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/viewport_units.hpp"
 
 #include <array>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -44,7 +44,7 @@ constexpr std::array<std::string_view, 16> kExpectedUnits = {
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "spec_units: " << message << "\n";
+        tessera::testing::err() << "spec_units: " << message << "\n";
     }
     return condition;
 }
@@ -195,6 +195,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "spec_units: the spec and the shared table agree\n";
+    tessera::testing::out() << "spec_units: the spec and the shared table agree\n";
     return 0;
 }

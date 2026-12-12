@@ -2,6 +2,7 @@
 
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/gesture.hpp"
 #include "tessera/ui/gesture_recognizers.hpp"
 #include "tessera/ui/input_pump.hpp"
@@ -10,7 +11,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -37,7 +37,7 @@ using tessera::ui::TapRecognizer;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "gesture_pipeline: " << message << "\n";
+        tessera::testing::err() << "gesture_pipeline: " << message << "\n";
     }
     return condition;
 }
@@ -483,6 +483,6 @@ int main() {
         return 8;
     }
 
-    std::cout << "gesture_pipeline: ok\n";
+    tessera::testing::out() << "gesture_pipeline: ok\n";
     return 0;
 }

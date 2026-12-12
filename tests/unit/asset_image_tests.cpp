@@ -3,13 +3,13 @@
 // AssetBundle -> image integration: name lookup, decode-cache identity (one decode per content),
 // missing/invalid names, corrupt bytes and decode limits are values.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_image.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
-#include <iostream>
 #include <optional>
 #include <span>
 #include <string>
@@ -22,7 +22,7 @@ namespace image = tessera::rendering::image;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "asset_image: " << message << "\n";
+        tessera::testing::err() << "asset_image: " << message << "\n";
     }
     return condition;
 }
@@ -31,7 +31,7 @@ namespace image = tessera::rendering::image;
     const std::string path = std::string(TESSERA_IMAGE_FIXTURE_DIR) + "/" + name;
     std::ifstream file(path, std::ios::binary);
     if (!file) {
-        std::cerr << "asset_image: cannot open fixture: " << path << "\n";
+        tessera::testing::err() << "asset_image: cannot open fixture: " << path << "\n";
         return {};
     }
     return std::vector<std::uint8_t>((std::istreambuf_iterator<char>(file)),
@@ -149,9 +149,9 @@ int main() {
     ok = failure_values() && ok;
     ok = cached_decode_respects_caller_limits() && ok;
     if (!ok) {
-        std::cerr << "asset_image: FAILED\n";
+        tessera::testing::err() << "asset_image: FAILED\n";
         return 1;
     }
-    std::cout << "asset_image: ok\n";
+    tessera::testing::out() << "asset_image: ok\n";
     return 0;
 }

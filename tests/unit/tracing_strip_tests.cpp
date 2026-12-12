@@ -11,12 +11,12 @@
 // could not pass as green.
 
 #include "tessera/diagnostics/trace.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <string>
 #include <string_view>
@@ -67,7 +67,7 @@ bool contains(const std::vector<std::uint8_t>& blob, std::string_view needle) {
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "tracing_strip: " << message << "\n";
+        tessera::testing::err() << "tracing_strip: " << message << "\n";
     }
     return condition;
 }
@@ -77,12 +77,12 @@ bool expect(bool condition, std::string_view message) {
 int main(int argc, char** argv) {
     // argv[1] is the tessera_diagnostics archive the build just produced.
     if (argc < 2) {
-        std::cerr << "tracing_strip: expected the diagnostics archive path\n";
+        tessera::testing::err() << "tracing_strip: expected the diagnostics archive path\n";
         return 2;
     }
     const fs::path archive = argv[1];
     if (!expect(fs::is_regular_file(archive), "the diagnostics archive exists")) {
-        std::cerr << "tracing_strip: no archive at " << archive.string() << "\n";
+        tessera::testing::err() << "tracing_strip: no archive at " << archive.string() << "\n";
         return 2;
     }
     const std::vector<std::uint8_t> blob = read_file(archive);
@@ -94,7 +94,7 @@ int main(int argc, char** argv) {
     // Tracing on: the recorder is compiled, so its markers must be visible to the scanner.
     for (const std::string_view marker : kTracerMarkers) {
         if (!expect(contains(blob, marker), "the tracing-on archive carries every tracer marker")) {
-            std::cerr << "tracing_strip: missing marker " << marker << "\n";
+            tessera::testing::err() << "tracing_strip: missing marker " << marker << "\n";
             return 1;
         }
     }
@@ -109,7 +109,7 @@ int main(int argc, char** argv) {
     // Tracing off: no marker and no recorder implementation may reach the archive.
     for (const std::string_view marker : kTracerMarkers) {
         if (!expect(!contains(blob, marker), "a tracing-off archive carries no tracer marker")) {
-            std::cerr << "tracing_strip: found marker " << marker << "\n";
+            tessera::testing::err() << "tracing_strip: found marker " << marker << "\n";
             return 1;
         }
     }
@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
                 "the disabled recorder still answers the empty document")) {
         return 1;
     }
-    std::cout << "tracing_strip: ok (tracing compiled out)\n";
+    tessera::testing::out() << "tracing_strip: ok (tracing compiled out)\n";
     return 0;
 #endif
 }

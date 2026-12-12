@@ -6,6 +6,7 @@
 // tabular-number gap is recorded. Deterministic: only files of the repository, no clock, network or
 // system fonts.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/sha256.hpp"
 #include "tessera/ui/style/font_pack.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
@@ -14,7 +15,6 @@
 
 #include <cstdint>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -29,7 +29,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "font_pack: " << message << "\n";
+        tessera::testing::err() << "font_pack: " << message << "\n";
         ++failures;
     }
 }
@@ -216,9 +216,9 @@ int main() {
     }
     test_manifest_errors();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "font_pack: ok\n";
+    tessera::testing::out() << "font_pack: ok\n";
     return 0;
 }

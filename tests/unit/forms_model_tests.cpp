@@ -3,12 +3,12 @@
 // Forms model (task-78): bounded field registry, sync rule matrix, touch/dirty policy, error
 // ordering/caps, submit gating, reset, config/cap validation and determinism.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/forms/form_model.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <functional>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -29,7 +29,7 @@ using tessera::ui::forms::ValidationState;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "forms_model: " << message << "\n";
+        tessera::testing::err() << "forms_model: " << message << "\n";
     }
     return condition;
 }
@@ -480,6 +480,6 @@ int main() {
         return 7;
     }
 
-    std::cout << "forms_model: ok\n";
+    tessera::testing::out() << "forms_model: ok\n";
     return 0;
 }

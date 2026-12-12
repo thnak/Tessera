@@ -6,11 +6,11 @@
 // spec tables.
 
 #include "core.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -45,9 +45,9 @@ void report_difference(const std::string& name, std::string_view expected,
         }
         ++begin;
     }
-    std::cerr << "FAIL: " << name << " is out of date (first difference at byte " << begin
-              << ", line " << line << ")\n"
-              << "  run: schema_golden_tests --write  (a deliberate schema change)\n";
+    tessera::testing::err() << "FAIL: " << name << " is out of date (first difference at byte "
+                            << begin << ", line " << line << ")\n"
+                            << "  run: schema_golden_tests --write  (a deliberate schema change)\n";
     ++failures;
 }
 
@@ -56,7 +56,7 @@ void compare(const fs::path& directory, const std::string& name, std::string_vie
     const fs::path path = directory / name;
     if (update) {
         if (!write_file(path, expected)) {
-            std::cerr << "FAIL: cannot write " << path.string() << "\n";
+            tessera::testing::err() << "FAIL: cannot write " << path.string() << "\n";
             ++failures;
         }
         return;
@@ -69,18 +69,19 @@ void compare(const fs::path& directory, const std::string& name, std::string_vie
 
 void check_output_shape(std::string_view json, std::string_view dts) {
     if (json.size() < 4 || json.substr(0, 2) != "{\n" || json.substr(json.size() - 2) != "}\n") {
-        std::cerr << "FAIL: intrinsics.json is not a JSON object with one trailing newline\n";
+        tessera::testing::err()
+            << "FAIL: intrinsics.json is not a JSON object with one trailing newline\n";
         ++failures;
     }
     if (json.find('\r') != std::string_view::npos) {
-        std::cerr << "FAIL: intrinsics.json contains a CR\n";
+        tessera::testing::err() << "FAIL: intrinsics.json contains a CR\n";
         ++failures;
     }
     if (dts.find("namespace JSX") == std::string_view::npos ||
         dts.find("interface IntrinsicElements") == std::string_view::npos ||
         dts.find("export interface ViewProps") == std::string_view::npos ||
         dts.find("export type HTMLDivElement = ViewElement;") == std::string_view::npos) {
-        std::cerr << "FAIL: tessera.d.ts is missing a generated declaration family\n";
+        tessera::testing::err() << "FAIL: tessera.d.ts is missing a generated declaration family\n";
         ++failures;
     }
     std::ptrdiff_t depth = 0;
@@ -92,7 +93,7 @@ void check_output_shape(std::string_view json, std::string_view dts) {
         }
     }
     if (depth != 0) {
-        std::cerr << "FAIL: tessera.d.ts has unbalanced braces\n";
+        tessera::testing::err() << "FAIL: tessera.d.ts has unbalanced braces\n";
         ++failures;
     }
 }
@@ -111,13 +112,13 @@ int main(int argc, char** argv) {
         if (failures != 0) {
             return 1;
         }
-        std::cout << "schema goldens written to " << directory.string() << "\n";
+        tessera::testing::out() << "schema goldens written to " << directory.string() << "\n";
         return 0;
     }
     if (failures != 0) {
-        std::cerr << failures << " golden check(s) failed\n";
+        tessera::testing::err() << failures << " golden check(s) failed\n";
         return 1;
     }
-    std::cout << "schema golden tests passed\n";
+    tessera::testing::out() << "schema golden tests passed\n";
     return 0;
 }

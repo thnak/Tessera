@@ -6,12 +6,12 @@
 // dependent, so the bounds are generous; they catch leaks and order-of-magnitude regressions.
 
 #include "tessera/diagnostics/memory.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -22,7 +22,7 @@ namespace ui = tessera::ui;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "memory_steady_state: " << message << "\n";
+        tessera::testing::err() << "memory_steady_state: " << message << "\n";
     }
     return condition;
 }
@@ -150,8 +150,8 @@ int steady_state(const Baseline& baseline) {
     const std::uint64_t grown = built.resident_bytes > before.resident_bytes
                                     ? built.resident_bytes - before.resident_bytes
                                     : 0;
-    std::cout << "memory_steady_state: " << baseline.nodes << " nodes cost " << grown
-              << " resident bytes (" << grown / baseline.nodes << " per node)\n";
+    tessera::testing::out() << "memory_steady_state: " << baseline.nodes << " nodes cost " << grown
+                            << " resident bytes (" << grown / baseline.nodes << " per node)\n";
     if (!expect(grown / baseline.nodes <= baseline.max_bytes_per_node,
                 "resident bytes per plain node stay within the baseline")) {
         return 3;
@@ -172,8 +172,8 @@ int steady_state(const Baseline& baseline) {
     const std::uint64_t idle_growth = steady.resident_bytes > warm.resident_bytes
                                           ? steady.resident_bytes - warm.resident_bytes
                                           : 0;
-    std::cout << "memory_steady_state: " << baseline.idle_cycles << " idle cycles grew "
-              << idle_growth << " resident bytes\n";
+    tessera::testing::out() << "memory_steady_state: " << baseline.idle_cycles
+                            << " idle cycles grew " << idle_growth << " resident bytes\n";
     if (!expect(idle_growth <= baseline.max_idle_growth_bytes,
                 "idle cycles do not grow resident memory past the baseline")) {
         return 4;
@@ -189,7 +189,8 @@ int main(int argc, char** argv) {
     // step with tests/golden/memory/steady_state.txt.
     Baseline baseline{20000, 300, 1024, 2097152};
     if (argc >= 2 && !load(argv[1], baseline)) {
-        std::cerr << "memory_steady_state: cannot read the baseline " << argv[1] << "\n";
+        tessera::testing::err() << "memory_steady_state: cannot read the baseline " << argv[1]
+                                << "\n";
         return 65;
     }
     if (const int rc = sampler(); rc != 0) {
@@ -198,6 +199,6 @@ int main(int argc, char** argv) {
     if (const int rc = steady_state(baseline); rc != 0) {
         return rc;
     }
-    std::cout << "memory_steady_state: ok\n";
+    tessera::testing::out() << "memory_steady_state: ok\n";
     return 0;
 }

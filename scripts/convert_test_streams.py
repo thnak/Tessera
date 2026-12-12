@@ -22,8 +22,18 @@ A file is converted when
     .cpp that includes <iostream>;
   * every `std::cerr`/`std::cout` use is a statement that starts with it and continues with `<<`
     up to the closing semicolon (std::endl becomes "\n", std::flush is dropped);
-  * it uses no other iostream facility (std::hex, std::setw, std::setprecision, std::fixed, std::ios,
+  * it uses no other iostream facility (std::hex, std::setw, std::setprecision, std::fixed,
     std::cin, std::ostringstream, std::ostream, std::clog, ..., or `using namespace std`).
+    File streams are the one exception: a file that already includes <fstream> keeps it
+    (std::ifstream/std::ofstream/std::ios::/std::streamsize/std::getline all come from there)
+    and only loses <iostream>. Such files are reported as "still include another stream
+    header", are not picked by --sample, and are taken only by --only after a build check.
+
+The 500-line source limit is checked on the converted text, formatted with clang-format when
+it is on PATH: the longer `tessera::testing::err()` call can make clang-format wrap lines, so a
+file is refused when the formatted conversion would newly breach the limit (over 500 lines and
+not at or below its scripts/source-size-baseline.txt entry). Without clang-format the older
+conservative margin applies instead, so a dry run never claims a conversion it cannot check.
 
 The streamed values must be of a type the header formats (strings, characters, integers, floating
 point, bool, pointers, enums); that cannot be decided textually, so a converted file is only correct
@@ -35,7 +45,10 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -44,21 +57,36 @@ IOSTREAM_INCLUDE = re.compile(r"^[ \t]*#[ \t]*include[ \t]*<iostream>[ \t]*(//.*
 SKIP_DIRS = {"golden", "generated", "third_party", "fixtures", "gen"}
 
 # Anything from <iostream>/<ostream>/<ios>/<iomanip> the light header does not provide.
+# File-stream facilities are NOT here: a file that includes <fstream> already provides them, so
+# converting it only drops <iostream> (see FILE_STREAM_TOKENS and the checks in convert_text).
 UNSUPPORTED = (
     "cin wcin wcout wcerr clog hex dec oct setw setfill setprecision setbase fixed scientific "
     "defaultfloat hexfloat boolalpha noboolalpha showpos noshowpos showbase noshowbase uppercase "
-    "nouppercase left right internal skipws noskipws ws ios ios_base ostream istream iostream "
-    "ostringstream istringstream stringstream ofstream ifstream fstream streambuf stringbuf "
-    "streamsize streampos streamoff getline put_time quoted ends"
+    "nouppercase left right internal skipws noskipws ws ios_base ostream istream iostream "
+    "ostringstream istringstream stringstream streambuf stringbuf "
+    "streampos streamoff put_time quoted ends"
 ).split()
 UNSUPPORTED_RE = re.compile(r"\bstd::(" + "|".join(UNSUPPORTED) + r")\b")
+# Facilities <fstream> provides, so a file using only these plus cerr/cout << statements converts
+# by keeping its <fstream> include and dropping <iostream>. convert_text verifies the include is
+# really there, that std::ios appears only as std::ios:: (an openmode), and that std::getline
+# never reads from std::cin.
+FILE_STREAM_TOKENS = ("ifstream", "ofstream", "fstream", "ios", "streamsize", "getline")
+FILE_STREAM_RE = re.compile(r"\bstd::(" + "|".join(FILE_STREAM_TOKENS) + r")\b")
+FSTREAM_INCLUDE = re.compile(r"^[ \t]*#[ \t]*include[ \t]*<fstream>[ \t]*(//.*)?\r?$", re.M)
+BARE_IOS_RE = re.compile(r"\bstd::ios\b(?!::)")
+GETLINE_RE = re.compile(r"\bstd::getline\s*\(([^,)]*)")
 USING_RE = re.compile(r"\busing\s+(namespace\s+std\b|std::(cerr|cout|endl|flush|ostream)\b)")
 STREAM_RE = re.compile(r"\bstd::(cerr|cout)\b")
 # After conversion these still pull in most of what <iostream> costs, so the saving is small.
 HEAVY_RE = re.compile(r"^[ \t]*#[ \t]*include[ \t]*<(sstream|fstream|istream|ostream|iomanip|format|print)>", re.M)
-# The longer `tessera::testing::err()` makes clang-format wrap lines, so a file near the hard source-size
-# limit can cross it after conversion.
+# The longer `tessera::testing::err()` makes clang-format wrap lines, so a file near the hard
+# source-size limit can cross it after conversion. When clang-format is available the converted
+# text is formatted and counted exactly (source-size breaches_limit); NEAR_SIZE_LIMIT is the
+# fallback margin, and files at or over it stay unconverted on a box without the formatter.
 NEAR_SIZE_LIMIT = 480
+HARD_LINE_LIMIT = 500
+SIZE_BASELINE = REPO / "scripts" / "source-size-baseline.txt"
 # Files the converter must leave alone because converting them exposed a problem in the file itself
 # (a warning or lint finding that only shows once the file is rebuilt or re-linted). One line each:
 # `repo/relative/path.cpp | reason`; blank lines and lines starting with # are ignored.
@@ -171,6 +199,16 @@ def convert_text(text: str) -> tuple[str | None, str]:
     m = UNSUPPORTED_RE.search(masked)
     if m:
         return None, "uses std::" + m.group(1)
+    # File streams ride on the file's own <fstream> include, which conversion keeps. Claim only
+    # what that header provides: std::ios as an openmode (std::ios::binary, ...), never a bare
+    # std::ios, and std::getline on a file/string stream, never on std::cin.
+    if BARE_IOS_RE.search(masked):
+        return None, "uses std::ios outside std::ios::"
+    for gm in GETLINE_RE.finditer(masked):
+        if re.search(r"\bcin\b", gm.group(1)):
+            return None, "uses std::getline on std::cin"
+    if FILE_STREAM_RE.search(masked) and not FSTREAM_INCLUDE.search(text):
+        return None, "uses a file stream without including <fstream>"
     # Any other iostream spelling of a stream object: member calls, passing it on.
     edits: list[tuple[int, int, str]] = []
     uses_stream = False
@@ -270,9 +308,100 @@ def load_skip_list(path: Path) -> dict[Path, str]:
     return skips
 
 
+def count_lines(text: str) -> int:
+    """Line count the way scripts/check_source_size.py counts: a trailing newline adds no line."""
+    if not text:
+        return 0
+    return text.count("\n") + (0 if text.endswith("\n") else 1)
+
+
+def load_size_baseline(path: Path) -> dict[str, int]:
+    """path -> pinned line count, mirroring check_source_size.read_baseline."""
+    entries: dict[str, int] = {}
+    if not path.is_file():
+        return entries
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        parts = stripped.split()
+        if len(parts) == 2 and parts[1].isdigit():
+            entries[parts[0]] = int(parts[1])
+    return entries
+
+
+_clang_format: str | None = None
+_clang_format_checked = False
+
+
+def clang_format_bin() -> str | None:
+    """The formatter, looked up once. None means: measure nothing, use NEAR_SIZE_LIMIT."""
+    global _clang_format, _clang_format_checked
+    if not _clang_format_checked:
+        _clang_format_checked = True
+        _clang_format = shutil.which("clang-format")
+    return _clang_format
+
+
+_format_cache: dict[int, int] = {}
+
+
+def formatted_line_count(text: str, root: Path) -> int | None:
+    """Lines in `text` after clang-format with the repo style, or None when unavailable.
+
+    The repo .clang-format sits at the root; `--style=file:<path>` pins it regardless of where
+    the scratch file lives. Cached by content hash so repeat dry runs stay cheap.
+    """
+    fmt = clang_format_bin()
+    if fmt is None:
+        return None
+    key = hash(text)
+    if key in _format_cache:
+        return _format_cache[key]
+    style = root / ".clang-format"
+    with tempfile.TemporaryDirectory() as scratch:
+        probe = Path(scratch) / "probe.cpp"
+        probe.write_text(text)
+        cmd = [fmt, "-i"]
+        if style.is_file():
+            cmd.append("--style=file:" + str(style))
+        cmd.append(str(probe))
+        try:
+            subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            lines = count_lines(probe.read_text(encoding="utf-8", errors="surrogateescape"))
+        except (OSError, subprocess.CalledProcessError):
+            lines = count_lines(text)
+    _format_cache[key] = lines
+    return lines
+
+
+def breaches_limit(rel: Path, new_text: str, root: Path, baseline: dict[str, int]) -> str | None:
+    """Why the converted text must be refused on size grounds, or None when it may proceed.
+
+    The gate fails a file that is over 500 lines and either new or grown past its baseline
+    entry, so conversion is refused exactly then. A file already over the limit at or below its
+    baseline converts freely (its count does not grow past the pinned number), and a file whose
+    formatted conversion stays within 500 converts however close to the margin it started.
+    """
+    measured = formatted_line_count(new_text, root)
+    if measured is None:
+        # No formatter: keep the conservative margin so the claim stays honest.
+        if count_lines(new_text) >= NEAR_SIZE_LIMIT:
+            return "within 20 lines of the 500-line source limit (no clang-format to verify)"
+        return None
+    if measured <= HARD_LINE_LIMIT:
+        return None
+    pinned = baseline.get(rel.as_posix())
+    if pinned is not None and measured <= pinned:
+        return None
+    where = f" (baseline allows {pinned})" if pinned is not None else ""
+    return f"conversion would grow it to {measured} lines, over the 500-line source limit{where}"
+
+
 def classify(root: Path, files: list[Path]) -> list[tuple[Path, str | None, str]]:
     result = []
     skips = load_skip_list(SKIP_LIST)
+    baseline = load_size_baseline(root / "scripts" / "source-size-baseline.txt")
     for p in files:
         rel = p.relative_to(root)
         text = read_text(p)
@@ -285,8 +414,10 @@ def classify(root: Path, files: list[Path]) -> list[tuple[Path, str | None, str]
             result.append((rel, None, "known problem: " + skips[rel]))
             continue
         new, reason = convert_text(text)
-        if new is not None and text.count("\n") >= NEAR_SIZE_LIMIT:
-            new, reason = None, "within 20 lines of the 500-line source limit"
+        if new is not None:
+            refusal = breaches_limit(rel, new, root, baseline)
+            if refusal is not None:
+                new, reason = None, refusal
         result.append((rel, new, reason))
     return result
 

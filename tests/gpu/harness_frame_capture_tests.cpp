@@ -12,12 +12,12 @@
 
 #include "tessera/harness/frame_capture.hpp"
 #include "tessera/harness/frame_check.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -44,7 +44,7 @@ bool update_goldens = false;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harness_frame_capture: " << message << "\n";
+        tessera::testing::err() << "harness_frame_capture: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -110,8 +110,8 @@ void test_render(CompareMode mode) {
     auto first = capture_scene_frame(mode, root, kSheet, options);
     if (!first) {
         if (first.error().unavailable()) {
-            std::cout << "harness_frame_capture: skipped " << to_string(mode) << " ("
-                      << first.error().message << ")\n";
+            tessera::testing::out() << "harness_frame_capture: skipped " << to_string(mode) << " ("
+                                    << first.error().message << ")\n";
             return;
         }
         expect(false, "capture failed with a render error");
@@ -166,8 +166,8 @@ void test_render(CompareMode mode) {
         const auto checked = check_frame(*second, request, sink);
         expect(sink.files.count("frame.png") == 1, "the frame artifact was written");
         if (!checked) {
-            std::cerr << "harness_frame_capture: frame check failed: " << checked.error().message
-                      << "\n";
+            tessera::testing::err()
+                << "harness_frame_capture: frame check failed: " << checked.error().message << "\n";
             ++failures;
         } else if (update) {
             // check_frame rewrites the baseline only when the comparison fails, so a regeneration
@@ -178,8 +178,8 @@ void test_render(CompareMode mode) {
         } else {
             if (!expect(checked->ok(),
                         "the capture matches its baseline under the mode's policy")) {
-                std::cerr << "harness_frame_capture: outcome "
-                          << to_string(checked->compare.outcome) << "\n";
+                tessera::testing::err() << "harness_frame_capture: outcome "
+                                        << to_string(checked->compare.outcome) << "\n";
             }
         }
     }
@@ -196,16 +196,17 @@ int main(int argc, char** argv) {
             update_goldens = true;
             continue;
         }
-        std::cerr << "harness_frame_capture: unknown argument " << argv[index] << "\n";
+        tessera::testing::err() << "harness_frame_capture: unknown argument " << argv[index]
+                                << "\n";
         return 2;
     }
     test_capability_rules();
     test_render(CompareMode::GpuSmoke);
     test_render(CompareMode::Golden);
     if (failures != 0) {
-        std::cerr << "harness_frame_capture: " << failures << " failure(s)\n";
+        tessera::testing::err() << "harness_frame_capture: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "harness_frame_capture: ok\n";
+    tessera::testing::out() << "harness_frame_capture: ok\n";
     return 0;
 }

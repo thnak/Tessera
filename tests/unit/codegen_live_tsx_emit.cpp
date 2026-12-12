@@ -19,10 +19,10 @@
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -86,7 +86,7 @@ struct Source {
 
 int main(int argc, char** argv) {
     if (argc != 3) {
-        std::cerr
+        tessera::testing::err()
             << "usage: codegen_live_tsx_emit <out-dir> <samples/live-feed/LiveFeedPage.tsx>\n";
         return 2;
     }
@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
     const std::string sample_text((std::istreambuf_iterator<char>(sample_file)),
                                   std::istreambuf_iterator<char>());
     if (sample_text.empty()) {
-        std::cerr << "cannot read " << argv[2] << "\n";
+        tessera::testing::err() << "cannot read " << argv[2] << "\n";
         return 2;
     }
     services::ManifestService feed;
@@ -119,15 +119,16 @@ int main(int argc, char** argv) {
         source->text = text;
         source->parsed = jsx::parse_module(source->text);
         if (!source->parsed.ok()) {
-            std::cerr << path << " does not parse\n";
+            tessera::testing::err() << path << " does not parse\n";
             return 1;
         }
         source->map = std::make_unique<jsx::SourceMap>(source->text);
         source->analyzed = rules::analyze_module(*source->parsed.root, *source->map, {}, nullptr,
                                                  nullptr, &manifest);
         if (source->analyzed.has_errors()) {
-            std::cerr << path << " analysis: " << source->analyzed.diagnostics.front().code << ": "
-                      << source->analyzed.diagnostics.front().message << "\n";
+            tessera::testing::err()
+                << path << " analysis: " << source->analyzed.diagnostics.front().code << ": "
+                << source->analyzed.diagnostics.front().message << "\n";
             return 1;
         }
         sources.push_back(std::move(source));
@@ -139,8 +140,8 @@ int main(int argc, char** argv) {
     }
     lowering::ModuleLoweringResult lowered = lowering::lower_project(modules, "demo");
     if (!lowered) {
-        std::cerr << "lowering: " << lowered.error().front().code << ": "
-                  << lowered.error().front().message << "\n";
+        tessera::testing::err() << "lowering: " << lowered.error().front().code << ": "
+                                << lowered.error().front().message << "\n";
         return 1;
     }
     ir::IrModule module;
@@ -151,7 +152,7 @@ int main(int argc, char** argv) {
     module.types = std::move(lowered->types);
     const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
     if (!generated) {
-        std::cerr << "codegen: " << generated.error().front() << "\n";
+        tessera::testing::err() << "codegen: " << generated.error().front() << "\n";
         return 1;
     }
     for (const codegen::GeneratedFile& file : *generated) {

@@ -13,9 +13,9 @@
 #include "stage_ir_sample.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/stage/element_tree.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <fstream>
-#include <iostream>
 
 namespace {
 
@@ -45,13 +45,15 @@ bool evaluated_case(const ir::Node& stage_node, std::string_view label, const st
     scope["state::lift"] = eval::Value::of_int(lift);
     auto tree = tessera::compiler::stage_ir::element_tree_from_ir(stage_node, evaluator, scope);
     if (!tree) {
-        std::cerr << "element tree: " << tree.error().code << ": " << tree.error().message << "\n";
+        tessera::testing::err() << "element tree: " << tree.error().code << ": "
+                                << tree.error().message << "\n";
         return false;
     }
     stage::StageScene scene;
     stage::BuildResult result = stage::build_stage(*tree, scene);
     for (const stage::Diagnostic& d : result.diagnostics) {
-        std::cerr << "build: " << d.code << ": " << d.message << " at " << d.path << "\n";
+        tessera::testing::err() << "build: " << d.code << ": " << d.message << " at " << d.path
+                                << "\n";
     }
     if (!result.ok) {
         return false;
@@ -77,7 +79,7 @@ int main(int argc, char** argv) {
         [&](const ir::IrModule& module) {
             const ir::Node* stage_node = find_stage(module.components.front().root);
             if (stage_node == nullptr) {
-                std::cerr << "no Stage node in the lowered module\n";
+                tessera::testing::err() << "no Stage node in the lowered module\n";
                 return 1;
             }
             std::string out;
