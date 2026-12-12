@@ -45,10 +45,21 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
     text::TextConstraints constraints;
     constraints.wrap = wrap;
     constraints.max_width = content.width;
-    text::TextLayout local_layout = metrics_source->layout(text, text_style, constraints);
-    if (data.max_lines > 0 && local_layout.lines.size() > data.max_lines) {
-        local_layout.lines.resize(data.max_lines);
+    // Keyed through the pipeline cache (max_lines = data->max_lines, truncated by build()); the
+    // empty-layout synthesized caret line below mutates a local copy, never the cached entry.
+    text::TextLayout fallback_layout;
+    const text::TextLayout* layout_ptr = nullptr;
+    if (context.text_layout_cache != nullptr && context.text_layout_cache->enabled()) {
+        layout_ptr = &context.text_layout_cache->get(text, text_style, constraints, *metrics_source,
+                                                     data.max_lines);
+    } else {
+        fallback_layout = metrics_source->layout(text, text_style, constraints);
+        if (data.max_lines > 0 && fallback_layout.lines.size() > data.max_lines) {
+            fallback_layout.lines.resize(data.max_lines);
+        }
+        layout_ptr = &fallback_layout;
     }
+    text::TextLayout local_layout = *layout_ptr;
     if (local_layout.lines.empty()) {
         // An active IME preedit must render even when the committed text is empty (there is no
         // glyph run to borrow a line box from): synthesize the same line box the text layout would

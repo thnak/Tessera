@@ -25,6 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -126,8 +127,13 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
         computed_size =
             text::text_style_from(context.styles->compute(node), feature_values).font_size;
     }
-    std::vector<text::SpanFontSize> sizes;
-    std::vector<text::SpanFontFeatures> features;
+    // Scratch (not keyed): the span tables are rebuilt from the cascade each paint and only read
+    // by the interners below; bounded stack arrays capped at kMaxPaintSpans avoid the per-repaint
+    // heap vectors the old code allocated for them.
+    text::SpanFontSize sizes[kMaxPaintSpans];
+    text::SpanFontFeatures features[kMaxPaintSpans];
+    std::size_t size_count = 0;
+    std::size_t feature_count = 0;
     for (std::size_t index = 0; index < span_count; ++index) {
         const PaintSpan& span = data->spans()[index];
         SpanRunStyle& run = styles[index];
@@ -151,8 +157,8 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
         run.font_weight = run_text.font_weight;
         run.italic = run_text.italic;
         run.features = run_text.features;
-        sizes.push_back({span.begin, span.end, run_text.font_size});
-        features.push_back({span.begin, span.end, run_text.features});
+        sizes[size_count++] = {span.begin, span.end, run_text.font_size};
+        features[feature_count++] = {span.begin, span.end, run_text.features};
         if (computed_size > 0.0f && run_text.font_size > 0.0f &&
             run_text.font_size < computed_size) {
             run.scale = std::max(text::kMinTextSizeRunScale, run_text.font_size / computed_size);
@@ -179,12 +185,25 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
     constraints.wrap = wrap;
     constraints.max_width = content.width;
     text::TextStyle layout_style = base_style;
-    layout_style.size_runs = text::size_runs_from_spans(sizes, computed_size);
-    layout_style.feature_runs = text::feature_runs_from_spans(features, base_style.features);
-    text::TextLayout layout = metrics_source->layout(data->text, layout_style, constraints);
-    if (max_lines > 0 && layout.lines.size() > max_lines) {
-        layout.lines.resize(max_lines);
+    layout_style.size_runs = text::size_runs_from_spans(
+        std::span<const text::SpanFontSize>(sizes, size_count), computed_size);
+    layout_style.feature_runs = text::feature_runs_from_spans(
+        std::span<const text::SpanFontFeatures>(features, feature_count), base_style.features);
+    // Keyed through the pipeline cache (max_lines = the caller's clamp, truncated by build();
+    // the layout_style run ids are key fields, so span shapes never share an entry).
+    text::TextLayout local_layout;
+    const text::TextLayout* layout_ptr = nullptr;
+    if (context.text_layout_cache != nullptr && context.text_layout_cache->enabled()) {
+        layout_ptr = &context.text_layout_cache->get(data->text, layout_style, constraints,
+                                                     *metrics_source, max_lines);
+    } else {
+        local_layout = metrics_source->layout(data->text, layout_style, constraints);
+        if (max_lines > 0 && local_layout.lines.size() > max_lines) {
+            local_layout.lines.resize(max_lines);
+        }
+        layout_ptr = &local_layout;
     }
+    const text::TextLayout& layout = *layout_ptr;
 
     float line_top = content.y;
     for (const text::TextLine& line : layout.lines) {

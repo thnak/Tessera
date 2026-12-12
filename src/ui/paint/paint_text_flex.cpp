@@ -163,7 +163,16 @@ bool text_wraps(ElementKind element_kind, const PaintData& data, text::WhiteSpac
     }
     text::TextConstraints one_line;
     one_line.wrap = false;
-    const text::TextLayout fallback = metrics.layout("x", style, one_line);
+    // Keyed through the pipeline cache (max_lines 0: the height probe needs the true line).
+    text::TextLayout local_fallback;
+    const text::TextLayout* fallback_ptr = nullptr;
+    if (layout_cache != nullptr && layout_cache->enabled()) {
+        fallback_ptr = &layout_cache->get("x", style, one_line, metrics, 0);
+    } else {
+        local_fallback = metrics.layout("x", style, one_line);
+        fallback_ptr = &local_fallback;
+    }
+    const text::TextLayout& fallback = *fallback_ptr;
     return fallback.lines.empty() || content_height >= fallback.lines.front().height * 1.5f;
 }
 

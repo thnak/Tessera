@@ -49,6 +49,17 @@ add_executable(text_paint_probe text_paint_probe.cpp)
 target_link_libraries(text_paint_probe PRIVATE tessera_paint tessera_style tessera_scene)
 target_compile_features(text_paint_probe PRIVATE cxx_std_23)
 
+# Audit F1 evidence (Campaign P6-part-1): allocations per repaint for each paint text-layout site
+# shape with the real shaping path (font path argument, like text_paint_probe). Before/after rows
+# for routing the single-line probe, no-wrap fast path, decoration, spans, field geometry and
+# list markers through TextLayoutCache. A measurement, not a test: skips without a font.
+add_executable(text_repaint_alloc_probe text_repaint_alloc_probe.cpp)
+target_link_libraries(text_repaint_alloc_probe PRIVATE tessera_paint tessera_style tessera_scene)
+target_compile_features(text_repaint_alloc_probe PRIVATE cxx_std_23)
+
+# Replaces the global operator new/delete to count allocations; see the probe's header comment.
+tessera_allow_allocator_override(text_repaint_alloc_probe)
+
 # Issue #200 (held animations): the measurement that justified the change, kept as a guard.
 add_executable(held_animation_probe held_animation_probe.cpp)
 target_link_libraries(held_animation_probe PRIVATE tessera_app tessera_runtime)
