@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "project_load.hpp"
 #include "scene_preview.hpp"
 #include "tessera/hal/fold_posture.hpp"
 #include "tool_registry.hpp"
@@ -52,5 +53,12 @@ scene_preview_options(const ViewportState& viewport, std::string_view file);
 // for byte - the property the studio's parity gate relies on.
 [[nodiscard]] ToolResult run_snapshot_tool(const ViewportState& viewport, std::string_view source,
                                            std::string_view file);
+
+// `snapshot` over the whole open project (`project_load`): the entry's component, salted by
+// `app.namespace`, laid out at the session viewport -- the same document the Studio stages for
+// the same folder, through the same `scene_preview_document(ProjectInput, ...)` overload.
+[[nodiscard]] ToolResult
+run_snapshot_project_tool(const ViewportState& viewport,
+                          const tessera::compiler::codegen::cli::LoadedProject& loaded);
 
 } // namespace tessera::mcp

@@ -18,9 +18,12 @@
 
 #include "mcp_test_support.hpp"
 #include "preview_tools.hpp"
+#include "project_load.hpp"
 #include "scene_preview.hpp"
 #include "tessera/hal/fold_posture.hpp"
 
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <string_view>
 
@@ -187,6 +190,56 @@ void test_postures_differ() {
     }
 }
 
+void write_file(const std::filesystem::path& path, std::string_view text) {
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out << text;
+}
+
+// Folder mode: no `source` previews the open project -- entry and salt from its tessera.json,
+// a package import through its root -- byte-identical to a direct driver call over the same
+// loaded project. This is the property that makes MCP, the CLI capture and the Studio one
+// program: three surfaces, one loader, one evaluation.
+void test_snapshot_project_matches_the_driver() {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "tessera_mcp_preview_project";
+    std::error_code ignored;
+    fs::remove_all(root, ignored);
+    write_file(root / "tessera.json", R"({"app":{"entry":"ui/App.tsx","namespace":"mcp.preview"},)"
+                                      R"("packages":[{"name":"mykit","root":"packages/mykit"}]})");
+    write_file(root / "ui/App.tsx", "import { Widget } from \"mykit/Widget\";\n"
+                                    "export function App(): Node {\n"
+                                    "  return (<View><Widget /></View>);\n"
+                                    "}\n");
+    write_file(root / "packages/mykit/Widget.tsx",
+               "export function Widget(): Node {\n  return (<Button>Go</Button>);\n}\n");
+
+    mcp_test::mcp::McpSession session;
+    greet(session, "mcp_preview");
+    std::string path_arg = root.generic_string();
+    for (char& c : path_arg) {
+        if (c == '\\') {
+            c = '/';
+        }
+    }
+    (void)call(session, "open_project", R"({"path":")" + path_arg + R"("})", "mcp_preview", 2);
+    const auto snapshot = call(session, "snapshot", "{}", "mcp_preview", 3);
+    const std::string via_mcp = result_text(snapshot);
+
+    auto loaded = cli::load_project_folder(root);
+    expect(loaded.has_value(), "mcp_preview: the fixture folder loads");
+    if (loaded) {
+        cli::ScenePreviewOptions options;
+        options.salt = loaded->salt;
+        const std::string direct = cli::scene_preview_document(loaded->input(), options, {});
+        expect(via_mcp == direct,
+               "mcp_preview: the folder snapshot is byte-identical to a direct driver call");
+        expect(via_mcp.find("\"nodes\":[]") == std::string::npos,
+               "mcp_preview: the folder snapshot is a real tree");
+    }
+    fs::remove_all(root, ignored);
+}
+
 } // namespace
 
 int main() {
@@ -194,6 +247,7 @@ int main() {
     test_bad_arguments_are_refused();
     test_snapshot_matches_the_driver();
     test_postures_differ();
+    test_snapshot_project_matches_the_driver();
     if (mcp_test::failures == 0) {
         std::cout << "mcp_preview: ok\n";
     }

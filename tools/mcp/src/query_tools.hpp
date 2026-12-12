@@ -3,6 +3,7 @@
 #pragma once
 
 #include "preview_tools.hpp"
+#include "project_load.hpp"
 #include "tessera/harness/json_value.hpp"
 #include "tool_registry.hpp"
 
@@ -33,10 +34,23 @@ namespace tessera::mcp {
                                               std::string_view source, std::string_view file,
                                               std::uint64_t ui_id);
 
+// `query_style` over the whole open project: same scene `snapshot` lays out, same inspector
+// answer, salted by `app.namespace`.
+[[nodiscard]] ToolResult
+run_query_style_project_tool(const ViewportState& viewport,
+                             const tessera::compiler::codegen::cli::LoadedProject& loaded,
+                             std::uint64_t ui_id);
+
 // `pick`: the node under `(x, y)` in logical viewport pixels - the space the `snapshot`'s bounds
 // are in - as `{"pickVersion":1,"found":true,"automationId":"<id>","elementKind":"Button",
 // "box":{...}}`. A point over no node is `found:false`, a real answer and not an error.
 [[nodiscard]] ToolResult run_pick_tool(const ViewportState& viewport, std::string_view source,
                                        std::string_view file, float x, float y);
+
+// `pick` over the whole open project: same laid-out tree, same router hit test.
+[[nodiscard]] ToolResult
+run_pick_project_tool(const ViewportState& viewport,
+                      const tessera::compiler::codegen::cli::LoadedProject& loaded, float x,
+                      float y);
 
 } // namespace tessera::mcp

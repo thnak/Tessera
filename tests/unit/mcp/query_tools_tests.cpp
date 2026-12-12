@@ -204,8 +204,11 @@ void test_refusals() {
     expect(no_xy.find("error") != nullptr, "mcp_query: pick without y is InvalidParams");
     const auto nan_xy = call(session, "pick", args(R"("x":"nan","y":"1")"), "mcp_query", 5);
     expect(nan_xy.find("error") != nullptr, "mcp_query: a non-finite coordinate is refused");
+    // Without `source` the call is about the open project folder, which this session never
+    // opened: a tool error naming the folder, not a protocol refusal and not a silent pick.
     const auto no_source = call(session, "pick", R"({"x":1,"y":1})", "mcp_query", 6);
-    expect(no_source.find("error") != nullptr, "mcp_query: pick without source is InvalidParams");
+    expect(is_error(no_source),
+           "mcp_query: pick without source and without an open project is a tool error");
 
     // A tool error (isError) for a source that does not evaluate, pointing at `diagnostics`.
     const auto broken =
