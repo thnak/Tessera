@@ -59,7 +59,7 @@ std::size_t earlier_target_samples_capped(std::span<const AnimationSample> sampl
 }
 
 void store_cache(AnimationEntry& entry, AnimationSample& sample,
-                 std::span<const AnimationSample> earlier) {
+                 std::span<const AnimationSample> earlier, bool settled) {
     // Copy into the retained cache buffers rather than moving out of the emitted sample, whose
     // strings the result keeps for its consumers. Field by field with headroom: a plain
     // copy-assign sizes each cache string exactly, so the first later value one character
@@ -87,6 +87,7 @@ void store_cache(AnimationEntry& entry, AnimationSample& sample,
                                      ? 0
                                      : earlier_target_samples(earlier, entry.target);
     entry.cache_valid = true;
+    entry.cache_settled = settled;
 }
 
 void assign_from_cache(AnimationSample& sample, const AnimationEntry& entry) {
@@ -111,7 +112,8 @@ void assign_from_cache(AnimationSample& sample, const AnimationEntry& entry) {
 // sample is unchanged re-emits from its cache instead of re-running the interpolation; every
 // other entry samples fresh into the slot and re-stores its cache from the composed result.
 void emit_sample(AnimationTickResult& result, std::size_t& slot_index, AnimationEntry& entry,
-                 const std::vector<style::PropertyRegistration>* registrations, bool frozen) {
+                 const std::vector<style::PropertyRegistration>* registrations, bool frozen,
+                 bool settled) {
     // The samples vector keeps every slot it has ever grown during a tick (it is only shrunk to
     // the emitted count at the end of emission), so a steady tick overwrites the slot at
     // `slot_index` in place instead of destroying and remaking it. `earlier` is the prefix of
@@ -131,7 +133,7 @@ void emit_sample(AnimationTickResult& result, std::size_t& slot_index, Animation
     // A `Replace` entry's sample never reads earlier samples, so its cache is reusable
     // unconditionally; an `Add`/`Accumulate` entry's composed value depends on how many
     // same-target samples preceded it, which must still match the stored count.
-    if (frozen && entry.cache_valid &&
+    if (entry.cache_valid && (settled ? entry.cache_settled : frozen) &&
         (entry.timing.composition == Composition::Replace ||
          entry.cache_target_samples ==
              earlier_target_samples_capped(
@@ -145,7 +147,8 @@ void emit_sample(AnimationTickResult& result, std::size_t& slot_index, Animation
     // Compose against the samples before this slot, which are already final this tick.
     compose_sample_span(std::span<const AnimationSample>(result.samples.data(), earlier), entry,
                         sample);
-    store_cache(entry, sample, std::span<const AnimationSample>(result.samples.data(), earlier));
+    store_cache(entry, sample, std::span<const AnimationSample>(result.samples.data(), earlier),
+                settled);
 }
 
 } // namespace
@@ -153,6 +156,7 @@ void emit_sample(AnimationTickResult& result, std::size_t& slot_index, Animation
 void AnimationRuntime::clear_cache(AnimationEntry& entry) {
     entry.cached_declarations.clear();
     entry.cache_valid = false;
+    entry.cache_settled = false;
     entry.cache_target_samples = 0;
 }
 
@@ -210,12 +214,20 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
         const double active = entry.timing.duration * entry.timing.iterations;
         push_event(entry, AnimationPhase::End, active,
                    entry.start_time + std::max(entry.timing.delay, 0.0) + active);
-        // Take the callback out before the entry moves into the fills: a retained fill keeps its
-        // own (now empty) callback slot, and the tick's invocation below uses the retained copy.
+        // The retained fill keeps its own callback: a restart revives it and its next completion
+        // must fire again (docs/design/animation-runtime.md section 7), so a filling entry's
+        // callback is COPIED into the tick's invocation list, never moved out. A non-filling
+        // entry is discarded after this tick, so its callback moves (no copy).
+        const bool fills =
+            entry.timing.fill == FillMode::Forwards || entry.timing.fill == FillMode::Both;
         if (entry.on_complete) {
-            finished_callbacks_.push_back(FinishedCallback{id, std::move(entry.on_complete)});
+            if (fills) {
+                finished_callbacks_.push_back(FinishedCallback{id, entry.on_complete});
+            } else {
+                finished_callbacks_.push_back(FinishedCallback{id, std::move(entry.on_complete)});
+            }
         }
-        if (entry.timing.fill == FillMode::Forwards || entry.timing.fill == FillMode::Both) {
+        if (fills) {
             fills_.push_back(std::move(entry));
         }
     }
@@ -238,7 +250,7 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
     std::size_t emitted = 0;
     for (AnimationEntry& entry : entries_) {
         const bool was_frozen = frozen(entry);
-        emit_sample(result, emitted, entry, property_registrations_, was_frozen);
+        emit_sample(result, emitted, entry, property_registrations_, was_frozen, false);
         AnimationSample& sample = result.samples[emitted - 1];
         if (!was_frozen || !sample.held) {
             result.dirty = result.dirty | dirty_for_declarations(sample.declarations);
@@ -249,7 +261,7 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
         // end after its last active sample was cached, so the cache holds a mid-run value.
         // `fill_reported` flips on that first settled emission, after which the value is pinned
         // and the cache is exact (a restart clears the cache, so a revived fill re-samples too).
-        emit_sample(result, emitted, fill, property_registrations_, fill.fill_reported);
+        emit_sample(result, emitted, fill, property_registrations_, true, true);
         AnimationSample& sample = result.samples[emitted - 1];
         sample.held = fill.fill_reported;
         if (!sample.held) {

@@ -459,8 +459,8 @@ int main() {
         2, block("fade", "opacity", "0", "1"), timing(FillMode::Forwards), {}, "", false});
     FrameTick tick = pipeline.tick(root, 0.05);
     FrameRender render = pipeline.finish_frame(root);
-    if (!expect(tick.animation.samples.size() == 1, "opacity sample") ||
-        !expect(tick.animation.keep_awake, "opacity keeps awake") ||
+    if (!expect(tick.animation->samples.size() == 1, "opacity sample") ||
+        !expect(tick.animation->keep_awake, "opacity keeps awake") ||
         !expect(!tick.needs_style && !tick.needs_layout, "opacity is paint-only") ||
         !expect(has_flag(first_ref.dirty(), Dirty::Paint), "target paint dirty") ||
         !expect(!has_flag(first_ref.dirty(), Dirty::Layout), "target layout clean") ||
@@ -475,8 +475,8 @@ int main() {
     animations.clear();
     tick = pipeline.tick(root, 0.016);
     render = pipeline.finish_frame(root);
-    if (!expect(tick.animation.samples.empty(), "idle has no samples") ||
-        !expect(!tick.animation.keep_awake, "idle is asleep") ||
+    if (!expect(tick.animation->samples.empty(), "idle has no samples") ||
+        !expect(!tick.animation->keep_awake, "idle is asleep") ||
         !expect(!tick.needs_style && !tick.needs_layout, "idle needs nothing") ||
         !expect(render.damage.rects == 0 && render.damage.nodes == 0, "idle damage empty") ||
         !expect(render.redraw_plan.scissors.empty(), "idle plan empty") ||
@@ -511,7 +511,7 @@ int main() {
         999, block("fade", "opacity", "0", "1"), timing(FillMode::None), {}, "", false});
     tick = pipeline.tick(root, 0.05);
     render = pipeline.finish_frame(root);
-    if (!expect(tick.animation.samples.size() == 1, "unknown target still samples") ||
+    if (!expect(tick.animation->samples.size() == 1, "unknown target still samples") ||
         !expect(render.damage.rects == 0, "unknown target damages nothing") ||
         !expect(!render.should_render, "unknown target skips render")) {
         return 5;

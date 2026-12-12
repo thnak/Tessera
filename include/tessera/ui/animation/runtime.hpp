@@ -107,6 +107,12 @@ struct AnimationEntry {
     // through a fresh `start` (the only way `base` is set) always starts with an empty cache.
     std::vector<style::Declaration> cached_declarations;
     bool cache_valid = false;
+    // True only when the cache was stored by a settled (fills-loop) emission. A fill that just
+    // finished this tick carries an ACTIVE-run cache (its elapsed was clamped to the end after
+    // that sample), and `fill_reported` cannot gate reuse: it survives a restart, so a revived
+    // fill would inherit a stale mid-run cache. Only a settled-stored cache may be re-emitted
+    // for a fill; a restart clears both flags via `clear_cache`.
+    bool cache_settled = false;
     std::size_t cache_target_samples = 0;
     // Event progress (docs/specs/jsx-intrinsics-v1/common-and-events.md section 5): when the entry
     // began on the runtime clock, whether `Start` was reported, and the iteration boundaries

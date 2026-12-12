@@ -103,14 +103,52 @@ is the audit's "no cap on simultaneous animations" point made numeric.
 (the probe asserts |value − single-tick| ≤ 1e-6 and exits nonzero otherwise). `now_`/elapsed
 accumulation in `tick` (`runtime.cpp:118`, `:126`) is clean at frame-scale step counts.
 
-## Phase 3 fix targets (not this slice)
+## After: Phase 2 P3 (retained tick scratch)
 
-1. **Scratch reuse in `tick`** — hoist the `finished` vector (`runtime.cpp:120`) and move
+Landed in Campaign Phase 2 (backlog P3). `AnimationRuntime::tick_into` writes into a caller-owned
+`AnimationTickResult` whose sample slots (and every declaration string inside them) are overwritten
+in place; the finished-entry and callback lists are runtime scratch. Settled fills and frozen
+(paused/suspended) entries re-emit their stored declarations — a fill that finished this tick
+always samples fresh (its elapsed was just clamped), a restart clears the cache, and an
+`Add`/`Accumulate` entry re-samples unless its earlier-same-target count still matches the stored
+one. The frame pipeline retains the buffer across frames and `FrameTick::animation` borrows it
+(a by-value member would force the samples out of the pipeline every frame, defeating retention).
+The probe drives the retained form, as the pipeline does.
+
+Before (pinned above) -> after, same probe, same machine class (allocations exact; µs trend-only):
+
+| Row | N/E | allocs/tick before | allocs/tick after | µs before | µs after |
+| --- | --- | ---: | ---: | ---: | ---: |
+| active_scaling | 1 | 3 | 0 | 1.6 | 1.2 |
+| active_scaling | 10 | 21 | 0 | 14.6 | 10.1 |
+| active_scaling | 100 | 201 | 0 | 152.7 | 99.5 |
+| active_scaling | 1000 | 2001 | 0 | 1637.1 | 916.1 |
+| held_scaling | 1 | 4 | 0 | 3.0 | 1.1 |
+| held_scaling | 10 | 13 | 0 | 13.6 | 1.3 |
+| held_scaling | 100 | 103 | 0 | 119.1 | 3.2 |
+| held_scaling | 1000 | 1003 | 0 | 1199.2 | 32.2 |
+| paused_scaling | 1 | 4 | 0 | 1.9 | 1.1 |
+| paused_scaling | 10 | 13 | 0 | 3.8 | 1.9 |
+| paused_scaling | 100 | 103 | 0 | 29.2 | 10.2 |
+| paused_scaling | 1000 | 1003 | 0 | 150.5 | 98.7 |
+
+`control_ops` and `sample_window` unchanged (0 allocs/op; 0.500000000 at 1/60/3600 steps).
+Sample counts per tick are unchanged in every row (the held/paused samples are still delivered —
+overlays rebuild from them — but their strings are no longer rebuilt). `alloc_per_frame_tests`
+`animated/idle` and `animated/paint-dirty` measured 3 -> 0 on the GCC lane
+(`tests/golden/perf/alloc_budget.json` ratcheted down; the MSVC rows keep their last measured
+budget until that lane re-measures).
+
+## Phase 3 fix targets
+
+Items 1 and 2 below are DONE (Phase 2 P3, above). Item 3 remains open.
+
+1. **Scratch reuse in `tick`** — DONE (Phase 2 P3). — hoist the `finished` vector (`runtime.cpp:120`) and move
    `AnimationTickResult` sampling to a `tick_into`-style scratch/caller-owned buffer, mirroring
    `SpringRuntime::targets_into` (`src/ui/animation/spring_runtime.cpp:123`). Target: the `+1`
    constant and, with declaration buffers reused, the per-entry `2N`. Deliverable check:
    `animated/idle` drops below 3 in `alloc_budget.json` and `active_scaling` flattens here.
-2. **Skip settled (and paused-frozen) re-sampling** — in the fills loop (`runtime.cpp:185-194`)
+2. **Skip settled (and paused-frozen) re-sampling** — DONE (Phase 2 P3). — in the fills loop (`runtime.cpp:185-194`)
    and the entries loop for frozen entries (`:179-184`), reuse the last sampled declarations
    instead of calling `sample_entry` again; keep delivering the sample (overlays rebuild from it)
    but stop rebuilding its strings. Target: `held_scaling` and `paused_scaling` allocs/tick go

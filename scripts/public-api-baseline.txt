@@ -2991,10 +2991,12 @@ enum include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::Composit
 enum include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::Direction
 enum include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::FillMode
 function include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::sample_keyframes
+function include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::sample_keyframes_into
 
 header include/tessera/ui/animation/loop_bridge.hpp
 class include/tessera/ui/animation/loop_bridge.hpp tessera::runtime::RuntimeLoop
 function include/tessera/ui/animation/loop_bridge.hpp tessera::ui::animation::tick_animations
+function include/tessera/ui/animation/loop_bridge.hpp tessera::ui::animation::tick_animations_into
 function include/tessera/ui/animation/loop_bridge.hpp tessera::ui::animation::tick_timeline
 
 header include/tessera/ui/animation/motion_figure_host.hpp
@@ -5761,6 +5763,7 @@ struct include/tessera/ui/style/color.hpp tessera::ui::style::ColorContext
 struct include/tessera/ui/style/color.hpp tessera::ui::style::ColorParseResult
 struct include/tessera/ui/style/color.hpp tessera::ui::style::ColorRgba
 function include/tessera/ui/style/color.hpp tessera::ui::style::format_color
+function include/tessera/ui/style/color.hpp tessera::ui::style::format_color_into
 function include/tessera/ui/style/color.hpp tessera::ui::style::interpolate_color
 function include/tessera/ui/style/color.hpp tessera::ui::style::parse_color
 constant include/tessera/ui/style/color.hpp tessera::ui::style::kMaxColorFunctionDepth
@@ -6054,6 +6057,7 @@ header include/tessera/ui/style/property_registration.hpp
 struct include/tessera/ui/style/property_registration.hpp tessera::ui::style::PropertyRegistration
 struct include/tessera/ui/style/property_registration.hpp tessera::ui::style::PropertyRegistrationResult
 function include/tessera/ui/style/property_registration.hpp tessera::ui::style::interpolate_registered_value
+function include/tessera/ui/style/property_registration.hpp tessera::ui::style::interpolate_registered_value_into
 function include/tessera/ui/style/property_registration.hpp tessera::ui::style::parse_property_registration
 
 header include/tessera/ui/style/property_registry.hpp
