@@ -66,10 +66,21 @@ bool AccessibilityHost::Impl::tick_provider() {
     for (std::size_t index = 0; index < taken; ++index) {
         AccessibilityAction action;
         action.node = batch[index].node;
-        action.action = batch[index].action;
-        // The value-setting actions carry their payload in the queue entry; it is copied here so
-        // the handler can read it after the provider's entry is reused.
-        action.text = batch[index].text_of();
+        if (batch[index].selection != a11y::TextSelectionRequest::None) {
+            // A static-text caret/selection move (issue #1326 tail T3b): the Android mapping
+            // already converted the platform's UTF-16 offsets to the engine's UTF-8 bytes, so this
+            // only names the kind. `action` stays `None`, exactly like the AT-SPI/UIA paths.
+            action.selection = batch[index].selection == a11y::TextSelectionRequest::Caret
+                                   ? AccessibilitySelectionRequest::Caret
+                                   : AccessibilitySelectionRequest::Range;
+            action.selection_start = batch[index].selection_start;
+            action.selection_end = batch[index].selection_end;
+        } else {
+            action.action = batch[index].action;
+            // The value-setting actions carry their payload in the queue entry; it is copied here
+            // so the handler can read it after the provider's entry is reused.
+            action.text = batch[index].text_of();
+        }
         if (action.node != 0) {
             apply_actions(std::span<const AccessibilityAction>(&action, 1));
             ++status.actions;

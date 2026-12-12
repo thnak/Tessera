@@ -13,9 +13,10 @@ package dev.tessera.app;
  * {@code TesseraA11ySlotsTest} pins it in a plain JUnit run - which is the only test infrastructure
  * available here (no Robolectric, and none can be fetched offline).
  *
- * <p>The layout is, in order: flags, bounds in 1/64 px, the collection position, action count + ids,
- * child count + ids. {@code a11y_bridge.cpp} writes it with the same names; a change to one without
- * the other is what the test in {@code tests/unit/hal/android_a11y_tests.cpp} catches on the C++ side.
+ * <p>The layout is, in order: flags, bounds in 1/64 px, the collection position, a static-text
+ * selection range (UTF-16 units), action count + ids, child count + ids. {@code a11y_bridge.cpp}
+ * writes it with the same names; a change to one without the other is what the test in
+ * {@code tests/unit/hal/android_a11y_tests.cpp} catches on the C++ side.
  */
 final class TesseraA11ySlots {
     private TesseraA11ySlots() {}
@@ -33,7 +34,9 @@ final class TesseraA11ySlots {
     static final int FLAG_LONG_CLICKABLE = 9;
     /** The node is one item of a collection, and the two slots below describe where it sits. */
     static final int FLAG_COLLECTION_ITEM = 10;
-    static final int FLAG_COUNT = 11;
+    /** The node carries a static-text selection, described by the two UTF-16 offsets below. */
+    static final int FLAG_HAS_TEXT_SELECTION = 11;
+    static final int FLAG_COUNT = 12;
 
     // Bounds follow the flags: x, y, width, height. Fixed point in 1/64 px, so a fractional logical
     // position survives the crossing and rounds once, here, instead of being truncated twice.
@@ -44,9 +47,12 @@ final class TesseraA11ySlots {
     /** 1-based position and the collection's item count, per {@code aria-posinset}/{@code aria-setsize}. */
     static final int POS_IN_SET_SLOT = FLAG_COUNT + 4;
     static final int SET_SIZE_SLOT = FLAG_COUNT + 5;
+    /** The selected range, in UTF-16 code units, gated by {@link #FLAG_HAS_TEXT_SELECTION}. */
+    static final int SELECTION_START_SLOT = FLAG_COUNT + 6;
+    static final int SELECTION_END_SLOT = FLAG_COUNT + 7;
 
     static int actionCountIndex() {
-        return FLAG_COUNT + 6;
+        return FLAG_COUNT + 8;
     }
 
     static int actionIndex(int i) {

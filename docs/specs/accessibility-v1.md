@@ -106,7 +106,7 @@ node outside a collection keeps the zero default, so a tree with no virtualized 
 | Linux | AT-SPI (Assistive Technology Service Provider Interface) over D-Bus | no libatspi/glib linkage ([ADR-012](../../decisions/ADR-012-static-linking.md), static linking) |
 | macOS | NSAccessibility | macOS port (deferred from V1, [ADR-010](../../decisions/ADR-010-macos-via-moltenvk-deferred.md)) |
 | iOS/iPadOS | UIAccessibility | iOS comes after Android (Big Step F); no release assigned |
-| Android | AccessibilityNodeInfo/ExploreByTouchHelper | JNI (Java Native Interface) at the OS edge |
+| Android | AccessibilityNodeInfo/ExploreByTouchHelper | pull-side `AccessibilityNodeProvider` over JNI; a static text node exposes its selection range (`setTextSelection`, UTF-16 units) and `ACTION_SET_SELECTION` queues a shared selection request, while an editable field keeps the editing runtime's `nativeSetSelection` |
 
 - Bridges are optional at runtime; if unavailable, the app runs with accessibility disabled
   and a diagnostic.
@@ -342,8 +342,8 @@ aria-hidden/scroll-clip rules, focused uniqueness, actions and states per role, 
 children indices, node/child/text caps and truncation flags, automation-id lookup, determinism,
 and a combined scroll + focus + metadata scene.
 
-Deferred: platform bridges (UIA/AT-SPI/NSAccessibility/Android), action invocation and epochs,
-UIA/Android live-region events, semantics diffing and dirty flags, ignored-wrapper hoisting,
+Deferred: NSAccessibility (macOS/iOS), action invocation and epochs, Android live-region events,
+semantics diffing and dirty flags, ignored-wrapper hoisting,
 tri-state checked, virtualized item realization, IME semantics, relations (`describedby`, reverse
 `labelledby`), localization, and screen-reader testing.
 
