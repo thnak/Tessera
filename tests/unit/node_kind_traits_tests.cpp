@@ -48,9 +48,9 @@ bool check_table_names_match_the_ir() {
 }
 
 bool check_every_kind_is_reachable() {
-    // The last enumerator is FlowFigureItem (ADR-135), so a table of the right length covers every
-    // kind exactly once.
-    return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::FlowFigureItem) + 1,
+    // The last enumerator is Canvas (P18), so a table of the right length covers every kind
+    // exactly once.
+    return expect(kNodeKindCount == static_cast<std::size_t>(NodeKind::Canvas) + 1,
                   "one row per kind") &&
            expect(node_kind_traits(NodeKind::Fragment).name == std::string_view("Fragment"),
                   "Fragment has a row") &&
@@ -94,6 +94,10 @@ bool check_leaves_cannot_have_children() {
     ok = expect(node_kind_traits(NodeKind::CustomElement).is_leaf, "CustomElement is a leaf") && ok;
     ok = expect(node_kind_traits(NodeKind::TextInput).is_leaf, "TextInput is a leaf") && ok;
     ok = expect(node_kind_traits(NodeKind::TextArea).is_leaf, "TextArea is a leaf") && ok;
+    ok = expect(node_kind_traits(NodeKind::Canvas).is_leaf, "Canvas is a leaf") && ok;
+    ok = expect(node_kind_traits(NodeKind::Canvas).has_style,
+                "Canvas is a styled box (ordinary box style sizes it)") &&
+         ok;
     ok = expect(!node_kind_traits(NodeKind::View).is_leaf, "View may have children") && ok;
     ok = expect(!node_kind_traits(NodeKind::Scroll).is_leaf, "Scroll may have children") && ok;
     ok = expect(!node_kind_traits(NodeKind::Text).is_leaf, "Text may have inline span children") &&
