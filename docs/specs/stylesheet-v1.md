@@ -260,8 +260,9 @@ build-time and runtime.
 - `var(--name, fallback)` resolves at computed-value time.
 - Cycles resolve to the fallback or the property's initial value, with a diagnostic.
 - Theme tokens are custom properties defined on `:root` or on a theme scope.
-- `@property` registration is parsed and validated (issue #1307); until typed values land in V1.1,
-  all custom properties are untyped token streams.
+- `@property` registration is parsed and validated (issue #1307): a typed registration validates
+  and canonically serializes its computed value, supplies `initial-value` as the `var()` fallback,
+  and `inherits: false` isolates descendants; animating a registered property is Later (V1.1).
 - The tokens of the active theme are injected as a generated `:root` rule with origin `theme` (section 9.1).
 - V1 limit: a shorthand whose value contains `var()` is expanded to longhands before substitution
   (shorthands are expanded when the sheet is prepared), so the token must resolve to a single
@@ -343,7 +344,7 @@ Two custom properties are reserved because the framework reads them before a ren
 | `@keyframes` | yes | parsed into the sheet; the animation runtime samples at fixed timestep |
 | `@import` | build-time | resolved by the asset/build pipeline |
 | `@container` | V1 (engine) | `(min-/max-)width/height/inline-size/block-size` and range form, joined with `and` or with `or` (not mixed, no nested groups) or one condition under `not` (a container name may precede it), optional container name; `style()`, `scroll-state()` are diagnosed; `container` shorthand expands to `container-name`/`container-type`; `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` are not parsed (the declaration drops: layout has no container scope for a length yet, and a viewport fallback would be silently wrong under a container). Rules apply against the nearest ancestor with `container-type: size \| inline-size` (and a matching `container-name`); a container is not styled by its own query. Inline-size containers answer width only, and size containment applies: a contained axis left `auto` sizes from the container, not its descendants (`inline-size` contains the inline axis, `size` both), which is what keeps a self-referencing query loop-free; an authored length is never overridden. Re-resolution on a size change is the engine observer of the settle loop ([layout-observation.md](../design/layout-observation.md) section 5.4): only a crossed condition restyles |
-| `@property` | parse | name, `syntax`, `inherits`, `initial-value` read and validated into `PreparedStyleSheet::property_registrations`; an invalid block is diagnosed; no computed value consults it (typed values, `initial-value` fallback, animation: V1.1) |
+| `@property` | yes | name, `syntax`, `inherits`, `initial-value` read and validated into `PreparedStyleSheet::property_registrations`; a non-universal syntax validates and canonically serializes its computed value, a mismatched value is guaranteed-invalid, `var()` falls back to `initial-value` when there is no inline fallback, and `inherits: false` isolates descendants; animating a registered property is V1.1 |
 | `@scope` | yes | `@scope (<start>) [to (<end>)]`; a rule applies only inside the region, and `@layer`/source order are unchanged (issue #622, [`theme-scoping.md`](../design/theme-scoping.md)) |
 | `@page`/`@namespace`/`@charset` | no-op | parsed and ignored |
 
@@ -371,7 +372,7 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
 | Interaction | `cursor` (keyword grammar and the native-pointer contract: [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5), `pointer-events`, `user-select` (auto/none/text/all/contain), `:hover/:active/:focus/:focus-visible/:focus-within`, `:has()`, `outline` (+`-width/-style/-color/-offset`) and `caret-color` (painted); `scrollbar-width/-color` are consumed by the overlay scrollbar (interaction-defaults-v1 section 7.4); `object-fit/-position` are painted; `accent-color`, `will-change`, `resize`, `appearance` and `touch-action` are validated and computed only | `float`/`clear` (Yoga has no float layout), multi-column (`columns`, `column-count`, `column-width`, `column-rule`: needs a fragmentation engine), dashed/double outline lines, an `accent-color` consumer |
 | Responsive | viewport media queries, rem/vw/vh, `@container` size queries with `container-type`/`container-name`/`container` | container style/scroll-state queries, container query length units |
 | Colors | named/hex/rgb/hsl/hwb/lab/lch/oklab/oklch/`color()` (converted to sRGB, chroma-reduced gamut map)/currentColor/transparent, relative colour syntax (`from <color>`, section 8.2), `light-dark()`, `color-mix()` in `srgb`/`srgb-linear`/`oklab`/`oklch`/`lab`/`lch`/`hwb` | wide-gamut output, `color-mix()` in `hsl`/`xyz`/predefined spaces, explicit hue methods and `in <space> relative` |
-| Custom properties | `var()`, `env()` (standard and `--tessera-` names, ADR-074; the hinge angle only in paint properties), inheritance, fallback, cycles | `@property` typed values |
+| Custom properties | `var()`, `env()` (standard and `--tessera-` names, ADR-074; the hinge angle only in paint properties), inheritance, fallback, cycles, `@property` typed values, `initial-value` fallback, `inherits: false` | animating registered properties |
 | Layout direction | `direction` (`ltr`/`rtl`, inherited, per node); physical properties (`left`, `right`, `margin-left`, ...) stay physical; the logical inline-axis properties `margin-inline-*`, `padding-inline-*`, `inset-inline-*`, `border-inline-*` and `text-align: start/end` mirror with the computed direction (section 11.1); the cascade publishes `--tessera-dir-sign` (`-1` where `direction` is `rtl`, absent otherwise; engine-owned, a declaration of it is overwritten) so a glyph can mirror by `scaleX(var(--tessera-dir-sign,1))` | scroll and overscroll mirroring (offsets, scrollbars, overscroll effects stay physical) |
 | Component parts | `part` attribute, `::part(<ident>+)` with the pre-`::part` compound matching the component instance, `@supports selector()` (section 6.3) | shadow DOM, `exportparts`, `::slotted()`, `:host`/`:host-context()` |
 
@@ -594,6 +595,6 @@ fail the build only when configured to do so; runtime diagnostics go to the dev 
 - Whether to adopt a mature parser (for example `libcss`) behind `CssParser` if full syntax
   coverage becomes a maintenance burden. Decision must be recorded in a follow-up ADR.
 - CSS nesting and `@container` evaluation order and invalidation. `:has()`/`@scope` are decided and implemented ([`theme-scoping.md`](../design/theme-scoping.md)).
-- Typed custom properties (`@property`) and animation of custom properties.
+- Animating registered custom properties (`@property`) and typed transitions on them.
 - Window-wide theme switch effects use view transitions (`view-transitions-v1.md`), not per-token
   animation; the update recalc suppresses style transitions.

@@ -198,7 +198,8 @@ std::vector<CascadeDeclaration> CascadeTable::winners() const {
 
 ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cascade,
                             std::vector<StyleDiagnostic>* diagnostics,
-                            const StyleEnvironment* environment) {
+                            const StyleEnvironment* environment,
+                            const std::vector<PropertyRegistration>* registrations) {
     ComputedStyle style;
     if (parent != nullptr) {
         // The parent's delta is enough: an inherited property the parent left at its default is
@@ -221,6 +222,26 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
     for (const CascadeDeclaration& declaration : cascade.winners()) {
         apply_keyword(style, declaration.property, declaration.value, parent);
     }
+    // `inherits: false` is a per-registration override of the custom-property default. The child
+    // adopted the parent's block above; a property this element did not declare (not in the
+    // cascade, which already includes inline-origin declarations) must not see the parent's value.
+    // A plain `erase` on an absent name is one binary search and touches neither allocation nor
+    // sharing, so a sheet whose registrations the node inherited unchanged pays almost nothing.
+    if (registrations != nullptr && !registrations->empty()) {
+        for (std::size_t i = registrations->size(); i-- > 0;) {
+            const PropertyRegistration& registration = (*registrations)[i];
+            if (registration.universal || registration.inherits) {
+                continue;
+            }
+            // A later registration of the same name is the effective one; this entry is dead.
+            const bool superseded = std::any_of(
+                registrations->begin() + static_cast<std::ptrdiff_t>(i) + 1, registrations->end(),
+                [&](const PropertyRegistration& later) { return later.name == registration.name; });
+            if (!superseded && cascade.winner(registration.name) == nullptr) {
+                style.erase(registration.name);
+            }
+        }
+    }
     // The engine's direction signal: `--tessera-dir-sign` is -1 where the computed `direction` is
     // rtl and absent otherwise, so a stylesheet can mirror by `var(--tessera-dir-sign,1)` without a
     // direction selector. It is a custom property, hence inherited, and recomputed per node so an
@@ -239,7 +260,7 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
     }
     // var() is resolved at computed-value time (stylesheet-v1 section 9), after inheritance and
     // the cascade so custom properties from both are visible to every dependent declaration.
-    resolve_variables(style, parent, diagnostics, environment);
+    resolve_variables(style, parent, diagnostics, environment, registrations);
     resolve_font_size(style, parent);
     return style;
 }

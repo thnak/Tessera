@@ -393,10 +393,10 @@ void PropertyRegistry::apply_initial_values(ComputedStyle& style) const {
     style.attach_defaults(defaults_);
 }
 
-ComputedStyle PropertyRegistry::compute_with_initial(const ComputedStyle* parent,
-                                                     const CascadeTable& cascade,
-                                                     const StyleEnvironment* environment) const {
-    ComputedStyle style = compute_style(parent, cascade, nullptr, environment);
+ComputedStyle PropertyRegistry::compute_with_initial(
+    const ComputedStyle* parent, const CascadeTable& cascade, const StyleEnvironment* environment,
+    const std::vector<PropertyRegistration>* registrations) const {
+    ComputedStyle style = compute_style(parent, cascade, nullptr, environment, registrations);
     apply_initial_values(style);
     return style;
 }
