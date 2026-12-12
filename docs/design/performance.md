@@ -457,7 +457,10 @@ The GPU-free `tessera_benchmark` (`cpu_benchmark`, issue #241) drives the produc
 path on a deterministic 12 000-node scene; budgets live in `tests/golden/perf/cpu_benchmark.txt` and
 allocations per frame in `tests/golden/perf/alloc_budget.json` (#701). The full write-up, the current
 numbers and the history of each cull and style optimization are in
-[`performance-cpu-benchmark.md`](performance-cpu-benchmark.md). Summary of the 2026-11-24 run (MSVC
+[`performance-cpu-benchmark.md`](performance-cpu-benchmark.md). Re-baselined
+2026-12-12 (Phase 1, Linux/GCC Release): first style + layout 62.7 ms, one-text
+layout + paint 0.90 ms, full paint 3.13 ms — see
+[`performance-audit-2026-12.md`](performance-audit-2026-12.md). Summary of the 2026-11-24 run (MSVC
 Release, 12 000 nodes, median): first style + layout 222.6 ms, layout + paint after one change 15-19 ms,
 damaged-frame paint 0.17 ms (6 nodes), **full paint 5.7 ms** (232 visible nodes; it was 89.6 ms until
 #257 made a full repaint cull to the viewport, on by default). The render-thread trigger
