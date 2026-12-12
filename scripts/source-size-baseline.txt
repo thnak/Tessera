@@ -8,8 +8,7 @@
 #
 # path lines
 include/tessera/testing/test_app.hpp 501
-src/app/window_impl.hpp 505
-src/compiler/lowering/src/module_lowering.cpp 564
+src/compiler/lowering/src/module_lowering.cpp 537
 src/platform/linux/window.cpp 757
 src/platform/windows/window.cpp 607
 src/rendering/backend/vulkan/src/vulkan_command_list.cpp 636

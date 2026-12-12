@@ -7,6 +7,7 @@
 // reading stays with the caller.
 
 #include "library_inclusion.hpp"
+#include "library_resolution.hpp"
 #include "module_css.hpp"
 #include "node_lowering_internal.hpp"
 #include "optimize_stage.hpp"
@@ -173,52 +174,10 @@ std::optional<std::size_t> resolve_project_file(ProjectState& state, const Modul
     return target;
 }
 
-// The `tessera-ui` package ships bundled with the compiler (its sources are packages/tessera-ui and
-// the registry is generated from them). A project that configures its own `tessera-ui` package
-// root compiles those sources as ordinary project files instead, so the bundled copy only answers
-// when no such entry exists.
-constexpr std::string_view kLibraryPackage = "tessera-ui";
-
-bool is_bundled_library_import(std::string_view specifier, std::span<const PackageRoot> packages) {
-    const bool names_library =
-        specifier == kLibraryPackage ||
-        (specifier.size() > kLibraryPackage.size() && specifier.starts_with(kLibraryPackage) &&
-         specifier[kLibraryPackage.size()] == '/');
-    if (!names_library) {
-        return false;
-    }
-    return std::none_of(packages.begin(), packages.end(),
-                        [](const PackageRoot& package) { return package.name == kLibraryPackage; });
-}
-
-// `from "tessera-ui"` and `from "tessera-ui/<Name>"` against the bundled registry: every imported
-// name must be a library component (and the component named by a subpath), and it becomes an
-// ordinary component reference whose IR declaration the module receives.
-bool resolve_bundled_library(ProjectState& state, FileEntry& entry, const jsx::ModuleItem& item) {
-    const ModuleSource& source = *entry.source;
-    const std::string_view subpath = std::string_view(item.source).substr(kLibraryPackage.size());
-    const std::string_view only = subpath.empty() ? std::string_view() : subpath.substr(1);
-    if (!only.empty() && find_library_component(only) == nullptr) {
-        fail(state, source, "TESSERA_IR_UNRESOLVED",
-             "import `" + item.source + "` does not name a component of the `tessera-ui` package",
-             item.span);
-        return false;
-    }
-    for (const jsx::ImportName& name : item.names) {
-        const LibraryComponent* library = find_library_component(name.name);
-        if (library == nullptr || (!only.empty() && name.name != only)) {
-            fail(state, source, "TESSERA_IR_UNRESOLVED",
-                 "`" + std::string(name.name) + "` is not exported by `" + item.source + "`",
-                 item.span);
-            return false;
-        }
-        if (!has_ref(entry, name.local())) {
-            entry.component_refs.push_back(
-                ComponentRef{std::string(name.local()), std::string(library->id), true});
-        }
-    }
-    return true;
-}
+// Bundled `tessera-ui` resolution lives in library_resolution.cpp (the staged-sources condition
+// and the `tessera-ui/<Name>` registry lookup); this file hands it the project paths and the
+// entry being resolved through thin views, so the preview walk and the lowering cannot disagree
+// about when the registry answers.
 
 // Builds the component references and import graph of one file. False after reporting an error.
 bool resolve_imports(ProjectState& state, std::size_t index, std::span<const PackageRoot> packages,
@@ -287,11 +246,25 @@ bool resolve_imports(ProjectState& state, std::size_t index, std::span<const Pac
             }
             continue;
         }
-        if (is_bundled_library_import(item.source, packages)) {
-            if (!resolve_bundled_library(state, entry, item)) {
-                return false;
+        {
+            // The registry resolution over views of this file's entry (library_resolution.cpp).
+            std::vector<std::string_view> paths;
+            paths.reserve(state.files.size());
+            for (const FileEntry& file : state.files) {
+                paths.push_back(file.source->file);
             }
-            continue;
+            const internal::LibraryProjectState library_state{paths, std::nullopt};
+            if (internal::is_bundled_library_import(library_state, item.source, packages)) {
+                internal::LibraryProjectState mutable_state{paths, state.error};
+                internal::LibraryFileEntry library_entry{entry.source, &entry.component_refs};
+                if (!internal::resolve_bundled_library(mutable_state, library_entry, item)) {
+                    if (mutable_state.error) {
+                        state.error = std::move(*mutable_state.error);
+                    }
+                    return false;
+                }
+                continue;
+            }
         }
         if (item.source == "react") {
             continue; // React-compatible names resolve through the intrinsic schema table

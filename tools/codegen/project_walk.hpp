@@ -161,24 +161,50 @@ private:
     }
 
     // The project-relative key a bare specifier names through a configured package root, or empty
-    // when no package answers it: `pkg/Sub` is `<root>/Sub`, a bare `pkg` is `<root>/index` --
-    // the lowering's rule (`resolve_project_file`), so walk and lowering reach the same files.
-    // `"tessera"` and `"react"` are built in and never package imports; `tessera-ui` answers
-    // only when the project configured its own root under that name (the lowering's bundled
-    // library owns the specifier otherwise, and the walk must not chase it as a file).
+    // when the walk must not chase it as a file: `pkg/Sub` is `<root>/Sub`, a bare `pkg` is
+    // `<root>/index` -- the lowering's rule (`resolve_project_file`), so walk and lowering reach
+    // the same files. `"tessera"`/`"react"` are built in and never package imports.
+    //
+    // `tessera-ui` is the one subtle name: the lowering answers it from the bundled registry
+    // unless the project stages its own copy under the configured root (`project_stages_under`
+    // in module_lowering.cpp). Every shipped sample configures `packages/tessera-ui` without
+    // carrying the folder, so the walk chases the library as files only when a source stands
+    // under that root (`chase_or_bundled` below); before this it failed `tessera-ui/Button` as
+    // a missing file while the lowering never saw it. Ordinary packages always chase.
     [[nodiscard]] std::string package_key(std::string_view specifier) const {
         if (specifier == "tessera" || specifier == "react") {
             return {};
         }
+        constexpr std::string_view kLibrary = "tessera-ui";
         for (const ProjectPackage& package : input_.packages) {
+            std::string key;
             if (specifier == package.name) {
-                return tessera::compiler::lowering::join_project_path(package.root, "index");
-            }
-            if (specifier.size() > package.name.size() &&
-                specifier.compare(0, package.name.size(), package.name) == 0 &&
-                specifier[package.name.size()] == '/') {
-                return tessera::compiler::lowering::join_project_path(
+                key = tessera::compiler::lowering::join_project_path(package.root, "index");
+            } else if (specifier.size() > package.name.size() &&
+                       specifier.compare(0, package.name.size(), package.name) == 0 &&
+                       specifier[package.name.size()] == '/') {
+                key = tessera::compiler::lowering::join_project_path(
                     package.root, specifier.substr(package.name.size() + 1));
+            } else {
+                continue;
+            }
+            return chase_or_bundled(package.name == kLibrary, package.root, key);
+        }
+        return {};
+    }
+
+    // Whether the walk chases `key` as a project file: always for ordinary packages; for the
+    // library name only when the configured root stages sources (the lowering's condition).
+    [[nodiscard]] std::string chase_or_bundled(bool library, std::string_view root,
+                                               const std::string& key) const {
+        if (!library) {
+            return key;
+        }
+        for (const ProjectFile& file : input_.sources) {
+            const std::string path = normalize_project_path(file.path);
+            if (path.size() > root.size() && path.compare(0, root.size(), root) == 0 &&
+                path[root.size()] == '/') {
+                return key;
             }
         }
         return {};
