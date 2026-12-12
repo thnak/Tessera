@@ -74,20 +74,26 @@ nightly-only). No ARM or macOS perf claim is made anywhere in this campaign.
   fix (new, from list-churn evidence) slotted into P8.
 - **Cold-path fences (Phase 2):** `tests/benchmarks/memory/cold_path_probe.cpp`
   pins the four paths steady-state probes cannot see, on the 12 001-node
-  frame_alloc scene — `cold_first_frame` (the first presented frame: 168 865
-  allocs / 27.99 MB, ~14 allocs/node — the headline cold finding: wall time
+  frame_alloc scene — `cold_first_frame` (the first presented frame: 169 106
+  allocs / 28.02 MB, ~14 allocs/node — the headline cold finding: wall time
   tracks the cpu_benchmark first-frame class, allocations do not),
   `structural_churn_insert`/`_remove` (9-node shape change at 3× the
   structural-toggle row: 391 allocs but 4.22 MB — few, large blocks),
-  `theme_switch` (40 897 allocs / 8.45 MB for one generation bump) and
-  `cache_cold_paint` (the paint window of that frame: 2 269 allocs / 180
+  `theme_switch` (41 138 allocs / 8.49 MB for one generation bump) and
+  `cache_cold_paint` (the paint window of that frame: 2 507 allocs / 180
   cache misses). Budgets live in `tests/golden/perf/cold_path_budget.json`
   (the probe reads them; `_msvc_*` keys are a provisional 1.25× allowance
   until the first MSVC run re-pins them). Rule: a Phase 2+ slice that moves
   a cold row by more than the JSON tolerance (any increase — deterministic
   rows are exact, wall keys carry ≥10× headroom) must re-measure and
   justify the move in its commit/PR body; a decrease re-pins the JSON down
-  in the same commit.
+  in the same commit. First exercise of the rule (P6 text-cache batch): the
+  newly keyed paint sites pay first-entry creation on the cold paint
+  (+241 allocs cold_first_frame, +238 cache_cold_paint) in exchange for
+  permanently fewer repaint allocations (`text_repaint_alloc_probe`: spanned
+  9→4 allocs/repaint, cache hits 219→329 in the measured window) — a
+  one-time cold cost for a recurring steady win; JSON re-pinned with this
+  justification.
 
 ## Remaining Phase 1 gaps (explicit, not silent)
 
