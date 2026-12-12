@@ -184,7 +184,12 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
 
     now_ += dt;
     const std::size_t first_new_event = pending_events_.size();
-    for (AnimationEntry& entry : entries_) {
+    // Two phases: collect finished slots first, move them second. Moving inside the loop
+    // would leave a husk to mark for compaction (use-after-move); indices avoid touching it.
+    std::vector<std::size_t>& finished_slots = finished_slots_;
+    finished_slots.clear();
+    for (std::size_t slot = 0; slot < entries_.size(); ++slot) {
+        AnimationEntry& entry = entries_[slot];
         if (frozen(entry)) {
             continue;
         }
@@ -199,15 +204,14 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
         if (entry.timing.fill == FillMode::Forwards || entry.timing.fill == FillMode::Both) {
             entry.elapsed = entry.timing.delay + entry.timing.duration * entry.timing.iterations;
         }
-        finished_entries_.push_back(std::move(entry));
-        // The move copied the scalar id, so zero the husk's slot explicitly: id 0 marks it for
-        // the compaction below (ids start at 1 and never return to 0).
-        entry.id = 0;
+        finished_slots.push_back(slot);
     }
-
-    entries_.erase(std::remove_if(entries_.begin(), entries_.end(),
-                                  [](const AnimationEntry& entry) { return entry.id == 0; }),
-                   entries_.end());
+    for (const std::size_t slot : finished_slots) {
+        finished_entries_.push_back(std::move(entries_[slot]));
+    }
+    for (auto it = finished_slots.rbegin(); it != finished_slots.rend(); ++it) {
+        entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(*it));
+    }
 
     for (AnimationEntry& entry : finished_entries_) {
         const AnimationId id = entry.id;

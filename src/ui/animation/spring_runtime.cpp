@@ -80,7 +80,10 @@ void SpringRuntime::tick_into(AnimationTickResult& result, double dt) {
     }
 
     std::size_t emitted = 0;
-    for (Entry& entry : entries_) {
+    std::vector<std::size_t>& finished_slots = finished_slots_;
+    finished_slots.clear();
+    for (std::size_t slot = 0; slot < entries_.size(); ++slot) {
+        Entry& entry = entries_[slot];
         const bool active = entry.spring.tick(static_cast<float>(dt));
 
         AnimationSample& sample = [&]() -> AnimationSample& {
@@ -107,17 +110,19 @@ void SpringRuntime::tick_into(AnimationTickResult& result, double dt) {
 
         if (!active) {
             result.finished.push_back(entry.id);
-            finished_entries_.push_back(std::move(entry));
-            // The move copied the scalar id; zero the husk so the compaction below removes it
-            // (ids start at 1), the same mark `AnimationRuntime::tick_into` uses.
-            entry.id = 0;
+            finished_slots.push_back(slot);
         }
     }
     result.samples.resize(emitted);
 
-    entries_.erase(std::remove_if(entries_.begin(), entries_.end(),
-                                  [](const Entry& entry) { return entry.id == 0; }),
-                   entries_.end());
+    // Two-phase like AnimationRuntime::tick_into: move finished entries only after the
+    // sampling loop, so no moved-from husk is ever touched (use-after-move).
+    for (const std::size_t slot : finished_slots) {
+        finished_entries_.push_back(std::move(entries_[slot]));
+    }
+    for (auto it = finished_slots.rbegin(); it != finished_slots.rend(); ++it) {
+        entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(*it));
+    }
 
     for (Entry& entry : finished_entries_) {
         if (entry.on_complete) {

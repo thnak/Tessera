@@ -67,6 +67,7 @@ private:
     // Retained tick scratch: the entries that settled this tick, cleared at every tick start
     // (never shrunk), so a steady tick allocates nothing for it.
     std::vector<Entry> finished_entries_;
+    std::vector<std::size_t> finished_slots_;  // tick scratch: indices settled this tick
     AnimationId next_id_ = 1;
     bool reduced_motion_ = false;
 };
