@@ -77,7 +77,11 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
                      std::vector<std::unique_ptr<GridContext>>& grid_contexts, bool as_grid_item,
                      ParentFill parent_fill = ParentFill::None) {
     YGNodeRef node = YGNodeNewWithConfig(unrounded_config());
-    apply_style(node, input.style, with_element_font_size(viewport, input.style));
+    LayoutViewport element = with_element_font_size(viewport, input.style);
+    // `cq*` lengths of this node resolve against its nearest ancestor container, which the host
+    // resolved into the input from the last published layout; the base viewport carries none.
+    element.container = input.container_units();
+    apply_style(node, input.style, element);
     // Block: `margin: 0 auto` fill, no shrink (issue #611); flex column: stretch (issue #1028).
     apply_parent_fill_style(node, input.style, parent_fill);
     if (as_grid_item) {

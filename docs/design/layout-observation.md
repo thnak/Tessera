@@ -204,6 +204,13 @@ width does not depend on descendants, so one extra round settles it. Container-q
 runs before app observations in each round, so app callbacks see sizes that already reflect the
 container styles.
 
+Container-query length units (`cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`, `stylesheet-v1.md`) use the
+same published size: the host resolves each node's nearest eligible ancestor container content box
+from the read model into its layout input, where the layout signature covers it, and the tracker
+marks descendants style-dirty when that container's queried size moves. A sheet that uses a unit
+therefore opens this loop even with no `@container` rule; with no eligible container the unit is
+invalid (the declaration behaves as unset), never a viewport length.
+
 ### 5.5 What is observed
 
 | Field | Meaning |
@@ -477,15 +484,21 @@ Each slice is behavior + tests + docs and leaves `main` green. Dependency order:
    `settle_layout()`, whose relayout hook is the frame's own `restyle_and_layout` sequence, so a
    settle round cannot paint a stale style generation or replay a stale paint cache) and the Studio
    canvas session calls it from `rebuild()` and `relayout()`, so the first frame after a viewport
-   change is already settled. The gate is `CompiledStyleSheet::has_container_queries()` plus a
-   non-empty tracker, re-evaluated on every style pass: an app with no `@container` pays one boolean
-   test per frame. `SceneStyleTree` memoises `@container` resolution too (each memo entry carries the
+   change is already settled. The gate is `CompiledStyleSheet::has_container_queries()` or
+   `has_container_units()`, plus a non-empty tracker, re-evaluated on every style pass: an app with
+   no `@container` and no `cq*` unit pays one boolean test per frame. `SceneStyleTree` memoises `@container` resolution too (each memo entry carries the
    query-container chain it was computed under), so a container query costs no ancestor walk per
    node. The tracker survives a restyle in place and prunes only the entries a rebuilt tree no
    longer contains (`begin_pass`/`end_pass`), so a container keeps the size it was last styled at and
    a resize inside one condition costs no engine round. `observe_and_settle` takes a nullable
    scheduler: the canvas has no `UpdateScheduler`, and a null one means "no app callbacks to flush"
    rather than a dummy. Evidence: `layout_settle_host` (`tests/unit/layout_settle_host_tests.cpp`).
+   Done (container units): `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` resolve against the nearest
+   ancestor container's published content box (host-resolved into `LayoutInput`, covered by the
+   layout signature), pass through the same tracker, and a units-only sheet opens the loop
+   (`has_container_units()`; tests `container_units`, `layout_settle_host`). Units resolve only in
+   the Yoga layout path: table/grid track and cell lengths, `font-size` and `transform` reject them
+   (invalid, never viewport-sized).
    Not yet: the `container` shorthand, container style queries, and real size containment
    (`container-type` is only used to register containers, so a content-sized container whose own
    `@container` rule changes its content can oscillate; the round budget stops it, and real

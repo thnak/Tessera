@@ -181,7 +181,7 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
     }
     retained->aux->walk.visited = state.pass;
 
-    if (retained->aux->walk.style_digest != style::layout_digest(input.style) ||
+    if (retained->aux->walk.style_digest != applied_style_digest(input) ||
         retained->aux->walk.parent_fill != parent_fill) {
         const bool was_dirty = YGNodeIsDirty(retained->node);
         apply_node_style(state, *retained, input, parent_fill);

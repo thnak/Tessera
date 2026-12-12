@@ -4553,6 +4553,16 @@ target_link_libraries(container_query_tests PRIVATE tessera_style)
 
 add_test(NAME container_query COMMAND container_query_tests)
 
+# Container-query length units (`cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`): the parser through the
+# layout engine, the style sheet's "uses container units" gate, and the settle tracker's
+# resize invalidation.
+add_executable(container_units_tests
+    container_units_tests.cpp)
+
+target_link_libraries(container_units_tests PRIVATE tessera_layout tessera_style tessera_scene)
+
+add_test(NAME container_units COMMAND container_units_tests)
+
 add_executable(container_query_settle_tests
     container_query_settle_tests.cpp)
 

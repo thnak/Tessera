@@ -23,6 +23,53 @@ bool has_keyframes_named(const std::vector<KeyframeBlock>& blocks, std::string_v
                        [name](const KeyframeBlock& block) { return block.name == name; });
 }
 
+// Whether any dimension token of `value` uses a container-query unit. Only the five unit suffixes
+// matter; the character after one must end the token, so `cqw` inside an identifier does not
+// match. Scanning at compile time is what lets the settle loop open for a sheet that uses `cq*`
+// without any `@container` rule (the units still need the read model's per-container size and the
+// re-layout on a resize).
+bool uses_container_units(std::string_view value) {
+    constexpr std::string_view kUnits[] = {"cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax"};
+    // CSS units are ASCII case-insensitive; `parse_length` lower-cases the token, so the gate has
+    // to see `50CQW` too.
+    const auto lower_ascii = [](char c) {
+        return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+    };
+    for (std::size_t at = 0; at + 2 < value.size(); ++at) {
+        if (lower_ascii(value[at]) != 'c' || lower_ascii(value[at + 1]) != 'q') {
+            continue;
+        }
+        for (const std::string_view unit : kUnits) {
+            if (value.size() - at < unit.size()) {
+                continue;
+            }
+            bool matches = true;
+            for (std::size_t i = 0; i < unit.size(); ++i) {
+                if (lower_ascii(value[at + i]) != unit[i]) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (!matches) {
+                continue;
+            }
+            const std::size_t end = at + unit.size();
+            const bool delimiter = end == value.size() || value[end] == ' ' || value[end] == ',' ||
+                                   value[end] == ')' || value[end] == '/' || value[end] == '\t';
+            if (delimiter) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool declarations_use_container_units(const std::vector<Declaration>& declarations) {
+    return std::any_of(
+        declarations.begin(), declarations.end(),
+        [](const Declaration& declaration) { return uses_container_units(declaration.value); });
+}
+
 // Whether `node` sits inside `region` (issue #622): some ancestor (or the node itself) matches
 // `start`, and no ancestor between that one and the node matches `end`. The nearest matching start
 // wins, which is what makes a nested `@scope` a region rather than a union of every ancestor.
@@ -162,6 +209,8 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
                                           .offset = item.offset,
                                           .source_path = {}});
             has_container_queries_ = has_container_queries_ || !item.containers.empty();
+            has_container_units_ =
+                has_container_units_ || declarations_use_container_units(item.declarations);
             next_source_order_ += item.declarations.size();
             subtree_local_ = subtree_local_ && selector_list_is_subtree_local(item.selectors);
             index_.add(item.selectors, rule_index);
@@ -176,6 +225,12 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
             container_queries_.push_back(item.container);
             break;
         case PreparedItemKind::Keyframes:
+            // An animated `cq*` value reaches layout through the style overlay, so it needs the
+            // same settle-loop gate as a static declaration.
+            for (const KeyframeStep& step : item.keyframes.steps) {
+                has_container_units_ =
+                    has_container_units_ || declarations_use_container_units(step.declarations);
+            }
             keyframes_.push_back(item.keyframes);
             break;
         }
@@ -285,6 +340,7 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
                                    sheet.property_registrations_.begin(),
                                    sheet.property_registrations_.end());
     has_container_queries_ = has_container_queries_ || sheet.has_container_queries_;
+    has_container_units_ = has_container_units_ || sheet.has_container_units_;
     next_source_order_ = order_base + sheet.next_source_order_;
 }
 

@@ -4702,6 +4702,7 @@ header include/tessera/ui/layout/layout_engine.hpp
 class include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutEngine
 class include/tessera/ui/layout/layout_engine.hpp tessera::ui::text::TextMeasureCache
 class include/tessera/ui/layout/layout_engine.hpp tessera::ui::text::TextMeasurer
+struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::ContainerUnits
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutBox
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutInput
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutInputExtras
