@@ -20,6 +20,8 @@ struct SceneStyleSyncResult {
     std::size_t changed_glass = 0;   // nodes whose resolved glass sigma changed
     std::size_t filter_nodes = 0;    // visible nodes with a layer `filter`
     std::size_t changed_filter = 0;  // nodes whose filter reach changed
+    std::size_t clip_nodes = 0;      // visible nodes with a `clip-path` hit shape
+    std::size_t changed_clip = 0;    // nodes whose hit shape changed
 };
 
 // Copies the computed style properties that the scene graph itself consumes onto the nodes:
@@ -29,6 +31,8 @@ struct SceneStyleSyncResult {
 //   box-shadow       -> Node::set_paint_outsets (the reach damage must cover)
 //   backdrop-filter  -> Node::set_glass_blur_sigma (sigma clamped by `glass`, the 3 sigma damage
 //                       dependency of glass-v1 section 7) and Node::set_glass_subtree
+//   clip-path        -> Node::set_clip_shape (the hit-test shape, issue #615; resolved against the
+//                       border box, so it re-derives when layout moves the box)
 //   filter           -> Node::set_filter_reach (the chain's halo, its own damage dependency, apart
 //                       from the backdrop sigma) and Node::set_filter_subtree; the halo also folds
 //                       into the paint outsets

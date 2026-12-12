@@ -107,4 +107,96 @@ std::optional<ShapeClipDraw> clip_path_draw(const style::ComputedStyle& style,
     return map_shape_frame(std::move(draw), frame);
 }
 
+namespace {
+
+NodeClip degrade_polygon(const ClipShape& shape) {
+    // The renderer's rule: a polygon over the vertex limit clips to its bounding box.
+    float min_x = shape.vertices.front().x;
+    float max_x = min_x;
+    float min_y = shape.vertices.front().y;
+    float max_y = min_y;
+    for (const rendering::gpu::clip::ClipVertex& vertex : shape.vertices) {
+        min_x = std::min(min_x, vertex.x);
+        max_x = std::max(max_x, vertex.x);
+        min_y = std::min(min_y, vertex.y);
+        max_y = std::max(max_y, vertex.y);
+    }
+    NodeClip out;
+    out.kind = NodeClip::Kind::RoundedRect;
+    out.x = min_x;
+    out.y = min_y;
+    out.width = max_x - min_x;
+    out.height = max_y - min_y;
+    return out;
+}
+
+} // namespace
+
+std::optional<NodeClip> clip_path_shape(const style::ComputedStyle& style, const rhi::Rect& box) {
+    if (!parsed_paint_style(style).has_clip_path) {
+        return std::nullopt;
+    }
+    const style::StyleValue text = style.find_normalized("clip-path");
+    if (text == nullptr) {
+        return std::nullopt;
+    }
+    const ClipPathParse parsed =
+        parse_clip_path(*text, rhi::Rect{0.0f, 0.0f, box.width, box.height});
+    if (parsed.invalid || parsed.unsupported || parsed.shape.is_none()) {
+        return std::nullopt;
+    }
+    const ClipShape& shape = parsed.shape;
+    NodeClip out;
+    switch (shape.kind) {
+    case ClipShape::Kind::None:
+        return std::nullopt;
+    case ClipShape::Kind::Inset: {
+        out.kind = NodeClip::Kind::RoundedRect;
+        out.x = shape.inset_left;
+        out.y = shape.inset_top;
+        out.width = std::max(0.0f, box.width - shape.inset_left - shape.inset_right);
+        out.height = std::max(0.0f, box.height - shape.inset_top - shape.inset_bottom);
+        const float limit = std::min(out.width, out.height) * 0.5f;
+        out.radii[0] = std::min(shape.radius_tl, limit);
+        out.radii[1] = std::min(shape.radius_tr, limit);
+        out.radii[2] = std::min(shape.radius_br, limit);
+        out.radii[3] = std::min(shape.radius_bl, limit);
+        return out;
+    }
+    case ClipShape::Kind::Circle:
+    case ClipShape::Kind::Ellipse:
+        out.kind = NodeClip::Kind::Ellipse;
+        out.x = shape.center_x - shape.radius_x;
+        out.y = shape.center_y - shape.radius_y;
+        out.width = shape.radius_x * 2.0f;
+        out.height = shape.radius_y * 2.0f;
+        return out;
+    case ClipShape::Kind::Polygon:
+        if (shape.vertices.size() > rendering::gpu::clip::kMaxPolygonVertices) {
+            return degrade_polygon(shape);
+        }
+        out.kind = NodeClip::Kind::Polygon;
+        out.flags = shape.even_odd ? rendering::gpu::clip::kRecordFlagEvenOdd : 0U;
+        out.vertices = shape.vertices;
+        if (!shape.vertices.empty()) {
+            float min_x = shape.vertices.front().x;
+            float max_x = min_x;
+            float min_y = shape.vertices.front().y;
+            float max_y = min_y;
+            for (const rendering::gpu::clip::ClipVertex& vertex : shape.vertices) {
+                min_x = std::min(min_x, vertex.x);
+                max_x = std::max(max_x, vertex.x);
+                min_y = std::min(min_y, vertex.y);
+                max_y = std::max(max_y, vertex.y);
+            }
+            out.x = min_x;
+            out.y = min_y;
+            out.width = max_x - min_x;
+            out.height = max_y - min_y;
+        }
+        return out;
+    }
+    return std::nullopt;
+}
+
 } // namespace tessera::ui::paint::detail

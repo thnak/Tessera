@@ -37,6 +37,62 @@ void NodeGeometryApi::set_text_fits_box(bool fits) {
     invalidate_subtree_paint_bounds();
 }
 
+namespace {
+
+bool same_clip_shape(const NodeClip& lhs, const NodeClip& rhs) {
+    if (lhs.kind != rhs.kind || lhs.x != rhs.x || lhs.y != rhs.y || lhs.width != rhs.width ||
+        lhs.height != rhs.height || lhs.flags != rhs.flags) {
+        return false;
+    }
+    for (int index = 0; index < 4; ++index) {
+        if (lhs.radii[index] != rhs.radii[index]) {
+            return false;
+        }
+    }
+    if (lhs.vertices.size() != rhs.vertices.size()) {
+        return false;
+    }
+    for (std::size_t index = 0; index < lhs.vertices.size(); ++index) {
+        if (lhs.vertices[index].x != rhs.vertices[index].x ||
+            lhs.vertices[index].y != rhs.vertices[index].y) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+void NodeGeometryApi::set_clip_shape(NodeClip shape) {
+    Node& self = node();
+    // Not write_slot: its probe pass would move `shape` before the real store runs.
+    bool changed = false;
+    if (NodeClip* stored = self.parts_->find<NodeClip>()) {
+        changed = !same_clip_shape(*stored, shape);
+        if (changed) {
+            *stored = std::move(shape);
+        }
+    } else if (!shape.is_none()) {
+        self.slot<NodeClip>() = std::move(shape);
+        changed = true;
+    }
+    // Clearing (NodeClip{}) on a node without the slot stores nothing and stays clean.
+    if (changed) {
+        // Hit-test-visible only: paint already clips by the computed style, and layout is
+        // unaffected (issue #615).
+        self.mark_dirty(Dirty::Paint | Dirty::Render);
+    }
+}
+
+bool NodeGeometryApi::has_clip_shape() const {
+    const NodeClip* stored = node().parts_->find<NodeClip>();
+    return stored != nullptr && !stored->is_none();
+}
+
+const NodeClip& NodeGeometryApi::clip_shape() const {
+    return node().peek<NodeClip>();
+}
+
 void NodeGeometryApi::set_bounds(const rhi::Rect& bounds) {
     Node& self = node();
     if (same_rect(self.bounds_, bounds)) {
@@ -210,7 +266,14 @@ bool Node::hit_test(float x, float y) const {
     float local_y = 0;
     inverse.transform_point(x, y, local_x, local_y);
     // Box-local space starts at the origin; bounds_.x/.y only position the box in its parent.
-    return rhi::Rect{0.0f, 0.0f, bounds_.width, bounds_.height}.contains(local_x, local_y);
+    if (!rhi::Rect{0.0f, 0.0f, bounds_.width, bounds_.height}.contains(local_x, local_y)) {
+        return false;
+    }
+    // `clip-path` (issue #615): a point painted outside the shape cannot be hit either.
+    if (has_clip_shape()) {
+        return clip_shape().contains(local_x, local_y);
+    }
+    return true;
 }
 
 namespace {
@@ -292,6 +355,12 @@ bool Node::hit_test_indexed(float x, float y, Node*& hit) {
 }
 
 Node* Node::hit_test_local(float local_x, float local_y) {
+    // `clip-path` (issue #615) clips the whole subtree, like the paint pass clips the whole
+    // rendering: a point outside the shape hits neither this node nor any descendant.
+    if (has_clip_shape() && !clip_shape().contains(local_x, local_y)) {
+        return nullptr;
+    }
+
     // A scroll container clips its children to its scrollport (the border box inset by
     // scrollport_insets, so a caller that set them to the border widths gets the padding box):
     // points outside cannot hit anything in the subtree.

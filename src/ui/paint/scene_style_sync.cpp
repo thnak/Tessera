@@ -81,6 +81,54 @@ SubtreeLayers fold_subtree(Node& node, SubtreeLayers layers) {
     return layers;
 }
 
+void sync_clip_shape(Node& node, const style::ComputedStyle& style, SceneStyleSyncResult& result);
+
+// Resolves the node's `clip-path` (issue #615) against its current border box and stores it for
+// hit testing. Exact shape equality decides the counter: set_clip_shape already no-ops on an
+// unchanged shape, so a steady scene stays clean and re-resolving only re-parses.
+bool same_hit_shape(const NodeClip& lhs, const NodeClip& rhs) {
+    if (lhs.kind != rhs.kind || lhs.x != rhs.x || lhs.y != rhs.y || lhs.width != rhs.width ||
+        lhs.height != rhs.height || lhs.flags != rhs.flags) {
+        return false;
+    }
+    for (int index = 0; index < 4; ++index) {
+        if (lhs.radii[index] != rhs.radii[index]) {
+            return false;
+        }
+    }
+    if (lhs.vertices.size() != rhs.vertices.size()) {
+        return false;
+    }
+    for (std::size_t index = 0; index < lhs.vertices.size(); ++index) {
+        if (lhs.vertices[index].x != rhs.vertices[index].x ||
+            lhs.vertices[index].y != rhs.vertices[index].y) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void sync_clip_shape(Node& node, const style::ComputedStyle& style, SceneStyleSyncResult& result) {
+    // `none` may or may not be held in the delta (a hand-built style keeps it, a cascaded
+    // one drops it as the default): either way the resolver answers none and the stored
+    // shape clears (issue #615).
+    const std::optional<NodeClip> shape = detail::parsed_paint_style(style).has_clip_path
+                                              ? detail::clip_path_shape(style, node.bounds())
+                                              : std::nullopt;
+    if (!shape.has_value()) {
+        if (node.has_clip_shape()) {
+            node.set_clip_shape(NodeClip{});
+            ++result.changed_clip;
+        }
+        return;
+    }
+    ++result.clip_nodes;
+    if (!node.has_clip_shape() || !same_hit_shape(node.clip_shape(), *shape)) {
+        node.set_clip_shape(*shape);
+        ++result.changed_clip;
+    }
+}
+
 SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu::GlassLimits& glass,
                         style::SyncMemo* memo, SceneStyleSyncResult& result) {
     if (!node.rendered()) {
@@ -96,6 +144,8 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
         // style swap that kept the memo entry's identity: `apply_scroll_style` reports no
         // change when the record already matches, so this costs the side-table lookups only.
         (void)style::apply_scroll_style(node, style);
+        // The clip shape lives outside the memo: re-assert it like the scroll snap (issue #615).
+        sync_clip_shape(node, style, result);
         SubtreeLayers layers{node.glass_blur_sigma() > 0.0f, node.filter_reach() > 0.0f};
         result.glass_nodes += layers.glass ? 1 : 0;
         result.filter_nodes += layers.filter ? 1 : 0;
@@ -188,6 +238,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     if (node.filter_reach() != stored_reach) {
         ++result.changed_filter;
     }
+    sync_clip_shape(node, style, result);
     SubtreeLayers layers{node.glass_blur_sigma() > 0.0f, node.filter_reach() > 0.0f};
     result.glass_nodes += layers.glass ? 1 : 0;
     result.filter_nodes += layers.filter ? 1 : 0;

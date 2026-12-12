@@ -144,10 +144,10 @@ clips everything away, which is not a fallback. Identical polygons share their p
 shape pushed under several nodes costs its vertices once. Deeper than `kMaxClipDepth` a shaped clip
 folds to its bounds, like any other.
 
-**What is not wired yet.** Hit testing against the shape (the paint wiring landed with #615: the
-paint pass pushes `paint::ShapeClipDraw` through `PaintSink::push_shape_clip` around the node's
-whole rendering, the paint cache records it in a side table, and the CPU reference sink applies
-the same hard pixel-centre rule; see paint-pass.md).
+**Wired (#615).** The paint pass pushes `paint::ShapeClipDraw` through
+`PaintSink::push_shape_clip` around the node's whole rendering, the paint cache records it in a
+side table, the CPU reference sink applies the same hard pixel-centre rule, and hit testing
+rejects points outside the box-local shape stored by `sync_scene_style` (see paint-pass.md).
 
 **Tests.**
 - `clip_polygon` pins the parser (fill rules, percentages, the box origin, every invalid form) and the

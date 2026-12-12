@@ -184,6 +184,67 @@ bool only_changes_dirty_and_invisible_skipped() {
            expect(again.nodes == 2, "only visible nodes are resolved");
 }
 
+bool clip_path_gates_hit_testing() {
+    Node root(1);
+    root.set_bounds({0, 0, 200, 200});
+    Node& box = root.add_child(std::make_unique<Node>(2));
+    box.set_bounds({0, 0, 100, 100});
+    Node& child = box.add_child(std::make_unique<Node>(3));
+    child.set_bounds({0, 0, 20, 20});
+    StubStyles styles;
+    styles.set(2, styled({{"clip-path", "circle(40px at 50px 50px)"}}));
+    const auto result = sync_scene_style(root, styles);
+    bool ok = expect(result.clip_nodes == 1 && result.changed_clip == 1,
+                     "the circle stores a hit shape") &&
+              expect(box.has_clip_shape(), "the node reports a shape") &&
+              expect(box.hit_test(50, 50), "the centre hits") &&
+              expect(!box.hit_test(2, 2), "a corner outside the circle misses") &&
+              expect(box.hit_test_deep(50, 50) == &box, "deep hit finds the centre") &&
+              expect(box.hit_test_deep(5, 5) == nullptr,
+                     "the shape clips the whole subtree, child included") &&
+              expect(box.hit_test_deep(50, 15) == &box, "inside the circle above the child");
+
+    // Percentages re-resolve when the box moves: the same style on a smaller box shrinks it.
+    box.set_bounds({0, 0, 50, 50});
+    styles.set(2, styled({{"clip-path", "circle(50% at 50% 50%)"}}));
+    sync_scene_style(root, styles);
+    ok = expect(box.hit_test(25, 25), "the smaller circle still centres") &&
+         expect(!box.hit_test(45, 45), "the smaller circle cuts the old centre reach") && ok;
+
+    // None and unsupported values clear the shape.
+    styles.set(2, styled({{"clip-path", "none"}}));
+    sync_scene_style(root, styles);
+    ok = expect(!box.has_clip_shape() && box.hit_test(45, 45), "none clears the shape") && ok;
+    styles.set(2, styled({{"clip-path", "url(#x)"}}));
+    sync_scene_style(root, styles);
+    ok = expect(!box.has_clip_shape() && box.hit_test(45, 45), "url() stores nothing") && ok;
+    return ok;
+}
+
+bool clip_path_polygon_and_inset_hit_testing() {
+    Node root(1);
+    root.set_bounds({0, 0, 200, 200});
+    Node& box = root.add_child(std::make_unique<Node>(2));
+    box.set_bounds({0, 0, 100, 100});
+    StubStyles styles;
+    styles.set(2, styled({{"clip-path", "polygon(0 0, 100% 0, 0 100%)"}}));
+    sync_scene_style(root, styles);
+    bool ok = expect(box.hit_test(10, 10), "polygon: inside the triangle hits") &&
+              expect(!box.hit_test(90, 90), "polygon: past the hypotenuse misses");
+    styles.set(2, styled({{"clip-path", "inset(20px round 10px)"}}));
+    sync_scene_style(root, styles);
+    ok = expect(box.hit_test(50, 50), "inset: the middle hits") &&
+         expect(!box.hit_test(10, 50), "inset: the cut edge misses") &&
+         expect(!box.hit_test(21, 21), "inset: the rounded corner cuts") && ok;
+
+    // A steady scene re-syncs to no change.
+    box.clear_dirty(Dirty::Style | Dirty::Layout | kVisual);
+    const auto again = sync_scene_style(root, styles);
+    return expect(again.changed_clip == 0 && !has_flag(box.dirty(), kVisual),
+                  "an unchanged shape stays clean") &&
+           ok;
+}
+
 } // namespace
 
 int main() {
@@ -192,6 +253,8 @@ int main() {
     ok = transform_drives_bounds_and_hit_testing() && ok;
     ok = shadow_outsets_reach_damage() && ok;
     ok = only_changes_dirty_and_invisible_skipped() && ok;
+    ok = clip_path_gates_hit_testing() && ok;
+    ok = clip_path_polygon_and_inset_hit_testing() && ok;
     if (!ok) {
         tessera::testing::err() << "scene_style_sync: FAILED\n";
         return 1;

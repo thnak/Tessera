@@ -248,7 +248,7 @@ anything unread keep the discrete switch at 50 %. `clip-path` is in `paint_dirti
 `opacity`, because it clips every primitive of the subtree. The paint pass reads `clip-path`
 (issue #615), so an animated shape re-dirties and repaints its subtree; the end-to-end check is
 `clip_path_animation` (a polygon morph sampled from keyframes at fixed steps, five frames compared
-pixel for pixel with the CPU reference on the real renderer) plus `paint_clip` emission tests.
+pixel for pixel with the CPU reference on the real renderer) plus `paint_clip` emission tests; hit testing follows the synced shape, so an animated shape moves the hit area with it.
 
 **`transform` animation** (#1068). Two function lists with the same functions in the same order
 interpolate argument by argument (`animation/transform_interpolation.cpp`), so `rotate(0deg)` to

@@ -285,7 +285,7 @@ shape (border-box resolved) around its whole rendering — after the layer opens
 shadow/box, popped after outline/collapsed borders. The overflow clip stays inside it. Non
 axis-scale/quarter-turn frames and `none`/malformed/`url()`/`path()` paint unclipped. The cache
 records the shape in a side table and folds it into the child fingerprint, so replay is
-byte-identical. Hit testing does not yet apply the shape.
+byte-identical. Hit testing applies the same shape via the node's `NodeClip` slot, synced by `sync_scene_style`.
 - Style seam: `StyleProvider` returns the full `ComputedStyle` (`overflow-x/y`, border radii).
 - Clip math (`rendering::gpu::clip`): intersection rect; each corner keeps the largest radius of a
   clip whose edges coincide with that corner; straight-cut corners become square. Conservative

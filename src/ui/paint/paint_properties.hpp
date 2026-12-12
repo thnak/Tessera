@@ -5,6 +5,7 @@
 #include "paint_frame.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
+#include "tessera/ui/scene/node_clip.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/cascade.hpp"
@@ -140,6 +141,12 @@ RoundedClip corner_clip(const style::ComputedStyle& style, const rhi::Rect& rect
 // frame cannot represent the shape: the node then paints unclipped (issue #615).
 std::optional<ShapeClipDraw> clip_path_draw(const style::ComputedStyle& style,
                                             const rhi::Rect& rect, const Frame& frame);
+
+// The hit-test shape of the same value (issue #615): the parsed basic shape in box-local
+// coordinates (origin at the border box's top-left) for `Node::set_clip_shape`. Nullopt when
+// the style declares none or the value is none/malformed/unsupported, exactly when paint
+// pushes nothing; an over-limit polygon degrades to its bounding box like the renderer.
+std::optional<NodeClip> clip_path_shape(const style::ComputedStyle& style, const rhi::Rect& box);
 
 // `font-size` in px (default 16) and `font-weight` (default 400), for painting text runs whose
 // PaintData does not override them.
