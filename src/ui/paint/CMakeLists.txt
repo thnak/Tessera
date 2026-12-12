@@ -5,6 +5,7 @@ add_library(tessera_paint STATIC
     paint_box.cpp
     paint_cache.cpp
     paint_cache_recorder.cpp
+    paint_cache_walk.cpp
     paint_node_parts.cpp
     paint_table_borders.cpp
     paint_canvas.cpp
@@ -17,6 +18,7 @@ add_library(tessera_paint STATIC
     image_media.cpp
     paint_payloads.cpp
     paint_properties.cpp
+    paint_clip_path.cpp
     clip_path.cpp
     paint_shadow.cpp
     paint_sinks.cpp

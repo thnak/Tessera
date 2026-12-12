@@ -149,6 +149,20 @@ public:
         shapes_.pop();
     }
 
+    // `clip-path` on the CPU reference (issue #615): the shape's bounding box joins the rect
+    // clip and the shape itself multiplies fill coverage, mirroring the GPU clip stack. Text,
+    // image and vector draws keep the rect-only cut they already take under rounded clips.
+    [[nodiscard]] bool supports_shape_clip() const override {
+        return true;
+    }
+    void push_shape_clip(const ui::paint::ShapeClipDraw& clip) override {
+        stack_.push_back(clip_);
+        const rendering::gpu::clip::ClipRecord& record = clip.record;
+        clip_ =
+            intersect(clip_, rendering::rhi::Rect{record.x, record.y, record.width, record.height});
+        shapes_.push_shape(clip);
+    }
+
     void draw_text(const ui::paint::TextDraw& run) override {
         if (run.text.empty() || rasterizer_ == nullptr || shaper_ == nullptr) {
             return;

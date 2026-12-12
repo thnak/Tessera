@@ -7,6 +7,7 @@
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/image_draw.hpp"
 #include "tessera/ui/paint/layer_retention.hpp"
+#include "tessera/ui/paint/shape_clip_draw.hpp"
 #include "tessera/ui/paint/texture_draw.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/text/font_features.hpp"
@@ -405,6 +406,12 @@ public:
     // overflow-clipping parent around its children and pops it; push/pop are balanced.
     virtual void push_clip(const RoundedClip& /*clip*/) {}
     virtual void pop_clip() {}
+
+    // Optional `clip-path` hook (unsupported by default): clips the node's whole rendering.
+    [[nodiscard]] virtual bool supports_shape_clip() const {
+        return false;
+    }
+    virtual void push_shape_clip(const ShapeClipDraw& /*clip*/) {}
 
     // Optional affine-transform hooks for CSS `transform`. A sink that returns true from
     // supports_transform() composes push_transform() onto its current matrix for every later

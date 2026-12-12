@@ -115,8 +115,8 @@ ring support, keep the square strips.
 
 - No text, glyphs, or inline content in the box pass; text runs are painted from
   optional `ui::PaintData` payloads (§10).
-- Overflow clipping is rounded-rect only ([§9](#9-rounded-overflow-clips)); no `clip-path`, masks,
-  filters, or images.
+- Overflow clipping is rounded-rect only ([§9](#9-rounded-overflow-clips)); `clip-path` basic shapes
+  are a separate whole-node clip (§9.1); masks, filters and images are not overflow clips.
 - Scroll containers clip and offset children ([§3.1](#31-scroll-containers)); scroll physics,
   inertia/spring-back, scrollbars, snap/sticky, and nested scroll chaining are later slices.
 - No damage/redraw plan inside `paint_scene`: every call repaints the visible subtree it is given.
@@ -262,12 +262,9 @@ DamageTracker regions repaint the background and the node respectively.
 
 ## 9. Rounded overflow clips
 
-`paint_scene` clips a parent's children when its computed `overflow-x`/`overflow-y` is anything but
-`visible` (`hidden`, `clip`, `scroll`, and `auto` all clip: the paint pass itself only clips;
-scrolling is scene state applied by the world transform, see [§3.1](#31-scroll-containers)). The clip
-is
-emitted around the children, after the parent's own background/borders, through
-`PaintSink::push_clip`/`pop_clip`:
+`paint_scene` clips a parent's children when `overflow-x`/`overflow-y` is anything but `visible`
+(the pass only clips; scrolling is scene state, see [§3.1](#31-scroll-containers)). The clip is
+emitted around the children, after the parent's background/borders, via `push_clip`/`pop_clip`:
 
 - `RoundedClip { rect, top_left, top_right, bottom_right, bottom_left }`: `rect` is the parent's
   padding box in absolute coordinates (the border box inset by the painted border widths) and each
@@ -275,30 +272,28 @@ emitted around the children, after the parent's own background/borders, through
   renderer keeps the scissor fast path); any non-zero radius switches that draw batch to the
   analytic fragment test.
 - The clip is the padding box, the CSS child clip region; the outer radii are reused on the inset
-  rect (inner-radius adjustment is not modelled). `clip-path` and masks are out of scope.
+  rect (inner-radius adjustment is not modelled). Masks are out of scope here.
 - `PaintSink` keeps default no-op clip hooks so existing recording sinks are unaffected;
   `Batched2DSink` forwards to `Batched2DRenderer::push_clip`/`pop_clip`. The damage-clipped paint
   decorator in the frame pipeline forwards clip pushes/pops unchanged, so clipping and damage
   clipping compose.
-- Style seam: this needed no stylesheet change. `StyleProvider` already returns the full
-  `ComputedStyle`, which carries `overflow-x`/`overflow-y` and the four `border-*-radius` longhands.
-- Clip math lives in `rendering::gpu::clip` (`clip.hpp`). Nesting rule: the intersection rect, and
-  each corner keeps the largest radius of a clip whose two edges coincide with that intersection
-  corner; corners created by a straight cut become square. The rule is exact for containment and
-  conservative elsewhere - it may sharpen a cut corner but never paints outside any active clip.
-  Depth is bounded at 8; the shader receives at most 3 folded clips and deeper clips are folded
-  into the innermost slot with the same intersection rule.
-- No clip-edge AA: the mask is a hard pixel-center test (see [`antialiasing.md`](antialiasing.md)),
-  so rounded clip corners and edges alias at 1x until MSAA.
-- Tests: `paint_pass` (emission order/rect/radii/rectangular/nested), `clip_math` (pure clamping,
-  nesting, containment, degenerate radii), `batched2d` (null-backend batch-split rule), and
-  `rounded_clip` (real-Vulkan readback: pixels outside a rounded parent corner stay background).
-- Goldens: **no re-baseline and no new image golden in this slice.** The CPU/lavapipe golden scenes
-  contain no overflow-clipping rounded container (the POC dashboard is built with direct renderer
-  calls and scissor clips; the CPU canvas is rectangle-only), so existing golden bytes are
-  unchanged (`batched2d_cpu_golden` stays byte-exact). A dedicated lavapipe rounded-clip golden is
-  deferred until such a scene enters the corpus and the baseline can be produced on the software
-  path (never from a real GPU).
+
+### 9.1 `clip-path` basic shapes (issue #615)
+
+A node declaring `clip-path` on a shape-capable sink (`supports_shape_clip()`) pushes its basic
+shape (border-box resolved) around its whole rendering — after the layer opens, before backdrop/
+shadow/box, popped after outline/collapsed borders. The overflow clip stays inside it. Non
+axis-scale/quarter-turn frames and `none`/malformed/`url()`/`path()` paint unclipped. The cache
+records the shape in a side table and folds it into the child fingerprint, so replay is
+byte-identical. Hit testing does not yet apply the shape.
+- Style seam: `StyleProvider` returns the full `ComputedStyle` (`overflow-x/y`, border radii).
+- Clip math (`rendering::gpu::clip`): intersection rect; each corner keeps the largest radius of a
+  clip whose edges coincide with that corner; straight-cut corners become square. Conservative
+  elsewhere (never paints outside any active clip). Depth 8; at most 3 folded clips reach the
+  shader, deeper ones fold into the innermost slot.
+- No clip-edge AA (hard pixel-centre test, [`antialiasing.md`](antialiasing.md)); corners alias at 1x.
+- Tests: `paint_pass`, `clip_math`, `batched2d`, `rounded_clip`; `paint_clip`, `cpu_rounded_sink`
+  for `clip-path`. Goldens unchanged: no corpus scene clips this way yet.
 
 ## 10. Text paint rules (D9)
 

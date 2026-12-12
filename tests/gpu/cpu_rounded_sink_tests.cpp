@@ -16,11 +16,15 @@ namespace {
 
 using namespace tessera::poc::batched2d::cpu_wide_support;
 using tessera::poc::batched2d::CpuPaintSink;
+using tessera::rendering::gpu::clip::ClipRecord;
+using tessera::rendering::gpu::clip::ClipVertex;
+using tessera::rendering::gpu::clip::RecordKind;
 using tessera::rendering::rhi::Color;
 using tessera::rendering::rhi::Rect;
 using tessera::ui::LinearGradientStop;
 using tessera::ui::paint::GradientDraw;
 using tessera::ui::paint::RoundedClip;
+using tessera::ui::paint::ShapeClipDraw;
 
 constexpr Color kRed{1.0f, 0.0f, 0.0f, 1.0f};
 constexpr Color kBlue{0.0f, 0.0f, 1.0f, 1.0f};
@@ -153,6 +157,66 @@ bool anti_aliased_edge_is_the_smoothstep() {
     return expect(partial > 4, "aa: the corner arc has blended pixels") && ok;
 }
 
+bool circle_clip_cuts_and_pops() {
+    CpuCanvas canvas = blue_page();
+    CpuPaintSink sink(canvas);
+    ShapeClipDraw shape;
+    shape.record.kind = static_cast<std::uint32_t>(RecordKind::Ellipse);
+    shape.record.x = 4.0f;
+    shape.record.y = 4.0f;
+    shape.record.width = 24.0f;
+    shape.record.height = 24.0f;
+    sink.push_shape_clip(shape);
+    sink.fill_rect({0, 0, 32, 32}, kRed);
+    sink.pop_clip();
+    bool ok = expect(is_red(canvas, 16, 16), "circle clip: the centre is filled");
+    ok = expect(is_blue(canvas, 4, 4), "circle clip: the corner is cut") && ok;
+    ok = expect(is_blue(canvas, 0, 0), "circle clip: outside the bbox stays page") && ok;
+    sink.fill_rect({0, 0, 4, 4}, kRed);
+    ok = expect(is_red(canvas, 1, 1), "shape pop: a later rect is no longer cut") && ok;
+    return ok;
+}
+
+bool polygon_clip_cuts() {
+    CpuCanvas canvas = blue_page();
+    CpuPaintSink sink(canvas);
+    ShapeClipDraw shape;
+    shape.record.kind = static_cast<std::uint32_t>(RecordKind::Polygon);
+    shape.record.x = 0.0f;
+    shape.record.y = 0.0f;
+    shape.record.width = 32.0f;
+    shape.record.height = 32.0f;
+    shape.record.vertex_count = 3;
+    shape.vertices = {ClipVertex{0, 0}, ClipVertex{32, 0}, ClipVertex{0, 32}};
+    sink.push_shape_clip(shape);
+    sink.fill_rect({0, 0, 32, 32}, kRed);
+    sink.pop_clip();
+    bool ok = expect(is_red(canvas, 4, 4), "polygon: inside the triangle fills");
+    ok = expect(is_blue(canvas, 28, 28), "polygon: past the hypotenuse is cut") && ok;
+    ok = expect(is_red(canvas, 0, 0), "polygon: the origin corner fills") && ok;
+    return ok;
+}
+
+bool nested_shape_and_rounded_multiply() {
+    CpuCanvas canvas = blue_page();
+    CpuPaintSink sink(canvas);
+    sink.push_clip(RoundedClip{{0, 0, 32, 32}, 14.0f, 14.0f, 14.0f, 14.0f});
+    ShapeClipDraw shape;
+    shape.record.kind = static_cast<std::uint32_t>(RecordKind::Ellipse);
+    shape.record.x = 8.0f;
+    shape.record.y = 8.0f;
+    shape.record.width = 16.0f;
+    shape.record.height = 16.0f;
+    sink.push_shape_clip(shape);
+    sink.fill_rect({0, 0, 32, 32}, kRed);
+    sink.pop_clip();
+    sink.pop_clip();
+    bool ok = expect(is_red(canvas, 16, 16), "nested shape: the middle fills");
+    ok = expect(is_blue(canvas, 9, 9), "nested shape: outside the circle is cut") && ok;
+    ok = expect(is_blue(canvas, 1, 1), "nested shape: the rounded corner is cut") && ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -161,6 +225,9 @@ int main() {
     ok = nested_clips_multiply() && ok;
     ok = gradient_follows_its_rounded_clip() && ok;
     ok = anti_aliased_edge_is_the_smoothstep() && ok;
+    ok = circle_clip_cuts_and_pops() && ok;
+    ok = polygon_clip_cuts() && ok;
+    ok = nested_shape_and_rounded_multiply() && ok;
     if (!ok) {
         return 1;
     }

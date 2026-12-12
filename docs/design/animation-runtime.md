@@ -245,9 +245,10 @@ percentage and the paint-time parse resolves both ends against the node's own bo
 at zero when the progress overshoots. `none` against a shape, two different functions, polygons of
 different size or fill rule, px against a non-zero % (CSS would need `calc()`), `url()`, `path()` and
 anything unread keep the discrete switch at 50 %. `clip-path` is in `paint_dirties_subtree`, like
-`opacity`, because it clips every primitive of the subtree. The paint pass does not read `clip-path`
-yet, so the end-to-end check is `clip_path_animation` (a polygon morph sampled from keyframes at fixed
-steps, five frames compared pixel for pixel with the CPU reference on the real renderer).
+`opacity`, because it clips every primitive of the subtree. The paint pass reads `clip-path`
+(issue #615), so an animated shape re-dirties and repaints its subtree; the end-to-end check is
+`clip_path_animation` (a polygon morph sampled from keyframes at fixed steps, five frames compared
+pixel for pixel with the CPU reference on the real renderer) plus `paint_clip` emission tests.
 
 **`transform` animation** (#1068). Two function lists with the same functions in the same order
 interpolate argument by argument (`animation/transform_interpolation.cpp`), so `rotate(0deg)` to

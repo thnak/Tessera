@@ -3,8 +3,8 @@
 // An animated `clip-path` on the real renderer (ADR-068 slice 6, issue #674): a polygon morph is
 // sampled from keyframes at fixed steps (no clock), each frame's value goes through the paint-time
 // parser and `Batched2DRenderer::push_clip_shape`, and every pixel of every frame is compared with
-// the CPU reference. The paint pass does not read `clip-path` yet, so this stands in for the
-// golden a stylesheet-driven animation will get once it does.
+// the CPU reference. (The paint pass now reads `clip-path` itself, issue #615; this lane
+// still pins the animated value -> parser -> renderer chain pixel for pixel.)
 //
 // The morph is a square turning into a diamond. The vertices were chosen (by searching offsets,
 // then replaying the sampler's own rounding) so that at each of the five sampled steps every edge

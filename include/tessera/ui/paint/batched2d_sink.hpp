@@ -139,6 +139,10 @@ public:
     void fill_conic_gradient(const ConicGradientDraw& draw) override;
     void push_clip(const RoundedClip& clip) override;
     void pop_clip() override;
+    [[nodiscard]] bool supports_shape_clip() const override {
+        return true;
+    }
+    void push_shape_clip(const ShapeClipDraw& clip) override;
     [[nodiscard]] bool supports_transform() const override {
         return true;
     }

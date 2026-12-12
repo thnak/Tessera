@@ -61,6 +61,12 @@ public:
     void pop_clip() override {
         inner_->pop_clip();
     }
+    [[nodiscard]] bool supports_shape_clip() const override {
+        return inner_->supports_shape_clip();
+    }
+    void push_shape_clip(const paint::ShapeClipDraw& clip) override {
+        inner_->push_shape_clip(clip);
+    }
     [[nodiscard]] bool supports_transform() const override {
         return inner_->supports_transform();
     }
