@@ -1160,6 +1160,22 @@
         {
           "name": "fillRule",
           "type": "\"nonzero\" | \"evenodd\""
+        },
+        {
+          "name": "opacity",
+          "type": "number | string"
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "transform",
+          "type": "string"
         }
       ],
       "status": "partial",
@@ -1201,6 +1217,22 @@
         {
           "name": "fillRule",
           "type": "\"nonzero\" | \"evenodd\""
+        },
+        {
+          "name": "opacity",
+          "type": "number | string"
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "transform",
+          "type": "string"
         }
       ],
       "status": "partial",
@@ -1255,6 +1287,22 @@
         {
           "name": "fillRule",
           "type": "\"nonzero\" | \"evenodd\""
+        },
+        {
+          "name": "opacity",
+          "type": "number | string"
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "transform",
+          "type": "string"
         }
       ],
       "status": "partial",
@@ -1322,6 +1370,22 @@
         {
           "name": "fillRule",
           "type": "\"nonzero\" | \"evenodd\""
+        },
+        {
+          "name": "opacity",
+          "type": "number | string"
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "transform",
+          "type": "string"
         }
       ],
       "status": "partial",
@@ -1379,6 +1443,22 @@
         {
           "name": "fillRule",
           "type": "\"nonzero\" | \"evenodd\""
+        },
+        {
+          "name": "opacity",
+          "type": "number | string"
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "transform",
+          "type": "string"
         }
       ],
       "status": "partial",
@@ -1425,6 +1505,22 @@
         {
           "name": "fillRule",
           "type": "\"nonzero\" | \"evenodd\""
+        },
+        {
+          "name": "opacity",
+          "type": "number | string"
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "transform",
+          "type": "string"
         }
       ],
       "status": "partial",
@@ -1471,6 +1567,22 @@
         {
           "name": "fillRule",
           "type": "\"nonzero\" | \"evenodd\""
+        },
+        {
+          "name": "opacity",
+          "type": "number | string"
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "transform",
+          "type": "string"
         }
       ],
       "status": "partial",
@@ -1530,6 +1642,22 @@
         {
           "name": "fillRule",
           "type": "\"nonzero\" | \"evenodd\""
+        },
+        {
+          "name": "opacity",
+          "type": "number | string"
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "transform",
+          "type": "string"
         }
       ],
       "status": "partial",
@@ -1576,6 +1704,22 @@
         {
           "name": "fillRule",
           "type": "\"nonzero\" | \"evenodd\""
+        },
+        {
+          "name": "opacity",
+          "type": "number | string"
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "number | string"
+        },
+        {
+          "name": "transform",
+          "type": "string"
         }
       ],
       "status": "partial",

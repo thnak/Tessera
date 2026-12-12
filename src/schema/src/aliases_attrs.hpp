@@ -253,6 +253,10 @@ inline constexpr AliasRewriteProp kSvgPaint[] = {
     {"strokeLinecap", "\"butt\" | \"round\" | \"square\"", false},
     {"strokeLinejoin", "\"miter\" | \"round\" | \"bevel\"", false},
     {"fillRule", "\"nonzero\" | \"evenodd\"", false},
+    {"opacity", "number | string", false},
+    {"fillOpacity", "number | string", false},
+    {"strokeOpacity", "number | string", false},
+    {"transform", "string", false},
 };
 
 inline constexpr AliasRewriteProp kSvgRootProps[] = {
