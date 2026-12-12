@@ -278,6 +278,9 @@ add_subdirectory(src/ui/frame)
 add_subdirectory(src/ui/paint)
 add_subdirectory(src/ui/chart)
 add_subdirectory(src/ui/figure)
+# The Canvas seam (P18): foreign drawing surfaces inside Canvas nodes, beside the other
+# NodePaintHook hosts (chart, figure) it mirrors.
+add_subdirectory(src/ui/canvas)
 add_subdirectory(src/ui/map)
 add_subdirectory(src/stage)
 add_subdirectory(src/ui/data_grid)
