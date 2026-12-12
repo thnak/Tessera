@@ -318,7 +318,7 @@ const paint::PaintCacheStats& FramePipeline::paint_cache_stats() const {
 FrameRender FramePipeline::finish_frame(Node& root) {
     FrameRender result;
     // The damage stage bracket (Phase 1 production timers): covers the dirty collect, the scene
-    // damage, the interpolated boxes and the three dependency walks. It is the pipeline's own
+    // damage, the interpolated boxes and the dependency walks. It is the pipeline's own
     // bracket only; the host's style/layout bracket composes with it in the recorded sample.
     const FrameStageTimer damage_timer(stage_clock_);
     dirty_->collect(root, Dirty::Paint | Dirty::Render);
@@ -384,16 +384,16 @@ FrameRender FramePipeline::finish_frame(Node& root) {
     // Dependencies last: every damage source of the frame (dirty nodes, interpolated boxes) is in
     // the accumulator by now, so a glass node whose 3 sigma dependency region intersects any of it
     // gets its full box repainted (glass-v1 section 7), and so does a filtered node whose halo
-    // does. Filters go first because their repaint is a damage source for a backdrop blur above
-    // them. A tree with neither returns immediately.
-    result.filter_dependencies = damage_tracker_->add_filter_dependencies(
-        root, *damage_, config_.dpi_scale, config_.damage_margin);
-    // Blends before glass for the same reason: a backdrop blur above a blended node must see the
-    // repainted blend, so the blend dependency is a damage source for the glass walk below.
-    result.blend_dependencies = damage_tracker_->add_blend_dependencies(
-        root, *damage_, config_.dpi_scale, config_.damage_margin);
-    result.glass_dependencies = damage_tracker_->add_glass_dependencies(
-        root, *damage_, config_.dpi_scale, config_.damage_margin);
+    // does. The fused call walks the tree once (audit R3) but still applies filter, then blend,
+    // then glass, so a filtered node's repaint stays a damage source for a backdrop blur above it
+    // and a blended node's repaint does the same for the glass phase. A tree with none of the
+    // three effects returns immediately.
+    layout::DamageTracker::DependencyCounts dependency_counts;
+    damage_tracker_->add_all_dependencies(root, *damage_, dependency_counts, config_.dpi_scale,
+                                          config_.damage_margin);
+    result.filter_dependencies = dependency_counts.filter;
+    result.blend_dependencies = dependency_counts.blend;
+    result.glass_dependencies = dependency_counts.glass;
     if (result.filter_dependencies > 0 || result.blend_dependencies > 0 ||
         result.glass_dependencies > 0) {
         result.damage.rects = damage_->rects().size();

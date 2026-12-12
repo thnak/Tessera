@@ -66,7 +66,7 @@ event or per pass, never per node.
 
 | Counter name | Producer | Unit |
 |---|---|---|
-| `dependency_walk_visits` | `DamageTracker` (`src/ui/layout/damage_tracker.cpp`) | nodes visited by the filter+blend+glass dependency walks, one publish per walk |
+| `dependency_walk_visits` | `DamageTracker` (`src/ui/layout/damage_tracker.cpp`) | nodes visited by the fused filter+blend+glass dependency walk (`add_all_dependencies`), one publish per presented frame; the legacy per-kind entry points still publish once per call |
 | `text_measure_hit` / `text_measure_miss` / `text_measure_evict` | `TextMeasureCache::measure` (`src/ui/text/text_measure_cache.cpp`) | layout text-cache lookups, gated exactly like the cache's local `Stats` |
 | `sink_shape_hit` / `sink_shape_miss` | `Batched2DSink::draw_text` (`src/ui/paint/paint_sinks.cpp`) | drawn runs answered (or not) by the 2048-entry glyph-shape `TextRequestCache` |
 
