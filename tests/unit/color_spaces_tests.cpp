@@ -3,7 +3,8 @@
 // `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()` and `color()` (issue #1309): each converts to the
 // engine's sRGB colour at parse time, with published reference values (CSS Color 4: red is
 // lab(54.2905 80.8049 69.891) and oklch(0.628 0.2577 29.23)), a gamut map that reduces chroma
-// instead of clipping, alpha, `none`, case-insensitivity and malformed calls.
+// instead of clipping, alpha, `none`, case-insensitivity and malformed calls. CSS Color 5 relative
+// colour syntax (`from <color>`) is covered by `relative_syntax()` below.
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color.hpp"
@@ -144,7 +145,62 @@ bool malformed() {
          {"lab(50 20)", "lab(50 20 20 20)", "lab(a b c)", "oklch(0.5, 0.1, 200)", "oklch()",
           "color(foo 1 1 1)", "color(srgb 1 0)", "color(srgb 1 0 0 0)", "color()",
           "oklab(0.5 0.1 0.1 /)", "oklab(0.5 0.1 0.1 / x)", "hwb(0 0%)", "lch(50 20 20px)",
-          "oklch(from red l c h)", "lab(50 20 20", "color(srgb 1 0 0 / 5 5)"}) {
+          "lab(50 20 20", "color(srgb 1 0 0 / 5 5)"}) {
+        ok = invalid(text) && ok;
+    }
+    return ok;
+}
+
+// CSS Color 5 relative colour syntax: the origin resolved in the function's own space, channel
+// keywords, numbers/percentages, `none`, `alpha`, plain arithmetic and `calc()`. Red's channels
+// are oklch(0.627955 0.257683 29.233885deg) and lab(54.288 80.799 69.879); the expected values
+// below are the engine's own conversions of the substituted channels, checked against an
+// independent implementation.
+bool relative_syntax() {
+    bool ok = true;
+    // Identity round-trips in every space.
+    ok = is("oklch(from red l c h)", 1, 0, 0) && ok;
+    ok = is("oklab(from red l a b)", 1, 0, 0) && ok;
+    ok = is("lab(from red l a b)", 1, 0, 0) && ok;
+    ok = is("lch(from red l c h)", 1, 0, 0) && ok;
+    ok = is("hwb(from red h w b)", 1, 0, 0) && ok;
+    ok = is("color(from red srgb r g b)", 1, 0, 0) && ok;
+    ok = is("color(from red display-p3 r g b)", 1, 0, 0) && ok;
+    // One channel adjusted.
+    ok = is("oklch(from red 0.5 c h)", 0.7385f, 0, 0, 1, 0.02f) && ok;
+    ok = is("lab(from red 50 a b)", 0.9225f, 0, 0.0606f, 1, 0.02f) && ok;
+    ok = is("hwb(from red h 20% b)", 1, 0.2f, 0.2f) && ok;
+    // Arithmetic: plain, `calc()`, a percentage of the channel range, and a hue rotation.
+    ok = is("oklch(from red l * 0.9 c h)", 0.8698f, 0, 0, 1, 0.02f) && ok;
+    ok = is("oklch(from red l + 0.1 c h)", 1, 0.4698f, 0.4018f, 1, 0.02f) && ok;
+    ok = is("oklch(from red calc(l + 0.10) c h)", 1, 0.4698f, 0.4018f, 1, 0.02f) && ok;
+    ok = is("lab(from red calc(l + 10%) a b)", 1, 0.4352f, 0.3446f, 1, 0.02f) && ok;
+    ok = is("lab(from red l + 10% a b)", 1, 0.4352f, 0.3446f, 1, 0.02f) && ok;
+    ok = is("oklch(from red l c calc(h + 180))", 0, 0.6034f, 0.6736f, 1, 0.02f) && ok;
+    ok = is("oklch(from red l c h + 180)", 0, 0.6034f, 0.6736f, 1, 0.02f) && ok;
+    ok = is("oklch(from red l calc(c * 0.5) h)", 0.7941f, 0.4045f, 0.3513f, 1, 0.02f) && ok;
+    ok = is("hwb(from red calc(h + 120) w b)", 0, 1, 0) && ok;
+    // `none`: 0 for the numeric channels and for a relative alpha.
+    ok = is("oklch(from red none none none)", 0, 0, 0) && ok;
+    ok = is("oklch(from red l none h)", 0.5347f, 0.5347f, 0.5347f, 1, 0.02f) && ok;
+    ok = is("oklch(from red l c h / none)", 1, 0, 0, 0) && ok;
+    // The absolute grammar keeps the other rule: `none` alpha with no alpha channel is opaque.
+    ok = is("hwb(120 none none / none)", 0, 1, 0) && ok;
+    // `alpha` is a channel keyword, in plain arithmetic and in `calc()`.
+    ok = is("oklch(from rgb(255 0 0 / 0.8) l c h / calc(alpha - 0.3))", 1, 0, 0, 0.5f) && ok;
+    ok = is("oklch(from red l c h / 50%)", 1, 0, 0, 0.5f) && ok;
+    ok = is("oklch(from red l c h / alpha)", 1, 0, 0) && ok;
+    // Functions and other spaces as origins convert into this function's space first.
+    ok = is("color(from #336699 srgb r g calc(b + 0.1))", 0.2f, 0.4f, 0.7f, 1, 0.02f) && ok;
+    ok = is("oklch(from lab(54.2905 80.8049 69.891) l c h)", 1, 0, 0, 1, 0.02f) && ok;
+    ok = is("oklch(from oklch(0.5 0.1 200) l c h)", 0, 0.4448f, 0.4638f, 1, 0.02f) && ok;
+    // Malformed relative forms are invalid colours, never a fallthrough to black.
+    for (const char* text :
+         {"oklch(from red w c h)", "oklch(from red l c)", "oklch(from red l c h x)",
+          "oklch(from notacolor l c h)", "oklch(from red l c h / 5 5)",
+          "oklch(from red l c h / calc(l / 0))", "oklch(from red l+10 c h)",
+          "oklch(from red r c h)", "oklch(from red l c h,)", "color(from red foo r g b)",
+          "oklch(from currentcolor l c h)"}) {
         ok = invalid(text) && ok;
     }
     return ok;
@@ -154,7 +210,7 @@ bool malformed() {
 
 int main() {
     const bool ok = lab_and_oklab() && oklch_round_trip() && alpha_and_gamut() &&
-                    predefined_spaces() && hwb_forms() && malformed();
+                    predefined_spaces() && hwb_forms() && relative_syntax() && malformed();
     if (!ok) {
         return 1;
     }

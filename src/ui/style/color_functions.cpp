@@ -8,6 +8,7 @@
 // responsibility past the file-size limit.
 
 #include "color_functions.hpp"
+#include "color_space_convert.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/color_oklch.hpp"
 
@@ -155,32 +156,50 @@ std::optional<MixOperand> parse_operand(std::string_view text, const ColorContex
     return MixOperand{color.color, percentage};
 }
 
-// The interpolation spaces V1 accepts. `srgb` and `srgb-linear` interpolate the encoded and the
-// linear-light channels; `oklab` and `oklch` go through the OKLab transform of `color_oklch.hpp`.
-// Anything else (`lab`, `lch`, `hsl`, `hwb`, `xyz`) is rejected rather than silently treated as
-// sRGB, so a stylesheet that asks for a space the engine cannot honour gets a diagnostic.
-enum class MixSpace : std::uint8_t {
-    Srgb,
-    SrgbLinear,
-    Oklab,
-    Oklch,
+// The interpolation spaces V1 accepts (CSS Color 5 section 4.1): `srgb`, `srgb-linear`, `oklab`,
+// `oklch`, `lab`, `lch` and `hwb`. A rectangular space (`oklab`, `lab`) interpolates its channels
+// directly; a polar space (`oklch`, `lch`, `hwb`) interpolates the hue along the shorter arc (the
+// CSS default hue method), taking the other operand's hue when one side's is powerless
+// (achromatic). Anything else (`hsl`, `xyz`, a `color()` predefined space) is rejected rather than
+// silently treated as sRGB, so a stylesheet that asks for a space the engine cannot honour gets a
+// diagnostic. An explicit hue method (`in oklch longer hue`, `in lch decreasing hue`) is rejected
+// the same way: only the default shorter arc is implemented.
+struct MixSpace {
+    std::string_view name;
+    bool polar = false;
 };
 
 std::optional<MixSpace> parse_space(std::string_view text) {
     const std::string name = lower(trim(text));
-    if (name == "srgb") {
-        return MixSpace::Srgb;
+    if (name == "srgb" || name == "srgb-linear" || name == "oklab" || name == "lab") {
+        return MixSpace{name == "srgb"          ? "srgb"
+                        : name == "srgb-linear" ? "srgb-linear"
+                        : name == "oklab"       ? "oklab"
+                                                : "lab",
+                        false};
     }
-    if (name == "srgb-linear") {
-        return MixSpace::SrgbLinear;
-    }
-    if (name == "oklab") {
-        return MixSpace::Oklab;
-    }
-    if (name == "oklch") {
-        return MixSpace::Oklch;
+    if (name == "oklch" || name == "lch" || name == "hwb") {
+        return MixSpace{name == "oklch" ? "oklch" : (name == "lch" ? "lch" : "hwb"), true};
     }
     return std::nullopt;
+}
+
+// The shorter-arc midpoint of two hues, with a powerless (achromatic) hue taking the other's.
+// Powerless is not "hue 0": converting a grey through `srgb_to_space_channels` already reports
+// hue 0 for it, so the caller passes the chroma/whiteness test in instead.
+double mix_hue(double first_hue, bool first_powerless, double second_hue, bool second_powerless,
+               double t) {
+    if (first_powerless) {
+        return second_hue;
+    }
+    if (second_powerless) {
+        return first_hue;
+    }
+    double delta = std::fmod(second_hue - first_hue + 540.0, 360.0) - 180.0;
+    if (delta == -180.0) {
+        delta = 180.0; // an exact opposite is ambiguous; CSS takes the positive arc
+    }
+    return std::fmod(first_hue + delta * t + 360.0, 360.0);
 }
 
 // Premultiplied interpolation of two colours in one space, then back to sRGB. `t` is the weight of
@@ -194,51 +213,86 @@ ColorRgba mix_in_space(const ColorRgba& first, const ColorRgba& second, double t
     const auto blend = [&](double a, double b) {
         return (a * first.a + (b * second.a - a * first.a) * t) / alpha;
     };
+    const auto finish = [&](double r, double g, double b) {
+        return ColorRgba{static_cast<float>(r), static_cast<float>(g), static_cast<float>(b),
+                         static_cast<float>(alpha)};
+    };
 
-    if (space == MixSpace::Srgb) {
-        return ColorRgba{static_cast<float>(blend(first.r, second.r)),
-                         static_cast<float>(blend(first.g, second.g)),
-                         static_cast<float>(blend(first.b, second.b)), static_cast<float>(alpha)};
+    if (space.name == "srgb") {
+        return finish(blend(first.r, second.r), blend(first.g, second.g), blend(first.b, second.b));
     }
-    if (space == MixSpace::SrgbLinear) {
+    if (space.name == "srgb-linear") {
         const auto to_linear = [](float channel) { return srgb_to_linear(channel); };
         const auto to_encoded = [](double channel) { return linear_to_srgb(channel); };
-        return ColorRgba{
-            static_cast<float>(to_encoded(blend(to_linear(first.r), to_linear(second.r)))),
-            static_cast<float>(to_encoded(blend(to_linear(first.g), to_linear(second.g)))),
-            static_cast<float>(to_encoded(blend(to_linear(first.b), to_linear(second.b)))),
-            static_cast<float>(alpha)};
+        return finish(to_encoded(blend(to_linear(first.r), to_linear(second.r))),
+                      to_encoded(blend(to_linear(first.g), to_linear(second.g))),
+                      to_encoded(blend(to_linear(first.b), to_linear(second.b))));
     }
 
-    // OKLab / OKLCH: convert both, interpolate the rectangular (L, a, b) form, convert back. OKLCH
-    // interpolates the same rectangular pair rather than hue angles, which is what CSS Color 5
-    // specifies for `oklch` (the hue is carried as a and b, so a mix never takes the long way round
-    // the wheel by accident).
-    const OklchColor first_ok = to_oklch(first);
-    const OklchColor second_ok = to_oklch(second);
-    const auto to_ab = [](const OklchColor& color, double& a, double& b) {
-        const double radians = color.hue * kPi / 180.0;
-        a = color.chroma * std::cos(radians);
-        b = color.chroma * std::sin(radians);
-    };
-    double first_a = 0.0;
-    double first_b = 0.0;
-    double second_a = 0.0;
-    double second_b = 0.0;
-    to_ab(first_ok, first_a, first_b);
-    to_ab(second_ok, second_a, second_b);
-
-    OklchColor mixed;
-    mixed.lightness = blend(first_ok.lightness, second_ok.lightness);
-    const double a = blend(first_a, second_a);
-    const double b = blend(first_b, second_b);
-    mixed.chroma = std::sqrt(a * a + b * b);
-    mixed.hue = std::atan2(b, a) * 180.0 / kPi;
-    if (mixed.hue < 0.0) {
-        mixed.hue += 360.0;
+    const auto first_channels = srgb_to_space_channels(first, space.name);
+    const auto second_channels = srgb_to_space_channels(second, space.name);
+    if (!first_channels || !second_channels) {
+        return second; // unreachable: `parse_space` only yields spaces the converter knows
     }
-    const ColorRgba rgb = to_srgb(mixed);
-    return ColorRgba{rgb.r, rgb.g, rgb.b, static_cast<float>(alpha)};
+    const auto& f = first_channels->value;
+    const auto& s = second_channels->value;
+
+    if (space.name == "oklab") {
+        // `oklab` is rectangular, so its (a, b) pair interpolates directly. (`oklch` below is
+        // polar: CSS Color 5 section 4.1 interpolates its hue along the shorter arc, which is
+        // why an `oklch` mix of red and blue differs from the `oklab` one.)
+        OklchColor mixed;
+        mixed.lightness = blend(f[0], s[0]);
+        const double a = blend(f[1], s[1]);
+        const double b = blend(f[2], s[2]);
+        mixed.chroma = std::sqrt(a * a + b * b);
+        mixed.hue = std::atan2(b, a) * 180.0 / kPi;
+        if (mixed.hue < 0.0) {
+            mixed.hue += 360.0;
+        }
+        const ColorRgba rgb = to_srgb(mixed);
+        return finish(rgb.r, rgb.g, rgb.b);
+    }
+    if (space.polar) {
+        bool first_powerless = false;
+        bool second_powerless = false;
+        if (space.name == "hwb") {
+            // `hwb` hue is powerless when white + black >= 100% (the colour is a grey).
+            first_powerless = f[1] + f[2] >= 100.0;
+            second_powerless = s[1] + s[2] >= 100.0;
+        } else {
+            first_powerless = f[1] <= 0.0;
+            second_powerless = s[1] <= 0.0;
+        }
+        const double lightness = blend(f[0], s[0]);
+        const double second_channel = blend(f[1], s[1]);
+        // Channel order differs by space: `hwb` is (H, W, B) so its hue is channel 0, while
+        // `oklch`/`lch` are (L, C, H) with the hue last.
+        const std::size_t hue_index = space.name == "hwb" ? 0 : 2;
+        const double hue =
+            mix_hue(f[hue_index], first_powerless, s[hue_index], second_powerless, t);
+        // The hue arc is blended unpremultiplied: CSS interpolates polar hues with the
+        // premultiplied weights folded in, but a powerless side already took the other's hue,
+        // and premultiplying an angle would skew the shorter arc when alphas differ.
+        const ColorParseResult mixed = parse_color(
+            (space.name == "hwb"
+                 ? "hwb(" + std::to_string(hue) + " " + std::to_string(second_channel) + "% " +
+                       std::to_string(blend(f[2], s[2])) + "%)"
+                 : (space.name == "lch" ? "lch(" : "oklch(") + std::to_string(lightness) + " " +
+                       std::to_string(second_channel) + " " + std::to_string(hue) + ")"));
+        if (!mixed.ok) {
+            return second; // unreachable for the finite channels a mix produces
+        }
+        return finish(mixed.color.r, mixed.color.g, mixed.color.b);
+    }
+    // `lab`: rectangular, through the `lab()` grammar (which clamps L and gamut-maps).
+    const ColorParseResult mixed = parse_color("lab(" + std::to_string(blend(f[0], s[0])) + " " +
+                                               std::to_string(blend(f[1], s[1])) + " " +
+                                               std::to_string(blend(f[2], s[2])) + ")");
+    if (!mixed.ok) {
+        return second;
+    }
+    return finish(mixed.color.r, mixed.color.g, mixed.color.b);
 }
 
 std::optional<ColorRgba> evaluate_light_dark(std::string_view arguments,
@@ -266,9 +320,14 @@ std::optional<ColorRgba> evaluate_color_mix(std::string_view arguments, const Co
         return std::nullopt;
     }
     // The first part is `in <space>`; CSS also allows `in <space> <hue-method>`, which V1 rejects
-    // because none of the supported spaces is polar in the way a hue method changes.
+    // (only the default shorter arc is implemented — see `MixSpace`).
     const std::vector<std::string_view> head = split_top_level(parts[0], ' ');
-    if (head.size() != 2 || lower(head[0]) != "in") {
+    if (head.size() < 2 || lower(head[0]) != "in") {
+        return std::nullopt;
+    }
+    if (head.size() > 2) {
+        // `in <space> relative` is a hue method modifier this slice does not implement; the
+        // declaration is invalid at computed-value time rather than a shorter-arc mix.
         return std::nullopt;
     }
     const std::optional<MixSpace> space = parse_space(head[1]);
@@ -361,6 +420,22 @@ bool substitute_color_functions(std::string& value, const ColorContext& context)
                 name = "color-mix";
                 break;
             }
+            if (candidate == "lab" || candidate == "lch" || candidate == "oklab" ||
+                candidate == "oklch" || candidate == "hwb" || candidate == "color") {
+                // A space function is substituted only when it is relative: an absolute
+                // `oklch(0.5 0.1 200)` inside a larger value is already a colour the paint
+                // parsers read, and rewriting it would needlessly change its text form.
+                std::size_t probe = i + 1;
+                while (probe < value.size() && is_css_whitespace(value[probe])) {
+                    ++probe;
+                }
+                if (value.size() - probe >= 4 && value.substr(probe, 4) == "from" &&
+                    (probe + 4 >= value.size() || is_css_whitespace(value[probe + 4]))) {
+                    start = begin;
+                    name = "relative";
+                    break;
+                }
+            }
         }
         if (start == std::string::npos) {
             return true;
@@ -382,7 +457,16 @@ bool substitute_color_functions(std::string& value, const ColorContext& context)
             return false;
         }
         const std::string_view call(value.data() + start, close - start + 1);
-        const std::optional<ColorRgba> color = evaluate_color_function(call, context);
+        std::optional<ColorRgba> color;
+        if (name == "relative") {
+            const std::string call_text(value.data() + start, close - start + 1);
+            const ColorParseResult parsed = parse_color(call_text, context);
+            if (parsed.ok) {
+                color = parsed.color;
+            }
+        } else {
+            color = evaluate_color_function(call, context);
+        }
         if (!color) {
             return false;
         }

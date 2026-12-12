@@ -29,10 +29,12 @@ namespace tessera::ui::style::detail {
 [[nodiscard]] std::optional<ColorRgba>
 evaluate_color_function(std::string_view text, const ColorContext& context, int depth = 0);
 
-// Replaces every `light-dark()` and `color-mix()` call inside `value` with the colour it evaluates
-// to, so a function nested in a larger value (`box-shadow: 0 0 4px light-dark(#000, #fff)`, a
-// gradient stop, a border colour) resolves at computed-value time like `var()` does. The outermost
-// call is evaluated first, which covers nesting because `evaluate_color_function` recurses.
+// Replaces every `light-dark()`, `color-mix()` and relative-colour call (`oklch(from red ...)`,
+// including a `from currentColor` origin the `context` resolves) inside `value` with the colour it
+// evaluates to, so a function nested in a larger value (`box-shadow: 0 0 4px light-dark(#000,
+// #fff)`, a gradient stop, a border colour) resolves at computed-value time like `var()` does. The
+// outermost call is evaluated first, which covers nesting because `evaluate_color_function`
+// recurses.
 //
 // Returns false when a call is malformed. The caller then treats the declaration as invalid at
 // computed-value time, the same rule an unresolvable `var()` follows (stylesheet-v1 section 15).

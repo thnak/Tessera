@@ -24,6 +24,11 @@ struct ColorParseResult {
 // caller that has no scheme (a test stub, a theme generator) keeps the light branch by default.
 struct ColorContext {
     bool dark = false;
+    // The element's own resolved `color`, for CSS Color 5 relative colour syntax
+    // (`oklch(from currentColor l c h)`). `parse_color` has no element, so the cascade fills this
+    // in at computed-value time; a caller that leaves it nullopt gets a parse failure for
+    // `from currentColor`, never a silently invented colour.
+    const ColorRgba* current_color = nullptr;
 };
 
 // How many colour functions may enclose one another before the value is rejected

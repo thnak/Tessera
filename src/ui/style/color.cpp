@@ -312,7 +312,7 @@ ColorParseResult parse_color(std::string_view text, const ColorContext& context,
 
     // `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()` and `color()` (color_spaces.cpp); like the
     // functions above, a malformed call is an invalid colour.
-    switch (detail::parse_color_space_function(value, result.color)) {
+    switch (detail::parse_color_space_function(value, result.color, context, depth)) {
     case detail::SpaceParse::Ok:
         result.ok = true;
         return result;

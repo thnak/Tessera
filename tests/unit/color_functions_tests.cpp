@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 //
 // `light-dark()` (issue #620) and `color-mix()` (issue #621): the two CSS Color 5 colour functions
-// that take other colours as arguments. Covers the scheme branch, nesting, the four interpolation
-// spaces, percentage resolution, malformed calls, the computed-value-time substitution inside a
-// larger value, and the `color-scheme` property the first one reads.
+// that take other colours as arguments. Covers the scheme branch, nesting, the interpolation
+// spaces (`srgb`, `srgb-linear`, `oklab`, `oklch`, `lab`, `lch`, `hwb`), percentage resolution,
+// malformed calls, the computed-value-time substitution inside a larger value (including a
+// relative colour with a `from currentColor` origin), and the `color-scheme` property the first
+// one reads.
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
@@ -136,11 +138,32 @@ bool color_mix_spaces() {
     bool good = expect(near(linear.r, 0.7354f, 0.01f),
                        "srgb-linear 50/50 black and white is the linear midpoint");
     good = expect(linear.r > 0.6f, "the linear midpoint is lighter than the encoded one") && good;
-    // OKLab and OKLCH both interpolate the rectangular OKLab pair, so they agree with each other.
+    // `oklab` is rectangular, so its (a, b) pair interpolates directly; `oklch` is polar, so its
+    // hue takes the shorter arc (CSS Color 5 section 4.1). The two mixes therefore differ: the
+    // rectangular midpoint is oklch(0.539985 0.133695 316.02deg), the polar one interpolates
+    // lightness and chroma and walks the hue from 29.23deg down to 264.05deg the short way.
     const ColorRgba oklab = parsed("color-mix(in oklab, red, blue)");
     const ColorRgba oklch = parsed("color-mix(in oklch, red, blue)");
-    good = expect(color_is(oklab, oklch.r, oklch.g, oklch.b, oklch.a, 0.005f),
-                  "oklab and oklch agree on a rectangular mix") &&
+    good = expect(color_is(oklab, 0.5504f, 0.3256f, 0.6365f),
+                  "oklab mix is the rectangular midpoint") &&
+           good;
+    good =
+        expect(color_is(oklch, 0.6989f, 0.0f, 0.7218f), "oklch mix is the polar midpoint") && good;
+    good = expect(!color_is(oklab, oklch.r, oklch.g, oklch.b, oklch.a, 0.02f),
+                  "the rectangular and polar mixes differ") &&
+           good;
+    // `lab` is rectangular; its red/blue midpoint gamut-maps to this sRGB colour.
+    good = expect(color_is(parsed("color-mix(in lab, red, blue)"), 0.7368f, 0.0f, 0.5262f),
+                  "lab mix is the rectangular lab midpoint") &&
+           good;
+    // `lch` is polar: lightness and chroma interpolate, the hue takes the shorter arc
+    // (40.85deg to 301.36deg goes down through 351.11deg, not up through 171deg).
+    good = expect(color_is(parsed("color-mix(in lch, red, blue)"), 0.7792f, 0.0f, 0.4916f),
+                  "lch mix takes the shorter hue arc") &&
+           good;
+    // `hwb`: red (0deg) and blue (240deg) meet at 300deg on the shorter arc, pure magenta.
+    good = expect(color_is(parsed("color-mix(in hwb, red, blue)"), 1, 0, 1),
+                  "hwb mix takes the shorter hue arc") &&
            good;
     // A perceptual mix of red and blue is not the sRGB midpoint: it keeps more chroma.
     const ColorRgba srgb = parsed("color-mix(in srgb, red, blue)");
@@ -157,6 +180,16 @@ bool color_mix_spaces() {
 bool color_mix_rejects_bad_forms() {
     bool good = expect(!ok("color-mix(red, blue)"), "a missing `in <space>` is invalid");
     good = expect(!ok("color-mix(in hsl, red, blue)"), "an unsupported space is invalid") && good;
+    good = expect(!ok("color-mix(in xyz, red, blue)"), "xyz is not an interpolation space") && good;
+    good = expect(!ok("color-mix(in oklch longer hue, red, blue)"),
+                  "an explicit hue method is invalid") &&
+           good;
+    good = expect(!ok("color-mix(in lch decreasing hue, red, blue)"),
+                  "a decreasing hue method is invalid") &&
+           good;
+    good = expect(!ok("color-mix(in oklch relative, red, blue)"),
+                  "`relative` is not implemented and is invalid") &&
+           good;
     good = expect(!ok("color-mix(in srgb, red)"), "two operands are required") && good;
     good =
         expect(!ok("color-mix(in srgb, red, blue, green)"), "three operands are invalid") && good;
@@ -213,6 +246,46 @@ bool substitution_inside_a_larger_value() {
     const auto broken_value = broken.find("background-color");
     good = expect(broken_value != nullptr && *broken_value == "transparent",
                   "a malformed call falls back to the initial value") &&
+           good;
+
+    // A relative colour with a concrete origin is substituted the same way, in a colour
+    // property and inside a larger value.
+    const ComputedStyle relative =
+        resolve(registry, "background-color", "oklch(from red calc(l + 0.10) c h)");
+    const auto relative_value = relative.find("background-color");
+    good = expect(relative_value != nullptr && *relative_value == "rgb(255, 120, 102)",
+                  "a relative colour is substituted in background-color") &&
+           good;
+    const ComputedStyle relative_shadow =
+        resolve(registry, "box-shadow", "0 0 4px oklch(from red l c h)");
+    const auto relative_shadow_value = relative_shadow.find("box-shadow");
+    good = expect(relative_shadow_value != nullptr &&
+                      relative_shadow_value->find("rgb(255, 0, 0)") != std::string::npos,
+                  "a relative colour is substituted inside box-shadow") &&
+           good;
+
+    // `from currentColor` reads the element's own resolved `color`: here the parent's red is
+    // inherited, so the child's background is red lightened by 0.10 in oklch lightness.
+    tessera::ui::style::CascadeTable parent_table;
+    tessera::ui::style::CascadeDeclaration parent_color;
+    parent_color.property = "color";
+    parent_color.value = "red";
+    parent_color.source_order = 0;
+    parent_table.add(std::move(parent_color));
+    const ComputedStyle parent = registry.compute_with_initial(nullptr, parent_table);
+    const ComputedStyle child = resolve(registry, "background-color",
+                                        "oklch(from currentColor calc(l + 0.10) c h)", &parent);
+    const auto child_value = child.find("background-color");
+    good = expect(child_value != nullptr && *child_value == "rgb(255, 120, 102)",
+                  "from currentColor reads the inherited colour") &&
+           good;
+
+    // A malformed relative call drops the declaration like any other colour function.
+    const ComputedStyle broken_relative =
+        resolve(registry, "background-color", "oklch(from red w c h)");
+    const auto broken_relative_value = broken_relative.find("background-color");
+    good = expect(broken_relative_value != nullptr && *broken_relative_value == "transparent",
+                  "a malformed relative colour falls back to the initial value") &&
            good;
     return good;
 }

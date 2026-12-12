@@ -153,7 +153,12 @@ bool value_supported(std::string_view property, std::string_view value) {
         return is_supported_text_decoration_style(normalized);
     }
     if (property == "text-decoration-color") {
-        return normalized == "currentcolor" || parse_color(normalized).ok;
+        // A `from currentColor` relative colour (or a nested `color-mix`/`light-dark`) only the
+        // computed-value pass can resolve answers true here, as the validator does.
+        return normalized == "currentcolor" ||
+               normalized.find("(from currentcolor") != std::string::npos ||
+               normalized.find("color-mix(") != std::string::npos ||
+               normalized.find("light-dark(") != std::string::npos || parse_color(normalized).ok;
     }
     if (property == "text-decoration-thickness") {
         return is_supported_text_decoration_thickness(normalized);

@@ -78,7 +78,11 @@ PropertyExpansionResult expand_text_decoration_shorthand(const Declaration& decl
             }
             thickness = word;
             have_thickness = true;
-        } else if (word == "currentcolor" || parse_color(part).ok) {
+        } else if (word == "currentcolor" || parse_color(part).ok ||
+                   (word.find("(from") != std::string::npos &&
+                    word.find("currentcolor") != std::string::npos) ||
+                   word.find("color-mix(") != std::string::npos ||
+                   word.find("light-dark(") != std::string::npos) {
             if (have_color) {
                 return reject("text-decoration has more than one colour");
             }
