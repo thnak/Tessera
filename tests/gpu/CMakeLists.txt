@@ -108,6 +108,13 @@ add_executable(layer_null_tests
 target_link_libraries(layer_null_tests PRIVATE tessera_gpu tessera_rhi_null)
 add_test(NAME layer_null COMMAND layer_null_tests)
 
+# `mix-blend-mode` layers on the null backend: the backdrop copy, both sampled binds (RHI 1.27)
+# and the counted `normal` fallbacks. Runs everywhere.
+add_executable(layer_blend_null_tests
+    batched2d/layer_blend_null_tests.cpp)
+target_link_libraries(layer_blend_null_tests PRIVATE tessera_gpu tessera_rhi_null)
+add_test(NAME layer_blend_null COMMAND layer_blend_null_tests)
+
 # Layer masks (issue #617 slice 2) on the null backend: the pass and draw skeleton of a masked
 # layer and every fallback. Runs everywhere.
 # Per-fragment gradients (ADR-076) on the null backend: one quad per layer against the banded
@@ -802,6 +809,16 @@ if (TARGET tessera_rhi_vulkan)
     add_test(NAME layer_gpu COMMAND layer_gpu_tests)
     set_tests_properties(layer_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
+    # `mix-blend-mode` layers (offscreen-layers.md section 5.2g) on a real device: separable
+    # modes over a known backdrop, translucent sources, group isolation, the `normal` fallback
+    # without the blend pipeline, validation-clean. Skips without a Vulkan device (or a second
+    # sampled target, RHI 1.27).
+    add_executable(layer_blend_gpu_tests
+        batched2d/layer_blend_gpu_tests.cpp)
+    target_link_libraries(layer_blend_gpu_tests PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
+    add_test(NAME layer_blend_gpu COMMAND layer_blend_gpu_tests)
+    set_tests_properties(layer_blend_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
     # Layer masks (issue #617 slice 2) on a real device: the layer scaled by the mask's alpha, the
     # hole where the mask drew nothing, composition with the group opacity, the unmasked fallback,
     # validation-clean. Skips without a Vulkan device.
@@ -927,6 +944,33 @@ if (TARGET tessera_rhi_vulkan)
             add_test(NAME layer_mask_golden COMMAND layer_mask_golden_tests)
             set_tests_properties(layer_mask_golden PROPERTIES
                 ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_MASK_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped"
+                FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+        endif()
+    endif()
+
+    # The `mix-blend-mode` lavapipe golden (offscreen-layers.md section 5.2g): five blended rows
+    # through the paint path and the renderer's blend composite on a software device, against
+    # tests/golden/gpu/mix_blend.png and against the CPU twin. The binary builds wherever the
+    # Vulkan backend does; the ctest entry is registered on the lavapipe lane only (UNIX, a
+    # lavapipe manifest present), and the test itself skips on a hardware device.
+    add_executable(layer_blend_golden_tests
+        batched2d/layer_blend_golden_tests.cpp)
+    target_include_directories(layer_blend_golden_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
+    target_compile_definitions(layer_blend_golden_tests PRIVATE
+        TESSERA_BLEND_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/tests/golden/gpu/mix_blend.png")
+    target_link_libraries(layer_blend_golden_tests PRIVATE
+        tessera_gpu tessera_paint tessera_software tessera_harness_image tessera_rhi_vulkan)
+    if (UNIX)
+        find_file(TESSERA_BLEND_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_BLEND_LAVAPIPE_ICD)
+            add_test(NAME layer_blend_golden COMMAND layer_blend_golden_tests)
+            set_tests_properties(layer_blend_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_BLEND_LAVAPIPE_ICD}"
                 SKIP_REGULAR_EXPRESSION "skipped"
                 FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
         endif()

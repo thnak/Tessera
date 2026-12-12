@@ -105,6 +105,9 @@ struct FrameRender {
     // Filtered nodes whose whole region was added because accumulated damage touched their halo
     // (docs/design/gpu/offscreen-layers.md section 5d).
     std::size_t filter_dependencies = 0;
+    // Blended nodes whose whole region was added because accumulated damage touched their box
+    // (docs/design/gpu/offscreen-layers.md section 5.2g).
+    std::size_t blend_dependencies = 0;
 };
 
 struct FramePaint {

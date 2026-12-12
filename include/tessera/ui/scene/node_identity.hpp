@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/detail/cache_line.hpp"
+#include "tessera/rendering/gpu/blend_mode.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
@@ -144,6 +145,22 @@ struct NodeDecor {
     std::string_view role;
     NodePaintOutsets paint;
     std::int16_t tab_index = 0; // sequential focus order key (HTML's range is +-32767)
+    // `mix-blend-mode` state (Compositing 1 section 5), in the six padding bytes after
+    // `tab_index` (the slot is exactly 64 bytes either way): the node's own resolved mode and the
+    // derived blend-subtree flag damage pruning reads. `NodeHints` has no free bit and
+    // `NodePaintOutsets`/`NodeInputPolicy` no spare byte, so both live here, apart from the
+    // paint scalars they sit beside.
+    rendering::gpu::LayerBlendMode blend_mode = rendering::gpu::LayerBlendMode::Normal;
+    bool blend_subtree = false;
+
+    bool set_blend_mode(rendering::gpu::LayerBlendMode mode) noexcept {
+        const bool changed = blend_mode != mode;
+        blend_mode = mode;
+        return changed;
+    }
+    void set_blend_subtree_flag(bool on) noexcept {
+        blend_subtree = on;
+    }
 };
 
 static_assert(sizeof(NodeDecor) <= 64, "the decor slot fits one cache line");

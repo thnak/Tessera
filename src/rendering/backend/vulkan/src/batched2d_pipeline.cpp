@@ -76,6 +76,13 @@ rhi::PipelineDesc batched2d_pipeline_desc(rhi::TextureFormat color_format,
     desc.fragment_spirv_size = sizeof(kFragSpv);
     desc.blend = rhi::BlendMode::Alpha;
     desc.shader_id = gpu::kBatched2dShaderId;
+    // The `mix-blend-mode` composite binds its backdrop in set 2 (RHI 1.27) between this
+    // pipeline's draws, across a pass reopen that rebinds this frame pipeline and its storage
+    // set. Declaring the same second set (unused by this shader) keeps the two layouts fully
+    // compatible, so that bind stays valid at the blend draw; a device without the capability
+    // refuses the pipeline, and the caller composites blends as `normal` without ever creating
+    // the blend pipeline either.
+    desc.second_sampled = true;
     return desc;
 }
 

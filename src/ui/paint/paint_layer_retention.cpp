@@ -42,7 +42,8 @@ struct Hasher {
 
 std::uint64_t layer_retention_key(const PaintCacheSignature& s, float own_opacity,
                                   const rendering::gpu::LayerFilterChain& filter, bool masked,
-                                  std::uint64_t epoch) {
+                                  std::uint64_t epoch,
+                                  const rendering::gpu::LayerBlendMode& blend) {
     Hasher h;
     h.add(s.node);
     h.add(s.bounds);
@@ -78,6 +79,9 @@ std::uint64_t layer_retention_key(const PaintCacheSignature& s, float own_opacit
     h.add(s.sink_supports_shape_clip);
     h.add(own_opacity);
     h.add(masked);
+    // The blend mode decides how the kept pixels composite (the pixels themselves are the source
+    // only), so a mode change must miss the cache even though the source image is unchanged.
+    h.add(static_cast<std::uint64_t>(static_cast<unsigned char>(blend)));
     h.add(static_cast<std::uint64_t>(filter.count));
     for (std::size_t index = 0; index < filter.count; ++index) {
         const rendering::gpu::LayerFilterOp& op = filter.ops[index];
@@ -150,7 +154,8 @@ bool push_layer_retained(PaintSink& sink, const Node& node, const PaintCacheSign
                          const LayerDraw& layer, bool masked, std::uint64_t epoch) {
     const bool clean = node.dirty() == Dirty::Clean && node.subtree_dirty() == Dirty::Clean;
     const bool kept = sink.retain_layer(LayerRetention{
-        node.id(), layer_retention_key(signature, layer.opacity, layer.filter, masked, epoch),
+        node.id(),
+        layer_retention_key(signature, layer.opacity, layer.filter, masked, epoch, layer.blend),
         clean});
     sink.push_layer(layer);
     return kept;

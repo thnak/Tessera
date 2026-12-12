@@ -191,6 +191,9 @@ public:
     //  - A pipeline must be bound (it may be bound before `begin_render_pass`), and its layout must
     //    declare a combined image sampler at `slot`, like `bind_texture`. `resume_pass()` rebinds
     //    the renderer's own pipeline, so rebind the sampling pipeline after it.
+    //  - Slot 1 (RHI 1.27) is the second sampled image of a `PipelineDesc::second_sampled`
+    //    pipeline, bound in set `kSecondSampledSet`; the binds are independent, and a backend or
+    //    pipeline without the second set rejects slot 1 with `std::invalid_argument`.
     //  - The target stays shader-readable until something writes it again; backends track the
     //    layout and the RHI exposes none.
     //  - Violations throw `std::invalid_argument` (presentable target, target without content) or
@@ -449,26 +452,23 @@ public:
     }
 
     // True when this device can bind a read-only storage buffer
-    // (`CommandList::bind_storage_buffer`, RHI 1.12, ADR-068). This is the only authority on the
-    // capability: consumers must not infer it from the backend name, because a read-only storage
-    // buffer in the fragment stage is optional on Vulkan and absent from some Tier-2 backends.
-    // When it is false, `create_pipeline` with `PipelineDesc::storage_buffer` throws and the caller
-    // keeps the push-constant path (three rounded rectangles, ADR-068 section 5). Pure virtual on
-    // purpose, like `supports_dual_source_blend()`: a backend that does not answer cannot honour
-    // the contract, and the answer is a recorded device fact, not a guess. A Tier-2 backend may
-    // answer false indefinitely (ADR-068, owner decision 2026-11-22); it is a capability, not a
-    // deadline.
+    // (`CommandList::bind_storage_buffer`, RHI 1.12, ADR-068): the only authority on the
+    // capability. When false, `create_pipeline` with `PipelineDesc::storage_buffer` throws and the
+    // caller keeps the push-constant path. Pure virtual like `supports_dual_source_blend()`; a
+    // Tier-2 backend may answer false indefinitely.
     [[nodiscard]] virtual bool supports_storage_buffers() const = 0;
 
-    // RHI 1.20 (ADR-076): true when this device's batched2d fragment program evaluates a gradient
-    // per pixel from the frame record buffer - a quad whose `Vertex2D::mode` is
-    // `gpu::gradient::kGradientMode` - so the renderer may draw one gradient layer as one quad.
-    // It implies a fragment-readable storage buffer (`supports_storage_buffers()`), but it is its
-    // own bit because it is a statement about the *shader program the backend ships*: a backend
-    // whose program lacks the branch (an older cross-compiled table, a Tier-2 backend) must answer
-    // false and keep the banded fallback, whatever its storage support. The only authority on the
-    // capability; consumers must not infer it from the backend name. The default is false, so a
-    // backend or test double written before 1.20 keeps painting banded gradients unchanged.
+    // RHI 1.27: true when slot 1 (`bind_sampled_target` against a `second_sampled` pipeline)
+    // can bind - the two-image composite `mix-blend-mode` needs. The only authority; the default
+    // is false (pre-1.27 doubles composite blends as `normal`, counted). Vulkan answers true.
+    [[nodiscard]] virtual bool supports_second_sampled_target() const {
+        return false;
+    }
+
+    // RHI 1.20 (ADR-076): true when the shipped batched2d program evaluates a gradient per pixel
+    // (`gpu::gradient::kGradientMode` quads), so one gradient layer draws as one quad. Its own bit
+    // (it implies `supports_storage_buffers()`): a backend whose program lacks the branch answers
+    // false and keeps the banded fallback. The only authority; default false.
     [[nodiscard]] virtual bool supports_analytic_gradients() const {
         return false;
     }

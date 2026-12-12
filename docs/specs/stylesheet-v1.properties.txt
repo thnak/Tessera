@@ -132,6 +132,7 @@ longhand filter paint
 shorthand background paint
 shorthand mask paint
 longhand opacity paint
+longhand mix-blend-mode paint
 longhand box-shadow paint
 # `text-shadow` (issue #616) is a Paint-row name: it is painted behind a text node's glyphs and
 # never affects layout. It is listed under Paint, not Typography, because it is a shadow effect

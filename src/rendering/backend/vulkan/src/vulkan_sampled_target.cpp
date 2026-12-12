@@ -24,6 +24,33 @@
 
 namespace tessera::rendering::vulkan {
 
+// Out-of-line sampled-view accessors (declared in vulkan_internal.hpp): the lazily created
+// sampler and descriptor set(s) live until the target dies.
+VkSampler VulkanRenderTarget::sampled_sampler() const {
+    return sampler_;
+}
+
+VkDescriptorSet VulkanRenderTarget::sampled_descriptor_set() const {
+    return descriptor_set_;
+}
+
+void VulkanRenderTarget::set_sampled_descriptor(VkSampler sampler, VkDescriptorSet descriptor_set,
+                                                VkDescriptorPool pool) const {
+    sampler_ = sampler;
+    descriptor_set_ = descriptor_set;
+    descriptor_pool_ = pool;
+}
+
+VkDescriptorSet VulkanRenderTarget::second_sampled_descriptor_set() const {
+    return second_descriptor_set_;
+}
+
+void VulkanRenderTarget::set_second_sampled_descriptor(VkDescriptorSet descriptor_set,
+                                                       VkDescriptorPool pool) const {
+    second_descriptor_set_ = descriptor_set;
+    second_descriptor_pool_ = pool;
+}
+
 LayoutSource source_for_layout(VkImageLayout layout) {
     switch (layout) {
     case VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL:
@@ -93,6 +120,65 @@ VkDescriptorSet VulkanDevice::sampled_descriptor(const VulkanRenderTarget& targe
     return descriptor_set;
 }
 
+VkDescriptorSet VulkanDevice::second_sampled_descriptor(const VulkanRenderTarget& target) {
+    if (target.second_sampled_descriptor_set() != VK_NULL_HANDLE) {
+        return target.second_sampled_descriptor_set();
+    }
+    // The sampler is the primary view's (same filter/address state, fixed at creation), so a
+    // target that has never been bound at slot 0 creates it through the primary path first.
+    (void)sampled_descriptor(target);
+    VkDescriptorPool descriptor_pool = VK_NULL_HANDLE;
+    VkDescriptorSet descriptor_set = allocate_descriptor_set_for_layout(
+        "bind_sampled_target(1)", second_sampled_layout_, descriptor_pool);
+    ScopeGuard set_guard(
+        [&] { vkFreeDescriptorSets(device_, descriptor_pool, 1, &descriptor_set); });
+
+    VkDescriptorImageInfo image{};
+    image.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    image.imageView = target.sampled_view();
+    image.sampler = target.sampled_sampler();
+
+    VkWriteDescriptorSet write{};
+    write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    write.dstSet = descriptor_set;
+    write.dstBinding = 0;
+    write.descriptorCount = 1;
+    write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    write.pImageInfo = &image;
+    vkUpdateDescriptorSets(device_, 1, &write, 0, nullptr);
+
+    target.set_second_sampled_descriptor(descriptor_set, descriptor_pool);
+    set_guard.dismiss();
+    return descriptor_set;
+}
+
+void VulkanDevice::create_second_sampled_layout() {
+    if (second_sampled_layout_ != VK_NULL_HANDLE) {
+        return;
+    }
+    // One COMBINED_IMAGE_SAMPLER binding, the same shape as the primary sampled-image layout
+    // (create_descriptor_layout): the second image a `second_sampled` pipeline reads (RHI 1.27).
+    VkDescriptorSetLayoutBinding binding{};
+    binding.binding = 0;
+    binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    binding.descriptorCount = 1;
+    binding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+
+    VkDescriptorSetLayoutCreateInfo layout_info{};
+    layout_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+    layout_info.bindingCount = 1;
+    layout_info.pBindings = &binding;
+    check_vk(vkCreateDescriptorSetLayout(device_, &layout_info, nullptr, &second_sampled_layout_),
+             "vkCreateDescriptorSetLayout(second sampled)");
+}
+
+void VulkanDevice::destroy_second_sampled_layout() {
+    if (device_ != VK_NULL_HANDLE && second_sampled_layout_ != VK_NULL_HANDLE) {
+        vkDestroyDescriptorSetLayout(device_, second_sampled_layout_, nullptr);
+    }
+    second_sampled_layout_ = VK_NULL_HANDLE;
+}
+
 void VulkanCommandList::bind_sampled_target(std::uint32_t slot, const rhi::RenderTarget& target) {
     if (!usable()) {
         return;
@@ -138,8 +224,17 @@ void VulkanCommandList::bind_sampled_target(std::uint32_t slot, const rhi::Rende
                                 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
         vulkan_target->mark_image_layout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
-    const VkDescriptorSet descriptor_set = owner_.sampled_descriptor(*vulkan_target);
-    vkCmdBindDescriptorSets(buffer_, VK_PIPELINE_BIND_POINT_GRAPHICS, current_layout_, slot, 1,
+    // Slot 0 is the primary sampled image (set 0); slot 1 is the second sampled image (set
+    // kSecondSampledSet, RHI 1.27). Any other slot names no set any layout declares.
+    if (slot > 1) {
+        throw std::invalid_argument("bind_sampled_target: slot " + std::to_string(slot) +
+                                    " names no sampled set (0 is primary, 1 is second)");
+    }
+    const VkDescriptorSet descriptor_set = slot == 1
+                                               ? owner_.second_sampled_descriptor(*vulkan_target)
+                                               : owner_.sampled_descriptor(*vulkan_target);
+    const std::uint32_t first_set = slot == 1 ? rhi::kSecondSampledSet : slot;
+    vkCmdBindDescriptorSets(buffer_, VK_PIPELINE_BIND_POINT_GRAPHICS, current_layout_, first_set, 1,
                             &descriptor_set, 0, nullptr);
     sampled_target_ = vulkan_target;
 }

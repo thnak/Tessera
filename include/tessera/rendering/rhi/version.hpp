@@ -126,7 +126,14 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // (docs/design/gpu/d3d12-backend.md). The enumerator is appended so no existing value changes and
 // no interface member changes, so a backend that does not implement D3D12 is unaffected; it exists
 // so a D3D12 device reports itself honestly instead of borrowing another backend's name.
-inline constexpr std::uint32_t kRhiVersionMinor = 26;
+// 1.27 (2026-12-12): additive second sampled image: `PipelineDesc::second_sampled` (a pipeline
+// layout declaring a second sampled set at `kSecondSampledSet`) and `CommandList::
+// bind_sampled_target` at slot 1, gated by the defaulted `Device::supports_second_sampled_target()`
+// (false). It is the two-image composite a `mix-blend-mode` needs (the layer and the backdrop at
+// once, docs/design/gpu/offscreen-layers.md section 5.2g); Vulkan answers true, WebGPU, D3D12 and
+// Metal answer false and refuse such pipelines, so a backend written before 1.27 keeps
+// compositing blended layers as `normal` instead of sampling an unbound image.
+inline constexpr std::uint32_t kRhiVersionMinor = 27;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

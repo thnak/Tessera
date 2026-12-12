@@ -5,6 +5,7 @@
 #include "substitution.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/background_layers.hpp"
+#include "tessera/ui/style/blend_mode.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/counters.hpp"
 #include "tessera/ui/style/cursor_value.hpp"
@@ -258,6 +259,22 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
     if (property == "cursor") {
         report_unsupported_cursor_value(value, declaration.offset, out);
         return true;
+    }
+    // `mix-blend-mode` (Compositing 1 section 5): one keyword of blend_mode.hpp, shared with
+    // `@supports` and the paint pass. A `var()` reference is substituted after this check, so it
+    // is judged on the resolved text instead; anything else outside the grammar drops the
+    // declaration, keeping the initial `normal`.
+    if (property == "mix-blend-mode") {
+        if (detail::has_substitution_function(value) || is_supported_blend_mode(value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
+                                      std::string(property),
+                                      "mix-blend-mode takes one of normal, multiply, screen, "
+                                      "overlay, darken, lighten, color-dodge, color-burn, "
+                                      "hard-light, soft-light, difference, exclusion, plus, hue, "
+                                      "saturation, color or luminosity"});
+        return false;
     }
     // The layer-list grammar is the one in background_layers.hpp (issue #614): a comma-separated
     // list of `linear-gradient()` and `none`, painted bottom to top. A value outside it keeps the

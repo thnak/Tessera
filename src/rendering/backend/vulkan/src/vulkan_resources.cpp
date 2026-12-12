@@ -150,6 +150,10 @@ VulkanRenderTarget::~VulkanRenderTarget() {
         if (descriptor_set_ != VK_NULL_HANDLE && descriptor_pool_ != VK_NULL_HANDLE) {
             vkFreeDescriptorSets(device_, descriptor_pool_, 1, &descriptor_set_);
         }
+        // The second sampled view (RHI 1.27) shares the sampler above but owns its own set.
+        if (second_descriptor_set_ != VK_NULL_HANDLE && second_descriptor_pool_ != VK_NULL_HANDLE) {
+            vkFreeDescriptorSets(device_, second_descriptor_pool_, 1, &second_descriptor_set_);
+        }
         if (sampler_ != VK_NULL_HANDLE) {
             vkDestroySampler(device_, sampler_, nullptr);
         }
