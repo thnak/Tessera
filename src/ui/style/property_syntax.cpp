@@ -284,4 +284,23 @@ std::optional<std::string> canonical_property_value(const PropertySyntax& syntax
     return std::nullopt;
 }
 
+const SyntaxComponent* matching_syntax_component(const PropertySyntax& syntax,
+                                                 std::string_view value) {
+    for (const SyntaxComponent& component : syntax.components) {
+        if (matches_component(component, value)) {
+            return &component;
+        }
+    }
+    return nullptr;
+}
+
+std::optional<std::string> canonical_component_value(const SyntaxComponent& component,
+                                                     std::string_view value) {
+    return canonicalize_component(component, value);
+}
+
+std::string format_syntax_number(double value) {
+    return format_number(value);
+}
+
 } // namespace tessera::ui::style::detail

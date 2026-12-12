@@ -143,6 +143,7 @@ AppHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime
     // `@keyframes` for the animation half of the style bridge. The pipeline borrows the vector, so
     // the pointer is refreshed after every rebuild_cascade() that replaces `sheet` (issue #271).
     pipeline->set_style_keyframes(&this->sheet.keyframes());
+    animations.set_property_registrations(&this->sheet.property_registrations());
     // Publish the full-quality decision before the first frame, so diagnostics and
     // adaptive_quality() agree from the start instead of reporting a default 1.0 scale for a window
     // configured at another renderScale.
@@ -242,6 +243,7 @@ void AppHost::Impl::rebuild_cascade() {
 void AppHost::Impl::apply_style_generation(ui::Dirty dirty_mask) {
     rebuild_cascade();
     pipeline->set_style_keyframes(&this->sheet.keyframes());
+    animations.set_property_registrations(&this->sheet.property_registrations());
     rebuild_style_tree();
     pipeline->invalidate_paint_cache();
     detail::mark_subtree(root, dirty_mask);
