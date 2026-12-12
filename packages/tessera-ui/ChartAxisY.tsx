@@ -27,12 +27,17 @@ export function ChartAxisY({ min = 0, max = 100 }: ChartAxisYProps) {
   // Whole at 10^d? The step scaled by a power of ten must land within 1e-6 of a whole number
   // (relative to its size) -- the `chart_tick_decimals` tolerance. Inline per power: a local
   // arrow helper is a handler to the subset's rules, not a formatter.
-  const decimals: int = abs(step - round(step)) <= 0.000001 * (step >= 1 ? step : 1) ? 0 :
-    abs(step * 10 - round(step * 10)) <= 0.000001 * (step * 10 >= 1 ? step * 10 : 1) ? 1 :
-    abs(step * 100 - round(step * 100)) <= 0.000001 * (step * 100 >= 1 ? step * 100 : 1) ? 2 :
-    abs(step * 1000 - round(step * 1000)) <= 0.000001 * (step * 1000 >= 1 ? step * 1000 : 1) ? 3 :
-    abs(step * 10000 - round(step * 10000)) <= 0.000001 * (step * 10000 >= 1 ? step * 10000 : 1) ? 4 :
-    abs(step * 100000 - round(step * 100000)) <= 0.000001 * (step * 100000 >= 1 ? step * 100000 : 1) ? 5 : 6;
+  const decimals: int = abs(step - round(step)) <= 0.000001 * (step >= 1 ? step : 1) ? 0 : abs(
+    step * 10 - round(step * 10)
+  ) <= 0.000001 * (step * 10 >= 1 ? step * 10 : 1) ? 1 : abs(
+    step * 100 - round(step * 100)
+  ) <= 0.000001 * (step * 100 >= 1 ? step * 100 : 1) ? 2 : abs(
+    step * 1000 - round(step * 1000)
+  ) <= 0.000001 * (step * 1000 >= 1 ? step * 1000 : 1) ? 3 : abs(
+    step * 10000 - round(step * 10000)
+  ) <= 0.000001 * (step * 10000 >= 1 ? step * 10000 : 1) ? 4 : abs(
+    step * 100000 - round(step * 100000)
+  ) <= 0.000001 * (step * 100000 >= 1 ? step * 100000 : 1) ? 5 : 6;
   return (
     <View role="presentation" aria-hidden={true} className="tchart-axis-y">
       <Text className="tchart-tick">{max.toFixed(decimals)}</Text>
