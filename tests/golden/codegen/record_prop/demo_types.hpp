@@ -20,6 +20,13 @@ namespace demo {
       bool operator==(const Axis&) const = default;
     };
     
+    // Record `Block` (type::Block).
+    struct Block {
+      std::string id = {};
+      bool active = {};
+      bool operator==(const Block&) const = default;
+    };
+    
     // Record `Options` (type::Options).
     struct Options {
       Axis axis = {};
@@ -38,6 +45,7 @@ namespace demo {
     };
     
     inline std::uint64_t hash_value(const Axis& value);
+    inline std::uint64_t hash_value(const Block& value);
     inline std::uint64_t hash_value(const Options& value);
     inline std::uint64_t hash_value(const Series& value);
     
@@ -53,6 +61,14 @@ namespace demo {
         hash = tessera::ui::effect_hash(hash, *value.max);
       }
       hash = tessera::ui::effect_hash(hash, std::string_view(value.title));
+      return hash;
+    }
+    
+    // Field-wise FNV-1a of `Block` (no allocation).
+    inline std::uint64_t hash_value(const Block& value) {
+      std::uint64_t hash = tessera::ui::kEffectHashSeed;
+      hash = tessera::ui::effect_hash(hash, std::string_view(value.id));
+      hash = tessera::ui::effect_hash(hash, value.active);
       return hash;
     }
     

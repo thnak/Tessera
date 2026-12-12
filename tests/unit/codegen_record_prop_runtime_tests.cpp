@@ -9,13 +9,17 @@
 //     member (set and omitted), negative number and empty list intact;
 //   * a dynamic `options` reads the caller's prop and state, and follows them;
 //   * the child is woken only when the value differs: a refresh that rebuilds an equal record
-//     runs the caller and nothing else, and a constant value is never rewritten.
+//     runs the caller and nothing else, and a constant value is never rewritten;
+//   * issue #1701: a record-typed prop of a child instantiated from a list (`blocks.map(...)`)
+//     notes the child's leaf bits (never an aggregate bit its base does not declare), and an
+//     unchanged item wakes no child while a changed one does.
 
 #include "Dash.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
+#include <string>
 #include <string_view>
 
 namespace {
@@ -29,6 +33,53 @@ void check(bool condition, std::string_view message) {
         tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
+}
+
+// The `aria-label` a node carries for `name`, or "<absent>". The mapped BlockRow binds its label
+// to `block.id`, so this observes the record the list child holds without reaching into the
+// caller's private item table (issue #1701).
+std::string aria(const ui::Node& node, std::string_view name) {
+    for (const ui::AriaAttribute& attribute : node.aria_attributes()) {
+        if (attribute.name == name) {
+            return std::string(attribute.value);
+        }
+    }
+    return "<absent>";
+}
+
+// Every node's `aria-label` value under `node`, pre-order, joined with `|`.
+void collect_labels(const ui::Node& node, std::string& out) {
+    const std::string label = aria(node, "aria-label");
+    if (label != "<absent>" && !label.empty()) {
+        out += (out.empty() ? "" : "|") + label;
+    }
+    for (const auto& child : node.children()) {
+        collect_labels(*child, out);
+    }
+}
+
+// The labels inside the first node of component `name` under `node` (the mapped BlockRow), so
+// the two static Plot labels do not pollute the check.
+const ui::Node* find_component(const ui::Node& node, std::string_view name) {
+    if (node.component_name() == name) {
+        return &node;
+    }
+    for (const auto& child : node.children()) {
+        if (const ui::Node* hit = find_component(*child, name)) {
+            return hit;
+        }
+    }
+    return nullptr;
+}
+
+std::string labels(const ui::Node& node) {
+    const ui::Node* row = find_component(node, "BlockRow");
+    if (row == nullptr) {
+        return "<no BlockRow>";
+    }
+    std::string out;
+    collect_labels(*row, out);
+    return out;
 }
 
 struct Fixture {
@@ -104,12 +155,30 @@ void test_equal_value_does_not_wake_the_child() {
     check(f.scheduler.flush().updated == 0, "nothing is queued afterwards");
 }
 
+void test_mapped_record_child_follows_its_item() {
+    Fixture f;
+    check(labels(f.root) == "a", "the initial mapped record arrives");
+
+    // An equal rebuild wakes no child: force the caller's list binding to re-run (the state
+    // setter itself early-returns on an equal list), and the per-item refresh compares with
+    // `==` before noting the leaf bits, so only the caller runs.
+    f.page.mark_all_dirty();
+    f.page.schedule_update();
+    check(f.scheduler.flush().updated == 1, "an unchanged mapped item wakes no child");
+    check(labels(f.root) == "a", "an unchanged mapped record is kept");
+
+    f.page.set_blocks({demo::gen::Block{.id = "b", .active = false}});
+    f.scheduler.flush();
+    check(labels(f.root) == "b", "a changed mapped record reaches the child");
+}
+
 } // namespace
 
 int main() {
     test_constant_record_and_list_reach_the_child();
     test_dynamic_record_follows_the_caller();
     test_equal_value_does_not_wake_the_child();
+    test_mapped_record_child_follows_its_item();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
