@@ -275,7 +275,7 @@ private:
     // steady tick allocates nothing for them.
     std::vector<AnimationEntry> finished_entries_;
     std::vector<FinishedCallback> finished_callbacks_;
-    std::vector<std::size_t> finished_slots_;  // tick scratch: indices finished this tick
+    std::vector<std::size_t> finished_slots_; // tick scratch: indices finished this tick
     std::vector<AnimationEvent> pending_events_;
     std::vector<AnimationEvent> dispatching_; // swapped with pending_events_; both stay reserved
     std::vector<std::pair<AnimationListenerId, AnimationEventListener>> listeners_;
