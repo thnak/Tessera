@@ -85,3 +85,30 @@ add_test(NAME cpu_stage_profile COMMAND tessera_benchmark --profile-check)
 # exclude the label (CMakePresets.json). A Debug build measures a different claim, so the benchmark
 # skips there (exit 77) instead of failing a dev-preset ctest run.
 set_tests_properties(cpu_benchmark PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)
+
+# Campaign Phase 1 (backlog P5 evidence gate): the pinned chart-scaling measurement. It compares the
+# streaming path (ChartSeriesRing append + decimation + SparklineRaster) with the options path
+# (chart_with_appended / OptionsChartRaster append_data and set_spec) at growing series sizes.
+# Allocation counts are exact per binary; the medians are trend-only. Timings are uninstrumented
+# Release numbers, so in a Debug build the probe skips there (exit 77) like cpu_benchmark.
+add_executable(chart_scale_probe chart_scale_probe.cpp chart_scale_options.cpp)
+# The counting operator-new replacement cannot link against the ThorVG archive, which defines its
+# own global operator new/delete (tvgInitializer.cpp). tessera_path links that archive PRIVATE, so
+# CMake places it on this executable's link line as a private dependency of a static library and
+# pulls in the duplicate allocator symbols. Removing it from LINK_LIBRARIES does not help either:
+# CMake recomputes the transitive closure from tessera_chart/tessera_path at generate time. The
+# reliable lever is the linker: -Wl,--allow-multiple-definition with our counting definitions
+# first (our objects precede the archive on the link line, so ours win). The probe rasterizes
+# through the null path backend -- every scene build, copy and validation still runs for real;
+# only the ThorVG pixel work is replaced by shape validation.
+target_link_libraries(chart_scale_probe PRIVATE tessera_chart tessera_path)
+if (NOT MSVC)
+    target_link_options(chart_scale_probe PRIVATE "LINKER:--allow-multiple-definition")
+endif()
+target_compile_features(chart_scale_probe PRIVATE cxx_std_23)
+add_test(
+    NAME chart_scale
+    COMMAND chart_scale_probe
+        ${PROJECT_SOURCE_DIR}/tests/golden/perf/chart_scale_budget.json)
+
+set_tests_properties(chart_scale PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)
