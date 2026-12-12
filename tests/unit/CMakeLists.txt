@@ -5267,6 +5267,18 @@ target_compile_definitions(library_controls_style_tests PRIVATE
     TESSERA_INSTRUMENT_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
 add_test(NAME library_controls_style COMMAND library_controls_style_tests)
 
+# `accent-color`: the cascade publishes the engine-owned `--tessera-accent-color` signal (auto
+# absent, currentColor resolved per element), the library's control parts read it with the theme
+# `--accent` fallback, and a paint sink observes the changed fill.
+add_executable(accent_color_tests
+    accent_color_tests.cpp)
+target_link_libraries(accent_color_tests PRIVATE
+    tessera_paint
+    tessera_style)
+target_compile_definitions(accent_color_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME accent_color COMMAND accent_color_tests)
+
 # Issue #530: the Icon stylesheet compiles, names no color, and flips only a directional icon.
 add_executable(library_icon_style_tests
     library_icon_style_tests.cpp)

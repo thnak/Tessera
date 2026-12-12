@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: MIT
 
+#include "accent_signal.hpp"
 #include "tessera/ui/style/cascade.hpp"
 
 #include <algorithm>
 #include <cctype>
 #include <cstddef>
 #include <iterator>
+#include <optional>
+#include <string>
 #include <utility>
 
 namespace tessera::ui::style {
 namespace {
 
-// The engine-provided direction signal (see compute_style); documented in stylesheet-v1.
+// The engine-provided direction and accent signals (see compute_style); documented in
+// stylesheet-v1.
 constexpr std::string_view kDirectionSign = "--tessera-dir-sign";
+constexpr std::string_view kAccentSignal = "--tessera-accent-color";
 
 int origin_rank(Origin origin, bool important) {
     if (important) {
@@ -256,6 +261,22 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
             }
         } else if (sign != nullptr) {
             style.erase(kDirectionSign);
+        }
+    }
+    // The engine's accent signal: `--tessera-accent-color` carries the computed `accent-color`
+    // where it names a colour (a resolved `currentColor` included) and is absent for `auto`, so a
+    // widget part's `var(--tessera-accent-color, var(--accent))` keeps the theme default. It is a
+    // custom property, hence inherited, and recomputed per node so an `auto` island drops an
+    // inherited signal. Set before `var()` resolution so the node's own declarations see it too.
+    {
+        const std::optional<std::string> accent = accent_signal(style);
+        const auto held = style.find(kAccentSignal);
+        if (accent) {
+            if (held == nullptr || *held != *accent) {
+                style.set(std::string(kAccentSignal), *accent);
+            }
+        } else if (held != nullptr) {
+            style.erase(kAccentSignal);
         }
     }
     // var() is resolved at computed-value time (stylesheet-v1 section 9), after inheritance and

@@ -26,7 +26,7 @@
 .tprg-fill {
   height: 8px;
   border-radius: 4px;
-  background-color: var(--accent);
+  background-color: var(--tessera-accent-color, var(--accent));
 }
 
 .tprg-rest,
