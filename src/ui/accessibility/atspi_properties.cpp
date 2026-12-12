@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "atspi_text_offsets.hpp"
 #include "tessera/ui/accessibility/atspi_bridge.hpp"
 
 #include <array>
@@ -128,10 +129,13 @@ bool AtspiBridge::write_property_value(MessageWriter& writer, A11yIndex index,
             return false;
         }
         if (property == "CharacterCount") {
+            // Code points, not bytes (atspi_text_offsets.hpp); same unit as `GetCharacterCount`.
             writer.write_variant("i", [&node](MessageWriter& value) {
-                value.write_int32(static_cast<std::int32_t>(atspi_text(node).size()));
+                value.write_int32(atspi_character_count(atspi_text(node)));
             });
         } else if (property == "CaretOffset") {
+            // Stub, slice T3b: the snapshot carries no caret position yet (see `GetCaretOffset`
+            // in atspi_methods.cpp); the code-point conversion lands with that payload.
             writer.write_variant("i", [](MessageWriter& value) { value.write_int32(0); });
         } else {
             return false;
