@@ -38,6 +38,9 @@ public:
           index_(index),
           start_(start),
           end_(end) {}
+    // `Release` deletes `this` through the concrete type; a virtual destructor keeps MSVC /W4
+    // (C5205) from treating that delete of an abstract-interface class as UB under /WX.
+    ~UiaComTextRange() override = default;
 
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** out) override;
     ULONG STDMETHODCALLTYPE AddRef() override {
@@ -107,6 +110,8 @@ public:
         : bridge_(bridge),
           index_(index),
           host_element_(host_element) {}
+    // Same C5205 reason as `UiaComTextRange`: `Release` deletes `this` through the concrete type.
+    ~UiaComProvider() override = default;
 
     // IUnknown.
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** out) override;
