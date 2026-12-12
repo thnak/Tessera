@@ -7,6 +7,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace tessera::ui::a11y {
 namespace {
@@ -184,7 +185,7 @@ bool AtspiBridge::handle_properties(const ParsedMessage& call, A11yIndex index,
         if (!write_property_value(writer, index, interface, property)) {
             start_error(call.header, kInvalidArgs, "unknown property");
         }
-        (void)finish_reply(out);
+        std::ignore = finish_reply(out);
         return true;
     }
     if (member == "GetAll") {
@@ -195,7 +196,7 @@ bool AtspiBridge::handle_properties(const ParsedMessage& call, A11yIndex index,
         }
         if (!known_interface(interface)) {
             start_error(call.header, kInvalidArgs, "unknown interface");
-            (void)finish_reply(out);
+            std::ignore = finish_reply(out);
             return true;
         }
         MessageWriter& writer = start_reply(call.header, "a{sv}");
@@ -211,7 +212,7 @@ bool AtspiBridge::handle_properties(const ParsedMessage& call, A11yIndex index,
                 array.end_struct();
             }
         });
-        (void)finish_reply(out);
+        std::ignore = finish_reply(out);
         return true;
     }
     return false;
