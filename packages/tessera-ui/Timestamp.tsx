@@ -9,17 +9,20 @@
 // and time are local at `utcOffset` minutes east of UTC and the words are props (`nowLabel`,
 // `agoLabel`, `inLabel`, `minuteLabel`, `hourLabel`, `dayLabel`). Without `relative` it arms
 // nothing. No zone database or locale logic: the owner passes the offset and the words. Hovering
-// the text shows the full ISO date and time in a `Tooltip` (the hover card's first row). `copyable` adds a `CopyButton`
+// the text shows the rich hover card (`HoverCard`, the #1611 follow-up): the full ISO date and time
+// with the group label, and in `relative` mode also the distance to now; the trigger carries the
+// same words as its accessible name, so the card stays supplementary. `copyable` adds a `CopyButton`
 // (`onCopy`, `copied`, `failed` as in CopyButton: the owner performs the copy). Parts: `tts`,
 // `tts-text`, `tts-day`, `tts-month`, `tts-year`, `tts-iso`, `tts-time`, `tts-empty` and `tts-copy`, from
-// `timestamp.css`, plus `tts-relative` for the relative text.
+// `timestamp.css`, plus `tts-relative` for the relative text, and `tts-card`, `tts-card-row`,
+// `tts-card-label` for the hover-card rows.
 //
-// Accessibility: a `group` named by `label` ("Created") whose text reads in order; the tooltip is a
-// description (Tooltip's contract), never the only place the date appears. The copy button is a
+// Accessibility: a `group` named by `label` ("Created") whose text reads in order; the hover card is
+// a description (HoverCard's contract), never the only place the date appears. The copy button is a
 // focusable `button` named `copyLabel`.
 
 import { CopyButton } from "./CopyButton";
-import { Tooltip } from "./Tooltip";
+import { HoverCard } from "./HoverCard";
 
 export type TimestampProps = {
   label: string;
@@ -95,9 +98,24 @@ export function Timestamp({
   const spoken = future ? `${inLabel} ${count} ${unit}` : `${count} ${unit} ${agoLabel}`;
   const ago = minutes < 1 ? nowLabel : spoken;
   const absolute = has && !relative;
+  const shown = has && relative ? ago : has ? iso : emptyLabel;
   return (
     <View role="group" aria-label={label} className="tts">
-      <Tooltip text={has ? iso : emptyLabel}>
+      <HoverCard triggerLabel={shown}>
+        <View className="tts-card">
+          <View className="tts-card-row" style={{ display: has ? "flex" : "none" }}>
+            <Text className="tts-card-label">{label}</Text>
+            <Text>{iso}</Text>
+          </View>
+          <View className="tts-card-row" style={{ display: has && relative ? "flex" : "none" }}>
+            <Text className="tts-card-label">{label}</Text>
+            <Text>{ago}</Text>
+          </View>
+          <View className="tts-card-row" style={{ display: has ? "none" : "flex" }}>
+            <Text className="tts-card-label">{label}</Text>
+            <Text>{emptyLabel}</Text>
+          </View>
+        </View>
         <View className="tts-text">
           <Text className="tts-empty" style={{ display: has ? "none" : "flex" }}>{emptyLabel}</Text>
           <Text
@@ -128,7 +146,7 @@ export function Timestamp({
             {ago}
           </Text>
         </View>
-      </Tooltip>
+      </HoverCard>
       {copyable && (
         <View className="tts-copy">
           <CopyButton

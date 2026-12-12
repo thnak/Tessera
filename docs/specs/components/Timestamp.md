@@ -7,7 +7,7 @@ component: Timestamp
 family: Content
 tier: 4
 status: draft
-implementation: partial (packages/tessera-ui/Timestamp.tsx, timestamp.css; hover card is a one-row Tooltip)
+implementation: complete (packages/tessera-ui/Timestamp.tsx, timestamp.css; multi-row HoverCard)
 verified_by: [library_content, codegen_clock_tsx_runtime]
 ```
 
@@ -51,7 +51,7 @@ Lists and logs show when something happened. The component formats a calendar ke
 | FR2 | `format="iso"` MUST draw `yyyy-mm-dd`; `date` draws day, month name and year; `short` omits the year. | Closed formats. |
 | FR3 | `showTime` MUST add `hh:mm` with two-digit fields. | Clock part. |
 | FR4 | With `date` equal to 0 only `emptyLabel` MUST show. | No fake date. |
-| FR5 | Hover MUST show the full `yyyy-mm-dd hh:mm` in a Tooltip; `copyable` MUST add a Copy button that calls `onCopy`. | Detail and copy. |
+| FR5 | Hover MUST show the full `yyyy-mm-dd hh:mm` in a HoverCard; `copyable` MUST add a Copy button that calls `onCopy`. | Detail and copy. |
 | FR6 | `relative` MUST replace the date pieces with one text: under a minute `nowLabel`; else whole minutes (under an hour), hours (under a day) or days, as `<n> <unit> <agoLabel>` in the past and `<inLabel> <n> <unit>` ahead, refreshed on a 30 s timer deadline. | Relative time. |
 | FR7 | Without `relative` it MUST arm no timer; unmount MUST cancel the tick. | Idle at zero presents. |
 | AV1 | A theme may restyle the text and the copy button. | Look only. |
@@ -68,15 +68,15 @@ ORD1: `date` 0 wins over `showTime` and `format`.
 | Id | Rule | Criterion |
 |---|---|---|
 | AR1 | The root MUST be a `group` named `label` whose text reads in order. | 1.3.1 |
-| AR2 | The tooltip MUST NOT be the only place the full date appears (Tooltip is a description). | 1.3.1 |
+| AR2 | The hover card MUST NOT be the only place the full date appears (HoverCard is a description). | 1.3.1 |
 
 ## 6. Anatomy, parts and theming
 
 | Part | Mapping | Notes |
 |---|---|---|
 | Formatted text | target | `tts-text` with `tts-day`, `tts-month`, `tts-year`, `tts-iso`, `tts-time`, `tts-empty`, `tts-relative`. |
-| Hover card | delegatesTo | `Tooltip` (text only). |
-| Hover card row | none | `unsettled`: a rich multi-row card (local time, UTC, relative) needs a rich Tooltip or a Popover with a Children slot; see section 9. |
+| Hover card | delegatesTo | `HoverCard` (rich card with label/value rows). |
+| Hover card row | none | target: `tts-card-row` (label muted, value beside it). |
 | Copy button | delegatesTo | `CopyButton` |
 
 - **Attributes:** `role="group"`.
@@ -86,19 +86,19 @@ ORD1: `date` 0 wins over `showTime` and `format`.
 
 ## 7. Relationships
 
-Composes `Tooltip` (an `Overlay`), `CopyButton`, `View`, `Text`; uses `useNow` (so it requires the `TimerHost` service, `tessera.timers`). Family: Content.
+Composes `HoverCard` (an `Overlay`), `CopyButton`, `View`, `Text`; uses `useNow` (so it requires the `TimerHost` service, `tessera.timers`). Family: Content.
 
 ## 8. Verification map
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 to FR5, AR1 | `library_content` (lowers with Tooltip and CopyButton) | empty, filled | Lowering error |
+| FR1 to FR5, AR1 | `library_content` (lowers with HoverCard and CopyButton) | empty, filled | Lowering error |
 | FR6, FR7 | `codegen_clock_tsx_runtime` (generated Timestamp on a `ManualClock`: minutes, hours, days ago, ahead, just now, `utcOffset`, absolute arms nothing, unmount) | relative, absolute | Wrong text or a queued deadline |
 | AR2, AV1, PR1 | Evidence gap: no headless test | all | Missing date text |
 
 ## 9. Current state
 
-Implemented as formatted text or ticking relative time (#1611), a one-row tooltip and an optional copy button. Not done: the multi-row hover card (blocked on a rich hover-card surface, a Popover with hover trigger), zone rules (the owner passes `utcOffset`) and plural-aware locale text. In the design-time preview (no effects, no clock) `relative` measures against the fixed preview instant 2026-01-01T00:00:00Z, so the preview is deterministic but not live. In an app the `TimerHost` comes from the window's device group (`WindowDevice::services()`) or `TestApp`; no wiring is needed.
+Implemented as formatted text or ticking relative time (#1611), a multi-row hover card (label + full ISO date/time, plus label + relative words in `relative` mode) and an optional copy button. Not done: zone rules (the owner passes `utcOffset`) and plural-aware locale text. In the design-time preview (no effects, no clock) `relative` measures against the fixed preview instant 2026-01-01T00:00:00Z, so the preview is deterministic but not live. In an app the `TimerHost` comes from the window's device group (`WindowDevice::services()`) or `TestApp`; no wiring is needed.
 
 ## 10. Decisions and open questions
 

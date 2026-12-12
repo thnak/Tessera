@@ -30,7 +30,7 @@ namespace jsx = tessera::compiler::jsx;
 namespace lowering = tessera::compiler::lowering;
 namespace rules = tessera::compiler::rules;
 
-constexpr const char* kFiles[] = {"Timer.tsx",      "Timestamp.tsx", "Tooltip.tsx",
+constexpr const char* kFiles[] = {"Timer.tsx",      "Timestamp.tsx", "HoverCard.tsx",
                                   "CopyButton.tsx", "Icon.tsx",      "icons/IconGlyph.tsx"};
 
 // One parsed, shimmed and analysed file. Held by pointer so the addresses the lowering keeps stay

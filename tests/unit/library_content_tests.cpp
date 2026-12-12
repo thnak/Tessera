@@ -52,7 +52,8 @@ bool has_prop(const ir::Component& component, const std::string& name, const std
 int main() {
     Project project;
     for (const char* file : {"Icon.tsx", "icons/IconGlyph.tsx", "Skeleton.tsx", "CopyButton.tsx",
-                             "Tooltip.tsx", "AvatarGroup.tsx", "Blockquote.tsx", "Citation.tsx",
+                             "Tooltip.tsx", "HoverCard.tsx", "AvatarGroup.tsx", "Blockquote.tsx",
+                             "Citation.tsx",
                              "CodeBlock.tsx", "Thumbnail.tsx", "Timer.tsx", "Timestamp.tsx"}) {
         add_library(project, file);
     }
