@@ -3,8 +3,8 @@ component: TopNav
 family: Navigation
 tier: 3
 status: current
-implementation: partial, implemented-pending-verification (packages/tessera-ui/TopNav.tsx, TopNavItem.tsx, TopNavFlex.tsx, top-nav.css); no automatic More menu
-verified_by: []
+implementation: packages/tessera-ui/TopNav.tsx, TopNavItem.tsx, TopNavFlex.tsx, top-nav.css; no automatic More menu; scroll-spy by composition (ScrollSpy.tsx, issue #1653)
+verified_by: [library_scrollspy_runtime, library_scrollspy_lowering]
 ---
 
 # TopNav
@@ -86,11 +86,11 @@ Uses Icon; composes with Menu and NavHeadingMenu as children. Hook note: `useOve
 
 ## 8. Verification map
 
-Evidence gap: no test yet; the integrator registers the headless expectations in `packages/tessera-ui/_registration/TopNav.txt`, which cover: FR1 to FR3 and AR1 to AR3.
+Headless expectations in `packages/tessera-ui/_registration/TopNav.txt` cover FR1 to FR3 and AR1 to AR3; the scroll-spy composition is covered by `library_scrollspy_runtime`.
 
 ## 9. Current state
 
-Implemented without the automatic More menu. Gap (capability): moving the items that do not fit into a More menu needs one Slot rendered into two containers or a slot-children count API (component-model-v1.md section 1: one Slot, no duplicate `{children}`); `useOverflow` only reports a count. Until then the caller wraps the tail in a `Menu`. A caller-composed scroll-spy (marking the item for the section in view from the page's `onScroll` offsets, and scrolling with `ref.scrollIntoView()` on selection, issue #1617) is likewise the caller's to write: deliberately no library hook is added.
+Implemented without the automatic More menu. Gap (capability): moving the items that do not fit into a More menu needs one Slot rendered into two containers or a slot-children count API (component-model-v1.md section 1: one Slot, no duplicate `{children}`); `useOverflow` only reports a count. Until then the caller wraps the tail in a `Menu`. The scroll-spy landed as a caller composition (`ScrollSpy.tsx`, issue #1653): the page's `onScroll` offsets mark the section in view and selection scrolls with the ref's `scrollTo` (issue #1617), deliberately with no library hook.
 
 ## 10. Decisions and open questions
 

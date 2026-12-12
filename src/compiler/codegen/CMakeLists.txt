@@ -2973,6 +2973,28 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME library_button_runtime COMMAND library_button_runtime_tests)
     endif ()
 
+    if (EXISTS ${_tessera_codegen_golden_dir}/scrollspy/ScrollSpy.g.hpp AND EXISTS
+        ${_tessera_codegen_golden_dir}/scrollspy/ScrollSpyDemo.g.hpp)
+        # Issue #1653: the developer classes (tests/unit/codegen_base/fixtures/{ScrollSpy,Outline,
+        # OutlineItem,ScrollSpyDemo}.hpp) over the committed bases, generated from
+        # packages/tessera-ui/ScrollSpy.tsx by library_scrollspy_lowering_tests.
+        add_executable(library_scrollspy_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/library_scrollspy_runtime_tests.cpp)
+
+        target_include_directories(library_scrollspy_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}/scrollspy
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_link_libraries(library_scrollspy_runtime_tests PRIVATE
+            tessera_scene
+            tessera_behavior
+            tessera_animation
+            tessera_style
+            tessera_virtual)
+        target_compile_features(library_scrollspy_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME library_scrollspy_runtime COMMAND library_scrollspy_runtime_tests)
+    endif ()
+
     if (EXISTS ${_tessera_codegen_golden_dir}/pininput/PinInput.g.hpp AND EXISTS
         ${_tessera_codegen_golden_dir}/pininput/PinDemo.g.hpp)
         # ADR-040 (#218): the developer classes (tests/unit/codegen_base/fixtures/Pin*.hpp) over
