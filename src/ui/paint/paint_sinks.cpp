@@ -238,7 +238,7 @@ bool Batched2DSink::supports_layers() const {
 }
 
 void Batched2DSink::push_layer(const LayerDraw& layer) {
-    renderer_->push_layer(layer.box, layer.opacity, layer.filter);
+    renderer_->push_layer(layer.box, layer.opacity, layer.filter, layer.blend);
 }
 
 void Batched2DSink::pop_layer() {

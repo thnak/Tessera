@@ -16,6 +16,7 @@
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
+#include "tessera/rendering/vulkan/blend_composite_pipeline.hpp"
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/runtime/async.hpp"
@@ -155,6 +156,9 @@ struct GlassPipelines {
     // The combine steps of a `mask-composite` layer (RHI 1.21); optional like `mask`.
     std::unique_ptr<rhi::Pipeline> mask_out;
     std::unique_ptr<rhi::Pipeline> mask_xor;
+    // The `mix-blend-mode` composite (RHI 1.27): optional like `mask`; a device without a second
+    // sampled target refuses it and blended layers composite as `normal` (counted).
+    std::unique_ptr<rhi::Pipeline> blend;
 };
 
 inline GlassPipelines create_glass_pipelines(rhi::Device& device, rhi::TextureFormat format) {
@@ -180,6 +184,12 @@ inline GlassPipelines create_glass_pipelines(rhi::Device& device, rhi::TextureFo
     };
     pipelines.mask_out = optional_blend(rhi::BlendMode::SourceOut);
     pipelines.mask_xor = optional_blend(rhi::BlendMode::Xor);
+    try {
+        pipelines.blend = device.create_pipeline(
+            tessera::rendering::vulkan::blend_composite_pipeline_desc(format));
+    } catch (const std::exception&) {
+        pipelines.blend.reset();
+    }
     return pipelines;
 }
 

@@ -47,6 +47,12 @@ inline float NodeGeometryApi::filter_reach() const {
 inline bool NodeGeometryApi::filter_subtree() const {
     return node().hints_.filter_subtree();
 }
+inline rendering::gpu::LayerBlendMode NodeGeometryApi::blend_mode() const {
+    return node().peek<NodeDecor>().blend_mode;
+}
+inline bool NodeGeometryApi::blend_subtree() const {
+    return node().peek<NodeDecor>().blend_subtree;
+}
 inline bool NodeGeometryApi::text_fits_box() const {
     return node().hints_.text_fits_box();
 }

@@ -99,6 +99,8 @@ public:
     bool set_focus_group(FocusGroup value) noexcept {
         return exchange(focus_group_, value);
     }
+    // The blend-subtree flag lives on NodeDecor (see there): this record is exactly four bytes
+    // (flags + three enums) with no spare byte.
 
 private:
     enum Bit : std::uint8_t {

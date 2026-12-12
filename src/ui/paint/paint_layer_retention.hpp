@@ -55,9 +55,9 @@ void observe_promotion(const PassState& pass, PaintSink& sink, const Node& node,
 // dirty while painted flat, so a layer recorded before that never matches the next promotion.
 [[nodiscard]] std::uint64_t layer_key_epoch(const PassState& pass, const Node& node, bool promoted);
 
-[[nodiscard]] std::uint64_t layer_retention_key(const PaintCacheSignature& signature,
-                                                float own_opacity,
-                                                const rendering::gpu::LayerFilterChain& filter,
-                                                bool masked, std::uint64_t epoch);
+[[nodiscard]] std::uint64_t layer_retention_key(
+    const PaintCacheSignature& signature, float own_opacity,
+    const rendering::gpu::LayerFilterChain& filter, bool masked, std::uint64_t epoch,
+    const rendering::gpu::LayerBlendMode& blend = rendering::gpu::LayerBlendMode::Normal);
 
 } // namespace tessera::ui::paint::detail

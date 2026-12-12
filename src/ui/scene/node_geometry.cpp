@@ -177,6 +177,29 @@ void NodeGeometryApi::set_filter_subtree(bool has_filter) {
     node().hints_.set_filter_subtree(has_filter);
 }
 
+void NodeGeometryApi::set_blend_mode(rendering::gpu::LayerBlendMode mode) {
+    Node& self = node();
+    if (self.write_slot<NodeDecor>([&](NodeDecor& decor) { return decor.set_blend_mode(mode); })) {
+        // Paint-visible: the composite changes and damage must cover the dependency (the node's
+        // own box, repainted whole when anything under it changes).
+        self.mark_dirty(Dirty::Paint | Dirty::Render);
+    }
+}
+
+void NodeGeometryApi::set_blend_subtree(bool has_blend) {
+    // Derived like `glass_subtree`: it can only change after a style change already marked a node.
+    // The flag lives on NodeDecor (see node_identity.hpp); a node without the slot reads false,
+    // and storing it allocates the slot, which the write below does only on a change.
+    Node& self = node();
+    if (self.peek<NodeDecor>().blend_subtree != has_blend) {
+        (void)self.write_slot<NodeDecor>([&](NodeDecor& decor) {
+            const bool changed = decor.blend_subtree != has_blend;
+            decor.set_blend_subtree_flag(has_blend);
+            return changed;
+        });
+    }
+}
+
 void NodeGeometryApi::set_glass_subtree(bool has_glass) {
     // Derived state, not paint-visible on its own: it can only change when a style change already
     // marked the affected node, so it never raises damage by itself.

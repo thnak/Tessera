@@ -61,6 +61,8 @@ void VulkanDevice::destroy_device_objects() {
     destroy_texture_array();
     // The storage-buffer set and its layout likewise (RHI 1.12, ADR-068).
     destroy_storage_buffer();
+    // The second sampled-image layout likewise (RHI 1.27).
+    destroy_second_sampled_layout();
     if (descriptor_set_layout_ != VK_NULL_HANDLE && device_ != VK_NULL_HANDLE) {
         vkDestroyDescriptorSetLayout(device_, descriptor_set_layout_, nullptr);
     }
@@ -147,6 +149,7 @@ std::expected<void, rhi::DeviceRecoveryError> VulkanDevice::recover() {
         create_descriptor_layout();
         create_texture_array_layout();
         create_storage_buffer_layout();
+        create_second_sampled_layout();
         create_descriptor_pool();
     } catch (...) {
         destroy_device_objects();

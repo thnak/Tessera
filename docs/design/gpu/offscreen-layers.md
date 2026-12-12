@@ -438,6 +438,36 @@ Open decisions for the owner before slice 2: the composite needs a new shader (G
 twins through the shader chain, so it touches the `shader-cross` and `wgsl-validation` lanes), and
 the layer target's format and colour space must follow the sRGB/UNORM target rule.
 
+**`mix-blend-mode` (landed, section 5.2g).** A non-`normal` mode isolates the node like a mask or a
+filter (a leaf included: the mode alone creates the stacking context), and the finished layer
+composites into its backdrop with the mode's blend function (Compositing 1 section 5) instead of
+source-over. No fixed blend state can express a separable blend: the fragment needs the backdrop
+pixel, so the composite copies the backdrop under the layer's scissors into a pooled target, then
+one fullscreen pass (`blend_composite.frag`, `BlendPushConstants` in `blend_mode.hpp`) reads the
+layer at sampled slot 0 and the copy at slot 1 (RHI 1.27, the second sampled set) and writes the
+premultiplied isolated result unblended: `co = (1-as')*Cb + (1-ab)*Cs' + B(Cb,Cs')`,
+`ao = as' + ab - as'*ab`, `as' = as * opacity`. All sixteen modes run: the separable
+`multiply`/`screen`/`overlay`/`darken`/`lighten`/`color-dodge`/`color-burn`/`hard-light`/
+`soft-light`/`difference`/`exclusion`/`plus` per channel, and the non-separable
+`hue`/`saturation`/`color`/`luminosity` through the spec's `SetLum`/`SetSat` (luminosity
+0.3/0.59/0.11, gamut clamp). The shader mirrors `gpu::blend_pixels`/`composite_blend` exactly, and
+the CPU twin (`composite_blend_layer`, `cpu_blend.cpp`) evaluates the same table over its layer
+pair, so the lavapipe golden and the CPU goldens pin each other. The paint order is the layer
+order: filter and mask run on the layer's pixels first, the blend sees the masked result; a
+retained layer's pixels are the source only, so the blend applies at every composite against the
+live backdrop. A blended node is never per-node paint-cached (its mode rides in the subtree draw
+list), and damage under its box repaints it whole (`DamageTracker::add_blend_dependencies`, run
+before the glass walk so a backdrop blur above it sees the repaint). Capability honesty: only
+Vulkan declares a second sampled set today; WebGPU, D3D12 and Metal refuse the blend pipeline at
+creation, a presentable or multisampled frame refuses the backdrop copy, and a pooled target that
+ran out refuses the copy — in every case the layer composites as `normal` and
+`layer_blends_unsupported()` counts it; the content is never dropped. Cost: one pooled target
+(frame-sized, released after the blend) plus one copy and one fullscreen draw per blended layer.
+Tests: `blend_style` (grammar, registry, `@supports`, cascade), `paint_blend` (isolation, cache,
+replay), `cpu_blend` (the table on exact bytes), `layer_blend_null` (copy + both binds + skeleton,
+every fallback), `layer_blend_gpu` (pixels on a device) and `layer_blend_golden` (lavapipe,
+bit-exact, CPU-twin-compared).
+
 An isolated layer is the same seam with a different destination: render the subtree into a pooled
 target (render pass on the target, not a region copy), then composite it once. Because the pool
 hands out plain `RenderTarget`s - not region-copy scratch buffers - no new resource type is needed;

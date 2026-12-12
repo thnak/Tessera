@@ -189,6 +189,13 @@ D3d12Pipeline::D3d12Pipeline(D3d12Device& device, const rhi::PipelineDesc& desc)
         throw std::runtime_error("create_pipeline: texture arrays are not supported "
                                  "(texture_array_capacity is 0)");
     }
+    if (desc.second_sampled) {
+        // The root signature declares one sampled texture (RHI 1.27): the second sampled image
+        // has no slot to bind into, so the request refuses instead of sampling the primary image
+        // twice. The caller composites blended layers as `normal` (counted).
+        throw std::runtime_error("create_pipeline: a second sampled image is not supported "
+                                 "(supports_second_sampled_target is false)");
+    }
     if (desc.blend == rhi::BlendMode::DualSource) {
         throw std::runtime_error("create_pipeline: dual-source blending is not supported "
                                  "(supports_dual_source_blend is false)");

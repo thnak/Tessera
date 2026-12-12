@@ -96,6 +96,14 @@ add_custom_command(
 # the pipeline the sampled-target composite test (issue #254) records.
 tessera_add_spv_c(glass_blur.frag TESSERA_GLASS_BLUR_FRAG_SPV)
 
+# `mix-blend-mode` composite (Compositing 1 section 5): the fullscreen pass that blends an
+# isolated layer into a backdrop copy, reading two sampled targets (RHI 1.27). Compiled here so
+# glslc and the manifest check validate it in every Vulkan build; embedded by
+# blend_composite_pipeline_desc(), an optional pipeline beside the glass ones. Vulkan-only by
+# contract: the manifest entry has no WebGPU source because no other backend declares a second
+# sampled set yet, so those backends composite blended layers as `normal` (counted).
+tessera_add_spv_c(blend_composite.frag TESSERA_BLEND_COMPOSITE_FRAG_SPV)
+
 # Storage-buffer conformance probe (RHI 1.12, ADR-068 slice 1): a fragment stage that reads one
 # read-only storage buffer and writes what it found, so the conformance suite can prove
 # bind_storage_buffer reaches the shader on a real device. Pairs with fullscreen.vert.
@@ -124,6 +132,7 @@ add_custom_target(tessera_batched2d_shaders
             ${TESSERA_BATCHED2D_LCD_FRAG_SPV} ${TESSERA_BATCHED2D_LCD_VERT_SPV}
             ${TESSERA_BATCHED2D_ARRAY_FRAG_SPV}
             ${TESSERA_GLASS_BLUR_FRAG_SPV}
+            ${TESSERA_BLEND_COMPOSITE_FRAG_SPV}
             ${TESSERA_STORAGE_PROBE_FRAG_SPV}
             ${TESSERA_PATH_RASTER_SPV})
 
@@ -152,6 +161,7 @@ set(TESSERA_VULKAN_RHI_SOURCES
     src/vma_impl.cpp
     src/batched2d_pipeline.cpp
     src/glass_blur_pipeline.cpp
+    src/blend_composite_pipeline.cpp
     src/storage_probe_pipeline.cpp
     src/path_raster_pipeline.cpp
     ${TESSERA_PATH_RASTER_SPV}
@@ -162,6 +172,7 @@ set(TESSERA_VULKAN_RHI_SOURCES
     ${TESSERA_BATCHED2D_ARRAY_FRAG_SPV}
     ${TESSERA_VERT_SPV}
     ${TESSERA_GLASS_BLUR_FRAG_SPV}
+    ${TESSERA_BLEND_COMPOSITE_FRAG_SPV}
     ${TESSERA_STORAGE_PROBE_FRAG_SPV}
     ${PROJECT_SOURCE_DIR}/third_party/volk/volk.c)
 

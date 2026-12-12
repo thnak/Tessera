@@ -9,6 +9,7 @@
 #include "substitution.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
+#include "tessera/ui/style/blend_mode.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/counters.hpp"
 #include "tessera/ui/style/cursor_value.hpp"
@@ -124,6 +125,11 @@ bool value_supported(std::string_view property, std::string_view value) {
     }
     if (property == "filter") {
         return parse_filter(normalized).ok();
+    }
+    // `mix-blend-mode` (Compositing 1 section 5): as strict as the declaration validator, which
+    // shares the blend_mode.hpp grammar.
+    if (property == "mix-blend-mode") {
+        return is_supported_blend_mode(normalized);
     }
     if (property == "font-style") {
         return keyword_in(normalized, {"normal", "italic", "oblique"});

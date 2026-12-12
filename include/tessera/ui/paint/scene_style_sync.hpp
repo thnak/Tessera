@@ -20,6 +20,8 @@ struct SceneStyleSyncResult {
     std::size_t changed_glass = 0;   // nodes whose resolved glass sigma changed
     std::size_t filter_nodes = 0;    // visible nodes with a layer `filter`
     std::size_t changed_filter = 0;  // nodes whose filter reach changed
+    std::size_t blend_nodes = 0;     // visible nodes with a non-`normal` `mix-blend-mode`
+    std::size_t changed_blend = 0;   // nodes whose resolved blend mode changed
     std::size_t clip_nodes = 0;      // visible nodes with a `clip-path` hit shape
     std::size_t changed_clip = 0;    // nodes whose hit shape changed
 };

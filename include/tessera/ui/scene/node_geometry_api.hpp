@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/rendering/gpu/blend_mode.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/scene/node_clip.hpp"
 #include "tessera/ui/scene/node_types.hpp"
@@ -79,6 +80,16 @@ public:
     [[nodiscard]] float filter_reach() const;
     void set_filter_subtree(bool has_filter);
     [[nodiscard]] bool filter_subtree() const;
+
+    // `mix-blend-mode` (Compositing 1 section 5): the node's own resolved mode, written by
+    // paint::sync_scene_style from the computed value (`Normal` = no blend). `blend_subtree` is
+    // the derived "this subtree contains a blended node" flag (stored in NodeInputPolicy's
+    // padding, its hint byte full) that prunes the damage dependency walk. Paint-only, like the
+    // glass pair above.
+    void set_blend_mode(rendering::gpu::LayerBlendMode mode);
+    [[nodiscard]] rendering::gpu::LayerBlendMode blend_mode() const;
+    void set_blend_subtree(bool has_blend);
+    [[nodiscard]] bool blend_subtree() const;
 
     // `clip-path` hit shape (issue #615): the parsed basic shape in box-local coordinates,
     // written by paint::sync_scene_style. A node never synced (a test scene) has none and hit

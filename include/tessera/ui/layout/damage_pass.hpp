@@ -40,6 +40,12 @@ DamagePassResult add_scene_damage(const DirtyPass& dirty, rendering::DamageAccum
 // anywhere in it may depend on the changed one. Empty for a node with no layer `filter`.
 [[nodiscard]] rendering::rhi::Rect node_filter_region(const Node& node, float dpi_scale = 1.0f);
 
+// The region a blended node's group owns, in device pixels: its subtree paint box (the node and
+// its children, halo included) mapped to the world, the same region a filter owns. A blend reads
+// the backdrop under every pixel of that box, so damage intersecting it must repaint the blended
+// node whole, and the box is what is added. Empty for a node whose `mix-blend-mode` is `normal`.
+[[nodiscard]] rendering::rhi::Rect node_blend_region(const Node& node, float dpi_scale = 1.0f);
+
 class DamageTracker {
 public:
     explicit DamageTracker(std::size_t max_entries = 4096);
@@ -63,6 +69,15 @@ public:
     // blur sees the filter's repaint. Returns how many filtered nodes were added.
     std::size_t add_filter_dependencies(const Node& root, rendering::DamageAccumulator& damage,
                                         float dpi_scale = 1.0f, float margin = 0.0f);
+
+    // The same rule for `mix-blend-mode` (offscreen-layers.md section 5.2g): a blended node's
+    // composite reads the backdrop under its whole box, so damage intersecting that box
+    // (`node_blend_region`) adds the whole region, because a blended pixel anywhere in it may
+    // have changed — the backdrop change repainted under the node is invisible until the node is
+    // repainted over it. Pruned by the node's `blend_subtree` flag. Returns how many blended
+    // nodes were added.
+    std::size_t add_blend_dependencies(const Node& root, rendering::DamageAccumulator& damage,
+                                       float dpi_scale = 1.0f, float margin = 0.0f);
 
     std::size_t prune_removed(const Node& root);
     void clear();

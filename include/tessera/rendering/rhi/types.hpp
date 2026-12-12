@@ -460,7 +460,20 @@ struct PipelineDesc {
     // throws instead of building a pipeline whose descriptor set can never be bound. False keeps
     // the push-constant-only layout every existing pipeline uses.
     bool storage_buffer = false;
+    // True when the shader reads a second sampled image through a second descriptor set bound by
+    // `CommandList::bind_sampled_target` at slot 1 (RHI 1.27, the `mix-blend-mode` composite): so
+    // the pipeline layout must declare that set, at binding 0 of set `kSecondSampledSet`. A
+    // backend without the capability (`Device::supports_second_sampled_target()` false) throws
+    // instead of building a pipeline whose second image can never be bound; the caller then
+    // composites as `normal`. False keeps the one-set layout every existing pipeline uses.
+    bool second_sampled = false;
 };
+
+// The descriptor set a pipeline's second sampled image lives in (RHI 1.27): set 0 is the primary
+// sampled image every pipeline already declares, set 1 the storage buffer ADR-068 claimed, and
+// set 2 the second sampled image, so a pipeline declaring both the storage buffer and the second
+// sampled image keeps one layout with three sets.
+inline constexpr std::uint32_t kSecondSampledSet = 2;
 
 // Supported MSAA sample counts for the 1-sample-first RHI. Values outside this set are rejected at
 // resource creation with an explicit error (never silently lowered).
