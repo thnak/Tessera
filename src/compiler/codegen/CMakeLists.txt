@@ -1092,7 +1092,7 @@ if (TESSERA_BUILD_TESTS)
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_clock_tsx_dir}
                     COMMAND codegen_clock_tsx_emit ${_tessera_clock_tsx_ui} ${_tessera_clock_tsx_dir}
                     DEPENDS codegen_clock_tsx_emit ${_tessera_clock_tsx_ui}/Timer.tsx
-                            ${_tessera_clock_tsx_ui}/Timestamp.tsx ${_tessera_clock_tsx_ui}/Tooltip.tsx
+                            ${_tessera_clock_tsx_ui}/Timestamp.tsx ${_tessera_clock_tsx_ui}/HoverCard.tsx
                             ${_tessera_clock_tsx_ui}/CopyButton.tsx ${_tessera_clock_tsx_ui}/Icon.tsx
                             ${_tessera_clock_tsx_ui}/icons/IconGlyph.tsx
                     VERBATIM)

@@ -270,9 +270,9 @@ capability, never by a suppressed diagnostic.
 | OverflowList | built | not evaluated by the in-process GenUI sandbox (`GENUI_BUILD`) |
 | FileInput, Typeahead, Tokenizer, ListInput | partial | OS file picker (#1247); non-focus-taking overlay; string payloads (#1091); ListInput's multi-field rows (a generic record row). Typeahead's result group headings landed with list indexing (ADR-134) |
 | MultiSelector, PowerSearch, TransferList, TransferListSelector | partial | sheet/modal overlay for touch; non-literal Set state; TransferList reordering (an ordered selected column; the index read it needs landed, ADR-134); PowerSearch's typed filter model |
-| TopNav, Outline | partial | automatic More menu; scroll-spy |
+| TopNav, Outline | built | automatic More menu is TopNav `items` mode (#1654, #1669); scroll-spy is the caller-composed `ScrollSpy` (#1653) |
 | Timer | built | ticks itself with `useNow` (#1611) from `startedAt` while `running` |
-| Timestamp | partial | relative time ticks with `useNow` (#1611); the rich multi-row hover card is still a one-row Tooltip |
+| Timestamp | built | relative time ticks with `useNow` (#1611); the multi-row hover card composes `HoverCard` (label + ISO date/time, plus the relative words in relative mode) |
 | Thumbnail | built | `src` takes an asset path or an `https://` URL, lazy, with `onLoad`/`onError` (#1300) |
 
 ## 4. Contracts

@@ -17,6 +17,7 @@
 #include "tessera/ui/overlay/overlay.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <string>
 #include <string_view>
@@ -58,7 +59,9 @@ std::string texts(const ui::Node& node) {
     return out;
 }
 
-// The timer host, plus the overlay service the Tooltip inside Timestamp requires.
+// The timer host, plus the overlay service the HoverCard inside Timestamp requires, plus the
+// update scheduler the real host attaches so child prop writes land (a hand flush_update() on
+// the parent alone never re-renders a scheduled child).
 struct Rig {
     tessera::runtime::ManualClock clock;
     tessera::runtime::TimerQueue queue{8};
@@ -67,6 +70,7 @@ struct Rig {
     ui::OverlayHost overlay_host{overlay_root};
     tessera::appfw::HostOverlayService overlays{overlay_host};
     tessera::appfw::ServiceContext services;
+    ui::UpdateScheduler scheduler;
 
     explicit Rig(double start_seconds)
         : clock(start_seconds) {
@@ -77,10 +81,12 @@ struct Rig {
         check(services.freeze().has_value(), "the registry freezes");
     }
 
-    // One loop tick: the clock moves and the due timers fire.
+    // One loop tick: the clock moves, the due timers fire, and the scheduler flushes the
+    // updates they (and the parents they re-render) queued - the host's frame order.
     void advance(double seconds) {
         clock.advance(seconds);
         queue.fire_due(clock.now_seconds());
+        (void)scheduler.flush();
     }
 };
 
@@ -92,6 +98,7 @@ void test_timer_ticks_pauses_and_resumes() {
     timer.prop_startedAt_ = 995'000.0; // 5 s ago on the app clock
     ui::Node root(900);
     timer.build(root);
+    timer.attach_scheduler(rig.scheduler);
     timer.mount(rig.services);
     check(rig.queue.size() == 1, "a running timer arms one tick");
     check_has(texts(root), "00|:|05", "mount reads the clock: 5 s elapsed");
@@ -133,6 +140,7 @@ void test_static_timer_arms_nothing() {
     timer.prop_showHours_ = true;
     ui::Node root(900);
     timer.build(root);
+    timer.attach_scheduler(rig.scheduler);
     timer.mount(rig.services);
     check(rig.queue.size() == 0, "an owner-driven timer schedules no deadline");
     check_has(texts(root), "01|:|02|:|05", "it shows elapsed as before");
@@ -154,6 +162,7 @@ void test_timestamp_relative_time() {
     demo::Timestamp stamp = make_stamp(20261208, 1030);
     ui::Node root(900);
     stamp.build(root);
+    stamp.attach_scheduler(rig.scheduler);
     stamp.mount(rig.services);
     check(rig.queue.size() == 1, "a relative timestamp arms one 30 s tick");
     check_has(texts(root), "5 min ago", "five minutes after the stamp");
@@ -175,6 +184,7 @@ void test_timestamp_future_now_and_zone() {
     demo::Timestamp ahead = make_stamp(20261208, 1100);
     ui::Node ahead_root(900);
     ahead.build(ahead_root);
+    ahead.attach_scheduler(rig.scheduler);
     ahead.mount(rig.services);
     check_has(texts(ahead_root), "in 25 min", "a stamp ahead of the clock");
     ahead.unmount();
@@ -183,6 +193,7 @@ void test_timestamp_future_now_and_zone() {
     local.prop_utcOffset_ = 60; // 11:35 at UTC+1 is 10:35 UTC
     ui::Node local_root(900);
     local.build(local_root);
+    local.attach_scheduler(rig.scheduler);
     local.mount(rig.services);
     check_has(texts(local_root), "just now", "the offset maps local time to UTC");
     local.unmount();
@@ -195,6 +206,7 @@ void test_absolute_timestamp_arms_nothing() {
     stamp.prop_showTime_ = true;
     ui::Node root(900);
     stamp.build(root);
+    stamp.attach_scheduler(rig.scheduler);
     stamp.mount(rig.services);
     check(rig.queue.size() == 0, "an absolute timestamp schedules no deadline");
     check_has(texts(root), "10:30", "it still shows its date and time");
