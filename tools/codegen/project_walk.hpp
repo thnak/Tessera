@@ -160,6 +160,30 @@ private:
         return specifier.rfind("./", 0) == 0 || specifier.rfind("../", 0) == 0;
     }
 
+    // The project-relative key a bare specifier names through a configured package root, or empty
+    // when no package answers it: `pkg/Sub` is `<root>/Sub`, a bare `pkg` is `<root>/index` --
+    // the lowering's rule (`resolve_project_file`), so walk and lowering reach the same files.
+    // `"tessera"` and `"react"` are built in and never package imports; `tessera-ui` answers
+    // only when the project configured its own root under that name (the lowering's bundled
+    // library owns the specifier otherwise, and the walk must not chase it as a file).
+    [[nodiscard]] std::string package_key(std::string_view specifier) const {
+        if (specifier == "tessera" || specifier == "react") {
+            return {};
+        }
+        for (const ProjectPackage& package : input_.packages) {
+            if (specifier == package.name) {
+                return tessera::compiler::lowering::join_project_path(package.root, "index");
+            }
+            if (specifier.size() > package.name.size() &&
+                specifier.compare(0, package.name.size(), package.name) == 0 &&
+                specifier[package.name.size()] == '/') {
+                return tessera::compiler::lowering::join_project_path(
+                    package.root, specifier.substr(package.name.size() + 1));
+            }
+        }
+        return {};
+    }
+
     // Parses the staged `ui/services.json` once; an empty text is a project with no services. The
     // reader's own code, pointer and message are the failure, so a page shows the same text the CLI
     // prints for the same file.
@@ -304,10 +328,19 @@ private:
         WalkUnit* raw = unit.get();
         units_.push_back(std::move(unit));
         for (const ImportRef& item : imports) {
-            if (item.source.empty() || !is_relative(item.source)) {
-                continue; // `tessera`, `react`, `tessera-ui`: built in, not project files
+            if (item.source.empty()) {
+                continue;
             }
-            const std::string key = lowering::join_project_path(directory_of(path), item.source);
+            // A bare specifier names a file of a configured package root, or nothing the walk
+            // chases: `tessera`/`react` are built in and a bundled `tessera-ui` is the lowering's
+            // registry, so both stay unvisited exactly as before packages were staged.
+            const std::string key =
+                is_relative(item.source)
+                    ? lowering::join_project_path(directory_of(path), item.source)
+                    : package_key(item.source);
+            if (key.empty()) {
+                continue;
+            }
             if (item.kind == jsx::ItemKind::Import && (item.side_effect || item.css_module)) {
                 if (!add_sheet(key, path)) {
                     return nullptr;

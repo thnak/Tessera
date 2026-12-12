@@ -99,10 +99,15 @@ evaluate_project(const ProjectInput& input, std::string_view salt, std::string_v
     for (const SheetUse& sheet : walk.sheets()) {
         sheet_files.push_back(lowering::StylesheetFile{sheet.path, sheet.text});
     }
-    auto lowered =
-        lowering::lower_project(std::span<const lowering::ModuleSource>(sources),
-                                module_name_for(entry), std::span<const lowering::PackageRoot>(),
-                                std::span<const lowering::StylesheetFile>(sheet_files));
+    std::vector<lowering::PackageRoot> packages;
+    packages.reserve(input.packages.size());
+    for (const ProjectPackage& package : input.packages) {
+        packages.push_back(lowering::PackageRoot{package.name, package.root});
+    }
+    auto lowered = lowering::lower_project(std::span<const lowering::ModuleSource>(sources),
+                                           module_name_for(entry),
+                                           std::span<const lowering::PackageRoot>(packages),
+                                           std::span<const lowering::StylesheetFile>(sheet_files));
     if (!lowered) {
         // The lowering's own diagnostic is the only thing that says WHY a source does not lower
         // (an unsupported construct, a malformed record, a missing import). Dropping it left the

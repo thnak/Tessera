@@ -173,6 +173,36 @@ void test_a_missing_stylesheet_names_the_importer() {
            "a stylesheet that is not in the project fails the file that imports it");
 }
 
+// A bare specifier through a configured package root: the walk reaches the package file and the
+// lowering binds it, exactly as the codegen driver does with `packages` of tessera.json. Without
+// the root the same import is the lowering's unsupported-specifier error, reported (not blanked).
+void test_a_package_import_resolves_through_its_root() {
+    constexpr std::string_view kUsesKit = R"tsx(import { Widget } from "mykit/Widget";
+
+export function App(): Node {
+  return (<View><Widget /></View>);
+}
+)tsx";
+    constexpr std::string_view kWidget = R"tsx(export function Widget(): Node {
+  return (<View><Text>Widget</Text></View>);
+}
+)tsx";
+    const std::array<cli::ProjectFile, 2> sources{
+        {{"ui/App.tsx", kUsesKit}, {"packages/mykit/Widget.tsx", kWidget}}};
+    const std::array<cli::ProjectPackage, 1> packages{{{"mykit", "packages/mykit"}}};
+    cli::ProjectInput input{sources, {}, "ui/App.tsx"};
+    input.packages = packages;
+
+    const auto scene = cli::evaluate_project(input, "demo", {});
+    expect(scene.has_value(), "a package import evaluates through its configured root");
+    expect(cli::diagnose_project(input).find("\"diagnostics\": []") != std::string::npos,
+           "a package import diagnoses clean");
+
+    const cli::ProjectInput bare{sources, {}, "ui/App.tsx"};
+    const auto refused = cli::evaluate_project(bare, "demo", {});
+    expect(!refused.has_value(), "without the package root the bare specifier does not resolve");
+}
+
 void test_a_windows_path_is_the_same_file() {
     const std::array<cli::ProjectFile, 2> sources{{{"ui\\App.tsx", kApp}, {"ui\\Home.tsx", kHome}}};
     const std::array<cli::ProjectFile, 2> sheets{
@@ -250,6 +280,7 @@ int main() {
     test_a_broken_reached_file_names_itself();
     test_a_missing_import_names_the_importer();
     test_a_missing_stylesheet_names_the_importer();
+    test_a_package_import_resolves_through_its_root();
     test_a_windows_path_is_the_same_file();
     if (failures != 0) {
         tessera::testing::err() << "scene_project: " << failures << " failure(s)\n";
