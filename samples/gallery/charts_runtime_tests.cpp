@@ -8,6 +8,7 @@
 
 #include "ChartsPage.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <algorithm>
@@ -112,6 +113,28 @@ int main() {
     check(groups == 1, "one legend");
     check(count_class(nodes, "tchart-gridline") == 15, "three grids of five lines");
     check(count_class(nodes, "tchart-tick") == 15, "three value axes of five ticks");
+    // Issue #1706 int compat: the page spells int domains (BarChart max 80, LineChart/AreaChart
+    // 0..100) and the float axis must label them exactly as the int axis did.
+    {
+        std::vector<std::vector<std::string>> axes;
+        for (const ui::Node* node : nodes) {
+            if (has_class(*node, "tchart-axis-y")) {
+                std::vector<std::string> labels;
+                for (const auto& child : node->children()) {
+                    if (child->paint_data()) {
+                        labels.push_back(child->paint_data()->text);
+                    }
+                }
+                axes.push_back(std::move(labels));
+            }
+        }
+        const std::vector<std::vector<std::string>> expected{
+            {"80", "60", "40", "20", "0"},
+            {"100", "75", "50", "25", "0"},
+            {"100", "75", "50", "25", "0"},
+        };
+        check(axes == expected, "the three axes keep their integer labels");
+    }
     check(count_class(nodes, "tlinechart") == 1 && count_class(nodes, "tareachart") == 1 &&
               count_class(nodes, "tchart-surface") == 2 && count_class(nodes, "tspark") == 1,
           "a LineChart and an AreaChart surface box and a Sparkline box");
