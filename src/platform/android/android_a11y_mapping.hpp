@@ -4,6 +4,7 @@
 
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "tessera/ui/accessibility/snapshot_provider.hpp"
+#include "tessera/ui/accessibility/text_selection.hpp"
 
 #include <array>
 #include <cstddef>
@@ -101,7 +102,53 @@ struct A11yNodeInfo {
     // 1-based, matching `aria-posinset` and `virtualization::kPosInSetBase`.
     std::size_t pos_in_set = 1;
     std::size_t set_size = 0;
+    // The node's static-text selection (issue #1326 tail T3b), in UTF-16 code units of `text`,
+    // which is the unit `AccessibilityNodeInfo.setTextSelection` expects. False for a node with no
+    // selected range; an editable field keeps its selection in the editing runtime instead.
+    bool has_selection = false;
+    std::int32_t selection_start = 0;
+    std::int32_t selection_end = 0;
 };
+
+// UTF-8 byte offset -> Android's UTF-16 code-unit offset in `text`, clamped. This is the read
+// direction: the snapshot's selection is UTF-8 bytes, while a Java `String` index (and so an
+// `AccessibilityNodeInfo` selection) counts UTF-16 units. A byte offset that splits a code point
+// floors at the previous boundary, the same rule the AT-SPI text reader applies.
+[[nodiscard]] std::uint32_t android_offset_from_utf8(std::string_view text,
+                                                     std::uint32_t byte_offset) noexcept;
+
+// Android's UTF-16 code-unit offset -> UTF-8 byte offset in `text`, clamped. This is the write
+// direction, used for `ACTION_SET_SELECTION` on static text. Aligned offsets convert exactly; an
+// offset inside a surrogate pair rounds up to the next complete code point, because a byte offset
+// inside a sequence is not a position the engine's text has.
+[[nodiscard]] std::uint32_t utf8_offset_from_android(std::string_view text,
+                                                     std::int32_t utf16_offset) noexcept;
+
+// What an `ACTION_SET_SELECTION` range on one described node means.
+enum class StaticSelectionRoute : std::uint8_t {
+    Editable, // an editable field: the caller keeps its editing-runtime path, nothing is queued
+    Rejected, // unusable offsets (a negative end): refuse rather than invent a position
+    Range,    // `request` below is a ready-to-queue UTF-8 byte range
+};
+
+struct StaticSelectionRequest {
+    ui::a11y::TextSelectionRequest kind = ui::a11y::TextSelectionRequest::None;
+    std::uint32_t begin = 0;
+    std::uint32_t end = 0;
+};
+
+struct StaticSelectionTranslation {
+    StaticSelectionRoute route = StaticSelectionRoute::Rejected;
+    StaticSelectionRequest request;
+};
+
+// Converts one platform selection request on a node. A static text node's UTF-16 offsets are
+// clamped to its exposed text and become UTF-8 bytes; a reversed pair is swapped (the same rule
+// UIA's `Select` uses), and an empty range is a `Caret`. An editable field is not converted at all:
+// its caret belongs to the editing runtime, which already owns the UTF-16 to UTF-8 arithmetic.
+[[nodiscard]] StaticSelectionTranslation static_selection_for(const A11yNodeInfo& info,
+                                                              std::int32_t start_utf16,
+                                                              std::int32_t end_utf16) noexcept;
 
 // The platform class name for a role, or nullptr for a role the platform should not announce as
 // itself. A `Presentation` node is decorative: the node is not emitted, its children are.

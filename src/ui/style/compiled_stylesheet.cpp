@@ -70,6 +70,15 @@ bool declarations_use_container_units(const std::vector<Declaration>& declaratio
         [](const Declaration& declaration) { return uses_container_units(declaration.value); });
 }
 
+bool declarations_use_counters(const std::vector<Declaration>& declarations) {
+    return std::any_of(declarations.begin(), declarations.end(),
+                       [](const Declaration& declaration) {
+                           const std::string_view property = declaration.property;
+                           return property == "counter-reset" || property == "counter-increment" ||
+                                  property == "counter-set" || property == "content";
+                       });
+}
+
 // Whether `node` sits inside `region` (issue #622): some ancestor (or the node itself) matches
 // `start`, and no ancestor between that one and the node matches `end`. The nearest matching start
 // wins, which is what makes a nested `@scope` a region rather than a union of every ancestor.
@@ -211,6 +220,8 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
             has_container_queries_ = has_container_queries_ || !item.containers.empty();
             has_container_units_ =
                 has_container_units_ || declarations_use_container_units(item.declarations);
+            has_counter_features_ =
+                has_counter_features_ || declarations_use_counters(item.declarations);
             next_source_order_ += item.declarations.size();
             subtree_local_ = subtree_local_ && selector_list_is_subtree_local(item.selectors);
             index_.add(item.selectors, rule_index);
@@ -341,6 +352,7 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
                                    sheet.property_registrations_.end());
     has_container_queries_ = has_container_queries_ || sheet.has_container_queries_;
     has_container_units_ = has_container_units_ || sheet.has_container_units_;
+    has_counter_features_ = has_counter_features_ || sheet.has_counter_features_;
     next_source_order_ = order_base + sheet.next_source_order_;
 }
 

@@ -10,6 +10,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/counters.hpp"
 #include "tessera/ui/style/cursor_value.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/grid_values.hpp"
@@ -55,11 +56,26 @@ bool value_supported(std::string_view property, std::string_view value) {
     }
 
     if (property == "display") {
-        return keyword_in(normalized, {"block", "inline", "inline-block", "flex", "inline-flex",
-                                       "grid", "inline-grid", "none", "contents", "table",
-                                       "inline-table", "table-row", "table-cell", "table-row-group",
-                                       "table-header-group", "table-footer-group", "table-column",
-                                       "table-column-group", "table-caption"});
+        return keyword_in(normalized, {"block",
+                                       "inline",
+                                       "inline-block",
+                                       "flex",
+                                       "inline-flex",
+                                       "grid",
+                                       "inline-grid",
+                                       "none",
+                                       "contents",
+                                       "table",
+                                       "inline-table",
+                                       "table-row",
+                                       "table-cell",
+                                       "table-row-group",
+                                       "table-header-group",
+                                       "table-footer-group",
+                                       "table-column",
+                                       "table-column-group",
+                                       "table-caption",
+                                       "list-item"});
     }
     if (property == "position") {
         return keyword_in(normalized, {"static", "relative", "absolute", "fixed", "sticky"});
@@ -145,6 +161,14 @@ bool value_supported(std::string_view property, std::string_view value) {
     }
     if (property == "list-style-position") {
         return is_supported_list_style_position(normalized);
+    }
+    // CSS counters and generated content (issue #1005), the same grammar as the resolver.
+    if (property == "counter-reset" || property == "counter-increment" ||
+        property == "counter-set") {
+        return parse_counter_values(normalized).has_value();
+    }
+    if (property == "content") {
+        return is_supported_content(normalized);
     }
     if (property == "text-decoration-line") {
         return parse_text_decoration_line(normalized).has_value();

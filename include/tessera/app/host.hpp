@@ -25,6 +25,7 @@
 #include "tessera/ui/responsive/size_class.hpp"
 #include "tessera/ui/scene/dirty_pass.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
+#include "tessera/ui/scene/static_selection.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 #include "tessera/ui/style/static_stylesheet.hpp"
@@ -169,6 +170,20 @@ public:
     // release and re-lends after a device-generation recreation). Null - the default, and what
     // every headless host keeps - is the stub, byte-identical to a host that never lent one.
     void set_selection_metrics(const ui::paint::PaintTextMetricsSource* metrics);
+    // Describes the settled static-text selection as plain per-node segments plus the caret
+    // (issue #1326 tail T3b), each validated against the live scene by node id and construction
+    // serial. Returns false only when the selection needs more segments than the bounded snapshot
+    // can name (a refusal); an empty selection returns true with `out` cleared. Never allocates
+    // and never walks the scene beyond resolving the selected ids.
+    [[nodiscard]] bool describe_selection(ui::StaticSelectionSnapshot& out);
+    // Installs the settled static-text selection as the half-open byte range `[anchor, focus)` in
+    // text node `node`, clamping both offsets to the live text. This is the AT-SPI
+    // SetCaretOffset/SetSelection path; a refused node (gone, hidden, unselectable, no text)
+    // clears the selection. Returns true when a selection was installed.
+    [[nodiscard]] bool set_selection(ui::NodeId node, std::size_t anchor, std::size_t focus);
+    // The selection revision; see `static_selection_epoch`. The window driver republishes the
+    // accessibility tree once per revision change.
+    [[nodiscard]] std::uint64_t selection_epoch() const;
     ui::OverlayHandle open_overlay(ui::OverlaySpec spec);
     bool close_overlay(ui::OverlayHandle handle);
     // The overlay side of the input path: Escape dismisses the topmost dismissible overlay and is

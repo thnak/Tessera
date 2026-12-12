@@ -18,6 +18,9 @@ void SnapshotHandoff::publish(const A11ySnapshot& snapshot) {
     // `pending_` keeps its reserved capacity across every take, so the UI-thread publish path does
     // not allocate once the slot has been sized.
     pending_.nodes.assign(snapshot.nodes.begin(), snapshot.nodes.end());
+    // The per-node selection is part of the tree's answer (issue #1326 tail T3b), so it travels
+    // with the nodes through the one-slot handoff. Plain data: one bounded copy, no allocation.
+    pending_.selection = snapshot.selection;
     has_pending_ = true;
     ++stats_.published;
 }
@@ -31,6 +34,7 @@ bool SnapshotHandoff::take(A11ySnapshot& out) {
     // next publish still writes into preallocated storage.
     out.nodes.resize(pending_.nodes.size());
     std::copy(pending_.nodes.begin(), pending_.nodes.end(), out.nodes.begin());
+    out.selection = pending_.selection;
     has_pending_ = false;
     ++stats_.taken;
     return true;

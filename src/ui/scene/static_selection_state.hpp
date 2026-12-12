@@ -57,6 +57,16 @@ struct BridgeState {
     // The extent indices themselves live on the router-visible `StaticSelectionRange`; this bit
     // is how copy and revalidate know to read them.
     bool extent_installed = false;
+    // The construction serial the installed single-node selection was captured against (issue
+    // #1326 tail T3b). The controller's range names only a node id, so this is what lets the
+    // accessibility description tell "the node I selected" from "a rebuilt node wearing its id".
+    // Zero for an extent (each ScopeEntry carries its own serial) and after a clear.
+    std::uint32_t selection_serial = 0;
+    // Increments whenever the settled selection changes (press, drag, Ctrl+A, an AT-SPI
+    // caret/range request, or a revalidate clear). The window driver compares it to the last
+    // value it published to accessibility, so a selection change rebuilds the semantics snapshot
+    // once - never per frame.
+    std::uint64_t selection_epoch = 0;
     // ---- Slice 3c extent gesture state -----------------------------------------------
     // The snapshot entry index the press landed in (the drag anchor), plus its byte offset:
     // a cross-node drag resolves the pointer's endpoint against the press-time snapshot, and

@@ -28,8 +28,8 @@ inline constexpr std::int32_t kUiaValueIsReadOnlyPropertyId = 30046;
 inline constexpr std::int32_t kUiaSelectionItemIsSelectedPropertyId = 30079;
 
 // Pattern ids passed to `IRawElementProviderSimple::GetPatternProvider`. Only the patterns the
-// semantics snapshot can answer are advertised: Text and Scroll need data the snapshot does not
-// carry yet and are listed as deferred in the spec.
+// semantics snapshot can answer are advertised: Scroll needs data the snapshot does not carry yet
+// and is listed as deferred in the spec.
 inline constexpr std::int32_t kUiaInvokePatternId = 10000;
 inline constexpr std::int32_t kUiaSelectionPatternId = 10001;
 inline constexpr std::int32_t kUiaValuePatternId = 10002;
@@ -38,6 +38,7 @@ inline constexpr std::int32_t kUiaGridItemPatternId = 10007;
 inline constexpr std::int32_t kUiaTablePatternId = 10012;
 inline constexpr std::int32_t kUiaTableItemPatternId = 10013;
 inline constexpr std::int32_t kUiaSelectionItemPatternId = 10010;
+inline constexpr std::int32_t kUiaTextPatternId = 10014;
 
 // `UIA_FrameworkIdPropertyId` value; the toolkit identity the provider reports.
 inline constexpr std::string_view kUiaFrameworkId = "Tessera";
@@ -82,6 +83,7 @@ enum class UiaPatterns : std::uint32_t {
     GridItem = 1U << 5,      // `IGridItemProvider`; placed cells (position and spans)
     Table = 1U << 6,         // `ITableProvider`; `Table` nodes (header lists)
     TableItem = 1U << 7,     // `ITableItemProvider`; placed cells (their headers)
+    Text = 1U << 8,          // `ITextProvider`; textual roles with exposed text
 };
 
 constexpr UiaPatterns operator|(UiaPatterns lhs, UiaPatterns rhs) {
@@ -104,7 +106,12 @@ constexpr bool has_pattern(UiaPatterns value, UiaPatterns flag) {
 // read like a live region.
 [[nodiscard]] UiaControlType control_type_for(Role role);
 
-// Patterns one snapshot node supports, from its role, states, and actions.
+// Text content: an editable role exposes its value, everything else its name. This is the same
+// rule AT-SPI's `atspi_text` uses, so the two bridges never disagree about what a node's text is.
+[[nodiscard]] std::string_view uia_text(const A11yNode& node);
+
+// Patterns one snapshot node supports, from its role, states, and actions. `Text` is advertised
+// exactly when the node carries readable text, mirroring AT-SPI's Text-interface rule.
 [[nodiscard]] UiaPatterns patterns_for(const A11yNode& node);
 
 // UIA pattern id for a single-bit mask; 0 for `None` or a multi-bit mask.

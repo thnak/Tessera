@@ -184,6 +184,10 @@ public:
 
     BuildStats run() {
         out_.nodes.clear();
+        // The tree and the selection travel together; a build that kept the previous selection
+        // could pair it with a different tree (issue #1326 tail T3b). The snapshot source fills
+        // the current one after the walk.
+        out_.selection.clear();
         if (out_.nodes.capacity() < limit_) {
             out_.nodes.reserve(limit_);
         }

@@ -9,6 +9,7 @@
 #include "tessera/ui/accessibility/uia_events.hpp"
 #include "tessera/ui/accessibility/uia_host.hpp"
 #include "tessera/ui/accessibility/uia_mapping.hpp"
+#include "tessera/ui/accessibility/uia_text_range.hpp"
 
 // The UIA provider interfaces and ids are the one place this layer touches the Windows SDK, and
 // only in the Windows translation units. The MIDL-generated UIA headers pull in the RPC/OLE base
@@ -44,6 +45,28 @@ static_assert(kUiaGridPatternId == UIA_GridPatternId);
 static_assert(kUiaGridItemPatternId == UIA_GridItemPatternId);
 static_assert(kUiaTablePatternId == UIA_TablePatternId);
 static_assert(kUiaTableItemPatternId == UIA_TableItemPatternId);
+static_assert(kUiaTextPatternId == UIA_TextPatternId);
+
+// Text-range units and endpoints (uia_text_range.hpp), so the platform-neutral arithmetic and the
+// COM adapter cannot disagree with the SDK about what a unit number means.
+static_assert(static_cast<std::int32_t>(UiaTextUnit::Character) ==
+              static_cast<std::int32_t>(TextUnit_Character));
+static_assert(static_cast<std::int32_t>(UiaTextUnit::Format) ==
+              static_cast<std::int32_t>(TextUnit_Format));
+static_assert(static_cast<std::int32_t>(UiaTextUnit::Word) ==
+              static_cast<std::int32_t>(TextUnit_Word));
+static_assert(static_cast<std::int32_t>(UiaTextUnit::Line) ==
+              static_cast<std::int32_t>(TextUnit_Line));
+static_assert(static_cast<std::int32_t>(UiaTextUnit::Paragraph) ==
+              static_cast<std::int32_t>(TextUnit_Paragraph));
+static_assert(static_cast<std::int32_t>(UiaTextUnit::Page) ==
+              static_cast<std::int32_t>(TextUnit_Page));
+static_assert(static_cast<std::int32_t>(UiaTextUnit::Document) ==
+              static_cast<std::int32_t>(TextUnit_Document));
+static_assert(static_cast<std::int32_t>(UiaTextEndpoint::Start) ==
+              static_cast<std::int32_t>(TextPatternRangeEndpoint_Start));
+static_assert(static_cast<std::int32_t>(UiaTextEndpoint::End) ==
+              static_cast<std::int32_t>(TextPatternRangeEndpoint_End));
 
 // The WM_GETOBJECT object id the host answers; the host wiring header repeats it so it stays
 // SDK-free.

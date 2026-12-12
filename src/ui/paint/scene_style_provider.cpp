@@ -30,6 +30,14 @@ SceneStyleProvider::compute_pseudo_element(const Node& node, std::string_view el
                            : sheet_->compute_pseudo_element(*view, element, element_style);
 }
 
+std::optional<std::string> SceneStyleProvider::marker_content(const Node& node,
+                                                              std::string_view content) {
+    if (sheet_ == nullptr || tree_ == nullptr) {
+        return std::nullopt;
+    }
+    return tree_->resolve_marker_content(*sheet_, node, content);
+}
+
 void SceneStyleProvider::begin_restyle(bool keep_entries) {
     tree_->begin_memo(keep_entries);
 }

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/accessibility/a11y_tree.hpp"
+#include "tessera/ui/accessibility/text_selection.hpp"
 
 #include <array>
 #include <cstddef>
@@ -55,6 +56,14 @@ struct ProviderAnswer {
     // The engine action set, so the caller maps it with `android_a11y_mapping`'s own rules instead
     // of this header duplicating the table.
     Action actions = Action::None;
+    // The node's share of the snapshot's static-text selection (issue #1326 tail T3b), in UTF-8
+    // byte offsets into `text`. Only a static text node can carry one: an editable field's
+    // selection belongs to the editing runtime, so `describe` never reports it here. A segment
+    // whose range falls outside `text` is dropped rather than clamped into a position the text does
+    // not have.
+    bool has_selection = false;
+    std::uint32_t selection_begin = 0;
+    std::uint32_t selection_end = 0;
 };
 
 // One action request from the platform, resolved to a scene node and an engine action.
@@ -65,9 +74,11 @@ struct ProviderAnswer {
 // uses for `ValuePattern.SetValue`, so both platforms carry the same information rather than each
 // inventing a subset.
 //
-// There is deliberately no selection payload: the engine's `Action` has no `SetSelection` member,
-// so a caret request is not something this bridge can express. Android's `ACTION_SET_SELECTION` is
-// therefore refused rather than accepted and ignored.
+// The engine's `Action` has no `SetSelection` member, so a caret/range move travels beside it in
+// the same queue, exactly as AT-SPI's `ActionRequest` and UIA's `UiaActionRequest` carry one. The
+// payload is `TextSelectionRequest` plus UTF-8 byte offsets, the engine's own units. Android's
+// `ACTION_SET_SELECTION` is converted by `android_a11y_mapping`'s UTF-16/UTF-8 arithmetic and
+// queued here for a static text node; an editable field keeps its editing-runtime path.
 inline constexpr std::size_t kMaxProviderActionTextBytes = 1024;
 
 struct ProviderAction {
@@ -75,6 +86,11 @@ struct ProviderAction {
     Action action = Action::None;
     // The text a `SetValue` request carries; empty for every other action.
     std::array<char, kMaxProviderActionTextBytes> text{};
+    // A caret/selection move: `None` means this entry is an ordinary `action`. When set, `action`
+    // is `None` and the offsets are UTF-8 bytes into `node`'s static text.
+    TextSelectionRequest selection = TextSelectionRequest::None;
+    std::uint32_t selection_start = 0;
+    std::uint32_t selection_end = 0;
 
     // The payload as a view, which is how a consumer reads it: the array is fixed-size, so the
     // string ends at the first NUL rather than at the array's end.
@@ -133,6 +149,14 @@ public:
     // `kMaxProviderActionTextBytes` - a truncated field text would leave the screen reader holding
     // a buffer the engine does not.
     [[nodiscard]] bool post_action(int virtual_id, Action action, std::string_view text = {});
+    // Any thread: queues one caret/selection move for a STATIC text node (issue #1326 tail T3b).
+    // Refused for an editable field: that selection belongs to the editing runtime, which owns the
+    // field's UTF-16 to UTF-8 conversion, and two owners would disagree. The offsets are UTF-8
+    // bytes into the node's exposed text and are clamped to its length (a reversed pair is swapped,
+    // a `Caret` collapses); a node without text still accepts a caret at zero. Returns false for a
+    // stale id, an editable node, `TextSelectionRequest::None`, or a full queue.
+    [[nodiscard]] bool post_selection(int virtual_id, TextSelectionRequest selection,
+                                      std::uint32_t begin, std::uint32_t end);
     // UI thread, tick boundary: drains the queue in arrival order.
     [[nodiscard]] std::size_t take_actions(std::span<ProviderAction> out);
 

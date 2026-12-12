@@ -7,9 +7,13 @@
 // ticks and tears the controller down, so the driver's own translation unit adds a handful of
 // lines.
 
+#include "tessera/ui/accessibility/atspi_mapping.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
 #include "window_impl.hpp"
 
+#include <optional>
+#include <string_view>
 #include <utility>
 
 namespace tessera::app {
@@ -79,6 +83,54 @@ void WindowHost::Impl::start_accessibility() {
             }
             PaintToA11yStyles styles(host->styles());
             (void)a11y::build_a11y_tree(root, styles, out, options_for_build);
+            // The static-text selection travels WITH the tree (issue #1326 tail T3b). Each
+            // segment is validated twice: the bridge already checked id + construction serial
+            // against the live scene, and here the exposed accessible text must start with the
+            // same bytes the offsets index, or a client could not express the range.
+            ui::StaticSelectionSnapshot selection;
+            if (!host->describe_selection(selection)) {
+                return; // the payload refused the scope: an honest empty selection
+            }
+            for (std::size_t index = 0;
+                 index < selection.count && out.selection.count < a11y::kMaxSelectionSegments;
+                 ++index) {
+                const ui::StaticSelectionSegment& segment = selection.segments[index];
+                const a11y::A11yIndex exposed_index = a11y::find_by_node_id(out, segment.node);
+                ui::Node* scene_node = find_node_by_id(root, segment.node);
+                if (exposed_index == a11y::kInvalidIndex || scene_node == nullptr) {
+                    continue;
+                }
+                const std::optional<ui::PaintData>& data = scene_node->paint_data();
+                if (!data.has_value() || data->kind != ui::PaintKind::Text) {
+                    continue;
+                }
+                const std::string_view exposed = a11y::atspi_text(out.nodes[exposed_index]);
+                if (segment.end > exposed.size() ||
+                    !data->text.starts_with(std::string_view(exposed.data(), exposed.size()))) {
+                    // The accessible name is a label (or truncated differently), so the byte
+                    // offsets do not name characters a client can see: skip rather than lie.
+                    continue;
+                }
+                out.selection.segments[out.selection.count++] = a11y::A11ySelectionSegment{
+                    segment.node, segment.serial, segment.begin, segment.end};
+            }
+            if (selection.has_caret && selection.caret_node != 0) {
+                const a11y::A11yIndex exposed_index =
+                    a11y::find_by_node_id(out, selection.caret_node);
+                ui::Node* scene_node = find_node_by_id(root, selection.caret_node);
+                if (exposed_index != a11y::kInvalidIndex && scene_node != nullptr) {
+                    const std::optional<ui::PaintData>& data = scene_node->paint_data();
+                    const std::string_view exposed = a11y::atspi_text(out.nodes[exposed_index]);
+                    // The caret is a byte offset in the painted text; expose it only when the
+                    // accessible text is that same text (the segment check's rule).
+                    if (data.has_value() && data->kind == ui::PaintKind::Text &&
+                        selection.caret <= exposed.size() &&
+                        data->text.starts_with(std::string_view(exposed.data(), exposed.size()))) {
+                        out.selection.caret_node = selection.caret_node;
+                        out.selection.caret = selection.caret;
+                    }
+                }
+            }
         },
         [this](const AccessibilityAction& action) { apply_accessibility_action(action); }, config);
 }
@@ -92,6 +144,11 @@ void WindowHost::Impl::tick_accessibility(const ui::frame::FrameTick* frame) {
     // dirty-only, so a static window still does no build, no publish and no bridge work.
     if (frame != nullptr && (frame->needs_style || frame->needs_layout)) {
         accessibility->mark_dirty();
+    }
+    // A selection change owns its own revision (issue #1326 tail T3b): republish once so AT-SPI
+    // sees the new caret/range with the same tree, without turning the tick into a poll loop.
+    if (host != nullptr) {
+        accessibility->note_selection_revision(host->selection_epoch());
     }
     (void)accessibility->tick();
 }
@@ -121,6 +178,13 @@ void WindowHost::Impl::apply_accessibility_action(const AccessibilityAction& act
     ui::Node* target = find_node_by_id(root, action.node);
     if (target == nullptr) {
         return; // the node left the scene since the snapshot was published
+    }
+    // A caret/selection request (issue #1326 tail T3b) moves the real static-text selection: the
+    // host resolves the node by id under the live root and installs the converted byte range, so a
+    // screen reader's caret move and a pointer drag end in the same controller state.
+    if (action.selection != AccessibilitySelectionRequest::None) {
+        (void)host->set_selection(action.node, action.selection_start, action.selection_end);
+        return;
     }
     // `Press` is the accessibility activation path (AT-SPI `DoAction`, UIA `Invoke`): it dispatches
     // the same Click a pointer or Enter/Space would, with ClickSource::Accessibility. `Focus` is

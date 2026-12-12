@@ -38,6 +38,13 @@ make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
 // Deletes the state behind `bridge` and resets it. The router must no longer hold the bridge.
 void destroy_static_selection_bridge(StaticSelectionBridge& bridge);
 
+// The settled selection's revision (issue #1326 tail T3b): increments whenever the selection
+// changes (pointer gestures, Ctrl+A, an AT-SPI caret/selection request, a revalidate clear). The
+// window driver compares it to the revision it last published to accessibility, so a selection
+// change republishes the semantics snapshot once and a static frame republishes nothing. Zero for
+// a null bridge.
+[[nodiscard]] std::uint64_t static_selection_epoch(const StaticSelectionBridge& bridge);
+
 namespace detail {
 
 // Test-only seam (issue #1326 slice 3a): runs a scope capture against `root` through the same

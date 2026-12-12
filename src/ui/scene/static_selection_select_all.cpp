@@ -115,9 +115,11 @@ StaticSelectionRange select_all_hook(void* user, Node& root, NodeId anchor_id) {
     state.extent_last = count - 1;
     state.extent_end = state.controller.range().end.offset;
     state.extent_installed = true;
+    state.selection_serial = 0; // an extent carries per-entry serials instead
     if (!publish_extent(state, root)) {
         return {};
     }
+    ++state.selection_epoch;
     return extent_range_of(state);
 }
 

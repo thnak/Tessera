@@ -20,6 +20,7 @@ using tessera::ui::a11y::has_pattern;
 using tessera::ui::a11y::kUiaInvokePatternId;
 using tessera::ui::a11y::kUiaSelectionItemPatternId;
 using tessera::ui::a11y::kUiaSelectionPatternId;
+using tessera::ui::a11y::kUiaTextPatternId;
 using tessera::ui::a11y::kUiaValuePatternId;
 using tessera::ui::a11y::pattern_id;
 using tessera::ui::a11y::patterns_for;
@@ -112,7 +113,10 @@ bool patterns() {
            expect(has_pattern(list_patterns, UiaPatterns::Selection), "list -> selection") &&
            expect(!has_pattern(disabled_patterns, UiaPatterns::Invoke),
                   "disabled press is not advertised") &&
-           expect(text_patterns == UiaPatterns::None, "plain text advertises no pattern");
+           expect(has_pattern(text_patterns, UiaPatterns::Text),
+                  "plain text advertises the Text pattern") &&
+           expect(has_pattern(field_patterns, UiaPatterns::Text),
+                  "a non-empty text field advertises the Text pattern");
 }
 
 bool pattern_ids() {
@@ -121,6 +125,7 @@ bool pattern_ids() {
            expect_eq(pattern_id(UiaPatterns::SelectionItem), kUiaSelectionItemPatternId,
                      "selection item id") &&
            expect_eq(pattern_id(UiaPatterns::Selection), kUiaSelectionPatternId, "selection id") &&
+           expect_eq(pattern_id(UiaPatterns::Text), kUiaTextPatternId, "text id") &&
            expect_eq(pattern_id(UiaPatterns::None), 0, "no pattern has no id") &&
            expect_eq(pattern_id(UiaPatterns::Invoke | UiaPatterns::Value), 0,
                      "a multi-bit mask has no single id");

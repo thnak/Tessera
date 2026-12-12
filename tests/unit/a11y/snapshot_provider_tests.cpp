@@ -334,6 +334,93 @@ int main() {
         check(after == 1 && drained[0].text_of() == at_limit, "and keeps every byte it was given");
     }
 
+    // --- Static-text selection travels with the tree (issue #1326 tail T3b) -------------------
+    {
+        SnapshotProvider provider;
+        A11ySnapshot snapshot;
+        snapshot.nodes.resize(3);
+        // "héllo": the é is two UTF-8 bytes, so the segment offsets are bytes, not characters.
+        A11yNode text = make_node(400, a11y::Role::Text, "h\xC3\xA9llo");
+        snapshot.nodes[0] = text;
+        A11yNode field = make_node(401, a11y::Role::TextField, "Email");
+        set_text(field.value_mut(), "me@example.com");
+        snapshot.nodes[1] = field;
+        snapshot.nodes[2] = make_node(402, a11y::Role::Text, "short");
+        // A segment for the static text, one for the field (never exposed), and one out of range.
+        snapshot.selection.segments[0] = a11y::A11ySelectionSegment{400, 1, 1, 3};
+        snapshot.selection.segments[1] = a11y::A11ySelectionSegment{401, 1, 0, 2};
+        snapshot.selection.segments[2] = a11y::A11ySelectionSegment{402, 1, 0, 99};
+        snapshot.selection.count = 3;
+        provider.publish(snapshot);
+
+        ProviderAnswer answer;
+        check(provider.describe(1, answer), "the static text is addressable");
+        check(answer.has_selection, "its segment is exposed");
+        check(answer.selection_begin == 1 && answer.selection_end == 3,
+              "with the snapshot's UTF-8 byte offsets");
+        check(provider.describe(2, answer), "the field is addressable");
+        check(!answer.has_selection, "an editable field exposes no static selection");
+        check(provider.describe(3, answer), "the short text is addressable");
+        check(!answer.has_selection,
+              "a segment past the exposed text is dropped, not clamped into a lie");
+
+        // The selection is part of the published snapshot, not a second source: a rebuild without
+        // it clears the answer.
+        A11ySnapshot without;
+        without.nodes.resize(1);
+        without.nodes[0] = text;
+        provider.publish(without);
+        check(provider.describe(1, answer), "the node is still addressable");
+        check(!answer.has_selection, "and a snapshot without a selection exposes none");
+    }
+
+    // --- ACTION_SET_SELECTION on static text queues a shared selection request -----------------
+    {
+        SnapshotProvider provider;
+        A11ySnapshot snapshot;
+        snapshot.nodes.resize(2);
+        snapshot.nodes[0] = make_node(500, a11y::Role::Text, "h\xC3\xA9llo");
+        snapshot.nodes[1] = make_node(501, a11y::Role::TextField, "Email");
+        provider.publish(snapshot);
+
+        check(provider.post_selection(1, a11y::TextSelectionRequest::Range, 1, 3),
+              "a range on a static text node is queued");
+        check(!provider.post_selection(2, a11y::TextSelectionRequest::Range, 0, 2),
+              "an editable field's selection is refused: the editing runtime owns it");
+        check(!provider.post_selection(1, a11y::TextSelectionRequest::None, 0, 1),
+              "a None request is refused");
+        check(!provider.post_selection(9, a11y::TextSelectionRequest::Range, 0, 1),
+              "a stale id is refused");
+
+        std::array<a11y::ProviderAction, 8> batch{};
+        check(provider.take_actions(batch) == 1, "the static range drains as one entry");
+        check(batch[0].node == 500, "carrying the scene node");
+        check(batch[0].action == a11y::Action::None, "and no ordinary action");
+        check(batch[0].selection == a11y::TextSelectionRequest::Range, "with the range kind");
+        check(batch[0].selection_start == 1 && batch[0].selection_end == 3, "and its bytes");
+
+        // Clamping and caret collapsing: a platform that names a past-the-end range gets the end.
+        check(provider.post_selection(1, a11y::TextSelectionRequest::Range, 2, 99),
+              "an out-of-range range is still queued, clamped");
+        check(provider.post_selection(1, a11y::TextSelectionRequest::Caret, 2, 4),
+              "a caret is queued");
+        check(provider.take_actions(batch) == 2, "both drain");
+        check(batch[0].selection_start == 2 && batch[0].selection_end == 6,
+              "the end clamps to the text's UTF-8 length");
+        check(batch[1].selection == a11y::TextSelectionRequest::Caret &&
+                  batch[1].selection_start == 2 && batch[1].selection_end == 2,
+              "a caret collapses at its start");
+
+        // The bounded queue covers selections too: a flooding client cannot grow it.
+        for (std::size_t i = 0; i < a11y::kMaxProviderActions; ++i) {
+            check(provider.post_selection(1, a11y::TextSelectionRequest::Caret, 0, 0),
+                  "every selection under the cap is queued");
+        }
+        check(!provider.post_selection(1, a11y::TextSelectionRequest::Caret, 0, 0),
+              "the queue refuses past its cap");
+        check(provider.dropped_actions() > 0, "and counts the refusal");
+    }
+
     if (failures != 0) {
         tessera::testing::err() << "snapshot_provider: " << failures << " failure(s)\n";
         return 1;

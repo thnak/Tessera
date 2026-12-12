@@ -4,12 +4,12 @@
 // registered longhand except `direction`, leaves custom properties alone, and wins or loses in the
 // cascade like the longhands it stands for.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/supports.hpp"
 
 #include <algorithm>
-#include <iostream>
 #include <string>
 
 namespace {
@@ -20,7 +20,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }

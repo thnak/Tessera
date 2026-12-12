@@ -62,12 +62,15 @@ final class TesseraAccessibilityProvider extends AccessibilityNodeProvider {
     private static final int FLAG_CLICKABLE = TesseraA11ySlots.FLAG_CLICKABLE;
     private static final int FLAG_LONG_CLICKABLE = TesseraA11ySlots.FLAG_LONG_CLICKABLE;
     private static final int FLAG_COLLECTION_ITEM = TesseraA11ySlots.FLAG_COLLECTION_ITEM;
+    private static final int FLAG_HAS_TEXT_SELECTION = TesseraA11ySlots.FLAG_HAS_TEXT_SELECTION;
     private static final int BOUNDS_X = TesseraA11ySlots.BOUNDS_X;
     private static final int BOUNDS_Y = TesseraA11ySlots.BOUNDS_Y;
     private static final int BOUNDS_W = TesseraA11ySlots.BOUNDS_W;
     private static final int BOUNDS_H = TesseraA11ySlots.BOUNDS_H;
     private static final int POS_IN_SET_SLOT = TesseraA11ySlots.POS_IN_SET_SLOT;
     private static final int SET_SIZE_SLOT = TesseraA11ySlots.SET_SIZE_SLOT;
+    private static final int SELECTION_START_SLOT = TesseraA11ySlots.SELECTION_START_SLOT;
+    private static final int SELECTION_END_SLOT = TesseraA11ySlots.SELECTION_END_SLOT;
     private static final int SLOT_COUNT = TesseraA11ySlots.slotCount();
 
     private final TesseraView view;
@@ -147,6 +150,12 @@ final class TesseraAccessibilityProvider extends AccessibilityNodeProvider {
                     false /* hierarchical */));
         }
         node.setAccessibilityFocused(slots[FLAG_ACCESSIBILITY_FOCUSED] != 0);
+        // A static text node's selected range (issue #1326 tail T3b). The engine sends UTF-16
+        // code-unit offsets, the same unit `setTextSelection` takes, and the flag gates them: the
+        // slots are zero-initialized, so an unselected node must not read as a caret at 0.
+        if (slots[FLAG_HAS_TEXT_SELECTION] != 0) {
+            node.setTextSelection((int) slots[SELECTION_START_SLOT], (int) slots[SELECTION_END_SLOT]);
+        }
         // Clickable is not a separate engine concept: a node that offers Press is clickable, and
         // TalkBack decides whether a stop is actionable from this flag rather than from the action
         // list.
@@ -206,10 +215,8 @@ final class TesseraAccessibilityProvider extends AccessibilityNodeProvider {
      * The text payload one platform action carries, or empty when it carries none.
      *
      * `ACTION_SET_TEXT` passes its `CharSequence` straight through: it is the one value-setting action
-     * the engine models (`a11y::Action::SetValue`). `ACTION_SET_SELECTION` deliberately has no payload
-     * here - the engine's `Action` has no selection member, so the bridge refuses that request in
-     * `performAction` and lets the platform's default handling answer it, rather than accepting a
-     * caret move it would never apply.
+     * the engine models (`a11y::Action::SetValue`). `ACTION_SET_SELECTION` is handled before this
+     * method is reached: its start/end pair is not a string and is routed by `nativeSelectionRoute`.
      */
     private static String payloadFor(int action, Bundle arguments) {
         if (arguments == null || action != AccessibilityNodeInfo.ACTION_SET_TEXT) {
@@ -230,18 +237,15 @@ final class TesseraAccessibilityProvider extends AccessibilityNodeProvider {
         // that owns the scene. True here means "accepted", not "already done", which is what the
         // platform expects from this call.
         //
-        // The two value-setting actions carry a payload, and dropping it is why they used to be
-        // offered and then ignored: `ACTION_SET_TEXT` brings the new text as a `CharSequence`, and
-        // `ACTION_SET_SELECTION` brings a start/end pair. The engine's buffer is UTF-8 and its
-        // selection is a UTF-8 byte offset, while both platform values are UTF-16 offsets, so the
-        // selection is passed as text for the same reason a `SetText` is - the bridge cannot do the
-        // conversion without the buffer, and the engine already owns one.
-        // A selection request is a caret move, and the engine already owns one: the IME's own path
-        // (`TesseraInputConnection`) sets it through `nativeSetSelection`, which converts UTF-16
-        // offsets to the buffer's UTF-8 bytes and publishes the painted decoration. Routing here
-        // through the same call means a screen reader's "select from here to here" and the user
-        // dragging a handle end in exactly the same engine state - two implementations would be two
-        // places to get the surrogate-pair arithmetic wrong.
+        // `ACTION_SET_SELECTION` brings a start/end pair in UTF-16 code units. A STATIC text node
+        // has no editing runtime to own that range, so the native side converts it to the engine's
+        // UTF-8 bytes and queues it for the static-selection bridge (issue #1326 tail T3b):
+        // 1 = queued, 0 = the node is editable, -1 = stale id or unusable range.
+        //
+        // An editable field keeps the old path: the IME's own `nativeSetSelection` converts the
+        // offsets against the buffer it already owns, so the screen reader's "select from here to
+        // here" and a drag of the platform's handles end in the same engine state. One conversion,
+        // not two places to get the surrogate-pair arithmetic wrong.
         if (action == AccessibilityNodeInfo.ACTION_SET_SELECTION) {
             final int[] range = selectionRange(arguments);
             if (range == null) {
@@ -249,8 +253,12 @@ final class TesseraAccessibilityProvider extends AccessibilityNodeProvider {
                 // somewhere arbitrary.
                 return super.performAction(virtualViewId, action, arguments);
             }
-            TesseraView.nativeSetSelection(nativeHandle, range[0], range[1]);
-            return true;
+            final int route = nativeSelectionRoute(nativeHandle, virtualViewId, range[0], range[1]);
+            if (route == 0) {
+                TesseraView.nativeSetSelection(nativeHandle, range[0], range[1]);
+                return true;
+            }
+            return route > 0;
         }
         final String payload = payloadFor(action, arguments);
         if (nativePerformAction(nativeHandle, virtualViewId, action, payload)) {
@@ -340,4 +348,10 @@ final class TesseraAccessibilityProvider extends AccessibilityNodeProvider {
 
     static native boolean nativePerformAction(long handle, int virtualViewId, int action,
             String text);
+
+    /**
+     * Routes an {@code ACTION_SET_SELECTION} range: 1 queued for a static text node, 0 the node is
+     * an editable field (the caller uses {@code nativeSetSelection}), -1 stale id or unusable range.
+     */
+    static native int nativeSelectionRoute(long handle, int virtualViewId, int start, int end);
 }
