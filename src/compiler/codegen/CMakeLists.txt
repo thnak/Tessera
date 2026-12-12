@@ -3164,6 +3164,27 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME library_scrollspy_runtime COMMAND library_scrollspy_runtime_tests)
     endif ()
 
+    if (EXISTS ${_tessera_codegen_golden_dir}/linechart/LineChart.g.hpp AND EXISTS
+        ${_tessera_codegen_golden_dir}/linechart/LineChartDemo.g.hpp)
+        # Issue #1706: the developer classes (tests/unit/codegen_base/fixtures/LineChartDemo.hpp)
+        # over the committed bases, generated from packages/tessera-ui/{LineChart,AreaChart,
+        # ChartAxisY,ChartGrid,BarChart}.tsx and the demo by library_line_chart_lowering_tests.
+        add_executable(library_line_chart_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/library_line_chart_runtime_tests.cpp)
+
+        target_include_directories(library_line_chart_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}/linechart
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_link_libraries(library_line_chart_runtime_tests PRIVATE
+            tessera_scene
+            tessera_behavior
+            tessera_animation
+            tessera_style)
+        target_compile_features(library_line_chart_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME library_line_chart_runtime COMMAND library_line_chart_runtime_tests)
+    endif ()
+
     if (EXISTS ${_tessera_codegen_golden_dir}/pininput/PinInput.g.hpp AND EXISTS
         ${_tessera_codegen_golden_dir}/pininput/PinDemo.g.hpp)
         # ADR-040 (#218): the developer classes (tests/unit/codegen_base/fixtures/Pin*.hpp) over

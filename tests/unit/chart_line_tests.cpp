@@ -240,6 +240,39 @@ bool area_fills_under_the_line_and_stays_incremental() {
     return ok;
 }
 
+// Issue #1706: the pinned domain is a float range end to end. A sub-integer domain
+// (0.25..0.75, an ML fitness score) validates, rejected domains stay rejected, and the drawn
+// raster is the fresh-draw raster (the y map is the only input the domain changes).
+bool float_domain() {
+    ColumnRasterizer fake;
+    ColumnRasterizer fresh_fake;
+    chart::LineChartConfig c = line_config();
+    c.value_min = 0.25f;
+    c.value_max = 0.75f;
+    chart::LineChartRaster live(fake, c);
+    chart::ChartSeriesRing ring(64);
+    std::uint64_t index = 0;
+    feed(ring, index, 200, 0.02);
+    (void)live.update(ring);
+    chart::LineChartRaster fresh(fresh_fake, c);
+    (void)fresh.update(ring);
+    bool ok = expect(std::equal(live.pixels().begin(), live.pixels().end(), fresh.pixels().begin()),
+                     "a float domain draws like a fresh draw");
+    ok = expect(painted_pixels(live.pixels()) > 0, "a float domain paints the series") && ok;
+    ok = expect(live.set_value_range(0.1f, 0.9f), "a float range re-pins") && ok;
+    ok = expect(!live.set_value_range(0.75f, 0.25f), "a reversed float range is rejected") && ok;
+    ok = expect(!live.set_value_range(std::nanf(""), 1.0f), "a non-finite bound is rejected") && ok;
+    // The integer domain the TSX defaults spell (0..100) is the same float range.
+    chart::LineChartConfig whole = line_config();
+    whole.value_min = 0.0f;
+    whole.value_max = 100.0f;
+    chart::LineChartRaster whole_raster(fake, whole);
+    ok = expect(whole_raster.set_value_range(0.25f, 0.75f),
+                "an int-spelled range re-pins to floats") &&
+         ok;
+    return ok;
+}
+
 bool area_surface_defaults_and_uploads() {
     auto device = tessera::rendering::null::create_null_device(rhi::DeviceDesc{});
     ColumnRasterizer fake;
@@ -382,6 +415,7 @@ int main() {
     bool ok = decimation_bounds_and_extremes();
     ok = quads_helper() && ok;
     ok = line_validation_and_budget() && ok;
+    ok = float_domain() && ok;
     ok = incremental_equals_full() && ok;
     ok = area_fills_under_the_line_and_stays_incremental() && ok;
     ok = area_surface_defaults_and_uploads() && ok;

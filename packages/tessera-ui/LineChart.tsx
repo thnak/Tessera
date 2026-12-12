@@ -8,9 +8,11 @@
 // it into the box, re-syncs its accessibility text and restores it after a device loss. Until a
 // surface is attached the box is empty.
 //
-// `id` must be unique in the scene and non-empty to be attachable. `min` and `max` are integers that
+// `id` must be unique in the scene and non-empty to be attachable. `min` and `max` are floats that
 // only label the value axis (like `BarChart`): they must equal the value range of the surface's
-// `LineChartConfig`. The surface box fills the plot above the label line; size the raster to it.
+// `LineChartConfig` (whose `value_min`/`value_max` are already `float`). Integer literals widen,
+// so `min={0} max={1000}` keeps working and labels exactly as before. The surface box fills the
+// plot above the label line; size the raster to it.
 // Parts: `tlinechart`, `tchart-body`, `tchart-plot`, `tchart-surface` from `chart.css`.
 //
 // Accessibility: the chart is a `group` named by `label`; the surface box becomes an `img` whose name
@@ -19,7 +21,7 @@
 import { ChartAxisY } from "./ChartAxisY";
 import { ChartGrid } from "./ChartGrid";
 
-export type LineChartProps = { label: string; id: string; min?: int; max?: int };
+export type LineChartProps = { label: string; id: string; min?: float; max?: float };
 
 export function LineChart({ label, id, min = 0, max = 100 }: LineChartProps) {
   return (

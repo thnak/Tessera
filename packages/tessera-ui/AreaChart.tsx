@@ -7,8 +7,9 @@
 // `ChartSeriesRing` it appends to) and registers it with the app's `ChartSurfaceHost` through
 // `attach_by_id(root, id, surface)`. Until a surface is attached the box is empty.
 //
-// `id` must be unique in the scene and non-empty to be attachable. `min` and `max` are integers that
-// only label the value axis: they must equal the value range of the surface's `LineChartConfig`.
+// `id` must be unique in the scene and non-empty to be attachable. `min` and `max` are floats that
+// only label the value axis: they must equal the value range of the surface's `LineChartConfig`
+// (integer literals widen, so `min={0} max={100}` keeps working).
 // Parts: `tareachart`, `tchart-body`, `tchart-plot`, `tchart-surface` from `chart.css`.
 //
 // Accessibility: the chart is a `group` named by `label`; the surface box becomes an `img` whose name
@@ -17,7 +18,7 @@
 import { ChartAxisY } from "./ChartAxisY";
 import { ChartGrid } from "./ChartGrid";
 
-export type AreaChartProps = { label: string; id: string; min?: int; max?: int };
+export type AreaChartProps = { label: string; id: string; min?: float; max?: float };
 
 export function AreaChart({ label, id, min = 0, max = 100 }: AreaChartProps) {
   return (

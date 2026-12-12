@@ -5139,6 +5139,21 @@ target_compile_definitions(library_scrollspy_lowering_tests PRIVATE
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME library_scrollspy_lowering COMMAND library_scrollspy_lowering_tests)
 
+# Issue #1706: the library LineChart composition lowers with its demo; `--write` owns the
+# committed goldens under tests/golden/codegen/linechart that the runtime test compiles.
+add_executable(library_line_chart_lowering_tests
+    library_line_chart_lowering_tests.cpp)
+target_link_libraries(library_line_chart_lowering_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_line_chart_lowering_tests PRIVATE
+    TESSERA_LINE_CHART_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/LineChart.tsx"
+    TESSERA_AREA_CHART_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/AreaChart.tsx"
+    TESSERA_CHART_AXIS_Y_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartAxisY.tsx"
+    TESSERA_CHART_GRID_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartGrid.tsx"
+    TESSERA_BAR_CHART_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/BarChart.tsx"
+    TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
+add_test(NAME library_line_chart_lowering COMMAND library_line_chart_lowering_tests)
+
 # Issue #997: the library CapsuleStatus slot content lowers, validates and generates C++.
 add_executable(library_capsule_status_tests
     library_capsule_status_tests.cpp)

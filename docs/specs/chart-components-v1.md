@@ -16,7 +16,7 @@ literals, enforced by `library_controls_style`).
 | Component | Props | What it draws |
 | --- | --- | --- |
 | `ChartGrid` | none | Five hairlines at 0, 25, 50, 75 and 100 percent of the plot height. Fills a positioned parent. |
-| `ChartAxisY` | `min`, `max` (int, 0 and 100) | Five tick labels, `max` at the top to `min` at the bottom, at the grid's five positions. Quarter ticks use integer division. |
+| `ChartAxisY` | `min`, `max` (float, 0 and 100; int literals widen) | Five tick labels, `max` at the top to `min` at the bottom, at the grid's five positions. See the label rule below. |
 | `ChartAxisX` | `start`, `mid`, `end` (string) | Up to three labels under the plot; an empty label keeps its slot. |
 | `ChartLegend` | children | A row of items; a `group` named "Legend". |
 | `LegendItem` | `label`, `series` (int 1 to 4, default 1) | A swatch and the series name. |
@@ -28,6 +28,15 @@ Color is never the only carrier: bars and legend items always have a text name.
 
 **Accessibility.** The axes, the grid and the swatches are hidden `presentation` boxes: their
 information is in the chart's name and in each data point. None of the parts is focusable.
+
+**Axis label rule (#1706).** `ChartAxisY`'s `min`/`max` are floats, so a metric whose range lives
+below 1 (a fitness score over 0.25..0.75) labels its axis instead of truncating to integers.
+The smallest decimal count (0..6) that makes a quarter step whole -- the exact rule of the C++
+`chart_tick_decimals` in `chart_text.hpp`, evaluated on the step -- picks one uniform precision
+per axis, printed with `toFixed`: 0.25..0.75 labels 0.750, 0.625, 0.500, 0.375, 0.250, 0..1 labels
+1.00, 0.75, 0.50, 0.25, 0.00, and an integer step needs no fraction, so 0..100 still labels 100,
+75, 50, 25, 0. The float is never printed directly (the shortest `std::to_chars` spelling would
+leak binary noise and switch large magnitudes to exponent form).
 
 ## 2. BarChart
 
@@ -49,7 +58,10 @@ children.
 ## 3. Verification
 
 - `gallery_charts_runtime` (headless, through the generated `ChartsPage`): roles, names, hidden
-  axis/grid/swatches, five gridlines and ticks, one rest and fill per bar, shared series classes.
+  axis/grid/swatches, five gridlines and ticks (with their integer labels, #1706), one rest and
+  fill per bar, shared series classes. `library_line_chart_runtime` pins the float labels
+  (0.25..0.75) and the integer labels (0..1000) of `LineChart`/`AreaChart`/`BarChart` axes;
+  `chart_line` pins a sub-integer `LineChartConfig` domain.
 - `library_controls_style`: `chart.css` compiles with no diagnostics, reads only theme tokens, names no
   color literal and has a rule for every class the components set.
 - Goldens `tests/golden/gallery/charts_{light,dark,high_contrast,rtl}.png`, generated on lavapipe
@@ -78,7 +90,7 @@ paints and restores it per frame and sets the box's `img` name and value text.
 
 | Component | Props | Parts |
 | --- | --- | --- |
-| `LineChart` | `label`, `id`, `min`, `max` (axis labels only; must equal the surface's range) | `tlinechart`, `tchart-body`, `tchart-plot`, `tchart-surface`, shared axis and grid |
+| `LineChart` | `label`, `id`, `min`, `max` (float; axis labels only, must equal the surface's `LineChartConfig` range) | `tlinechart`, `tchart-body`, `tchart-plot`, `tchart-surface`, shared axis and grid |
 | `AreaChart` (#1110) | as `LineChart`; the surface is `ChartSurface::make_area` | `tareachart` (shares the `tlinechart` rules), the same body, plot, surface, axis and grid |
 | `PieChart`, `DonutChart` (#1076) | `label`, `id`; the surface is `ChartSurface::make_pie` (`inner_ratio` > 0 for the donut) | `tpiechart` / `tdonutchart` (160 px square), `tpie-surface` |
 | `Sparkline` | `label`, `id` | `tspark` (120 by 32 px) |
