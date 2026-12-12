@@ -49,7 +49,8 @@ bool same_signature_impl(const PaintCacheSignature& lhs, const PaintCacheSignatu
            lhs.lcd_text == rhs.lcd_text && lhs.isolate_groups == rhs.isolate_groups &&
            lhs.in_layer == rhs.in_layer && lhs.glass_max_blur_radius == rhs.glass_max_blur_radius &&
            lhs.glass_max_backdrop_area == rhs.glass_max_backdrop_area &&
-           lhs.list_ordinal == rhs.list_ordinal && lhs.list_item == rhs.list_item;
+           lhs.list_ordinal == rhs.list_ordinal && lhs.list_item == rhs.list_item &&
+           lhs.sink_supports_shape_clip == rhs.sink_supports_shape_clip;
 }
 
 std::uint64_t mix(std::uint64_t seed, std::uint64_t value) {
@@ -141,8 +142,34 @@ std::uint64_t extend_paint_clip_hash(std::uint64_t seed, const RoundedClip& clip
     return seed;
 }
 
+std::uint64_t extend_paint_clip_hash(std::uint64_t seed, const ShapeClipDraw& clip) {
+    const rendering::gpu::clip::ClipRecord& record = clip.record;
+    seed = mix(seed, 0x5eedc11ull);
+    seed = mix(seed, record.kind);
+    seed = mix(seed, record.flags);
+    seed = mix(seed, record.vertex_count);
+    seed = mix(seed, float_bits(record.x));
+    seed = mix(seed, float_bits(record.y));
+    seed = mix(seed, float_bits(record.width));
+    seed = mix(seed, float_bits(record.height));
+    for (const float radius : record.radii) {
+        seed = mix(seed, float_bits(radius));
+    }
+    for (const rendering::gpu::clip::ClipVertex& vertex : clip.vertices) {
+        seed = mix(seed, float_bits(vertex.x));
+        seed = mix(seed, float_bits(vertex.y));
+    }
+    return seed;
+}
+
 void replay_paint_ops(const std::vector<PaintOp>& ops,
                       const std::vector<GradientPayload>& gradients, PaintSink& sink) {
+    replay_paint_ops(ops, gradients, {}, sink);
+}
+
+void replay_paint_ops(const std::vector<PaintOp>& ops,
+                      const std::vector<GradientPayload>& gradients,
+                      const std::vector<ShapeClipDraw>& shape_clips, PaintSink& sink) {
     // A recorded mask replays only while the sink agrees to mask: when it does not, everything up
     // to the matching EndLayerMask is skipped and the group paints unmasked, as it would live.
     bool skipping_mask = false;
@@ -242,6 +269,13 @@ void replay_paint_ops(const std::vector<PaintOp>& ops,
         case PaintOp::Kind::PushClip:
             sink.push_clip(std::get<PushClipOp>(op.payload).clip);
             break;
+        case PaintOp::Kind::PushShapeClip: {
+            const auto& ref = std::get<ShapeClipRefOp>(op.payload);
+            if (ref.index < shape_clips.size()) {
+                sink.push_shape_clip(shape_clips[ref.index]);
+            }
+            break;
+        }
         case PaintOp::Kind::PushTransform:
             sink.push_transform(std::get<PushTransformOp>(op.payload).transform);
             break;
@@ -348,6 +382,7 @@ const PaintRecord* PaintCache::find(const PaintCacheSignature& signature,
     ++counters_.hits;
     const PaintRecord& record = found->second.record;
     counters_.replayed_draws += record.ops.size() + (record.pushed_clip ? 1 : 0) +
+                                (record.pushed_shape_clip ? 1 : 0) +
                                 (record.pushed_transform ? 1 : 0) + (record.pushed_layer ? 1 : 0);
     return &record;
 }
@@ -366,6 +401,7 @@ void PaintCache::insert(PaintCacheSignature signature, const std::optional<Paint
 
     const std::size_t bytes = entry_bytes(signature, payload, record);
     const std::size_t calls = record.ops.size() + (record.pushed_clip ? 1 : 0) +
+                              (record.pushed_shape_clip ? 1 : 0) +
                               (record.pushed_transform ? 1 : 0) + (record.pushed_layer ? 1 : 0);
     // Evict until the new entry fits both budgets. An entry larger than the whole byte budget is
     // not stored (the newest entry is only guaranteed to be kept when it fits).
@@ -434,6 +470,10 @@ std::size_t PaintCache::entry_bytes(const PaintCacheSignature& /*signature*/,
     // The gradient side table (issue #731): charged at its own element size, which is what keeps
     // the budget honest now that a gradient no longer inflates every op.
     bytes += record.gradient_capacity() * sizeof(GradientPayload);
+    bytes += record.shape_clip_capacity() * sizeof(ShapeClipDraw);
+    for (const ShapeClipDraw& shape : record.shape_clips()) {
+        bytes += shape.vertices.capacity() * sizeof(rendering::gpu::clip::ClipVertex);
+    }
     bytes += owned_string_bytes(payload);
     for (const PaintOp& op : record.ops) {
         bytes += op_bytes(op);

@@ -100,7 +100,7 @@ bool paint_children_windowed(const Node& parent, const PaintContext& context, co
 
 // Inline-span children of a Text node are painted as attributed runs by the parent, never as their
 // own nodes (issue #229; elements-basic.md section 2.1).
-bool is_inline_span_child(const Node& parent, const Node& child) {
+inline bool is_inline_span_child(const Node& parent, const Node& child) {
     const auto& data = parent.paint_data();
     return data && data->kind == PaintKind::Text && data->has_span(child.id());
 }

@@ -64,6 +64,14 @@ struct GestureEvent {
     float scale = 1.0f;
     float rotation = 0.0f;
     double timestamp_s = 0.0;
+    // Press fields of the owning pointer, stamped by the long-press recognizer (0/None/defaults
+    // for the other recognizers): the InputPump turns a LongPress Began into a scene LongPress
+    // event, and `down_timestamp_s` is what makes the held duration computable at Began time.
+    Modifier modifiers = Modifier::None;
+    PointerKind pointer_kind = PointerKind::Mouse;
+    PointerButton button = PointerButton::None;
+    bool is_primary = false;
+    double down_timestamp_s = 0.0;
 };
 
 // Bounded output sink. Events beyond capacity are dropped; the arena never allocates.

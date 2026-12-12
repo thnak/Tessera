@@ -5,6 +5,8 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
+#include <optional>
+
 namespace tessera::ui::paint::detail {
 
 // The fill of a text selection. `::selection { background-color }` (stylesheet-v1 section 6.2)
@@ -16,6 +18,17 @@ namespace tessera::ui::paint::detail {
                                         const style::ComputedStyle& style,
                                         const PaintContext& context, const rhi::Color& text_color,
                                         float opacity);
+
+// The foreground colour of selected text: `::selection { color }` resolved against the element's
+// own colour, when a matched rule declares a colour different from the element's own; else nullopt
+// (the caller keeps the element colour and the plain emission). Unlike `selection_fill` there is no
+// engine default for the foreground: undeclared, `currentColor` and an element-colour declaration
+// all mean "paint the glyphs exactly as unselected" (`color` is inherited, so the pseudo style
+// holds the element colour itself and only the resolved-value comparison can tell a declaration
+// apart). A declared colour gets the element opacity, which `text_color` already carries.
+[[nodiscard]] std::optional<rhi::Color>
+selection_text_color(const Node& node, const style::ComputedStyle& style,
+                     const PaintContext& context, const rhi::Color& text_color, float opacity);
 
 // The caret colour: `caret-color` when it names a colour (`currentColor` is the style's `color`),
 // else `auto`, which is `text_color`. `opacity` multiplies a declared colour only: `text_color` has

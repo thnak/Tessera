@@ -4952,26 +4952,12 @@ function include/tessera/ui/paint/list_marker_inside.hpp tessera::ui::paint::mar
 
 header include/tessera/ui/paint/paint_cache.hpp
 class include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintCache
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::DrawAssetOp
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::DrawBackdropOp
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::DrawTextOp
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::FillBoxShadowOp
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::FillRectOp
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::FillRoundedRectOp
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::FillRoundedRingOp
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::GradientRefOp
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintCacheConfig
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintCacheStats
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintCounts
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintOp
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintRecord
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintRecordCounts
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintRecordTail
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PushClipOp
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PushLayerOp
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PushTransformOp
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::RetainLayerOp
-alias include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::GradientPayload
 function include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::extend_paint_clip_hash
 function include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::replay_paint_ops
 
@@ -4982,6 +4968,24 @@ constant include/tessera/ui/paint/paint_cache_signature.hpp tessera::ui::paint::
 
 header include/tessera/ui/paint/paint_hook_mux.hpp
 class include/tessera/ui/paint/paint_hook_mux.hpp tessera::ui::paint::PaintHookMux
+
+header include/tessera/ui/paint/paint_ops.hpp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawAssetOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawBackdropOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::DrawTextOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::FillBoxShadowOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::FillRectOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::FillRoundedRectOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::FillRoundedRingOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::GradientRefOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::PaintOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::PushClipOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::PushLayerOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::PushTransformOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::RetainLayerOp
+struct include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::ShapeClipRefOp
+alias include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::GradientPayload
+alias include/tessera/ui/paint/paint_ops.hpp tessera::ui::paint::rhi
 
 header include/tessera/ui/paint/paint_pass.hpp
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::NodePaintHook
@@ -5044,11 +5048,15 @@ struct include/tessera/ui/paint/scene_style_sync.hpp tessera::ui::paint::SceneSt
 function include/tessera/ui/paint/scene_style_sync.hpp tessera::ui::paint::sync_scene_style
 function include/tessera/ui/paint/scene_style_sync.hpp tessera::ui::paint::sync_scene_style_scoped
 
+header include/tessera/ui/paint/shape_clip_draw.hpp
+struct include/tessera/ui/paint/shape_clip_draw.hpp tessera::ui::paint::ShapeClipDraw
+
 header include/tessera/ui/paint/subtree_paint_cache.hpp
 class include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreePaintCache
 struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreePaintCacheConfig
 struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreePaintCacheStats
 struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreeRecord
+struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreeRecordTables
 struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreeStatsDelta
 
 header include/tessera/ui/paint/text_field_geometry.hpp
@@ -5231,6 +5239,7 @@ struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ErrorInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::FocusEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ImageLoadEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::KeyEventInfo
+struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::LongPressEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::PointerEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ScrollEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::SizeChangeEvent
@@ -5252,6 +5261,7 @@ function include/tessera/ui/scene/event_payloads.hpp tessera::ui::event_text
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::focus_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::key_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::key_is
+function include/tessera/ui/scene/event_payloads.hpp tessera::ui::long_press_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::modifier_held
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::pointer_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::scroll_event_info
@@ -5335,6 +5345,9 @@ constant include/tessera/ui/scene/node.hpp tessera::ui::kNodeSizeExpected
 header include/tessera/ui/scene/node_builder.hpp
 class include/tessera/ui/scene/node_builder.hpp tessera::ui::build::El
 function include/tessera/ui/scene/node_builder.hpp tessera::ui::build::el
+
+header include/tessera/ui/scene/node_clip.hpp
+struct include/tessera/ui/scene/node_clip.hpp tessera::ui::NodeClip
 
 header include/tessera/ui/scene/node_fwd.hpp
 class include/tessera/ui/scene/node_fwd.hpp tessera::ui::Node
@@ -5466,6 +5479,7 @@ function include/tessera/ui/scene/scroll.hpp tessera::ui::allow_chain
 function include/tessera/ui/scene/scroll.hpp tessera::ui::animates_overscroll
 function include/tessera/ui/scene/scroll.hpp tessera::ui::apply_wheel_scroll
 function include/tessera/ui/scene/scroll.hpp tessera::ui::apply_wheel_scroll_smooth
+function include/tessera/ui/scene/scroll.hpp tessera::ui::find_node_by_id
 function include/tessera/ui/scene/scroll.hpp tessera::ui::is_notch_wheel
 function include/tessera/ui/scene/scroll.hpp tessera::ui::max_scroll_x
 function include/tessera/ui/scene/scroll.hpp tessera::ui::max_scroll_y

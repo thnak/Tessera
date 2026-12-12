@@ -549,6 +549,13 @@ target_link_libraries(double_click_tests PRIVATE tessera_scene)
 
 add_test(NAME double_click COMMAND double_click_tests)
 
+add_executable(wheel_long_press_tests
+    wheel_long_press_tests.cpp)
+
+target_link_libraries(wheel_long_press_tests PRIVATE tessera_input_pump)
+
+add_test(NAME wheel_long_press COMMAND wheel_long_press_tests)
+
 add_executable(focus_tests
     focus_tests.cpp)
 
@@ -2866,9 +2873,17 @@ add_test(NAME harfbuzz_shaper COMMAND harfbuzz_shaper_tests "${TESSERA_FONT_FIXT
 add_executable(font_features_tests
     font_features_tests.cpp)
 
+# Font-variant caps/position at the shaper (issue #998), split from font_features_tests at the
+# source-size cap; same links and fixture argument.
+add_executable(font_features_caps_tests
+    font_features_caps_tests.cpp)
+
 target_link_libraries(font_features_tests PRIVATE tessera_paint tessera_text)
 
 add_test(NAME font_features COMMAND font_features_tests "${TESSERA_FONT_FIXTURE}")
+
+target_link_libraries(font_features_caps_tests PRIVATE tessera_paint tessera_text)
+add_test(NAME font_features_caps COMMAND font_features_caps_tests "${TESSERA_FONT_FIXTURE}")
 
 add_executable(fallback_shaper_tests
     fallback_shaper_tests.cpp)
@@ -3487,6 +3502,13 @@ add_executable(lowering_animation_events_tests
 target_link_libraries(lowering_animation_events_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_animation_events COMMAND lowering_animation_events_tests)
+
+add_executable(lowering_gesture_events_tests
+    lowering_gesture_events_tests.cpp)
+
+target_link_libraries(lowering_gesture_events_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_gesture_events COMMAND lowering_gesture_events_tests)
 
 add_executable(lowering_nodes_reject_tests
     lowering_nodes_reject_tests.cpp)

@@ -34,32 +34,54 @@ public:
 
     // True when no rounded clip is open: every coverage query is 1.
     [[nodiscard]] bool empty() const {
-        return records_.empty();
+        return std::none_of(entries_.begin(), entries_.end(),
+                            [](const Entry& e) { return e.has_record; });
     }
 
     void push(const ui::paint::RoundedClip& clip) {
-        const bool rounded = clip.rounded();
-        pushed_.push_back(rounded);
-        if (rounded) {
-            records_.push_back(record_of(clip));
+        Entry entry;
+        entry.kind = Entry::Kind::Rounded;
+        if (clip.rounded()) {
+            entry.record = record_of(clip);
+            entry.has_record = true;
         }
+        entries_.push_back(std::move(entry));
+    }
+
+    // A `clip-path` shape (issue #615): owned record plus vertices, applied by the hard
+    // pixel-centre rule (`covers_pixel`), the same rule the shader uses in golden mode.
+    void push_shape(const ui::paint::ShapeClipDraw& clip) {
+        Entry entry;
+        entry.kind = Entry::Kind::Shape;
+        entry.record = clip.record;
+        entry.vertices = clip.vertices;
+        entry.has_record = true;
+        entries_.push_back(std::move(entry));
     }
 
     void pop() {
-        if (pushed_.empty()) {
-            return;
+        if (!entries_.empty()) {
+            entries_.pop_back();
         }
-        if (pushed_.back()) {
-            records_.pop_back();
-        }
-        pushed_.pop_back();
     }
 
     // The coverage of the open clips at the pixel centre (x, y).
     [[nodiscard]] float coverage(float x, float y) const {
         float result = 1.0f;
-        for (const rendering::gpu::clip::ClipRecord& record : records_) {
-            result *= rendering::gpu::clip::rounded_rect_coverage(record, x, y, aa_radius_);
+        for (const Entry& entry : entries_) {
+            if (!entry.has_record) {
+                continue;
+            }
+            if (entry.kind == Entry::Kind::Shape) {
+                const auto px = static_cast<std::int32_t>(std::floor(x));
+                const auto py = static_cast<std::int32_t>(std::floor(y));
+                result *= rendering::gpu::clip::covers_pixel(entry.record, px, py, entry.vertices)
+                              ? 1.0f
+                              : 0.0f;
+            } else {
+                result *=
+                    rendering::gpu::clip::rounded_rect_coverage(entry.record, x, y, aa_radius_);
+            }
             if (result <= 0.0f) {
                 return 0.0f;
             }
@@ -93,8 +115,14 @@ private:
         return record;
     }
 
-    std::vector<rendering::gpu::clip::ClipRecord> records_;
-    std::vector<bool> pushed_;
+    struct Entry {
+        enum class Kind : std::uint8_t { Rounded, Shape };
+        Kind kind = Kind::Rounded;
+        rendering::gpu::clip::ClipRecord record;
+        std::vector<rendering::gpu::clip::ClipVertex> vertices;
+        bool has_record = false;
+    };
+    std::vector<Entry> entries_;
     float aa_radius_ = 0.0f;
 };
 

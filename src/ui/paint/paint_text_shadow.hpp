@@ -118,6 +118,12 @@ public:
     void pop_clip() override {
         target_->pop_clip();
     }
+    [[nodiscard]] bool supports_shape_clip() const override {
+        return target_->supports_shape_clip();
+    }
+    void push_shape_clip(const ShapeClipDraw& clip) override {
+        target_->push_shape_clip(clip);
+    }
     [[nodiscard]] bool supports_transform() const override {
         return target_->supports_transform();
     }

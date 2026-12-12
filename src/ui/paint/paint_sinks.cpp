@@ -80,6 +80,10 @@ void Batched2DSink::push_clip(const RoundedClip& clip) {
                                                            clip.bottom_right, clip.bottom_left});
 }
 
+void Batched2DSink::push_shape_clip(const ShapeClipDraw& clip) {
+    renderer_->push_clip_shape(rendering::gpu::clip::ShapeClip{clip.record, clip.vertices});
+}
+
 void Batched2DSink::pop_clip() {
     renderer_->pop_clip();
 }

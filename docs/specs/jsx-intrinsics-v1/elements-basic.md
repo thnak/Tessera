@@ -37,7 +37,7 @@ IR kind `View`. Container; lays out its children with the style engine (Yoga). O
 | Children | nodes and text runs (section 0). Fragments splice; conditionals and `.map` allowed |
 | Props | `tabIndex` (`0` or `-1`), `autoFocus`, `focusTrap`, `focusGroup`, `typeahead` |
 | Implied role | `generic` |
-| Events | `onClick`; `onPointerDown`, `onPointerUp`, `onPointerMove`, `onPointerEnter`, `onPointerLeave`, `onPointerCancel` (payloads `ClickEvent`, `PointerEvent`); `onWheel` (`WheelEvent`); `onSizeChange` (`SizeChangeEvent`, [common-and-events.md](common-and-events.md) section 2); `onKeyDown`, `onKeyUp` (`KeyEvent`), `onFocus`, `onBlur` (`FocusEvent`), the last four on a focusable node |
+| Events | `onClick`, `onDoubleClick` (`ClickEvent`); `onLongPress` (`LongPressEvent`); `onPointerDown`, `onPointerUp`, `onPointerMove`, `onPointerEnter`, `onPointerLeave`, `onPointerCancel` (payload `PointerEvent`); `onWheel` (`WheelEvent`); `onSizeChange` (`SizeChangeEvent`, [common-and-events.md](common-and-events.md) section 2); `onKeyDown`, `onKeyUp` (`KeyEvent`), `onFocus`, `onBlur` (`FocusEvent`), the last four on a focusable node |
 | Ref | `View` |
 
 A `View` with `tabIndex` must declare `role` and have an accessible name, else
@@ -124,8 +124,8 @@ accessibility `activate` action, all delivered as `onClick`.
 | `label` | string | one-of content | - | E | `props.label` | Visible text. `label` is not a translation key [Q20] |
 | `disabled` | bool | no | `false` | E | `props.disabled` | Not focusable, no click/pointer/key events, `:disabled` pseudo-state ([`component-model-v1.md`](../component-model-v1.md) section 7), accessibility state disabled |
 
-Children: text runs and nodes. Events: `onClick`, the six pointer events, `onWheel`, `onKeyDown`,
-`onKeyUp`, `onFocus`, `onBlur`. Ref: `Button`.
+Children: text runs and nodes. Events: `onClick`, `onDoubleClick`, `onLongPress`, the six pointer
+events, `onWheel`, `onKeyDown`, `onKeyUp`, `onFocus`, `onBlur`. Ref: `Button`.
 
 Constraint `content`: a Button has visible content from exactly one of `label` or children, and
 needs an accessible name from `aria-label`, `label`, or its content.

@@ -75,6 +75,7 @@ std::uint64_t layer_retention_key(const PaintCacheSignature& s, float own_opacit
     h.add(s.glass_max_backdrop_area);
     h.add(static_cast<std::uint64_t>(static_cast<std::uint32_t>(s.list_ordinal)));
     h.add(s.list_item);
+    h.add(s.sink_supports_shape_clip);
     h.add(own_opacity);
     h.add(masked);
     h.add(static_cast<std::uint64_t>(filter.count));

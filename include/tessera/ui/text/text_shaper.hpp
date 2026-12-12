@@ -2,9 +2,11 @@
 
 #pragma once
 
+#include "tessera/ui/text/font_features.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <cstdint>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -40,6 +42,17 @@ public:
     virtual ~TextShaper() = default;
 
     [[nodiscard]] virtual ShapedRun shape(std::string_view utf8, const TextStyle& style) const = 0;
+
+    // Shapes with additional per-range feature requests (byte offsets into `utf8`), applied after
+    // the style's whole-run features. The default falls back to `shape()` and ignores the ranges,
+    // so a shaper without ranged features keeps the plain path; shapes that honour ranges override
+    // this (issue #1011).
+    [[nodiscard]] virtual ShapedRun
+    shape_with_ranges(std::string_view utf8, const TextStyle& style,
+                      std::span<const FontFeatureRange> ranges) const {
+        (void)ranges;
+        return shape(utf8, style);
+    }
 };
 
 } // namespace tessera::ui::text

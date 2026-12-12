@@ -8,6 +8,7 @@
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <string_view>
 
 // Glyph-run emission for one laid-out text line: the paint-time segment transform
@@ -31,5 +32,17 @@ void emit_line_runs(const text::TextLine& line, std::string_view text,
                     const text::TextStyle& text_style, const PaintTextMetricsSource& source,
                     float line_x, float line_top, float available_width, const rhi::Color& color,
                     PaintSink& sink, PaintStats& stats);
+
+// An optional selection colour split for one line (the editing-decoration path only): glyphs whose
+// logical byte range lies in [`begin`, `end`) are emitted in `color`, the rest in `base_color`.
+// Nullopt `color` means no split and the emission is the plain `base_color` one, byte-identical to
+// the overload above; a `begin == end` range likewise never matches a segment. The caller passes
+// visual runs in visual order, so an RTL run's selected part stays at its visual position inside
+// the run.
+void emit_line_runs(const text::TextLine& line, std::string_view text,
+                    const text::TextStyle& text_style, const PaintTextMetricsSource& source,
+                    float line_x, float line_top, float available_width,
+                    const rhi::Color& base_color, const std::optional<rhi::Color>& color,
+                    std::size_t begin, std::size_t end, PaintSink& sink, PaintStats& stats);
 
 } // namespace tessera::ui::paint::detail

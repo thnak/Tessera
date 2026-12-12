@@ -69,6 +69,19 @@ target_link_libraries(a11y_atspi_bridge_tests PRIVATE tessera_accessibility)
 
 add_test(NAME a11y_atspi_bridge COMMAND a11y_atspi_bridge_tests)
 
+# AT-SPI2 Text offsets are Unicode code points (slice T3a): mixed-width, combining-mark and
+# empty-text dispatch plus the converter floor rule. The direct converter checks include the
+# accessibility layer's internal header, so this target also names that private include directory
+# (the same one the library itself uses for the text layer's internal header).
+add_executable(a11y_atspi_text_offsets_tests
+    a11y_atspi_text_offsets_tests.cpp)
+
+target_link_libraries(a11y_atspi_text_offsets_tests PRIVATE tessera_accessibility)
+target_include_directories(a11y_atspi_text_offsets_tests
+    PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/accessibility)
+
+add_test(NAME a11y_atspi_text_offsets COMMAND a11y_atspi_text_offsets_tests)
+
 add_executable(a11y_atspi_demand_tests
     a11y_atspi_demand_tests.cpp)
 

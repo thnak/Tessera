@@ -387,7 +387,7 @@ Known limits of this slice, with the deferred integration:
 - The session has no reconnect/backoff: a closed or failed connection stays terminal until a host
   calls `start()` again, which reconnects from the session bus.
 - `Properties` is a static read-only table: `Set` and `PropertiesChanged` are not served.
-- Text offsets are UTF-8 byte offsets with one run for the whole text (no line/word boundaries).
+- Text offsets are Unicode code-point offsets, converted at the bridge boundary (mid-code-point byte offsets floor). Caret/selection await a snapshot payload (counts zero, set refuses).
 - `Value` reports the snapshot's textual value against a fixed 0..100 range with a 1 increment,
   because the snapshot does not carry ARIA `valuemin`/`valuemax` yet.
 

@@ -266,6 +266,10 @@ sibling painted later covers it like ordinary content.
   dash operation is needed; per-edge phase offsets are not supported.
 - Interaction: the host offers hit testing, click-to-seek, drag scrubbing and a hover
   ring (below); there is no hover-driven data readout.
+- Access-node exposure: figure nodes are not exposed as separate accessibility-tree children.
+  The snapshot builder walks real scene nodes, so per-node access nodes need new a11y
+  infrastructure (virtual children) rather than more painter state; the host's `aria-live` /
+  `aria-valuetext` announcements on the figure node are the interim surface.
 - Per-step announcements landed with the host: `aria-live="polite"` is declared on the
   figure node at attach, and `aria-valuetext` names the occupied steps
   (`"<task>: <node>"`, `"A to B"` while travelling), rewritten only when a step key

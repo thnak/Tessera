@@ -44,6 +44,7 @@ InputPump::InputPump(InputPumpConfig config)
 InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
     InputPumpStats stats;
     fired_count_ = 0;
+    gesture_root_ = &root;
 
     sampler_.sample(queue_, config_.max_events_per_tick);
     for (const InputEvent& event : sampler_.events()) {
@@ -119,6 +120,9 @@ void InputPump::set_gesture_callback(GestureCallback callback, void* user) {
 }
 
 void InputPump::tick(double timestamp_s) {
+    if (!gestures_enabled_) {
+        return;
+    }
     // Time-driven recognizers only (for example long press); a drag emits on pointer moves, which
     // pump() feeds with the scene root available for the scroll handoff. The root is not known
     // here, so a long-press claimed on a tick reaches the gesture callback only; `pump` is where
@@ -173,12 +177,50 @@ void InputPump::apply_context_menu_long_press(Node& root) {
 }
 
 void InputPump::deliver_gestures() {
-    if (gesture_callback_ == nullptr) {
+    for (const GestureEvent& event : gesture_arena_.events()) {
+        // The scene LongPress dispatch runs before the callback so observers see the post-dispatch
+        // scene (the same order as the scroll handoff in pump()).
+        if (event.kind == GestureKind::LongPress && event.phase == GesturePhase::Began) {
+            dispatch_long_press(event);
+        }
+        if (gesture_callback_ != nullptr) {
+            gesture_callback_(gesture_user_, event);
+        }
+    }
+}
+
+bool InputPump::chain_has_long_press_binding(const Node& target) {
+    for (const Node* node = &target; node != nullptr; node = node->parent()) {
+        if (node->has_event_binding(EventType::LongPress)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void InputPump::dispatch_long_press(const GestureEvent& gesture) {
+    if (gesture_root_ == nullptr || gesture.target_id == 0) {
         return;
     }
-    for (const GestureEvent& event : gesture_arena_.events()) {
-        gesture_callback_(gesture_user_, event);
+    Node* const target = find_node_by_id(*gesture_root_, gesture.target_id);
+    if (target == nullptr || !chain_has_long_press_binding(*target)) {
+        // Removed subtree or no LongPress handler on the chain: the gesture callback alone sees
+        // it (and a future context-menu translation may claim it, issue #1327).
+        return;
     }
+    Event event;
+    event.type = EventType::LongPress;
+    event.x = gesture.x;
+    event.y = gesture.y;
+    event.button = gesture.button;
+    event.pointer_id = gesture.pointer_id;
+    event.pointer_kind = gesture.pointer_kind;
+    event.timestamp_s = gesture.timestamp_s;
+    event.is_primary = gesture.is_primary;
+    event.modifiers = gesture.modifiers;
+    const double held = gesture.timestamp_s - gesture.down_timestamp_s;
+    event.hold_duration_s = held > 0.0 ? static_cast<float>(held) : 0.0f;
+    (void)dispatch_event_to(*target, event);
 }
 
 void InputPump::record_pan_sample(PanSlot& slot, const GestureEvent& event) {
@@ -326,6 +368,7 @@ void InputPump::reset() {
     sampler_.sample(queue_);
     router_.reset();
     fired_count_ = 0;
+    gesture_root_ = nullptr;
     gesture_arena_.reset();
     clear_pan_slots();
 }

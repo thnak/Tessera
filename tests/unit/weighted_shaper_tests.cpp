@@ -9,7 +9,9 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/text/font_face.hpp"
+#include "tessera/ui/text/font_features.hpp"
 #include "tessera/ui/text/font_text_measurer.hpp"
+#include "tessera/ui/text/text_shaper.hpp"
 #include "tessera/ui/text/weighted_shaper.hpp"
 
 #include <array>
@@ -18,10 +20,14 @@
 
 namespace {
 
+using tessera::ui::text::font_feature_tag;
 using tessera::ui::text::FontFace;
+using tessera::ui::text::FontFeatureRange;
 using tessera::ui::text::FontTextMeasurer;
 using tessera::ui::text::match_font_weight;
+using tessera::ui::text::ShapedRun;
 using tessera::ui::text::TextConstraints;
+using tessera::ui::text::TextShaper;
 using tessera::ui::text::TextStyle;
 using tessera::ui::text::WeightedShaper;
 
@@ -190,6 +196,57 @@ bool paint_cache_matches_cold(const FontFace& regular, const FontFace& bold) {
     return ok;
 }
 
+bool same_run(const ShapedRun& a, const ShapedRun& b) {
+    bool same = a.advance == b.advance && a.ascent == b.ascent && a.descent == b.descent &&
+                a.right_to_left == b.right_to_left && a.missing_glyphs == b.missing_glyphs &&
+                a.glyphs.size() == b.glyphs.size();
+    for (std::size_t i = 0; same && i < a.glyphs.size(); ++i) {
+        same = a.glyphs[i].id == b.glyphs[i].id && a.glyphs[i].cluster == b.glyphs[i].cluster &&
+               a.glyphs[i].face == b.glyphs[i].face && a.glyphs[i].advance == b.glyphs[i].advance &&
+               a.glyphs[i].x_offset == b.glyphs[i].x_offset &&
+               a.glyphs[i].y_offset == b.glyphs[i].y_offset;
+    }
+    return same;
+}
+
+// Per-range features (#1011): the base default, the weighted forwarding, and the face index the
+// ranged path stamps. Plex has `zero` (slashed zero substitutes the glyph), which is the ranged
+// probe here; Noto's `tnum` advance probe lives in the font_features test.
+bool ranges_forward_through_the_weighted_shaper(const FontFace& regular, const FontFace& bold) {
+    bool ok = true;
+    const WeightedShaper shaper({regular, bold});
+    const TextShaper& base = shaper;
+
+    const FontFeatureRange slashed_first{0, 1, {font_feature_tag('z', 'e', 'r', 'o'), 1}};
+    for (const int weight : {400, 700}) {
+        const TextStyle style = styled(weight);
+        const ShapedRun plain = shaper.shape("00", style);
+        const ShapedRun ranged = shaper.shape_with_ranges("00", style, {&slashed_first, 1});
+        const ShapedRun via_base = base.shape_with_ranges("00", style, {&slashed_first, 1});
+        ok = expect(plain.glyphs.size() == 2 && ranged.glyphs.size() == 2,
+                    "two zero glyphs with and without a range") &&
+             ok;
+        ok = expect(ranged.glyphs[0].id != plain.glyphs[0].id,
+                    "the ranged `zero` slashes only the first zero") &&
+             ok;
+        ok = expect(ranged.glyphs[1].id == plain.glyphs[1].id,
+                    "the zero outside the range is untouched") &&
+             ok;
+        const std::uint16_t face = static_cast<std::uint16_t>(weight == 700 ? 1 : 0);
+        ok = expect(ranged.glyphs[0].face == face && ranged.glyphs[1].face == face,
+                    "the ranged path stamps the picked face") &&
+             ok;
+        ok = expect(same_run(via_base, ranged), "the base virtual reaches the weighted override") &&
+             ok;
+        // An empty range list is exactly the plain shape, on both entry points.
+        ok = expect(same_run(shaper.shape_with_ranges("00", style, {}), plain) &&
+                        same_run(base.shape_with_ranges("00", style, {}), plain),
+                    "no ranges shapes exactly like shape()") &&
+             ok;
+    }
+    return ok;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -207,6 +264,7 @@ int main(int argc, char** argv) {
     ok = declared_weights(regular, bold, semi) && ok;
     ok = shaper_picks_the_face(regular, bold) && ok;
     ok = measurers_follow_the_face(regular, bold) && ok;
+    ok = ranges_forward_through_the_weighted_shaper(regular, bold) && ok;
     ok = paint_cache_matches_cold(regular, bold) && ok;
     if (ok) {
         tessera::testing::out() << "weighted_shaper: ok\n";

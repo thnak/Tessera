@@ -144,6 +144,20 @@ export interface WheelEvent {
   meta: boolean;
 }
 
+export interface LongPressEvent {
+  x: number;
+  y: number;
+  pointerId: number;
+  pointerType: "mouse" | "touch" | "pen";
+  button: number;
+  duration: number;
+  isPrimary: boolean;
+  shift: boolean;
+  ctrl: boolean;
+  alt: boolean;
+  meta: boolean;
+}
+
 export interface SizeChangeEvent {
   width: number;
   height: number;
@@ -232,6 +246,7 @@ export interface ViewProps extends CommonProps {
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
+  onLongPress?: (e: LongPressEvent) => void;
   onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
@@ -264,6 +279,7 @@ export interface TextProps extends CommonProps {
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
+  onLongPress?: (e: LongPressEvent) => void;
   onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
@@ -293,6 +309,7 @@ export interface ButtonProps extends CommonProps {
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
+  onLongPress?: (e: LongPressEvent) => void;
   onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
@@ -439,6 +456,7 @@ export interface ScrollProps extends CommonProps {
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
   onWheel?: (e: WheelEvent) => void;
+  onLongPress?: (e: LongPressEvent) => void;
   onContextMenu?: (e: ContextMenuEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;

@@ -24,6 +24,9 @@ set(TESSERA_A11Y_SOURCES
     atspi_bridge.cpp
     atspi_methods.cpp
     atspi_properties.cpp
+    # AT-SPI2 Text offsets are Unicode code points, not UTF-8 bytes (atspi_text_offsets.hpp); the
+    # conversion reuses the text layer's code-point helpers, hence the include/link below.
+    atspi_text_offsets.cpp
     atspi_session.cpp
     atspi_session_handshake.cpp
     atspi_session_pump.cpp
@@ -64,12 +67,22 @@ add_library(tessera_accessibility STATIC ${TESSERA_A11Y_SOURCES})
 target_include_directories(tessera_accessibility PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
 
+# `edit_grapheme.hpp` (the code-point walkers in `atspi_text_offsets.cpp`) is an internal header of
+# the text layer, so its directory is private and only that TU sees it; nothing public names it.
+target_include_directories(tessera_accessibility PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/ui/text)
+
 target_link_libraries(tessera_accessibility PUBLIC
     tessera_dbus
     tessera_scene
     tessera_style
     tessera_schema
     Threads::Threads)
+
+# PRIVATE on the text layer: its symbols only resolve the code-point helpers this target's own
+# objects reference, and the link still propagates to executables (CMake carries PRIVATE deps of
+# static libraries to their consumers), so no public header has to mention the text layer.
+target_link_libraries(tessera_accessibility PRIVATE tessera_text)
 
 # Static libraries do not link, but CMake carries PRIVATE link dependencies to the executables that
 # consume them, so a Windows app that uses the UIA provider links the system automation/COM

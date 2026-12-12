@@ -37,6 +37,11 @@ public:
 
     [[nodiscard]] ShapedRun shape(std::string_view utf8, const TextStyle& style) const override;
 
+    // Picks the face by weight exactly as `shape()` does, then forwards the ranges to it.
+    [[nodiscard]] ShapedRun
+    shape_with_ranges(std::string_view utf8, const TextStyle& style,
+                      std::span<const FontFeatureRange> ranges) const override;
+
     // The face index `shape` uses for a CSS weight; metrics providers use it to stay in step.
     [[nodiscard]] std::size_t index_for(int weight) const noexcept;
     [[nodiscard]] std::size_t size() const noexcept {

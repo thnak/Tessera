@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/scene/node_clip.hpp"
 #include "tessera/ui/scene/node_types.hpp"
 
 // Box geometry and paint-extent surface of `ui::Node` (docs/architecture/god-type-audit-v1.md
@@ -78,6 +79,14 @@ public:
     [[nodiscard]] float filter_reach() const;
     void set_filter_subtree(bool has_filter);
     [[nodiscard]] bool filter_subtree() const;
+
+    // `clip-path` hit shape (issue #615): the parsed basic shape in box-local coordinates,
+    // written by paint::sync_scene_style. A node never synced (a test scene) has none and hit
+    // testing falls back to the box. `has_clip_shape` is the hot-path query: the hit walk reads
+    // the parts block only for a node that has one.
+    void set_clip_shape(NodeClip shape);
+    [[nodiscard]] bool has_clip_shape() const;
+    [[nodiscard]] const NodeClip& clip_shape() const;
 
     // Layout's text-fit fact (issue #490): true when layout proved this node's text payload stays
     // inside the content box paint uses. `apply_layout` rewrites it every pass, so it is false

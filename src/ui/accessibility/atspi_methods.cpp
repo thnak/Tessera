@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "atspi_text_offsets.hpp"
 #include "tessera/ui/accessibility/atspi_bridge.hpp"
 
 #include <algorithm>
@@ -257,40 +258,52 @@ bool AtspiBridge::handle_text(const ParsedMessage& call, A11yIndex index,
     const std::string_view text = atspi_text(node);
 
     if (member == "GetCharacterCount") {
-        // Byte counts in this slice: the snapshot stores UTF-8 with no run/grapheme model yet.
-        start_reply(call.header, "i").write_int32(static_cast<std::int32_t>(text.size()));
+        // AT-SPI2 units are Unicode code points, not bytes (atspi_text_offsets.hpp).
+        start_reply(call.header, "i").write_int32(atspi_character_count(text));
     } else if (member == "GetText") {
         MessageReader reader(call.body);
-        std::int32_t start = reader.read_int32();
-        std::int32_t end = reader.read_int32();
+        const std::int32_t start = reader.read_int32();
+        const std::int32_t end = reader.read_int32();
         if (reader.failed()) {
             return reply_invalid_args(call.header, call.body, out);
         }
-        const auto size = static_cast<std::int32_t>(text.size());
-        start = std::clamp(start, 0, size);
-        end = std::clamp(end, start, size);
-        start_reply(call.header, "s")
-            .write_string(text.substr(static_cast<std::size_t>(start),
-                                      static_cast<std::size_t>(end - start)));
+        // The client's offsets are code points; translate to byte offsets before slicing, so a
+        // range can never split a multibyte sequence. Both clamp to the text, and an empty or
+        // reversed range stays empty.
+        const std::size_t begin = atspi_byte_offset_for_character(text, start);
+        const std::size_t stop = std::max(begin, atspi_byte_offset_for_character(text, end));
+        start_reply(call.header, "s").write_string(text.substr(begin, stop - begin));
     } else if (member == "GetTextAtOffset") {
         MessageReader reader(call.body);
-        (void)reader.read_int32();  // offset
+        (void)reader.read_int32();  // offset (code points)
         (void)reader.read_uint32(); // boundary
         if (reader.failed()) {
             return reply_invalid_args(call.header, call.body, out);
         }
-        // One run for the whole text: the snapshot has no line/word segmentation yet.
+        // One run for the whole text: the snapshot has no line/word segmentation yet. The run
+        // bounds are code-point offsets like every other Text offset.
         MessageWriter& writer = start_reply(call.header, "(sii)");
         writer.write_string(text);
         writer.write_int32(0);
-        writer.write_int32(static_cast<std::int32_t>(text.size()));
+        writer.write_int32(atspi_character_count(text));
     } else if (member == "GetCaretOffset") {
+        // Stub, slice T3b: the snapshot carries no caret position, so there is no byte offset to
+        // convert yet. Once it does, this answers
+        // `atspi_character_for_byte_offset(text, caret)` and `SetCaretOffset` queues the
+        // converted byte offset instead of refusing it.
         start_reply(call.header, "i").write_int32(0);
     } else if (member == "SetCaretOffset") {
+        // Stub, slice T3b: same missing snapshot payload as `GetCaretOffset`. Refusing the call
+        // (rather than accepting and forgetting it) is the honest answer until the caret exists.
+        (void)MessageReader(call.body).read_int32();
         start_reply(call.header, "b").write_bool(false);
     } else if (member == "GetSelectionCount") {
+        // Stub, slice T3b: the snapshot carries no per-node selection, so there is no selection
+        // to count. Zero here means "no selection data", not "an empty selection".
         start_reply(call.header, "i").write_int32(0);
     } else if (member == "GetSelection") {
+        // Stub, slice T3b: same missing per-node selection payload as `GetSelectionCount`; the
+        // ranges it will return are code-point offsets converted by atspi_text_offsets.hpp.
         start_reply(call.header, "a(ii)").write_array('(', [](MessageWriter&) {});
     } else {
         return false;

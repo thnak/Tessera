@@ -170,6 +170,10 @@ WindowHost::Impl::Impl(
     // The first insets apply at once, so a SafeArea never animates in from zero on startup.
     host->set_window_metrics(metrics);
     host->attach_input_router(pump.router());
+    // The gesture pipeline is on for window apps (issue #1328): the long-press recognizer feeds
+    // scene `onLongPress` handlers, and the drag recognizer feeds gesture-pan scrolling. Time-
+    // driven recognizers are advanced by pump_input() on every iteration.
+    pump.enable_gestures();
     // Issue #1327: a surviving ContextMenu request (secondary press, Shift+F10 / Menu key, or a
     // touch long-press) opens the host's default text menu, backed by the native clipboard.
     // Owned here, after `host`, so the clipboard outlives every menu that borrows it.

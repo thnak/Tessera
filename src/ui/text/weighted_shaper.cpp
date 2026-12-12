@@ -94,4 +94,19 @@ ShapedRun WeightedShaper::shape(std::string_view utf8, const TextStyle& style) c
     return run;
 }
 
+ShapedRun WeightedShaper::shape_with_ranges(std::string_view utf8, const TextStyle& style,
+                                            std::span<const FontFeatureRange> ranges) const {
+    if (shapers_.empty()) {
+        return {};
+    }
+    const std::size_t index = index_for(style.font_weight);
+    ShapedRun run = shapers_[index]->shape_with_ranges(utf8, style, ranges);
+    if (index != 0) {
+        for (Glyph& glyph : run.glyphs) {
+            glyph.face = static_cast<std::uint16_t>(index);
+        }
+    }
+    return run;
+}
+
 } // namespace tessera::ui::text

@@ -21,9 +21,12 @@ using tessera::rendering::rhi::Rect;
 using tessera::ui::Node;
 using tessera::ui::NodeId;
 using tessera::ui::paint::paint_scene;
+using tessera::ui::paint::PaintCache;
+using tessera::ui::paint::PaintContext;
 using tessera::ui::paint::PaintSink;
 using tessera::ui::paint::PaintStats;
 using tessera::ui::paint::RoundedClip;
+using tessera::ui::paint::ShapeClipDraw;
 using tessera::ui::paint::StyleProvider;
 using tessera::ui::style::ComputedStyle;
 
@@ -61,22 +64,43 @@ class RecordingSink final : public PaintSink {
 public:
     void fill_rect(const Rect&, const Color&) override {
         ++fills;
+        events.push_back("rect");
     }
-    void fill_rounded_rect(const Rect&, const Color&, float) override {
+    void fill_rounded_rect(const Rect& rect, const Color&, float) override {
         ++fills;
+        events.push_back("rounded");
+        (void)rect;
     }
     void push_clip(const RoundedClip& clip) override {
         clips.push_back(clip);
         push_after_fills.push_back(fills);
+        events.push_back("push_clip");
+        ++clip_depth;
     }
     void pop_clip() override {
         pop_after_fills.push_back(fills);
+        events.push_back("pop_clip");
+        --clip_depth;
+    }
+    [[nodiscard]] bool supports_shape_clip() const override {
+        return shape_capable;
+    }
+    void push_shape_clip(const ShapeClipDraw& clip) override {
+        shapes.push_back(clip);
+        shape_push_after_fills.push_back(fills);
+        events.push_back("push_shape");
+        ++clip_depth;
     }
 
+    bool shape_capable = false;
     std::size_t fills = 0;
     std::vector<RoundedClip> clips;
+    std::vector<ShapeClipDraw> shapes;
     std::vector<std::size_t> push_after_fills;
     std::vector<std::size_t> pop_after_fills;
+    std::vector<std::size_t> shape_push_after_fills;
+    std::vector<std::string> events;
+    int clip_depth = 0;
 };
 
 bool same_rect(const Rect& actual, const Rect& expected) {
@@ -219,6 +243,125 @@ bool test_padding_box_clip() {
            expect(child.world_bounds().y == 40.0f, "child keeps its scrolled position");
 }
 
+bool test_shape_clip_wraps_whole_node() {
+    Node root(1);
+    root.set_bounds({0, 0, 100, 100});
+    auto child_owner = std::make_unique<Node>(2);
+    child_owner->set_bounds({10, 10, 20, 20});
+    root.add_child(std::move(child_owner));
+
+    StubStyles styles;
+    styles.set(1,
+               styled({{"background-color", "black"}, {"clip-path", "circle(40px at 50px 50px)"}}));
+    styles.set(2, styled({{"background-color", "red"}}));
+
+    RecordingSink sink;
+    sink.shape_capable = true;
+    const PaintStats stats = paint_scene(root, styles, sink);
+    return expect(stats.clips == 1, "one shape clip counted") &&
+           expect(sink.shapes.size() == 1, "one shape pushed") &&
+           expect(sink.shape_push_after_fills.size() == 1 && sink.shape_push_after_fills[0] == 0,
+                  "shape pushes before the node's own background") &&
+           expect(sink.events.size() == 4 && sink.events[0] == "push_shape" &&
+                      sink.events[1] == "rect" && sink.events[2] == "rect" &&
+                      sink.events[3] == "pop_clip",
+                  "shape wraps background and child, pops last") &&
+           expect(sink.clip_depth == 0, "clip stack balanced") &&
+           expect(sink.shapes[0].record.kind == 1 /* Ellipse */, "circle is an ellipse record") &&
+           expect(sink.shapes[0].record.x == 10.0f && sink.shapes[0].record.y == 10.0f &&
+                      sink.shapes[0].record.width == 80.0f && sink.shapes[0].record.height == 80.0f,
+                  "shape bbox is centre plus radius");
+}
+
+bool test_shape_values_that_push_nothing() {
+    const char* const values[] = {"none", "url(#x)", "path('M0 0 L1 1')", "circle(", "bogus(1px)"};
+    for (const char* value : values) {
+        Node root(1);
+        root.set_bounds({0, 0, 40, 40});
+        StubStyles styles;
+        styles.set(1, styled({{"background-color", "black"}, {"clip-path", value}}));
+        RecordingSink sink;
+        sink.shape_capable = true;
+        const PaintStats stats = paint_scene(root, styles, sink);
+        if (!expect(stats.clips == 0 && sink.shapes.empty() && sink.fills == 1,
+                    "none/unsupported/invalid clip-path pushes nothing")) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool test_shape_skips_incapable_sink() {
+    Node root(1);
+    root.set_bounds({0, 0, 40, 40});
+    StubStyles styles;
+    styles.set(1, styled({{"background-color", "black"}, {"clip-path", "inset(10px round 5px)"}}));
+    RecordingSink sink; // shape_capable stays false
+    const PaintStats stats = paint_scene(root, styles, sink);
+    return expect(stats.clips == 0 && sink.shapes.empty() && sink.fills == 1 &&
+                      sink.clip_depth == 0,
+                  "incapable sink paints unclipped, pushes nothing");
+}
+
+bool test_shape_and_overflow_nesting() {
+    Node root(1);
+    root.set_bounds({0, 0, 100, 100});
+    auto child_owner = std::make_unique<Node>(2);
+    child_owner->set_bounds({10, 10, 20, 20});
+    root.add_child(std::move(child_owner));
+
+    StubStyles styles;
+    styles.set(1, styled({{"background-color", "black"},
+                          {"clip-path", "polygon(0 0, 100% 0, 0 100%)"},
+                          {"overflow-x", "hidden"},
+                          {"overflow-y", "hidden"}}));
+    styles.set(2, styled({{"background-color", "red"}}));
+
+    RecordingSink sink;
+    sink.shape_capable = true;
+    const PaintStats stats = paint_scene(root, styles, sink);
+    return expect(stats.clips == 2, "shape and overflow both counted") &&
+           expect(sink.shapes.size() == 1 && sink.shapes[0].vertices.size() == 3,
+                  "polygon carries its vertices") &&
+           expect(sink.events.size() == 6 && sink.events[0] == "push_shape" &&
+                      sink.events[1] == "rect" && sink.events[2] == "push_clip" &&
+                      sink.events[3] == "rect" && sink.events[4] == "pop_clip" &&
+                      sink.events[5] == "pop_clip",
+                  "order: shape, box, overflow, child, pops inside-out") &&
+           expect(sink.clip_depth == 0, "clip stack balanced");
+}
+
+bool test_shape_cache_replay_matches_live() {
+    Node root(1);
+    root.set_bounds({0, 0, 100, 100});
+    auto child_owner = std::make_unique<Node>(2);
+    child_owner->set_bounds({10, 10, 20, 20});
+    root.add_child(std::move(child_owner));
+
+    StubStyles styles;
+    styles.set(1,
+               styled({{"background-color", "black"}, {"clip-path", "circle(40px at 50px 50px)"}}));
+    styles.set(2, styled({{"background-color", "red"}}));
+
+    PaintCache cache;
+    PaintContext context;
+    context.paint_cache = &cache;
+
+    RecordingSink cold;
+    cold.shape_capable = true;
+    paint_scene(root, styles, cold, context);
+    const std::vector<std::string> cold_events = cold.events;
+
+    root.clear_subtree_dirty(tessera::ui::Dirty::All);
+    RecordingSink warm;
+    warm.shape_capable = true;
+    const PaintStats warm_stats = paint_scene(root, styles, warm, context);
+    return expect(warm.events == cold_events, "warm replay is byte-identical to cold paint") &&
+           expect(cache.stats().hits >= 1, "second paint hits the cache") &&
+           expect(warm_stats.clips == 1, "replayed shape still counts as a clip") &&
+           expect(warm.clip_depth == 0, "replay leaves the stack balanced");
+}
+
 } // namespace
 
 int main() {
@@ -228,6 +371,11 @@ int main() {
     ok = test_rectangular_clip() && ok;
     ok = test_nested_clips() && ok;
     ok = test_padding_box_clip() && ok;
+    ok = test_shape_clip_wraps_whole_node() && ok;
+    ok = test_shape_values_that_push_nothing() && ok;
+    ok = test_shape_skips_incapable_sink() && ok;
+    ok = test_shape_and_overflow_nesting() && ok;
+    ok = test_shape_cache_replay_matches_live() && ok;
 
     if (!ok) {
         return 1;

@@ -66,6 +66,11 @@ bool scroll_by(Node& node, float dx, float dy);
 // consumers use this instead of storing a raw pointer, so a removed subtree cannot be dereferenced.
 [[nodiscard]] Node* scroll_target_for_id(Node& root, NodeId id);
 
+// The first node under `root` (including `root`) whose id is `id`, or nullptr when the id is
+// unknown or 0. Gesture-to-scene dispatch resolves a recognizer's stored target id through this,
+// so a gesture whose pressed subtree was removed is dropped instead of dereferenced.
+[[nodiscard]] Node* find_node_by_id(Node& root, NodeId id);
+
 // Wheel default action: scroll the nearest scroll container by the wheel deltas converted with
 // kPixelsPerWheelUnit. Returns true when an offset changed. The caller must check
 // `Event::prevent_default` first; a wheel over a non-scrollable chain changes nothing.
