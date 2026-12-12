@@ -4,6 +4,7 @@
 
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/container_query.hpp"
+#include "tessera/ui/style/font_feature_values.hpp"
 #include "tessera/ui/style/keyframes.hpp"
 #include "tessera/ui/style/matched_style_memo.hpp"
 #include "tessera/ui/style/media_query.hpp"
@@ -186,6 +187,12 @@ public:
     [[nodiscard]] const std::vector<KeyframeBlock>& keyframes() const {
         return keyframes_;
     }
+    // The `@font-feature-values` alias table (issue #1031), with the blocks of non-matching
+    // `@media` queries already dropped. A named `font-variant-alternates` argument resolves against
+    // it through the family the element computes.
+    [[nodiscard]] const FontFeatureValuesTable& font_feature_values() const {
+        return font_feature_values_;
+    }
     [[nodiscard]] const std::map<std::string, std::uint32_t>& layer_order() const {
         return layer_order_;
     }
@@ -226,6 +233,7 @@ private:
     // `mutable` because matching is a read of the sheet; the buffer is scratch, not state.
     mutable std::vector<SelectorMatch> match_scratch_;
     std::vector<KeyframeBlock> keyframes_;
+    FontFeatureValuesTable font_feature_values_;
     std::vector<StyleDiagnostic> diagnostics_;
     std::map<std::string, std::uint32_t> layer_order_;
     std::vector<ContainerQuery> container_queries_;

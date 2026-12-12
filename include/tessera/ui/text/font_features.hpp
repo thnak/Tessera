@@ -7,6 +7,10 @@
 #include <cstdint>
 #include <string_view>
 
+namespace tessera::ui::style {
+class FontFeatureValuesTable;
+} // namespace tessera::ui::style
+
 namespace tessera::ui::text {
 
 // One OpenType feature request: a 4-byte tag packed big-endian ("tnum" -> 0x746E756D) and the
@@ -112,7 +116,14 @@ struct FontVariantValues {
 // caps, east-asian, position, then font-feature-settings, so a raw feature setting overrides the
 // matching variant keyword (CSS Fonts 4 section 6.12). An invalid value is ignored as a whole (the
 // CSS rule for an invalid declaration), never partly applied.
-[[nodiscard]] FontFeatures parse_font_features(const FontVariantValues& values);
+//
+// `font_feature_values` is the compiled sheet's `@font-feature-values` table and `font_family` the
+// element's computed `font-family`; when both are given, a named alternates argument resolves
+// against them. A null table (the default) leaves a name unresolved, selecting nothing.
+[[nodiscard]] FontFeatures
+parse_font_features(const FontVariantValues& values,
+                    const style::FontFeatureValuesTable* font_feature_values = nullptr,
+                    std::string_view font_family = {});
 
 // The parsers, exposed for tests. Each appends to 'out' and returns false (leaving 'out'
 // unchanged) when the value is invalid; 'normal' is valid and adds nothing.
@@ -122,6 +133,9 @@ bool parse_font_variant_caps(std::string_view value, FontFeatures& out);
 bool parse_font_variant_east_asian(std::string_view value, FontFeatures& out);
 bool parse_font_variant_position(std::string_view value, FontFeatures& out);
 bool parse_font_variant_alternates(std::string_view value, FontFeatures& out);
+bool parse_font_variant_alternates(std::string_view value, FontFeatures& out,
+                                   const style::FontFeatureValuesTable& table,
+                                   std::string_view font_family);
 bool parse_font_feature_settings(std::string_view value, FontFeatures& out);
 
 } // namespace tessera::ui::text

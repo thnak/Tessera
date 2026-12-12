@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/font_feature_values.hpp"
 #include "tessera/ui/style/font_variant_alternates.hpp"
 
 #include <array>
@@ -49,6 +50,27 @@ std::optional<Function> function_named(std::string_view name) {
     return std::nullopt;
 }
 
+std::optional<FontFeatureValuesKind> kind_for(Function function) {
+    switch (function) {
+    case Function::Stylistic:
+        return FontFeatureValuesKind::Stylistic;
+    case Function::Styleset:
+        return FontFeatureValuesKind::Styleset;
+    case Function::CharacterVariant:
+        return FontFeatureValuesKind::CharacterVariant;
+    case Function::Swash:
+        return FontFeatureValuesKind::Swash;
+    case Function::Ornaments:
+        return FontFeatureValuesKind::Ornaments;
+    case Function::Annotation:
+        return FontFeatureValuesKind::Annotation;
+    case Function::Historical:
+    case Function::kCount:
+        break;
+    }
+    return std::nullopt;
+}
+
 bool is_ident(std::string_view text) {
     if (text.empty() || !((text[0] >= 'a' && text[0] <= 'z') || text[0] == '_')) {
         return false;
@@ -62,10 +84,12 @@ bool is_ident(std::string_view text) {
     return true;
 }
 
-// One argument: an index (value set) or an alias ident (no index, valid but unresolved).
+// One argument: an index (value set) or an alias ident (no index, resolved against the sheet's
+// `@font-feature-values` table when the caller supplies one).
 struct Argument {
     bool has_index = false;
     std::uint32_t index = 0;
+    std::string_view ident;
 };
 
 std::optional<Argument> parse_argument(std::string_view text) {
@@ -86,7 +110,7 @@ std::optional<Argument> parse_argument(std::string_view text) {
         argument.has_index = true;
         return argument;
     }
-    return is_ident(text) ? std::optional<Argument>(argument) : std::nullopt;
+    return is_ident(text) ? std::optional<Argument>(Argument{false, 0, text}) : std::nullopt;
 }
 
 std::optional<std::vector<Argument>> parse_arguments(std::string_view list) {
@@ -147,18 +171,23 @@ std::optional<std::vector<std::string_view>> split_tokens(std::string_view text)
     return tokens;
 }
 
-} // namespace
-
-bool is_font_variant_alternates_word(std::string_view word) {
-    if (word == "historical-forms") {
-        return true;
+// The tags one resolved value of `function` selects (the same mapping the integer form uses).
+void apply_single(std::vector<FontVariantAlternateSetting>& out, Function function,
+                  std::uint32_t index) {
+    if (function == Function::Stylistic) {
+        add(out, "salt", index);
+    } else if (function == Function::Swash) {
+        add(out, "swsh", index);
+        add(out, "cswh", index);
+    } else if (function == Function::Ornaments) {
+        add(out, "ornm", index);
+    } else {
+        add(out, "nalt", index);
     }
-    const std::size_t open = word.find('(');
-    return open != std::string_view::npos && function_named(word.substr(0, open)).has_value();
 }
 
 std::optional<std::vector<FontVariantAlternateSetting>>
-parse_font_variant_alternates(std::string_view value) {
+parse_impl(std::string_view value, const FontFeatureValuesTable* table, std::string_view family) {
     const std::string text = tessera::detail::lower(tessera::detail::trim(value));
     if (text.empty()) {
         return std::nullopt;
@@ -171,6 +200,15 @@ parse_font_variant_alternates(std::string_view value) {
     if (!tokens || tokens->empty()) {
         return std::nullopt;
     }
+    // A named argument is not an error when the table has no entry for it: CSS treats an
+    // unresolved name as selecting nothing, so the function contributes no feature.
+    const auto aliases = [&](Function function, std::string_view ident) {
+        if (table == nullptr) {
+            return static_cast<const std::vector<std::uint32_t>*>(nullptr);
+        }
+        const auto kind = kind_for(function);
+        return kind ? table->find(family, *kind, ident) : nullptr;
+    };
     std::array<bool, static_cast<std::size_t>(Function::kCount)> seen{};
     for (const std::string_view token : *tokens) {
         Function function = Function::Historical;
@@ -205,33 +243,44 @@ parse_font_variant_alternates(std::string_view value) {
             if (arguments.size() != 1) {
                 return std::nullopt;
             }
-            if (!arguments[0].has_index) {
-                break;
-            }
-            const std::uint32_t index = arguments[0].index;
-            if (function == Function::Stylistic) {
-                add(out, "salt", index);
-            } else if (function == Function::Swash) {
-                add(out, "swsh", index);
-                add(out, "cswh", index);
-            } else if (function == Function::Ornaments) {
-                add(out, "ornm", index);
-            } else {
-                add(out, "nalt", index);
+            const Argument& argument = arguments[0];
+            if (argument.has_index) {
+                apply_single(out, function, argument.index);
+            } else if (const auto* values = aliases(function, argument.ident)) {
+                for (const std::uint32_t index : *values) {
+                    apply_single(out, function, index);
+                }
             }
             break;
         }
         case Function::Styleset:
             for (const Argument& argument : arguments) {
-                if (argument.has_index && argument.index >= 1 && argument.index <= 20) {
-                    add_numbered(out, 's', 's', argument.index);
+                if (argument.has_index) {
+                    if (argument.index >= 1 && argument.index <= 20) {
+                        add_numbered(out, 's', 's', argument.index);
+                    }
+                } else if (const auto* values = aliases(Function::Styleset, argument.ident)) {
+                    for (const std::uint32_t index : *values) {
+                        if (index >= 1 && index <= 20) {
+                            add_numbered(out, 's', 's', index);
+                        }
+                    }
                 }
             }
             break;
         case Function::CharacterVariant:
             for (const Argument& argument : arguments) {
-                if (argument.has_index && argument.index >= 1 && argument.index <= 99) {
-                    add_numbered(out, 'c', 'v', argument.index);
+                if (argument.has_index) {
+                    if (argument.index >= 1 && argument.index <= 99) {
+                        add_numbered(out, 'c', 'v', argument.index);
+                    }
+                } else if (const auto* values =
+                               aliases(Function::CharacterVariant, argument.ident)) {
+                    for (const std::uint32_t index : *values) {
+                        if (index >= 1 && index <= 99) {
+                            add_numbered(out, 'c', 'v', index);
+                        }
+                    }
                 }
             }
             break;
@@ -240,6 +289,27 @@ parse_font_variant_alternates(std::string_view value) {
         }
     }
     return out;
+}
+
+} // namespace
+
+bool is_font_variant_alternates_word(std::string_view word) {
+    if (word == "historical-forms") {
+        return true;
+    }
+    const std::size_t open = word.find('(');
+    return open != std::string_view::npos && function_named(word.substr(0, open)).has_value();
+}
+
+std::optional<std::vector<FontVariantAlternateSetting>>
+parse_font_variant_alternates(std::string_view value) {
+    return parse_impl(value, nullptr, {});
+}
+
+std::optional<std::vector<FontVariantAlternateSetting>>
+parse_font_variant_alternates(std::string_view value, const FontFeatureValuesTable& table,
+                              std::string_view font_family) {
+    return parse_impl(value, &table, font_family);
 }
 
 } // namespace tessera::ui::style
