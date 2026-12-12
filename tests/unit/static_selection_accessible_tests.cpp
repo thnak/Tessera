@@ -16,7 +16,6 @@
 
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -302,6 +301,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "static_selection_accessible: ok\n";
+    tessera::testing::out() << "static_selection_accessible: ok\n";
     return 0;
 }

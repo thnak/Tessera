@@ -18,7 +18,6 @@
 #include "tessera/testing/err_stream.hpp"
 
 #include <expected>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -351,6 +350,6 @@ int main() {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen flow figure tests passed\n";
+    tessera::testing::out() << "codegen flow figure tests passed\n";
     return 0;
 }

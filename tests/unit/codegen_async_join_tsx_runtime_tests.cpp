@@ -19,9 +19,9 @@
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/task_scope.hpp"
 #include "tessera/runtime/task_time.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/test_app.hpp"
 
-#include <iostream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -32,15 +32,15 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_text(const std::string& actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << " (expected \"" << expected << "\", got \"" << actual
-                  << "\")\n";
+        tessera::testing::err() << "FAIL: " << message << " (expected \"" << expected
+                                << "\", got \"" << actual << "\")\n";
         ++failures;
     }
 }
@@ -225,9 +225,9 @@ int main() {
     test_all_settled_turns_a_failure_into_a_value();
     test_unmount_cancels_every_child();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen async join tsx runtime tests passed\n";
+    tessera::testing::out() << "codegen async join tsx runtime tests passed\n";
     return 0;
 }
