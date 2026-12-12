@@ -11,8 +11,10 @@
 //
 // What it asserts, and why each one is the acceptance rather than a proxy for it:
 //
-//   * **one device**: `device_for_testing()` returns the same object for both windows. Before this
-//     slice each host created its own, so this is the refactor's whole point.
+//   * **one device**: the public `WindowHost::device()` returns the same object for both windows.
+//     Before this slice each host created its own, so this is the refactor's whole point. The
+//     seam is public since #1703 (the test-hooks `device_for_testing()` dereferences the same
+//     pointer and is asserted equal below).
 //   * **one renderer and one text stack**: the group reports a single presentation, and both
 //   windows
 //     draw through it. A second renderer would mean a second vertex ring and a second glyph atlas.
@@ -29,6 +31,7 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <utility>
@@ -109,11 +112,15 @@ void test_null_backend_shares_one_device() {
                       window_options("second", 400, 260), group);
 
     // The device is shared even when the presentation cannot be built: this is the assertion the
-    // null lane exists for.
-    expect(&first.device_for_testing() == &second.device_for_testing(),
-           "both null-backend windows present through the same device");
-    expect(&first.device_for_testing() == group.device_or_null(),
-           "the windows' device is the group's device");
+    // null lane exists for. The public seam (#1703) and the test-hooks accessor must name the
+    // same object, so hosted content built on either lands on the one group device.
+    expect(first.device() == second.device(),
+           "both null-backend windows share one device through WindowHost::device()");
+    expect(first.device() == group.device_or_null(), "the windows' device is the group's device");
+#if defined(TESSERA_VULKAN_TEST_HOOKS)
+    expect(first.device() == &first.device_for_testing(),
+           "the public device seam and the test-hooks accessor name the same device");
+#endif
     expect(group.window_count() == 2, "the null group counts both windows");
 }
 
@@ -161,8 +168,8 @@ void test_two_windows_share_one_device() {
     }
 
     // The acceptance's first clause: one device, not two.
-    expect(&first.device_for_testing() == &second.device_for_testing(),
-           "both windows present through the same device");
+    expect(first.device() == second.device(), "both windows present through the same device");
+    expect(first.device() == group.device_or_null(), "the windows' device is the group's device");
     expect(group.window_count() == 2, "the group counts both windows");
     expect(group.has_presentation(), "the group created one shared presentation");
 
@@ -287,6 +294,67 @@ void test_a_second_window_adopts_the_group_rate() {
            "a second window does not reset the group's pacing");
 }
 
+void test_single_window_host_exposes_its_owned_device() {
+    // Issue #1703: the single-window constructor builds a private group the caller never names,
+    // so `WindowHost::device()` is the only way hosted content (a ChartSurface in a node) can
+    // reach the device in window mode. The private group is always Vulkan, so availability
+    // decides the branch: with a device the accessor must return it (and hosted content must be
+    // able to allocate on it), without one it must answer nullptr rather than dereferencing the
+    // empty group. The shared-device half on the null backend is
+    // `test_null_backend_shares_one_device`.
+    WindowDeviceOptions probe_options;
+    probe_options.font_path = TESSERA_TEST_FONT;
+    probe_options.backend = tessera::rendering::rhi::Backend::Vulkan;
+    WindowDevice probe(probe_options);
+    auto root = make_root(1, "single");
+    WindowHost host(*root, compile_stylesheet("Text { font-size: 16px; }"),
+                    window_options("single", 320, 200));
+    if (!probe.available()) {
+        expect(host.device() == nullptr,
+               "a single-window host with no usable device exposes nullptr");
+        return;
+    }
+    expect(host.device() != nullptr,
+           "a single-window host exposes its privately owned group's device");
+    expect(host.device() == host.device(), "the exposed device is stable across reads");
+    // Hosted content must be able to allocate on the borrowed device without waiting.
+    const auto texture = host.device()->create_texture(tessera::rendering::rhi::TextureDesc{
+        .extent = {4, 4}, .format = tessera::rendering::rhi::TextureFormat::R8G8B8A8Unorm});
+    expect(texture != nullptr, "hosted content can create a texture on the exposed device");
+}
+
+void test_unavailable_group_device_is_null() {
+    // The nullptr half of the contract: a group whose backend cannot be created reports no
+    // device, and a window built on it must answer nullptr (never dereference the empty group),
+    // so the caller can skip its hosted content. Vulkan with no ICD is the deterministic
+    // unavailable case: instance creation fails and the factory reports nullptr. Where a
+    // driver exists the case is genuinely unavailable to prove, so it skips rather than asserts
+    // a falsehood.
+    const char* saved = std::getenv("VK_ICD_FILENAMES");
+    const std::string saved_value = saved != nullptr ? saved : "";
+    setenv("VK_ICD_FILENAMES", "/nonexistent/tessera-no-such-icd.json", 1);
+    WindowDeviceOptions device_options;
+    device_options.font_path = TESSERA_TEST_FONT;
+    device_options.backend = tessera::rendering::rhi::Backend::Vulkan;
+    WindowDevice group(device_options);
+    if (saved != nullptr) {
+        setenv("VK_ICD_FILENAMES", saved_value.c_str(), 1);
+    } else {
+        unsetenv("VK_ICD_FILENAMES");
+    }
+    if (group.available()) {
+        tessera::testing::out()
+            << "app_window_multi: skipped (a Vulkan device exists despite the bogus ICD)\n";
+        return;
+    }
+    expect(group.device_or_null() == nullptr, "an unavailable group has no device");
+    auto root = make_root(1, "unavailable");
+    WindowHost host(*root, compile_stylesheet("Text { font-size: 16px; }"),
+                    window_options("unavailable", 320, 200), group);
+    expect(host.device() == nullptr, "a window on an unavailable group exposes no device");
+    expect(!host.available(), "a window on an unavailable group is not available");
+}
+
 } // namespace
 
 int main() {
@@ -296,6 +364,8 @@ int main() {
     test_closing_one_leaves_the_other();
     test_resize_does_not_relayout_the_other();
     test_a_second_window_adopts_the_group_rate();
+    test_single_window_host_exposes_its_owned_device();
+    test_unavailable_group_device_is_null();
 
     if (g_failures != 0) {
         tessera::testing::err() << "app_window_multi: " << g_failures << " failure(s)\n";

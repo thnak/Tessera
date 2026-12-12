@@ -99,6 +99,13 @@ Fixed directly while building the sample:
   when a resize crosses a breakpoint, so viewport `@media` rules follow the window (#1251); a
   `CompiledStyleSheet` keeps its frozen answer. Tests: `app_capture_prepared_sheet` (unit) and
   `app_window_prepared_sheet` (GPU).
+- `WindowHost::device()` lends the window's RHI device to hosted content (caller-owned textures
+  in a node, the gallery `ChartsHost` shape) in window mode, the twin of capture mode's
+  `CaptureOptions::lend_device` (#1703). It returns the device-group's device, or `nullptr` when
+  the group has no usable backend; the borrow ends with the host (or the group), and a
+  device-loss recovery may replace it, so re-read it rather than caching it. `AppHost` stays
+  device-free by design; an app that owns its `WindowDevice` may use `WindowDevice::device()`
+  instead. Test: `app_window_multi` (GPU).
 - A component prop named `id` is a prop in a list template, not node metadata (#1220).
 - A handler passes a text field's `e.value` to a service call (#1221).
 - The context and accelerator dispatch reach nested components (#1216, #1217); the host drives `VirtualList` and a row can be a component (#1218, #1219).

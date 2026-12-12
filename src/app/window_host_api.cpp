@@ -139,6 +139,20 @@ const WindowFrameStats& WindowHost::stats() const {
     return impl_->stats;
 }
 
+rendering::rhi::Device* WindowHost::device() const noexcept {
+    // Read through the group, never the Impl's cached view: a device-loss recovery replaces the
+    // group's device object and refreshes the view, but a caller that re-reads here after the
+    // recovery must see the new object, and one that cached the old pointer must not be handed a
+    // dangling one by this accessor (issue #1703). A group with no device answers nullptr.
+    if (impl_ == nullptr) {
+        return nullptr;
+    }
+    if (impl_->group != nullptr) {
+        return impl_->group->device_or_null();
+    }
+    return impl_->device;
+}
+
 AppHost& WindowHost::host() {
     if (impl_->host == nullptr) {
         throw std::logic_error("tessera app window: host() requires an available window");

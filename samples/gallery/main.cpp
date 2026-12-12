@@ -314,18 +314,18 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
     std::unique_ptr<gallery::ChartsHost> charts;
     std::unique_ptr<tessera::rendering::path::PathRasterizer> chart_rasterizer;
     if constexpr (std::is_same_v<decltype(scene.page), gallery::ChartsPage>) {
-#if defined(TESSERA_VULKAN_TEST_HOOKS)
-        // The window path has no public device seam; the test-hooks accessor is the one the
-        // driver already uses, and the gallery is built with it on every lane.
+        // WindowHost::device() is the public twin of the capture lane's lend_device (#1703):
+        // the charts host its surfaces on the window's own device, in production builds too.
         chart_rasterizer = tessera::rendering::path::make_path_rasterizer(
             tessera::rendering::path::PathBackend::thorvg);
         if (chart_rasterizer != nullptr) {
-            charts = std::make_unique<gallery::ChartsHost>(host.device_for_testing(),
-                                                           *chart_rasterizer, scene.root);
-            (void)host.host().add_tick_host(*charts);
-            (void)host.host().add_node_paint_hook(*charts->paint_hook());
+            if (tessera::rendering::rhi::Device* device = host.device(); device != nullptr) {
+                charts =
+                    std::make_unique<gallery::ChartsHost>(*device, *chart_rasterizer, scene.root);
+                (void)host.host().add_tick_host(*charts);
+                (void)host.host().add_node_paint_hook(*charts->paint_hook());
+            }
         }
-#endif
     }
     apply_state(scene.root, args.state);
     // The library controls (Button on usePressFeedback) are inert until attached to the window's
