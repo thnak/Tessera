@@ -7,6 +7,9 @@
 
 #include "android_a11y_mapping.hpp"
 
+#include <algorithm>
+#include <utility>
+
 namespace tessera::hal::android {
 namespace {
 
@@ -14,7 +17,109 @@ using tessera::ui::a11y::Action;
 using tessera::ui::a11y::Role;
 using tessera::ui::a11y::State;
 
+// One decoded UTF-8 sequence. `length` is at least 1, so a walk always advances and never reads
+// past the string. A malformed sequence is one U+FFFD byte: the snapshot's text is engine-produced
+// and valid, but a defensive decoder must not be able to loop or overrun on a stray byte.
+struct Utf8Codepoint {
+    char32_t value = 0xFFFD;
+    std::size_t length = 1;
+};
+
+Utf8Codepoint decode_utf8(std::string_view text, std::size_t offset) noexcept {
+    const auto lead = static_cast<unsigned char>(text[offset]);
+    const auto continuation = [&text](std::size_t index) {
+        return index < text.size() && (static_cast<unsigned char>(text[index]) & 0xC0) == 0x80;
+    };
+    if (lead < 0x80) {
+        return {lead, 1};
+    }
+    if ((lead & 0xE0) == 0xC0 && continuation(offset + 1)) {
+        const auto next = static_cast<unsigned char>(text[offset + 1]);
+        return {static_cast<char32_t>(((lead & 0x1F) << 6) | (next & 0x3F)), 2};
+    }
+    if ((lead & 0xF0) == 0xE0 && continuation(offset + 1) && continuation(offset + 2)) {
+        const auto second = static_cast<unsigned char>(text[offset + 1]);
+        const auto third = static_cast<unsigned char>(text[offset + 2]);
+        return {
+            static_cast<char32_t>(((lead & 0x0F) << 12) | ((second & 0x3F) << 6) | (third & 0x3F)),
+            3};
+    }
+    if ((lead & 0xF8) == 0xF0 && continuation(offset + 1) && continuation(offset + 2) &&
+        continuation(offset + 3)) {
+        const auto second = static_cast<unsigned char>(text[offset + 1]);
+        const auto third = static_cast<unsigned char>(text[offset + 2]);
+        const auto fourth = static_cast<unsigned char>(text[offset + 3]);
+        return {static_cast<char32_t>(((lead & 0x07) << 18) | ((second & 0x3F) << 12) |
+                                      ((third & 0x3F) << 6) | (fourth & 0x3F)),
+                4};
+    }
+    return {};
+}
+
 } // namespace
+
+std::uint32_t android_offset_from_utf8(std::string_view text, std::uint32_t byte_offset) noexcept {
+    // Floor at a split code point, the same rule the AT-SPI reader uses: only whole sequences that
+    // end at or before `byte_offset` count.
+    const std::size_t limit = std::min<std::size_t>(byte_offset, text.size());
+    std::size_t index = 0;
+    std::uint32_t units = 0;
+    while (index < limit) {
+        const Utf8Codepoint codepoint = decode_utf8(text, index);
+        if (index + codepoint.length > limit) {
+            break;
+        }
+        index += codepoint.length;
+        units += codepoint.value > 0xFFFF ? 2 : 1;
+    }
+    return units;
+}
+
+std::uint32_t utf8_offset_from_android(std::string_view text, std::int32_t utf16_offset) noexcept {
+    if (utf16_offset <= 0) {
+        return 0;
+    }
+    const auto wanted = static_cast<std::uint32_t>(utf16_offset);
+    std::size_t index = 0;
+    std::uint32_t units = 0;
+    while (index < text.size() && units < wanted) {
+        const Utf8Codepoint codepoint = decode_utf8(text, index);
+        index += codepoint.length;
+        // A surrogate pair is two units; an offset that lands inside one therefore advances past
+        // the whole code point rather than naming half a character.
+        units += codepoint.value > 0xFFFF ? 2 : 1;
+    }
+    return static_cast<std::uint32_t>(index);
+}
+
+StaticSelectionTranslation static_selection_for(const A11yNodeInfo& info, std::int32_t start_utf16,
+                                                std::int32_t end_utf16) noexcept {
+    StaticSelectionTranslation translation;
+    if (info.editable) {
+        // The field owns its caret. The caller routes this to the editing runtime, whose conversion
+        // is the one that already keeps the IME, the selection handles and this request in sync.
+        translation.route = StaticSelectionRoute::Editable;
+        return translation;
+    }
+    if (start_utf16 < 0 || end_utf16 < 0) {
+        // One end absent is not a request for zero: a caller that names only the start has asked
+        // for something this mapping will not invent an end for.
+        translation.route = StaticSelectionRoute::Rejected;
+        return translation;
+    }
+    auto begin = utf8_offset_from_android(info.text, start_utf16);
+    auto end = utf8_offset_from_android(info.text, end_utf16);
+    if (begin > end) {
+        // A reversed range is a range, not an error: UIA's `Select` treats it the same way.
+        std::swap(begin, end);
+    }
+    translation.route = StaticSelectionRoute::Range;
+    translation.request.begin = begin;
+    translation.request.end = end;
+    translation.request.kind = begin == end ? ui::a11y::TextSelectionRequest::Caret
+                                            : ui::a11y::TextSelectionRequest::Range;
+    return translation;
+}
 
 const char* class_name_for(Role role) noexcept {
     // One switch with no `default`, so a new Role is a compile error here rather than a node that
@@ -241,6 +346,17 @@ A11yNodeInfo describe_node(const ui::a11y::ProviderAnswer& answer) noexcept {
     out.editable = answer.editable;
     out.scrollable = answer.scrollable;
     out.actions = actions_for(answer.actions);
+    // The snapshot's selection is UTF-8 bytes into the exposed text (issue #1326 tail T3b), while
+    // Android's node selection is in UTF-16 code units of the Java string. The provider already
+    // dropped a segment whose range falls outside that text, so this is a unit change, not a
+    // validation. An editable field carries no segment here by construction.
+    if (!out.editable && answer.has_selection) {
+        out.has_selection = true;
+        out.selection_start =
+            static_cast<std::int32_t>(android_offset_from_utf8(out.text, answer.selection_begin));
+        out.selection_end =
+            static_cast<std::int32_t>(android_offset_from_utf8(out.text, answer.selection_end));
+    }
     return out;
 }
 
