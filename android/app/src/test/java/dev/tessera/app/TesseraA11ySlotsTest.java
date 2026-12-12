@@ -37,46 +37,54 @@ public class TesseraA11ySlotsTest {
         assertEquals(8, TesseraA11ySlots.FLAG_CLICKABLE);
         assertEquals(9, TesseraA11ySlots.FLAG_LONG_CLICKABLE);
         assertEquals(10, TesseraA11ySlots.FLAG_COLLECTION_ITEM);
-        assertEquals(11, TesseraA11ySlots.FLAG_COUNT);
+        assertEquals(11, TesseraA11ySlots.FLAG_HAS_TEXT_SELECTION);
+        assertEquals(12, TesseraA11ySlots.FLAG_COUNT);
     }
 
     @Test
     public void boundsFollowTheFlags() {
         // Four slots, in the order the Java side reads them: x, y, width, height.
-        assertEquals(11, TesseraA11ySlots.BOUNDS_X);
-        assertEquals(12, TesseraA11ySlots.BOUNDS_Y);
-        assertEquals(13, TesseraA11ySlots.BOUNDS_W);
-        assertEquals(14, TesseraA11ySlots.BOUNDS_H);
+        assertEquals(12, TesseraA11ySlots.BOUNDS_X);
+        assertEquals(13, TesseraA11ySlots.BOUNDS_Y);
+        assertEquals(14, TesseraA11ySlots.BOUNDS_W);
+        assertEquals(15, TesseraA11ySlots.BOUNDS_H);
     }
 
     @Test
     public void theCollectionPositionFollowsTheBounds() {
         // 1-based position and set size, the pair `aria-posinset`/`aria-setsize` need.
-        assertEquals(15, TesseraA11ySlots.POS_IN_SET_SLOT);
-        assertEquals(16, TesseraA11ySlots.SET_SIZE_SLOT);
+        assertEquals(16, TesseraA11ySlots.POS_IN_SET_SLOT);
+        assertEquals(17, TesseraA11ySlots.SET_SIZE_SLOT);
+    }
+
+    @Test
+    public void theTextSelectionFollowsTheCollection() {
+        // A static text node's selected range, in UTF-16 code units, gated by the flag.
+        assertEquals(18, TesseraA11ySlots.SELECTION_START_SLOT);
+        assertEquals(19, TesseraA11ySlots.SELECTION_END_SLOT);
     }
 
     @Test
     public void theActionBlockStartsWhereTheCollectionEnds() {
         // `actionCountIndex` is the count slot; the ids follow it. Getting this wrong makes the count
         // and the first id the same slot, which is silent and always wrong.
-        assertEquals(17, TesseraA11ySlots.actionCountIndex());
-        assertEquals(18, TesseraA11ySlots.actionIndex(0));
-        assertEquals(25, TesseraA11ySlots.actionIndex(7)); // the eighth and last action
+        assertEquals(20, TesseraA11ySlots.actionCountIndex());
+        assertEquals(21, TesseraA11ySlots.actionIndex(0));
+        assertEquals(28, TesseraA11ySlots.actionIndex(7)); // the eighth and last action
     }
 
     @Test
     public void theChildBlockFollowsTheActions() {
-        assertEquals(26, TesseraA11ySlots.childCountIndex());
-        assertEquals(27, TesseraA11ySlots.childIndex(0));
-        assertEquals(90, TesseraA11ySlots.childIndex(63)); // the last of 64 children
+        assertEquals(29, TesseraA11ySlots.childCountIndex());
+        assertEquals(30, TesseraA11ySlots.childIndex(0));
+        assertEquals(93, TesseraA11ySlots.childIndex(63)); // the last of 64 children
     }
 
     @Test
     public void theArrayIsLargeEnoughForItsWorstCase() {
         // The last child's slot must be the last index. A one-off here is the classic buffer overflow
         // that JNI turns into memory corruption rather than an exception.
-        assertEquals(91, TesseraA11ySlots.slotCount());
+        assertEquals(94, TesseraA11ySlots.slotCount());
         assertTrue(
                 "the last action id fits",
                 TesseraA11ySlots.actionIndex(TesseraA11ySlots.MAX_ACTIONS - 1)

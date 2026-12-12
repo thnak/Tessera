@@ -28,6 +28,7 @@ struct AccessibilityHost::Impl {
                AccessibilityActionHandler handler, AccessibilityHostConfig config);
     void mark_dirty();
     [[nodiscard]] bool is_dirty() const;
+    void note_selection_revision(std::uint64_t revision);
     bool tick();
 
     // Starts one backend. Each returns false after reporting its own single diagnostic. The two
@@ -55,6 +56,9 @@ struct AccessibilityHost::Impl {
     // view.
     void map_action(ui::a11y::A11yIndex index, ui::a11y::Action action, std::string_view text,
                     AccessibilityAction& out);
+    // Turns one UIA caret/selection request (already in UTF-8 bytes) into the scene-side action.
+    // A stale index drops the request, exactly like an action.
+    void map_selection(const ui::a11y::UiaActionRequest& request, AccessibilityAction& out);
     // Runs a drained batch on the UI thread; a throwing handler ends the batch.
     void apply_actions(std::span<const AccessibilityAction> actions);
     // Marks dirty when the client area changed since the last tick (the POC's width/height check).
@@ -81,6 +85,8 @@ struct AccessibilityHost::Impl {
     // The AT-SPI backend's dirty flag. The UIA backend's flag lives in `UiaHost` (it owns the
     // publication contract), so `mark_dirty`/`is_dirty` forward there when it is the active one.
     bool dirty = false;
+    // The last static-selection revision the tree reflects (issue #1326 tail T3b).
+    std::uint64_t selection_revision = 0;
     bool diagnostic_reported = false;
 };
 

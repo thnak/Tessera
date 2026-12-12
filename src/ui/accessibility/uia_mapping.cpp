@@ -61,6 +61,15 @@ UiaControlType control_type_for(Role role) {
     return detail::role_traits(role).uia;
 }
 
+std::string_view uia_text(const A11yNode& node) {
+    // Mirrors `atspi_text`: a text field's painted text is its value, every other textual role
+    // exposes its name (the label the builder copied out of the scene).
+    if (detail::role_traits(node.role).editable) {
+        return value_of(node);
+    }
+    return name_of(node);
+}
+
 UiaPatterns patterns_for(const A11yNode& node) {
     UiaPatterns patterns = UiaPatterns::None;
     if (has_action(node.actions, Action::Press)) {
@@ -86,6 +95,10 @@ UiaPatterns patterns_for(const A11yNode& node) {
     if (node.table().is_cell) {
         patterns = patterns | UiaPatterns::GridItem | UiaPatterns::TableItem;
     }
+    // Same rule as AT-SPI's Text interface: a textual role with non-empty exposed text.
+    if (detail::role_traits(node.role).textual && !uia_text(node).empty()) {
+        patterns = patterns | UiaPatterns::Text;
+    }
     return patterns;
 }
 std::int32_t pattern_id(UiaPatterns pattern) {
@@ -106,6 +119,8 @@ std::int32_t pattern_id(UiaPatterns pattern) {
         return kUiaTablePatternId;
     case UiaPatterns::TableItem:
         return kUiaTableItemPatternId;
+    case UiaPatterns::Text:
+        return kUiaTextPatternId;
     case UiaPatterns::None:
         break;
     }

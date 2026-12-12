@@ -9,6 +9,7 @@
 
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/gesture.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -23,7 +24,6 @@
 #include "tessera/ui/style/sync_memo.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -39,7 +39,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }

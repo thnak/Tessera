@@ -12,7 +12,6 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "vicon_vector_assets.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -110,7 +109,7 @@ int main() {
                   "the decoded document size is the viewBox size");
         }
     } else {
-        std::cout << "vector decode check skipped: no SVG backend in this build\n";
+        tessera::testing::out() << "vector decode check skipped: no SVG backend in this build\n";
     }
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

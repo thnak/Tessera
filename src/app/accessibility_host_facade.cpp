@@ -35,6 +35,10 @@ bool AccessibilityHost::dirty() const {
     return impl_->is_dirty();
 }
 
+void AccessibilityHost::note_selection_revision(std::uint64_t revision) {
+    impl_->note_selection_revision(revision);
+}
+
 bool AccessibilityHost::tick() {
     return impl_->tick();
 }

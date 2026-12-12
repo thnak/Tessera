@@ -26,10 +26,46 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/node_types.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 
 namespace tessera::ui {
+
+// One node's share of the settled selection, in plain data (issue #1326 tail T3b): the node's
+// half-open byte range in its painted text, plus the construction serial the range was captured
+// against and the node's text length at capture. The accessibility bridge turns this into
+// code-point offsets; the app validates the id+serial against the live scene before publishing,
+// so a rebuilt node wearing the same id never contributes a stale segment.
+struct StaticSelectionSegment {
+    NodeId node = 0;
+    std::uint32_t serial = 0;
+    std::uint32_t begin = 0;      // first selected byte
+    std::uint32_t end = 0;        // one past the last selected byte
+    std::uint32_t text_bytes = 0; // the node's painted text length the offsets index
+};
+
+// The bridge's answer for "describe the settled selection" (issue #1326 tail T3b). A selection
+// spans at most one segment per text node, in document order; `caret_node`/`caret` name the
+// focus end (0 when there is none). The array bound is a refusal, never a truncation: a selection
+// covering more nodes than fit clears the snapshot and returns false, because the accessibility
+// consumer (whose own snapshot holds at most 256 nodes) could not address the extra ones anyway.
+inline constexpr std::size_t kMaxStaticSelectionSegments = 256;
+
+struct StaticSelectionSnapshot {
+    std::array<StaticSelectionSegment, kMaxStaticSelectionSegments> segments{};
+    std::size_t count = 0;
+    NodeId caret_node = 0;
+    std::uint32_t caret = 0;
+    bool has_caret = false;
+
+    void clear() noexcept {
+        count = 0;
+        caret_node = 0;
+        caret = 0;
+        has_caret = false;
+    }
+};
 
 // What the router asks the bridge to do with one input event. The router decides *when* (it owns
 // the press, the capture and the click streak); the bridge decides *what* (the hit, the range,
@@ -123,6 +159,22 @@ struct StaticSelectionBridge {
     // clears the published decoration in those cases, and returns what remains. Called whenever
     // the router is about to read the range (the copy chord) and on `reset`.
     StaticSelectionRange (*revalidate)(void* user, Node& root) = nullptr;
+    // Describes the settled selection as per-node segments plus the caret (issue #1326 tail T3b):
+    // resolves every segment against the live scene by id AND construction serial, clamps offsets
+    // to the live text, and skips a dead segment (gone, rebuilt under the same id, no longer a
+    // candidate) rather than serving stale text. Returns false - with `out` cleared - when the
+    // selection needs more than `kMaxStaticSelectionSegments` segments (a refusal, not a
+    // truncation). An empty selection returns true with `out` cleared. A null pointer means the
+    // host lends no selection description.
+    bool (*describe_selection)(void* user, Node& root, StaticSelectionSnapshot& out) = nullptr;
+    // Moves the settled selection (issue #1326 tail T3b): installs the half-open byte range
+    // `[anchor, focus)` in the text node `id`, both offsets clamped to the node's live text, and
+    // returns it in the same plain form as `apply`. A node that is gone, hidden, not a candidate,
+    // or has no text is refused (empty range, cleared selection). Used by the accessibility
+    // bridge's SetCaretOffset/SetSelection; a collapsed caret is `anchor == focus`. A null
+    // pointer leaves the selection to the pointer paths.
+    StaticSelectionRange (*set_selection)(void* user, Node& root, NodeId id, std::size_t anchor,
+                                          std::size_t focus) = nullptr;
 };
 
 // The selection scope root for `node` (issue #1326 slice 3b): the top of the contiguous

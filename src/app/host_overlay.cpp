@@ -99,6 +99,33 @@ void AppHost::set_selection_metrics(const ui::paint::PaintTextMetricsSource* met
     impl_->selection_metrics = metrics;
 }
 
+bool AppHost::describe_selection(ui::StaticSelectionSnapshot& out) {
+    ui::StaticSelectionBridge& bridge = impl_->selection_bridge;
+    if (bridge.describe_selection == nullptr) {
+        out.clear();
+        return true;
+    }
+    return bridge.describe_selection(bridge.user, impl_->root, out);
+}
+
+bool AppHost::set_selection(ui::NodeId node, std::size_t anchor, std::size_t focus) {
+    ui::StaticSelectionBridge& bridge = impl_->selection_bridge;
+    if (bridge.set_selection == nullptr) {
+        return false;
+    }
+    const ui::StaticSelectionRange range =
+        bridge.set_selection(bridge.user, impl_->root, node, anchor, focus);
+    if (range.node != 0) {
+        impl_->loop.mark_render_dirty();
+        return true;
+    }
+    return false;
+}
+
+std::uint64_t AppHost::selection_epoch() const {
+    return ui::static_selection_epoch(impl_->selection_bridge);
+}
+
 ui::OverlayHandle AppHost::open_overlay(ui::OverlaySpec spec) {
     const ui::OverlayHandle handle = overlays().open(std::move(spec));
     impl_->loop.mark_render_dirty();

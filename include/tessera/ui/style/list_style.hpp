@@ -53,4 +53,8 @@ struct ListStyleImage {
 // decimal, as CSS does. Empty for `none` and the bullet markers.
 [[nodiscard]] std::string list_marker_text(ListStyleType type, std::int32_t ordinal);
 
+// The bare counter text a `counter()`/`counters()` function produces, without the marker's `. `
+// suffix (`12`, `b`, `iv`). Same fallbacks as `list_marker_text`; empty for `none` and the bullets.
+[[nodiscard]] std::string format_counter_number(ListStyleType type, std::int32_t ordinal);
+
 } // namespace tessera::ui::style

@@ -8,8 +8,8 @@
 
 #include "scene_dynamic_test_support.hpp"
 #include "scene_session.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,7 +23,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_slots: " << message << "\n";
+        tessera::testing::err() << "scene_slots: " << message << "\n";
         ++g_failures;
     }
 }
@@ -148,9 +148,9 @@ int main() {
     test_named_and_indexed();
     test_length_and_index();
     if (g_failures != 0) {
-        std::cerr << g_failures << " scene slots check(s) failed\n";
+        tessera::testing::err() << g_failures << " scene slots check(s) failed\n";
         return 1;
     }
-    std::cout << "scene slots tests passed\n";
+    tessera::testing::out() << "scene slots tests passed\n";
     return 0;
 }

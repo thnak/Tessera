@@ -5,11 +5,11 @@
 // `font-synthesis`, `font-variation-settings` (validated and computed only). Grammar, inheritance,
 // `@supports`, and the feature the kerning value produces.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/supports.hpp"
 #include "tessera/ui/text/font_features.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace {
@@ -21,7 +21,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }

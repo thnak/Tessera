@@ -24,11 +24,12 @@ bool is_supported_pseudo_class(std::string_view name) {
            name == "has";
 }
 
-// `::part()` and `::selection` (its `background-color` fills a text selection) are the
-// pseudo-elements whose matching is implemented; the parse-only ones (`::before`, `::after`,
-// `::placeholder`) never match a scene node, so `@supports selector(::before)` answers false.
+// `::part()`, `::selection` and `::marker` are the pseudo-elements whose matching is implemented;
+// the parse-only ones (`::before`, `::after`, `::placeholder`) never match a scene node, so
+// `@supports selector(::before)` answers false. `::marker` styles the outside list marker
+// (docs/design/counters.md).
 bool is_supported_pseudo_element(std::string_view name) {
-    return name == "part" || name == "selection";
+    return name == "part" || name == "selection" || name == "marker";
 }
 
 bool list_supported(const SelectorList& list);

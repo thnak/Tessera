@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
 
 namespace tessera::ui::a11y {
 namespace {
@@ -23,6 +24,7 @@ SnapshotProvider::SnapshotProvider() {
 void SnapshotProvider::clear() {
     std::lock_guard lock(mutex_);
     nodes_.nodes.clear();
+    nodes_.selection.clear();
     slot_of_node_.fill(0);
     index_of_slot_.fill(kFreeSlot);
     virtual_id_of_index_.fill(kHostVirtualId);
@@ -40,6 +42,9 @@ void SnapshotProvider::publish(const A11ySnapshot& snapshot) {
     if (nodes_.nodes.size() > kMaxNodes) {
         nodes_.nodes.resize(kMaxNodes);
     }
+    // The selection travels WITH the tree (issue #1326 tail T3b), so it is copied here and never
+    // read from a second source: a client cannot see a range against a different tree.
+    nodes_.selection = snapshot.selection;
     node_count_ = nodes_.nodes.size();
     assign_slots();
     has_snapshot_ = true;
@@ -180,6 +185,19 @@ bool SnapshotProvider::describe(int virtual_id, ProviderAnswer& out) const {
     if (out.editable) {
         out.description = value_of(node);
         out.text = name_of(node);
+    } else {
+        // Static-text selection (issue #1326 tail T3b). The segment's offsets index the painted
+        // text; the window snapshot source only admits a segment whose exposed text is a prefix of
+        // that painted text, so a range inside `text` names characters a client can see. The same
+        // guard is re-applied here because the provider can also be driven from a snapshot built
+        // elsewhere: an out-of-range or reversed range is dropped, never clamped into a lie.
+        const A11ySelectionSegment* segment = nodes_.selection.segment_for(node.id);
+        if (segment != nullptr && segment->begin <= segment->end &&
+            segment->end <= out.text.size()) {
+            out.has_selection = true;
+            out.selection_begin = segment->begin;
+            out.selection_end = segment->end;
+        }
     }
     return true;
 }
@@ -261,6 +279,52 @@ bool SnapshotProvider::post_action(int virtual_id, Action action, std::string_vi
     if (!text.empty()) {
         std::memcpy(queued.text.data(), text.data(), text.size());
     }
+    ++action_count_;
+    return true;
+}
+
+bool SnapshotProvider::post_selection(int virtual_id, TextSelectionRequest selection,
+                                      std::uint32_t begin, std::uint32_t end) {
+    if (selection == TextSelectionRequest::None) {
+        return false;
+    }
+    std::lock_guard lock(mutex_);
+    const std::size_t index = index_of(virtual_id);
+    if (index == kMaxNodes) {
+        // A stale id from a tree the app already replaced: a normal race, not an error.
+        return false;
+    }
+    const A11yNode& node = nodes_.nodes[index];
+    // An editable field's selection belongs to the editing runtime. Refusing here keeps exactly one
+    // owner of that caret, which is why the Java bridge sends this request back to it instead.
+    if (node.role == Role::TextField) {
+        return false;
+    }
+    const std::string_view exposed = name_of(node);
+    const auto clamp = [&exposed](std::uint32_t offset) {
+        return static_cast<std::uint32_t>(std::min<std::size_t>(offset, exposed.size()));
+    };
+    begin = clamp(begin);
+    end = clamp(end);
+    if (begin > end) {
+        std::swap(begin, end);
+    }
+    if (selection == TextSelectionRequest::Caret) {
+        end = begin;
+    }
+    if (action_count_ == actions_.size()) {
+        // Bounded and drop-oldest: a client that queues faster than the UI thread drains cannot
+        // grow this queue or stretch a frame.
+        ++dropped_actions_;
+        return false;
+    }
+    ProviderAction& queued = actions_[action_count_];
+    queued = ProviderAction{};
+    queued.node = node.id;
+    queued.action = Action::None;
+    queued.selection = selection;
+    queued.selection_start = begin;
+    queued.selection_end = end;
     ++action_count_;
     return true;
 }

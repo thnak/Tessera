@@ -213,6 +213,7 @@ StaticSelectionRange drag_single_node(BridgeState& state, Node& root, Node& hit,
     const bool changed = state.controller.drag(target);
     if (changed) {
         (void)publish_here(*node, state.controller.range());
+        ++state.selection_epoch;
     }
     return plain_here(state.controller.range());
 }
@@ -350,6 +351,8 @@ StaticSelectionRange drag_extent(BridgeState& state, Node& root, std::uint32_t p
         return {}; // an endpoint gained spans at publish time: extent dropped (documented)
     }
     state.extent_installed = true;
+    state.selection_serial = 0; // an extent carries per-entry serials instead
+    ++state.selection_epoch;
     return extent_range_of(state);
 }
 

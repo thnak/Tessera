@@ -3,6 +3,7 @@
 #include "tessera/ui/accessibility/uia_provider.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace tessera::ui::a11y {
 namespace {
@@ -43,6 +44,9 @@ void UiaProvider::set_snapshot(A11ySnapshot& snapshot) {
         snapshot.nodes.resize(kMaxNodes);
     }
     snapshot_.nodes.swap(snapshot.nodes);
+    // The selection travels with the tree (issue #1326 tail T3b), so a client never reads a range
+    // against a different snapshot. It is plain data, so this is a bounded copy, not an alloc.
+    snapshot_.selection = snapshot.selection;
     rebuild_parents();
     ++generation_;
 }
@@ -239,6 +243,50 @@ std::expected<void, UiaError> UiaProvider::request_action(A11yIndex index, Actio
     return {};
 }
 
+std::expected<void, UiaError> UiaProvider::request_selection(A11yIndex index,
+                                                             TextSelectionRequest selection,
+                                                             std::uint32_t begin,
+                                                             std::uint32_t end) {
+    if (const auto thread = check_thread(); !thread) {
+        return thread;
+    }
+    const A11yNode* target = node(index);
+    if (target == nullptr) {
+        return std::unexpected(UiaError::UnknownNode);
+    }
+    const std::string_view exposed = uia_text(*target);
+    if (selection == TextSelectionRequest::None ||
+        !has_pattern(patterns_for(*target), UiaPatterns::Text)) {
+        // No Text pattern, no caret: the same honesty as refusing a pattern the element does not
+        // advertise. (A button's name is readable but is not a text range.)
+        return std::unexpected(UiaError::PatternNotSupported);
+    }
+    const auto clamp = [&exposed](std::uint32_t offset) {
+        return static_cast<std::uint32_t>(std::min<std::size_t>(offset, exposed.size()));
+    };
+    begin = clamp(begin);
+    end = clamp(end);
+    if (begin > end) {
+        std::swap(begin, end);
+    }
+    if (selection == TextSelectionRequest::Caret) {
+        end = begin;
+    }
+    UiaActionRequest request;
+    request.node = index;
+    request.action = Action::None;
+    request.selection = selection;
+    request.selection_start = begin;
+    request.selection_end = end;
+    {
+        std::lock_guard lock(actions_mutex_);
+        if (!queue_locked(request)) {
+            return std::unexpected(UiaError::QueueFull);
+        }
+    }
+    return {};
+}
+
 std::size_t UiaProvider::take_actions(std::span<UiaActionRequest> out) {
     std::lock_guard lock(actions_mutex_);
     const std::size_t taken = std::min(out.size(), action_count_);
@@ -275,12 +323,16 @@ void UiaProvider::rebuild_parents() {
 
 bool UiaProvider::queue_locked(const UiaActionRequest& request) {
     // A client can invoke the same node repeatedly before the UI thread drains; one final request
-    // is enough, and SetValue keeps the newest payload.
+    // is enough, and SetValue keeps the newest payload. Selection requests carry `Action::None`,
+    // so a caret/range move on one node coalesces too: the newest position wins.
     for (std::size_t offset = 0; offset < action_count_; ++offset) {
         UiaActionRequest& queued = actions_[(action_head_ + offset) % kMaxPendingUiaActions];
         if (queued.node == request.node && queued.action == request.action) {
             queued.value = request.value;
             queued.text = request.text;
+            queued.selection = request.selection;
+            queued.selection_start = request.selection_start;
+            queued.selection_end = request.selection_end;
             ++coalesced_;
             return true;
         }
