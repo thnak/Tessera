@@ -69,19 +69,27 @@ void test_metadata_dirty_domains() {
     check(metadata.set_element_tag("button") == Dirty::Style, "an element tag is a selector input");
     check(metadata.set_element_tag("button") == Dirty::Clean, "re-setting the tag is a no-op");
 
-    // Kind, automation id and role live on the node's identity and decor slots; the node-level
-    // setters must keep them off every dirty domain.
+    // Kind and automation id live on identity/decor slots and mark nothing. A changed role
+    // does mark Style (selector views read [role=...], so a change restyles - pinned in
+    // node_metadata_tests); rewriting the same role is a no-op that marks nothing.
     ui::Node node(1);
     node.clear_dirty(Dirty::All);
     node.set_element_kind("View");
     node.set_automation_id(7);
     node.set_automation_id(7);
     node.set_role("button");
+    check(ui::has_flag(node.dirty(), Dirty::Style), "setting a role marks Style");
     node.clear_role();
-    check(node.dirty() == Dirty::Clean, "a kind, an automation id and a role mark nothing");
+    check(ui::has_flag(node.dirty(), Dirty::Style), "clearing a role marks Style");
+    node.clear_dirty(Dirty::All);
+    node.set_role("button");
+    node.clear_dirty(Dirty::All);
+    node.set_role("button");
+    check(node.dirty() == Dirty::Clean, "kind, automation id and an unchanged role mark nothing");
     node.set_automation_id(9);
     node.set_role("link");
     check(node.automation_id() == 9 && node.role() == "link", "the decor values read back");
+    node.clear_dirty(Dirty::All);
     node.clear_role();
     check(node.role().empty(), "a cleared role reads back empty");
 }
