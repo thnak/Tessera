@@ -408,7 +408,7 @@ namespace icon_demo {
       (void)event;
       state_count_ = (state_count_ + 1);
       dirty_.set(kBit_state_count_);
-      apply_state();
+      schedule_update();
     }
   }
   namespace IconDemo_ids {

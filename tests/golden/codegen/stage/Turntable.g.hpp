@@ -372,7 +372,7 @@ namespace demo {
       (void)event;
       state_speed_ = (state_speed_ + 0.1);
       dirty_.set(kBit_state_speed_);
-      apply_state();
+      schedule_update();
     }
   }
 }

@@ -552,7 +552,7 @@ namespace topnav_demo {
       prop_onSelect_();
       }
       }
-      apply_state();
+      schedule_update();
     }
   }
   namespace TopNavItem_ids {

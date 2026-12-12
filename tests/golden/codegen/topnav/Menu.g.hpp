@@ -688,7 +688,7 @@ namespace topnav_demo {
       state_open_ = (!state_open_);
       dirty_.set(kBit_state_open_);
       }
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void MenuBase<Self>::handler_2(const tessera::ui::KeyEventInfo& e) {
@@ -698,7 +698,7 @@ namespace topnav_demo {
       state_open_ = true;
       dirty_.set(kBit_state_open_);
       }
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void MenuBase<Self>::handler_3(const tessera::ui::Event& event) {
@@ -706,7 +706,7 @@ namespace topnav_demo {
       (void)event;
       state_open_ = false;
       dirty_.set(kBit_state_open_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void MenuBase<Self>::handler_4(const tessera::ui::Event& event) {
@@ -714,7 +714,7 @@ namespace topnav_demo {
       (void)event;
       state_open_ = false;
       dirty_.set(kBit_state_open_);
-      apply_state();
+      schedule_update();
     }
   }
   namespace Menu_ids {

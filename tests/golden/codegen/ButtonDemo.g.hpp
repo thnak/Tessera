@@ -534,7 +534,7 @@ namespace button_demo {
       (void)event;
       state_count_ = (state_count_ + 1);
       dirty_.set(kBit_state_count_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::handler_2(const tessera::ui::Event& event) {
@@ -542,7 +542,7 @@ namespace button_demo {
       (void)event;
       state_count_ = (state_count_ + 100);
       dirty_.set(kBit_state_count_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::handler_3(const tessera::ui::Event& event) {
@@ -550,7 +550,7 @@ namespace button_demo {
       (void)event;
       state_count_ = (state_count_ + 10);
       dirty_.set(kBit_state_count_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::handler_4(const tessera::ui::Event& event) {
@@ -558,7 +558,7 @@ namespace button_demo {
       (void)event;
       state_count_ = (state_count_ + 1000);
       dirty_.set(kBit_state_count_);
-      apply_state();
+      schedule_update();
     }
   }
   namespace ButtonDemo_ids {

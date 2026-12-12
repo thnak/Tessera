@@ -424,7 +424,7 @@ namespace pending {
       }
       state_query_ = "next";
       dirty_.set(kBit_state_query_);
-      apply_state();
+      schedule_update();
     }
   }
 }

@@ -739,7 +739,7 @@ namespace bottomsheet_switcher_demo {
       }
       state_wasActive_ = prop_active_;
       dirty_.set(kBit_state_wasActive_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void BottomSheetSwitcherBase<Self>::handler_2(const tessera::ui::Event& event) {
@@ -751,7 +751,7 @@ namespace bottomsheet_switcher_demo {
       }
       }
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void BottomSheetSwitcherBase<Self>::handler_3(const tessera::ui::Event& event) {
@@ -763,7 +763,7 @@ namespace bottomsheet_switcher_demo {
       }
       }
       update_effects();
-      apply_state();
+      schedule_update();
     }
   }
   namespace BottomSheetSwitcher_ids {

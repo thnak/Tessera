@@ -848,7 +848,7 @@ namespace topnav_demo {
       prop_onSelect_();
       }
       }
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void MenuItemBase<Self>::handler_2(const tessera::ui::KeyEventInfo& e) {
@@ -858,7 +858,7 @@ namespace topnav_demo {
       state_subOpen_ = true;
       dirty_.set(kBit_state_subOpen_);
       }
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void MenuItemBase<Self>::handler_3(const tessera::ui::Event& event) {
@@ -866,7 +866,7 @@ namespace topnav_demo {
       (void)event;
       state_subOpen_ = false;
       dirty_.set(kBit_state_subOpen_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void MenuItemBase<Self>::handler_4(const tessera::ui::Event& event) {
@@ -874,7 +874,7 @@ namespace topnav_demo {
       (void)event;
       state_subOpen_ = false;
       dirty_.set(kBit_state_subOpen_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void MenuItemBase<Self>::handler_5(const tessera::ui::KeyEventInfo& e) {
@@ -884,7 +884,7 @@ namespace topnav_demo {
       state_subOpen_ = false;
       dirty_.set(kBit_state_subOpen_);
       }
-      apply_state();
+      schedule_update();
     }
   }
   namespace MenuItem_ids {

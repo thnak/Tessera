@@ -563,7 +563,7 @@ namespace pending {
       }
       pending_sync();
       update_effects();
-      apply_state();
+      schedule_update();
     }
   }
 }

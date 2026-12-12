@@ -449,7 +449,7 @@ namespace bottomsheet_switcher_demo {
       (void)event;
       state_open_ = true;
       dirty_.set(kBit_state_open_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void BottomSheetSwitcherPageBase<Self>::handler_2(const tessera::ui::Event& event) {
@@ -457,7 +457,7 @@ namespace bottomsheet_switcher_demo {
       (void)event;
       state_step_ = 2;
       dirty_.set(kBit_state_step_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void BottomSheetSwitcherPageBase<Self>::handler_3(const tessera::ui::Event& event) {
@@ -465,7 +465,7 @@ namespace bottomsheet_switcher_demo {
       (void)event;
       state_open_ = false;
       dirty_.set(kBit_state_open_);
-      apply_state();
+      schedule_update();
     }
   }
   namespace BottomSheetSwitcherPage_ids {

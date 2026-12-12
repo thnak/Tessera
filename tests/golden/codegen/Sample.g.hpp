@@ -615,7 +615,7 @@ namespace demo {
       }
       }
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void SampleBase<Self>::handler_2(const tessera::ui::TextChangeEvent& e) {
@@ -635,7 +635,7 @@ namespace demo {
       }
       }
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void SampleBase<Self>::handler_3(const tessera::ui::ClickEvent& event) {
@@ -656,7 +656,7 @@ namespace demo {
       }
       }
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void SampleBase<Self>::handler_4(const tessera::ui::Event& event) {
@@ -665,7 +665,7 @@ namespace demo {
       state_count_ = 7;
       dirty_.set(kBit_state_count_);
       update_effects();
-      apply_state();
+      schedule_update();
     }
   }
   namespace Sample_ids {

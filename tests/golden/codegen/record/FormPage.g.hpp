@@ -516,7 +516,7 @@ namespace demo {
       }
       state_form_ = std::move(tessera_next);
       }
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void FormPageBase<Self>::handler_2(const tessera::ui::Event& event) {
@@ -535,7 +535,7 @@ namespace demo {
       }
       state_form_ = std::move(tessera_next);
       }
-      apply_state();
+      schedule_update();
     }
   }
 }
