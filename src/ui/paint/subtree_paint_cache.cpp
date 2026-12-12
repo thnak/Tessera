@@ -120,9 +120,9 @@ std::size_t SubtreePaintCache::entry_bytes(const std::optional<PaintData>& paylo
                                            const SubtreeRecord& record) {
     std::size_t bytes = sizeof(Entry) + sizeof(NodeId) + 2 * sizeof(void*);
     bytes += record.ops.capacity() * sizeof(PaintOp);
-    bytes += record.gradients.capacity() * sizeof(GradientPayload);
-    bytes += record.shape_clips.capacity() * sizeof(ShapeClipDraw);
-    for (const ShapeClipDraw& shape : record.shape_clips) {
+    bytes += record.gradients().capacity() * sizeof(GradientPayload);
+    bytes += record.shape_clips().capacity() * sizeof(ShapeClipDraw);
+    for (const ShapeClipDraw& shape : record.shape_clips()) {
         bytes += shape.vertices.capacity() * sizeof(rendering::gpu::clip::ClipVertex);
     }
     if (payload.has_value()) {

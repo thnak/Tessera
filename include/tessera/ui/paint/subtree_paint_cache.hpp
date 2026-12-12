@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/copy_ptr.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 
 #include <cstddef>
@@ -45,13 +46,48 @@ struct SubtreeStatsDelta {
     std::size_t layers = 0;
 };
 
+// The side tables behind one pointer (issue #615): gradients (issue #731) and clip-path
+// shapes index into these, and a record carrying neither allocates nothing. Boxing both keeps
+// SubtreeRecord at its 176-byte ledger ceiling (node_ledger_probe) instead of growing a
+// third inline vector.
+struct SubtreeRecordTables {
+    std::vector<GradientPayload> gradients;
+    std::vector<ShapeClipDraw> shape_clips;
+};
+
 struct SubtreeRecord {
     std::vector<PaintOp> ops; // empty for a tombstone
-    std::vector<GradientPayload> gradients;
-    std::vector<ShapeClipDraw> shape_clips; // `clip-path` shapes the ops index (#615)
     SubtreeStatsDelta stats;
     bool tombstone = false;
+
+    [[nodiscard]] const std::vector<GradientPayload>& gradients() const {
+        return tables_ ? tables_.get()->gradients : empty_gradients();
+    }
+    [[nodiscard]] const std::vector<ShapeClipDraw>& shape_clips() const {
+        return tables_ ? tables_.get()->shape_clips : empty_shape_clips();
+    }
+    [[nodiscard]] std::vector<GradientPayload>& gradients_mut() {
+        return tables_.ensure().gradients;
+    }
+    [[nodiscard]] std::vector<ShapeClipDraw>& shape_clips_mut() {
+        return tables_.ensure().shape_clips;
+    }
+
+private:
+    static const std::vector<GradientPayload>& empty_gradients() {
+        static const std::vector<GradientPayload> kEmpty;
+        return kEmpty;
+    }
+    static const std::vector<ShapeClipDraw>& empty_shape_clips() {
+        static const std::vector<ShapeClipDraw> kEmpty;
+        return kEmpty;
+    }
+
+    tessera::detail::CopyPtr<SubtreeRecordTables> tables_;
 };
+
+static_assert(sizeof(SubtreeRecord) <= 176,
+              "the node ledger ceiling; side tables ride behind tables_ (issue #615)");
 
 struct SubtreePaintCacheStats {
     std::uint64_t hits = 0;
