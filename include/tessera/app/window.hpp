@@ -398,6 +398,18 @@ public:
     // The built-in services of this window's device group (`WindowDevice::services()`, #1611):
     // mount a root with it, or make it the parent of the app's own scope.
     [[nodiscard]] const appfw::ServiceContext& services() const;
+    // The RHI device this window presents through: the window's device group's device (issue #1703,
+    // the window-mode twin of `CaptureOptions::lend_device`). An app that hosts caller-owned
+    // textures in a node (the gallery `ChartsHost` shape) creates them on this device, so the
+    // single-window constructor needs no `WindowDevice` of its own to name one; an app that does
+    // own its group already has `WindowDevice::device()`. Returns nullptr while the group has no
+    // device (no usable backend), so a caller can skip its hosted content exactly as it skips
+    // painting when `available()` is false. The pointer is borrowed: it is the group's device
+    // object, so a device-loss recovery that replaces the device invalidates it - read it again
+    // after any recovery instead of caching it across frames, and never outlive the host (or the
+    // group, for the multi-window form). It never waits and never allocates.
+    [[nodiscard]] rendering::rhi::Device* device() const noexcept;
+
     // The host the driver feeds; expose for tests and late root style changes. Reference is stable
     // for the WindowHost lifetime.
     [[nodiscard]] AppHost& host();
