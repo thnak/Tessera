@@ -130,6 +130,36 @@ void test_event_arrow_body_rule() {
     }
 }
 
+// Issue #1705: a ternary whose arm is not a single supported call has no IR form, for the same
+// reason a sequential body rejects a non-setter statement. The rejection is the body's own
+// TESSERA_IR_UNSUPPORTED at the conditional statement.
+void test_ternary_arm_body_rule() {
+    const char* const bad[] = {"busy ? setBusy(false) : doThing()",
+                               "busy ? doThing() : setBusy(true)", "busy ? setBusy(false) : busy",
+                               "busy ? setBusy(false) : busy ? setBusy(true) : setBusy(false)",
+                               "busy ? busy && setBusy(false) : setBusy(true)"};
+    for (const char* body : bad) {
+        const auto fixture =
+            parse(component("  const [busy, setBusy] = useState<boolean>(false);\n",
+                            "<View onClick={() => { " + std::string(body) + "; }} />"));
+        const rules::ComponentAnalysis* analysis = analysis_of(*fixture);
+        check(analysis != nullptr && analysis->item != nullptr && analysis->item->returned &&
+                  analysis->item->returned->attributes.size() == 1,
+              "one event attribute");
+        if (analysis == nullptr || analysis->item == nullptr || !analysis->item->returned ||
+            analysis->item->returned->attributes.size() != 1 ||
+            !analysis->item->returned->attributes[0].expr) {
+            continue;
+        }
+        const lowering::HookLoweringContext context{*analysis->item, *analysis, fixture->map,
+                                                    "ui/Counter.tsx"};
+        const lowering::HandlerActionsResult actions =
+            lowering::lower_handler_actions(*analysis->item->returned->attributes[0].expr, context);
+        check(!actions.has_value(), std::string("rejected: ") + body);
+        check_eq(first_code(actions), "TESSERA_IR_UNSUPPORTED", std::string("code of ") + body);
+    }
+}
+
 void test_animated_set_options_are_bounded() {
     const auto fixture =
         parse(component("  const v = useAnimatedValue(1.0);\n",
@@ -255,6 +285,7 @@ int main() {
     test_array_list_initial_rejections();
     test_declared_handler_parameters_need_annotations();
     test_event_arrow_body_rule();
+    test_ternary_arm_body_rule();
     test_animated_set_options_are_bounded();
     test_animated_set_timing_is_literal();
     test_animated_set_on_complete_is_a_handler();

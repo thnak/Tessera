@@ -332,6 +332,21 @@ void test_native_preview_bodies() {
     check(!result->bindings[1].preview.has_value(), "an empty body has no preview");
     check(!result->bindings[2].preview.has_value(),
           "a body outside the preview rules has no preview and is not an error");
+
+    // Issue #1705: a conditional call is a preview body, so the designer runs the same branch.
+    const auto conditional = parse(
+        component("  const [count, setCount] = useState<int>(0);\n"
+                  "  // Note: bind::flip\n"
+                  "  const flip = (): void => { count > 0 ? setCount(0) : setCount(1); };\n"));
+    const auto conditional_result = lower(*conditional);
+    check(conditional_result.has_value(), "the conditional preview body lowers: " +
+                                              describe_errors(*conditional, conditional_result));
+    if (conditional_result && conditional_result->bindings.size() == 1) {
+        const ir::Binding& flip = conditional_result->bindings[0];
+        check(flip.preview.has_value() && flip.preview->actions.size() == 1 &&
+                  flip.preview->actions[0].kind == ir::ActionKind::If,
+              "the preview holds the conditional as one `If` action");
+    }
 }
 
 void test_empty_component() {
