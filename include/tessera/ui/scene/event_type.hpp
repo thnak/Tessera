@@ -104,7 +104,14 @@ enum class EventType : std::uint8_t {
     // through bindings like `Click`; `Event::keyboard_triggered` records the keyboard path and
     // `prevent_default` suppresses the default text menu. Appended after `DoubleClick` so
     // `is_animation_event` keeps its range and no enumerator value changes.
-    ContextMenu
+    ContextMenu,
+    // Synthesized by the gesture arena's long-press recognizer through the InputPump (issue
+    // #1328): dispatched once, when the press has been held for the recognizer's threshold within
+    // its slop, to the node hit at PointerDown. The recognizer's Ended/Canceled phases are not
+    // scene events. Appended after `DoubleClick` so `is_animation_event` keeps its range. Carries
+    // the pointer fields of the press and the held duration (`Event::hold_duration_s`); bubbles
+    // through bindings like `Click`.
+    LongPress
 };
 
 // True for the eight animation and transition events, which bubble through generated bindings.

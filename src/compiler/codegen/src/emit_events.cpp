@@ -29,7 +29,9 @@ constexpr PayloadRecord kPayloads[] = {
     {"ScrollEvent", "ScrollEventInfo", "scroll_event_info"},
     {"WheelEvent", "WheelEventInfo", "wheel_event_info"},
     {"ContextMenuEvent", "ContextMenuEventInfo", "context_menu_event_info"},
-    // Delivered by layout observation, not a scene Event: the converter is never applied.
+    {"LongPressEvent", "LongPressEventInfo",
+     "long_press_event_info"}, // Delivered by layout observation, not a scene Event: the converter
+                               // is never applied.
     {"SizeChangeEvent", "SizeChangeEvent", ""},
     // Delivered by the paint sink through ImageLoadTracker, not a scene Event (#1358).
     {"ImageLoadEvent", "ImageLoadEvent", ""},
@@ -67,6 +69,7 @@ constexpr EventTypeMapping kEventTypes[] = {
     // path below and never reach this table (#1617: Carousel reads the live offset/metrics).
     {"onScroll", "Scroll"},
     {"onContextMenu", "ContextMenu"},
+    {"onLongPress", "LongPress"},
     {"onFocus", "Focus"},
     {"onBlur", "Blur"},
     {"onChange", "EditText"},

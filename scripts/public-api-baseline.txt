@@ -5231,6 +5231,7 @@ struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ErrorInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::FocusEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ImageLoadEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::KeyEventInfo
+struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::LongPressEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::PointerEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ScrollEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::SizeChangeEvent
@@ -5252,6 +5253,7 @@ function include/tessera/ui/scene/event_payloads.hpp tessera::ui::event_text
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::focus_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::key_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::key_is
+function include/tessera/ui/scene/event_payloads.hpp tessera::ui::long_press_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::modifier_held
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::pointer_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::scroll_event_info
@@ -5466,6 +5468,7 @@ function include/tessera/ui/scene/scroll.hpp tessera::ui::allow_chain
 function include/tessera/ui/scene/scroll.hpp tessera::ui::animates_overscroll
 function include/tessera/ui/scene/scroll.hpp tessera::ui::apply_wheel_scroll
 function include/tessera/ui/scene/scroll.hpp tessera::ui::apply_wheel_scroll_smooth
+function include/tessera/ui/scene/scroll.hpp tessera::ui::find_node_by_id
 function include/tessera/ui/scene/scroll.hpp tessera::ui::is_notch_wheel
 function include/tessera/ui/scene/scroll.hpp tessera::ui::max_scroll_x
 function include/tessera/ui/scene/scroll.hpp tessera::ui::max_scroll_y

@@ -60,6 +60,8 @@ public:
     void on_claim_lost(std::uint32_t pointer_id) override;
 
 private:
+    [[nodiscard]] GestureEvent began_event(double timestamp_s) const;
+
     bool pressed_ = false;
     bool began_ = false;
     std::uint32_t pointer_id_ = 0;
@@ -68,6 +70,10 @@ private:
     float last_x_ = 0.0f;
     float last_y_ = 0.0f;
     double down_time_ = 0.0;
+    Modifier modifiers_ = Modifier::None;
+    PointerKind pointer_kind_ = PointerKind::Mouse;
+    PointerButton button_ = PointerButton::None;
+    bool is_primary_ = false;
 };
 
 // Drag: claims when the press moves beyond `drag_threshold`, then emits `Began`, `Changed` per

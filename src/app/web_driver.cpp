@@ -99,6 +99,9 @@ struct WebAppDriver::Impl {
             (void)pump.queue().push(event);
         }
         pump.pump(root, loop);
+        // Time-driven gesture recognizers (a held long press, #1328) advance on the same clock
+        // the web input translation stamps events with, so a stationary hold fires there too.
+        pump.tick(clock.now_seconds());
         if (scene_dirty(root)) {
             loop.mark_render_dirty();
         }
@@ -135,6 +138,8 @@ std::unique_ptr<WebAppDriver> WebAppDriver::create(ui::Node& root,
     config.dpi_scale = s.device_scale;
     config.text_measurer = std::move(measurer);
     s.host = std::make_unique<AppHost>(root, std::move(sheet), s.loop, config);
+    // The gesture pipeline is on for web apps too (issue #1328), driven by drain_input().
+    s.pump.enable_gestures();
     // Overlays see input first: Escape and back dismiss, a press outside closes popovers.
     s.pump.set_input_filter(
         [](void* user, ui::Node&, const ui::InputEvent& event) {

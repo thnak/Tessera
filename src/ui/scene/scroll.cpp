@@ -170,9 +170,10 @@ Node* scroll_target(Node& node) {
     return nullptr;
 }
 
-namespace {
-
 Node* find_node_by_id(Node& node, NodeId id) {
+    if (id == 0) {
+        return nullptr;
+    }
     if (node.id() == id) {
         return &node;
     }
@@ -183,8 +184,6 @@ Node* find_node_by_id(Node& node, NodeId id) {
     }
     return nullptr;
 }
-
-} // namespace
 
 Node* scroll_target_for_id(Node& root, NodeId id) {
     if (id == 0) {

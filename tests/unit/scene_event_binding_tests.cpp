@@ -109,6 +109,16 @@ void test_payload_mapping() {
     check(wheel.delta_x == -2.0f && wheel.delta_y == 9.0f, "wheel deltas map from scroll_x/y");
     check(wheel.shift && wheel.ctrl && !wheel.alt && !wheel.meta, "wheel modifiers map");
 
+    event.type = ui::EventType::LongPress;
+    event.hold_duration_s = 0.75f;
+    const ui::LongPressEventInfo held = ui::long_press_event_info(event);
+    check(held.x == 4.0f && held.y == 7.5f && held.pointer_id == 3,
+          "long press maps the pointer fields");
+    check(held.pointer_kind == ui::PointerKind::Pen && held.button == ui::PointerButton::Right,
+          "long press maps kind and button");
+    check(held.duration == 0.75f && held.is_primary, "long press maps duration and primary");
+    check(held.shift && held.ctrl && !held.alt && !held.meta, "long press maps modifiers");
+
     const ui::FocusEventInfo focus = ui::focus_event_info(event);
     (void)focus;
     check_eq(ui::error_info(event).code, "", "error info is empty until the boundary slice");

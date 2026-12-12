@@ -91,6 +91,15 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             locals.push_back({param.name + ".keyboard", param.name + ".keyboard", "bool"});
             continue;
         }
+        if (param.type == "LongPressEvent" && !param.name.empty()) {
+            // The press position in node-local logical px and the held duration in seconds when
+            // the long press fired (issue #1328).
+            locals.push_back({param.name + ".x", param.name + ".x", "float"});
+            locals.push_back({param.name + ".y", param.name + ".y", "float"});
+            locals.push_back({param.name + ".duration", param.name + ".duration", "float"});
+            continue;
+        }
+
         if (param.type == "ScrollEvent" && !param.name.empty()) {
             // Issue #1617: the live offset/metrics a scroll-spy or a paging control reads
             // (Carousel's nav buttons and fade edges). The C++ record spells them snake_case;

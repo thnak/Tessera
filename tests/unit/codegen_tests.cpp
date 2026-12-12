@@ -376,9 +376,50 @@ void test_double_click_event_binding() {
           "the adapter converts through click_event");
 }
 
+// `onLongPress` binds the scene `LongPress` event and converts through `long_press_event_info`
+// (issue #1328).
+void test_long_press_event_binding() {
+    ir::IrModule module;
+    module.name = "demo";
+    ir::Component component;
+    component.id = "comp::Held";
+    component.component_id = "1";
+    component.name = "Held";
+    component.state.push_back({"state::held", "held", "float", ir::make_literal(0.0)});
+    ir::Handler handler;
+    handler.id = "handler::1";
+    handler.params.push_back({"e", "LongPressEvent"});
+    ir::Action set;
+    set.kind = ir::ActionKind::Set;
+    set.target = "state::held";
+    set.value = ir::make_ref("e.duration");
+    handler.actions.push_back(std::move(set));
+    component.handlers.push_back(std::move(handler));
+    ir::Node root;
+    root.kind = ir::NodeKind::View;
+    root.id = "node::1";
+    root.events["onLongPress"] = "handler::1";
+    component.root = std::move(root);
+    module.components.push_back(std::move(component));
+
+    const auto result = generate_base(module);
+    check(result.has_value(), "onLongPress generates");
+    if (!result) {
+        tessera::testing::err() << "  error: " << result.error().front() << "\n";
+        return;
+    }
+    const std::string& text = (*result)[0].text;
+    check(contains(text, "->bind_event(tessera::ui::EventType::LongPress, "),
+          "onLongPress binds the scene LongPress event");
+    check(contains(text, "tessera::ui::long_press_event_info(event)"),
+          "the adapter converts through long_press_event_info");
+    check(contains(text, "e.duration"), "the handler reads the held duration");
+}
+
 } // namespace
 
 int main() {
+    test_long_press_event_binding();
     test_double_click_event_binding();
     test_fixture_is_valid();
     test_generated_shape();

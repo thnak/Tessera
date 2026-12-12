@@ -549,6 +549,13 @@ target_link_libraries(double_click_tests PRIVATE tessera_scene)
 
 add_test(NAME double_click COMMAND double_click_tests)
 
+add_executable(wheel_long_press_tests
+    wheel_long_press_tests.cpp)
+
+target_link_libraries(wheel_long_press_tests PRIVATE tessera_input_pump)
+
+add_test(NAME wheel_long_press COMMAND wheel_long_press_tests)
+
 add_executable(focus_tests
     focus_tests.cpp)
 
@@ -3487,6 +3494,13 @@ add_executable(lowering_animation_events_tests
 target_link_libraries(lowering_animation_events_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_animation_events COMMAND lowering_animation_events_tests)
+
+add_executable(lowering_gesture_events_tests
+    lowering_gesture_events_tests.cpp)
+
+target_link_libraries(lowering_gesture_events_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_gesture_events COMMAND lowering_gesture_events_tests)
 
 add_executable(lowering_nodes_reject_tests
     lowering_nodes_reject_tests.cpp)
