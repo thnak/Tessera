@@ -11,6 +11,7 @@
 #include "tessera/ui/style/layout_digest.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
+#include <bit>
 #include <memory>
 
 #include <yoga/Yoga.h>
@@ -34,6 +35,26 @@ void invalidate_fit(RetainedNode& retained) {
     YGNodeSetHasNewLayout(retained.node, true);
 }
 
+// Mixes the container context into the style digest. Any deterministic mix is enough: the value is
+// only ever compared with one this same function produced in this process. Zero is reserved for
+// "never built" (`RetainedWalk::style_digest`), so the result is kept non-zero.
+namespace {
+
+std::uint64_t apply_container_units(std::uint64_t digest, const ContainerUnits& units) noexcept {
+    constexpr std::uint64_t kMul = 0x9E3779B97F4A7C15ULL;
+    std::uint64_t mixed = digest;
+    mixed ^= (units.valid ? 1ULL : 0ULL) | (units.height_valid ? 2ULL : 0ULL);
+    mixed = (mixed ^ std::bit_cast<std::uint32_t>(units.width)) * kMul;
+    mixed = (mixed ^ std::bit_cast<std::uint32_t>(units.height)) * kMul;
+    return mixed == 0 ? 1 : mixed;
+}
+
+} // namespace
+
+std::uint64_t applied_style_digest(const LayoutInput& input) noexcept {
+    return apply_container_units(style::layout_digest(input.style), input.container_units());
+}
+
 // Re-applies the style of a node whose layout digest changed, and refreshes every fact the frame
 // path reads off it. Rebuilding from a pristine style rather than patching in place is what keeps
 // the retained tree equal to the from-scratch one: `apply_style` only writes the longhands the
@@ -42,7 +63,7 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
                       ParentFill parent_fill) {
     // A sibling that shares the style's storage was already applied this pass: copy the result.
     const std::shared_ptr<const void> storage = input.style.identity();
-    const AppliedStyleKey key{storage.get(), parent_fill};
+    const AppliedStyleKey key{storage.get(), parent_fill, input.container_units()};
     if (storage != nullptr) {
         if (const auto found = state.applied.find(key); found != state.applied.end()) {
             const AppliedStyle& template_style = found->second;
@@ -69,9 +90,11 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
     }
     YGNodeCopyStyle(retained.node, state.pristine);
     const std::uint64_t viewport_reads = viewport_unit_reads();
-    apply_style(retained.node, input.style, with_element_font_size(state.viewport, input.style));
+    LayoutViewport element = with_element_font_size(state.viewport, input.style);
+    element.container = input.container_units();
+    apply_style(retained.node, input.style, element);
     apply_parent_fill_style(retained.node, input.style, parent_fill);
-    retained.aux->walk.style_digest = style::layout_digest(input.style);
+    retained.aux->walk.style_digest = applied_style_digest(input);
     retained.aux->walk.viewport_dependent = viewport_unit_reads() != viewport_reads;
     invalidate_fit(retained); // text style, padding and `display` all feed the text-fit fact
     retained.aux->walk.parent_fill = parent_fill;

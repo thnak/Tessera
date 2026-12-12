@@ -22,8 +22,8 @@ namespace tessera::ui::layout {
 // facts a caller acts on (whether a frame is owed, and whether the cascade gate was open at all).
 struct LayoutSettleResult {
     SettleStats stats;
-    // True when the stylesheet has `@container` rules AND at least one container is registered, so
-    // the loop ran. False means the call cost one boolean test and nothing else.
+    // True when the stylesheet has `@container` rules or a `cq*` length AND at least one container
+    // is registered, so the loop ran. False means the call cost one boolean test and nothing else.
     bool active = false;
     // True when the loop left work due (a round-limit hit or a deferred observation): the caller
     // must ask the runtime loop for another frame.
@@ -110,7 +110,8 @@ public:
     [[nodiscard]] const SettleTotals& totals() const {
         return state_.totals();
     }
-    // True when the stylesheet has `@container` rules and at least one container is registered.
+    // True when the stylesheet has `@container` rules or `cq*` lengths and at least one container
+    // is registered.
     [[nodiscard]] bool active() const {
         return gate_open_ && tracker_.size() != 0;
     }
@@ -125,6 +126,9 @@ private:
     // The `@container` conditions of the active sheet, kept because the tracker re-evaluates them
     // against each container's published size on every round.
     std::vector<style::ContainerQuery> queries_;
+    // The last sheet's `has_container_units()`: a `cq*` length has to follow a container resize
+    // even when the sheet has no `@container` rule.
+    bool units_in_use_ = false;
     LayoutObserverSet observers_{kDefaultObservationRounds};
     LayoutSettleState state_;
     UpdateScheduler* scheduler_ = nullptr;

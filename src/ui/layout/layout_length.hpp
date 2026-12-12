@@ -42,8 +42,11 @@ struct Length {
                                                   const char* name);
 
 // Parses `text` as a length in the CSS units layout supports: `px`, `%`, `auto`, `em`/`rem`
-// (against the viewport's font size) and the viewport units the shared table names (issue #691).
-// Anything else is `Invalid`.
+// (against the viewport's font size), the viewport units the shared table names (issue #691), and
+// the container-query units `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` against
+// `viewport.container`. Anything else is `Invalid`; so is a `cq*` unit with no eligible ancestor
+// container (or a block-axis unit on an `inline-size` container), which makes the declaration
+// behave as unset - never a viewport fallback.
 [[nodiscard]] Length parse_length(std::string_view text, const LayoutViewport& viewport);
 
 // How many times, on this thread, `parse_length` resolved a viewport unit (`vw`, `vh`, `vmin`,

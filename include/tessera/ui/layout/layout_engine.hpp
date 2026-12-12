@@ -34,6 +34,21 @@ enum class TextFit : std::uint8_t {
     Overflows,
 };
 
+// The content box of the nearest eligible query container (`container-type: size` or
+// `inline-size`) of the node being laid out, as of the last published layout. Container-query
+// length units (`cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`) resolve against it; there is deliberately
+// no viewport fallback, because a viewport value under a container would be silently wrong
+// (docs/specs/stylesheet-v1.md). `height_valid` is false for an `inline-size` container, which
+// contains its inline axis only, so the block-axis units are invalid there.
+struct ContainerUnits {
+    bool valid = false;
+    bool height_valid = false;
+    float width = 0.0f;
+    float height = 0.0f;
+
+    bool operator==(const ContainerUnits&) const = default;
+};
+
 // What only some nodes carry: a Text's characters and their inline size runs, the wrap opt-in and
 // the list-marker indent, and a table cell's spans. `LayoutInput` is a per-node record held for
 // every node of the scene and its size is one cache line (`sizeof_layout_input`), so these sit
@@ -58,6 +73,10 @@ struct LayoutInputExtras {
     // Larger authored values clamp. Part of the layout signature.
     std::uint32_t col_span : 8 = 1;
     std::uint32_t row_span : 7 = 1;
+    // The nearest eligible ancestor container's content box; see `ContainerUnits`. Absent (the
+    // common case) until a host resolves it, so this costs a text node a few bytes and every other
+    // node nothing.
+    ContainerUnits container_units;
 };
 
 struct LayoutInput {
@@ -103,6 +122,18 @@ struct LayoutInput {
     [[nodiscard]] std::uint32_t row_span() const {
         return extras_ ? extras_.get()->row_span : 1;
     }
+    // The nearest eligible ancestor container's content box, resolved by the host from the last
+    // published layout. Default (and for a node with no extras) is "no eligible container", which
+    // makes every `cq*` length invalid. Part of the layout signature, because it changes boxes.
+    [[nodiscard]] ContainerUnits container_units() const {
+        return extras_ ? extras_.get()->container_units : ContainerUnits{};
+    }
+    void set_container_units(const ContainerUnits& units) {
+        if (!units.valid && !extras_) {
+            return;
+        }
+        extras_.ensure().container_units = units;
+    }
     void set_text(std::string value) {
         if (value.empty() && !extras_) {
             return;
@@ -145,12 +176,25 @@ private:
 };
 
 struct LayoutViewport {
+    LayoutViewport() = default;
+    // The three window fields, the form every caller uses. (`container` and `font_size` are
+    // per-element and the engine overwrites them.)
+    LayoutViewport(float width_value, float height_value, float dpi = 1.0f)
+        : width(width_value),
+          height(height_value),
+          dpi_scale(dpi) {}
+
     float width = 800.0f;
     float height = 600.0f;
     float dpi_scale = 1.0f;
     // What `em` means for the element being styled: its own computed font size (issue #608).
     // The engine sets it per element; `rem` is always the 16px root.
     float font_size = 16.0f;
+    // What `cq*` lengths mean for the element being styled: the nearest ancestor query container's
+    // content box, from the last published layout. Like `font_size`, this is per element and the
+    // engine overwrites it per node; the base viewport leaves it invalid. `cq*` is never resolved
+    // against `width`/`height` above - a viewport fallback under a container is silently wrong.
+    ContainerUnits container;
 };
 
 // Resolved padding plus border on each side, in logical pixels: the distance from the border box
