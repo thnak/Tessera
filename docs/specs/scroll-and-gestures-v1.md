@@ -225,14 +225,32 @@ hidden pass, or a memo eviction can never leave a stale or missing role behind.
   `mandatory` always snaps; `proximity` only when the nearest position is within a quarter of the
   scrollport, which is the distance CSS leaves to the user agent.
 - **When:** a pan released without a fling (a slow or stale release) and a fling that comes to rest
-  start the eased move to the target (`scroll_snap::settle`, the smooth-scroll animation); reduced
-  motion makes it a jump. A drag released past an edge springs back as before.
-- **Not yet:** wheel notches and keyboard scrolling are not snapped (they need the next position in
-  the direction of travel, not the nearest), nor is a fling steered to a snap position while it
-  flies; `scroll-snap-stop: always` has nothing to stop until then. `scroll_into_view` does not read
-  `scroll-margin`/`scroll-padding`.
+  start the eased move to the nearest target (`scroll_snap::settle`, the smooth-scroll animation);
+  reduced motion makes it a jump. A drag released past an edge springs back as before.
+- **Wheel and keyboard (directional):** a notch wheel step (and an arrow / Page Up / Page Down
+  through the same smooth path, or their immediate path when wheel smoothing is off) records the
+  direction and size of the applied step; when the move comes to rest the controller settles
+  directionally (`scroll_snap::settle_directional`) instead of to the nearest position:
+  - offset not on a snap position -> the nearest snap position in the direction of the last step
+    (so a forward notch never retreats to a closer position behind it);
+  - offset exactly on a snap position -> stay there unless the gesture overshot that position by at
+    least half the distance to the following one, then go to the following one.
+  Proximity reach applies to both. A direction reversal restarts the gesture at the turning point.
+- **Scroll snap stop:** `scroll-snap-stop: always` caps a directional settle at the first such
+  position past the gesture origin, so one wheel/key gesture never skips it. The nearest settle
+  used by drag release and fling does not consult it yet (a fling is steered by momentum, not by
+  the gesture's accumulated delta).
+- **Scroll into view:** `scroll_into_view` (focus traversal, the `scrollIntoView` ref action, and
+  automation) expands the revealed rect by the target's `scroll-margin-*` and shrinks the effective
+  window by the scroller's `scroll-padding-*` inside the alignment math; percentages resolve
+  against the scroller's scrollport extent on the axis. Every caller shares the function, so all
+  see the same result.
+- **Not yet:** a fling is not steered to a snap position while it flies, and `scroll-snap-stop`
+  only constrains the directional (wheel/key) settle. Scroll-driven animations
+  (`animation-timeline`) remain later.
 
-Test: `tests/unit/scroll_snap_tests.cpp`.
+Tests: `tests/unit/scroll_snap_tests.cpp` (target selection, directional settle, margins in
+scroll-into-view) and `tests/unit/key_scroll_tests.cpp` (the keyboard steps that feed it).
 
 ## 4. Nested scroll
 

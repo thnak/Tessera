@@ -5575,9 +5575,17 @@ enum include/tessera/ui/scene/scroll_snap.hpp tessera::ui::SnapStrictness
 function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::area
 function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::container
 function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::forget
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::forget_gesture
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::note_gesture_step
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::resolve_inset
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::scroll_margin
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::scroll_padding
 function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::set_area
 function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::set_container
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::set_scroll_margin
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::set_scroll_padding
 function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::settle
+function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::settle_directional
 function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::size
 function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::target
 constant include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::kProximityRatio

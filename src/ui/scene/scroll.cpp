@@ -3,6 +3,7 @@
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
+#include "tessera/ui/scene/scroll_snap.hpp"
 #include "tessera/ui/scene/scrollbar.hpp"
 
 #include <algorithm>
@@ -223,6 +224,11 @@ bool chain_scroll_delta(Node& innermost, float dx, float dy) {
         (void)scroll_by(*container, dx, dy);
         const float consumed_x = container->scroll_x() - before_x;
         const float consumed_y = container->scroll_y() - before_y;
+        if (consumed_x != 0.0f || consumed_y != 0.0f) {
+            // An immediate wheel step is a whole gesture of its own: settle directionally now.
+            scroll_snap::note_gesture_step(*container, consumed_x, consumed_y, before_x, before_y);
+            (void)scroll_snap::settle_directional(*container);
+        }
         changed = changed || consumed_x != 0.0f || consumed_y != 0.0f;
         dx -= consumed_x;
         dy -= consumed_y;
@@ -267,13 +273,38 @@ bool scroll_into_view(Node& node) {
             continue;
         }
         // World rect in the container's content space. A content point is visible when it is inside
-        // the scrollport window [scroll + inset_start, scroll + extent - inset_end], where the
-        // extent is the border box inset by both scrollport insets on that axis.
-        const rhi::Rect content = transformed_bounds(inverse, target->world_bounds());
-        const float left = ancestor->scrollport_left();
-        const float top = ancestor->scrollport_top();
-        const float extent_x = scrollport_width(*ancestor);
-        const float extent_y = scrollport_height(*ancestor);
+        // the snapport window [scroll + inset_start, scroll + extent - inset_end], where the
+        // scrollport is the border box inset by its scrollport insets on that axis and the snapport
+        // shrinks it further by `scroll-padding` (CSS Scroll Snap). The target's `scroll-margin-*`
+        // expands the rect that must become visible, so both are applied inside the alignment math.
+        rhi::Rect content = transformed_bounds(inverse, target->world_bounds());
+        const float port_x = scrollport_width(*ancestor);
+        const float port_y = scrollport_height(*ancestor);
+        float pad_left = 0.0f;
+        float pad_right = 0.0f;
+        float pad_top = 0.0f;
+        float pad_bottom = 0.0f;
+        if (const SnapInsets* padding = scroll_snap::scroll_padding(*ancestor)) {
+            // Percentages resolve against the scrollport extent on the axis (CSS Scroll Snap).
+            pad_left = scroll_snap::resolve_inset(padding->left, port_x);
+            pad_right = scroll_snap::resolve_inset(padding->right, port_x);
+            pad_top = scroll_snap::resolve_inset(padding->top, port_y);
+            pad_bottom = scroll_snap::resolve_inset(padding->bottom, port_y);
+        }
+        if (const SnapInsets* margin = scroll_snap::scroll_margin(*target)) {
+            const float margin_left = scroll_snap::resolve_inset(margin->left, port_x);
+            const float margin_right = scroll_snap::resolve_inset(margin->right, port_x);
+            const float margin_top = scroll_snap::resolve_inset(margin->top, port_y);
+            const float margin_bottom = scroll_snap::resolve_inset(margin->bottom, port_y);
+            content.x -= margin_left;
+            content.width += margin_left + margin_right;
+            content.y -= margin_top;
+            content.height += margin_top + margin_bottom;
+        }
+        const float left = ancestor->scrollport_left() + pad_left;
+        const float top = ancestor->scrollport_top() + pad_top;
+        const float extent_x = std::max(0.0f, port_x - pad_left - pad_right);
+        const float extent_y = std::max(0.0f, port_y - pad_top - pad_bottom);
 
         float next_x = ancestor->scroll_x();
         float next_y = ancestor->scroll_y();
