@@ -285,6 +285,22 @@ bool height_excludes_captions() {
            expect(box_is(border_box, 221, 0, 15, 100, 74), "row fills the content box");
 }
 
+bool percentage_padding_in_caption_width() {
+    // Padding percentages resolve against the containing block's width (400 px here), and the
+    // caption spans the padded table border box: 100 + 2 * 40 wide, 30 + 2 * 20 tall.
+    LayoutInput table = node(200, {{"display", "table"},
+                                   {"padding-left", "10%"},
+                                   {"padding-right", "10%"},
+                                   {"padding-top", "5%"},
+                                   {"padding-bottom", "5%"}});
+    table.children.push_back(node(210, {{"display", "table-caption"}, {"height", "12px"}}));
+    table.children.push_back(row(220, {cell(221, "100px", "30px")}));
+    const LayoutResult result = run(wrap(std::move(table)));
+    return expect(box_is(result, 200, 0, 12, 180, 70), "table box is the padded content") &&
+           expect(box_is(result, 210, 0, 0, 180, 12), "caption spans the percentage padding") &&
+           expect(box_is(result, 221, 40, 32, 100, 30), "cell inside percentage padding");
+}
+
 bool widths() {
     // A definite table width is shared by content-less columns equally.
     LayoutInput table = node(100, {{"display", "table"}, {"width", "300px"}});
@@ -472,7 +488,8 @@ bool signature_covers_spans() {
 int main() {
     const bool ok = auto_layout_and_spacing() && spans() && groups_and_captions() && widths() &&
                     fixed_layout() && caption_outside_border() && height_excludes_captions() &&
-                    anonymous_table_wrapper() && collapse() && direction_and_alignment() &&
-                    structure() && signature_covers_spans();
+                    percentage_padding_in_caption_width() && anonymous_table_wrapper() &&
+                    collapse() && direction_and_alignment() && structure() &&
+                    signature_covers_spans();
     return ok ? 0 : 1;
 }
