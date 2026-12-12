@@ -4276,6 +4276,13 @@ target_link_libraries(scroll_pan_tests PRIVATE tessera_input_pump)
 
 add_test(NAME scroll_pan COMMAND scroll_pan_tests)
 
+add_executable(touch_action_tests
+    touch_action_tests.cpp)
+
+target_link_libraries(touch_action_tests PRIVATE tessera_input_pump tessera_style)
+
+add_test(NAME touch_action COMMAND touch_action_tests)
+
 add_executable(scroll_focus_tests
     scroll_focus_tests.cpp)
 

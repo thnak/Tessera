@@ -6216,6 +6216,18 @@ enum include/tessera/ui/style/token.hpp tessera::ui::style::TokenType
 header include/tessera/ui/style/tokenizer.hpp
 class include/tessera/ui/style/tokenizer.hpp tessera::ui::style::Tokenizer
 
+header include/tessera/ui/style/touch_action.hpp
+enum include/tessera/ui/style/touch_action.hpp tessera::ui::style::TouchAction
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::operator_amp
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::operator_pipe
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::parse_touch_action
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::touch_action_allows
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::touch_action_allows_horizontal
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::touch_action_allows_pinch
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::touch_action_allows_vertical
+constant include/tessera/ui/style/touch_action.hpp tessera::ui::style::kTouchActionAuto
+constant include/tessera/ui/style/touch_action.hpp tessera::ui::style::kTouchActionManipulation
+
 header include/tessera/ui/style/transform.hpp
 struct include/tessera/ui/style/transform.hpp tessera::ui::style::IndividualTransforms
 function include/tessera/ui/style/transform.hpp tessera::ui::style::compute_transform

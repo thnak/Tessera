@@ -69,6 +69,7 @@ add_library(tessera_style STATIC
     grid_areas.cpp
     interaction_style.cpp
     interaction_values.cpp
+    touch_action.cpp
     keyframes.cpp
     logical_properties.cpp
     media_query.cpp

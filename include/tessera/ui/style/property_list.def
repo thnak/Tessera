@@ -23,8 +23,9 @@ TESSERA_STYLE_PROPERTY(WebkitMaskOrigin, "-webkit-mask-origin", "border-box", fa
 TESSERA_STYLE_PROPERTY(WebkitMaskPosition, "-webkit-mask-position", "0% 0%", false)
 TESSERA_STYLE_PROPERTY(WebkitMaskRepeat, "-webkit-mask-repeat", "repeat", false)
 TESSERA_STYLE_PROPERTY(WebkitMaskSize, "-webkit-mask-size", "auto", false)
-// CSS UI 4 / Images 3 / Will Change (issue #1311): `outline-*` and `caret-color` are painted, the rest
-// are parsed and computed only (stylesheet-property-status-v1.md); validation is ui_misc_values.cpp.
+// CSS UI 4 / Images 3 / Will Change (issue #1311): `outline-*` and `caret-color` are painted,
+// `touch-action` is consumed by the input pump, and the rest are parsed and computed only
+// (stylesheet-property-status-v1.md); validation is ui_misc_values.cpp.
 TESSERA_STYLE_PROPERTY(AccentColor, "accent-color", "auto", true)
 TESSERA_STYLE_PROPERTY(AlignContent, "align-content", "normal", false)
 TESSERA_STYLE_PROPERTY(AlignItems, "align-items", "stretch", false)

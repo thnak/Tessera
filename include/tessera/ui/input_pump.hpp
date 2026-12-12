@@ -66,6 +66,14 @@ struct InputPumpStats {
 // and drops the remaining delta. A press over a non-scrollable chain produces no scroll: the drag
 // still reaches the gesture callback and the pointer handlers, because the arena has no scene
 // knowledge and pointer events are never suppressed. Wheel routing is untouched.
+//
+// `touch-action` (stylesheet-v1 section 11): when a drag/swipe starts, the pump intersects the
+// computed mask of the hit node and every ancestor (the spec's effective value). A pan in a
+// direction no node permits scrolls nothing; the gesture and pointer events are unchanged. The
+// same chain gates Pinch/Rotate delivery on `pinch-zoom`, so a refused pinch produces no gesture
+// event at all. The direction is the dominant axis of the movement that crossed the drag threshold,
+// named by the pointer's direction (`pan-right` is a rightward drag); once a pan starts it may
+// continue in any direction. `manipulation` is pan-x pan-y; it does not include `pinch-zoom`.
 class InputPump {
 public:
     // Gesture delivery callback: a plain function pointer plus opaque user data keeps the
