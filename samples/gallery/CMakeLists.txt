@@ -658,9 +658,9 @@ if (TESSERA_BUILD_TESTS)
     foreach (_theme light dark high_contrast)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
-            "widgets_${_theme}|--page widgets --theme instrument-${_theme_id} --width 640 --height 640")
+            "widgets_${_theme}|--page widgets --theme instrument-${_theme_id} --width 640 --height 760")
     endforeach ()
-    list(APPEND _gallery_cases "widgets_rtl|--page widgets --rtl --width 640 --height 640")
+    list(APPEND _gallery_cases "widgets_rtl|--page widgets --rtl --width 640 --height 760")
     # The inputs page (issue #240): TextField, TextAreaField and List, per theme, plus the
     # right-to-left mirror on the light theme.
     foreach (_theme light dark high_contrast)
@@ -674,16 +674,16 @@ if (TESSERA_BUILD_TESTS)
     foreach (_theme light dark high_contrast)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
-            "tags_${_theme}|--page tags --theme instrument-${_theme_id} --width 640 --height 520")
+            "tags_${_theme}|--page tags --theme instrument-${_theme_id} --width 640 --height 760")
     endforeach ()
     # The display page (issue #240): Badge, Divider, Card, Avatar, Skeleton and Spinner, per theme,
     # plus the right-to-left mirror on the light theme.
     foreach (_theme light dark high_contrast)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
-            "display_${_theme}|--page display --theme instrument-${_theme_id} --width 640 --height 440")
+            "display_${_theme}|--page display --theme instrument-${_theme_id} --width 640 --height 560")
     endforeach ()
-    list(APPEND _gallery_cases "display_rtl|--page display --rtl --width 640 --height 440")
+    list(APPEND _gallery_cases "display_rtl|--page display --rtl --width 640 --height 560")
     # The foundations page (issue #240): Heading, VisuallyHidden and Stack, per theme, plus
     # the right-to-left mirror on the light theme.
     foreach (_theme light dark high_contrast)
@@ -697,20 +697,20 @@ if (TESSERA_BUILD_TESTS)
     # 0 ms is display_light itself. The dark theme at the quarter turn.
     foreach (_ms 200 600)
         list(APPEND _gallery_cases
-            "display_light_${_ms}ms|--page display --width 640 --height 440 --advance-ms ${_ms}")
+            "display_light_${_ms}ms|--page display --width 640 --height 560 --advance-ms ${_ms}")
     endforeach ()
     list(APPEND _gallery_cases
-        "display_dark_200ms|--page display --theme instrument-dark --width 640 --height 440 --advance-ms 200")
+        "display_dark_200ms|--page display --theme instrument-dark --width 640 --height 560 --advance-ms 200")
     # The charts page (issue #1076): BarChart with the shared axis, grid and legend, per theme.
     foreach (_theme light dark high_contrast)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
-            "charts_${_theme}|--page charts --theme instrument-${_theme_id} --width 640 --height 900")
+            "charts_${_theme}|--page charts --theme instrument-${_theme_id} --width 640 --height 1200")
     endforeach ()
-    list(APPEND _gallery_cases "charts_rtl|--page charts --rtl --width 640 --height 900")
+    list(APPEND _gallery_cases "charts_rtl|--page charts --rtl --width 640 --height 1200")
     # The wave A page carries the Gauge (meter) readout bar; pin it in the light theme.
     list(APPEND _gallery_cases "wavea_light|--page wavea --width 640 --height 2600")
-    list(APPEND _gallery_cases "tags_rtl|--page tags --rtl --width 640 --height 520")
+    list(APPEND _gallery_cases "tags_rtl|--page tags --rtl --width 640 --height 760")
     foreach (_device notch gesture keyboard fold)
         foreach (_theme light dark)
             list(APPEND _gallery_cases

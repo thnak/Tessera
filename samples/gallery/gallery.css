@@ -8,23 +8,30 @@
 .g-page {
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
   padding: var(--space-6);
   background-color: var(--surface);
   color: var(--on-surface);
   font-family: var(--font-sans);
 }
 
+/* Every direct child keeps its natural height: the initial `flex-shrink: 1` would squeeze a page
+   taller than its capture (the tall wave pages are cropped to a fixed height) until painted
+   contents overlapped, as textfield.css notes for the field. Titles now take the page gap above
+   them instead of a bottom margin of their own, so the two never double up. */
+.g-page > * {
+  flex-shrink: 0;
+}
+
 .g-title {
   font-size: var(--font-size-title);
   line-height: var(--line-height-title);
-  margin-bottom: var(--space-4);
 }
 
 .g-row {
   display: flex;
   flex-direction: row;
   align-items: center;
-  margin-bottom: var(--space-3);
 }
 
 .g-row > * {
@@ -123,7 +130,6 @@ DataGridEditRow {
 
 .dgp-scroll {
   height: 190px;
-  margin-bottom: var(--space-4);
 }
 
 .dgp-pair {
@@ -135,3 +141,11 @@ DataGridEditRow {
 .dgp-short {
   height: 56px;
 }
+
+/* The two Stat tiles of the wave A row: a tile needs a readable column, so each takes a fixed
+   share and its value stays on one line; the row wraps before it can squeeze them. */
+.g-row > .tstat {
+  flex-basis: 180px;
+  flex-grow: 0;
+}
+

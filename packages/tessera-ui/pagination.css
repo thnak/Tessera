@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Pagination look (ADR-064 item 3): a row of square buttons, the current page accent-filled,
-   the others outlined, theme tokens only. `tpg-on`/`tpg-off` carry the page state, `tpg-disabled`
-   replaces `tpg-enabled` (no rule). A row, so it mirrors in RTL (the arrow glyphs do not). */
+/* The Pagination look (ADR-064 item 3): a quiet segmented row at the compact control height, the
+   current page accent-filled, the others on the light border token, theme tokens only.
+   `tpg-on`/`tpg-off` carry the page state, `tpg-disabled` replaces `tpg-enabled` (no rule). A row,
+   so it mirrors in RTL (the arrow glyphs do not). */
 
 .tpg {
   display: flex;
@@ -21,9 +22,9 @@
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  min-width: var(--control-height);
-  min-height: var(--control-height);
-  padding: 0px var(--space-2);
+  min-width: var(--control-height-compact);
+  min-height: var(--control-height-compact);
+  padding: 0px var(--space-1);
   border-width: var(--border-width);
   border-style: solid;
   border-radius: var(--radius-md);
@@ -32,13 +33,13 @@
 
 .tpg-off {
   background-color: var(--surface-raised);
-  border-color: var(--border-strong);
+  border-color: var(--border);
   color: var(--on-surface);
 }
 
 .tpg-nav {
   background-color: var(--surface-raised);
-  border-color: var(--border-strong);
+  border-color: var(--border);
   color: var(--on-surface);
 }
 
@@ -68,7 +69,7 @@
 }
 
 .tpg-gap {
-  min-width: var(--control-height);
+  min-width: var(--control-height-compact);
   text-align: center;
   color: var(--on-surface-muted);
 }

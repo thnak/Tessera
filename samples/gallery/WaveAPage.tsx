@@ -69,17 +69,17 @@ export function WaveAPage() {
       <View className="g-row">
         <Stat label="Revenue" value="$12.4k" delta="4.2%" trend="up" tone="success"><View /></Stat>
         <Stat label="Churn" value="2.1%" delta="0.3%" trend="up" tone="danger"><View /></Stat>
-        <Gauge
-          label="CPU"
-          value={62}
-          min={0}
-          max={100}
-          low={50}
-          high={80}
-          optimum={20}
-          valueText="62%"
-        />
       </View>
+      <Gauge
+        label="CPU"
+        value={62}
+        min={0}
+        max={100}
+        low={50}
+        high={80}
+        optimum={20}
+        valueText="62%"
+      />
       <Descriptions label="Account" bordered={true}>
         <DescriptionItem term="Owner"><Text>Ada Lovelace</Text></DescriptionItem>
         <DescriptionItem term="Plan"><Text>Team</Text></DescriptionItem>

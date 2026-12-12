@@ -66,7 +66,7 @@ Pagination moves between numbered pages of a result set. It is not Tabs and does
 | AR1 | The root MUST be a `group` named by `label` (no `navigation` role token yet). | 1.3.1, 2.4.1 |
 | AR2 | Each control MUST be a focusable `button`; page buttons are named "<pageLabel> <n>", the ends by `prevLabel`/`nextLabel`; Enter and Space activate. | 2.1.1, 4.1.2 |
 | AR3 | The open page MUST report `aria-current="page"`; the others report "false". Disabled controls report `aria-disabled`. Gap and arrow glyphs are `aria-hidden`. | 1.3.1, 4.1.2 |
-| AR4 | Controls are at least `--control-height` square with a `--focus-ring` focus ring. | 2.4.7, 2.5.8 |
+| AR4 | Controls are at least `--control-height-compact` square with a `--focus-ring` focus ring. | 2.4.7, 2.5.8 |
 
 ## 6. Anatomy, parts and theming
 
@@ -81,7 +81,7 @@ Pagination moves between numbered pages of a result set. It is not Tabs and does
 - **Attributes:** `role`, `aria-label`, `aria-current`, `aria-disabled`, `aria-hidden`.
 - **Variables:** none.
 - **Theme keys:** `base`.
-- **Tokens read:** `--font-sans`, `--font-size-body`, `--line-height-body`, `--space-1`, `--space-2`, `--control-height`, `--border-width`, `--border-strong`, `--radius-md`, `--surface-raised`, `--surface-hover`, `--surface-pressed`, `--accent`, `--accent-pressed`, `--on-accent`, `--on-surface`, `--on-surface-muted`, `--focus-ring`.
+- **Tokens read:** `--font-sans`, `--font-size-body`, `--line-height-body`, `--space-1`, `--space-2`, `--control-height-compact`, `--border-width`, `--border`, `--radius-md`, `--surface-raised`, `--surface-hover`, `--surface-pressed`, `--accent`, `--accent-pressed`, `--on-accent`, `--on-surface`, `--on-surface-muted`, `--focus-ring`.
 
 ## 7. Relationships
 
