@@ -12,10 +12,10 @@
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -51,7 +51,7 @@ bool load(const std::filesystem::path& root, const char* relative, File& file) {
     file.path = std::string("packages/tessera-ui/") + relative;
     file.parsed = jsx::parse_module(file.text);
     if (file.text.empty() || !file.parsed.ok()) {
-        std::cerr << relative << " does not parse\n";
+        tessera::testing::err() << relative << " does not parse\n";
         return false;
     }
     file.map = std::make_unique<jsx::SourceMap>(file.text);
@@ -60,15 +60,16 @@ bool load(const std::filesystem::path& root, const char* relative, File& file) {
         jsx::expand_custom_hooks(*file.parsed.root, *file.map, jsx::FrontEndOptions{}, *file.sink);
     for (const jsx::Diagnostic& diagnostic : file.sink->diagnostics()) {
         if (diagnostic.severity == jsx::Severity::Error) {
-            std::cerr << relative << ": " << diagnostic.code << ": " << diagnostic.message << "\n";
+            tessera::testing::err()
+                << relative << ": " << diagnostic.code << ": " << diagnostic.message << "\n";
             return false;
         }
     }
     file.analyzed = rules::analyze_module(*file.parsed.root, *file.map, jsx::Limits{}, nullptr,
                                           &file.metrics.call_sites);
     if (file.analyzed.has_errors()) {
-        std::cerr << relative << ": " << file.analyzed.diagnostics.front().code << ": "
-                  << file.analyzed.diagnostics.front().message << "\n";
+        tessera::testing::err() << relative << ": " << file.analyzed.diagnostics.front().code
+                                << ": " << file.analyzed.diagnostics.front().message << "\n";
         return false;
     }
     return true;
@@ -77,7 +78,7 @@ bool load(const std::filesystem::path& root, const char* relative, File& file) {
 bool write_all(const codegen::CodegenResult& files, const std::filesystem::path& out,
                bool headers_only) {
     if (!files) {
-        std::cerr << "codegen: " << files.error().front() << "\n";
+        tessera::testing::err() << "codegen: " << files.error().front() << "\n";
         return false;
     }
     for (const codegen::GeneratedFile& file : *files) {
@@ -94,7 +95,7 @@ bool write_all(const codegen::CodegenResult& files, const std::filesystem::path&
 
 int main(int argc, char** argv) {
     if (argc != 3) {
-        std::cerr << "usage: codegen_clock_tsx_emit <tessera-ui-dir> <out-dir>\n";
+        tessera::testing::err() << "usage: codegen_clock_tsx_emit <tessera-ui-dir> <out-dir>\n";
         return 2;
     }
     std::vector<std::unique_ptr<File>> files;
@@ -110,8 +111,8 @@ int main(int argc, char** argv) {
     }
     lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "demo");
     if (!lowered) {
-        std::cerr << "lowering: " << lowered.error().front().code << ": "
-                  << lowered.error().front().message << "\n";
+        tessera::testing::err() << "lowering: " << lowered.error().front().code << ": "
+                                << lowered.error().front().message << "\n";
         return 1;
     }
     ir::IrModule module;

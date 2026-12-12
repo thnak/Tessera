@@ -6,12 +6,12 @@
 
 #include "tessera/rendering/image/image_loader.hpp"
 #include "tessera/rendering/image/image_resize.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -22,7 +22,7 @@ namespace image = tessera::rendering::image;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "webp_decode: " << message << "\n";
+        tessera::testing::err() << "webp_decode: " << message << "\n";
     }
     return condition;
 }
@@ -175,6 +175,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "webp_decode: ok\n";
+    tessera::testing::out() << "webp_decode: ok\n";
     return 0;
 }

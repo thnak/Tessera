@@ -12,10 +12,10 @@
 #include "codegen_virtual_module.hpp"
 #include "forms_codegen_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -128,7 +128,7 @@ ir::IrModule make_compose_module() {
 bool emit(const ir::IrModule& module, const std::filesystem::path& dir) {
     const auto result = codegen::generate(module, {}, std::nullopt);
     if (!result) {
-        std::cerr << module.name << ": " << result.error().front() << "\n";
+        tessera::testing::err() << module.name << ": " << result.error().front() << "\n";
         return false;
     }
     for (const codegen::GeneratedFile& file : *result) {
@@ -145,7 +145,7 @@ bool emit_with_scaffold(const ir::IrModule& module, const std::filesystem::path&
     const auto base = codegen::generate(module, {}, std::nullopt);
     const auto stubs = codegen::scaffold(module);
     if (!base || !stubs) {
-        std::cerr << module.name << ": base or scaffold failed\n";
+        tessera::testing::err() << module.name << ": base or scaffold failed\n";
         return false;
     }
     std::filesystem::create_directories(dir);
@@ -161,7 +161,7 @@ bool emit_with_scaffold(const ir::IrModule& module, const std::filesystem::path&
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "usage: codegen_base_emit_fixtures <out-dir>\n";
+        tessera::testing::err() << "usage: codegen_base_emit_fixtures <out-dir>\n";
         return 2;
     }
     const std::filesystem::path dir = argv[1];

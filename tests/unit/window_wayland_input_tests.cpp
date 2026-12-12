@@ -9,6 +9,7 @@
 // or wall clock is involved beyond bounded polling of the socket.
 
 #include "harness/fake_wayland_compositor.hpp"
+#include "tessera/testing/err_stream.hpp"
 #ifdef TESSERA_TEST_XKB
 #include "harness/xkb_test_keymap.hpp"
 #endif
@@ -23,7 +24,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <unistd.h>
@@ -41,7 +41,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "window_wayland_input: " << message << "\n";
+        tessera::testing::err() << "window_wayland_input: " << message << "\n";
         ++failures;
     }
 }
@@ -419,7 +419,7 @@ int main() {
     check_modifier_and_leave_do_not_repeat();
 #endif
     if (failures == 0) {
-        std::cout << "window_wayland_input: ok\n";
+        tessera::testing::out() << "window_wayland_input: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

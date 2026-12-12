@@ -7,16 +7,17 @@
 
 #include "library_range_controlled_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <string>
 
 int main(int argc, char** argv) {
     if (argc != 4) {
-        std::cerr << "usage: library_range_controlled_emit <out-dir> <Range.tsx> <Slider.tsx>\n";
+        tessera::testing::err()
+            << "usage: library_range_controlled_emit <out-dir> <Range.tsx> <Slider.tsx>\n";
         return 2;
     }
     std::ifstream range_file(argv[2], std::ios::binary);
@@ -29,12 +30,12 @@ int main(int argc, char** argv) {
     std::string error;
     const auto module = fixture::compile(range_source, slider_source, error);
     if (!module) {
-        std::cerr << error << "\n";
+        tessera::testing::err() << error << "\n";
         return 1;
     }
     const auto generated = tessera::compiler::codegen::generate(*module, {}, std::nullopt);
     if (!generated) {
-        std::cerr << "codegen: " << generated.error().front() << "\n";
+        tessera::testing::err() << "codegen: " << generated.error().front() << "\n";
         return 1;
     }
     for (const auto& file : *generated) {

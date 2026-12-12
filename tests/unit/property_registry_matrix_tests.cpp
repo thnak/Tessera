@@ -21,13 +21,13 @@
 //     behaviour documented elsewhere, not spec promises, so they are listed with the section that
 //     does document them.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/supports.hpp"
 
 #include <array>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <string>
 #include <string_view>
@@ -77,7 +77,7 @@ constexpr AllowEntry kEngineInternal[] = {
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "property_registry_matrix: " << message << "\n";
+        tessera::testing::err() << "property_registry_matrix: " << message << "\n";
     }
     return condition;
 }
@@ -123,7 +123,7 @@ bool load_matrix(std::vector<MatrixEntry>& entries) {
         std::string(TESSERA_STYLESHEET_SPEC_DIR) + "/stylesheet-v1.properties.txt";
     std::ifstream file(path);
     if (!file) {
-        std::cerr << "property_registry_matrix: cannot open " << path << "\n";
+        tessera::testing::err() << "property_registry_matrix: cannot open " << path << "\n";
         return false;
     }
 
@@ -137,16 +137,17 @@ bool load_matrix(std::vector<MatrixEntry>& entries) {
             continue;
         }
         if (fields.size() != 3) {
-            std::cerr << "property_registry_matrix: " << path << ":" << number
-                      << " expected `<kind> <name> <row>`, found " << fields.size()
-                      << " field(s)\n";
+            tessera::testing::err()
+                << "property_registry_matrix: " << path << ":" << number
+                << " expected `<kind> <name> <row>`, found " << fields.size() << " field(s)\n";
             ok = false;
             continue;
         }
         const std::string_view kind = fields[0];
         if (kind != "longhand" && kind != "shorthand" && kind != "external") {
-            std::cerr << "property_registry_matrix: " << path << ":" << number << " unknown kind `"
-                      << kind << "` (expected longhand, shorthand or external)\n";
+            tessera::testing::err()
+                << "property_registry_matrix: " << path << ":" << number << " unknown kind `"
+                << kind << "` (expected longhand, shorthand or external)\n";
             ok = false;
             continue;
         }
@@ -154,7 +155,7 @@ bool load_matrix(std::vector<MatrixEntry>& entries) {
             MatrixEntry{std::string(kind), std::string(fields[1]), std::string(fields[2])});
     }
     if (entries.empty()) {
-        std::cerr << "property_registry_matrix: " << path << " lists no property\n";
+        tessera::testing::err() << "property_registry_matrix: " << path << " lists no property\n";
         return false;
     }
     return ok;
@@ -467,7 +468,7 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "property_registry_matrix: " << entries.size()
-              << " matrix entries agree with the registry\n";
+    tessera::testing::out() << "property_registry_matrix: " << entries.size()
+                            << " matrix entries agree with the registry\n";
     return 0;
 }

@@ -6,16 +6,16 @@
 // C++ and to hold what the engine prepared.
 
 #include "static_stylesheet_corpus.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/static_stylesheet.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::cerr << "usage: static_stylesheet_corpus_emit <out-dir>\n";
+        tessera::testing::err() << "usage: static_stylesheet_corpus_emit <out-dir>\n";
         return 2;
     }
     namespace style = tessera::ui::style;

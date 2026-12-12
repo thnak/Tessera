@@ -4,9 +4,10 @@
 // a leaf. Its sources include no project header (only its own and the standard library) and its
 // CMake target links no project library.
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -93,9 +94,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "schema layering tests passed\n";
+    tessera::testing::out() << "schema layering tests passed\n";
     return 0;
 }

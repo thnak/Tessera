@@ -5,6 +5,7 @@
 // output, the hit-test advance seam, and both text cache keys. Deterministic stub metrics only: no
 // real font, no wall clock.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/paint/text_layout_cache.hpp"
@@ -22,7 +23,6 @@
 #include <cstddef>
 #include <cstring>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -67,7 +67,7 @@ const FontMetrics kMetrics{12.8f, 3.2f, 3.2f};
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "text_transform: " << message << "\n";
+        tessera::testing::err() << "text_transform: " << message << "\n";
     }
     return condition;
 }
@@ -487,9 +487,9 @@ int main() {
     ok = cache_keys() && ok;
 
     if (!ok) {
-        std::cerr << "text_transform: failed\n";
+        tessera::testing::err() << "text_transform: failed\n";
         return 1;
     }
-    std::cout << "text_transform: ok\n";
+    tessera::testing::out() << "text_transform: ok\n";
     return 0;
 }

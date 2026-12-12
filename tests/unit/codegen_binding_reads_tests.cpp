@@ -14,8 +14,8 @@
 #include "codegen_virtual_module.hpp"
 #include "emit_dynamic.hpp"
 #include "interpolation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -32,7 +32,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -482,9 +482,9 @@ int main() {
     test_table_is_sorted_and_deterministic();
     test_fixture_coverage();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen_binding_reads: ok\n";
+    tessera::testing::out() << "codegen_binding_reads: ok\n";
     return 0;
 }

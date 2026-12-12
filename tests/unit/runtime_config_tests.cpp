@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/runtime/config.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <expected>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -26,7 +26,7 @@ using tessera::VsyncMode;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "runtime_config: " << message << "\n";
+        tessera::testing::err() << "runtime_config: " << message << "\n";
     }
     return condition;
 }
@@ -493,6 +493,6 @@ int main() {
         !check_enum_values() || !check_errors() || !check_unknown_keys() || !check_determinism()) {
         return 1;
     }
-    std::cout << "runtime_config: ok\n";
+    tessera::testing::out() << "runtime_config: ok\n";
     return 0;
 }

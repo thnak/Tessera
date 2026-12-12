@@ -5,6 +5,7 @@
 // compositor and no display.
 
 #include "harness/xkb_test_keymap.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "window_wayland_xkb.hpp"
@@ -13,7 +14,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <unistd.h>
 
@@ -27,7 +27,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "wayland_xkb: " << message << "\n";
+        tessera::testing::err() << "wayland_xkb: " << message << "\n";
         ++failures;
     }
 }
@@ -148,9 +148,9 @@ int main() {
     check_dead_key_compose();
     check_bad_keymap_keeps_state();
     if (failures != 0) {
-        std::cerr << "wayland_xkb: " << failures << " failure(s)\n";
+        tessera::testing::err() << "wayland_xkb: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "wayland_xkb: ok\n";
+    tessera::testing::out() << "wayland_xkb: ok\n";
     return 0;
 }

@@ -13,13 +13,13 @@
 #include "tessera/rendering/path/svg_document_cache.hpp"
 #include "tessera/rendering/path/svg_loader.hpp"
 #include "tessera/rendering/path/svg_texture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/assets/asset_svg.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <span>
 #include <string>
@@ -37,7 +37,7 @@ using tessera::test::path_texture::fnv1a;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "asset_bundle: " << message << "\n";
+        tessera::testing::err() << "asset_bundle: " << message << "\n";
     }
     return condition;
 }
@@ -45,7 +45,7 @@ using tessera::test::path_texture::fnv1a;
 [[nodiscard]] std::vector<std::uint8_t> read_file(const std::string& file) {
     std::ifstream input(file, std::ios::binary);
     if (!input) {
-        std::cerr << "asset_bundle: cannot open " << file << "\n";
+        tessera::testing::err() << "asset_bundle: cannot open " << file << "\n";
         return {};
     }
     return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(input),
@@ -205,9 +205,9 @@ int main() {
     ok = lookup_contract() && ok;
     ok = embedded_matches_file_path() && ok;
     if (!ok) {
-        std::cerr << "asset_bundle: FAILED\n";
+        tessera::testing::err() << "asset_bundle: FAILED\n";
         return 1;
     }
-    std::cout << "asset_bundle: ok\n";
+    tessera::testing::out() << "asset_bundle: ok\n";
     return 0;
 }

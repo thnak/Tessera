@@ -15,11 +15,11 @@
 
 #include "regenerate.hpp"
 #include "regenerate_images.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -34,7 +34,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -247,9 +247,9 @@ int main() {
 
     fs::remove_all(fs::current_path(ignored) / "project-hardening-scratch", ignored);
     if (failures != 0) {
-        std::cerr << "project_hardening: " << failures << " failure(s)\n";
+        tessera::testing::err() << "project_hardening: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "project_hardening: ok\n";
+    tessera::testing::out() << "project_hardening: ok\n";
     return 0;
 }

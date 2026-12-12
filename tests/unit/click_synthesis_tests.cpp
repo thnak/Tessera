@@ -3,11 +3,11 @@
 // Click synthesis (issue #6): same-target pointer clicks with the DOM common-ancestor rule, touch
 // slop, cancel, keyboard activation, accessibility invoke, and Click bubbling through bindings.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -29,7 +29,7 @@ namespace key = tessera::ui::key;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "click_synthesis: " << message << "\n";
+        tessera::testing::err() << "click_synthesis: " << message << "\n";
     }
     return condition;
 }
@@ -477,6 +477,6 @@ int main() {
     if (!span_links_and_labels()) {
         return 5;
     }
-    std::cout << "click_synthesis: ok\n";
+    tessera::testing::out() << "click_synthesis: ok\n";
     return 0;
 }

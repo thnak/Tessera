@@ -13,12 +13,12 @@
 #include "tessera/app/window_chrome.hpp"
 #include "tessera/harness/frame_capture.hpp"
 #include "tessera/harness/frame_check.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -45,7 +45,7 @@ bool update_goldens = false;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "window_chrome_golden: " << message << "\n";
+        tessera::testing::err() << "window_chrome_golden: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -173,20 +173,20 @@ int main(int argc, char** argv) {
             update_goldens = true;
             continue;
         }
-        std::cerr << "window_chrome_golden: unknown argument " << argv[index] << "\n";
+        tessera::testing::err() << "window_chrome_golden: unknown argument " << argv[index] << "\n";
         return 2;
     }
     for (const Case& test : kCases) {
         run_case(test);
     }
     if (failures != 0) {
-        std::cerr << "window_chrome_golden: " << failures << " failure(s)\n";
+        tessera::testing::err() << "window_chrome_golden: " << failures << " failure(s)\n";
         return 1;
     }
     if (checked == 0) {
-        std::cout << "window_chrome_golden: skipped (no lavapipe or Vulkan device)\n";
+        tessera::testing::out() << "window_chrome_golden: skipped (no lavapipe or Vulkan device)\n";
         return 0;
     }
-    std::cout << "window_chrome_golden: ok (" << checked << " frames)\n";
+    tessera::testing::out() << "window_chrome_golden: ok (" << checked << " frames)\n";
     return 0;
 }

@@ -12,13 +12,13 @@
 //    everything on a no, and a recording pass paints the whole layer even when the sink says yes.
 
 #include "tessera/rendering/gpu/mask_composite.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/subtree_paint_cache.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -37,7 +37,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_layer_retain: " << message << "\n";
+        tessera::testing::err() << "paint_layer_retain: " << message << "\n";
     }
     return condition;
 }
@@ -177,9 +177,9 @@ const Log kHit{"fill(100)", "retain(hit)", "push(100)", "pop"};
 
 bool dump(const Log& log) {
     for (const auto& entry : log) {
-        std::cerr << "  " << entry;
+        tessera::testing::err() << "  " << entry;
     }
-    std::cerr << "\n";
+    tessera::testing::err() << "\n";
     return false;
 }
 
@@ -486,6 +486,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "paint_layer_retain: ok\n";
+    tessera::testing::out() << "paint_layer_retain: ok\n";
     return 0;
 }

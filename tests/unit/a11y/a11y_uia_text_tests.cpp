@@ -15,7 +15,6 @@
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string_view>
 
@@ -62,8 +61,8 @@ bool expect_uia_range(const UiaTextRange& range, std::uint16_t node, std::int32_
     if (range.node == node && range.start == start && range.end == end) {
         return true;
     }
-    std::cerr << "a11y uia text: " << message << " (node=" << range.node << ", range=["
-              << range.start << ", " << range.end << "))\n";
+    tessera::testing::err() << "a11y uia text: " << message << " (node=" << range.node
+                            << ", range=[" << range.start << ", " << range.end << "))\n";
     return false;
 }
 

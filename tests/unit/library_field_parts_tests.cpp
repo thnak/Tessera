@@ -9,10 +9,10 @@
 
 #include "scene_dynamic_test_support.hpp"
 #include "scene_project.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <string>
 #include <string_view>
@@ -33,7 +33,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "library_field_parts: " << message << "\n";
+        tessera::testing::err() << "library_field_parts: " << message << "\n";
         ++g_failures;
     }
 }
@@ -123,9 +123,9 @@ void test_field_trees() {
 int main() {
     test_field_trees();
     if (g_failures != 0) {
-        std::cerr << g_failures << " library field parts check(s) failed\n";
+        tessera::testing::err() << g_failures << " library field parts check(s) failed\n";
         return 1;
     }
-    std::cout << "library field parts tests passed\n";
+    tessera::testing::out() << "library field parts tests passed\n";
     return 0;
 }

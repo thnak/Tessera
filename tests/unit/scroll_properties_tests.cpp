@@ -7,6 +7,7 @@
 // with the reduced-motion clamp, and `scrollbar-gutter: stable` as layout input (reserved width and
 // the layout-domain signature). Deterministic: fixed stylesheets, fixed dt, no clock or GPU.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -19,7 +20,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <memory>
 #include <string_view>
 #include <vector>
@@ -55,7 +55,7 @@ using tessera::ui::style::sync_scroll_style;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "scroll_properties: " << message << "\n";
+        tessera::testing::err() << "scroll_properties: " << message << "\n";
     }
     return condition;
 }
@@ -482,6 +482,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "scroll_properties: ok\n";
+    tessera::testing::out() << "scroll_properties: ok\n";
     return 0;
 }

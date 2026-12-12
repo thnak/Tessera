@@ -25,6 +25,7 @@
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_device_info.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 
@@ -35,7 +36,6 @@
 #include <cstdlib>
 #include <exception>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -69,7 +69,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "layer_mask_golden: " << message << "\n";
+        tessera::testing::err() << "layer_mask_golden: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -189,7 +189,7 @@ int main(int argc, char** argv) {
             update_goldens = true;
             continue;
         }
-        std::cerr << "layer_mask_golden: unknown argument " << argv[index] << "\n";
+        tessera::testing::err() << "layer_mask_golden: unknown argument " << argv[index] << "\n";
         return 2;
     }
 
@@ -200,16 +200,18 @@ int main(int argc, char** argv) {
         device_desc.validation = true;
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "layer_mask_golden: skipped (no Vulkan device: " << error.what() << ")\n";
+        tessera::testing::out() << "layer_mask_golden: skipped (no Vulkan device: " << error.what()
+                                << ")\n";
         return 0;
     }
     const auto info = tessera::rendering::vulkan::device_info(*harness.device);
     if (!info || !info->software()) {
-        std::cout << "layer_mask_golden: skipped (no software Vulkan device on this host"
-                  << (info ? ": " + info->describe() : std::string()) << ")\n";
+        tessera::testing::out()
+            << "layer_mask_golden: skipped (no software Vulkan device on this host"
+            << (info ? ": " + info->describe() : std::string()) << ")\n";
         return 0;
     }
-    std::cout << "layer_mask_golden: device " << info->describe() << "\n";
+    tessera::testing::out() << "layer_mask_golden: device " << info->describe() << "\n";
 
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
     harness.pipeline = harness.device->create_pipeline(
@@ -234,8 +236,9 @@ int main(int argc, char** argv) {
     std::uint32_t applied_again = 0;
     const std::vector<std::uint8_t> second = render_gpu(harness, applied_again);
     if (!expect(first == second, "two independent frames are byte-identical")) {
-        std::cerr << "layer_mask_golden: the mask path is not deterministic on this device; "
-                     "refusing to pin pixels\n";
+        tessera::testing::err()
+            << "layer_mask_golden: the mask path is not deterministic on this device; "
+               "refusing to pin pixels\n";
         return 1;
     }
 
@@ -243,8 +246,8 @@ int main(int argc, char** argv) {
     const std::vector<std::uint8_t> cpu = render_cpu();
     std::size_t at = 0;
     const int worst = worst_difference(first, cpu, at);
-    std::cout << "layer_mask_golden: CPU twin worst channel delta " << worst << " at ("
-              << at % kWidth << "," << at / kWidth << ")\n";
+    tessera::testing::out() << "layer_mask_golden: CPU twin worst channel delta " << worst
+                            << " at (" << at % kWidth << "," << at / kWidth << ")\n";
     expect(worst <= kTwinTolerance, "the CPU twin agrees with the GPU within the tolerance");
 
     expect(tessera::rendering::vulkan::validation_message_count() == 0,
@@ -261,14 +264,14 @@ int main(int argc, char** argv) {
             !expect(write_file(TESSERA_MASK_GOLDEN_PATH, *png), "the baseline was written")) {
             return 1;
         }
-        std::cout << "layer_mask_golden: wrote " << TESSERA_MASK_GOLDEN_PATH << " from "
-                  << info->describe() << "\n";
+        tessera::testing::out() << "layer_mask_golden: wrote " << TESSERA_MASK_GOLDEN_PATH
+                                << " from " << info->describe() << "\n";
         return failures == 0 ? 0 : 1;
     }
 
     const std::vector<std::uint8_t> baseline_bytes = read_file(TESSERA_MASK_GOLDEN_PATH);
     if (!expect(!baseline_bytes.empty(), "the committed baseline exists")) {
-        std::cerr
+        tessera::testing::err()
             << "layer_mask_golden: regenerate it with --update-goldens on a software device\n";
         return 1;
     }
@@ -282,14 +285,14 @@ int main(int argc, char** argv) {
     const tessera::harness::CompareResult result =
         tessera::harness::compare_images(CompareMode::Golden, frame, &*baseline, policy);
     if (!expect(result.passed(), "the masked scene is bit-identical to the baseline")) {
-        std::cerr << "layer_mask_golden: pixels=" << result.diff.pixels
-                  << " mismatched=" << result.diff.mismatched
-                  << " max_delta=" << result.diff.max_channel_delta << "\n";
+        tessera::testing::err() << "layer_mask_golden: pixels=" << result.diff.pixels
+                                << " mismatched=" << result.diff.mismatched
+                                << " max_delta=" << result.diff.max_channel_delta << "\n";
     }
     if (failures != 0) {
-        std::cerr << "layer_mask_golden: failed\n";
+        tessera::testing::err() << "layer_mask_golden: failed\n";
         return 1;
     }
-    std::cout << "layer_mask_golden: ok\n";
+    tessera::testing::out() << "layer_mask_golden: ok\n";
     return 0;
 }

@@ -20,13 +20,13 @@
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_device_info.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -49,7 +49,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "path_raster_golden: " << message << "\n";
+        tessera::testing::err() << "path_raster_golden: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
             update_goldens = true;
             continue;
         }
-        std::cerr << "path_raster_golden: unknown argument " << argv[index] << "\n";
+        tessera::testing::err() << "path_raster_golden: unknown argument " << argv[index] << "\n";
         return 2;
     }
 
@@ -93,20 +93,22 @@ int main(int argc, char** argv) {
         device_desc.validation = true;
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "path_raster_golden: skipped (no Vulkan device: " << error.what() << ")\n";
+        tessera::testing::out() << "path_raster_golden: skipped (no Vulkan device: " << error.what()
+                                << ")\n";
         return 0;
     }
     const auto info = tessera::rendering::vulkan::device_info(*device);
     if (!info || !info->software()) {
-        std::cout << "path_raster_golden: skipped (no software Vulkan device on this host"
-                  << (info ? ": " + info->describe() : std::string()) << ")\n";
+        tessera::testing::out()
+            << "path_raster_golden: skipped (no software Vulkan device on this host"
+            << (info ? ": " + info->describe() : std::string()) << ")\n";
         return 0;
     }
     if (!device->supports_compute()) {
-        std::cout << "path_raster_golden: skipped (no compute)\n";
+        tessera::testing::out() << "path_raster_golden: skipped (no compute)\n";
         return 0;
     }
-    std::cout << "path_raster_golden: device " << info->describe() << "\n";
+    tessera::testing::out() << "path_raster_golden: device " << info->describe() << "\n";
 
     constexpr std::uint32_t kSize = corpus::kCorpusSize;
     const std::string dir = TESSERA_PATH_RASTER_GOLDEN_DIR;
@@ -135,7 +137,7 @@ int main(int argc, char** argv) {
                 std::filesystem::create_directories(dir);
                 if (expect(png.has_value(), scene.name + ": the frame encodes as PNG") &&
                     expect(write_file(file, *png), scene.name + ": the golden was written")) {
-                    std::cout << "path_raster_golden: wrote " << file << "\n";
+                    tessera::testing::out() << "path_raster_golden: wrote " << file << "\n";
                 }
                 continue;
             }
@@ -154,21 +156,22 @@ int main(int argc, char** argv) {
             const auto result = tessera::harness::compare_images(CompareMode::Golden, frame,
                                                                  &*baseline, ComparePolicy{0, 0.0});
             if (!expect(result.passed(), scene.name + ": bit-identical to the golden")) {
-                std::cerr << "path_raster_golden: " << scene.name
-                          << " mismatched=" << result.diff.mismatched
-                          << " max_delta=" << result.diff.max_channel_delta << "\n";
+                tessera::testing::err() << "path_raster_golden: " << scene.name
+                                        << " mismatched=" << result.diff.mismatched
+                                        << " max_delta=" << result.diff.max_channel_delta << "\n";
             }
         }
     } catch (const std::exception& error) {
-        std::cerr << "path_raster_golden: unexpected exception: " << error.what() << "\n";
+        tessera::testing::err() << "path_raster_golden: unexpected exception: " << error.what()
+                                << "\n";
         return 3;
     }
     expect(tessera::rendering::vulkan::validation_message_count() == 0,
            "the run produced no validation messages");
     if (failures != 0) {
-        std::cerr << "path_raster_golden: failed\n";
+        tessera::testing::err() << "path_raster_golden: failed\n";
         return 1;
     }
-    std::cout << "path_raster_golden: ok\n";
+    tessera::testing::out() << "path_raster_golden: ok\n";
     return 0;
 }

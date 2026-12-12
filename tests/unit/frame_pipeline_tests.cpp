@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -50,7 +50,7 @@ using tessera::ui::style::KeyframeStep;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_pipeline: " << message << "\n";
+        tessera::testing::err() << "frame_pipeline: " << message << "\n";
     }
     return condition;
 }

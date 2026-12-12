@@ -4,6 +4,7 @@
 // exact byte accounting, cached-vs-fresh line-box equality, invalidate/no-cache behavior, paint
 // pass integration, and a `--bench` measurement for a 200-word paragraph at a 300 px wrap width.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/paint/text_layout_cache.hpp"
@@ -13,7 +14,6 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <optional>
 #include <string>
@@ -57,7 +57,7 @@ struct Request {
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "text_layout_cache: " << message << "\n";
+        tessera::testing::err() << "text_layout_cache: " << message << "\n";
     }
     return condition;
 }
@@ -457,13 +457,13 @@ void benchmark() {
                   1000.0;
     }
 
-    std::cout << "text_layout_cache bench: 200 words, 300px -> " << lines
-              << " lines, fresh=" << fresh_us / kIterations
-              << " us, miss(insert)=" << miss_us / kIterations
-              << " us, hit=" << hit_us / kIterations << " us (Debug)\n";
-    std::cout << "text_layout_cache bench stats: entries=" << cache.stats().entries
-              << " bytes=" << cache.stats().bytes << " hits=" << cache.stats().hits
-              << " misses=" << cache.stats().misses << "\n";
+    tessera::testing::out() << "text_layout_cache bench: 200 words, 300px -> " << lines
+                            << " lines, fresh=" << fresh_us / kIterations
+                            << " us, miss(insert)=" << miss_us / kIterations
+                            << " us, hit=" << hit_us / kIterations << " us (Debug)\n";
+    tessera::testing::out() << "text_layout_cache bench stats: entries=" << cache.stats().entries
+                            << " bytes=" << cache.stats().bytes << " hits=" << cache.stats().hits
+                            << " misses=" << cache.stats().misses << "\n";
 }
 
 } // namespace
@@ -484,9 +484,9 @@ int main(int argc, char** argv) {
         benchmark();
     }
     if (!ok) {
-        std::cerr << "text_layout_cache: failed\n";
+        tessera::testing::err() << "text_layout_cache: failed\n";
         return 1;
     }
-    std::cout << "text_layout_cache: ok\n";
+    tessera::testing::out() << "text_layout_cache: ok\n";
     return 0;
 }

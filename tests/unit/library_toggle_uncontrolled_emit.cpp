@@ -7,16 +7,16 @@
 
 #include "library_toggle_uncontrolled_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <string>
 
 int main(int argc, char** argv) {
     if (argc != 6) {
-        std::cerr
+        tessera::testing::err()
             << "usage: library_toggle_uncontrolled_emit <out-dir> <Switch.tsx> <Checkbox.tsx> "
                "<Icon.tsx> <IconGlyph.tsx>\n";
         return 2;
@@ -34,12 +34,12 @@ int main(int argc, char** argv) {
     std::string error;
     const auto module = fixture::compile(library, error);
     if (!module) {
-        std::cerr << error << "\n";
+        tessera::testing::err() << error << "\n";
         return 1;
     }
     const auto generated = tessera::compiler::codegen::generate(*module, {}, std::nullopt);
     if (!generated) {
-        std::cerr << "codegen: " << generated.error().front() << "\n";
+        tessera::testing::err() << "codegen: " << generated.error().front() << "\n";
         return 1;
     }
     for (const auto& file : *generated) {

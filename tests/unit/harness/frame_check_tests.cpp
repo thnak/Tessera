@@ -5,11 +5,11 @@
 
 #include "tessera/harness/frame_check.hpp"
 #include "tessera/harness/image_compare.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <map>
 #include <span>
@@ -26,7 +26,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "frame_check: " << message << "\n";
+        tessera::testing::err() << "frame_check: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -232,9 +232,9 @@ int main() {
     test_policy_and_compare();
     test_check_frame();
     if (failures != 0) {
-        std::cerr << "frame_check: " << failures << " failure(s)\n";
+        tessera::testing::err() << "frame_check: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "frame_check: ok\n";
+    tessera::testing::out() << "frame_check: ok\n";
     return 0;
 }

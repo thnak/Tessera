@@ -12,6 +12,7 @@
 
 #include "layout_cold.hpp"
 #include "layout_retained.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/text/text_measure.hpp"
@@ -19,7 +20,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -37,7 +37,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "retained: " << message << "\n";
+        tessera::testing::err() << "retained: " << message << "\n";
     }
     return condition;
 }
@@ -240,8 +240,8 @@ void stamp(LayoutInput& root, const LayoutViewport& viewport) {
 
 bool same_boxes(const LayoutResult& retained, const LayoutResult& cold, std::uint32_t frame) {
     if (retained.boxes.size() != cold.boxes.size()) {
-        std::cerr << "  frame " << frame << ": box count " << retained.boxes.size() << " vs "
-                  << cold.boxes.size() << "\n";
+        tessera::testing::err() << "  frame " << frame << ": box count " << retained.boxes.size()
+                                << " vs " << cold.boxes.size() << "\n";
         return false;
     }
     for (std::size_t i = 0; i < retained.boxes.size(); ++i) {
@@ -253,11 +253,11 @@ bool same_boxes(const LayoutResult& retained, const LayoutResult& cold, std::uin
                           std::abs(lhs.bounds.height - rhs.bounds.height) <= 0.01f &&
                           lhs.content_insets == rhs.content_insets && lhs.text_fit == rhs.text_fit;
         if (!same) {
-            std::cerr << "  frame " << frame << " box " << i << " id " << lhs.id << " vs " << rhs.id
-                      << ": retained " << lhs.bounds.x << "," << lhs.bounds.y << " "
-                      << lhs.bounds.width << "x" << lhs.bounds.height << " cold " << rhs.bounds.x
-                      << "," << rhs.bounds.y << " " << rhs.bounds.width << "x" << rhs.bounds.height
-                      << "\n";
+            tessera::testing::err()
+                << "  frame " << frame << " box " << i << " id " << lhs.id << " vs " << rhs.id
+                << ": retained " << lhs.bounds.x << "," << lhs.bounds.y << " " << lhs.bounds.width
+                << "x" << lhs.bounds.height << " cold " << rhs.bounds.x << "," << rhs.bounds.y
+                << " " << rhs.bounds.width << "x" << rhs.bounds.height << "\n";
             return false;
         }
     }
@@ -484,8 +484,8 @@ int main() {
         }
     }
 
-    std::cout << "retained: " << kFrames << " frames, " << retained.node_count() << " nodes, "
-              << retained.style_applications() << " style applications, " << retained.rebuilds()
-              << " rebuilds\n";
+    tessera::testing::out() << "retained: " << kFrames << " frames, " << retained.node_count()
+                            << " nodes, " << retained.style_applications()
+                            << " style applications, " << retained.rebuilds() << " rebuilds\n";
     return 0;
 }

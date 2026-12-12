@@ -4,9 +4,10 @@
 // only. Its sources include their own headers, `tessera/compiler/ir/` headers or the standard
 // library, and the CMake target links exactly tessera_ir. The IR never includes codegen.
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -106,9 +107,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen layering tests passed\n";
+    tessera::testing::out() << "codegen layering tests passed\n";
     return 0;
 }

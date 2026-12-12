@@ -9,10 +9,10 @@
 // ordinary, safe form still runs, so the refusal is about the escape and not an unrelated failure.
 
 #include "regenerate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -26,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -136,9 +136,9 @@ int main() {
 
     fs::remove_all(work, ignored);
     if (failures != 0) {
-        std::cerr << "codegen_import_safety: " << failures << " failure(s)\n";
+        tessera::testing::err() << "codegen_import_safety: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "codegen_import_safety: ok\n";
+    tessera::testing::out() << "codegen_import_safety: ok\n";
     return 0;
 }

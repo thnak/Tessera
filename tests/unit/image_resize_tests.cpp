@@ -7,11 +7,11 @@
 #include "tessera/rendering/image/image_decode_cache.hpp"
 #include "tessera/rendering/image/image_loader.hpp"
 #include "tessera/rendering/image/image_resize.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -22,7 +22,7 @@ namespace image = tessera::rendering::image;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "image_resize: " << message << "\n";
+        tessera::testing::err() << "image_resize: " << message << "\n";
     }
     return condition;
 }
@@ -277,6 +277,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "image_resize: ok\n";
+    tessera::testing::out() << "image_resize: ok\n";
     return 0;
 }
