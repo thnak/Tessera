@@ -55,6 +55,22 @@ target_link_libraries(held_animation_probe PRIVATE tessera_app tessera_runtime)
 target_compile_features(held_animation_probe PRIVATE cxx_std_23)
 add_test(NAME held_animation COMMAND held_animation_probe 100)
 
+# Campaign Phase 1 (backlog P3 evidence gate): the pinned animation-scaling measurement. It drives
+# AnimationRuntime directly, so it needs only the animation and runtime libraries. Allocation counts
+# are exact per binary; the µs medians are trend-only, so the test asserts nothing about them.
+add_executable(animation_scale_probe animation_scale_probe.cpp)
+target_link_libraries(animation_scale_probe PRIVATE tessera_animation tessera_runtime)
+target_compile_features(animation_scale_probe PRIVATE cxx_std_23)
+
+# Replaces the global operator new/delete to count allocations; see the probe's header comment.
+tessera_allow_allocator_override(animation_scale_probe)
+
+# Uninstrumented-baseline lane, same rule as cpu_benchmark below: the pinned numbers are Release
+# timings on an uninstrumented build. The probe itself exits 77 in a Debug build (see
+# SKIP_RETURN_CODE), so a dev-preset ctest run skips instead of comparing a different claim.
+add_test(NAME animation_scale COMMAND animation_scale_probe)
+set_tests_properties(animation_scale PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)
+
 add_test(
     NAME cpu_benchmark
     COMMAND tessera_benchmark
