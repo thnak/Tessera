@@ -10,6 +10,7 @@
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <string>
 #include <string_view>
@@ -72,8 +73,13 @@ void press(ui::Node& node, ui::KeyCode code) {
 
 int main() {
     ui::Node root(1);
+    // The scheduler the real host attaches: handler trailers now schedule instead of applying
+    // synchronously, so each press lands at the next flush.
+    ui::UpdateScheduler scheduler;
+    const auto settle = [&scheduler]() { (void)scheduler.flush(); };
     range_controlled::Host host;
     host.build(root);
+    host.attach_scheduler(scheduler);
     host.apply_props();
     ui::Node* volume = find_slider(root, "volume");
     ui::Node* free_slider = find_slider(root, "free");
@@ -91,23 +97,24 @@ int main() {
     check(aria(*volume, "aria-disabled") == "false", "an enabled slider is not disabled");
 
     press(*volume, ui::key::kArrowRight);
-    host.update();
+    settle();
     check(has_text(root, "3"), "onChange(3) wrote the parent's state");
     check(aria(*volume, "aria-valuenow") == "3" || aria(*volume, "aria-valuenow") == "2",
           "the controlled slider follows the caller");
 
     check(aria(*alias, "aria-valuenow") == "6", "the html alias shows its value");
     press(*alias, ui::key::kArrowRight);
-    host.update();
+    settle();
     check(has_text(root, "7"), "the html alias onChange(v) wrote the parent's state");
     check(aria(*alias, "aria-valuenow") == "7", "the html alias is controlled");
 
     press(*free_slider, ui::key::kEnd);
-    host.update();
+    settle();
     check(has_text(root, "100"), "an uncontrolled slider also reports onChange (End -> 100)");
     check(aria(*free_slider, "aria-valuenow") == "100", "the uncontrolled slider moved itself");
 
     press(*free_slider, ui::key::kEnd);
+    settle();
     check(aria(*free_slider, "aria-valuenow") == "100", "a key that changes nothing stays put");
 
     if (failures == 0) {

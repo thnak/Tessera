@@ -366,7 +366,7 @@ namespace demo {
       (void)event;
       state_email_ = "ada@example.com";
       dirty_.set(kBit_state_email_);
-      apply_state();
+      schedule_update();
     }
   }
 }

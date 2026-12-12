@@ -464,7 +464,7 @@ namespace demo {
       (void)event;
       state_open_ = true;
       dirty_.set(kBit_state_open_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void MenuBase<Self>::handler_2(const tessera::ui::Event& event) {
@@ -472,7 +472,7 @@ namespace demo {
       (void)event;
       state_open_ = false;
       dirty_.set(kBit_state_open_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void MenuBase<Self>::handler_3(const tessera::ui::Event& event) {
@@ -480,7 +480,7 @@ namespace demo {
       (void)event;
       state_picked_ = "a";
       dirty_.set(kBit_state_picked_);
-      apply_state();
+      schedule_update();
     }
   }
 }

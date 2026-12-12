@@ -1821,7 +1821,7 @@ namespace pininput_demo {
       dirty_.set(kBit_state_pasteCell_);
       }
       update_behavior_options();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_2(const tessera::ui::Event& event) {
@@ -1840,7 +1840,7 @@ namespace pininput_demo {
       }
       }
       update_behavior_options();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_3(const tessera::ui::KeyEventInfo& e) {
@@ -1853,7 +1853,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_4(const tessera::ui::KeyEventInfo& e) {
@@ -1868,7 +1868,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_5(const tessera::ui::TextChangeEvent& e) {
@@ -1898,7 +1898,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_6(const tessera::ui::KeyEventInfo& e) {
@@ -1923,7 +1923,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_7(const tessera::ui::KeyEventInfo& e) {
@@ -1938,7 +1938,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_8(const tessera::ui::TextChangeEvent& e) {
@@ -1968,7 +1968,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_9(const tessera::ui::KeyEventInfo& e) {
@@ -1993,7 +1993,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_10(const tessera::ui::KeyEventInfo& e) {
@@ -2008,7 +2008,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_11(const tessera::ui::TextChangeEvent& e) {
@@ -2038,7 +2038,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_12(const tessera::ui::KeyEventInfo& e) {
@@ -2063,7 +2063,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_13(const tessera::ui::KeyEventInfo& e) {
@@ -2078,7 +2078,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_14(const tessera::ui::TextChangeEvent& e) {
@@ -2108,7 +2108,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_15(const tessera::ui::KeyEventInfo& e) {
@@ -2133,7 +2133,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_16(const tessera::ui::KeyEventInfo& e) {
@@ -2148,7 +2148,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_17(const tessera::ui::TextChangeEvent& e) {
@@ -2178,7 +2178,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_18(const tessera::ui::KeyEventInfo& e) {
@@ -2198,7 +2198,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_19(const tessera::ui::KeyEventInfo& e) {
@@ -2213,7 +2213,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_20(const tessera::ui::TextChangeEvent& e) {
@@ -2238,7 +2238,7 @@ namespace pininput_demo {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
   }
   namespace PinInput_ids {

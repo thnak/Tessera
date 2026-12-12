@@ -311,7 +311,7 @@ namespace behavior_forward {
       (void)event;
       state_saved_ = (state_saved_ + 1);
       dirty_.set(kBit_state_saved_);
-      apply_state();
+      schedule_update();
     }
   }
   namespace Keys_ids {

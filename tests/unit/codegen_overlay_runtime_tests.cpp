@@ -105,6 +105,9 @@ int main() {
         return 1;
     }
     click(*trigger);
+    // The handler trailer schedules the update now (a synchronous apply_state() would rebuild
+    // lists under the running dispatch); the pipeline's flush is what lands the open edge.
+    (void)scheduler.flush();
     check(menu.open(), "the handler set open");
     check(host.size() == 1 && host.size(OverlayLayer::Overlay) == 1,
           "open: one entry on the overlay layer");
@@ -128,6 +131,7 @@ int main() {
 
     // A host dismissal (Escape) reaches onDismiss; the component sets its state; the entry closes.
     check(host.handle_escape(), "Escape dismisses the overlay-layer entry");
+    (void)scheduler.flush(); // onDismiss's state write lands at the next pipeline flush
     check(!menu.open(), "onDismiss set open to false");
     (void)host.flush();
     check(host.size() == 0, "dismissed: no entry is open");
@@ -136,6 +140,7 @@ int main() {
 
     // Reopened by the prop: the same subtree (its state survived the close) is mounted again.
     click(*trigger);
+    (void)scheduler.flush();
     (void)host.flush();
     layer = host.layer_node(OverlayLayer::Overlay);
     check(layer != nullptr && texts(*layer) == "Pick A|inside=a",

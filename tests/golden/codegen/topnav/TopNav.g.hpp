@@ -1489,7 +1489,7 @@ namespace topnav_demo {
       }
       }
       update_behavior_options();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void TopNavBase<Self>::handler_2(int i, const tessera::ui::Event& event) {
@@ -1502,7 +1502,7 @@ namespace topnav_demo {
       }
       }
       update_behavior_options();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void TopNavBase<Self>::handler_3(int i, const tessera::ui::Event& event) {
@@ -1515,7 +1515,7 @@ namespace topnav_demo {
       }
       }
       update_behavior_options();
-      apply_state();
+      schedule_update();
     }
   }
   namespace TopNav_ids {

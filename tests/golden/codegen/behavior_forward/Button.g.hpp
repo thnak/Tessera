@@ -746,7 +746,7 @@ namespace behavior_forward {
       state_wasLoading_ = prop_loading_;
       dirty_.set(kBit_state_wasLoading_);
       update_behavior_options();
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void ButtonBase<Self>::handler_2(const tessera::ui::Event& event) {
@@ -759,7 +759,7 @@ namespace behavior_forward {
       }
       update_behavior_options();
       update_effects();
-      apply_state();
+      schedule_update();
     }
   }
   namespace Button_ids {

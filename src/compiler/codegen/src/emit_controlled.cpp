@@ -126,6 +126,12 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
                     if (const auto* count = std::get_if<std::int64_t>(&rows->literal)) {
                         input.rows_literal = *count < 1 ? 1 : *count;
                     }
+                    // A non-literal `rows` cannot ride the one-shot wiring: at build() time the
+                    // forwarded prop still holds the component's own default (the parent's
+                    // apply_props lands in the child's first scheduled update), so the box would
+                    // size to the default forever. Re-apply it in every apply_state() like a
+                    // dynamic `readOnly`, and let the wiring emit only the literal form.
+                    input.rows_static = rows->kind == ir::ExprKind::Literal;
                 }
                 if (const ir::Expr* wrap = prop_of(node, "wrap")) {
                     input.wrap_present = true;
@@ -263,12 +269,12 @@ void emit_controlled_wiring(CppWriter& writer, const std::string& variable,
     if (input.secure_static) {
         writer.line("this->" + input.editor_member + ".set_secure(" + input.secure_cpp + ");");
     }
-    if (!input.rows_cpp.empty()) {
+    if (!input.rows_cpp.empty() && input.rows_static) {
         // `rows` (issue #1252): the visible line count as an inline min-height. Layout parses a
         // single number+unit (no `calc()`), and `em` is the viewport font size, so the count
-        // rides in em with one extra em of slack for the field's padding/border. Applied once at
-        // wiring like a literal `readOnly`: a TextAreaField's own `rows` prop is read into the
-        // build, and a later prop change does not restyle the box (documented in the spec).
+        // rides in em with one extra em of slack for the field's padding/border. A literal is
+        // applied once at wiring; a forwarded prop (TextAreaField's `rows`) reads the component
+        // default at build time, so `emit_controlled_apply` re-applies it every apply_state().
         writer.line(variable +
                     "->set_inline_style(\"min-height\", std::to_string(std::max<std::int64_t>(" +
                     input.rows_cpp + ", 1) + 1) + \"em\");");
@@ -294,6 +300,18 @@ void emit_controlled_apply(CppWriter& writer, const std::vector<ControlledInput>
         }
         if (!input.placeholder_cpp.empty()) {
             writer.line(input.runtime_member + ".set_placeholder(" + input.placeholder_cpp + ");");
+        }
+        if (!input.rows_cpp.empty() && !input.rows_static) {
+            // The forwarded-prop `rows` (see collect): re-read the expression and restyle the
+            // stored node (`text_node_N_`, the value member minus its `_value_` suffix).
+            const std::string node_member =
+                input.value_member.substr(0, input.value_member.size() -
+                                                 std::string("_value_").size()) +
+                "_";
+            writer.line(
+                "if (" + node_member + " != nullptr) { " + node_member +
+                "->set_inline_style(\"min-height\", std::to_string(std::max<std::int64_t>(" +
+                input.rows_cpp + ", 1) + 1) + \"em\"); }");
         }
         if (!input.dynamic) {
             continue;

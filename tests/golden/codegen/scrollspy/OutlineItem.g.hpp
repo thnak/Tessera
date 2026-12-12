@@ -475,7 +475,7 @@ namespace scrollspy_demo {
       if (prop_onSelect_) {
       prop_onSelect_();
       }
-      apply_state();
+      schedule_update();
     }
   }
   namespace OutlineItem_ids {

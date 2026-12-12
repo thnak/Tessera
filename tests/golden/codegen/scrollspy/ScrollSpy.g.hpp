@@ -990,7 +990,7 @@ namespace scrollspy_demo {
       state_active_ = ((tessera::ui::length_of(tessera::ui::filter_list(state_rows_, [&](const auto& index) { return ((index < tessera::ui::length_of(prop_sectionIds_)) && (((e.offset_y + prop_lead_) >= tessera::ui::list_at(prop_sectionTops_, index)) || ((e.offset_y + e.viewport_height) >= (e.content_height - 1)))); })) > 0) ? tessera::ui::list_at(prop_sectionIds_, tessera::ui::list_at(tessera::ui::filter_list(state_rows_, [&](const auto& index) { return ((index < tessera::ui::length_of(prop_sectionIds_)) && (((e.offset_y + prop_lead_) >= tessera::ui::list_at(prop_sectionTops_, index)) || ((e.offset_y + e.viewport_height) >= (e.content_height - 1)))); }), (tessera::ui::length_of(tessera::ui::filter_list(state_rows_, [&](const auto& index) { return ((index < tessera::ui::length_of(prop_sectionIds_)) && (((e.offset_y + prop_lead_) >= tessera::ui::list_at(prop_sectionTops_, index)) || ((e.offset_y + e.viewport_height) >= (e.content_height - 1)))); })) - 1))) : "");
       dirty_.set(kBit_state_active_);
       }
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void ScrollSpyBase<Self>::handler_2(const int& index, const tessera::ui::Event& event) {
@@ -1002,7 +1002,7 @@ namespace scrollspy_demo {
       if (ref_scrollerRef_ != nullptr) {
       (void)tessera::ui::scroll_to_programmatic(*ref_scrollerRef_, 0, tessera::ui::list_at(prop_sectionTops_, index));
       }
-      apply_state();
+      schedule_update();
     }
   }
   namespace ScrollSpy_ids {

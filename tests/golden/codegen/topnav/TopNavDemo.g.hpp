@@ -423,7 +423,7 @@ namespace topnav_demo {
       dirty_.set(kBit_state_picked_);
       state_tab_ = i;
       dirty_.set(kBit_state_tab_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void TopNavDemoBase<Self>::handler_2(const tessera::ui::Event& event) {
@@ -431,7 +431,7 @@ namespace topnav_demo {
       (void)event;
       state_picked_ = 1;
       dirty_.set(kBit_state_picked_);
-      apply_state();
+      schedule_update();
     }
   }
   namespace TopNavDemo_ids {

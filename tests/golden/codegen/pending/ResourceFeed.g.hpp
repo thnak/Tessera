@@ -554,7 +554,7 @@ namespace pending {
       pending_transition_.begin(res_feed_view_.read().epoch);
       }
       pending_sync();
-      apply_state();
+      schedule_update();
     }
   }
 }
