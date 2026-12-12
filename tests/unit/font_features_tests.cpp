@@ -14,6 +14,7 @@
 #include "tessera/ui/text/harfbuzz_shaper.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
+#include "tessera/ui/text/text_shaper.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -397,6 +398,22 @@ void test_shaper(const char* path) {
     check(shaper.shape_with_ranges("11", tabular, {&override_off, 1}).glyphs[0].advance ==
               one_default,
           "a range overrides the run-wide value of its tag");
+
+    // The base virtual (#1011) reaches this shaper's ranges, and an empty list is plain shape().
+    const TextShaper& base = shaper;
+    const ShapedRun via_base = base.shape_with_ranges("11", plain, {&first_only, 1});
+    check(via_base.glyphs.size() == 2 && via_base.glyphs[0].advance == one_tabular &&
+              via_base.glyphs[1].advance == one_default,
+          "TextShaper::shape_with_ranges dispatches to HarfBuzzShaper");
+    const ShapedRun plain_run = shaper.shape("11", plain);
+    const ShapedRun empty_via_base = base.shape_with_ranges("11", plain, {});
+    bool empty_same = empty_via_base.glyphs.size() == plain_run.glyphs.size() &&
+                      empty_via_base.advance == plain_run.advance;
+    for (std::size_t i = 0; empty_same && i < plain_run.glyphs.size(); ++i) {
+        empty_same = empty_via_base.glyphs[i].id == plain_run.glyphs[i].id &&
+                     empty_via_base.glyphs[i].advance == plain_run.glyphs[i].advance;
+    }
+    check(empty_same, "no ranges through the base shapes exactly like shape()");
 }
 
 void test_caps_shaper(const char* path) {

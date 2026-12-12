@@ -97,7 +97,7 @@ V1 text style properties:
   whole, and the `font-variant` shorthand expands to the six longhands (omitted groups reset to `normal`).
   `font_features.cpp` merges them in CSS order into an interned `TextStyle::features` (raw settings win) for the
   shaper's `hb_feature_t`. Non-zero `letter-spacing` starts `liga/clig/dlig/hlig` off; an explicit setting wins. `HarfBuzzShaper::shape_with_ranges` adds per-range
-  `FontFeatureRange`s (start/end after the run-wide list); no rich-text span passes them yet. `font_features_intern_dropped()`
+  `FontFeatureRange`s (start/end after the run-wide list); it is on the `TextShaper` interface now (default falls back to `shape()`, `WeightedShaper` forwards it) but no rich-text span passes them yet. `font_features_intern_dropped()`
   counts lists past the 256-entry table. `font-variant-caps` never synthesizes: `small-caps` is drawn `smcp` (capitals untouched), `all-small-caps` adds `c2sc`, and `petite-caps`/`all-petite-caps`/`unicase`/`titling-caps` select `pcap`/`c2pc`/`unic`/`titl`; a face without the feature (the fixture has `smcp`/`c2sc` only) leaves the run unchanged.
 
 Units resolve through the style engine: `em`/`rem`/`%`/viewport units become pixels before
