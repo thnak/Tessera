@@ -460,6 +460,16 @@ target_link_libraries(scene_deep_teardown_tests PRIVATE tessera_scene)
 
 add_test(NAME scene_deep_teardown COMMAND scene_deep_teardown_tests)
 
+# Issue #1487 follow-on: add_child/insert_child refuse insertions past kMaxSceneDepth, so the
+# recursive whole-scene walks are bounded by construction. Builds its chain through the public
+# API at cap+50 rather than by hand.
+add_executable(scene_depth_cap_tests
+    scene_depth_cap_tests.cpp)
+
+target_link_libraries(scene_depth_cap_tests PRIVATE tessera_scene)
+
+add_test(NAME scene_depth_cap COMMAND scene_depth_cap_tests)
+
 # hit_test_deep maps the point one level at a time and prunes by the cached subtree paint box. A
 # differential test against the unpruned algorithm over random trees, plus the cases pruning could
 # get wrong (children outside the parent, shadows, unbounded text, transforms, a stale cache).

@@ -6,6 +6,7 @@
 
 #include "paint_cache_internal.hpp"
 #include "paint_frame.hpp"
+#include "paint_scene_depth.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/perf_counters.hpp"
 
@@ -26,6 +27,7 @@ void paint_node_recursive(const Node& node, StyleProvider& styles, PaintSink& si
 
 PaintStats paint_scene(const Node& root, StyleProvider& styles, PaintSink& sink,
                        const PaintContext& context) {
+    check_scene_depth(root);
     PaintStats stats;
     PaintContext effective_context = context;
     if (effective_context.styles == nullptr) {

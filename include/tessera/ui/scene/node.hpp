@@ -108,6 +108,7 @@ public:
     static constexpr std::size_t kMaxInlineStyleNameBytes = tessera::ui::kMaxInlineStyleNameBytes;
     static constexpr std::size_t kMaxInlineStyleValueBytes = tessera::ui::kMaxInlineStyleValueBytes;
     static constexpr std::size_t kMaxEventBindings = tessera::ui::kMaxEventBindings;
+    static constexpr std::uint32_t kMaxDepth = tessera::ui::kMaxSceneDepth;
 
     [[nodiscard]] NodeId id() const {
         return parts_->identity().id;
@@ -141,6 +142,12 @@ public:
     [[nodiscard]] bool parked() const {
         return hints_.parked();
     }
+    // Levels below this node to its deepest descendant (0 for a leaf), exact at all times - see
+    // `kMaxSceneDepth` in node_types.hpp for why the tree is bounded at all. The value lives in
+    // the identity slot's slack, in the padding before `box`, so `sizeof(Node)` never grew for it.
+    [[nodiscard]] std::uint32_t subtree_height() const {
+        return ident().subtree_height;
+    }
     // Parks the children (ADR-087, dormant subtrees): the journal sees each child leave, so every
     // cache drops its records, and the passes skip the subtree until `unpark`. A write to a parked
     // descendant marks nothing above this node. A node with no children stays unparked.
@@ -148,10 +155,17 @@ public:
     // Brings the children back: each is journalled as inserted and the whole subtree is marked
     // dirty, since the caches forgot it.
     void unpark();
+    // Appends an owned child and returns it. Throws `std::invalid_argument` when the insertion
+    // would make any root-to-leaf path deeper than `kMaxDepth` (`kMaxSceneDepth`): the refusal
+    // happens before any tree state changes, so the child stays unmodified in the caller's hands
+    // only in the sense that it is destroyed with the exception - the parent and the rest of the
+    // tree are exactly as they were. The check is O(depth) at mutation time (a parent walk plus
+    // the child's cached height), never per frame; see node_types.hpp.
     Node& add_child(std::unique_ptr<Node> child);
     // Inserts an owned child at `index` (clamped to the current child count, so a value at or above
     // size() appends). The dirty marks are the same as add_child. Generated code uses this to put a
     // conditional branch or a keyed-list item at its source position without rebuilding siblings.
+    // The depth refusal is the same as add_child's.
     Node& insert_child(std::size_t index, std::unique_ptr<Node> child);
     // Detaches and returns the owned child so callers can destroy or reattach a subtree. Returns
     // nullptr when `child` is not a direct child of this node.
@@ -161,6 +175,23 @@ public:
     // What `add_child`/`insert_child` mark on `child`: everything, except Style for a child that
     // was detached from this same parent since the last style pass (a reorder).
     [[nodiscard]] Dirty dirt_on_insert(const Node& child) const;
+    // The insertion guard behind `add_child`/`insert_child`: the depth of this node (parent-chain
+    // length) plus the child's subtree height must stay within `kMaxSceneDepth`. Walking the
+    // parents is O(depth) at mutation time - the same walk `mark_dirty` already takes - and the
+    // child's height is its cached exact value, so attaching a built subtree under a deep node is
+    // refused without ever walking that subtree (a virtual list reattaches subtrees constantly).
+    // Throws `std::invalid_argument` before anything is mutated; see `kMaxSceneDepth`.
+    void check_insert_depth(const Node& child) const;
+    // Raises this node's `subtree_height` to at least `height` and carries the raise up the
+    // ancestor chain while each ancestor is shorter than the level below it plus one - the same
+    // early stop `absorb_child_dirty` takes, so reattaching a row under its old parent touches a
+    // handful of nodes. Insertion only ever raises the height, so no child scan is needed here.
+    void raise_subtree_height(std::uint32_t height);
+    // Recomputes this node's `subtree_height` from its remaining children (one level plus the
+    // tallest child) after a removal, and repeats up the chain while a node's height actually
+    // shrinks - the recompute is O(width), paid only by removals, never by frames. Stops at the
+    // first ancestor whose height is unchanged, like `refresh_subtree_dirty`.
+    void refresh_subtree_height();
     void clear_dirty(Dirty flags);
     // Marks `flags` on this node and every descendant (pre-order, allocation-free). Needed when an
     // ancestor's own state composites the whole subtree: a changed `opacity` fades every child, so

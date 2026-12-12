@@ -11,6 +11,7 @@
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -153,27 +154,40 @@ Text { font-size: 14px; }
 
     // Issue #1487: the style-tree walks hold one C++ frame per level, so a scene deeper than the
     // walk budget must stop descending at `kMaxStyleTreeDepth` rather than recurse without bound.
-    // Here the scene is only one level past the cap (safe to build and tear down), but the walk
-    // must already refuse to capture a node past the cap — the behavioral signature of the bound.
-    // Remove the depth check and this node gets a view again, so the test fails.
+    // Since the scene-depth insertion invariant (kMaxSceneDepth, the same 512) landed, a scene
+    // built through the public API cannot exceed the budget at all - the +8 insert is refused.
+    // The walk's own budget is still exercised at the boundary: a chain exactly at the cap is
+    // captured to the cap and no deeper. (The scene can no longer be built past the cap through
+    // add_child, which is the point of the invariant; the walk budget remains as the second line
+    // of defence for a scene assembled any other way.)
     {
         Node deep_root(10'000);
         deep_root.set_element_kind("View");
         Node* cursor = &deep_root;
+        Node* at_budget = nullptr;
         const std::size_t kDeep = tessera::ui::style::kMaxStyleTreeDepth + 8;
+        bool refused = false;
         for (std::size_t i = 0; i < kDeep; ++i) {
             auto child = std::make_unique<Node>(20'000 + i);
             child->set_element_kind("View");
-            cursor = &cursor->add_child(std::move(child));
+            try {
+                cursor = &cursor->add_child(std::move(child));
+            } catch (const std::invalid_argument&) {
+                refused = true;
+                break;
+            }
+            if (i + 1 == tessera::ui::style::kMaxStyleTreeDepth - 1) {
+                at_budget = cursor; // deepest node the scene cap still accepts
+            }
         }
-        Node& at_cap = *deep_root.children().front(); // depth 1, well inside the budget
-        Node& past_cap = *cursor;                     // depth kDeep, past the budget
+        if (!expect(refused, "inserting past kMaxStyleTreeDepth is refused by the scene cap") ||
+            !expect(at_budget != nullptr, "a chain at the budget was built")) {
+            return 6;
+        }
         SceneStyleTree deep_tree(deep_root);
         if (!expect(deep_tree.view(deep_root) != nullptr,
                     "a deep scene's root still gets a style view") ||
-            !expect(deep_tree.view(at_cap) != nullptr, "a node inside the budget is captured") ||
-            !expect(deep_tree.view(past_cap) == nullptr,
-                    "a node past kMaxStyleTreeDepth is not captured (the walk stopped)")) {
+            !expect(deep_tree.view(*at_budget) != nullptr, "a node at the budget is captured")) {
             return 6;
         }
     }

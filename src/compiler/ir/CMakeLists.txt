@@ -25,6 +25,7 @@ add_library(tessera_ir STATIC
     src/suspense_reads.cpp
     src/types.cpp
     src/validate.cpp
+    src/validate_depth.cpp
     src/validate_component.cpp
     src/validate_actions.cpp
     src/validate_animation.cpp

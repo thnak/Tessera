@@ -128,6 +128,16 @@ struct NodeIdentity {
     style::PseudoState pseudo_state = style::PseudoState::None;
     // Bit i set: slot i after this one exists (`NodeParts::Slot`).
     std::uint8_t slots = 0;
+    // The height of this node's subtree: levels below this node to its deepest descendant
+    // (0 for a leaf), so `add_child` can refuse an insertion that would cross `kMaxSceneDepth`
+    // without walking the added subtree (a virtual list reattaches whole subtrees on every
+    // reconcile - see `Node::subtree_height`). Exact for every height up to the cap; a detached
+    // chain deeper than the cap saturates at `kMaxSceneDepth` (the insertion check then refuses
+    // it under any parent, which is all the value is ever asked). Insertion raises it up the
+    // ancestor chain while a sibling subtree is taller, and removal recomputes it from the
+    // remaining children (see `Node::refresh_subtree_height`). Two bytes in the tail padding, so
+    // the slot stays 48 bytes.
+    std::uint16_t subtree_height = 0;
 };
 
 // A slot never exceeds one line. The element id and the class list became four-byte handles

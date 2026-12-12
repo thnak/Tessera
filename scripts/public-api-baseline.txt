@@ -5496,6 +5496,7 @@ enum include/tessera/ui/scene/node_types.hpp tessera::ui::OverscrollEffect
 enum include/tessera/ui/scene/node_types.hpp tessera::ui::ScrollBehavior
 enum include/tessera/ui/scene/node_types.hpp tessera::ui::UserSelect
 alias include/tessera/ui/scene/node_types.hpp tessera::ui::NodeId
+constant include/tessera/ui/scene/node_types.hpp tessera::ui::kMaxSceneDepth
 
 header include/tessera/ui/scene/paint_data.hpp
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintData

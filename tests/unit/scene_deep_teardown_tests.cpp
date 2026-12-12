@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <memory>
+#include <stdexcept>
 
 namespace {
 
@@ -52,20 +53,36 @@ std::unique_ptr<Node> build_chain(std::size_t depth) {
 } // namespace
 
 int main() {
-    // Far past what the default 8 MiB stack holds as destructor frames (a few hundred bytes a
-    // level), so a recursive teardown crashes here.
-    constexpr std::size_t kDepth = 400000;
+    // The scene-depth insertion invariant (kMaxSceneDepth) now refuses to BUILD a chain past
+    // the cap at all - the #1487 crash class is eliminated at construction, not survived at
+    // teardown. The deferred-destroy worklist in child_list.cpp still runs on every teardown
+    // nested past 64 levels (a cap-deep chain nests 512 destructor frames, past the inline
+    // depth), and this test asserts both halves: the refusal, and a complete teardown of the
+    // deepest chain the invariant allows.
+    constexpr std::size_t kDepth = Node::kMaxDepth; // a root-to-leaf path of 512 nodes
     {
+        // Bottom-up, the builder's fresh parents see only the chain below them, so it builds a
+        // full cap-deep path; one more level on top crosses the cap and is refused.
         std::unique_ptr<Node> chain = build_chain(kDepth);
-        if (!check(g_alive == kDepth, "chain built")) {
+        if (!check(g_alive == kDepth, "chain at the cap built")) {
+            return 1;
+        }
+        bool refused = false;
+        try {
+            std::unique_ptr<Node> parent = make_counted(1);
+            parent->add_child(std::move(chain));
+        } catch (const std::invalid_argument&) {
+            refused = true;
+        }
+        if (!check(refused, "inserting past the cap is refused")) {
             return 1;
         }
     }
-    if (!check(g_alive == 0, "a deep chain is destroyed completely")) {
+    if (!check(g_alive == 0, "a cap-deep chain is destroyed completely")) {
         return 2;
     }
 
-    // Branching below the cap and a deep chain under one branch: every node still dies once.
+    // Branching below the cap: every node still dies once.
     {
         std::unique_ptr<Node> root = make_counted(1);
         for (int branch = 0; branch < 3; ++branch) {
