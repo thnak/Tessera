@@ -107,11 +107,11 @@ if (NOT MSVC)
 endif()
 target_compile_features(chart_scale_probe PRIVATE cxx_std_23)
 add_test(
-    NAME chart_scale
+    NAME chart_scale_probe
     COMMAND chart_scale_probe
         ${PROJECT_SOURCE_DIR}/tests/golden/perf/chart_scale_budget.json)
 
-set_tests_properties(chart_scale PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)
+set_tests_properties(chart_scale_probe PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)
 # service_scale_probe (Campaign Phase 1, audit P12): background-service scale at 1k/10k/100k tasks
 # -- completion-queue throughput, ManualClock wake ticks, DataStore fan-out, and a trend-only
 # UI-responsiveness row under a real worker thread. Deterministic rows are asserted in the probe;

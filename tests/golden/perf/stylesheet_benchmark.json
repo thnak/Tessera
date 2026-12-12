@@ -6,13 +6,13 @@
     "tokens": 6047
   },
   "blob": {
-    "bytes": 35458,
-    "load_allocations": 2172,
-    "load_allocated_bytes": 558266
+    "bytes": 36366,
+    "load_allocations": 2038,
+    "load_allocated_bytes": 409829
   },
   "parse": {
-    "prepare_allocations": 6660,
-    "prepare_allocated_bytes": 4334179
+    "prepare_allocations": 6570,
+    "prepare_allocated_bytes": 3237983
   },
   "compiled": {
     "rules": 218,
