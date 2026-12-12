@@ -5,10 +5,13 @@
 #include <atomic>
 
 #include <yoga/algorithm/AbsoluteLayout.h>
+#include <yoga/algorithm/Align.h>
+#include <yoga/algorithm/Baseline.h>
 #include <yoga/algorithm/CleanChildren.h>
 #include <yoga/algorithm/FlexDirection.h>
 #include <yoga/algorithm/SizingMode.h>
 #include <yoga/enums/Dimension.h>
+#include <yoga/enums/Justify.h>
 #include <yoga/enums/PositionType.h>
 #include <yoga/enums/Display.h>
 #include <yoga/enums/Edge.h>
@@ -52,6 +55,22 @@ bool usesPercentages(const Style& style) {
   return false;
 }
 
+// Tessera patch (seventeenth): no node in this subtree carries a baseline that a row owner's
+// steps 6/8 could read -- no baseline function and no reference-baseline node. The walk stops
+// at the first hit; a clean subtree is walked too, because the gate cannot yet know which
+// child is dirty without reading the dirty bits it is about to scan anyway.
+bool subtreeHasNoBaseline(const Node* node) {
+  if (node->hasBaselineFunc() || node->isReferenceBaseline()) {
+    return false;
+  }
+  for (Node* child : node->getChildren()) {
+    if (!subtreeHasNoBaseline(child)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 bool sizeStable(const Node* owner, Node* child, bool performLayout) {
   if (child->getOwner() != owner || child->hasMeasureFunc() ||
       child->styleChanged() || child->sawInexactCall()) {
@@ -71,6 +90,12 @@ bool sizeStable(const Node* owner, Node* child, bool performLayout) {
       return false;
     }
   }
+  // Tessera patch (seventeenth): a row owner reads a dirty child's baselines (which live in
+  // its subtree) even when no child is baseline aligned itself. The subtree walk matches the
+  // hasNoAbsoluteDescendant walk.
+  if (!subtreeHasNoBaseline(child)) {
+    return false;
+  }
   return hasNoAbsoluteDescendant(child);
 }
 
@@ -86,10 +111,44 @@ bool canKeepCleanChildren(const Node* parent) {
     return false;
   }
   const Style& style = parent->style();
-  // A column has no baseline alignment, a no-wrap container has one line.
-  if (!isColumn(style.flexDirection()) || style.flexWrap() != Wrap::NoWrap ||
-      style.display() != Display::Flex) {
+  // A no-wrap container has one line. Wrap stays excluded in both directions: align-content and
+  // the line-break pass rewrite positions even when every item size is stable.
+  if (style.flexWrap() != Wrap::NoWrap || style.display() != Display::Flex) {
     return false;
+  }
+  // Tessera patch (seventeenth): row direction is kept under the same invariants as a column.
+  // The only row-only term is baseline alignment: it reads a child's baseline and measured
+  // height to place it (steps 6 and 8), which a dirty child can change without changing its
+  // size. A column never baselines a child (isBaselineLayout is false, resolveChildAlignment
+  // maps Baseline to FlexStart), so the check is inert there and exact for rows: no baseline
+  // alignment anywhere in the owner, and no baseline function or reference-baseline child
+  // below a dirty child, whose baseline a step-8 walk could read through its subtree.
+  if (!isColumn(style.flexDirection())) {
+    // Tessera patch (seventeenth): space distribution is recomputed from the line's free
+    // space, which is read from every item's size. A size-stable item's size cannot change,
+    // but a size-stable item asked for StretchFit under a sizing mode that is not exact in
+    // the row's cross axis (the in-place relayout restores the last call's modes), or a
+    // dirty item whose last layout call was not both-axes StretchFit, can carry a size the
+    // cached pass computed differently. Excluding the space values keeps the keep exactly
+    // the cases where positions are a pure function of sizes the gate already proved stable:
+    // flex-start, center and flex-end all place from the same total.
+    const Justify justify = style.justifyContent();
+    if (justify == Justify::SpaceBetween || justify == Justify::SpaceAround ||
+        justify == Justify::SpaceEvenly) {
+      return false;
+    }
+    if (isBaselineLayout(parent)) {
+      return false;
+    }
+    for (Node* child : parent->getChildren()) {
+      if (child->isDirty()) {
+        // Only dirty subtrees can change a baseline under the owner, and the full scan is
+        // the price of the keep either way (patch 14 already scans for dirty children).
+        if (!subtreeHasNoBaseline(child)) {
+          return false;
+        }
+      }
+    }
   }
   return !usesPercentages(style);
 }
