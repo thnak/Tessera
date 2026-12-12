@@ -266,7 +266,9 @@ words above, same generated shape). Emitted shape:
   every bit set, so `build()` evaluates everything.
 - `apply_props()` re-evaluates an instance prop only when a cell it reads is dirty, and a written prop
   calls `child.note_dirty(Child::kBit_prop_<name>_)`. Per-item props do the same through the item
-  record.
+  record. A record-valued prop owns one bit per leaf member in the child's base (ADR-103,
+  `cell_bit_ids`), never an aggregate `kBit_prop_<name>_` bit, so both paths note every leaf; the
+  per-item refresh compares with `==` and notes/schedules only on a change (issue #1701).
 
 Not gated, on purpose: effects (`update_effects()` hashes their deps itself), the controlled-input
 editor sync, form field refresh (the form controller is not a cell; a changed field value marks the
