@@ -58,7 +58,10 @@ add_executable(codegen_record_prop_runtime_tests
 target_include_directories(codegen_record_prop_runtime_tests PRIVATE
     ${_tessera_record_prop_dir}
     ${PROJECT_SOURCE_DIR}/tests/unit/codegen_record_prop)
-target_link_libraries(codegen_record_prop_runtime_tests PRIVATE tessera_scene tessera_appfw_core)
+# `tessera_virtual`: the mapped `BlockRow` child (issue #1701) makes Dash.g.hpp a windowed-list
+# TU, which uses the virtual geometry (same precedent as codegen_list_callback_tests).
+target_link_libraries(codegen_record_prop_runtime_tests PRIVATE
+    tessera_scene tessera_appfw_core tessera_virtual)
 target_compile_features(codegen_record_prop_runtime_tests PRIVATE cxx_std_23)
 add_test(NAME codegen_record_prop_runtime COMMAND codegen_record_prop_runtime_tests)
 

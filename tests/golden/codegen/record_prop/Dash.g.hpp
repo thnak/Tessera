@@ -9,11 +9,20 @@
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/list_diagnostics.hpp"
+#include "tessera/ui/scene/list_reconcile.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/node_ids.hpp"
+#include "tessera/ui/virtual/item_geometry.hpp"
+#include "tessera/ui/scene/windowing_probe.hpp"
+#include "tessera/ui/virtual/windowed_range.hpp"
+#include "BlockRow.hpp"
 #include "Plot.hpp"
+#include "demo_types.hpp"
 
 #include <cstdint>
+#include <array>
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
@@ -25,6 +34,7 @@
 #include "tessera/ui/style/static_names.hpp"
 #include <array>
 #include <utility>
+#include <charconv>
 #include <type_traits>
 namespace demo::gen::static_names_Dash {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"dash">};
@@ -43,6 +53,18 @@ namespace demo {
     // comp::Dash (Dash).
     template <class Self>
     struct DashBase;
+    namespace Dash_detail {
+      
+      // Generated nodes of one `node::4` item (0 interpolated text node(s), template order).
+      struct Item_4 {
+        tessera::ui::Node* root = nullptr;
+        std::size_t id_slot = 0; // NodeId offset slot; stable while the item lives
+        std::array<tessera::ui::Node*, 0> texts{};
+        // Per-item `comp::BlockRow` instance (pre-order index 4); the item key owns its state.
+        std::unique_ptr<BlockRow> child_4;
+      };
+      
+    }
     template <class Self>
     struct DashBase {
     private:
@@ -55,6 +77,8 @@ namespace demo {
     private:
       // useState `log`.
       bool state_log_ = false;
+      // useState `blocks`.
+      std::vector<Block> state_blocks_ = {Block{.id = "a", .active = true}};
       // Component instance `comp::Plot` for the node with pre-order index 2 (the instance owns its own state).
       Plot child_2_;
       std::uint64_t child_2_prop_label_hash_ = 0;
@@ -65,6 +89,45 @@ namespace demo {
       std::uint64_t child_3_prop_label_hash_ = 0;
       bool child_3_prop_options_bound_ = false;
       bool child_3_prop_series_bound_ = false;
+      // Dynamic child set of `node::1`.
+      tessera::ui::Node* children_parent_1_ = nullptr;
+      // `node::4` keyed list over `Block` items (bounded item table; reused by key).
+      std::vector<Dash_detail::Item_4> list_4_items_{};
+      std::vector<std::uint64_t> list_4_hashes_{};
+      std::vector<bool> list_4_set_{};
+      std::vector<std::string> list_4_keys_{};
+      std::size_t list_4_count_ = 0;
+      std::uint64_t list_4_order_hash_ = 0;
+      bool list_4_order_set_ = false;
+      // `node::4` is windowed: rows [lo, hi) exist, two spacers stand in for the rest.
+      tessera::ui::Node* list_4_parent_ = nullptr;
+      std::size_t list_4_insert_at_ = 0;
+      std::size_t list_4_lo_ = 0;
+      std::size_t list_4_hi_ = 0;
+      std::size_t list_4_first_ = 0; // source index of table slot 0
+      bool list_4_win_ = true;    // false after a run-time fallback
+      bool list_4_active_ = false; // the last apply realized a window
+      std::uint8_t list_4_fallback_ = 0;
+      bool list_4_seeded_ = false;
+      float list_4_estimate_ = tessera::ui::virtualization::kItemEstimateMain;
+      float list_4_gap_ = 0.0f;
+      std::unique_ptr<tessera::ui::virtualization::ItemGeometry> list_4_geom_;
+      std::unique_ptr<tessera::ui::Node> list_4_before_owned_;
+      tessera::ui::Node* list_4_before_ = nullptr;
+      float list_4_before_px_ = -1.0f;
+      std::string list_4_before_text_;
+      std::unique_ptr<tessera::ui::Node> list_4_after_owned_;
+      tessera::ui::Node* list_4_after_ = nullptr;
+      float list_4_after_px_ = -1.0f;
+      std::string list_4_after_text_;
+      // A row asked for through ensure_list_4_row stays realized until the user scrolls.
+      std::size_t list_4_pin_ = static_cast<std::size_t>(-1);
+      // Text behind each realized slot's aria-posinset/-setsize (the node borrows it).
+      std::vector<std::unique_ptr<tessera::ui::RowPositionText>> list_4_pos_text_;
+      float list_4_pin_scroll_ = -1.0f;
+      // The owner's lifecycle and scheduler, so an item created later joins them.
+      bool mounted_ = false;
+      tessera::ui::UpdateScheduler* scheduler_ = nullptr;
     public:
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
@@ -84,9 +147,10 @@ namespace demo {
       // its cell's bit; apply_state() re-evaluates a binding only when a cell it reads is
       // dirty. The bit constants are public so an owner can mark a child's prop.
       static constexpr std::size_t kBit_prop_top_ = 0;
-      static constexpr std::size_t kBit_state_log_ = 1;
+      static constexpr std::size_t kBit_state_blocks_ = 1;
+      static constexpr std::size_t kBit_state_log_ = 2;
     private:
-      tessera::ui::DirtyMask<3> dirty_ = tessera::ui::DirtyMask<3>::all();
+      tessera::ui::DirtyMask<4> dirty_ = tessera::ui::DirtyMask<4>::all();
     public:
       // Marks one cell dirty without scheduling (the caller schedules).
       void note_dirty(std::size_t bit);
@@ -102,13 +166,29 @@ namespace demo {
       void detach_scheduler(tessera::ui::UpdateScheduler& scheduler);
       void schedule_update();
       void set_log(bool value);
+      void set_blocks(std::vector<Block> value);
       // Every state and animated cell by IR id, in declaration order (tests, parity).
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
+      // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
+      void apply_children_1();
+      // UpdateTicket::sync hook: measures the realized rows of every windowed list and
+      // moves its window to the committed viewport; true while a window changed.
+      bool sync_windowed_lists();
+      // Windowed list `node::4`: scroll row `index` to `align` (0 top, 1 bottom) of
+      // the viewport through the geometry, so it works for a row that is not realized.
+      bool scroll_list_4_to(std::size_t index, float align = 0.0f);
+      // The row's node when it exists; otherwise nullptr, and the row is realized by the
+      // next layout (ask again then, and request focus on it).
+      tessera::ui::Node* ensure_list_4_row(std::size_t index);
+      std::unique_ptr<tessera::ui::Node> build_item_4(const Block& b, std::size_t tessera_index, std::size_t tessera_id_slot, Dash_detail::Item_4& tessera_out);
+      void apply_item_4(std::size_t tessera_slot, const Block& b, std::size_t tessera_index);
+      void apply_list_4(tessera::ui::Node& parent, std::size_t insert_at);
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
       [[nodiscard]] const int& top() const { return prop_top_; }
       [[nodiscard]] const bool& log() const { return state_log_; }
+      [[nodiscard]] const std::vector<Block>& blocks() const { return state_blocks_; }
       // Component instance `comp::Plot`: the caller's developer code writes the child's props through it.
       [[nodiscard]] Plot& child_2() { return child_2_; }
       [[nodiscard]] const Plot& child_2() const { return child_2_; }
@@ -119,20 +199,109 @@ namespace demo {
     template <class Self>
     concept DashContract = true;
     namespace Dash_detail {
+      [[maybe_unused]] inline std::string format_value(bool value) {
+        return value ? "true" : "false";
+      }
+      [[maybe_unused]] inline std::string format_value(int value) {
+        return std::to_string(value);
+      }
+      [[maybe_unused]] inline std::string format_value(std::int64_t value) {
+        return std::to_string(value);
+      }
+      [[maybe_unused]] inline std::string format_value(double value) {
+        char buffer[32];
+        const auto result = std::to_chars(buffer, buffer + sizeof buffer, value);
+        return std::string(buffer, result.ptr);
+      }
+      [[maybe_unused]] inline std::string format_value(std::string_view value) {
+        return std::string(value);
+      }
+      [[maybe_unused]] inline std::string format_value(const std::string& value) {
+        return value;
+      }
+      [[maybe_unused]] inline std::string format_value(const char* value) {
+        return std::string(value);
+      }
+      // Item nodes of a list template use `template id + item index * kItemIdStride`.
+      constexpr std::uint64_t kItemIdStride = 5ull;
+      // Attach (or reposition) a conditional branch at its deterministic child position.
+      inline void attach_child_at(tessera::ui::Node& parent, std::size_t index,
+                           std::unique_ptr<tessera::ui::Node>& slot,
+                           tessera::ui::Node*& live) {
+        if (live == nullptr) {
+          if (!slot) {
+            return;
+          }
+          const std::size_t at =
+              index < parent.children().size() ? index : parent.children().size();
+          parent.insert_child(at, std::move(slot));
+          live = parent.children()[at].get();
+          return;
+        }
+        if (index < parent.children().size() && parent.children()[index].get() == live) {
+          return;
+        }
+        std::unique_ptr<tessera::ui::Node> moved = parent.remove_child(*live);
+        parent.insert_child(index, std::move(moved));
+      }
+      // Detach a conditional branch, keeping its subtree alive for a later re-attach.
+      inline void detach_child(tessera::ui::Node& parent,
+                        std::unique_ptr<tessera::ui::Node>& slot,
+                        tessera::ui::Node*& live) {
+        if (live == nullptr) {
+          return;
+        }
+        slot = parent.remove_child(*live);
+        live = nullptr;
+      }
+      // A windowed list's spacer: a View with a fixed height that stands in for the rows
+      // outside the window. True when it was attached, detached or resized.
+      inline bool apply_window_spacer(tessera::ui::Node& parent, std::size_t at, bool present, float px, tessera::ui::NodeId id, std::unique_ptr<tessera::ui::Node>& owned, tessera::ui::Node*& live, float& applied_px, std::string& height_text) {
+        if (!present) {
+          if (live == nullptr) {
+            return false;
+          }
+          detach_child(parent, owned, live);
+          applied_px = -1.0f;
+          return true;
+        }
+        bool changed = live == nullptr;
+        if (live == nullptr && !owned) {
+          owned = std::make_unique<tessera::ui::Node>(id);
+          owned->set_element_kind("View");
+          owned->set_aria("aria-hidden", "true");
+          (void)owned->set_inline_style("flex-shrink", "0");
+          (void)owned->set_inline_style("pointer-events", "none");
+        }
+        attach_child_at(parent, at, owned, live);
+        if (live != nullptr && px != applied_px) {
+          // The node borrows the string, so it lives in the list's member (see interpolation).
+          height_text = std::to_string(static_cast<double>(px)) + "px";
+          (void)live->set_inline_style("height", height_text);
+          live->mark_dirty(tessera::ui::Dirty::Style);
+          applied_px = px;
+          changed = true;
+        }
+        return changed;
+      }
       // meta binding of node::1 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_meta_1_className = tessera::ui::DirtyMask<3>::of({2});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_meta_1_className = tessera::ui::DirtyMask<4>::of({3});
+      // source binding of node::4 reads: state::blocks.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_source_4 = tessera::ui::DirtyMask<4>::of({1, 3});
+      // list binding of node::4 reads: state::blocks.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_list_4 = tessera::ui::DirtyMask<4>::of({1, 3});
       // prop binding of node::2 `label` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_2_label = tessera::ui::DirtyMask<3>::of({2});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_prop_2_label = tessera::ui::DirtyMask<4>::of({3});
       // prop binding of node::2 `options` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_2_options = tessera::ui::DirtyMask<3>::of({2});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_prop_2_options = tessera::ui::DirtyMask<4>::of({3});
       // prop binding of node::2 `series` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_2_series = tessera::ui::DirtyMask<3>::of({2});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_prop_2_series = tessera::ui::DirtyMask<4>::of({3});
       // prop binding of node::3 `label` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_3_label = tessera::ui::DirtyMask<3>::of({2});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_prop_3_label = tessera::ui::DirtyMask<4>::of({3});
       // prop binding of node::3 `options` reads: prop::top state::log.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_3_options = tessera::ui::DirtyMask<3>::of({0, 1, 2});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_prop_3_options = tessera::ui::DirtyMask<4>::of({0, 2, 3});
       // prop binding of node::3 `series` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_3_series = tessera::ui::DirtyMask<3>::of({2});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_prop_3_series = tessera::ui::DirtyMask<4>::of({3});
     }
     template <class Self>
     inline void DashBase<Self>::build(tessera::ui::Node& parent) {
@@ -142,6 +311,7 @@ namespace demo {
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1u + node_id_base_));
       node_1->set_element_kind("View");
       node_1->set_class_name(tessera::ui::style::kClassList<"dash">);
+      this->children_parent_1_ = node_1.get();
       // node::2 ("comp::Plot" instance, slot children: 0)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2u + node_id_base_));
       node_2->set_element_kind("Component");
@@ -158,6 +328,7 @@ namespace demo {
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(3u + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_3_.build(*node_3);
       node_1->add_child(std::move(node_3));
+      // node::4 is a list template: its items are built by build_item_4() (bounded item table)
       parent.add_child(std::move(node_1));
       apply_state();
     }
@@ -242,13 +413,408 @@ namespace demo {
       using namespace Dash_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
+      apply_children_1();
       dirty_.clear(consumed_dirty);
+    }
+    template <class Self>
+    inline void DashBase<Self>::apply_children_1() {
+      using namespace Dash_detail;
+      if (children_parent_1_ == nullptr) { return; }
+      tessera::ui::Node& parent = *children_parent_1_;
+      std::size_t position = 0;
+      ++position; // a static child is attached by build()
+      ++position; // a static child is attached by build()
+      if (dirty_.intersects(kDirty_list_4)) {
+        TESSERA_BINDING_RAN(this, "list:4");
+        list_4_parent_ = &parent;
+        list_4_insert_at_ = position;
+        apply_list_4(parent, position);
+      }
+      position += list_4_count_ + (list_4_before_ != nullptr ? 1 : 0) + (list_4_after_ != nullptr ? 1 : 0);
+    }
+    template <class Self>
+    inline std::unique_ptr<tessera::ui::Node> DashBase<Self>::build_item_4(const Block& b, std::size_t tessera_index, std::size_t tessera_id_slot, Dash_detail::Item_4& tessera_out) {
+      using namespace Dash_detail;
+      (void)b;
+      (void)tessera_index;
+      (void)tessera_out;
+      tessera_out.id_slot = tessera_id_slot;
+      // node::4 ("comp::BlockRow" instance, slot children: 0)
+      auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(4u + node_id_base_ + tessera_id_slot * kItemIdStride));
+      node_4->set_element_kind("Component");
+      node_4->set_component_name("BlockRow");
+      tessera_out.child_4 = std::make_unique<BlockRow>();
+      tessera_out.child_4->prop_block_ = b;
+      tessera_out.child_4->node_id_base_ = static_cast<tessera::ui::NodeId>(4u + node_id_base_ + tessera_id_slot * kItemIdStride) * tessera::ui::kNodeIdBaseStride;
+      tessera_out.child_4->build(*node_4);
+      if (this->mounted_) {
+        tessera_out.child_4->mount();
+      }
+      if (this->scheduler_ != nullptr) {
+        tessera_out.child_4->attach_scheduler(*this->scheduler_);
+      }
+      node_4->set_item_key(static_cast<std::uint64_t>(static_cast<int>(tessera_index)));
+      return node_4;
+    }
+    template <class Self>
+    inline void DashBase<Self>::apply_item_4(std::size_t tessera_slot, const Block& b, std::size_t tessera_index) {
+      using namespace Dash_detail;
+      (void)b;
+      (void)tessera_index;
+      // `comp::BlockRow` instance props of this item.
+      {
+        const auto& tessera_next_prop = b;
+        if (!(list_4_items_[tessera_slot].child_4->prop_block_ == tessera_next_prop)) {
+          list_4_items_[tessera_slot].child_4->prop_block_ = tessera_next_prop;
+          list_4_items_[tessera_slot].child_4->note_dirty(BlockRow::kBit_prop_block_active_);
+          list_4_items_[tessera_slot].child_4->note_dirty(BlockRow::kBit_prop_block_id_);
+          list_4_items_[tessera_slot].child_4->schedule_update();
+        }
+      }
+      std::uint64_t tessera_hash = tessera::ui::kEffectHashSeed;
+      if (!list_4_set_[tessera_slot] || tessera_hash != list_4_hashes_[tessera_slot]) {
+        list_4_set_[tessera_slot] = true;
+        list_4_hashes_[tessera_slot] = tessera_hash;
+      }
+    }
+    template <class Self>
+    inline void DashBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
+      using namespace Dash_detail;
+      list_4_parent_ = &parent;
+      list_4_insert_at_ = insert_at;
+      // Key/order hash first: an unchanged key list allocates nothing and touches no node.
+      std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
+      std::size_t tessera_position = 0;
+      for (const Block& b : state_blocks_) {
+        (void)b;
+        tessera_order = tessera::ui::effect_hash(tessera_order, static_cast<int>(tessera_position));
+        ++tessera_position;
+      }
+      tessera_order = tessera::ui::effect_hash(tessera_order, static_cast<int>(tessera_position));
+      // Windowed list: the rows that exist are [lo, hi) of the source.
+      const std::size_t tessera_total = tessera_position;
+      const bool tessera_small = tessera_total <= tessera::ui::virtualization::kWindowedListThreshold;
+      std::size_t tessera_lo = 0;
+      std::size_t tessera_hi = tessera_total;
+      bool tessera_windowed = false;
+      if (list_4_win_) {
+        if (tessera_small) {
+          if (list_4_fallback_ != static_cast<std::uint8_t>(tessera::ui::WindowingFallback::SmallList)) {
+            list_4_fallback_ = static_cast<std::uint8_t>(tessera::ui::WindowingFallback::SmallList);
+            tessera::ui::count_windowing_fallback(tessera::ui::WindowingFallback::SmallList);
+          }
+        }
+        else {
+          if (list_4_fallback_ == static_cast<std::uint8_t>(tessera::ui::WindowingFallback::SmallList)) {
+            list_4_fallback_ = 0;
+          }
+          tessera_windowed = true;
+          if (!list_4_geom_ || list_4_geom_->capacity() < tessera_total) {
+            list_4_geom_ = std::make_unique<tessera::ui::virtualization::ItemGeometry>(tessera::ui::virtualization::ItemGeometry::Config{tessera_total + tessera_total / 2 + 16, list_4_estimate_, list_4_gap_});
+          }
+          if (list_4_geom_->item_count() != tessera_total) {
+            (void)list_4_geom_->set_count(tessera_total);
+          }
+          if (list_4_hi_ > list_4_lo_) {
+            tessera_lo = list_4_lo_ < tessera_total ? list_4_lo_ : tessera_total;
+            tessera_hi = list_4_hi_ < tessera_total ? list_4_hi_ : tessera_total;
+            if (tessera_hi < tessera_lo) {
+              tessera_hi = tessera_lo;
+            }
+          }
+          else {
+              tessera_hi = tessera_total < tessera::ui::virtualization::kWindowedInitialRows
+                               ? tessera_total
+                               : tessera::ui::virtualization::kWindowedInitialRows;
+          }
+        }
+      }
+      list_4_active_ = tessera_windowed;
+      list_4_lo_ = tessera_windowed ? tessera_lo : 0;
+      list_4_hi_ = tessera_windowed ? tessera_hi : 0;
+      float tessera_before_px = 0.0f;
+      float tessera_after_px = 0.0f;
+      if (tessera_windowed) {
+        const auto tessera_spacers = tessera::ui::virtualization::windowed_spacers(*list_4_geom_, {tessera_lo, tessera_hi});
+        tessera_before_px = tessera_spacers.before;
+        tessera_after_px = tessera_spacers.after;
+      }
+      const std::size_t tessera_lead = tessera_windowed && tessera_lo > 0 ? 1 : 0;
+      tessera_order = tessera::ui::effect_hash(tessera_order, static_cast<int>(tessera_lo));
+      tessera_order = tessera::ui::effect_hash(tessera_order, static_cast<int>(tessera_hi));
+      tessera_order = tessera::ui::effect_hash(tessera_order, tessera_windowed);
+      if (!list_4_order_set_ || tessera_order != list_4_order_hash_) {
+        list_4_order_set_ = true;
+        list_4_order_hash_ = tessera_order;
+        // Detach the current items, keeping their subtrees and per-item content state.
+        // Take over the previous table: its items, hashes and keys become the reuse pool.
+        const std::size_t tessera_old_count = list_4_count_;
+        std::vector<std::unique_ptr<tessera::ui::Node>> tessera_old_nodes(tessera_old_count);
+        std::vector<Dash_detail::Item_4> tessera_old_items = std::move(list_4_items_);
+        std::vector<std::uint64_t> tessera_old_hashes = std::move(list_4_hashes_);
+        std::vector<bool> tessera_old_set = std::move(list_4_set_);
+        std::vector<std::string> tessera_old_keys = std::move(list_4_keys_);
+        for (std::size_t tessera_slot = tessera_old_count; tessera_slot-- > 0;) {
+          tessera_old_nodes[tessera_slot] = parent.remove_child(*tessera_old_items[tessera_slot].root);
+        }
+        // The spacer before the rows goes in first, so the rows land after it.
+        (void)apply_window_spacer(parent, insert_at, tessera_lead != 0, tessera_before_px, static_cast<tessera::ui::NodeId>(node_id_base_ + 9ull * kItemIdStride), list_4_before_owned_, list_4_before_, list_4_before_px_, list_4_before_text_);
+        // Key lookups by hash: a reorder or a filter must not scan the whole previous table for each item.
+        tessera::ui::ListKeyIndex tessera_old_index(tessera_old_keys);
+        tessera::ui::ListKeySet tessera_seen_keys((tessera_hi - tessera_lo));
+        // The new table is sized to the source: there is no item cap.
+        std::vector<bool> tessera_reused(tessera_old_count);
+        std::vector<std::string> tessera_next_keys((tessera_hi - tessera_lo));
+        std::vector<Dash_detail::Item_4> tessera_next_items((tessera_hi - tessera_lo));
+        std::vector<std::uint64_t> tessera_next_hashes((tessera_hi - tessera_lo));
+        std::vector<bool> tessera_next_set((tessera_hi - tessera_lo));
+        std::size_t tessera_next = 0;
+        // Id slots held by any item of the previous table; a new item takes a free one. A surviving item keeps its slot when the table shrinks, so the bound follows the highest slot in use, not the item count.
+        std::size_t tessera_id_bound = tessera_old_count + (tessera_hi - tessera_lo) + 1;
+        for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
+          if (tessera_old_items[tessera_slot].id_slot >= tessera_id_bound) {
+            tessera_id_bound = tessera_old_items[tessera_slot].id_slot + 1;
+          }
+        }
+        std::vector<bool> tessera_id_used(tessera_id_bound);
+        for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
+          tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;
+        }
+        std::size_t tessera_id_cursor = 0;
+        std::size_t tessera_src = 0;
+        for (const Block& b : state_blocks_) {
+          // Rows outside [lo, hi) are not built; they are only counted past.
+          if (tessera_src < tessera_lo) { ++tessera_src; continue; }
+          if (tessera_src >= tessera_hi) { break; }
+          ++tessera_src;
+          std::string tessera_key = format_value(static_cast<int>(tessera_lo + tessera_next));
+          std::size_t tessera_match = tessera_old_count;
+          if (const std::size_t tessera_claimed = tessera_old_index.take(tessera_key); tessera_claimed != tessera::ui::ListKeyIndex::kNone) {
+            tessera_reused[tessera_claimed] = true;
+            tessera_match = tessera_claimed;
+          }
+          if (tessera_seen_keys.contains(tessera_key)) {
+            TESSERA_LIST_DUPLICATE_KEY(this, "node::4", tessera_key);
+            tessera_key += "#" + std::to_string(tessera_next);
+          }
+          if (tessera_match != tessera_old_count) {
+            // Reuse: the node subtree, its interpolated text pointers, its per-item branch slots and its component instances move to the new slot, so the instance state follows the key across a reorder.
+            tessera_next_items[tessera_next] = std::move(tessera_old_items[tessera_match]);
+            tessera_next_hashes[tessera_next] = tessera_old_hashes[tessera_match];
+            tessera_next_set[tessera_next] = tessera_old_set[tessera_match];
+            parent.insert_child(insert_at + tessera_lead + tessera_next, std::move(tessera_old_nodes[tessera_match]));
+          }
+          else {
+            std::size_t tessera_id_slot = tessera_id_cursor;
+            while (tessera_id_used[tessera_id_slot]) {
+                ++tessera_id_slot;
+            }
+            tessera_id_used[tessera_id_slot] = true;
+            tessera_id_cursor = tessera_id_slot + 1;
+            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_4(b, tessera_lo + tessera_next, tessera_id_slot, tessera_next_items[tessera_next]);
+            tessera_next_items[tessera_next].root = tessera_built.get();
+            tessera_next_hashes[tessera_next] = 0;
+            tessera_next_set[tessera_next] = false;
+            parent.insert_child(insert_at + tessera_lead + tessera_next, std::move(tessera_built));
+          }
+          tessera_next_keys[tessera_next] = std::move(tessera_key);
+          tessera_seen_keys.add(tessera_next_keys[tessera_next]);
+          ++tessera_next;
+        }
+        for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
+          if (tessera_reused[tessera_slot]) {
+            continue;
+          }
+          if (tessera_old_items[tessera_slot].child_4 != nullptr) {
+            if (mounted_) { tessera_old_items[tessera_slot].child_4->unmount(); }
+            if (scheduler_ != nullptr) { tessera_old_items[tessera_slot].child_4->detach_scheduler(*scheduler_); }
+          }
+        }
+        // Publish the new table; vector sizes track the live count, so no stale slot can match a removed key.
+        list_4_items_ = std::move(tessera_next_items);
+        list_4_hashes_ = std::move(tessera_next_hashes);
+        list_4_set_ = std::move(tessera_next_set);
+        list_4_keys_ = std::move(tessera_next_keys);
+        list_4_count_ = tessera_next;
+        list_4_first_ = tessera_lo;
+        if (tessera_windowed) {
+          // Each row reports its place in the whole list to the accessibility tree.
+          for (std::size_t tessera_r = 0; tessera_r < tessera_next; ++tessera_r) {
+            if (tessera_r == list_4_pos_text_.size()) {
+              list_4_pos_text_.push_back(std::make_unique<tessera::ui::RowPositionText>());
+            }
+            tessera::ui::set_row_position(*list_4_items_[tessera_r].root, *list_4_pos_text_[tessera_r], tessera_lo + tessera_r + 1, tessera_total);
+          }
+        }
+      }
+      // Spacer extents follow the geometry even when the range did not move.
+      (void)apply_window_spacer(parent, insert_at, tessera_lead != 0, tessera_before_px, static_cast<tessera::ui::NodeId>(node_id_base_ + 9ull * kItemIdStride), list_4_before_owned_, list_4_before_, list_4_before_px_, list_4_before_text_);
+      (void)apply_window_spacer(parent, insert_at + tessera_lead + list_4_count_, tessera_windowed && tessera_hi < tessera_total, tessera_after_px, static_cast<tessera::ui::NodeId>(node_id_base_ + 10ull * kItemIdStride), list_4_after_owned_, list_4_after_, list_4_after_px_, list_4_after_text_);
+      // Content pass: hash-compared per item, so an unchanged item marks nothing dirty.
+      std::size_t tessera_slot = 0;
+      std::size_t tessera_src = 0;
+      for (const Block& b : state_blocks_) {
+        if (tessera_slot == list_4_count_) {
+          break;
+        }
+        if (tessera_src < list_4_first_) { ++tessera_src; continue; }
+        apply_item_4(tessera_slot, b, list_4_first_ + tessera_slot);
+        ++tessera_slot;
+      }
+    }
+    template <class Self>
+    inline bool DashBase<Self>::sync_windowed_lists() {
+      using namespace Dash_detail;
+      bool tessera_changed = false;
+      if (list_4_parent_ != nullptr && list_4_active_ && list_4_geom_) {
+        tessera::ui::Node& tessera_parent = *list_4_parent_;
+        tessera::ui::WindowingProbe tessera_probe = tessera::ui::probe_windowing(tessera_parent);
+        if (tessera_probe.fallback == tessera::ui::WindowingFallback::NoViewport) {
+          // The scroller has no extent yet (hidden, or not laid out): keep the window.
+        }
+        else if (tessera_probe.fallback != tessera::ui::WindowingFallback::None) {
+          list_4_win_ = false;
+          list_4_fallback_ = static_cast<std::uint8_t>(tessera_probe.fallback);
+          tessera::ui::count_windowing_fallback(tessera_probe.fallback);
+          apply_list_4(tessera_parent, list_4_insert_at_);
+          tessera_changed = true;
+        } else {
+          auto& tessera_geom = *list_4_geom_;
+          const tessera::ui::Node* tessera_head = list_4_before_ != nullptr ? list_4_before_ : (list_4_count_ > 0 ? list_4_items_[0].root : list_4_after_);
+          if (tessera_head != nullptr) {
+            const float tessera_origin = tessera::ui::content_top_in(*tessera_probe.scroller, *tessera_head) - (list_4_before_ != nullptr ? 0.0f : tessera_geom.item_offset(list_4_first_));
+            const float tessera_view_start = tessera_probe.scroll > tessera_origin ? tessera_probe.scroll - tessera_origin : 0.0f;
+            const std::size_t tessera_anchor = tessera_geom.index_at_offset(tessera_view_start);
+            float tessera_anchor_before = tessera_geom.item_offset(tessera_anchor);
+            // The reference row is read from the committed layout (the first realized row that ends
+            // below the viewport top), not from the estimates: it is where the user is looking.
+            std::size_t tessera_anchor_row = tessera_anchor;
+            for (std::size_t tessera_k = 0; tessera_k < list_4_count_; ++tessera_k) {
+              const tessera::ui::Node& tessera_surface = tessera::ui::row_surface(*list_4_items_[tessera_k].root);
+              const float tessera_top = tessera::ui::content_top_in(*tessera_probe.scroller, tessera_surface) - tessera_origin;
+              if (tessera_surface.bounds().height > 0.0f && tessera_top + tessera_surface.bounds().height > tessera_view_start) {
+                tessera_anchor_row = list_4_first_ + tessera_k;
+                tessera_anchor_before = tessera_top;
+                break;
+              }
+            }
+            if (tessera_probe.gap != tessera_geom.gap()) {
+              (void)tessera_geom.reseed(tessera_geom.estimate_main(), tessera_probe.gap);
+              list_4_gap_ = tessera_probe.gap;
+            }
+            for (std::size_t tessera_k = 0; tessera_k < list_4_count_; ++tessera_k) {
+              const float tessera_h = tessera::ui::row_surface(*list_4_items_[tessera_k].root).bounds().height;
+              if (!(tessera_h > 0.0f)) {
+                continue;
+              }
+              if (!list_4_seeded_) {
+                // The first measured row is the estimate for every row not measured yet.
+                list_4_seeded_ = true;
+                list_4_estimate_ = tessera_h;
+                (void)tessera_geom.reseed(tessera_h, tessera_geom.gap());
+              }
+              (void)tessera_geom.refine_measure(list_4_first_ + tessera_k, tessera_h);
+            }
+            const float tessera_shift = tessera_geom.item_offset(tessera_anchor_row) - tessera_anchor_before;
+            if (tessera_view_start > 0.0f && tessera_shift != 0.0f) {
+              // A row above the viewport measured differently: keep the anchor row in place.
+              (void)tessera::ui::shift_scroll_y(*tessera_probe.scroller, tessera_shift);
+              tessera_probe.scroll += tessera_shift;
+            }
+            const auto tessera_window = tessera::ui::virtualization::windowed_range(tessera_geom, {tessera_probe.scroll, tessera_probe.viewport, tessera_origin, tessera::ui::virtualization::kWindowedOverscanPx});
+            if (tessera_window.valid) {
+              auto tessera_range = tessera_window.range;
+              const std::size_t tessera_all = state_blocks_.size();
+              if (list_4_pin_ != static_cast<std::size_t>(-1)) {
+                // A row asked for by ensure_list_4_row stays until the user scrolls.
+                const bool tessera_have = list_4_pin_ >= list_4_first_ && list_4_pin_ < list_4_first_ + list_4_count_;
+                if (tessera_have && list_4_pin_scroll_ < 0.0f) {
+                  list_4_pin_scroll_ = tessera_probe.scroll;
+                }
+                else if (tessera_have && (tessera_probe.scroll - list_4_pin_scroll_ > 1.0f || list_4_pin_scroll_ - tessera_probe.scroll > 1.0f)) {
+                  list_4_pin_ = static_cast<std::size_t>(-1);
+                  list_4_pin_scroll_ = -1.0f;
+                }
+                if (list_4_pin_ != static_cast<std::size_t>(-1)) {
+                  const auto tessera_pin = tessera::ui::virtualization::pin_row(tessera_range, list_4_pin_, tessera_all);
+                  tessera_range = tessera_pin.range;
+                  if (!tessera_pin.pinned && !(list_4_pin_ >= tessera_range.first && list_4_pin_ < tessera_range.last)) {
+                    // Out of the list, or too far to realize everything in between.
+                    list_4_pin_ = static_cast<std::size_t>(-1);
+                  }
+                }
+              }
+              if (tessera_range.first != list_4_lo_ || tessera_range.last != list_4_hi_) {
+                // A row that is about to leave the window keeps its node while it holds focus.
+                for (std::size_t tessera_k = 0; tessera_k < list_4_count_; ++tessera_k) {
+                  const std::size_t tessera_idx = list_4_first_ + tessera_k;
+                  if ((tessera_idx < tessera_range.first || tessera_idx >= tessera_range.last) && tessera::ui::subtree_holds_focus(*list_4_items_[tessera_k].root)) {
+                    tessera_range = tessera::ui::virtualization::pin_row(tessera_range, tessera_idx, tessera_all).range;
+                    break;
+                  }
+                }
+              }
+              const auto tessera_sp = tessera::ui::virtualization::windowed_spacers(tessera_geom, tessera_range);
+              if (tessera_range.first != list_4_lo_ || tessera_range.last != list_4_hi_) {
+                list_4_lo_ = tessera_range.first;
+                list_4_hi_ = tessera_range.last;
+                apply_list_4(tessera_parent, list_4_insert_at_);
+                tessera_changed = true;
+              }
+              else {
+                const std::size_t tessera_lead = list_4_lo_ > 0 ? 1 : 0;
+                const bool tessera_a = apply_window_spacer(tessera_parent, list_4_insert_at_, tessera_lead != 0, tessera_sp.before, static_cast<tessera::ui::NodeId>(node_id_base_ + 9ull * kItemIdStride), list_4_before_owned_, list_4_before_, list_4_before_px_, list_4_before_text_);
+                const bool tessera_b = apply_window_spacer(tessera_parent, list_4_insert_at_ + tessera_lead + list_4_count_, list_4_hi_ < state_blocks_.size(), tessera_sp.after, static_cast<tessera::ui::NodeId>(node_id_base_ + 10ull * kItemIdStride), list_4_after_owned_, list_4_after_, list_4_after_px_, list_4_after_text_);
+                tessera_changed = tessera_changed || tessera_a || tessera_b;
+              }
+            }
+          }
+        }
+      }
+      return tessera_changed;
+    }
+    template <class Self>
+    inline bool DashBase<Self>::scroll_list_4_to(std::size_t index, float align) {
+      using namespace Dash_detail;
+      if (list_4_parent_ == nullptr || !list_4_active_ || !list_4_geom_ || index >= list_4_geom_->item_count())
+          return false;
+      auto& tessera_geom = *list_4_geom_;
+      const tessera::ui::WindowingProbe tessera_probe = tessera::ui::probe_windowing(*list_4_parent_);
+      if (tessera_probe.fallback != tessera::ui::WindowingFallback::None)
+          return false;
+      const tessera::ui::Node* tessera_head = list_4_before_ != nullptr ? list_4_before_ : (list_4_count_ > 0 ? list_4_items_[0].root : list_4_after_);
+      if (tessera_head == nullptr)
+          return false;
+      const float tessera_origin = tessera::ui::content_top_in(*tessera_probe.scroller, *tessera_head) - (list_4_before_ != nullptr ? 0.0f : tessera_geom.item_offset(list_4_first_));
+      const float tessera_target = tessera::ui::virtualization::windowed_scroll_target(tessera_geom, index, tessera_origin, tessera_probe.viewport, align);
+      return tessera::ui::shift_scroll_y(*tessera_probe.scroller, tessera_target - tessera_probe.scroll);
+    }
+    template <class Self>
+    inline tessera::ui::Node* DashBase<Self>::ensure_list_4_row(std::size_t index) {
+      using namespace Dash_detail;
+      if (index >= list_4_first_ && index < list_4_first_ + list_4_count_) {
+        return list_4_items_[index - list_4_first_].root;
+      }
+      if (list_4_active_ && list_4_parent_ != nullptr) {
+        list_4_pin_ = index;
+        list_4_pin_scroll_ = -1.0f;
+        list_4_parent_->mark_dirty(tessera::ui::Dirty::Layout);
+      }
+      return nullptr;
     }
     template <class Self>
     inline void DashBase<Self>::mount() {
       using namespace Dash_detail;
       child_2_.mount();
       child_3_.mount();
+      for (std::size_t tessera_item = 0; tessera_item < list_4_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_4_items_[tessera_item];
+        if (tessera_slot.child_4 == nullptr) {
+          continue;
+        }
+        tessera_slot.child_4->mount();
+      }
+      mounted_ = true;
     }
     template <class Self>
     inline void DashBase<Self>::update_effects() {
@@ -257,6 +823,14 @@ namespace demo {
     template <class Self>
     inline void DashBase<Self>::unmount() {
       using namespace Dash_detail;
+      mounted_ = false;
+      for (std::size_t tessera_item = list_4_items_.size(); tessera_item-- > 0;) {
+        auto& tessera_slot = list_4_items_[tessera_item];
+        if (tessera_slot.child_4 == nullptr) {
+          continue;
+        }
+        tessera_slot.child_4->unmount();
+      }
       child_3_.unmount();
       child_2_.unmount();
     }
@@ -289,15 +863,34 @@ namespace demo {
       update_ticket_.update = [](void* context) {
         static_cast<DashBase<Self>*>(context)->flush_update();
       };
+      update_ticket_.sync = [](void* context) {
+        return static_cast<DashBase<Self>*>(context)->sync_windowed_lists();
+      };
       scheduler.attach(update_ticket_);
       child_2_.attach_scheduler(scheduler);
       child_3_.attach_scheduler(scheduler);
+      scheduler_ = &scheduler;
+      for (std::size_t tessera_item = 0; tessera_item < list_4_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_4_items_[tessera_item];
+        if (tessera_slot.child_4 == nullptr) {
+          continue;
+        }
+        tessera_slot.child_4->attach_scheduler(scheduler);
+      }
     }
     template <class Self>
     inline void DashBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Dash_detail;
       child_3_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);
+      for (std::size_t tessera_item = list_4_items_.size(); tessera_item-- > 0;) {
+        auto& tessera_slot = list_4_items_[tessera_item];
+        if (tessera_slot.child_4 == nullptr) {
+          continue;
+        }
+        tessera_slot.child_4->detach_scheduler(scheduler);
+      }
+      scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
     }
     template <class Self>
@@ -313,6 +906,16 @@ namespace demo {
       }
       state_log_ = std::move(value);
       dirty_.set(kBit_state_log_);
+      schedule_update();
+    }
+    template <class Self>
+    inline void DashBase<Self>::set_blocks(std::vector<Block> value) {
+      using namespace Dash_detail;
+      if (state_blocks_ == value) {
+        return;
+      }
+      state_blocks_ = std::move(value);
+      dirty_.set(kBit_state_blocks_);
       schedule_update();
     }
     template <class Self>

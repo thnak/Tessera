@@ -211,6 +211,29 @@ bool emit_item_instance_props(CppWriter& writer, const ir::Component& owner,
             writer.line(member + " = " + value.text + ";");
             continue;
         }
+        // ADR-103 / issue #1701: a record-valued prop owns one dirty bit per leaf member in the
+        // child's base (declared_cells/cell_bit_ids), never an aggregate `prop::<name>` bit, so
+        // the per-item refresh must note every leaf like the static path does
+        // (emit_record_instance_prop). The assignment is `==`-guarded (the generated defaulted
+        // equality), so an unchanged item neither copies nor wakes the child; the temporary
+        // avoids evaluating a side-effect-free but non-trivial initializer twice.
+        if (is_record_valued_prop(binding.type, records)) {
+            writer.line("{");
+            ++writer.indent;
+            writer.line("const auto& tessera_next_prop = " + value.text + ";");
+            writer.open("if (!(" + member + " == tessera_next_prop))");
+            writer.line(member + " = tessera_next_prop;");
+            for (const std::string& bit :
+                 cell_bit_ids("prop::" + binding.name, binding.type, records)) {
+                writer.line(std::string(field) + "->note_dirty(" + instance.type_name +
+                            "::" + dirty_bit_name(bit) + ");");
+            }
+            writer.line(std::string(field) + "->schedule_update();");
+            writer.close("");
+            --writer.indent;
+            writer.line("}");
+            continue;
+        }
         // Per-item refresh: an unchanged value copies and allocates nothing (the same FNV-1a
         // contract apply_state() uses). The guard lives in the item record, next to the instance.
         // A written prop marks its bit on the child (ADR-056).
