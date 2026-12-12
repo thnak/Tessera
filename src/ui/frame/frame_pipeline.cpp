@@ -303,6 +303,10 @@ const paint::PaintCacheStats& FramePipeline::paint_cache_stats() const {
 
 FrameRender FramePipeline::finish_frame(Node& root) {
     FrameRender result;
+    // The damage stage bracket (Phase 1 production timers): covers the dirty collect, the scene
+    // damage, the interpolated boxes and the three dependency walks. It is the pipeline's own
+    // bracket only; the host's style/layout bracket composes with it in the recorded sample.
+    const FrameStageTimer damage_timer(stage_clock_);
     dirty_->collect(root, Dirty::Paint | Dirty::Render);
     result.damage = damage_tracker_->add_scene_damage(*dirty_, *damage_, config_.dpi_scale,
                                                       config_.damage_margin);
@@ -395,6 +399,7 @@ FrameRender FramePipeline::finish_frame(Node& root) {
         }
     }
     result.full_redraw = result.redraw_plan.full_redraw;
+    result.damage_ms = damage_timer.elapsed_ms();
     result.should_render = !result.redraw_plan.scissors.empty();
     if (!dirty_->empty() && !(result.should_render && result.full_redraw)) {
         ++retain_epoch_;

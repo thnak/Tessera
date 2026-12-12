@@ -68,6 +68,23 @@ public:
     [[nodiscard]] std::uint64_t glass_frames() const {
         return counters_.glass_frames();
     }
+    // Cumulative production stage durations (Phase 1, perf-diagnostics-wiring) and dependency
+    // walk visits; see `FrameDiagnosticsSample::style_ms`.
+    [[nodiscard]] double total_style_ms() const {
+        return counters_.total_style_ms();
+    }
+    [[nodiscard]] double total_layout_ms() const {
+        return counters_.total_layout_ms();
+    }
+    [[nodiscard]] double total_paint_ms() const {
+        return counters_.total_paint_ms();
+    }
+    [[nodiscard]] double total_frame_ms() const {
+        return counters_.total_frame_ms();
+    }
+    [[nodiscard]] std::uint64_t total_dependency_walk_visits() const {
+        return counters_.total_dependency_walk_visits();
+    }
 
     // Adaptive quality (docs/design/performance.md section 6).
     [[nodiscard]] const AdaptiveQualitySample& adaptive_quality() const noexcept {

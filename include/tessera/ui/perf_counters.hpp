@@ -53,6 +53,14 @@ namespace tessera::ui::perf {
 //   WindowFallback*       a windowable list realized every row (ADR-087 amendment 1): its children
 //                         are not a column, there is no scroller, it is short, or the scroller has
 //                         no extent yet
+//   DependencyWalkVisits  nodes the damage dependency walks (filter, blend, glass) visited this
+//                         frame, published once per presented frame from FrameRender's transient
+//                         counts; 0 on a tree with no such effect (the walks early-out)
+//   TextMeasureHit/Miss/Evict  the layout TextMeasureCache: a lookup the cache answered, a miss
+//                         that measured, and an entry pushed out for room (Phase 1 promotion of
+//                         the cache's local Stats; mirrors TextMeasureCache::Stats exactly)
+//   SinkShapeHit/Miss     the paint sink's glyph-shape TextRequestCache: find() hits and misses
+//                         (a miss shapes and inserts); one bump per drawn text run
 enum class Counter : std::uint8_t {
     StyleTreeRebuild,
     StyleNodesResolved,
@@ -83,6 +91,12 @@ enum class Counter : std::uint8_t {
     WindowFallbackSmall,
     WindowFallbackNoViewport,
     AnimationEventsDropped,
+    DependencyWalkVisits,
+    TextMeasureHit,
+    TextMeasureMiss,
+    TextMeasureEvict,
+    SinkShapeHit,
+    SinkShapeMiss,
     Count,
 };
 
@@ -118,6 +132,12 @@ inline constexpr std::array<std::string_view, kCounterCount> kCounterNames = {
     "window_fallback_small",
     "window_fallback_no_viewport",
     "animation_events_dropped",
+    "dependency_walk_visits",
+    "text_measure_hit",
+    "text_measure_miss",
+    "text_measure_evict",
+    "sink_shape_hit",
+    "sink_shape_miss",
 };
 
 using CounterSnapshot = std::array<std::uint64_t, kCounterCount>;

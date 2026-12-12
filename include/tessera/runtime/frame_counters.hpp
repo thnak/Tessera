@@ -69,6 +69,23 @@ struct FrameDiagnosticsSample {
     std::size_t allocations = 0;
     std::size_t allocation_bytes = 0;
     std::size_t arena_high_water_bytes = 0;
+    // Production stage durations of this frame in milliseconds (Phase 1, perf-diagnostics-wiring):
+    // the cascade/style-sync half (`style_ms`), the host layout-gate pass including the settle
+    // rounds it drives (`layout_ms`), and this frame's paint pass (`paint_ms`), plus the total
+    // CPU cost the host measured for the presented frame (`frame_ms`). All four are 0 when no
+    // clock was installed or a ManualClock never advanced, so a deterministic run reads a written
+    // 0, never a wall time. `damage_ms` lives on `FrameRender`, not here: damage is bracketed
+    // inside `finish_frame`, and the host folds it into the recorded sample only as part of its
+    // own style/layout bracket. Observational only: nothing branches on a duration.
+    double style_ms = 0.0;
+    double layout_ms = 0.0;
+    double paint_ms = 0.0;
+    double frame_ms = 0.0;
+    // Nodes the damage dependency walks visited this frame (filter + blend + glass combined):
+    // each walk visits the pruned effect subtree only, and the walks early-out on a tree with no
+    // effect, so this is 0 there. It makes the R3 triplication cost (audit section 2) measurable
+    // in production instead of inferred.
+    std::size_t dependency_walk_visits = 0;
 };
 
 // Per-frame counters and their cumulative totals: what the frame loop itself did. One of the three
@@ -90,6 +107,11 @@ public:
         total_glass_backdrops_ += sample.glass_backdrop_count;
         total_allocations_ += sample.allocations;
         total_allocation_bytes_ += sample.allocation_bytes;
+        total_style_ms_ += sample.style_ms;
+        total_layout_ms_ += sample.layout_ms;
+        total_paint_ms_ += sample.paint_ms;
+        total_frame_ms_ += sample.frame_ms;
+        total_dependency_walk_visits_ += sample.dependency_walk_visits;
         if (sample.arena_high_water_bytes > arena_high_water_bytes_) {
             arena_high_water_bytes_ = sample.arena_high_water_bytes;
         }
@@ -152,6 +174,25 @@ public:
     [[nodiscard]] std::size_t arena_high_water_bytes() const {
         return arena_high_water_bytes_;
     }
+    // Cumulative production stage durations (Phase 1): the sum of every recorded frame's
+    // `style_ms` / `layout_ms` / `paint_ms` / `frame_ms`, and of its dependency-walk visits.
+    // Zero-filled on a ManualClock that never advanced, which is exactly the deterministic
+    // expectation a unit test asserts.
+    [[nodiscard]] double total_style_ms() const {
+        return total_style_ms_;
+    }
+    [[nodiscard]] double total_layout_ms() const {
+        return total_layout_ms_;
+    }
+    [[nodiscard]] double total_paint_ms() const {
+        return total_paint_ms_;
+    }
+    [[nodiscard]] double total_frame_ms() const {
+        return total_frame_ms_;
+    }
+    [[nodiscard]] std::uint64_t total_dependency_walk_visits() const {
+        return total_dependency_walk_visits_;
+    }
 
 private:
     FrameDiagnosticsSample last_;
@@ -168,6 +209,11 @@ private:
     std::uint64_t total_allocations_ = 0;
     std::uint64_t total_allocation_bytes_ = 0;
     std::size_t arena_high_water_bytes_ = 0;
+    double total_style_ms_ = 0.0;
+    double total_layout_ms_ = 0.0;
+    double total_paint_ms_ = 0.0;
+    double total_frame_ms_ = 0.0;
+    std::uint64_t total_dependency_walk_visits_ = 0;
 };
 
 // Adaptive-quality state and the counters that make a downgrade visible without sampling frame time
