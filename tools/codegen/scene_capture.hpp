@@ -62,4 +62,14 @@ capture_scene_run(std::string_view text, const ScenePreviewOptions& options,
                   const rhi::PipelineDesc& pipeline, PreviewTextStack* font,
                   std::string_view script, const std::vector<double>& times_seconds);
 
+// The same run over a whole project (the folder loader's `ProjectInput`): the entry's component,
+// the files it imports through relative and package specifiers, and the stylesheets they import.
+// `options.file` and the stylesheet fields are not read -- the project names its own files, and
+// the salt is the caller's (`app.namespace` from the loader, unless overridden).
+[[nodiscard]] CaptureRunResult
+capture_scene_run(const ProjectInput& project, const ScenePreviewOptions& options,
+                  std::string_view component, rhi::Device& device, rhi::Extent2D extent,
+                  const rhi::PipelineDesc& pipeline, PreviewTextStack* font,
+                  std::string_view script, const std::vector<double>& times_seconds);
+
 } // namespace tessera::compiler::codegen::cli

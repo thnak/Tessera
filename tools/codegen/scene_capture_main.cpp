@@ -5,8 +5,12 @@
 // window or a wall clock, for scripts and CI:
 //
 //   tessera_preview --png OUT.png FILE.tsx [--script FILE] [--times t0,t1,...] [options]
+//   tessera_preview --png OUT.png --project DIR [options]
 //
-//   * the path is the source to preview (one .tsx; `--stylesheet` is its author CSS);
+//   * the path is the source to preview (one .tsx; `--stylesheet` is its author CSS), or
+//     `--project DIR` previews the whole folder: `app.entry` of its tessera.json, the files it
+//     imports (relative and package specifiers), its stylesheets, theme, catalog and services,
+//     salted by `app.namespace` unless `--salt` overrides it;
 //   * `--script` is the interaction grammar (`click <automationId>` per line, the same file
 //     `tessera_scene_preview --input-json` runs) applied before any capture;
 //   * `--times` is a comma list of seconds on the manual clock (default `0`): one PNG per time,
@@ -19,7 +23,9 @@
 // setup ( unreadable input, bad script, no device). Diagnostics go to stderr in the compiler's
 // own spelling.
 
+#include "diagnose.hpp"
 #include "preview_text.hpp"
+#include "project_load.hpp"
 #include "scene_capture.hpp"
 #include "scene_failure.hpp"
 #include "tessera/harness/image_compare.hpp"
@@ -47,17 +53,21 @@ namespace rhi = tessera::rendering::rhi;
 
 constexpr std::string_view kUsage =
     "usage: tessera_preview --png OUT.png FILE.tsx [options]\n"
+    "       tessera_preview --png OUT.png --project DIR [options]\n"
     "\n"
     "  --png PATH         first frame out (with %%d, the pattern for every frame)\n"
     "  --png-dir DIR      frame directory (out1.png, out2.png, ...); with --png, its basename\n"
+    "  --project DIR      preview the project folder (app.entry of its tessera.json); mutually\n"
+    "                     exclusive with the FILE.tsx path and with --file/--stylesheet\n"
     "  --script FILE      click script (one `click <automationId>` per line; `-` is stdin)\n"
     "  --times LIST       capture seconds on the manual clock, comma separated (default 0)\n"
     "  --backend NAME     vulkan (default where available), lavapipe or null\n"
     "  --size WxH[@DPI]   logical viewport; the target is logical x DPI (default 320x240@1)\n"
     "  --component NAME   the component to preview (default: the first in the file)\n"
-    "  --file NAME        project-relative source name the ids are hashed with\n"
-    "  --salt SALT        project salt (default: preview)\n"
-    "  --stylesheet FILE  author CSS (replaces the built-in sheet; default: none)\n"
+    "  --file NAME        project-relative source name the ids are hashed with (single-file only)\n"
+    "  --salt SALT        project salt (default: preview; in project mode, app.namespace)\n"
+    "  --stylesheet FILE  author CSS (replaces the built-in sheet; default: none; single-file "
+    "only)\n"
     "  --font PATH        font bytes to paint/measuring text with (default: boxes only)\n"
     "  --dump-commands    print per-frame draw counters (the null-backend proof)\n"
     "\n"
@@ -221,6 +231,8 @@ int main(int argc, char** argv) {
     std::string backend = "vulkan";
     std::string font_path;
     std::string stylesheet_path;
+    std::string project_dir;
+    bool salt_given = false;
     std::string input;
     float width = 320.0f;
     float height = 240.0f;
@@ -240,7 +252,7 @@ int main(int argc, char** argv) {
         }
         if (arg == "--png" || arg == "--png-dir" || arg == "--script" || arg == "--times" ||
             arg == "--component" || arg == "--salt" || arg == "--size" || arg == "--file" ||
-            arg == "--backend" || arg == "--font" || arg == "--stylesheet") {
+            arg == "--backend" || arg == "--font" || arg == "--stylesheet" || arg == "--project") {
             if (i + 1 >= argc) {
                 return usage_error("`" + std::string(arg) + "` needs a value");
             }
@@ -261,6 +273,12 @@ int main(int argc, char** argv) {
                 project_file = value;
             } else if (arg == "--salt") {
                 salt = value;
+                salt_given = true;
+            } else if (arg == "--project") {
+                if (!project_dir.empty()) {
+                    return usage_error("one --project directory");
+                }
+                project_dir = value;
             } else if (arg == "--backend") {
                 backend = value;
             } else if (arg == "--font") {
@@ -287,15 +305,38 @@ int main(int argc, char** argv) {
     if (output.empty()) {
         output = "frame.png";
     }
-    if (input.empty()) {
-        return usage_error("no input .tsx file");
+    const bool project_mode = !project_dir.empty();
+    if (project_mode && !input.empty()) {
+        return usage_error("--project and a FILE.tsx path are two inputs; give one");
+    }
+    if (project_mode && (!project_file.empty() || !stylesheet_path.empty())) {
+        return usage_error("--file and --stylesheet are single-file options; --project reads "
+                           "the folder's own files");
+    }
+    if (!project_mode && input.empty()) {
+        return usage_error("no input .tsx file (or --project DIR)");
     }
     if (times.empty()) {
         times.push_back(0.0);
     }
 
+    // Project mode loads the folder before any device work, so a bad config is a setup error
+    // (exit 2) with the loader's own words, and the entry/salt come from tessera.json.
+    std::optional<cli::LoadedProject> loaded;
+    if (project_mode) {
+        auto result = cli::load_project_folder(project_dir, salt_given ? std::string_view(salt)
+                                                                       : std::string_view{});
+        if (!result) {
+            std::cerr << "tessera_preview: " << result.error().code << ": "
+                      << result.error().message << "\n";
+            return 2;
+        }
+        loaded = std::move(*result);
+        salt = loaded->salt;
+    }
+
     std::string source;
-    if (!read_file(input, source)) {
+    if (!project_mode && !read_file(input, source)) {
         std::cerr << "tessera_preview: cannot read `" << input << "`\n";
         return 2;
     }
@@ -358,11 +399,20 @@ int main(int argc, char** argv) {
     };
     const rhi::Extent2D extent{scaled(width), scaled(height)};
 
-    const cli::CaptureRunResult run = cli::capture_scene_run(
-        source, options, component, *device, extent, pipeline, text.get(), script, times);
+    // The project input is taken after every move of `loaded` above, so its spans view the
+    // strings at their final addresses; single-file mode keeps the text path unchanged.
+    const cli::CaptureRunResult run =
+        project_mode ? cli::capture_scene_run(loaded->input(), options, component, *device, extent,
+                                              pipeline, text.get(), script, times)
+                     : cli::capture_scene_run(source, options, component, *device, extent, pipeline,
+                                              text.get(), script, times);
     if (!run.built) {
         std::cerr << "tessera_preview: " << run.error << "\n";
-        if (!source.empty()) {
+        if (project_mode) {
+            // The whole-project diagnostics document, in the compiler's own spelling: the
+            // failing file is named there, which a single-file failure line cannot know.
+            std::cerr << cli::diagnose_project(loaded->input());
+        } else if (!source.empty()) {
             std::cerr << cli::scene_failure_text(source, input, {});
         }
         return 1;

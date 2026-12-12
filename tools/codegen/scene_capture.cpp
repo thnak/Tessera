@@ -54,54 +54,15 @@ bool readback(rhi::Device& device, rhi::RenderTarget& target, rhi::Extent2D exte
 
 } // namespace
 
-CaptureRunResult capture_scene_run(std::string_view text, const ScenePreviewOptions& options,
-                                   std::string_view component, rhi::Device& device,
-                                   rhi::Extent2D extent, const rhi::PipelineDesc& pipeline,
-                                   PreviewTextStack* font, std::string_view script,
-                                   const std::vector<double>& times_seconds) {
+namespace {
+
+// One capture run over an already-started session: the script, then one paint per time. Shared
+// by the single-file and whole-project entry points so the two cannot drift in order or refusal.
+CaptureRunResult capture_started(CanvasSceneSession& session, rhi::Device& device,
+                                 rhi::Extent2D extent, const rhi::PipelineDesc& pipeline,
+                                 PreviewTextStack* font, const std::vector<PreviewInputStep>& steps,
+                                 const std::vector<double>& times_seconds) {
     CaptureRunResult result;
-    if (extent.width == 0 || extent.height == 0) {
-        result.error = "capture: the target extent must be positive";
-        return result;
-    }
-    // The clock script is data, validated before anything runs: a descending time would ask the
-    // animation driver to run backwards, which its ManualClock cannot represent honestly.
-    for (std::size_t i = 0; i < times_seconds.size(); ++i) {
-        const double now = times_seconds[i];
-        if (!std::isfinite(now) || now < 0.0 || (i > 0 && now < times_seconds[i - 1])) {
-            result.error = "capture: times must be finite, non-negative and non-decreasing";
-            return result;
-        }
-    }
-
-    // The script grammar is the one `run_input_script` parses, so a malformed line is an error
-    // here too rather than a silently shorter run.
-    std::vector<PreviewInputStep> steps;
-    std::string parse_error;
-    if (!parse_input_script(script, steps, parse_error)) {
-        result.error = parse_error;
-        return result;
-    }
-
-    CanvasSceneSession session;
-    CanvasSessionSource source;
-    source.text = text;
-    source.file = options.file;
-    source.stylesheet = options.stylesheet;
-    source.stylesheet_file = options.stylesheet_file;
-    source.component = component;
-    source.salt = options.salt;
-    source.width = options.width;
-    source.height = options.height;
-    source.dpi_scale = options.dpi_scale;
-    source.posture = options.posture;
-    if (font != nullptr) {
-        source.measurer = font->measurer();
-    }
-    result.error = session.start(source);
-    if (!result.error.empty()) {
-        return result;
-    }
     result.built = session.started();
     if (!result.built) {
         result.error = session.error().empty() ? "the source produced no scene" : session.error();
@@ -157,6 +118,93 @@ CaptureRunResult capture_scene_run(std::string_view text, const ScenePreviewOpti
     }
     result.animating = session.animating();
     return result;
+}
+
+// Validates the extent, the clock list and the script before any session exists, so a refused
+// run paints nothing whichever entry point the caller took.
+bool capture_inputs_ok(rhi::Extent2D extent, const std::vector<double>& times_seconds,
+                       std::string_view script, std::vector<PreviewInputStep>& steps,
+                       CaptureRunResult& result) {
+    if (extent.width == 0 || extent.height == 0) {
+        result.error = "capture: the target extent must be positive";
+        return false;
+    }
+    // The clock script is data, validated before anything runs: a descending time would ask the
+    // animation driver to run backwards, which its ManualClock cannot represent honestly.
+    for (std::size_t i = 0; i < times_seconds.size(); ++i) {
+        const double now = times_seconds[i];
+        if (!std::isfinite(now) || now < 0.0 || (i > 0 && now < times_seconds[i - 1])) {
+            result.error = "capture: times must be finite, non-negative and non-decreasing";
+            return false;
+        }
+    }
+    // The script grammar is the one `run_input_script` parses, so a malformed line is an error
+    // here too rather than a silently shorter run.
+    std::string parse_error;
+    if (!parse_input_script(script, steps, parse_error)) {
+        result.error = parse_error;
+        return false;
+    }
+    return true;
+}
+
+CanvasSessionSource session_source(const ScenePreviewOptions& options, std::string_view component,
+                                   PreviewTextStack* font) {
+    CanvasSessionSource source;
+    source.component = component;
+    source.salt = options.salt;
+    source.width = options.width;
+    source.height = options.height;
+    source.dpi_scale = options.dpi_scale;
+    source.posture = options.posture;
+    if (font != nullptr) {
+        source.measurer = font->measurer();
+    }
+    return source;
+}
+
+} // namespace
+
+CaptureRunResult capture_scene_run(std::string_view text, const ScenePreviewOptions& options,
+                                   std::string_view component, rhi::Device& device,
+                                   rhi::Extent2D extent, const rhi::PipelineDesc& pipeline,
+                                   PreviewTextStack* font, std::string_view script,
+                                   const std::vector<double>& times_seconds) {
+    CaptureRunResult result;
+    std::vector<PreviewInputStep> steps;
+    if (!capture_inputs_ok(extent, times_seconds, script, steps, result)) {
+        return result;
+    }
+    CanvasSceneSession session;
+    CanvasSessionSource source = session_source(options, component, font);
+    source.text = text;
+    source.file = options.file;
+    source.stylesheet = options.stylesheet;
+    source.stylesheet_file = options.stylesheet_file;
+    result.error = session.start(source);
+    if (!result.error.empty()) {
+        return result;
+    }
+    return capture_started(session, device, extent, pipeline, font, steps, times_seconds);
+}
+
+CaptureRunResult capture_scene_run(const ProjectInput& project, const ScenePreviewOptions& options,
+                                   std::string_view component, rhi::Device& device,
+                                   rhi::Extent2D extent, const rhi::PipelineDesc& pipeline,
+                                   PreviewTextStack* font, std::string_view script,
+                                   const std::vector<double>& times_seconds) {
+    CaptureRunResult result;
+    std::vector<PreviewInputStep> steps;
+    if (!capture_inputs_ok(extent, times_seconds, script, steps, result)) {
+        return result;
+    }
+    CanvasSceneSession session;
+    const CanvasSessionSource source = session_source(options, component, font);
+    result.error = session.start(project, source);
+    if (!result.error.empty()) {
+        return result;
+    }
+    return capture_started(session, device, extent, pipeline, font, steps, times_seconds);
 }
 
 } // namespace tessera::compiler::codegen::cli

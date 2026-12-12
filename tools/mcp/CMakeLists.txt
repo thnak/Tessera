@@ -67,6 +67,9 @@ target_sources(tessera_mcp_core PRIVATE
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
 
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+    # The shared folder loader: preview tools over the opened project go through the same
+    # tessera.json reading (app.entry/app.namespace/packages) as the CLI capture.
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp

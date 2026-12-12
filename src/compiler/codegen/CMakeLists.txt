@@ -541,6 +541,12 @@ if (NOT EMSCRIPTEN)
     add_executable(tessera_preview_cli
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture_main.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
@@ -568,7 +574,8 @@ if (NOT EMSCRIPTEN)
         tessera_scene
         tessera_style
         tessera_frame
-        tessera_runtime)
+        tessera_runtime
+        tessera_schema)
     set_target_properties(tessera_preview_cli PROPERTIES OUTPUT_NAME tessera_preview)
     if (TESSERA_BUILD_VULKAN)
         target_link_libraries(tessera_preview_cli PRIVATE tessera_rhi_vulkan)
@@ -2243,6 +2250,12 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_capture_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_capture_tests.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
@@ -2268,7 +2281,8 @@ if (TESSERA_BUILD_TESTS)
         tessera_scene
         tessera_style
         tessera_frame
-        tessera_runtime)
+        tessera_runtime
+        tessera_schema)
     add_test(NAME scene_capture COMMAND scene_capture_tests)
 
     foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_canvas_pick
