@@ -305,10 +305,13 @@ void emit_controlled_apply(CppWriter& writer, const std::vector<ControlledInput>
             // The forwarded-prop `rows` (see collect): re-read the expression and restyle the
             // stored node (`text_node_N_`, the value member minus its `_value_` suffix).
             const std::string node_member =
-                input.value_member.substr(0, input.value_member.size() - std::string("_value_").size()) + "_";
-            writer.line("if (" + node_member + " != nullptr) { " + node_member +
-                        "->set_inline_style(\"min-height\", std::to_string(std::max<std::int64_t>(" +
-                        input.rows_cpp + ", 1) + 1) + \"em\"); }");
+                input.value_member.substr(0, input.value_member.size() -
+                                                 std::string("_value_").size()) +
+                "_";
+            writer.line(
+                "if (" + node_member + " != nullptr) { " + node_member +
+                "->set_inline_style(\"min-height\", std::to_string(std::max<std::int64_t>(" +
+                input.rows_cpp + ", 1) + 1) + \"em\"); }");
         }
         if (!input.dynamic) {
             continue;
