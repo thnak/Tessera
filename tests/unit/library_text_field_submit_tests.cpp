@@ -132,6 +132,63 @@ void test_submit_forwarding() {
     check(contains(source, "prop_onSubmit_()"), "the handler calls the forwarded prop");
 }
 
+// The TextArea node of a lowered field (the only TextArea in the tree).
+const ir::Node* text_area_node(const ir::Node& node) {
+    if (node.kind == ir::NodeKind::TextArea) {
+        return &node;
+    }
+    for (const ir::Node& child : node.children) {
+        if (const ir::Node* found = text_area_node(child)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+// Issue #1252: TextAreaField's `rows` prop reaches the TextArea node, and the generated base
+// applies it as an inline min-height (the schema accepted the prop for years; codegen dropped it).
+void test_text_area_rows() {
+    const std::string text = read(TESSERA_TEXT_AREA_FIELD_TSX);
+    check(!text.empty(), "TextAreaField.tsx is readable");
+    auto result = lower_field(TESSERA_TEXT_AREA_FIELD_TSX, "TextAreaField", text);
+    check(result.has_value(), "TextAreaField lowers: " + first_message(result));
+    if (!result) {
+        return;
+    }
+    const ir::Component* component = find_component(*result, "TextAreaField");
+    check(component != nullptr, "the TextAreaField component exists");
+    if (component == nullptr) {
+        return;
+    }
+    check(declares_prop(*component, "rows"), "TextAreaField declares a `rows` prop");
+    const ir::Node* area = text_area_node(component->root);
+    check(area != nullptr, "TextAreaField renders a TextArea");
+    if (area == nullptr) {
+        return;
+    }
+    check(area->props.contains("rows"), "the TextArea node receives `rows`");
+
+    ir::IrModule module;
+    module.name = result->name;
+    module.components = std::move(result->components);
+    module.bindings = std::move(result->bindings);
+    check(ids::assign_identity(module, "tessera-ui-test").has_value(),
+          "TextAreaField identity assigns");
+    const auto diagnostics = ir::validate(module);
+    check(diagnostics.empty(), "TextAreaField validates: " +
+                                   (diagnostics.empty() ? std::string() : diagnostics[0].message));
+    const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
+    check(generated.has_value(),
+          "TextAreaField generates C++" +
+              (generated ? std::string() : ": " + generated.error().front()));
+    if (!generated) {
+        return;
+    }
+    const std::string source = concatenated(*generated);
+    check(contains(source, "set_inline_style(\"min-height\""),
+          "rows reaches the node as an inline min-height (issue #1252)");
+}
+
 // The text-area field is multi-line: Enter inserts a line break, so it must not take `onSubmit`.
 void test_text_area_does_not_submit() {
     const std::string text = read(TESSERA_TEXT_AREA_FIELD_TSX);
@@ -156,6 +213,7 @@ void test_text_area_does_not_submit() {
 
 int main() {
     test_submit_forwarding();
+    test_text_area_rows();
     test_text_area_does_not_submit();
     return jsx_test::finish("library text field submit");
 }

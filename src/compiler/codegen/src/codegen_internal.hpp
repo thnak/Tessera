@@ -198,6 +198,9 @@ struct ExprEmission {
 struct DynamicText {
     unsigned ordinal = 0;
     const ir::Expr* text = nullptr;
+    // The node's `wrap` prop when it is a TextArea (issue #1252): -1 = absent, 0 = "none",
+    // 1 = "word". Paint rebuilds the payload every apply_state, so the flag rides along here.
+    int wrap_mode = -1;
 };
 
 // One generated component instance: a `Component` node of the emitted component (pre-order ordinal

@@ -2649,6 +2649,15 @@ if (TESSERA_BUILD_TESTS)
 
     add_test(NAME codegen_dynamic COMMAND codegen_dynamic_tests)
 
+    # Issue #1252: a TextArea's `rows`/`wrap` reach the generated base, split from
+    # `codegen_dynamic_tests` when that file reached the 500-line limit.
+    add_executable(codegen_textarea_fields_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_textarea_fields_tests.cpp)
+
+    target_link_libraries(codegen_textarea_fields_tests PRIVATE tessera_codegen)
+
+    add_test(NAME codegen_textarea_fields COMMAND codegen_textarea_fields_tests)
+
     # Issue #1240: dynamic per-item element metadata (className/id/role/aria-*/inline style) in a
     # list template, split from `codegen_dynamic_tests` when that file neared the 500-line limit.
     add_executable(codegen_list_metadata_tests
