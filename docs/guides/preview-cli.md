@@ -22,6 +22,15 @@ tessera_preview --png out.png path/to/Page.tsx \
   (the single-file preview's second textarea); omit it for the built-in sheet.
   `--file NAME` overrides the project-relative name the automation ids hash with,
   `--salt` the project salt.
+- **Project** — `--project DIR` previews the whole folder instead of one file: the entry
+  is `app.entry` of its `tessera.json`, the salt is `app.namespace` (unless `--salt`
+  overrides), and the files it imports — relative and package specifiers alike — plus
+  its stylesheets, theme, catalog and `ui/services.json` are staged by the shared folder
+  loader (`project_load`). It is mutually exclusive with the file path and with
+  `--file`/`--stylesheet`. A folder with no `tessera.json`, or no `app.entry`, is a setup
+  error (exit 2); a project that does not evaluate prints the whole-project diagnostics
+  document. The MCP `snapshot`/`query_style`/`pick` tools without `source` take the same
+  folder through the same loader.
 - **Script** — `--script FILE` (or `-` for stdin) is the interaction grammar the
   snapshot gates already use: one `click <automationId>` step per line (`#` comments
   and blank lines ignored; `platform`/`resource` steps ride along). Pin ids with

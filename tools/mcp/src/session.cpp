@@ -7,6 +7,7 @@
 #include "query_tools.hpp"
 #include "session.hpp"
 #include "session_companions.hpp"
+#include "session_preview.hpp"
 #include "tessera/harness/json_write.hpp"
 #include "tool_registry.hpp"
 
@@ -208,14 +209,13 @@ std::expected<JsonValue, RpcError> McpSession::call_tool(const JsonValue& params
             string_member(**arguments, "foldPosture")));
     }
 
-    if (name == "snapshot" && (*arguments)->find("source") == nullptr) {
-        // No `source`: the open project folder, through the shared loader -- the same entry and
-        // salt `tessera_preview --project` uses, so the two surfaces answer one program.
-        auto loaded = load_open_project(state_);
-        if (!loaded) {
-            return tool_result_json(loaded.error());
+    // No `source`: the open project folder (session_preview.cpp) -- the same entry and salt
+    // `tessera_preview --project` uses, so the two surfaces answer one program.
+    if (auto project_call = run_preview_project_call(state_, **arguments, name)) {
+        if (!*project_call) {
+            return std::unexpected(project_call->error());
         }
-        return tool_result_json(run_snapshot_project_tool(state_.viewport(), *loaded));
+        return tool_result_json(**project_call);
     }
 
     if (name == "snapshot") {
@@ -232,32 +232,6 @@ std::expected<JsonValue, RpcError> McpSession::call_tool(const JsonValue& params
         }
         return tool_result_json(
             run_snapshot_tool(state_.viewport(), *source, string_member(**arguments, "file")));
-    }
-
-    if ((name == "query_style" || name == "pick") && (*arguments)->find("source") == nullptr) {
-        auto loaded = load_open_project(state_);
-        if (!loaded) {
-            return tool_result_json(loaded.error());
-        }
-        if (name == "query_style") {
-            const std::optional<std::uint64_t> ui_id = ui_id_value((*arguments)->find("uiId"));
-            if (!ui_id) {
-                return std::unexpected(
-                    RpcError{RpcErrorCode::InvalidParams,
-                             "`uiId` must be a decimal string or a non-negative integer",
-                             kInvalidParamsCode});
-            }
-            return tool_result_json(
-                run_query_style_project_tool(state_.viewport(), *loaded, *ui_id));
-        }
-        const std::optional<float> x = number_value((*arguments)->find("x"));
-        const std::optional<float> y = number_value((*arguments)->find("y"));
-        if (!x || !y) {
-            return std::unexpected(RpcError{RpcErrorCode::InvalidParams,
-                                            "`x` and `y` must be finite numbers",
-                                            kInvalidParamsCode});
-        }
-        return tool_result_json(run_pick_project_tool(state_.viewport(), *loaded, *x, *y));
     }
 
     if (name == "query_style" || name == "pick") {

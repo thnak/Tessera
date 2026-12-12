@@ -34,6 +34,8 @@ add_library(tessera_mcp_core STATIC
     src/session.cpp
     # `get_ir` companion `files` argument validation, outside session.cpp's size budget.
     src/session_companions.cpp
+    # The folder-mode preview dispatch, split out of session.cpp for the size limit.
+    src/session_preview.cpp
     src/tool_registry.cpp
     src/tool_session.cpp)
 
