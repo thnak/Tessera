@@ -54,6 +54,15 @@ enum class AccessibilityBackend : std::uint8_t {
 
 [[nodiscard]] std::string_view to_string(AccessibilityBackend backend);
 
+// Which caret/selection move a drained action carries (issue #1326 tail T3b). AT-SPI's
+// SetCaretOffset/SetSelection queue these; the window host installs them on the static-selection
+// bridge, which owns the real selection.
+enum class AccessibilitySelectionRequest : std::uint8_t {
+    None = 0,
+    Caret,
+    Range,
+};
+
 // One validated accessibility action that arrived from assistive technology, resolved to a scene
 // node id. The controller drains a bounded batch at a tick boundary; the window host executes it.
 // The action mask is the semantics snapshot's own (`Action`), so no UIA/AT-SPI type reaches the
@@ -61,10 +70,17 @@ enum class AccessibilityBackend : std::uint8_t {
 struct AccessibilityAction {
     ui::NodeId node = 0;
     ui::a11y::Action action = ui::a11y::Action::None;
-    // The payload a value-setting action carries (`SetValue`, `SetSelection`), empty otherwise. It
-    // is the platform's own text, bounded by the provider's queue entry, so a handler can act on it
-    // without the provider having to survive the drain.
+    // The payload a value-setting action carries (`SetValue`), empty otherwise. It is the
+    // platform's own text, bounded by the provider's queue entry, so a handler can act on it
+    // without the provider having to survive the drain. A selection move is carried separately
+    // (`selection`), not as text.
     std::string text;
+    // A caret/selection move (issue #1326 tail T3b): UTF-8 byte offsets in `node`'s static text.
+    // `Caret` installs a collapsed range (start == end); `Range` installs `[start, end)`. When
+    // this is not `None`, `action` is `None` and `text` is empty.
+    AccessibilitySelectionRequest selection = AccessibilitySelectionRequest::None;
+    std::size_t selection_start = 0;
+    std::size_t selection_end = 0;
 };
 
 // Builds the current semantics snapshot into a caller-owned buffer, reusing its capacity. Called on
@@ -141,6 +157,12 @@ public:
     // never per frame.
     void mark_dirty();
     [[nodiscard]] bool dirty() const;
+
+    // Marks the tree dirty when `revision` differs from the last one observed (issue #1326 tail
+    // T3b). The window driver feeds the static-selection bridge's revision every tick, so a
+    // selection change publishes the caret/range with the tree exactly once - a settled window
+    // with no selection change still builds nothing.
+    void note_selection_revision(std::uint64_t revision);
 
     // UI thread, once per driver iteration: publishes a snapshot only when dirty (or when the
     // client area changed), then drains a bounded action batch. Returns true when it published.

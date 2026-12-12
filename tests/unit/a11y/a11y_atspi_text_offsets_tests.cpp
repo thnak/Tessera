@@ -178,10 +178,10 @@ bool empty_text_answers_zero_and_empty(AtspiBridge& bridge) {
     return expect_equal(slice_reader.read_string(), "", "empty text slices to empty");
 }
 
-bool caret_and_selection_stubs_stay_honest(AtspiBridge& bridge) {
-    // Slice T3b territory: no caret/selection payload in the snapshot yet, so the bridge must
-    // keep refusing rather than claiming a position. These assertions pin that contract until the
-    // payload (and the code-point conversion behind it) lands.
+bool caret_and_selection_absent_without_payload(AtspiBridge& bridge) {
+    // This snapshot carries no `A11ySelection`; the slice-T3b methods must answer honestly from
+    // that empty payload: no caret, no selection, and a GetSelection for a selection the count
+    // said does not exist is InvalidArgs rather than an invented range.
     {
         const Exchange result = exchange(
             bridge, Call{path_of(1), std::string(kTextInterface), "GetCaretOffset", "", {}});
@@ -189,19 +189,7 @@ bool caret_and_selection_stubs_stay_honest(AtspiBridge& bridge) {
             return false;
         }
         MessageReader reader(result.reply->body);
-        if (!expect(reader.read_int32() == 0, "caret stub reports 0 until T3b")) {
-            return false;
-        }
-    }
-    {
-        const Exchange result =
-            exchange(bridge, Call{path_of(1), std::string(kTextInterface), "SetCaretOffset", "i",
-                                  [](MessageWriter& writer) { writer.write_int32(3); }});
-        if (!is_return(result, "b")) {
-            return false;
-        }
-        MessageReader reader(result.reply->body);
-        if (!expect(!reader.read_bool(), "caret set is refused until T3b")) {
+        if (!expect(reader.read_int32() == 0, "no caret payload reports 0")) {
             return false;
         }
     }
@@ -212,19 +200,14 @@ bool caret_and_selection_stubs_stay_honest(AtspiBridge& bridge) {
             return false;
         }
         MessageReader reader(result.reply->body);
-        if (!expect(reader.read_int32() == 0, "selection count stub reports 0 until T3b")) {
+        if (!expect(reader.read_int32() == 0, "no selection payload reports 0")) {
             return false;
         }
     }
     const Exchange result =
-        exchange(bridge, Call{path_of(1), std::string(kTextInterface), "GetSelection", "", {}});
-    if (!is_return(result, "a(ii)")) {
-        return false;
-    }
-    MessageReader reader(result.reply->body);
-    return expect(reader.read_array_header('(').has_value(), "selection array") &&
-           expect(reader.array_done(), "selection stub is empty until T3b") &&
-           expect(reader.finish_array().has_value(), "selection array ends");
+        exchange(bridge, Call{path_of(1), std::string(kTextInterface), "GetSelection", "i",
+                              [](MessageWriter& writer) { writer.write_int32(0); }});
+    return is_error(result, "org.freedesktop.DBus.Error.InvalidArgs");
 }
 
 bool converter_boundaries_and_mid_codepoint_floor() {
@@ -299,7 +282,7 @@ int main() {
     if (!empty_text_answers_zero_and_empty(bridge)) {
         return 4;
     }
-    if (!caret_and_selection_stubs_stay_honest(bridge)) {
+    if (!caret_and_selection_absent_without_payload(bridge)) {
         return 5;
     }
     if (!converter_boundaries_and_mid_codepoint_floor()) {

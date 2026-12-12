@@ -65,9 +65,11 @@ struct ProviderAnswer {
 // uses for `ValuePattern.SetValue`, so both platforms carry the same information rather than each
 // inventing a subset.
 //
-// There is deliberately no selection payload: the engine's `Action` has no `SetSelection` member,
-// so a caret request is not something this bridge can express. Android's `ACTION_SET_SELECTION` is
-// therefore refused rather than accepted and ignored.
+// There is deliberately no selection payload in this action queue: the engine's `Action` has no
+// `SetSelection` member, and the provider does not yet carry a caret/range request (the snapshot's
+// `A11ySelection` is the read side, added by issue #1326 tail T3b). Android's
+// `ACTION_SET_SELECTION` is therefore not queued through here; the Java bridge routes it to the
+// editing runtime's `nativeSetSelection`, which already owns the UTF-16 to UTF-8 conversion.
 inline constexpr std::size_t kMaxProviderActionTextBytes = 1024;
 
 struct ProviderAction {

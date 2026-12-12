@@ -287,24 +287,83 @@ bool AtspiBridge::handle_text(const ParsedMessage& call, A11yIndex index,
         writer.write_int32(0);
         writer.write_int32(atspi_character_count(text));
     } else if (member == "GetCaretOffset") {
-        // Stub, slice T3b: the snapshot carries no caret position, so there is no byte offset to
-        // convert yet. Once it does, this answers
-        // `atspi_character_for_byte_offset(text, caret)` and `SetCaretOffset` queues the
-        // converted byte offset instead of refusing it.
-        start_reply(call.header, "i").write_int32(0);
+        // The caret is a byte offset in the node's painted text; AT-SPI2 speaks code points, so
+        // convert at the boundary (issue #1326 tail T3b). A node that does not carry the caret
+        // answers 0, the AT-SPI convention for "no caret here".
+        const std::int32_t caret =
+            snapshot_.selection.caret_node == node.id
+                ? atspi_caret_character_offset(text, snapshot_.selection.caret)
+                : 0;
+        start_reply(call.header, "i").write_int32(caret);
     } else if (member == "SetCaretOffset") {
-        // Stub, slice T3b: same missing snapshot payload as `GetCaretOffset`. Refusing the call
-        // (rather than accepting and forgetting it) is the honest answer until the caret exists.
-        (void)MessageReader(call.body).read_int32();
-        start_reply(call.header, "b").write_bool(false);
-    } else if (member == "GetSelectionCount") {
-        // Stub, slice T3b: the snapshot carries no per-node selection, so there is no selection
-        // to count. Zero here means "no selection data", not "an empty selection".
-        start_reply(call.header, "i").write_int32(0);
+        // Convert the client's code-point offset to the byte offset the scene selection speaks,
+        // then queue a collapsed range for the UI thread. `atspi_byte_offset_for_character`
+        // clamps to the exposed text, so a past-the-end request lands at the end rather than
+        // being invented into a position the text does not have.
+        MessageReader reader(call.body);
+        const std::int32_t character = reader.read_int32();
+        if (reader.failed()) {
+            return reply_invalid_args(call.header, call.body, out);
+        }
+        ActionRequest request;
+        request.node = index;
+        request.action = Action::None;
+        request.selection = TextSelectionRequest::Caret;
+        request.selection_start =
+            static_cast<std::uint32_t>(atspi_byte_offset_for_character(text, character));
+        request.selection_end = request.selection_start;
+        start_reply(call.header, "b").write_bool(queue_action(request));
+    } else if (member == "SetSelection") {
+        // `(selection_num, start, end)`: one selection per accessible, so only 0 is addressable.
+        MessageReader reader(call.body);
+        const std::int32_t selection_num = reader.read_int32();
+        const std::int32_t start_character = reader.read_int32();
+        const std::int32_t end_character = reader.read_int32();
+        if (reader.failed()) {
+            return reply_invalid_args(call.header, call.body, out);
+        }
+        if (selection_num != 0) {
+            // A second selection is not a state this accessible has; refusing beats pretending.
+            start_reply(call.header, "b").write_bool(false);
+        } else {
+            ActionRequest request;
+            request.node = index;
+            request.action = Action::None;
+            request.selection = TextSelectionRequest::Range;
+            request.selection_start =
+                static_cast<std::uint32_t>(atspi_byte_offset_for_character(text, start_character));
+            request.selection_end =
+                static_cast<std::uint32_t>(atspi_byte_offset_for_character(text, end_character));
+            start_reply(call.header, "b").write_bool(queue_action(request));
+        }
+    } else if (member == "GetSelectionCount" || member == "GetNSelections") {
+        // Per-node selection (issue #1326 tail T3b): a multi-node selection is reported one
+        // segment per accessible, so this node has 0 or 1. An empty (or unrepresentable) segment
+        // is 0, never a phantom selection.
+        const A11ySelectionSegment* segment = snapshot_.selection.segment_for(node.id);
+        std::int32_t start = 0;
+        std::int32_t stop = 0;
+        const bool selected =
+            segment != nullptr &&
+            atspi_selection_character_range(text, segment->begin, segment->end, start, stop);
+        start_reply(call.header, "i").write_int32(selected ? 1 : 0);
     } else if (member == "GetSelection") {
-        // Stub, slice T3b: same missing per-node selection payload as `GetSelectionCount`; the
-        // ranges it will return are code-point offsets converted by atspi_text_offsets.hpp.
-        start_reply(call.header, "a(ii)").write_array('(', [](MessageWriter&) {});
+        MessageReader reader(call.body);
+        const std::int32_t selection_num = reader.read_int32();
+        if (reader.failed()) {
+            return reply_invalid_args(call.header, call.body, out);
+        }
+        const A11ySelectionSegment* segment = snapshot_.selection.segment_for(node.id);
+        std::int32_t start = 0;
+        std::int32_t stop = 0;
+        if (selection_num != 0 || segment == nullptr ||
+            !atspi_selection_character_range(text, segment->begin, segment->end, start, stop)) {
+            // No such selection on this accessible. The client saw count 0 and asked anyway.
+            return reply_invalid_args(call.header, call.body, out);
+        }
+        MessageWriter& writer = start_reply(call.header, "(ii)");
+        writer.write_int32(start);
+        writer.write_int32(stop);
     } else {
         return false;
     }

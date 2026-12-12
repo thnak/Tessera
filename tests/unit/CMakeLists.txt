@@ -5492,6 +5492,15 @@ target_include_directories(static_selection_cross_node_copy_tests PRIVATE
 target_link_libraries(static_selection_cross_node_copy_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
 add_test(NAME static_selection_cross_node_copy COMMAND static_selection_cross_node_copy_tests)
 
+# The accessibility-facing selection description/update hooks (issue #1326 tail T3b): per-node
+# segments, caret tracking, serial validation, and the AT-SPI caret/range install path.
+add_executable(static_selection_accessible_tests
+    static_selection_accessible_tests.cpp)
+target_include_directories(static_selection_accessible_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_accessible_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
+add_test(NAME static_selection_accessible COMMAND static_selection_accessible_tests)
+
 # The `ui/services.json` reader (docs/specs/services-manifest-v1.md, issue #177).
 add_executable(services_manifest_tests
     services_manifest_tests.cpp)

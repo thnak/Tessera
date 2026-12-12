@@ -344,8 +344,8 @@ and a combined scroll + focus + metadata scene.
 
 Deferred: platform bridges (UIA/AT-SPI/NSAccessibility/Android), action invocation and epochs,
 UIA/Android live-region events, semantics diffing and dirty flags, ignored-wrapper hoisting,
-tri-state checked, virtualized item realization, hidden-but-laid-out entries, text selection/
-caret/IME semantics, relations (`describedby`, reverse `labelledby`), localization, and
+tri-state checked, virtualized item realization, hidden-but-laid-out entries, UIA text selection/
+caret ranges, IME semantics, relations (`describedby`, reverse `labelledby`), localization, and
 screen-reader testing.
 
 ## 12.1 Implemented subset: in-tree AT-SPI2 D-Bus wire client
@@ -362,7 +362,7 @@ target). Everything is deterministic and testable without a bus daemon.
 | Codec | `tessera/dbus/wire.hpp`, `src/dbus/{wire,reader,message}.cpp` | Full alignment table, signature validation, `MessageWriter`/`MessageReader`, and `parse_message`. Every value is written/read at its D-Bus alignment and bounds-checked against the enclosing container; an array's declared length must match its elements. Caps: 512 bytes of text, 4 KiB of header fields, 256 KiB of body, 16 nested containers. Errors are `WireError` values. |
 | Auth | `tessera/dbus/auth.hpp`, `src/dbus/auth.cpp` | SASL `EXTERNAL`: NUL + `AUTH EXTERNAL <hex uid>`, then `OK`/`REJECTED`/`ERROR`/`DATA` handling, optional `NEGOTIATE_UNIX_FD` (a refusal falls back to a plain connection), then `BEGIN`. Partial lines are buffered; lines are capped at 4 KiB. |
 | Mapping | `atspi_mapping.*` | Role id/name table (`AtspiRole`), the two-word `AtspiState` set, interface list, action names, text content, `AtspiValue`, component layer, and `/org/a11y/atspi/accessible/<index>` paths. |
-| Dispatch | `atspi_bridge.*`, `atspi_methods.cpp` | Answers `Accessible` (`GetName`, `GetDescription`, `GetRole`, `GetRoleName`, `GetState`, `GetInterfaces`, `GetChildCount`, `GetChildren`, `GetChildAtIndex`, `GetParent`, `GetIndexInParent`, `GetApplication`, `GetAttributes`, `GetRelationSet`, `GetAccessibleId`, `Contains`), `Application` (`GetLocale`, `GetApplicationBusAddress`, `GetName`, `GetVersion`, `GetToolkitName`, `GetId`), `Action` (`GetActionCount`, `GetActions`, `GetActionName`, `GetActionDescription`, `GetKeyBinding`, `DoAction`), `Component` (`GetExtents`, `GetPosition`, `GetSize`, `GetLayer`, `GetMDIZOrder`, `GetAlpha`, `GrabFocus`, `Contains`), `Text` (`GetCharacterCount`, `GetText`, `GetTextAtOffset`, `GetCaretOffset`, `SetCaretOffset`, `GetSelectionCount`, `GetSelection`), and `Value` (`GetCurrentValue`, `SetCurrentValue`, `GetMinimumValue`, `GetMaximumValue`, `GetMinimumIncrement`). Unknown object/method/arguments return `UnknownObject`/`UnknownMethod`/`InvalidArgs`. |
+| Dispatch | `atspi_bridge.*`, `atspi_methods.cpp` | Answers `Accessible` (`GetName`, `GetDescription`, `GetRole`, `GetRoleName`, `GetState`, `GetInterfaces`, `GetChildCount`, `GetChildren`, `GetChildAtIndex`, `GetParent`, `GetIndexInParent`, `GetApplication`, `GetAttributes`, `GetRelationSet`, `GetAccessibleId`, `Contains`), `Application` (`GetLocale`, `GetApplicationBusAddress`, `GetName`, `GetVersion`, `GetToolkitName`, `GetId`), `Action` (`GetActionCount`, `GetActions`, `GetActionName`, `GetActionDescription`, `GetKeyBinding`, `DoAction`), `Component` (`GetExtents`, `GetPosition`, `GetSize`, `GetLayer`, `GetMDIZOrder`, `GetAlpha`, `GrabFocus`, `Contains`), `Text` (`GetCharacterCount`, `GetText`, `GetTextAtOffset`, `GetCaretOffset`, `SetCaretOffset`, `GetNSelections`, `GetSelectionCount`, `GetSelection`, `SetSelection`), and `Value` (`GetCurrentValue`, `SetCurrentValue`, `GetMinimumValue`, `GetMaximumValue`, `GetMinimumIncrement`). Unknown object/method/arguments return `UnknownObject`/`UnknownMethod`/`InvalidArgs`. |
 | Events | `atspi_events.*` | Bounded (64) coalescing queue keyed by `(kind, node, detail)`; state/property/bounds/visible-data factories; one `org.a11y.atspi.Event.Object` signal (`siiva{sv}`) per delivered event. |
 | Properties | `atspi_properties.cpp` | Serves `org.freedesktop.DBus.Properties` `Get`/`GetAll` from a fixed table: Accessible (`Name`, `Description`, `Parent`, `ChildCount`, `Interfaces`, `AccessibleId`), Application (`Name`, `ToolkitName`, `Version`, `AtspiVersion`, `Id`, `Locale`), Text (`CharacterCount`, `CaretOffset`), and Value (`CurrentValue`, `MinimumValue`, `MaximumValue`, `MinimumIncrement`). An unknown interface or property is `InvalidArgs`; `GetAll` emits the table order, which is stable. |
 | Session | `atspi_session.*` | Owns the two connections and runs the handshake: session address -> UNIX connect -> SASL `EXTERNAL` -> `org.freedesktop.DBus.Hello` -> `org.a11y.Bus.GetAddress` at `/org/a11y/bus` -> connect/auth the accessibility bus -> `Hello` -> `org.a11y.atspi.Registry.RegisterEvent` for `object:state-changed`, `object:property-change`, and `object:bounds-changed`. Every step is a byte-driven state machine returning a typed `SessionError`; it never waits on a reply that has not arrived and never throws. Handshake calls are correlated by `reply_serial` against a bounded table, and an unroutable reply is `UnexpectedReply`. |
@@ -387,7 +387,7 @@ Known limits of this slice, with the deferred integration:
 - The session has no reconnect/backoff: a closed or failed connection stays terminal until a host
   calls `start()` again, which reconnects from the session bus.
 - `Properties` is a static read-only table: `Set` and `PropertiesChanged` are not served.
-- Text offsets are Unicode code-point offsets, converted at the bridge boundary (mid-code-point byte offsets floor). Caret/selection await a snapshot payload (counts zero, set refuses).
+- Text offsets are Unicode code-point offsets, converted at the bridge boundary (mid-code-point byte offsets floor). The snapshot's per-node selection payload is in UTF-8 bytes; `GetSelection` reports this accessible's own segment (0 or 1), and `SetCaretOffset`/`SetSelection` queue clamped byte-offset requests for the UI thread.
 - `Value` reports the snapshot's textual value against a fixed 0..100 range with a 1 increment,
   because the snapshot does not carry ARIA `valuemin`/`valuemax` yet.
 
@@ -395,10 +395,9 @@ Tests (`tests/unit/a11y/`, names start with `a11y`): `a11y_dbus_address`, `a11y_
 `a11y_dbus_wire` (golden bytes for header framing, a `(so)` reply, and a `siiva{sv}` signal),
 `a11y_dbus_wire_bounds` (truncation, alignment, caps, nesting, writer overflow), `a11y_dbus_auth`,
 `a11y_atspi_mapping`, `a11y_atspi_events`, `a11y_atspi_bridge`, `a11y_atspi_bridge_events`,
-`a11y_atspi_properties` (variant types, the `GetAll` table, error values),
-`a11y_atspi_session` (byte replay of every handshake message, dispatch and event emission after
-`Ready`, determinism), and `a11y_atspi_session_pump` (worker start/stop join, restart, handshake
-timeout, peer close before and after `Ready`, worker-driven determinism).
+`a11y_atspi_properties` (variant types, the `GetAll` table, error values), `a11y_atspi_text_offsets`
+(code points, not bytes), `a11y_atspi_selection` (per-node caret/selection payload),
+`a11y_atspi_session` (byte replay of every handshake message, dispatch and event emission after `Ready`, determinism), and `a11y_atspi_session_pump` (worker start/stop join, restart, handshake timeout, peer close before and after `Ready`, worker-driven determinism).
 
 ## 12.2 Implemented subset: Windows UIA provider on an MTA bridge thread
 
