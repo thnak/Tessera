@@ -3500,6 +3500,7 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME codegen_vector_tint COMMAND codegen_vector_tint_tests)
 
     # The developer class (tests/unit/codegen_base/fixtures/VectorIcon.hpp) over the committed base.
+    # The runtime payload test is its own executable (split when the payload test neared the limit).
     if (EXISTS ${_tessera_codegen_golden_dir}/vector/VectorIcon.g.hpp)
         target_compile_definitions(codegen_vector_payload_tests PRIVATE
             TESSERA_VECTOR_SAMPLE=1)
@@ -3508,6 +3509,18 @@ if (TESSERA_BUILD_TESTS)
                 ${_tessera_codegen_golden_dir}/vector
                 ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
         target_link_libraries(codegen_vector_payload_tests PRIVATE tessera_scene)
+
+        add_executable(codegen_vector_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_vector_runtime_tests.cpp)
+        target_link_libraries(codegen_vector_runtime_tests PRIVATE
+            tessera_scene tessera_assets tessera_asset_svg)
+        target_include_directories(codegen_vector_runtime_tests
+            PRIVATE
+                ${_tessera_codegen_golden_dir}/vector
+                ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        add_dependencies(codegen_vector_runtime_tests codegen_vector_payload_tests
+                         codegen_base_fixtures_compile)
+        add_test(NAME codegen_vector_runtime COMMAND codegen_vector_runtime_tests)
     endif ()
 
     # CPU paint golden for a synthesized payload: the generated component -> payload asset name ->
