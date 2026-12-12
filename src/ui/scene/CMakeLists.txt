@@ -17,6 +17,7 @@ add_library(tessera_scene STATIC
     class_list.cpp
     static_names.cpp
     node_metadata.cpp
+    node_metadata_aria.cpp
     node_metadata_component.cpp
     node_scroll.cpp
     node_clip.cpp

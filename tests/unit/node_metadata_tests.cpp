@@ -6,6 +6,8 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/scene_style.hpp"
 #include "tessera/ui/virtual/inline_px.hpp"
 
 #include <cstddef>
@@ -155,11 +157,17 @@ void test_automation_and_role() {
 
     node.set_role("button");
     check_eq(node.role(), "button", "role is read back");
-    check(node.dirty() == ui::Dirty::Clean, "role does not invalidate style or layout");
+    // Selector views read role ([role=...] rules), so a change restyles like a class change;
+    // a same-value rewrite stays clean.
+    check(ui::has_flag(node.dirty(), ui::Dirty::Style), "setting a role marks Dirty::Style");
+    node.clear_dirty(ui::Dirty::All);
+    node.set_role("button");
+    check(node.dirty() == ui::Dirty::Clean, "rewriting the same role is a no-op");
     node.set_role(long_text(ui::Node::kMaxMetadataBytes + 4));
     check(node.role().size() == ui::Node::kMaxMetadataBytes, "role is truncated to the byte cap");
     node.clear_role();
     check(node.role().empty(), "clearing the role works");
+    check(ui::has_flag(node.dirty(), ui::Dirty::Style), "clearing a role marks Dirty::Style");
 }
 
 void test_aria_pairs() {
@@ -170,7 +178,12 @@ void test_aria_pairs() {
     check(node.aria_attributes().size() == 1, "one pair is stored");
     check_eq(node.aria_attributes()[0].name, "aria-label", "aria name is stored");
     check_eq(node.aria_attributes()[0].value, "close", "aria value is stored");
-    check(node.dirty() == ui::Dirty::Clean, "aria metadata does not invalidate style or layout");
+    // Selector views read aria attributes ([aria-expanded="true"] rules), so a change restyles;
+    // a same-value rewrite stays clean (aria-expanded toggling is the canonical case).
+    check(ui::has_flag(node.dirty(), ui::Dirty::Style), "adding an aria pair marks Dirty::Style");
+    node.clear_dirty(ui::Dirty::All);
+    check(node.set_aria("aria-label", "close"), "rewriting the same aria value succeeds");
+    check(node.dirty() == ui::Dirty::Clean, "rewriting the same aria value is a no-op");
 
     check(node.set_aria("aria-label", "open"), "replacing an aria value succeeds");
     check(node.aria_attributes().size() == 1, "replacing does not add a pair");
@@ -215,6 +228,40 @@ void test_aria_pairs() {
           "aria-href keeps the longer URL cap");
 }
 
+// The regression this file exists to pin (review finding): toggling aria-expanded through the
+// setter must make an [aria-expanded="true"] rule apply on the next restyle, with no tree
+// rebuild and no other edit. Drives the host's real mechanism: the memo keeps the style, the
+// setter's Style dirt is what makes prepare_style_tree restyle the subtree (restyle_subtree +
+// resolve), and the selector view is re-read from the scene there.
+void test_aria_toggle_restyles() {
+    ui::Node root(1);
+    root.set_element_kind("View");
+    auto child = std::make_unique<ui::Node>(2);
+    child->set_element_kind("View");
+    ui::Node* child_ptr = child.get();
+    root.add_child(std::move(child));
+
+    const ui::style::CompiledStyleSheet sheet =
+        ui::style::compile_stylesheet("View[aria-expanded=\"true\"] { color: #ff0000; }\n");
+    ui::style::SceneStyleTree tree(root);
+    tree.begin_memo();
+    const ui::style::ComputedStyle& before = tree.resolve(sheet, *child_ptr);
+    check(before.find("color") == nullptr || *before.find("color") != "#ff0000",
+          "aria toggle: the expanded rule does not match before the toggle");
+    tree.end_memo();
+
+    child_ptr->set_aria("aria-expanded", "true");
+    check(ui::has_flag(child_ptr->dirty(), ui::Dirty::Style),
+          "aria toggle: the setter marks the node Style-dirty");
+
+    tree.begin_memo(true);
+    tree.restyle_subtree(*child_ptr);
+    const ui::style::ComputedStyle& after = tree.resolve(sheet, *child_ptr);
+    check(after.find("color") != nullptr && *after.find("color") == "#ff0000",
+          "aria toggle: [aria-expanded=true] applies after the toggle");
+    tree.end_memo();
+}
+
 } // namespace
 
 int main() {
@@ -224,6 +271,7 @@ int main() {
     test_inline_px();
     test_automation_and_role();
     test_aria_pairs();
+    test_aria_toggle_restyles();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
