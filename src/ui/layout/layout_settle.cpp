@@ -63,10 +63,14 @@ void LayoutSettle::install_container_source(style::SceneStyleTree& tree) {
 
 void LayoutSettle::register_containers(const Node& root, style::SceneStyleTree& tree,
                                        const style::CompiledStyleSheet& sheet, bool tree_rebuilt) {
-    // The tracker holds `Node*`, so a REBUILT selector tree (a changed scene shape) can leave an
-    // entry pointing at a node that is gone. A pass over the rebuilt tree marks what it finds and
-    // drops the rest, so a container that survived keeps the size it was last styled at: a resize
-    // inside one condition still costs no engine round (issue #693 decision 2).
+    // The tracker holds `Node*`, so a changed scene shape can leave an entry pointing at a node
+    // that is gone. Every pass marks what it finds and drops the rest, so a container that survived
+    // keeps the size it was last styled at: a resize inside one condition still costs no engine
+    // round (issue #693 decision 2). Pruning is unconditional, not rebuilt-only: a sheet with `cq*`
+    // units but no `@container` rule keeps its selector tree reconcile-reusable across a shape
+    // change (host_style_tree.cpp requires only `!has_container_queries()`), so a removed container
+    // would otherwise stay registered until the next settle round dereferenced the freed node. The
+    // walk already runs on every pass, so pruning costs one flag scan over the containers.
     // The gate is a container query OR a container-query length unit: a `cq*` length needs the
     // same published size and the same re-layout on a container resize, even with no `@container`
     // rule in the sheet.
@@ -82,13 +86,10 @@ void LayoutSettle::register_containers(const Node& root, style::SceneStyleTree& 
     gate_open_ = true;
     queries_ = sheet.container_queries();
     units_in_use_ = sheet.has_container_units();
-    if (tree_rebuilt) {
-        tracker_.begin_pass();
-    }
+    (void)tree_rebuilt; // retained for call-site compatibility; pruning no longer depends on it
+    tracker_.begin_pass();
     collect_containers(root, tree, sheet, tracker_);
-    if (tree_rebuilt) {
-        tracker_.end_pass();
-    }
+    tracker_.end_pass();
     // The style pass resolves `@container` against the published layout through the tracker's own
     // static adapter, so the two halves cannot disagree about what a container's size is.
     install_container_source(tree);

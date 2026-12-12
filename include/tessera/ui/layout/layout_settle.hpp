@@ -90,11 +90,13 @@ public:
     void install_container_source(style::SceneStyleTree& tree);
 
     // Re-registers the query containers from the style pass (issue #693 decision 2). Call it after
-    // every style pass. `tree_rebuilt` says whether the selector tree was rebuilt (the scene's
-    // shape may have changed, so the tracker's `Node*` are stale and it is cleared) or only
-    // restyled in place (the entries stay, so a container keeps the size it was last styled at and
-    // a resize inside one condition still costs no engine round). `sheet` decides whether the gate
-    // is open at all, and is re-tested here so a theme that adds `@container` opens it later.
+    // every style pass. `tree_rebuilt` says whether the selector tree was rebuilt or only restyled
+    // in place; either way the pass prunes entries it did not find, because a shape change can free
+    // a container node on a restyle-in-place pass too (a sheet with `cq*` units but no `@container`
+    // rule keeps its tree reconcile-reusable across removals). A surviving container keeps the size
+    // it was last styled at, so a resize inside one condition still costs no engine round. `sheet`
+    // decides whether the gate is open at all, and is re-tested here so a theme that adds
+    // `@container` opens it later.
     void register_containers(const Node& root, style::SceneStyleTree& tree,
                              const style::CompiledStyleSheet& sheet, bool tree_rebuilt);
     // One tick's settle step: the engine observer first, then the app observations, in bounded
