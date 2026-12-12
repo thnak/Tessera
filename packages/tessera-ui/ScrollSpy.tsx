@@ -38,15 +38,21 @@ export type ScrollSpyProps = {
   children: Children;
 };
 
-export function ScrollSpy({ label, sectionIds, sectionLabels, sectionTops, lead = 0, children }: ScrollSpyProps) {
+export function ScrollSpy({
+  label,
+  sectionIds,
+  sectionLabels,
+  sectionTops,
+  lead = 0,
+  children,
+}: ScrollSpyProps) {
   const scrollerRef = useRef<Scroll>(null);
   const [active, setActive] = useState<string>("");
   const [rows, setRows] = useState<int[]>([0, 1, 2, 3, 4, 5, 6, 7]);
   const spy = (e: ScrollEvent) => {
     const atEnd = e.offsetY + e.viewportHeight >= e.contentHeight - 1;
-    const reached = rows.filter(
-      (index) => index < sectionIds.length && (e.offsetY + lead >= sectionTops[index] || atEnd)
-    );
+    const reached = rows.filter((index) =>
+      index < sectionIds.length && (e.offsetY + lead >= sectionTops[index] || atEnd));
     const current = reached.length > 0 ? sectionIds[reached[reached.length - 1]] : "";
     if (current !== active) {
       setActive(current);
