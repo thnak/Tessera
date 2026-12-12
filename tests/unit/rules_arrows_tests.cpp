@@ -40,10 +40,12 @@ void test_unannotated_arrow_that_is_not_setter_only_is_rejected() {
     const auto call = analyze(component(kState + "  const f = () => { go(); };\n"));
     check_eq(describe_all(*call),
              "TESSERA_REACT_BIND_MISSING | 4:3 | const f = () => { go(); }; | handler `f` has no "
-             "`// Note: bind::<id>` annotation and its body is not made of setter calls only\n",
+             "`// Note: bind::<id>` annotation and its body is not made of setter calls, service "
+             "calls and conditional calls only\n",
              "a call that is not a setter");
     check_eq(call->analyzed.diagnostics[0].suggestion,
-             "add `// Note: bind::<id>` on the line before it, or reduce the body to setter calls",
+             "add `// Note: bind::<id>` on the line before it, or reduce the body to setter calls "
+             "and conditional calls",
              "the suggestion offers both fixes");
     check(!call->analyzed.components[0].ok, "the component is flagged");
     check_eq(role_text(call->analyzed.components[0]), "Other ", "a rejected arrow has role Other");
@@ -80,6 +82,14 @@ void test_native_handler_preview_body_warnings() {
     const auto only_return = analyze(component("  // Note: bind::go\n"
                                                "  const f = (n: int): int => { return n; };\n"));
     check_eq(describe_all(*only_return), "", "a body that only returns is a preview body");
+
+    // Issue #1705: a conditional call is a preview body too, so the designer runs the same branch
+    // the generated code would; the production behavior still stays in the `bind::` member.
+    const auto conditional = analyze(component(kState + "  // Note: bind::go\n"
+                                                        "  const f = (): void => { count > 0 ? "
+                                                        "setCount(0) : setCount(1); };\n"));
+    check_eq(describe_all(*conditional), "", "a conditional-call body is a preview body");
+    check_eq(role_text(conditional->analyzed.components[0]), "NativeHandler(go) ", "role");
 
     // An empty body is allowed: a warning, never an error.
     const auto empty = analyze(component("  // Note: bind::go\n"
@@ -147,9 +157,11 @@ void test_declared_arrow_order_of_reports() {
                                                     "  const b = () => { two(); };\n"));
     check_eq(describe_all(*fixture),
              "TESSERA_REACT_BIND_MISSING | 4:3 | const a = () => { one(); }; | handler `a` has "
-             "no `// Note: bind::<id>` annotation and its body is not made of setter calls only\n"
+             "no `// Note: bind::<id>` annotation and its body is not made of setter calls, "
+             "service calls and conditional calls only\n"
              "TESSERA_REACT_BIND_MISSING | 5:3 | const b = () => { two(); }; | handler `b` has "
-             "no `// Note: bind::<id>` annotation and its body is not made of setter calls only\n",
+             "no `// Note: bind::<id>` annotation and its body is not made of setter calls, "
+             "service calls and conditional calls only\n",
              "one report per arrow, in source order");
 }
 
