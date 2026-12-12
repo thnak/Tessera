@@ -5,6 +5,7 @@
 #include "tessera/ui/scene/node_types.hpp"
 #include "tessera/ui/style/cursor_value.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
+#include "tessera/ui/style/touch_action.hpp"
 
 // Interaction-policy surface of `ui::Node` (docs/architecture/god-type-audit-v1.md section 3.1):
 // visibility, hit eligibility, focus reachability, selection policy, the cursor the app reports and
@@ -46,6 +47,13 @@ public:
     // hit again. Painting, keyboard focus and the accessibility tree are unaffected.
     void set_pointer_events(bool enabled);
     [[nodiscard]] bool pointer_events() const;
+
+    // CSS `touch-action` (stylesheet-v1 section 11), copied from computed style by
+    // `style::sync_interaction_style`. The stored value is the node's own direction mask; it is NOT
+    // inherited, so the input pump intersects it with every ancestor's value when a gesture starts
+    // (the spec's effective touch-action). No dirty domain: a change paints and reflows nothing.
+    void set_touch_action(style::TouchAction value);
+    [[nodiscard]] style::TouchAction touch_action() const;
 
     void set_user_select(UserSelect value);
     [[nodiscard]] UserSelect user_select() const;

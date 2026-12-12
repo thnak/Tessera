@@ -9,6 +9,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/cursor_value.hpp"
 #include "tessera/ui/style/interaction_style.hpp"
+#include "tessera/ui/style/touch_action.hpp"
 
 #include <cctype>
 #include <string>
@@ -88,13 +89,14 @@ bool display_none_value(style::StyleValue value) {
     return equals_lower(trim(*value), "none");
 }
 
-// The four values a node takes from its style here, read by name once per shared style instead of
-// once per node: a style is shared by thousands of nodes.
+// The values a node takes from its style here, read by name once per shared style instead of once
+// per node: a style is shared by thousands of nodes.
 struct InteractionFacts {
     bool pointer_events = true;
     UserSelect user_select = UserSelect::Auto;
     CursorKind cursor = CursorKind::Auto;
     bool style_hidden = false;
+    TouchAction touch_action = kTouchActionAuto;
 };
 
 const InteractionFacts& interaction_facts(const ComputedStyle& style) {
@@ -110,6 +112,9 @@ const InteractionFacts& interaction_facts(const ComputedStyle& style) {
                 parse_cursor_kind(cursor_value != nullptr ? *cursor_value : std::string_view{});
             facts.style_hidden = style_hidden_value(source.find("visibility")) ||
                                  display_none_value(source.find("display"));
+            const auto touch_action = source.find("touch-action");
+            facts.touch_action =
+                touch_action != nullptr ? parse_touch_action(*touch_action) : kTouchActionAuto;
             return facts;
         });
 }
@@ -137,6 +142,11 @@ void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* 
     if (pointer_events != node.pointer_events()) {
         node.set_pointer_events(pointer_events);
         ++result.changed_pointer_events;
+    }
+    // Not inherited, so the stored mask is this node's own value; the pump walks the chain.
+    if (facts.touch_action != node.touch_action()) {
+        node.set_touch_action(facts.touch_action);
+        ++result.changed_touch_action;
     }
     const UserSelect user_select = facts.user_select;
     if (user_select != node.user_select()) {

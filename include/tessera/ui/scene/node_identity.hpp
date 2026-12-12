@@ -11,6 +11,7 @@
 #include "tessera/ui/style/class_list.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 #include "tessera/ui/style/symbol.hpp"
+#include "tessera/ui/style/touch_action.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -114,6 +115,12 @@ private:
 struct NodeIdentity {
     NodeId id = 0;
     NodeNames names;
+    // CSS `touch-action`, resolved to the direction mask the input pump intersects up the ancestor
+    // chain (stylesheet-v1 section 11). The property is not inherited: each node stores its own
+    // computed value and the pump walks the chain, so an ancestor's restriction applies while a
+    // descendant keeps `auto`. Placed in the four padding bytes before `box`, so the identity slot
+    // stays 40 bytes.
+    style::TouchAction touch_action = style::kTouchActionAuto;
     NodeSubtreeBox box;
     std::uint32_t serial = 0;
     ElementKind kind;
@@ -123,12 +130,12 @@ struct NodeIdentity {
 };
 
 // A slot never exceeds one line. The element id and the class list became four-byte handles
-// (ADR-086 slice 4), which frees twenty-four bytes on a 64-bit target: the slot is 40 bytes there.
-// The block places every slot at a multiple of 64 bytes regardless of its size, so the spare bytes
-// cost nothing and the rest of the layout is unchanged.
+// (ADR-086 slice 4), and `touch_action` fits in the padding that alignment already left, so the
+// slot is 48 bytes on a 64-bit target. The block places every slot at a multiple of 64 bytes
+// regardless of its size, so the spare bytes cost nothing and the rest of the layout is unchanged.
 static_assert(sizeof(NodeIdentity) <= 64, "the identity slot fits one cache line");
 #if INTPTR_MAX == INT64_MAX
-static_assert(sizeof(NodeIdentity) == 40, "the identity slot leaves 24 bytes of its line free");
+static_assert(sizeof(NodeIdentity) == 48, "the identity slot leaves 16 bytes of its line free");
 #endif
 
 struct NodeDecor {
