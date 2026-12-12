@@ -32,6 +32,9 @@ set(TESSERA_A11Y_SOURCES
     atspi_session_pump.cpp
     atspi_session_status.cpp
     uia_mapping.cpp
+    # UIA text-range arithmetic is code-point based and platform neutral; the Windows COM adapter
+    # (`uia_com_text.cpp`) and the cross-platform tests both use it.
+    uia_text_range.cpp
     uia_error.cpp
     uia_handoff.cpp
     uia_events.cpp
@@ -55,6 +58,8 @@ if (WIN32)
         uia_com_fragment.cpp
         uia_com_patterns.cpp
         uia_com_table.cpp
+        uia_com_text.cpp
+        uia_com_text_range.cpp
         uia_sdk_probe.cpp)
 else()
     list(APPEND TESSERA_A11Y_SOURCES

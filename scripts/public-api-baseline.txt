@@ -2693,7 +2693,6 @@ header include/tessera/ui/accessibility/atspi_bridge.hpp
 class include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::AtspiBridge
 struct include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::ActionRequest
 struct include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::BridgeConfig
-enum include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::TextSelectionRequest
 alias include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::MessageHeader
 alias include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::MessageReader
 alias include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::MessageType
@@ -2817,6 +2816,9 @@ constant include/tessera/ui/accessibility/snapshot_provider.hpp tessera::ui::a11
 constant include/tessera/ui/accessibility/snapshot_provider.hpp tessera::ui::a11y::kMaxProviderActions
 constant include/tessera/ui/accessibility/snapshot_provider.hpp tessera::ui::a11y::kMaxProviderChildren
 
+header include/tessera/ui/accessibility/text_selection.hpp
+enum include/tessera/ui/accessibility/text_selection.hpp tessera::ui::a11y::TextSelectionRequest
+
 header include/tessera/ui/accessibility/uia_apartment.hpp
 class include/tessera/ui/accessibility/uia_apartment.hpp tessera::ui::a11y::UiaApartment
 function include/tessera/ui/accessibility/uia_apartment.hpp tessera::ui::a11y::create_platform_apartment
@@ -2875,6 +2877,7 @@ function include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::ope
 function include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::pattern_id
 function include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::patterns_for
 function include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::to_string
+function include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::uia_text
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaAutomationIdPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaBoundingRectanglePropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaControlTypePropertyId
@@ -2893,6 +2896,7 @@ constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUi
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaSelectionPatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaTableItemPatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaTablePatternId
+constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaTextPatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaValueIsReadOnlyPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaValuePatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaValueValuePropertyId
@@ -2906,6 +2910,20 @@ function include/tessera/ui/accessibility/uia_provider.hpp tessera::ui::a11y::na
 function include/tessera/ui/accessibility/uia_provider.hpp tessera::ui::a11y::text_of
 function include/tessera/ui/accessibility/uia_provider.hpp tessera::ui::a11y::value_of
 constant include/tessera/ui/accessibility/uia_provider.hpp tessera::ui::a11y::kMaxPendingUiaActions
+
+header include/tessera/ui/accessibility/uia_text_range.hpp
+struct include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::UiaTextRange
+enum include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::UiaTextEndpoint
+enum include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::UiaTextUnit
+function include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::uia_selection_range
+function include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::uia_text_length
+function include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::uia_text_range_all
+function include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::uia_text_range_compare
+function include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::uia_text_range_expand
+function include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::uia_text_range_move
+function include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::uia_text_range_move_endpoint
+function include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::uia_text_range_move_endpoint_to
+function include/tessera/ui/accessibility/uia_text_range.hpp tessera::ui::a11y::uia_text_slice
 
 header include/tessera/ui/animation/animated_scalar.hpp
 class include/tessera/ui/animation/animated_scalar.hpp tessera::ui::animation::AnimatedScalar

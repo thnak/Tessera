@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/accessibility/a11y_tree.hpp"
+#include "tessera/ui/accessibility/text_selection.hpp"
 #include "tessera/ui/accessibility/uia_error.hpp"
 #include "tessera/ui/accessibility/uia_mapping.hpp"
 
@@ -26,6 +27,14 @@ struct UiaActionRequest {
     Action action = Action::None;
     double value = 0.0;
     std::array<char, kMaxTextBytes> text{};
+    // A caret/selection request from ITextRangeProvider (issue #1326 tail T3b). `None` means the
+    // request is an ordinary `action`; otherwise the UI thread installs `[selection_start,
+    // selection_end)` (UTF-8 byte offsets in the node's exposed text) with `Caret` carrying a
+    // collapsed range. It is the same request type AT-SPI's Text interface queues, so both
+    // backends feed the one scene selection seam.
+    TextSelectionRequest selection = TextSelectionRequest::None;
+    std::uint32_t selection_start = 0;
+    std::uint32_t selection_end = 0;
 };
 
 [[nodiscard]] std::string_view text_of(const UiaActionRequest& request);
@@ -101,6 +110,14 @@ public:
     // (node, action) requests coalesce, so a spamming client cannot grow the ring.
     [[nodiscard]] std::expected<void, UiaError>
     request_action(A11yIndex index, Action action, double value = 0.0, std::string_view text = {});
+    // Bridge thread: queue a caret/selection move in `index`'s exposed text (issue #1326 tail
+    // T3b). Offsets are UTF-8 bytes, already converted from the client's code points; they clamp
+    // to the exposed text and a reversed range is normalized. `None` (or a node with no text) is
+    // `PatternNotSupported`, matching the pattern's advertisement rule.
+    [[nodiscard]] std::expected<void, UiaError> request_selection(A11yIndex index,
+                                                                  TextSelectionRequest selection,
+                                                                  std::uint32_t begin,
+                                                                  std::uint32_t end);
     // UI thread: drains up to `out.size()` requests, oldest first.
     [[nodiscard]] std::size_t take_actions(std::span<UiaActionRequest> out);
     [[nodiscard]] std::size_t queued_actions() const;

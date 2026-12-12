@@ -7,6 +7,7 @@
 #include "tessera/ui/accessibility/announcement_queue.hpp"
 #include "tessera/ui/accessibility/atspi_events.hpp"
 #include "tessera/ui/accessibility/atspi_mapping.hpp"
+#include "tessera/ui/accessibility/text_selection.hpp"
 
 #include <array>
 #include <atomic>
@@ -22,15 +23,6 @@
 #include <vector>
 
 namespace tessera::ui::a11y {
-
-// Which caret/selection move a queued action request carries (issue #1326 tail T3b). Kept apart
-// from `Action` because the engine's action bitmask models invocations, not text positions, and a
-// `Caret` request has no meaningful action bit to carry.
-enum class TextSelectionRequest : std::uint8_t {
-    None = 0,
-    Caret, // collapse at selection_start (== selection_end)
-    Range, // select [selection_start, selection_end)
-};
 
 // The D-Bus wire codec lives in the bottom-level `tessera_dbus` target (src/dbus) so the HAL's
 // Linux appearance watcher can share it without the HAL depending on this UI-layer library. The

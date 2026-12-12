@@ -344,9 +344,8 @@ and a combined scroll + focus + metadata scene.
 
 Deferred: platform bridges (UIA/AT-SPI/NSAccessibility/Android), action invocation and epochs,
 UIA/Android live-region events, semantics diffing and dirty flags, ignored-wrapper hoisting,
-tri-state checked, virtualized item realization, hidden-but-laid-out entries, UIA text selection/
-caret ranges, IME semantics, relations (`describedby`, reverse `labelledby`), localization, and
-screen-reader testing.
+tri-state checked, virtualized item realization, IME semantics, relations (`describedby`, reverse
+`labelledby`), localization, and screen-reader testing.
 
 ## 12.1 Implemented subset: in-tree AT-SPI2 D-Bus wire client
 
@@ -410,7 +409,7 @@ verbatim: no second tree, no scene pointers across the boundary. Everything live
 | Layer | Files | Contract |
 |---|---|---|
 | Errors | `uia_error.*` | `UiaError` values (`UnsupportedPlatform`, `ApartmentUnavailable`, `NotStarted`, `NoSnapshot`, `UnknownNode`, `PatternNotSupported`, `ElementNotEnabled`, `ThreadViolation`, `QueueFull`, `Timeout`, ...); thrown by nobody, returned everywhere. |
-| Mapping | `uia_mapping.*` | UIA property/pattern/control-type ids repeated as plain integers (the Windows probe static_asserts them against `UIAutomationClient.h`); `control_type_for(Role)` and `patterns_for(A11yNode)`. Switch maps to CheckBox (UIA has no switch), alert and status to Text, containers to Pane. Patterns: Invoke from `Action::Press`, Value from `Action::SetValue`, SelectionItem for selectable roles or `State::Selected`, Selection for List/Menu. |
+| Mapping | `uia_mapping.*` | UIA property/pattern/control-type ids repeated as plain integers (the Windows probe static_asserts them against `UIAutomationClient.h`); `control_type_for(Role)` and `patterns_for(A11yNode)`. Switch maps to CheckBox (UIA has no switch), alert and status to Text, containers to Pane. Patterns: Invoke from `Action::Press`, Value from `Action::SetValue`, SelectionItem for selectable roles or `State::Selected`, Selection for List/Menu, Text for textual roles with non-empty exposed text (`uia_text`: an editable role exposes its value, everything else its name). |
 | Handoff | `uia_handoff.*` | Single-producer/single-consumer one-slot handoff. `publish` replaces an unconsumed snapshot and increments `dropped` (drop-oldest, newest tree wins); `take` copies into the consumer's reused buffer. The slot keeps its reserved capacity; copying a node allocates only its payload block. |
 | Provider | `uia_provider.*` | Bridge-thread projection of one node (`UiaElementInfo`: control type, patterns, bounded name/value/description, automation id, bounds, enabled/focused/selected), a precomputed parent table, `element`/`child_count`/`child_at`/`focused`/`hit_test`, and a bounded (32) coalescing action ring with a `SetValue` text payload. Every query asserts bridge-thread ownership. |
 | Bridge | `uia_bridge.*`, `uia_bridge_jobs.*` | Owns the one bridge thread, the apartment, the handoff, and a bounded (8) client-job ring. Phases `Idle -> Starting -> Running -> Failed/Stopped`; `start` never blocks on COM initialization, `stop` signals and joins with a liveness bound, restart re-initializes the same apartment. Jobs run inline when the caller is already the bridge thread; `post` enqueues work without waiting. The newest published tree is adopted immediately before each job runs, and `set_hooks` installs the bridge-thread lifecycle hooks the host uses to own the root provider. |
@@ -418,7 +417,7 @@ verbatim: no second tree, no scene pointers across the boundary. Everything live
 | Events | `uia_events.*` | Bounded (64) coalescing queue plus the pre-order tree diff that derives one root `ChildrenInvalidated`, per-node child-list changes (`Reordered` when only the order moved), name/value/help-text/enabled/selected/bounds property changes, and one focus event. Windows raises a batch with `UiaRaiseStructureChangedEvent`, `UiaRaiseAutomationPropertyChangedEvent` and `UiaRaiseAutomationEvent` (focus) from the cached providers on the bridge thread. |
 | Window seam | `include/tessera/hal/window.hpp`, `src/hal/window/window_accessibility_win.hpp`, `src/platform/windows/window_accessibility.cpp` | `hal::Window::set_accessibility_root` installs a non-blocking answer callback. The Win32 window procedure answers `WM_GETOBJECT` with `UiaReturnRawElementProvider(hwnd, wParam, lParam, root)` and falls back to `DefWindowProc` when no root is published (starting, failed, stopped, or a non-UIA object id), so UIA keeps the default MSAA bridge instead of seeing an empty provider. `hal::Window::accessibility_host_handle()` returns the same window as an opaque `hal::AccessibilityHostHandle`; only the platform/UIA layer interprets the token, so no HWND crosses into a UI-layer type. |
 | Apartment | `uia_apartment*.cpp` | Windows: `CoInitializeEx(nullptr, COINIT_MULTITHREADED)` + `CoUninitialize` + a bounded `PeekMessage`/`DispatchMessage` pump; `RPC_E_CHANGED_MODE` is `ApartmentUnavailable`. Every other platform: an apartment whose `init` returns `UnsupportedPlatform`, so accessibility disables instead of failing the app. |
-| COM adapter | `uia_com*.cpp`, `uia_com_provider.hpp` | `IRawElementProviderSimple`, `IRawElementProviderFragment` (+Root for index 0), `IInvokeProvider`, `IValueProvider`, `ISelectionItemProvider`. Properties: Name, ControlType, IsEnabled, BoundingRectangle (`VT_ARRAY | VT_R8`), HasKeyboardFocus, IsOffscreen, AutomationId, HelpText, FrameworkId, ValueValue, ValueIsReadOnly, SelectionItemIsSelected; unsupported ids are `VT_EMPTY` + `S_OK`. The root's `get_HostRawElementProvider` returns the window's `UiaHostProviderFromHwnd` provider (built once on the bridge thread and cached), or `E_FAIL` when no handle/source/bridge is connected; a child fragment keeps `S_OK` + null. Runtime id is `(UiaAppendRuntimeId, index + 1)`. `get_ProviderOptions` reports `ServerSideProvider | UseComThreading`. |
+| COM adapter | `uia_com*.cpp`, `uia_com_provider.hpp` | `IRawElementProviderSimple`, `IRawElementProviderFragment` (+Root for index 0), `IInvokeProvider`, `IValueProvider`, `ISelectionItemProvider`, `ITextProvider`/`ITextRangeProvider` (`uia_com_text.cpp`: document/selection/visible ranges, `RangeFromChild`/`RangeFromPoint`, and per-range `GetText`, `Move`, `ExpandToEnclosingUnit`, endpoint compare/move, `Select`; code-point arithmetic shared with the cross-platform tests in `uia_text_range.cpp`). Properties: Name, ControlType, IsEnabled, BoundingRectangle (`VT_ARRAY | VT_R8`), HasKeyboardFocus, IsOffscreen, AutomationId, HelpText, FrameworkId, ValueValue, ValueIsReadOnly, SelectionItemIsSelected; unsupported ids are `VT_EMPTY` + `S_OK`. The root's `get_HostRawElementProvider` returns the window's `UiaHostProviderFromHwnd` provider (built once on the bridge thread and cached), or `E_FAIL` when no handle/source/bridge is connected; a child fragment keeps `S_OK` + null. Runtime id is `(UiaAppendRuntimeId, index + 1)`. `get_ProviderOptions` reports `ServerSideProvider | UseComThreading`. |
 
 Threading is the whole point of the slice:
 
@@ -480,7 +479,8 @@ platform caches one per snapshot index and one `UiaHostProviderFromHwnd` host el
 both with the root before destroying the bridge).
 
 Tests (`tests/unit/a11y/`, names start with `a11y`): `a11y_uia_mapping` (role/control-type/pattern
-tables, run on every platform), `a11y_uia_handoff` (drop-oldest counter, newest-tree-wins, buffer
+tables, run on every platform), `a11y_uia_text` (TextPattern advertisement, code-point range
+arithmetic, selection segments, and queued Select requests), `a11y_uia_handoff` (drop-oldest counter, newest-tree-wins, buffer
 reuse), `a11y_uia_bridge` (publication only on client calls, overflow, thread ownership, action
 coalescing and the QueueFull bound), `a11y_uia_bridge_lifecycle` (start/stop/restart ordering,
 init failure as a value, bounded client wait while the pump is blocked, pending snapshot across a
@@ -494,26 +494,25 @@ static_asserts, `uiautomationcore`/`ole32` link), `a11y_uia_window_getobject` (W
 window procedure routes `WM_GETOBJECT` through the handshake and falls back after uninstall), and
 `a11y_uia_com` / `a11y_uia_com_nav` (Windows: the real provider vtable, properties, patterns,
 navigation, shutdown behavior; no UIA client), `a11y_uia_com_host_element` (Windows: the root's
-`get_HostRawElementProvider` contract with a fake `UiaHostProviderFromHwnd` source: AddRef'd
-provider, cached across queries, `E_FAIL` for no source/unavailable/failed/stopped, `S_OK` + null
-for a child), and `a11y_uia_window_host_element` (Windows: the real window + real platform seam
+`get_HostRawElementProvider` contract with a fake `UiaHostProviderFromHwnd` source), and
+`a11y_uia_window_host_element` (Windows: the real window + real platform seam
 answer with the window's HWND, cache the provider, and fail cleanly without a handle; the client
 query runs on a helper thread while the window thread pumps, so no screen reader is needed).
 
 Known limits of this slice:
 
-- A `UiaHostProviderFromHwnd` build failure is latched until the handle changes: a recreated window
-  must call `UiaHost::set_host_handle` with the new handle (the POC does this at construction). The
-  host element is built on the first query, not eagerly at `start`, so a client that never asks for
-  it pays nothing.
-- `UiaRaiseAutomationPropertyChangedEvent` is raised with empty `VARIANT` old/new values; clients
-  re-query the property. Focus events are only raised when the host marks the snapshot dirty for the
-  focus change (the event is derived from the snapshot diff, not from the input path directly).
+- A `UiaHostProviderFromHwnd` build failure is latched until the handle changes (a recreated window
+  must call `UiaHost::set_host_handle`); the host element is built on the first query, not eagerly.
+- `UiaRaiseAutomationPropertyChangedEvent` carries empty old/new `VARIANT`s (clients re-query);
+  focus events are raised only when the snapshot diff sees the focus change.
 - The tree diff keys nodes by `NodeId` and is linear per node over the bounded snapshot (worst case
   quadratic at 256 nodes) on a dirty publish only.
-- `ISelectionProvider` (list-wide selection) and `ITextProvider` ranges are not advertised;
-  `AddToSelection`/`RemoveFromSelection` return `UIA_E_NOTSUPPORTED` because multi-select is not in
-  the semantics model.
+- `ISelectionProvider` (list-wide selection) is not advertised; `AddToSelection`/
+  `RemoveFromSelection` return `UIA_E_NOTSUPPORTED` because multi-select is not in the model.
+- `ITextPattern` ranges are per element and code-point based: there is no document-wide text run,
+  so `RangeFromChild` returns the element's full text, cross-element endpoint operations are
+  refused, and `GetBoundingRectangles` reports the element bounds (no per-line layout boxes).
+  `FindText`/`FindAttribute` and `ScrollIntoView` are not supported; `Select` installs selection 0.
 - `ValuePattern.SetValue` text is truncated to `kMaxTextBytes` at a byte boundary, so a long
   non-ASCII value can end in a partial UTF-8 sequence; the UI thread validates before applying it.
 - `IsOffscreen` is always false: the snapshot carries world bounds, not a viewport intersection.
