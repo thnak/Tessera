@@ -333,7 +333,7 @@ void test_refusals(const fs::path& base) {
         // An in-root link is listed, never followed (an out-of-root link would be refused by the
         // walk itself, which the escape case above covers). The config is a link, so the walk's
         // verdict is `link` and the listing must not read through it.
-        write_file(root / "real.json", R"({"entry":"ui/App.tsx"})");
+        write_file(root / "real.json", R"({"app":{"entry":"ui/App.tsx"}})");
         fs::remove(root / "tessera.json", error);
         error.clear();
         fs::create_symlink("real.json", root / "tessera.json", error);

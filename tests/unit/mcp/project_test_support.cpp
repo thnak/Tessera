@@ -38,7 +38,7 @@ fs::path make_project(const fs::path& base, std::string_view name, bool broken) 
     const fs::path root = base / name;
     fs::remove_all(root);
     write_file(root / "tessera.json",
-               R"({"app":{"namespace":"mcp.fixture"},"entry":"ui/App.tsx"})");
+               R"({"app":{"namespace":"mcp.fixture","entry":"ui/App.tsx"}})");
     write_file(root / "ui/App.tsx", broken ? "export function App() {\n  return <NotAThing />;\n}\n"
                                            : "export function App() {\n  return <View />;\n}\n");
     write_file(root / "ui/Ok.tsx", "export function Ok() {\n  return <View />;\n}\n");

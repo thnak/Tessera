@@ -30,7 +30,12 @@ tessera_preview --png out.png path/to/Page.tsx \
   `--file`/`--stylesheet`. A folder with no `tessera.json`, or no `app.entry`, is a setup
   error (exit 2); a project that does not evaluate prints the whole-project diagnostics
   document. The MCP `snapshot`/`query_style`/`pick` tools without `source` take the same
-  folder through the same loader.
+  folder through the same loader. The sibling CLIs take the same flag: `tessera_scene_preview
+  --scene-json OUT --project DIR` (and `--input-json ... --script ... --project DIR`) writes the
+  canonical snapshot document, and `tessera_scene_frame --png OUT --project DIR` renders the
+  frame — each byte-identical (document) or command-identical (frame) to the direct driver
+  over the loaded project. In project mode the folder names its own stylesheet and theme, so
+  `--stylesheet`/`--theme`/`--theme-id`/`--file` stay single-file-only on those two.
 - **Script** — `--script FILE` (or `-` for stdin) is the interaction grammar the
   snapshot gates already use: one `click <automationId>` step per line (`#` comments
   and blank lines ignored; `platform`/`resource` steps ride along). Pin ids with

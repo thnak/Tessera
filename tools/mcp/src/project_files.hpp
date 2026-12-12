@@ -28,7 +28,7 @@ struct ListedFile {
 
 struct ProjectListing {
     std::vector<ListedFile> files; // sorted by path, byte order
-    std::string entry;             // `tessera.json` `entry`, empty when absent
+    std::string entry;             // `tessera.json` `app.entry`, empty when absent
     std::string out_dir;           // `codegen.outDir`, `generated` when the config names none
 };
 

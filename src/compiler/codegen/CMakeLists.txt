@@ -486,6 +486,13 @@ if (NOT EMSCRIPTEN)
     # artifacts instead of two implementations.
     add_executable(tessera_scene_preview_cli
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_preview_main.cpp
+        # The shared folder loader for `--project` (the same units `tessera_preview` links).
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
@@ -493,7 +500,7 @@ if (NOT EMSCRIPTEN)
     target_link_libraries(tessera_scene_preview_cli PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_scene_preview_cli
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
-    target_link_libraries(tessera_scene_preview_cli PRIVATE tessera_scene_preview)
+    target_link_libraries(tessera_scene_preview_cli PRIVATE tessera_scene_preview tessera_schema)
     set_target_properties(tessera_scene_preview_cli PROPERTIES OUTPUT_NAME tessera_scene_preview)
 
     # The GPU half (issue #167, P3 of docs/design/reference-equantic-ui.md section 7.4): the same
@@ -506,6 +513,13 @@ if (NOT EMSCRIPTEN)
     #                               The image the browser canvas is compared against comes from here.
     add_executable(tessera_scene_frame_cli
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame_main.cpp
+        # The shared folder loader for `--project` (the same units `tessera_preview` links).
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
@@ -530,6 +544,7 @@ if (NOT EMSCRIPTEN)
         tessera_paint
         tessera_rhi_null
         tessera_scene
+        tessera_schema
         tessera_style)
     set_target_properties(tessera_scene_frame_cli PROPERTIES OUTPUT_NAME tessera_scene_frame)
 
@@ -1822,6 +1837,13 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_frame_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_frame_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_frame_text_tests.cpp
+        # The shared folder loader for the project-frame case (the units the CLIs link).
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
         ${_tessera_preview_text_sources}
         ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
@@ -1849,6 +1871,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_paint
         tessera_rhi_null
         tessera_scene
+        tessera_schema
         tessera_style)
     add_test(NAME scene_frame COMMAND scene_frame_tests)
 
@@ -1907,16 +1930,33 @@ if (TESSERA_BUILD_TESTS)
     # document and the exit code stay as they were. In-process cases plus one run of the real CLI.
     add_executable(scene_failure_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_failure_tests.cpp
+        # The shared folder loader for the `--project` CLI case (the units the CLI links).
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
+        ${_tessera_scene_preview_sources})
     target_link_libraries(scene_failure_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_failure_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_failure_tests PRIVATE
+        tessera_automation_scene
+        tessera_behavior
+        tessera_css_module
+        tessera_ir_eval
         tessera_ir_ids
-        tessera_lowering)
+        tessera_layout
+        tessera_lowering
+        tessera_scene
+        tessera_schema
+        tessera_style
+        tessera_text_edit)
     if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
         target_compile_definitions(scene_failure_tests PRIVATE TESSERA_CLI_TESTS_NO_SUBPROCESS=1)
     endif ()

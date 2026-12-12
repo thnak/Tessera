@@ -10,10 +10,15 @@
 //   * `scene_failure_text()` renders it as `file:line:col: error CODE: message (hint: ...)`;
 //   * when a CLI path is given, the real `tessera_scene_preview` prints exactly that on stderr,
 //   exits
-//     1, and still writes the empty document (the stdout/file and exit-code contract is unchanged).
+//     1, and still writes the empty document (the stdout/file and exit-code contract is unchanged);
+//   * `--project DIR` loads the folder through the shared loader: its document is byte-identical
+//     to the direct driver's over the loaded project, and a mutual-exclusion spelling is usage
+//     (exit 2), never a silent pick.
 
 #include "diagnose.hpp"
+#include "project_load.hpp"
 #include "scene_failure.hpp"
+#include "scene_preview.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -175,6 +180,57 @@ void cli_case(const fs::path& cli_path, const fs::path& work) {
              "the CLI prints the diagnostic to stderr and nothing else");
     check(read_file(work / "stdout.log").empty(), "stdout stays empty when a file is the output");
 }
+
+void write_file(const fs::path& path, std::string_view text) {
+    fs::create_directories(path.parent_path());
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out << text;
+}
+
+// `--project DIR`: the document the CLI writes over a folder is byte-identical to the direct
+// driver's over the same loaded project (entry and salt from tessera.json, a package import
+// through its root), and naming both inputs is a usage error.
+void cli_project_case(const fs::path& cli_path, const fs::path& work) {
+    std::error_code error;
+    const fs::path root = work / "project";
+    fs::remove_all(root, error);
+    write_file(root / "tessera.json", R"({"app":{"entry":"ui/App.tsx","namespace":"failure.demo"},)"
+                                      R"("packages":[{"name":"mykit","root":"packages/mykit"}]})");
+    write_file(root / "ui/App.tsx", "import { Widget } from \"mykit/Widget\";\n"
+                                    "export function App(): Node {\n"
+                                    "  return (<View><Text>Preview</Text><Widget /></View>);\n"
+                                    "}\n");
+    write_file(root / "packages/mykit/Widget.tsx",
+               "export function Widget(): Node {\n  return (<Button>Go</Button>);\n}\n");
+
+    auto loaded = cli::load_project_folder(root);
+    check(loaded.has_value(), "the folder loads for the CLI project case");
+    if (!loaded) {
+        return;
+    }
+    cli::ScenePreviewOptions options;
+    options.salt = loaded->salt;
+    const std::string expected = cli::scene_preview_document(loaded->input(), options);
+    check(expected.find("\"nodes\":[]") == std::string::npos,
+          "the loaded project produces a scene (the comparison is not vacuous)");
+
+    const fs::path document = work / "scene.json";
+    const fs::path stderr_log = work / "stderr.log";
+    const int exit_code = run_cli(
+        cli_path, "--scene-json \"" + document.string() + "\" --project \"" + root.string() + "\"",
+        stderr_log);
+    check(exit_code == 0, "the CLI project mode exits 0");
+    check_eq(read_file(document), expected,
+             "the CLI project document is byte-identical to the driver's");
+    check(read_file(stderr_log).empty(), "a good project prints nothing on stderr");
+
+    write_file(work / "both.tsx", "export function Both(): Node { return <View />; }\n");
+    const int both_code = run_cli(cli_path,
+                                  "--scene-json \"" + document.string() + "\" --project \"" +
+                                      root.string() + "\" \"" + (work / "both.tsx").string() + "\"",
+                                  stderr_log);
+    check(both_code == 2, "--project with a FILE.tsx path is a usage error");
+}
 #endif
 
 } // namespace
@@ -184,6 +240,7 @@ int main(int argc, char** argv) {
 #if !defined(TESSERA_CLI_TESTS_NO_SUBPROCESS)
     if (argc == 3) {
         cli_case(fs::path(argv[1]).make_preferred(), fs::path(argv[2]));
+        cli_project_case(fs::path(argv[1]).make_preferred(), fs::path(argv[2]) / "project-case");
     } else {
         std::cout << "scene_failure_tests: no CLI given, subprocess case skipped\n";
     }
