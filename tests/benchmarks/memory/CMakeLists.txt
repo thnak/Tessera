@@ -238,3 +238,22 @@ if (TARGET tessera_codegen_cli AND NOT CMAKE_CROSSCOMPILING)
         set_tests_properties(hook_cost PROPERTIES LABELS uninstrumented_baseline)
     endif()
 endif()
+
+# list_churn_probe (Campaign Phase 1, audit P2/issue #1450): the allocation cost of one keyed-list
+# sync at 1 000/10 000 rows on four shapes (no-op, park-restore, fresh-restore, one-changed). The
+# reconciled counts are deterministic and asserted in the probe; the wall times are trend-only and
+# never gated. A Debug build is a different claim, so the entry skips there (exit 77) -- the
+# cpu_benchmark rule, copied exactly.
+add_executable(list_churn_probe
+    list_churn_probe.cpp)
+
+target_link_libraries(list_churn_probe PRIVATE
+    tessera_scene)
+
+target_compile_features(list_churn_probe PRIVATE cxx_std_23)
+
+# Replaces the global operator new/delete to count allocations; see the helper's comment.
+tessera_allow_allocator_override(list_churn_probe)
+
+add_test(NAME list_churn COMMAND list_churn_probe)
+set_tests_properties(list_churn PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)

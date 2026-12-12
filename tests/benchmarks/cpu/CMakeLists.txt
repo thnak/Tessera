@@ -112,3 +112,14 @@ add_test(
         ${PROJECT_SOURCE_DIR}/tests/golden/perf/chart_scale_budget.json)
 
 set_tests_properties(chart_scale PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)
+# service_scale_probe (Campaign Phase 1, audit P12): background-service scale at 1k/10k/100k tasks
+# -- completion-queue throughput, ManualClock wake ticks, DataStore fan-out, and a trend-only
+# UI-responsiveness row under a real worker thread. Deterministic rows are asserted in the probe;
+# wall times are trend-only and never gated. A Debug build is a different claim, so the entry
+# skips there (exit 77) -- copied exactly from cpu_benchmark above.
+add_executable(service_scale_probe service_scale_probe.cpp)
+target_link_libraries(service_scale_probe PRIVATE tessera_app tessera_runtime)
+target_compile_features(service_scale_probe PRIVATE cxx_std_23)
+tessera_allow_allocator_override(service_scale_probe)
+add_test(NAME service_scale COMMAND service_scale_probe)
+set_tests_properties(service_scale PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)
