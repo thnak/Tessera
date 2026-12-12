@@ -207,8 +207,9 @@ def convert_text(text: str) -> tuple[str | None, str]:
     for gm in GETLINE_RE.finditer(masked):
         if re.search(r"\bcin\b", gm.group(1)):
             return None, "uses std::getline on std::cin"
-    if FILE_STREAM_RE.search(masked) and not FSTREAM_INCLUDE.search(text):
-        return None, "uses a file stream without including <fstream>"
+    fm = FILE_STREAM_RE.search(masked)
+    if fm and not FSTREAM_INCLUDE.search(text):
+        return None, "uses std::" + fm.group(1) + " without including <fstream>"
     # Any other iostream spelling of a stream object: member calls, passing it on.
     edits: list[tuple[int, int, str]] = []
     uses_stream = False
