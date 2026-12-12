@@ -17,6 +17,64 @@ constexpr std::string_view kBodyRule =
     "(jsx-subset-v1.md section 9.2)";
 } // namespace
 
+// Issue #1705: one conditional call statement as one action.
+//
+//   * `condition ? call(...) : call(...)` is an `If` action whose `guard` is the condition and
+//     whose two one-action lists are the arms — the same IR an `if`/`else` statement of the two
+//     calls produces, so the evaluator, the validator and codegen need no new case. Each arm is a
+//     single call of the forms a sequential body allows (`lower_call_action`); a nested ternary or
+//     a guarded call in an arm is a different shape and is rejected by the caller.
+//   * `!guard && call(...)` is the guarded form the sequential body already accepts, with the
+//     negation spelled out: one action whose `guard` is `!guard`, so it runs only when `guard`
+//     does not hold. (A plain `guard && call(...)` keeps the existing path below, unchanged.)
+//
+// Null with no error when the statement is neither form, so the caller reports the body rule.
+std::optional<ir::Action> lower_conditional_call(HookState& state, const jsx::Expr& statement,
+                                                 const jsx::Expr& arrow, ComponentNames& names) {
+    if (statement.kind == jsx::ExprKind::Conditional && statement.operands.size() == 3 &&
+        statement.operands[0] && statement.operands[1] && statement.operands[2]) {
+        ir::ExprPtr condition = lower_component_expression(state, *statement.operands[0], names);
+        if (state.error || !condition) {
+            return std::nullopt;
+        }
+        std::optional<ir::Action> then_action =
+            lower_call_action(state, *statement.operands[1], arrow, names);
+        if (state.error || !then_action) {
+            return std::nullopt;
+        }
+        std::optional<ir::Action> else_action =
+            lower_call_action(state, *statement.operands[2], arrow, names);
+        if (state.error || !else_action) {
+            return std::nullopt;
+        }
+        ir::Action action;
+        action.kind = ir::ActionKind::If;
+        action.guard = std::move(condition);
+        action.then_actions.push_back(std::move(*then_action));
+        action.else_actions.push_back(std::move(*else_action));
+        return action;
+    }
+    if (statement.kind == jsx::ExprKind::Binary && statement.text == "&&" &&
+        statement.operands.size() == 2 && statement.operands[0] && statement.operands[1] &&
+        statement.operands[0]->kind == jsx::ExprKind::Unary && statement.operands[0]->text == "!" &&
+        statement.operands[0]->operands.size() == 1 && statement.operands[0]->operands[0] &&
+        statement.operands[1]->kind == jsx::ExprKind::Call) {
+        ir::ExprPtr guard = ir::make_unary(
+            "!", lower_component_expression(state, *statement.operands[0]->operands[0], names));
+        if (state.error || !guard) {
+            return std::nullopt;
+        }
+        std::optional<ir::Action> call =
+            lower_call_action(state, *statement.operands[1], arrow, names);
+        if (state.error || !call) {
+            return std::nullopt;
+        }
+        call->guard = std::move(guard);
+        return call;
+    }
+    return std::nullopt;
+}
+
 // `setTheme(value)` on a writable environment hook (`useThemeState`, #1236): a `set` whose target
 // is `env::<name>`. The value is any pure string expression (a ternary included); the validator
 // checks it against the environment's declared type once the target prefix is known. The generated
@@ -261,35 +319,6 @@ std::optional<ir::Action> lower_dispatch_call(HookState& state, const jsx::Expr&
     return action;
 }
 
-// `nav.push(route)` (ADR-050 section 3.1 item 4). The analyzer already checked the method and the
-// argument count against the manifest, so this turns the call into an action: the requirement's
-// `svc::` id, the method name and the lowered arguments in call order. An argument is a pure
-// expression like any action value, so it may read props, state and the handler's parameters.
-std::optional<ir::Action> lower_service_call(HookState& state, const jsx::Expr& call,
-                                             const jsx::Expr& callee, ComponentNames& names) {
-    const rules::Symbol* receiver = state.context.analysis.find(callee.operands[0]->text);
-    if (receiver == nullptr || receiver->kind != rules::SymbolKind::Service) {
-        return std::nullopt; // not a service: the caller tries the other call forms
-    }
-    ir::Action action;
-    action.kind = ir::ActionKind::CallService;
-    action.target = "svc::" + receiver->name;
-    action.method = callee.text;
-    for (std::size_t index = 1; index < call.operands.size(); ++index) {
-        if (!call.operands[index]) {
-            fail_hook(state, "TESSERA_IR_MALFORMED", "a service call has an empty argument",
-                      call.span);
-            return std::nullopt;
-        }
-        ir::ExprPtr argument = lower_component_expression(state, *call.operands[index], names);
-        if (!argument) {
-            return std::nullopt;
-        }
-        action.args.push_back(std::move(argument));
-    }
-    return action;
-}
-
 // One `if`/`else` statement as an `If` action (ADR-066 item 2). The condition is a pure bool
 // expression; each branch is a `Block` whose statements lower through the same rules as the body
 // they appear in, so a nested `if` is an `If` inside a branch list.
@@ -406,6 +435,17 @@ std::vector<ir::Action> lower_branch(HookState& state, const jsx::Expr& branch,
             }
             break;
         }
+        // Issue #1705: a ternary of two calls, or a `!`-negated single call, in a branch is the
+        // same conditional statement the body path accepts (`lower_conditional_call`).
+        if (std::optional<ir::Action> conditional =
+                lower_conditional_call(state, *statement, arrow, names);
+            conditional || state.error) {
+            if (!conditional) {
+                return actions;
+            }
+            actions.push_back(std::move(*conditional));
+            continue;
+        }
         // `guard && call(...)`: the call runs only when the pure guard holds (issue #236), the
         // same guard form the body path accepts (`lower_statements`).
         ir::ExprPtr guard;
@@ -425,7 +465,8 @@ std::vector<ir::Action> lower_branch(HookState& state, const jsx::Expr& branch,
             fail_hook(
                 state, "TESSERA_IR_UNSUPPORTED",
                 "a statement of an `if` branch is a setter call, an animated-value `.set(...)` "
-                "call, `focus`/`blur`, a callback or service call, or a nested `if`",
+                "call, `focus`/`blur`, a callback or service call, a conditional call, or a "
+                "nested `if`",
                 statement->span);
         }
         if (state.error || !action) {

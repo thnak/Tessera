@@ -320,6 +320,18 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
             actions.push_back(std::move(*step));
             continue;
         }
+        // Issue #1705: `condition ? call(...) : call(...)` is one `If` action, and `!guard &&
+        // call(...)` is one guarded action whose guard is the negation — the two conditional forms
+        // alongside the plain guard below.
+        if (std::optional<ir::Action> conditional =
+                lower_conditional_call(state, *statement_ptr, arrow, names);
+            conditional || state.error) {
+            if (!conditional) {
+                return actions;
+            }
+            actions.push_back(std::move(*conditional));
+            continue;
+        }
         // `guard && call(...)`: the call runs only when the pure guard holds (issue #236).
         ir::ExprPtr guard;
         if (statement_ptr->kind == jsx::ExprKind::Binary && statement_ptr->text == "&&" &&
@@ -373,55 +385,72 @@ std::optional<jsx::Diagnostic> check_callback_calls(const HookLoweringContext& c
         internal::fail_hook(state, "TESSERA_IR_UNSUPPORTED", message, span);
         return state.error;
     };
-    for (const ir::Action& action : actions) {
-        if (action.kind != ir::ActionKind::CallProp) {
-            continue;
-        }
-        const std::string name = action.target.substr(6);
-        const ir::Prop* prop = nullptr;
-        if (context.declared_props != nullptr) {
-            for (const ir::Prop& candidate : *context.declared_props) {
-                if (candidate.name == name) {
-                    prop = &candidate;
+    // Issue #1705: a conditional call nests its callback in a branch list, so the check walks the
+    // branches too; a callback prop called in a ternary arm is checked like any other call.
+    const auto check_list =
+        [&](auto&& self, std::span<const ir::Action> list) -> std::optional<jsx::Diagnostic> {
+        for (const ir::Action& action : list) {
+            if (const std::optional<jsx::Diagnostic> nested =
+                    self(self, std::span<const ir::Action>(action.then_actions));
+                nested) {
+                return nested;
+            }
+            if (const std::optional<jsx::Diagnostic> nested =
+                    self(self, std::span<const ir::Action>(action.else_actions));
+                nested) {
+                return nested;
+            }
+            if (action.kind != ir::ActionKind::CallProp) {
+                continue;
+            }
+            const std::string name = action.target.substr(6);
+            const ir::Prop* prop = nullptr;
+            if (context.declared_props != nullptr) {
+                for (const ir::Prop& candidate : *context.declared_props) {
+                    if (candidate.name == name) {
+                        prop = &candidate;
+                    }
                 }
             }
-        }
-        if (prop == nullptr) {
-            return violation("the type of prop `" + name +
-                             "` is not known, so it cannot be called; declare it in the props "
-                             "type as `() => void` or `(e: Record) => void`");
-        }
-        if (prop->type == "callback") {
-            if (action.value) {
-                return violation("callback prop `" + name + "` takes no argument");
+            if (prop == nullptr) {
+                return violation("the type of prop `" + name +
+                                 "` is not known, so it cannot be called; declare it in the props "
+                                 "type as `() => void` or `(e: Record) => void`");
             }
-            continue;
-        }
-        if (!ir::scalar_callback_payload(prop->type).empty()) {
-            if (!action.value) {
-                return violation("callback prop `" + name + "` takes a `" +
-                                 std::string(ir::scalar_callback_payload(prop->type)) +
-                                 "` argument; call it with a value of that type");
+            if (prop->type == "callback") {
+                if (action.value) {
+                    return violation("callback prop `" + name + "` takes no argument");
+                }
+                continue;
             }
-            continue;
-        }
-        if (prop->type == "children" || prop->type.rfind("optional<", 0) == 0 ||
-            schema::find_type_record(prop->type) == nullptr) {
-            return violation("prop `" + name + "` is not a callback");
-        }
-        bool matches = action.value != nullptr && action.value->kind == ir::ExprKind::Ref;
-        if (matches) {
-            matches = false;
-            for (const ir::Param& param : params) {
-                matches = matches || (param.name == action.value->id && param.type == prop->type);
+            if (!ir::scalar_callback_payload(prop->type).empty()) {
+                if (!action.value) {
+                    return violation("callback prop `" + name + "` takes a `" +
+                                     std::string(ir::scalar_callback_payload(prop->type)) +
+                                     "` argument; call it with a value of that type");
+                }
+                continue;
+            }
+            if (prop->type == "children" || prop->type.rfind("optional<", 0) == 0 ||
+                schema::find_type_record(prop->type) == nullptr) {
+                return violation("prop `" + name + "` is not a callback");
+            }
+            bool matches = action.value != nullptr && action.value->kind == ir::ExprKind::Ref;
+            if (matches) {
+                matches = false;
+                for (const ir::Param& param : params) {
+                    matches =
+                        matches || (param.name == action.value->id && param.type == prop->type);
+                }
+            }
+            if (!matches) {
+                return violation("callback prop `" + name + "` takes a `" + prop->type +
+                                 "` payload; call it with a handler parameter of that type");
             }
         }
-        if (!matches) {
-            return violation("callback prop `" + name + "` takes a `" + prop->type +
-                             "` payload; call it with a handler parameter of that type");
-        }
-    }
-    return std::nullopt;
+        return std::nullopt;
+    };
+    return check_list(check_list, actions);
 }
 
 HandlerActionsResult lower_handler_actions(const jsx::Expr& arrow,

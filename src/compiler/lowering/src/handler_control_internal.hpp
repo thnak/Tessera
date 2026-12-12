@@ -132,6 +132,18 @@ lower_await_service_call(HookState& state, const jsx::Expr& call, ComponentNames
                                                           const jsx::Expr& arrow,
                                                           ComponentNames& names);
 
+// Issue #1705: `condition ? call(...) : call(...)` as one `If` action — the conditional statement
+// whose two arms are each a single call of the forms `lower_call_action` accepts, guarded by
+// `condition`. A `!`-negated single call (`!guard && call(...)`) is the same action with the
+// branches swapped: one guarded action whose guard is the negation. Defined in
+// `handler_control.cpp` next to the `If` it reuses; shared by the body walk and by an `if` branch,
+// so both accept the same conditional statements. Null without an error when the statement is
+// neither form, so the caller reports the body rule.
+[[nodiscard]] std::optional<ir::Action> lower_conditional_call(HookState& state,
+                                                               const jsx::Expr& statement,
+                                                               const jsx::Expr& arrow,
+                                                               ComponentNames& names);
+
 // One `if`/`else` statement as an `If` action: the condition is the `guard` and the two branches
 // are the action lists. A nested `if` is an `If` inside one of them.
 // `for (const x of <list>) { ... }` (ADR-111 item 1) as one `ForEach` action.
