@@ -94,6 +94,38 @@ rendering::rhi::Rect node_filter_region(const Node& node, float dpi_scale) {
     return snap_rect(rendering::rhi::Rect{min_x, min_y, max_x - min_x, max_y - min_y}, dpi_scale);
 }
 
+rendering::rhi::Rect node_blend_region(const Node& node, float dpi_scale) {
+    if (node.blend_mode() == rendering::gpu::LayerBlendMode::Normal) {
+        return {};
+    }
+    // The blend reads the backdrop under the node's whole layer (its subtree paint box, the same
+    // region a filter owns, halo included), so that box is both the dependency and the repaint:
+    // a backdrop change anywhere inside it alters the blended pixels there. An unbounded box
+    // falls back to the node's own box with its outsets, like node_filter_region.
+    const rendering::rhi::Rect local = node.subtree_paint_bounds();
+    if (!std::isfinite(local.x) || !std::isfinite(local.y) || !std::isfinite(local.width) ||
+        !std::isfinite(local.height)) {
+        return snap_rect(node_damage_rect(node), dpi_scale);
+    }
+    const rendering::rhi::Mat3 world = node.world_transform();
+    const float xs[4] = {local.x, local.right(), local.right(), local.x};
+    const float ys[4] = {local.y, local.y, local.bottom(), local.bottom()};
+    float min_x = std::numeric_limits<float>::max();
+    float min_y = min_x;
+    float max_x = std::numeric_limits<float>::lowest();
+    float max_y = max_x;
+    for (int corner = 0; corner < 4; ++corner) {
+        float x = 0.0f;
+        float y = 0.0f;
+        world.transform_point(xs[corner], ys[corner], x, y);
+        min_x = std::min(min_x, x);
+        min_y = std::min(min_y, y);
+        max_x = std::max(max_x, x);
+        max_y = std::max(max_y, y);
+    }
+    return snap_rect(rendering::rhi::Rect{min_x, min_y, max_x - min_x, max_y - min_y}, dpi_scale);
+}
+
 DamagePassResult add_scene_damage(const DirtyPass& dirty, rendering::DamageAccumulator& damage,
                                   float dpi_scale, float margin) {
     DamagePassResult result;

@@ -4876,6 +4876,11 @@
       "name": "opacity"
     },
     {
+      "kind": "keyword",
+      "name": "mix-blend-mode",
+      "note": "normal | multiply | screen | overlay | darken | lighten | color-dodge | color-burn | hard-light | soft-light | difference | exclusion | plus | hue | saturation | color | luminosity"
+    },
+    {
       "kind": "list",
       "name": "box-shadow",
       "note": "comma-separated shadow list, one per layer"

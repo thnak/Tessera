@@ -121,6 +121,11 @@ struct GlassPipelines {
     // Optional: without one, a mask layer using that operator is dropped.
     rhi::Pipeline* mask_out = nullptr;
     rhi::Pipeline* mask_xor = nullptr;
+    // The `mix-blend-mode` composite (RHI 1.27): a second program reading the layer and a
+    // backdrop copy at once, writing the premultiplied isolated result unblended. Optional like
+    // `mask`: without it (or on a backend answering false from
+    // `supports_second_sampled_target()`) a blended layer composites as `normal`.
+    rhi::Pipeline* blend = nullptr;
 };
 
 // The push-constant block `glass_blur.frag` reads, one block per pass. It mirrors the shader's

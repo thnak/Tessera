@@ -44,10 +44,16 @@ void VulkanDevice::destroy_descriptor_pools() {
 }
 
 VkDescriptorSet VulkanDevice::allocate_descriptor_set(const char* what, VkDescriptorPool& pool) {
+    return allocate_descriptor_set_for_layout(what, descriptor_set_layout_, pool);
+}
+
+VkDescriptorSet VulkanDevice::allocate_descriptor_set_for_layout(const char* what,
+                                                                 VkDescriptorSetLayout layout,
+                                                                 VkDescriptorPool& pool) {
     VkDescriptorSetAllocateInfo allocate{};
     allocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
     allocate.descriptorSetCount = 1;
-    allocate.pSetLayouts = &descriptor_set_layout_;
+    allocate.pSetLayouts = &layout;
 
     const auto try_pool = [&](VkDescriptorPool candidate, VkDescriptorSet& set) {
         allocate.descriptorPool = candidate;

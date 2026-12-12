@@ -111,10 +111,12 @@ public:
     // frame-sized target, then composites it once with `opacity` on the group. `box` is the
     // group's paint-space bounds; the composite is limited to its device bounds, the frame scissor
     // and the damage regions. Layers nest and must pair. `filter` (issue #617) runs on the layer
-    // first (before the mask and the opacity). A layer that cannot be isolated (no composite
-    // pipeline or pool, a multisampled frame, no free target, an empty box) paints flat: its
-    // opacity multiplies into every primitive (paint-pass.md 14.1) and its filter is skipped.
-    void push_layer(const rhi::Rect& box, float opacity, const LayerFilterChain& filter = {});
+    // first (before the mask and the opacity); `blend` (mix-blend-mode) then blends the finished
+    // layer with the backdrop. A layer that cannot be isolated paints flat (opacity multiplies
+    // into every primitive, paint-pass.md 14.1; filter and blend skipped, counted). A blend that
+    // cannot run composites as `normal` (counted), never dropped.
+    void push_layer(const rhi::Rect& box, float opacity, const LayerFilterChain& filter = {},
+                    LayerBlendMode blend = LayerBlendMode::Normal);
     void pop_layer();
     // Masks the innermost open isolated layer (issue #617): begin_layer_mask() redirects drawing to
     // a pooled target cleared to transparent, and end_layer_mask() multiplies the layer by its
@@ -127,18 +129,13 @@ public:
     // combined with the mask so far. False records nothing; drop it and skip end_mask_layer().
     [[nodiscard]] bool begin_mask_layer(MaskCompositeOp op);
     void end_mask_layer();
-    [[nodiscard]] std::uint32_t layer_masks_applied() const {
-        return layer_masks_applied_;
-    }
-    [[nodiscard]] std::uint32_t layer_masks_unsupported() const {
-        return layer_masks_unsupported_;
-    }
-    [[nodiscard]] std::uint32_t layer_filters_applied() const {
-        return layer_filters_applied_;
-    }
-    [[nodiscard]] std::uint32_t layer_filters_unsupported() const {
-        return layer_filters_unsupported_;
-    }
+    // Layer outcome counters (bodies in batched2d_layer.cpp).
+    [[nodiscard]] std::uint32_t layer_masks_applied() const;
+    [[nodiscard]] std::uint32_t layer_masks_unsupported() const;
+    [[nodiscard]] std::uint32_t layer_filters_applied() const;
+    [[nodiscard]] std::uint32_t layer_filters_unsupported() const;
+    [[nodiscard]] std::uint32_t layer_blends_applied() const;
+    [[nodiscard]] std::uint32_t layer_blends_unsupported() const;
     // True when layers can be isolated at all (composite pipeline and pool).
     [[nodiscard]] bool layers_supported() const;
     // Retained layers (offscreen-layers-retention.md). Call right before push_layer() with the
@@ -395,13 +392,16 @@ private:
         bool masked = false;
         // The layer's pending `filter` and its scratch targets (see run_layer_filters()).
         LayerFilterChain filter;
+        // `mix-blend-mode` composite at the pop.
+        LayerBlendMode blend = LayerBlendMode::Normal;
         rhi::RenderTarget* scratch = nullptr;
         rhi::RenderTarget* spare = nullptr;
         LayerRetainFrame retain; // retained-layer bookkeeping (layer_retention.hpp)
     };
     // Retained layers (batched2d_layer_retain.cpp): the hit path opens and closes a layer that only
     // composites; a recording layer renders its whole box and copies it into the cache at the pop.
-    void push_retained_layer(const LayerRetainPending& pending, float opacity);
+    void push_retained_layer(const LayerRetainPending& pending, float opacity,
+                             LayerBlendMode blend);
     void pop_retained_layer(const LayerFrame& layer);
     [[nodiscard]] rhi::RenderTarget* begin_retain_record(const LayerRetainPending& pending,
                                                          const rhi::Scissor& region);
@@ -445,6 +445,8 @@ private:
     std::uint32_t layer_masks_unsupported_ = 0;
     std::uint32_t layer_filters_applied_ = 0;
     std::uint32_t layer_filters_unsupported_ = 0;
+    std::uint32_t layer_blends_applied_ = 0;
+    std::uint32_t layer_blends_unsupported_ = 0;
     ClipStateTable clips_;
     // Scaled vertices of the shape being pushed, reused so a content-scaled push allocates nothing
     // once it has grown to the largest polygon.
@@ -456,9 +458,7 @@ private:
     GradientTable gradients_;
     std::uint32_t gradient_quads_ = 0;
     std::uint32_t gradient_fallbacks_ = 0;
-    // The pipeline the command list has bound, as far as this renderer knows. Null after anything
-    // that binds outside flush() (begin, resume_pass, a glass composite), so the next flush
-    // rebinds.
+    // The pipeline the command list has bound (null after binds outside flush(), forcing a rebind).
     rhi::Pipeline* bound_pipeline_ = nullptr;
     VertexArena vertices_;
 

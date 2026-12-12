@@ -189,6 +189,13 @@ std::unique_ptr<rhi::Pipeline> MetalDevice::create_pipeline(const rhi::PipelineD
                                  (desc.texture_array ? "' has no texture array in its fragment MSL"
                                                      : "' indexes a texture array; set texture_array"));
     }
+    // The second sampled image (RHI 1.27) has no slot in this backend's argument layout yet, so
+    // the request refuses instead of sampling the primary image twice: the caller composites
+    // blended layers as `normal` (counted).
+    if (desc.second_sampled) {
+        throw std::runtime_error(
+            "metal create_pipeline: a second sampled image is not supported on this device");
+    }
 
     id<MTLLibrary> vertex_library = compile_library(device_, program->vertex_source, "vertex");
     id<MTLLibrary> fragment_library = compile_library(device_, program->fragment_source, "fragment");

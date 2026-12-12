@@ -92,6 +92,7 @@ VulkanDevice::VulkanDevice(const rhi::DeviceDesc& desc)
         create_descriptor_layout();
         create_texture_array_layout();
         create_storage_buffer_layout();
+        create_second_sampled_layout();
         create_descriptor_pool();
     } catch (...) {
         destroy();

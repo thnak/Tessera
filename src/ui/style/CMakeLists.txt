@@ -11,6 +11,7 @@ target_compile_features(tessera_css_tokenizer PUBLIC cxx_std_23)
 add_library(tessera_style STATIC
     accent_signal.cpp
     backdrop_filter.cpp
+    blend_mode.cpp
     filter_value.cpp
     math_function.cpp
     cascade.cpp

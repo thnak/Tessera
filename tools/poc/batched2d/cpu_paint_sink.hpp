@@ -7,6 +7,7 @@
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/path/path_scale.hpp"
 #include "tessera/rendering/path/svg_document_cache.hpp"
+#include "tessera/rendering/software/cpu_blend.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/rendering/software/cpu_layer.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
@@ -316,9 +317,12 @@ public:
         layers_.pop_back();
         layer.run_color_filters();
         const rendering::rhi::Rect region = intersect(clip_, layer.box);
+        // `mix-blend-mode`: the destination canvas is the backdrop (the frame, or an outer
+        // layer's pair — nested blends read the outer pair as their backdrop, exactly as the
+        // GPU's nested frame targets do).
         paint_each([&](rendering::software::CpuCanvas& canvas) {
-            rendering::software::composite_layer(canvas, layer.black, layer.white, region,
-                                                 layer.opacity);
+            rendering::software::composite_blend_layer(canvas, layer.black, layer.white, region,
+                                                       layer.opacity, layer.blend);
         });
     }
 
@@ -412,6 +416,7 @@ private:
             : box(draw.box),
               opacity(draw.opacity),
               filter(draw.filter),
+              blend(draw.blend),
               black(width, height),
               white(width, height) {
             black.clear(rendering::rhi::Color{0.0f, 0.0f, 0.0f, 1.0f});
@@ -447,6 +452,7 @@ private:
         rendering::rhi::Rect box;
         float opacity = 1.0f;
         rendering::gpu::LayerFilterChain filter;
+        rendering::gpu::LayerBlendMode blend = rendering::gpu::LayerBlendMode::Normal;
         rendering::software::CpuCanvas black;
         rendering::software::CpuCanvas white;
         std::optional<rendering::software::CpuCanvas> mask_black;

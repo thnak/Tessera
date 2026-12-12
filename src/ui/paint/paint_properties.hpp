@@ -54,6 +54,9 @@ struct ParsedPaintStyle {
     bool has_backdrop_filter = false;  // `backdrop-filter` or its -webkit- alias declared
     bool has_background_image = false; // `background-image` declared (any value)
     bool has_mask_image = false;       // `mask-image` parses to at least one non-`none` layer
+    // The resolved `mix-blend-mode` (Compositing 1 section 5); `Normal` unless a non-`normal`
+    // keyword is declared. Parsed once with the style, like the mask answer above.
+    rendering::gpu::LayerBlendMode blend_mode = rendering::gpu::LayerBlendMode::Normal;
     bool border_collapse =
         false;                // `border-collapse: collapse`, the precondition of every table check
     bool has_outline = false; // `outline-style` declared (any value but the initial `none`)

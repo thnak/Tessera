@@ -15,7 +15,6 @@
 #include "paint_overscroll.hpp"
 #include "paint_payloads.hpp"
 #include "paint_properties.hpp"
-#include "paint_scene_depth.hpp"
 #include "paint_shadow.hpp"
 #include "paint_text.hpp"
 #include "paint_text_shadow.hpp"
@@ -36,17 +35,6 @@ namespace {
 
 // The transformed-frame geometry lives in `paint_frame.hpp`; the helpers below use it by name.
 using namespace detail;
-
-void paint_node(const Node& node, StyleProvider& styles, PaintSink& sink, PaintStats& stats,
-                const PaintContext& context, Frame frame, const PaintScope& scope,
-                const detail::ClipScope& clip_scope, const detail::PassState& pass);
-
-void paint_node_recursive_impl(const Node& node, StyleProvider& styles, PaintSink& sink,
-                               PaintStats& stats, const PaintContext& context, Frame frame,
-                               const PaintScope& scope, const detail::ClipScope& clip_scope,
-                               const detail::PassState& pass) {
-    paint_node(node, styles, sink, stats, context, frame, scope, clip_scope, pass);
-}
 
 // The detail-namespace entry the cache walk recurses through (declared in
 // paint_cache_internal.hpp); defined here where paint_node lives.
@@ -257,13 +245,21 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     const bool group_candidate = pass.isolate_group_opacity && own_opacity < 1.0f &&
                                  own_opacity > 0.0f && !node.live_children().empty() &&
                                  rect.width > 0.0f && rect.height > 0.0f && sink.supports_layers();
-    const bool natural_layer = masked || !filter.empty() || group_candidate;
+    // `mix-blend-mode` (Compositing 1 section 5) isolates the node like a mask or a filter: a
+    // non-`normal` mode creates a stacking context, so the group blends with the backdrop as one
+    // image. It needs neither children nor a sub-1 opacity (a leaf blends its own box), and the
+    // mode rides in the layer's push. A sink without layers paints flat, the blend lost.
+    const rendering::gpu::LayerBlendMode blend_mode = detail::parsed_paint_style(style).blend_mode;
+    const bool blended = blend_mode != rendering::gpu::LayerBlendMode::Normal &&
+                         own_opacity > 0.0f && rect.width > 0.0f && rect.height > 0.0f &&
+                         sink.supports_layers();
+    const bool natural_layer = masked || !filter.empty() || blended || group_candidate;
     const bool promoted = promote && !natural_layer && own_opacity == 1.0f;
     const bool retaining =
         pass.retain_layers && signature.has_value() && (natural_layer || promoted);
     stats.promoted_layers += promoted ? 1u : 0u;
     stats.layers += natural_layer ? 1u : 0u;
-    const bool layered = masked || !filter.empty() || retaining;
+    const bool layered = masked || !filter.empty() || blended || retaining;
     if ((layered || collapsed_table || outlined) && pass.cache != nullptr) {
         pass.cache->erase(node.id());
     }
@@ -295,7 +291,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         constexpr float kReach = 1.0e6f;
         const rhi::Rect whole_frame{-kReach, -kReach, 2.0f * kReach, 2.0f * kReach};
         const LayerDraw layer{retaining ? detail::retained_layer_box(node, rect) : whole_frame,
-                              own_opacity, filter};
+                              own_opacity, filter, blend_mode};
         if (retaining && pass.cache != nullptr) {
             pass.cache->note_retained_owner(node.id(), node.dirty() == Dirty::Clean &&
                                                            node.subtree_dirty() == Dirty::Clean);
@@ -448,7 +444,19 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     }
 }
 
+} // namespace
+
+namespace detail {
+
 // Reports the subtree emission for the promotion policy (#967); skipped while recording.
+
+void paint_node_recursive_impl(const Node& node, StyleProvider& styles, PaintSink& sink,
+                               PaintStats& stats, const PaintContext& context, Frame frame,
+                               const PaintScope& scope, const detail::ClipScope& clip_scope,
+                               const detail::PassState& pass) {
+    paint_node(node, styles, sink, stats, context, frame, scope, clip_scope, pass);
+}
+
 void paint_node(const Node& node, StyleProvider& styles, PaintSink& sink, PaintStats& stats,
                 const PaintContext& context, Frame frame, const PaintScope& scope,
                 const detail::ClipScope& clip_scope, const detail::PassState& pass) {
@@ -462,39 +470,6 @@ void paint_node(const Node& node, StyleProvider& styles, PaintSink& sink, PaintS
     detail::observe_promotion(pass, sink, node, scope.opacity, scope.in_layer, held, before, stats);
 }
 
-} // namespace
-
-namespace detail {
-void paint_node_recursive(const Node& node, StyleProvider& styles, PaintSink& sink,
-                          PaintStats& stats, const PaintContext& context, Frame frame,
-                          const PaintScope& scope, const ClipScope& clip_scope,
-                          const PassState& pass) {
-    paint_node_recursive_impl(node, styles, sink, stats, context, frame, scope, clip_scope, pass);
-}
 } // namespace detail
-
-PaintStats paint_scene(const Node& root, StyleProvider& styles, PaintSink& sink,
-                       const PaintContext& context) {
-    check_scene_depth(root);
-    PaintStats stats;
-    PaintContext effective_context = context;
-    if (effective_context.styles == nullptr) {
-        effective_context.styles = &styles;
-    }
-    const detail::PassState pass = detail::make_pass_state(context);
-    if (context.canvas.has_value() && root.rendered()) {
-        const rhi::Rect rect = detail::paint_rect(root, Frame{}, false, root.world_transform());
-        if (rect.width > 0.0f && rect.height > 0.0f) {
-            sink.fill_rect(rect, *context.canvas);
-            ++stats.backgrounds;
-        }
-    }
-    paint_node(root, styles, sink, stats, effective_context, Frame{}, PaintScope{},
-               detail::ClipScope{}, pass);
-    perf::bump(perf::Counter::PaintPass);
-    perf::bump(perf::Counter::PaintNodes, stats.nodes);
-    perf::bump(perf::Counter::PaintCulledNodes, stats.culled_nodes);
-    return stats;
-}
 
 } // namespace tessera::ui::paint

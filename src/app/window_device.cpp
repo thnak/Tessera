@@ -288,6 +288,7 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
     glass_mask_pipeline_ = std::move(glass.mask);
     glass_mask_out_pipeline_ = std::move(glass.mask_out);
     glass_mask_xor_pipeline_ = std::move(glass.mask_xor);
+    glass_blend_pipeline_ = std::move(glass.blend);
     glass_composite_pipeline_ = std::move(glass.composite);
 
     rendering::gpu::Batched2DConfig renderer_config{4096, true, false};
@@ -310,7 +311,8 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
         *device_, *pipeline_, *white_, renderer_config,
         rendering::gpu::GlassPipelines{glass_blur_pipeline_.get(), glass_composite_pipeline_.get(),
                                        glass_mask_pipeline_.get(), glass_mask_out_pipeline_.get(),
-                                       glass_mask_xor_pipeline_.get()});
+                                       glass_mask_xor_pipeline_.get(),
+                                       glass_blend_pipeline_.get()});
     renderer_->set_lcd_pipeline(lcd_pipeline_.get());
     // The text stack owns the glyph atlas textures, so it is recreated with the device generation
     // instead of reusing an atlas whose images died with the old device.
@@ -358,6 +360,7 @@ void WindowDevice::release_presentation() {
     glass_mask_pipeline_.reset();
     glass_mask_out_pipeline_.reset();
     glass_mask_xor_pipeline_.reset();
+    glass_blend_pipeline_.reset();
     glass_blur_pipeline_.reset();
     glass_composite_pipeline_.reset();
     format_ = rhi::TextureFormat::R8G8B8A8Unorm;
