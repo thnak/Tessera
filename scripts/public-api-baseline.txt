@@ -8056,6 +8056,14 @@ component packages/tessera-ui/SankeyChart.tsx SankeyChart
 prop packages/tessera-ui/SankeyChart.tsx SankeyChart.id
 prop packages/tessera-ui/SankeyChart.tsx SankeyChart.label
 
+component packages/tessera-ui/ScrollSpy.tsx ScrollSpy
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.children
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.label
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.lead
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.sectionIds
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.sectionLabels
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.sectionTops
+
 component packages/tessera-ui/ScrollableArea.tsx ScrollableArea
 prop packages/tessera-ui/ScrollableArea.tsx ScrollableArea.children
 prop packages/tessera-ui/ScrollableArea.tsx ScrollableArea.className
