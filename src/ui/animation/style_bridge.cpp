@@ -25,8 +25,8 @@ std::string displayed_value(const AnimationRuntime& runtime, std::uint64_t targe
         if (entry.target != target || entry.property != property) {
             continue;
         }
-        const std::vector<style::Declaration> sampled =
-            sample_keyframes(entry.keyframes, entry.timing, entry.elapsed);
+        const std::vector<style::Declaration> sampled = sample_keyframes(
+            entry.keyframes, entry.timing, entry.elapsed, runtime.property_registrations());
         for (const style::Declaration& declaration : sampled) {
             if (declaration.property == property) {
                 return declaration.value;

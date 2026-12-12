@@ -2716,6 +2716,14 @@ target_link_libraries(animation_pipeline_tests PRIVATE tessera_animation)
 
 add_test(NAME animation_pipeline COMMAND animation_pipeline_tests)
 
+# Typed animation of registered `@property` custom properties (stylesheet-v1 section 10).
+add_executable(animation_custom_property_tests
+    animation_custom_property_tests.cpp)
+
+target_link_libraries(animation_custom_property_tests PRIVATE tessera_animation_loop)
+
+add_test(NAME animation_custom_property COMMAND animation_custom_property_tests)
+
 add_executable(animation_style_tests
     animation_style_tests.cpp)
 
