@@ -11,9 +11,17 @@
 
 namespace tessera::ui::frame {
 
-// What one tick decided: whether the next frame owes style or layout work.
+// What one tick decided: whether the next frame owes style or layout work. `animation` BORROWS
+// the pipeline's retained tick result (Campaign Phase 2, P3): the pipeline ticks its CSS and
+// spring runtimes into scratch it keeps across frames, so a steady frame allocates nothing for
+// its samples, and this pointer names that scratch. It is valid until the same pipeline ticks
+// again (or samples its just-started animations), and null when no tick produced it (a
+// default-constructed tick, e.g. the settle loop's). Read it during the frame that produced
+// it; do not retain it across frames. (Before P3 this member owned the result by value, which
+// forced the samples — vector block, declaration buffers and value strings — to be rebuilt
+// every frame: the transfer out of the pipeline is what made retention impossible.)
 struct FrameTick {
-    animation::AnimationTickResult animation;
+    const animation::AnimationTickResult* animation = nullptr;
     bool needs_style = false;
     bool needs_layout = false;
 };

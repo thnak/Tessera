@@ -90,7 +90,7 @@ CanvasMotionTick CanvasMotion::advance(ui::Node& root, const ui::style::Compiled
     // frame, so there is no later tick to blend toward (`AppHost` blends because it renders between
     // fixed steps).
     const ui::frame::FrameTick tick = pipeline_.tick(root, dt, 1.0);
-    out.samples = tick.animation.samples.size();
+    out.samples = tick.animation->samples.size();
     sync(root, sheet, tick, false);
     ++ticks_;
 

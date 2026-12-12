@@ -2779,6 +2779,15 @@ add_executable(yoga_clean_children_tests
 target_link_libraries(yoga_clean_children_tests PRIVATE tessera_yoga)
 add_test(NAME yoga_clean_children COMMAND yoga_clean_children_tests)
 
+# Patch 17: the patch-14 keep extended to row direction (no baseline term anywhere under a dirty
+# child); equivalence against a from-scratch layout, as the column suite.
+add_executable(yoga_clean_children_row_tests
+    yoga_clean_children_row_tests.cpp
+    yoga_clean_children_row_fuzz.cpp)
+
+target_link_libraries(yoga_clean_children_row_tests PRIVATE tessera_yoga)
+add_test(NAME yoga_clean_children_row COMMAND yoga_clean_children_row_tests)
+
 # The role types of a Yoga node (third_party/yoga patch 16): size gate and field round trips.
 add_executable(yoga_node_roles_tests
     yoga_node_roles_tests.cpp)

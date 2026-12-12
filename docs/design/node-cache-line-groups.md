@@ -81,7 +81,7 @@ Each is an `over_line` row with its ceiling (lower it when a record shrinks; nev
 | Record | Bytes | Per node | Proposed groups (each at most 64) | Why not in this change |
 |---|---|---|---|---|
 | `RetainedAux` | 320 | one per laid-out node | already its five groups | an aggregate by design, see section 3 |
-| `PaintDataRareBlock` | 256 | nodes with a vector, image, decoration or gradient | vector (`PaintVectorStyle`), image, decoration, gradient, one allocation each | a node with only a gradient allocates 256 B for the block plus the 192 B gradient; four lazy pointers do not fit the 56-byte `PaintData` without growing it, so the split needs a decision (below) |
+| `PaintDataRareBlock` | 144 (was 256) | nodes with a vector, image, decoration or gradient | vector (`PaintVectorStyle`), image, decoration, gradient, one allocation each | a node with only a gradient allocates 144 B for the block plus the 192 B gradient; four lazy pointers do not fit the 56-byte `PaintData` without growing it, so the split needs a decision (below). The 256-to-144 drop removed the per-member `alignas(64)`, which nothing depended on: the block is CPU-side paint payload, there is no GPU mirror, and the paint pass reads one payload per node (audit O1) |
 | `PaintImageStyle` | 72 | image nodes | 64 by moving `load_observer` and `sources` (16 B) to a second group | needs the pair at every `image()` call site |
 | `TextDecoration` | 128 | the focused text input | caret and selection (about 48), IME preedit (about 56), placeholder (32) | boxed and set only while editing; no frame-path cost |
 | `LinearGradient` | 192 | gradient backgrounds | stops (8 x 20 = 160) cannot be one group: stops in two lines, shape and angle in a third | the stop table is data, not a record |

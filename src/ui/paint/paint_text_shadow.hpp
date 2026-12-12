@@ -54,9 +54,16 @@ struct TextShadowList {
 // position, lengths in px (or a bare 0). A missing colour is `currentColor`. There is no spread and
 // no `inset` keyword (CSS Text Decoration 3 section 3): a layer carrying `inset` is invalid, and a
 // list with any invalid entry is invalid as a whole, like an invalid CSS declaration. `none` and a
-// missing property both yield no shadows.
+// missing property both yield no shadows. For the style's own current colour the parse is cached
+// per shared style (the DerivedSlot::TextShadows slot, the box-shadow pattern); for any other
+// colour it parses fresh into `storage`, which is returned by reference either way.
 TextShadowList parse_text_shadows(const style::ComputedStyle& style,
                                   const rhi::Color& current_color);
+TextShadowList parse_text_shadows_uncached(const style::ComputedStyle& style,
+                                           const rhi::Color& current_color);
+const TextShadowList& text_shadow_list_for(const style::ComputedStyle& style,
+                                           const rhi::Color& current_color,
+                                           TextShadowList& storage);
 
 // How far the painted shadows reach beyond the text box on each side (px, local box space),
 // accounting for offsets and blur. Zero when there is no text shadow. The reach is a property of

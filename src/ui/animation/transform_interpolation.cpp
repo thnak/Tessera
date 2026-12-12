@@ -139,12 +139,12 @@ void append_number(std::string& out, double value) {
 
 } // namespace
 
-std::optional<std::string> interpolate_transform(std::string_view from, std::string_view to,
-                                                 double t) {
+bool interpolate_transform_into(std::string& out, std::string_view from, std::string_view to,
+                                double t) {
     List lhs;
     List rhs;
     if (!parse_list(from, lhs) || !parse_list(to, rhs)) {
-        return std::nullopt;
+        return false;
     }
     if (lhs.size == 0 && rhs.size > 0) {
         pad_with_identity(lhs, rhs);
@@ -152,19 +152,24 @@ std::optional<std::string> interpolate_transform(std::string_view from, std::str
         pad_with_identity(rhs, lhs);
     }
     if (lhs.size != rhs.size) {
-        return std::nullopt;
+        return false;
     }
     if (lhs.size == 0) {
-        return std::string("none");
+        out.assign("none");
+        return true;
     }
 
-    std::string result;
-    result.reserve(from.size() + to.size());
+    // Build straight into `out` (its retained buffer is reused): a late shape mismatch returns
+    // false with partial text in `out`, which the caller overwrites with its discrete fallback.
+    // `out` must not alias `from` or `to`.
+    out.clear();
+    out.reserve(from.size() + to.size());
+    std::string& result = out;
     for (std::size_t i = 0; i < lhs.size; ++i) {
         const Function& a = lhs.functions[i];
         const Function& b = rhs.functions[i];
         if (!same_text(a.name, b.name) || a.argc != b.argc) {
-            return std::nullopt;
+            return false;
         }
         if (i > 0) {
             result += ' ';
@@ -178,7 +183,7 @@ std::optional<std::string> interpolate_transform(std::string_view from, std::str
                 if (a.unit[j].empty() && a.value[j] == 0.0) {
                     unit = b.unit[j];
                 } else if (!(b.unit[j].empty() && b.value[j] == 0.0)) {
-                    return std::nullopt;
+                    return false;
                 }
             }
             if (j > 0) {
@@ -188,6 +193,15 @@ std::optional<std::string> interpolate_transform(std::string_view from, std::str
             result += unit;
         }
         result += ')';
+    }
+    return true;
+}
+
+std::optional<std::string> interpolate_transform(std::string_view from, std::string_view to,
+                                                 double t) {
+    std::string result;
+    if (!interpolate_transform_into(result, from, to, t)) {
+        return std::nullopt;
     }
     return result;
 }

@@ -79,7 +79,22 @@ public:
     std::size_t add_blend_dependencies(const Node& root, rendering::DamageAccumulator& damage,
                                        float dpi_scale = 1.0f, float margin = 0.0f);
 
-    std::size_t prune_removed(const Node& root);
+    // Fused entry point: ONE union-pruned walk over the tree collects every filter, blend and
+    // glass dependency (a node may contribute several kinds), then applies them in filter, blend,
+    // glass order so a kind's added rect is a damage source for the kinds after it — the same
+    // cross-kind chaining the three separate walks produced. Publishing `visits` needs no snapshot
+    // of the accumulator: each kind's tests run against the live rect list and its own adds are
+    // deferred until that kind's tests finish (the accumulator's add can merge or latch a full
+    // redraw mid-phase). A tree with none of the three effects returns in O(1). Counts per kind go
+    // into `out` (filter_dependencies / blend_dependencies / glass_dependencies); the counter is
+    // published once per presented frame, not once per kind.
+    struct DependencyCounts {
+        std::size_t filter = 0;
+        std::size_t blend = 0;
+        std::size_t glass = 0;
+    };
+    void add_all_dependencies(const Node& root, rendering::DamageAccumulator& damage,
+                              DependencyCounts& out, float dpi_scale = 1.0f, float margin = 0.0f);
     void clear();
 
     [[nodiscard]] std::size_t entries() const;
@@ -97,9 +112,24 @@ private:
     std::list<Entry> entries_;
     std::unordered_map<NodeId, std::list<Entry>::iterator> index_;
     std::size_t capacity_ = 0;
-    // Reused scratch for add_glass_dependencies(), so a steady glass frame does not allocate.
+    // Reused scratch for the dependency walks, so a steady effect frame does not allocate.
+    // `damage_scratch_` snapshots the accumulator for the per-kind walks; the fused walk needs no
+    // snapshot (its per-kind adds are deferred until that kind's tests finish, so it tests the
+    // live rect list). `glass_scratch_` is the per-kind box list the fused phases also reuse.
     std::vector<rendering::rhi::Rect> damage_scratch_;
     std::vector<rendering::rhi::Rect> glass_scratch_;
+    struct PendingDependency {
+        rendering::rhi::Rect dependency;
+        rendering::rhi::Rect box;
+    };
+    static void collect_all_dependencies(const Node& node, float dpi_scale,
+                                         std::vector<PendingDependency>& filter,
+                                         std::vector<PendingDependency>& blend,
+                                         std::vector<PendingDependency>& glass,
+                                         std::size_t& visits);
+    std::vector<PendingDependency> filter_scratch_;
+    std::vector<PendingDependency> blend_scratch_;
+    std::vector<PendingDependency> glass_pending_scratch_;
 };
 
 } // namespace tessera::ui::layout

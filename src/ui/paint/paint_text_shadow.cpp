@@ -186,8 +186,45 @@ void emit_shadow(PaintSink& sink, const TextDraw& run, const TextShadow& shadow,
 
 } // namespace
 
+namespace {
+
+// The list for the style's own current colour, parsed once per shared style: the paint pass's
+// per-node read and the reach in the style sync both read it, per frame. Colours that are not
+// currentColor are folded in at parse time (a colour token or a missing one), exactly as the
+// box-shadow derived slot does, so the cached list carries them too; only a `currentColor`
+// token or a missing colour ever sees the caller's colour, and that caller passes the style's
+// own - the cached case below.
+const TextShadowList& own_text_shadows(const style::ComputedStyle& style) {
+    return style.derived<TextShadowList>(
+        style::ComputedStyle::DerivedSlot::TextShadows, [](const style::ComputedStyle& source) {
+            return parse_text_shadows_uncached(source, parsed_paint_style(source).current);
+        });
+}
+
+bool same_color(const rhi::Color& a, const rhi::Color& b) {
+    return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+}
+
+} // namespace
+
+const TextShadowList& text_shadow_list_for(const style::ComputedStyle& style,
+                                           const rhi::Color& current_color,
+                                           TextShadowList& storage) {
+    if (same_color(current_color, parsed_paint_style(style).current)) {
+        return own_text_shadows(style);
+    }
+    storage = parse_text_shadows_uncached(style, current_color);
+    return storage;
+}
+
 TextShadowList parse_text_shadows(const style::ComputedStyle& style,
                                   const rhi::Color& current_color) {
+    TextShadowList storage;
+    return text_shadow_list_for(style, current_color, storage);
+}
+
+TextShadowList parse_text_shadows_uncached(const style::ComputedStyle& style,
+                                           const rhi::Color& current_color) {
     TextShadowList list;
     if (!parsed_paint_style(style).has_text_shadow) {
         return list;
@@ -214,8 +251,8 @@ TextShadowList parse_text_shadows(const style::ComputedStyle& style,
 
 TextShadowOutsets text_shadow_outsets(const style::ComputedStyle& style) {
     TextShadowOutsets outsets;
-    // Reach does not depend on the colour, so any colour works for the parse.
-    const TextShadowList list = parse_text_shadows(style, rhi::Color{0.0f, 0.0f, 0.0f, 1.0f});
+    // Reach does not depend on the colour, so the style's own cached list serves.
+    const TextShadowList& list = own_text_shadows(style);
     for (std::size_t i = 0; i < list.count; ++i) {
         const TextShadow& shadow = list.items[i];
         outsets.blurred = outsets.blurred || shadow.blur > 0.0f;

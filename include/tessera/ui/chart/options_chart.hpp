@@ -52,6 +52,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -160,6 +161,9 @@ public:
     // raster does not draw (line, area, pie, donut have their own factories) or a spec with an
     // Error diagnostic; what() names the first diagnostic code and path.
     OptionsChartRaster(path::PathRasterizer& rasterizer, const OptionsChartConfig& config);
+    ~OptionsChartRaster();
+    OptionsChartRaster(const OptionsChartRaster&) = delete;
+    OptionsChartRaster& operator=(const OptionsChartRaster&) = delete;
 
     // Replaces the spec (same size). False, with the old spec kept, when the new one has an Error
     // diagnostic or an unsupported type; `diagnostics` receives the full list either way.
@@ -227,6 +231,12 @@ public:
                         std::vector<ChartDiagnostic>* diagnostics = nullptr);
     bool append_data(const ChartAppend& append, bool animate = true,
                      std::vector<ChartDiagnostic>* diagnostics = nullptr);
+    // The append route the last append_data took: the incremental refill (true) or the full
+    // rebuild (false). The first draw and every non-append change rebuild; an append that
+    // extends the data inside the held scale and keeps the plot refills the held scene instead.
+    [[nodiscard]] bool last_append_incremental() const noexcept {
+        return last_append_incremental_;
+    }
     [[nodiscard]] ChartEmptyState empty_state() const noexcept {
         return state_;
     }
@@ -265,6 +275,9 @@ private:
     [[nodiscard]] bool replace_spec(ChartSpec spec, bool animate,
                                     std::vector<ChartDiagnostic>* diagnostics);
     void premultiply_for_next_pass();
+    // Records the pending append (dirty range + the append) for the next rebuild, and clears
+    // the extents the refill reads. Defined with the incremental state in options_chart.cpp.
+    void note_pending_append(const ChartAppend& append, const ChartAppendEffect& effect);
 
     path::PathRasterizer* rasterizer_;
     OptionsChartConfig config_; // config_.spec is the resolved spec (responsive rules applied)
@@ -291,6 +304,11 @@ private:
     double loading_phase_ms_ = 0.0;
     bool was_empty_ = false;
     bool snap_next_ = false; // the next spec change snaps instead of tweening (animate = false)
+    // The incremental append state: held by pointer because its type is internal
+    // (options_chart_incremental.hpp, not installed) and this header stays free of it.
+    struct IncrementalState;
+    std::unique_ptr<IncrementalState> incremental_;
+    bool last_append_incremental_ = false;
 };
 
 } // namespace tessera::ui::chart

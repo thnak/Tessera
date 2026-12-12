@@ -17,10 +17,10 @@ TextLayoutCache::TextLayoutCache(TextLayoutCacheConfig config)
     : config_(config) {}
 
 std::size_t TextLayoutCache::entry_bytes(const Key& key, const text::TextLayout& layout) {
-    // Exact allocation accounting: the map key and the LRU list key each hold one std::string
-    // (capacity, not just size), the LRU node holds two pointers, and the line box vector's
-    // capacity is charged. Fixed object overheads are sizeof(Entry)/sizeof(Key).
-    return sizeof(Entry) + 2 * (sizeof(Key) + key.text.capacity()) + kLruNodePointers +
+    // Exact allocation accounting: the map key holds one std::string (capacity, not just
+    // size), the LRU node holds two pointers, and the line box vector's capacity is charged.
+    // Fixed object overheads are sizeof(Entry)/sizeof(Key).
+    return sizeof(Entry) + (sizeof(Key) + key.text.capacity()) + kLruNodePointers +
            layout.lines.capacity() * sizeof(text::TextLine);
 }
 
@@ -108,7 +108,7 @@ const text::TextLayout& TextLayoutCache::get(std::string_view text, const text::
     (void)ok;
     inserted->second.layout = std::move(layout);
     inserted->second.bytes = entry_bytes(inserted->first, inserted->second.layout);
-    inserted->second.lru = lru_.insert(lru_.begin(), inserted->first);
+    inserted->second.lru = lru_.insert(lru_.begin(), inserted);
     bytes_ += inserted->second.bytes;
     while ((entries_.size() > config_.max_entries || bytes_ > config_.max_bytes) &&
            lru_.size() > 1) {
@@ -121,13 +121,10 @@ void TextLayoutCache::evict_one() {
     if (lru_.empty()) {
         return;
     }
-    const Key& victim = lru_.back();
-    const auto found = entries_.find(victim);
-    if (found != entries_.end()) {
-        bytes_ -= found->second.bytes;
-        entries_.erase(found);
-        ++counters_.evictions;
-    }
+    const Map::iterator victim = lru_.back();
+    bytes_ -= victim->second.bytes;
+    entries_.erase(victim);
+    ++counters_.evictions;
     lru_.pop_back();
 }
 

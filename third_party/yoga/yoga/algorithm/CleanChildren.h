@@ -1,5 +1,6 @@
 /*
  * Tessera patch (fourteenth, third_party/yoga/PATCHES.md): new file, not part of upstream Yoga.
+ * Tessera patch (seventeenth) extends the keep to row direction; see below.
  *
  * A column container with thousands of children is dirty whenever one child below it is, and the
  * flex pass then visits every child again (flex basis, line, free space, position, layout): seven
@@ -13,9 +14,18 @@
  * skippable when it is dirty only because such children are (neither its style nor its child list
  * changed), is called again with the arguments of its last pass (so its cached result applies and
  * the constraints it gives each child are the same), and has nothing that depends on the content of
- * a child: a plain no-wrap column with no percentage lengths and no absolute descendant under a
+ * a child: a plain no-wrap container with no percentage lengths and no absolute descendant under a
  * dirty child. A dirty display:contents child (a component wrapper) is looked through, and reset as the
  * full pass resets it when the layout call keeps the pass.
+ *
+ * Seventeenth (row direction): the same invariants, plus the one row-only term -- baseline
+ * alignment. A row owner places a baseline-aligned child by its baseline (steps 6 and 8 of
+ * calculateLayoutImpl), and calculateBaseline reads through the child's subtree, so a keep for a
+ * row owner requires that no child is baseline aligned (isBaselineLayout of the owner is false)
+ * and no node under a dirty child carries a baseline (no baseline function, no reference
+ * baseline). A column has no baseline alignment at all, so the extension is inert there. Wrap
+ * rows are not kept: align-content and the line-break pass rewrite positions even when every
+ * item size is stable.
  */
 
 #pragma once

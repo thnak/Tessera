@@ -278,15 +278,17 @@ struct alignas(64) PaintDataTextBlock {
 };
 
 // What only a vector, an image, a decorated text or a gradient background carries, one group per
-// payload so each is a cache line (or two) of its own. A plain text never allocates it.
+// payload. A plain text never allocates it. The members keep their natural alignment: per-member
+// `alignas(64)` padded the block from ~144 bytes of payload to 256 (audit O1), and nothing reads
+// the members across several cache lines at once (the paint pass reads one payload per node).
 struct PaintDataRareBlock {
     // Vector payload; only painted when kind == PaintKind::Vector.
-    alignas(64) PaintVectorStyle vector;
+    PaintVectorStyle vector;
     // Image payload; only painted when kind == PaintKind::Image.
-    alignas(64) PaintImageStyle image;
+    PaintImageStyle image;
     // Optional caret/selection decoration (paint-only; the caller derives offsets from the edit
     // model). Absent keeps the previous output byte-identical.
-    alignas(64) BoxedOptional<TextDecoration> decoration;
+    BoxedOptional<TextDecoration> decoration;
     // Optional gradient background, painted where the background would be (node box, rounded by
     // border-radius) under content/text/vector/image draws. Absent keeps the solid
     // background-color behavior. One payload with a shape tag: a node paints one background image.

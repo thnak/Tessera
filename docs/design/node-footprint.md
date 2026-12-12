@@ -159,6 +159,18 @@ Ranked by bytes per node times nodes touched per frame, with the reason each was
 4. **`NodeParts` and `Node` allocations** (156 plus 64 B/node, 1.44 allocations per node, 16 bytes of malloc header
    each, nodes and slots scattered): a size-class slab for one- and two-line blocks, or the identity slot adjacent to its
    node, which the cache-lines note names as the follow-up. About 40 B/node and sequential reads for the walks.
+   Measured 2026-12-12 (`performance-audit-2026-12.md` §8, Phase 2 investigation): on the bulk-built 12 000-node
+   benchmark scene, pointer distances in DFS order are median 4 cache lines (core to its parts block) and 7 lines
+   (neighbouring nodes' parts), p99 4–7 — glibc's build-time tcache burst already packs them, so neither the slab
+   nor fusion has a chase to win on a build-once tree. The slab additionally repeats this tree's two documented
+   chunk-retention failures (RetainedNodePool v1, Yoga arena compaction) for at most 40 B/node. Churn re-measure
+   (same day): after two detach/reattach rounds over the widest parents plus a 6 000-node allocation scramble,
+   core-to-parts stays at median/p90/p99 = 4 lines (the within-node distance never moves — a block travels with
+   its node), while neighbour-to-neighbour parts distance grows only in the tail (p90 7 → 125 lines, mean 27 → 76;
+   median unchanged at 7). Neither fusion nor a creation-order slab repairs tail scatter after churn; only a
+   tree-order compaction pass would, and its prize is confined to the churn tail. **Closed 2026-12-12**: no slab,
+   no fusion. Fusion (128 B `[core | identity]`, A1 shape in the audit investigation) remains available only if
+   allocation count (2→1) or `ident()` address stability is ever wanted for its own sake.
 5. **Style tree** (193 B/node at rest): `SlotTable` keeps eight parallel arrays and a child list per slot that the
    `StyleLinks` child list duplicates; `parent_` could be 32-bit. About 40 B/node.
 6. **`RetainedAux`** (320): the text, style and lists groups are used by text nodes and containers only; at rest only

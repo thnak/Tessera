@@ -27,6 +27,10 @@ public:
     bool retarget(AnimationId id, float target);
 
     [[nodiscard]] AnimationTickResult tick(double dt);
+    // The retained form of `tick` (see `AnimationRuntime::tick_into`): the same samples written
+    // into a caller-owned result whose slots are overwritten in place, so a steady tick
+    // allocates nothing. The result is borrowed and rewritten by the next call.
+    void tick_into(AnimationTickResult& retained, double dt);
     bool stop(AnimationId id);
     // Drops every spring on `target` without running completion callbacks (a removed node).
     std::size_t stop_target(std::uint64_t target);
@@ -60,6 +64,10 @@ private:
     };
 
     std::vector<Entry> entries_;
+    // Retained tick scratch: the entries that settled this tick, cleared at every tick start
+    // (never shrunk), so a steady tick allocates nothing for it.
+    std::vector<Entry> finished_entries_;
+    std::vector<std::size_t> finished_slots_; // tick scratch: indices settled this tick
     AnimationId next_id_ = 1;
     bool reduced_motion_ = false;
 };

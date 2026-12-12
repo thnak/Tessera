@@ -297,17 +297,14 @@ static bool declares_shadow(style::StyleValue value) {
     return !text.empty() && lower(text) != "none";
 }
 
-static bool parse_has_mask_image(const style::ComputedStyle& style) {
+// The declared `mask-image` text (nullopt for an undeclared or empty value), stored verbatim so
+// `has_mask_image` can key the layer cache on it. The paint verdict is `has_mask_image`'s.
+static std::optional<std::string_view> declared_mask_image(const style::ComputedStyle& style) {
     const auto image = style.find(style::PropertyId::MaskImage);
-    if (image == nullptr) {
-        return false;
+    if (image == nullptr || trim(*image).empty()) {
+        return std::nullopt;
     }
-    const std::optional<style::BackgroundLayerList> parsed = style::parse_background_layers(*image);
-    return parsed.has_value() && !parsed->empty() &&
-           std::any_of(parsed->layers.begin(), parsed->layers.begin() + parsed->count,
-                       [](const style::BackgroundLayer& layer) {
-                           return layer.kind != style::BackgroundLayerKind::None;
-                       });
+    return std::string_view{*image};
 }
 
 static bool parse_clips_children(const style::ComputedStyle& style) {
@@ -388,7 +385,10 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
                 source.contains("backdrop-filter") || source.contains("-webkit-backdrop-filter");
             parsed.has_background_image =
                 source.find(style::PropertyId::BackgroundImage) != nullptr;
-            parsed.has_mask_image = parse_has_mask_image(source);
+            parsed.mask_image = declared_mask_image(source);
+            // `has_mask_image` stays false until the paint pass resolves it through the layer
+            // cache (paint_gradient.cpp); the cache miss parses once and stores the verdict
+            // back here. No cache reaches this build, so parsing here would bypass it.
             // `mix-blend-mode` (Compositing 1 section 5): the style grammar mapped onto the
             // renderer's mode ids, so the paint pass and the composite share one table. A
             // missing or invalid value reads as the initial `normal`.
@@ -406,6 +406,15 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.has_clip_path = source.contains("clip-path");
             return parsed;
         });
+}
+
+ParsedPaintStyle& mutable_parsed_paint_style(const style::ComputedStyle& style) {
+    (void)parsed_paint_style(style); // build the shared value first if it has storage
+    if (const void* hit = style.derived_value(style::ComputedStyle::DerivedSlot::Paint)) {
+        return *static_cast<ParsedPaintStyle*>(const_cast<void*>(hit));
+    }
+    static ParsedPaintStyle kEmpty;
+    return kEmpty;
 }
 
 float font_size_value(const style::ComputedStyle& style) {

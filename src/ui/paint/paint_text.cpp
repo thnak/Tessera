@@ -132,11 +132,21 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         text::TextConstraints one_line;
         one_line.wrap = wrap;
         one_line.max_width = content_width;
-        const text::TextLayout probe = metrics_source->layout(
-            data->text.empty() ? std::string("x") : data->text, text_style, one_line);
-        if (!probe.lines.empty()) {
+        // Keyed through the pipeline cache (max_lines 0: the probe needs the true line heights).
+        text::TextLayout local_probe;
+        const text::TextLayout* probe = nullptr;
+        if (context.text_layout_cache != nullptr && context.text_layout_cache->enabled()) {
+            probe = &context.text_layout_cache->get(
+                data->text.empty() ? std::string_view("x") : std::string_view(data->text),
+                text_style, one_line, *metrics_source, 0);
+        } else {
+            local_probe = metrics_source->layout(data->text.empty() ? std::string("x") : data->text,
+                                                 text_style, one_line);
+            probe = &local_probe;
+        }
+        if (!probe->lines.empty()) {
             float lines_height = 0.0f;
-            for (const text::TextLine& line : probe.lines) {
+            for (const text::TextLine& line : probe->lines) {
                 lines_height += line.height;
             }
             const float offset = std::max(0.0f, (content_height - lines_height) * 0.5f);
@@ -151,7 +161,7 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     if (inside_marker_box) {
         paint_inside_marker(*inside_marker_box, data->text, text_style, *metrics_source, wrap,
                             {content_x, content_y, content_width, content_height}, text_align,
-                            opacity, sink, stats);
+                            opacity, sink, stats, context.text_layout_cache);
     }
     const TextRuleStyle rules = resolve_text_rules(style, text_style, color, opacity);
     const auto paint_rules = [&](const text::TextLine& line, float left, float available,
@@ -187,11 +197,21 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         text::TextConstraints no_wrap_constraints;
         no_wrap_constraints.wrap = false;
         no_wrap_constraints.max_width = content_width;
-        text::TextLayout no_wrap_layout =
-            metrics_source->layout(data->text, text_style, no_wrap_constraints);
-        if (data->max_lines > 0 && no_wrap_layout.lines.size() > data->max_lines) {
-            no_wrap_layout.lines.resize(data->max_lines);
+        // Keyed through the pipeline cache (max_lines = data->max_lines: build() truncates, and
+        // the key's max_lines field keeps a clamped entry from answering an untruncated probe).
+        text::TextLayout local_no_wrap;
+        const text::TextLayout* no_wrap_ptr = nullptr;
+        if (context.text_layout_cache != nullptr && context.text_layout_cache->enabled()) {
+            no_wrap_ptr = &context.text_layout_cache->get(
+                data->text, text_style, no_wrap_constraints, *metrics_source, data->max_lines);
+        } else {
+            local_no_wrap = metrics_source->layout(data->text, text_style, no_wrap_constraints);
+            if (data->max_lines > 0 && local_no_wrap.lines.size() > data->max_lines) {
+                local_no_wrap.lines.resize(data->max_lines);
+            }
+            no_wrap_ptr = &local_no_wrap;
         }
+        const text::TextLayout& no_wrap_layout = *no_wrap_ptr;
         if (no_wrap_layout.lines.empty()) {
             return;
         }

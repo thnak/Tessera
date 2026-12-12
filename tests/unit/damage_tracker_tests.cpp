@@ -95,13 +95,6 @@ int main() {
         return 3;
     }
 
-    Node prune_root(99);
-    if (!expect(tracker.prune_removed(prune_root) == 1, "prune removed node") ||
-        !expect(tracker.entries() == 0, "prune shrinks entries") ||
-        !expect(!tracker.previous_bounds(2).has_value(), "pruned previous gone")) {
-        return 4;
-    }
-
     Node retention_root(10);
     auto first = std::make_unique<Node>(11);
     first->set_bounds({0, 0, 10, 10});

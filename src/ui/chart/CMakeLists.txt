@@ -153,6 +153,8 @@ target_sources(tessera_chart PRIVATE
     chart_states.cpp
     chart_update.cpp
     options_chart_empty.cpp
+    options_chart_incremental_extents.cpp
+    options_chart_incremental_scene.cpp
     options_chart_interact.cpp
     options_chart_line_anim.cpp)
 

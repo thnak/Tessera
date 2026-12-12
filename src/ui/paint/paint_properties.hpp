@@ -53,7 +53,15 @@ struct ParsedPaintStyle {
     bool has_filter = false;           // `filter` declared (any value)
     bool has_backdrop_filter = false;  // `backdrop-filter` or its -webkit- alias declared
     bool has_background_image = false; // `background-image` declared (any value)
-    bool has_mask_image = false;       // `mask-image` parses to at least one non-`none` layer
+    // The declared `mask-image` value, verbatim, so the parse cache can key on the text. Empty
+    // when the property is undeclared or its value is empty; whether it paints is a parse,
+    // answered by `has_mask_image` (paint_gradient.cpp) through the same cache the
+    // `background-image` path uses, not by re-parsing here.
+    std::optional<std::string_view> mask_image;
+    // True when `mask_image` parses to a non-empty layer list. Filled by whichever path asks
+    // first - the derived build below (an uncached parse) or `has_mask_image` through the
+    // pass's cache - so the parse is paid once per shared style, never per node per frame.
+    bool has_mask_image = false; // `mask-image` parses to at least one non-`none` layer
     // The resolved `mix-blend-mode` (Compositing 1 section 5); `Normal` unless a non-`normal`
     // keyword is declared. Parsed once with the style, like the mask answer above.
     rendering::gpu::LayerBlendMode blend_mode = rendering::gpu::LayerBlendMode::Normal;
@@ -63,6 +71,12 @@ struct ParsedPaintStyle {
     bool has_clip_path = false; // `clip-path` declared (any value but the initial `none`)
 };
 const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style);
+
+// The mutable twin of `parsed_paint_style`, for the one caller that resolves a deferred verdict
+// (`has_mask_image` through the pass's layer cache) and stores it back, so the other nodes
+// sharing this style never re-ask. Falls back to a function-local empty if the style has no
+// storage (an empty style holds no `mask-image`, so the answer is false either way).
+ParsedPaintStyle& mutable_parsed_paint_style(const style::ComputedStyle& style);
 
 // Clamped to 0..1, default 1 when missing or unparseable.
 float opacity_value(const style::ComputedStyle& style);

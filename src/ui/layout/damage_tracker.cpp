@@ -7,7 +7,6 @@
 
 #include <iterator>
 #include <stdexcept>
-#include <unordered_set>
 #include <utility>
 
 namespace tessera::ui::layout {
@@ -100,13 +99,13 @@ void collect_blend_boxes(const Node& node, const std::vector<rendering::rhi::Rec
     }
 }
 
-void collect_ids(const Node& node, std::unordered_set<NodeId>& ids) {
-    ids.insert(node.id());
-    for (const auto& child : node.live_children()) {
-        collect_ids(*child, ids);
-    }
-}
-
+// The fused dependency walk (audit R3): a single pre-order traversal that collects every filter,
+// blend and glass contribution in one pass. Pruning uses the UNION of the three subtree flags —
+// a branch with none of the effects is skipped, and a rendered check stays per node, exactly as
+// the per-kind walks pruned. A node may contribute to several kinds at once. Collection only
+// records (dependency, box) pairs; the intersection tests and adds happen in the caller, kind by
+// kind, against the live accumulator (DamageTracker::add_all_dependencies). `visits` counts the
+// nodes actually walked: a pruned root counts nothing.
 } // namespace
 
 DamageTracker::DamageTracker(std::size_t max_entries)
@@ -221,21 +220,84 @@ std::size_t DamageTracker::add_filter_dependencies(const Node& root,
     return glass_scratch_.size();
 }
 
-std::size_t DamageTracker::prune_removed(const Node& root) {
-    std::unordered_set<NodeId> alive;
-    collect_ids(root, alive);
-
-    std::size_t removed = 0;
-    for (auto it = entries_.begin(); it != entries_.end();) {
-        if (alive.find(it->id) == alive.end()) {
-            index_.erase(it->id);
-            it = entries_.erase(it);
-            ++removed;
-        } else {
-            ++it;
+void DamageTracker::collect_all_dependencies(const Node& node, float dpi_scale,
+                                             std::vector<PendingDependency>& filter,
+                                             std::vector<PendingDependency>& blend,
+                                             std::vector<PendingDependency>& glass,
+                                             std::size_t& visits) {
+    if (!node.rendered() ||
+        !(node.filter_subtree() || node.blend_subtree() || node.glass_subtree())) {
+        return;
+    }
+    ++visits;
+    if (node.filter_subtree() && node.filter_reach() > 0.0f) {
+        const rendering::rhi::Rect region = node_filter_region(node, dpi_scale);
+        if (has_area(region)) {
+            filter.push_back({region, region});
         }
     }
-    return removed;
+    if (node.blend_subtree() && node.blend_mode() != rendering::gpu::LayerBlendMode::Normal) {
+        const rendering::rhi::Rect region = node_blend_region(node, dpi_scale);
+        if (has_area(region)) {
+            blend.push_back({region, region});
+        }
+    }
+    if (node.glass_subtree() && node.glass_blur_sigma() > 0.0f) {
+        const rendering::rhi::Rect dependency = node_glass_dependency_rect(node, dpi_scale);
+        const rendering::rhi::Rect box = snap_rect(node_damage_rect(node), dpi_scale);
+        if (has_area(box)) {
+            glass.push_back({dependency, box});
+        }
+    }
+    for (const auto& child : node.live_children()) {
+        collect_all_dependencies(*child, dpi_scale, filter, blend, glass, visits);
+    }
+}
+
+void DamageTracker::add_all_dependencies(const Node& root, rendering::DamageAccumulator& damage,
+                                         DependencyCounts& out, float dpi_scale, float margin) {
+    out = {};
+    // O(1) when the tree carries none of the three effects, or there is no damage to depend on:
+    // same gating as the three separate walks (root flag + empty rect list).
+    if (!root.rendered() ||
+        !(root.filter_subtree() || root.blend_subtree() || root.glass_subtree()) ||
+        damage.rects().empty()) {
+        return;
+    }
+    // One fused walk collects every kind's candidates. No accumulator snapshot is taken: each
+    // kind's intersection tests run against the live rect list and that kind's adds are deferred
+    // until its tests finish, so `damage.add` (which can merge rects or latch a full redraw and
+    // clear the list) cannot perturb a test in flight — and the next kind still sees this kind's
+    // added rects, exactly as the separate walks did (filter before blend before glass).
+    filter_scratch_.clear();
+    blend_scratch_.clear();
+    glass_pending_scratch_.clear();
+    std::size_t visits = 0;
+    collect_all_dependencies(root, dpi_scale, filter_scratch_, blend_scratch_,
+                             glass_pending_scratch_, visits);
+    // Published once per presented frame: the fusion changed the unit from per-kind to per-frame,
+    // so the counter now reads one walk's visits instead of three (audit R3 evidence).
+    perf::bump(perf::Counter::DependencyWalkVisits, visits);
+
+    const auto apply = [this, &damage, margin](const std::vector<PendingDependency>& pending,
+                                               std::size_t& count) {
+        glass_scratch_.clear();
+        for (const PendingDependency& entry : pending) {
+            for (const rendering::rhi::Rect& rect : damage.rects()) {
+                if (intersects(entry.dependency, rect)) {
+                    glass_scratch_.push_back(entry.box);
+                    break;
+                }
+            }
+        }
+        for (const rendering::rhi::Rect& box : glass_scratch_) {
+            damage.add(box, margin);
+        }
+        count = glass_scratch_.size();
+    };
+    apply(filter_scratch_, out.filter);
+    apply(blend_scratch_, out.blend);
+    apply(glass_pending_scratch_, out.glass);
 }
 
 void DamageTracker::clear() {

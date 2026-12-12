@@ -37,15 +37,26 @@ resolve_layers(const Node& node, const style::ComputedStyle& style, const rhi::R
                BackgroundLayerCache* cache, std::optional<style::BackgroundLayerList>& storage);
 
 // `mask-image` (issue #617): true when the style paints a mask at all (a layer list with at least
-// one gradient; `none` and anything outside the `background-image` grammar do not).
-[[nodiscard]] bool has_mask_image(const style::ComputedStyle& style);
+// one gradient; `none` and anything outside the `background-image` grammar do not). The verdict
+// is resolved once per shared style through `cache` (the same text-keyed parse cache as
+// `background-image`, audit P8-O2) and stored back in the style's derived block; a null cache
+// parses directly and stores it, byte-identical to the pre-cache behaviour.
+[[nodiscard]] bool has_mask_image(const style::ComputedStyle& style,
+                                  BackgroundLayerCache* cache = nullptr);
+
+// The `mask-image` layer list, or null when there is none: the cache's own entry when `cache` is
+// given (valid until the next `get`/`clear` on it, consumed synchronously by the caller), else a
+// parse into `storage` (empty on entry, owned by the caller). Shares `cache` with
+// `background-image`: identical text is one entry.
+const style::BackgroundLayerList* mask_layers(const style::ComputedStyle& style,
+                                              BackgroundLayerCache* cache,
+                                              std::optional<style::BackgroundLayerList>& storage);
 
 // Emits the mask image of `rect` into `sink` as gradient fills whose alpha is the mask, between
 // the sink's begin_layer_mask() and end_layer_mask(). Same grammar and draws as `background-image`
 // (layers bottom to top), at the border box and unrounded, with no node opacity (the layer carries
-// it). The authored value is parsed per call: a masked node is painted uncached, so a parse cache
-// would only matter for a style shared by many masked nodes.
+// it). The layer list comes from `mask_layers` through `cache` (null parses per call).
 void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, PaintSink& sink,
-                      PaintStats& stats);
+                      PaintStats& stats, BackgroundLayerCache* cache = nullptr);
 
 } // namespace tessera::ui::paint::detail

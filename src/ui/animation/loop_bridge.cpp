@@ -7,11 +7,17 @@ namespace tessera::ui::animation {
 
 AnimationTickResult tick_animations(AnimationRuntime& runtime, runtime::RuntimeLoop& loop,
                                     double dt) {
-    AnimationTickResult result = runtime.tick(dt);
-    if (result.keep_awake || !result.finished.empty()) {
+    AnimationTickResult result;
+    tick_animations_into(runtime, loop, result, dt);
+    return result;
+}
+
+void tick_animations_into(AnimationRuntime& runtime, runtime::RuntimeLoop& loop,
+                          AnimationTickResult& retained, double dt) {
+    runtime.tick_into(retained, dt);
+    if (retained.keep_awake || !retained.finished.empty()) {
         loop.request_frame();
     }
-    return result;
 }
 
 TimelineTickResult tick_timeline(TimelinePlayer& player, runtime::RuntimeLoop& loop, double dt) {

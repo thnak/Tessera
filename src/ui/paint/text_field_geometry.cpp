@@ -76,6 +76,8 @@ std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyl
         text::TextConstraints one_line;
         one_line.wrap = wrap;
         one_line.max_width = width;
+        // Scratch (not keyed): resolve() runs on hit/caret paths with no pipeline cache lent, and
+        // the probe only reads line heights; a retained scratch would need cross-call state.
         const text::TextLayout probe = source.layout(
             data->text.empty() ? std::string("x") : data->text, geometry.style, one_line);
         float lines_height = 0.0f;
@@ -94,6 +96,9 @@ std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyl
     text::TextConstraints constraints;
     constraints.wrap = wrap;
     constraints.max_width = width;
+    // Scratch (not keyed): geometry.layout is mutated below (max_lines truncate + synthesized
+    // empty-field line) and re-read by caret_box, so it cannot be a cache-owned entry; assignment
+    // reuses the retained FieldGeometry capacity across resolves in one call chain.
     geometry.layout = source.layout(data->text, geometry.style, constraints);
     if (data->max_lines > 0 && geometry.layout.lines.size() > data->max_lines) {
         geometry.layout.lines.resize(data->max_lines);

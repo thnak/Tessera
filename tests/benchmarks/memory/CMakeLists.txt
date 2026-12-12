@@ -257,3 +257,27 @@ tessera_allow_allocator_override(list_churn_probe)
 
 add_test(NAME list_churn COMMAND list_churn_probe)
 set_tests_properties(list_churn PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)
+
+# cold_path_probe (Campaign Phase 2): the cold-path fences -- first presented frame, structural
+# churn, theme switch and cache-cold paint on the 12k frame_alloc scene. Deterministic rows
+# (alloc/byte counts, ui::perf deltas, paint-cache misses) are exact per binary and gated against
+# tests/golden/perf/cold_path_budget.json, which the probe reads (no second copy in the binary,
+# the cpu_benchmark rule); wall ms are trend-only with >=10x headroom. A Debug build is a
+# different claim, so the entry skips there (exit 77) -- copied exactly from cpu_benchmark.
+add_executable(cold_path_probe
+    cold_path_probe.cpp)
+
+target_link_libraries(cold_path_probe PRIVATE
+    tessera_app
+    tessera_runtime)
+
+target_compile_features(cold_path_probe PRIVATE cxx_std_23)
+
+# Replaces the global operator new/delete to count allocations; see the helper's comment.
+tessera_allow_allocator_override(cold_path_probe)
+
+add_test(
+    NAME cold_path
+    COMMAND cold_path_probe
+        ${PROJECT_SOURCE_DIR}/tests/golden/perf/cold_path_budget.json)
+set_tests_properties(cold_path PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)

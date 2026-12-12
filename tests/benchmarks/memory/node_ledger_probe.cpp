@@ -176,7 +176,7 @@ int main() {
 
     // Still over a line, each with the ceiling it has now (section 4 of the note).
     over_line("retained_aux", sizeof(detail::RetainedAux), 320);
-    over_line("paint_data_rare_block", sizeof(ui::PaintDataRareBlock), 256);
+    over_line("paint_data_rare_block", sizeof(ui::PaintDataRareBlock), 144);
     over_line("paint_image_style", sizeof(ui::PaintImageStyle), 72);
     over_line("text_decoration", sizeof(ui::TextDecoration), 128);
     over_line("linear_gradient", sizeof(ui::LinearGradient), 192);

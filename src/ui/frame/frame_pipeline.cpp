@@ -132,9 +132,14 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
     }
 
     FrameTick result;
-    result.animation = animation::tick_animations(*animations_, *loop_, dt);
+    // Retained scratch (Campaign Phase 2, P3): the CSS runtime ticks into the pipeline's own
+    // result buffer and the springs merge into it, so a steady frame allocates nothing for its
+    // animation samples. `result.animation` borrows that buffer (see frame_types.hpp); the
+    // dirty-mark and paint-capture halves below read it directly.
+    animation::tick_animations_into(*animations_, *loop_, current_animation_, dt);
 
-    tick_springs(root, dt, result.animation);
+    tick_springs(root, dt, current_animation_);
+    result.animation = &current_animation_;
 
     // Content hosts advance after the animation/spring runtime so they share its dt,
     // and before dirty collection so any node they damage is part of this frame. The pipeline
@@ -154,9 +159,9 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
     // One lookup answers both halves of the animation stage (the dirty marks and the paint
     // samples), so a tick resolves its targets once, not once per half.
     detail::NodeLookup lookup(node_lookup_buffer_);
-    if (!result.animation.samples.empty()) {
-        detail::resolve_samples(root, lookup, result.animation.samples);
-        for (const animation::AnimationSample& sample : result.animation.samples) {
+    if (!current_animation_.samples.empty()) {
+        detail::resolve_samples(root, lookup, current_animation_.samples);
+        for (const animation::AnimationSample& sample : current_animation_.samples) {
             Node* const target = lookup.find(sample.target);
             if (target == nullptr) {
                 continue;
@@ -185,7 +190,7 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
     previous_samples_.swap(current_samples_);
     current_samples_.clear();
     if (interpolate_) {
-        for (const animation::AnimationSample& sample : result.animation.samples) {
+        for (const animation::AnimationSample& sample : current_animation_.samples) {
             Node* const target = lookup.find(sample.target);
             if (target == nullptr) {
                 continue;
@@ -228,14 +233,23 @@ void FramePipeline::tick_springs(Node& root, double dt, animation::AnimationTick
             springs_.stop_target(target);
         }
     }
-    animation::AnimationTickResult sprung = springs_.tick(dt);
-    for (animation::AnimationSample& sample : sprung.samples) {
-        into.samples.push_back(std::move(sample));
+    springs_.tick_into(current_springs_, dt);
+    // Merge by slot move: each spring sample transfers its strings into `into`'s next retained
+    // slot (the moved-from spring slots keep their declarations capacity for the next tick).
+    for (animation::AnimationSample& sample : current_springs_.samples) {
+        if (into.samples.size() == into.samples.capacity()) {
+            into.samples.push_back(std::move(sample));
+        } else {
+            into.samples.resize(into.samples.size() + 1);
+            into.samples.back() = std::move(sample);
+        }
     }
-    into.finished.insert(into.finished.end(), sprung.finished.begin(), sprung.finished.end());
-    into.dirty = into.dirty | sprung.dirty;
-    into.keep_awake = into.keep_awake || sprung.keep_awake;
-    if (sprung.keep_awake || !sprung.finished.empty()) {
+    current_springs_.samples.clear();
+    into.finished.insert(into.finished.end(), current_springs_.finished.begin(),
+                         current_springs_.finished.end());
+    into.dirty = into.dirty | current_springs_.dirty;
+    into.keep_awake = into.keep_awake || current_springs_.keep_awake;
+    if (current_springs_.keep_awake || !current_springs_.finished.empty()) {
         loop_->request_frame();
     }
 }
@@ -304,7 +318,7 @@ const paint::PaintCacheStats& FramePipeline::paint_cache_stats() const {
 FrameRender FramePipeline::finish_frame(Node& root) {
     FrameRender result;
     // The damage stage bracket (Phase 1 production timers): covers the dirty collect, the scene
-    // damage, the interpolated boxes and the three dependency walks. It is the pipeline's own
+    // damage, the interpolated boxes and the dependency walks. It is the pipeline's own
     // bracket only; the host's style/layout bracket composes with it in the recorded sample.
     const FrameStageTimer damage_timer(stage_clock_);
     dirty_->collect(root, Dirty::Paint | Dirty::Render);
@@ -370,16 +384,16 @@ FrameRender FramePipeline::finish_frame(Node& root) {
     // Dependencies last: every damage source of the frame (dirty nodes, interpolated boxes) is in
     // the accumulator by now, so a glass node whose 3 sigma dependency region intersects any of it
     // gets its full box repainted (glass-v1 section 7), and so does a filtered node whose halo
-    // does. Filters go first because their repaint is a damage source for a backdrop blur above
-    // them. A tree with neither returns immediately.
-    result.filter_dependencies = damage_tracker_->add_filter_dependencies(
-        root, *damage_, config_.dpi_scale, config_.damage_margin);
-    // Blends before glass for the same reason: a backdrop blur above a blended node must see the
-    // repainted blend, so the blend dependency is a damage source for the glass walk below.
-    result.blend_dependencies = damage_tracker_->add_blend_dependencies(
-        root, *damage_, config_.dpi_scale, config_.damage_margin);
-    result.glass_dependencies = damage_tracker_->add_glass_dependencies(
-        root, *damage_, config_.dpi_scale, config_.damage_margin);
+    // does. The fused call walks the tree once (audit R3) but still applies filter, then blend,
+    // then glass, so a filtered node's repaint stays a damage source for a backdrop blur above it
+    // and a blended node's repaint does the same for the glass phase. A tree with none of the
+    // three effects returns immediately.
+    layout::DamageTracker::DependencyCounts dependency_counts;
+    damage_tracker_->add_all_dependencies(root, *damage_, dependency_counts, config_.dpi_scale,
+                                          config_.damage_margin);
+    result.filter_dependencies = dependency_counts.filter;
+    result.blend_dependencies = dependency_counts.blend;
+    result.glass_dependencies = dependency_counts.glass;
     if (result.filter_dependencies > 0 || result.blend_dependencies > 0 ||
         result.glass_dependencies > 0) {
         result.damage.rects = damage_->rects().size();

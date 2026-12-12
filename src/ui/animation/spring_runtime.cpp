@@ -61,45 +61,77 @@ bool SpringRuntime::retarget(AnimationId id, float target) {
 
 AnimationTickResult SpringRuntime::tick(double dt) {
     AnimationTickResult result;
+    tick_into(result, dt);
+    return result;
+}
+
+void SpringRuntime::tick_into(AnimationTickResult& result, double dt) {
+    // The retained form (Campaign Phase 2, P3): samples are overwritten in place over the
+    // result's grown slots, so a steady spring tick allocates nothing; see
+    // `AnimationRuntime::tick_into` for the slot discipline.
+    result.finished.clear();
+    result.dirty = Dirty::Clean;
+    result.keep_awake = false;
+    finished_entries_.clear();
     if (!std::isfinite(dt) || dt < 0.0) {
         result.keep_awake = !entries_.empty();
-        return result;
+        result.samples.resize(0);
+        return;
     }
 
-    std::vector<Entry> finished;
-    for (Entry& entry : entries_) {
+    std::size_t emitted = 0;
+    std::vector<std::size_t>& finished_slots = finished_slots_;
+    finished_slots.clear();
+    for (std::size_t slot = 0; slot < entries_.size(); ++slot) {
+        Entry& entry = entries_[slot];
         const bool active = entry.spring.tick(static_cast<float>(dt));
 
-        AnimationSample sample;
+        AnimationSample& sample = [&]() -> AnimationSample& {
+            if (emitted < result.samples.size()) {
+                return result.samples[emitted];
+            }
+            result.samples.emplace_back();
+            return result.samples.back();
+        }();
+        ++emitted;
         sample.id = entry.id;
         sample.target = entry.target;
-        sample.declarations.push_back(
-            style::Declaration{entry.property, format_value(entry.spring.position()), false, 0});
+        sample.held = false;
+        if (sample.declarations.empty()) {
+            sample.declarations.emplace_back();
+        }
+        style::Declaration& declaration = sample.declarations.front();
+        declaration.property = entry.property;
+        declaration.value = format_value(entry.spring.position());
+        declaration.important = false;
+        declaration.offset = 0;
         result.dirty = result.dirty | dirty_for_declarations(sample.declarations);
-        result.samples.push_back(std::move(sample));
+        sample.declarations.resize(1);
 
         if (!active) {
             result.finished.push_back(entry.id);
-            finished.push_back(std::move(entry));
+            finished_slots.push_back(slot);
         }
     }
+    result.samples.resize(emitted);
 
-    entries_.erase(std::remove_if(entries_.begin(), entries_.end(),
-                                  [&](const Entry& entry) {
-                                      return std::any_of(
-                                          finished.begin(), finished.end(),
-                                          [&](const Entry& done) { return done.id == entry.id; });
-                                  }),
-                   entries_.end());
+    // Two-phase like AnimationRuntime::tick_into: move finished entries only after the
+    // sampling loop, so no moved-from husk is ever touched (use-after-move).
+    for (const std::size_t slot : finished_slots) {
+        finished_entries_.push_back(std::move(entries_[slot]));
+    }
+    for (auto it = finished_slots.rbegin(); it != finished_slots.rend(); ++it) {
+        entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(*it));
+    }
 
-    for (Entry& entry : finished) {
+    for (Entry& entry : finished_entries_) {
         if (entry.on_complete) {
             entry.on_complete(entry.id);
         }
     }
+    finished_entries_.clear();
 
     result.keep_awake = !entries_.empty();
-    return result;
 }
 
 bool SpringRuntime::stop(AnimationId id) {

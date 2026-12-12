@@ -231,24 +231,24 @@ int main() {
         // Tick halfway through and apply the sampled overlay: this is what layout and paint resolve
         // against, so the value has to move, not just the bookkeeping.
         const FrameTick midway = fixture.pipeline().tick(fixture.root(), 0.1);
-        if (!expect(!midway.animation.samples.empty(), "the tick samples the transition")) {
+        if (!expect(!midway.animation->samples.empty(), "the tick samples the transition")) {
             return 8;
         }
         ComputedStyle animated = fixture.compute(box);
-        apply_animation_result(animated, midway.animation, 2);
+        apply_animation_result(animated, *midway.animation, 2);
         bool found = false;
         const float opacity = number(animated, "opacity", found);
         // 0.1 s of a 200 ms linear transition from 1 to 0.25 is halfway: 0.625.
         if (!expect(found && near(opacity, 0.625f), "the overlay moves opacity halfway")) {
             return 9;
         }
-        if (!expect(midway.animation.keep_awake, "the running transition keeps the loop awake")) {
+        if (!expect(midway.animation->keep_awake, "the running transition keeps the loop awake")) {
             return 10;
         }
 
         // Finishing the transition settles at the new value and frees the loop.
         const FrameTick end = fixture.pipeline().tick(fixture.root(), 0.2);
-        if (!expect(!end.animation.finished.empty(), "the transition finishes") ||
+        if (!expect(!end.animation->finished.empty(), "the transition finishes") ||
             !expect(fixture.animations().empty(), "the runtime settles")) {
             return 11;
         }
@@ -373,7 +373,7 @@ int main() {
         }
         const FrameTick resumed = fixture.pipeline().tick(fixture.root(), 0.0);
         ComputedStyle shown = fixture.compute(box);
-        apply_animation_result(shown, resumed.animation, 2);
+        apply_animation_result(shown, *resumed.animation, 2);
         bool found = false;
         const float opacity = number(shown, "opacity", found);
         // At the retarget instant the new entry shows its own "from" value, which must be the
@@ -402,7 +402,7 @@ int main() {
 
         const FrameTick midway = fixture.pipeline().tick(fixture.root(), 0.2);
         ComputedStyle animated = fixture.compute(box);
-        apply_animation_result(animated, midway.animation, 2);
+        apply_animation_result(animated, *midway.animation, 2);
         bool found = false;
         const float opacity = number(animated, "opacity", found);
         if (!expect(found && near(opacity, 0.5f), "the animation overlay moves opacity halfway")) {

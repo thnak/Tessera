@@ -21,4 +21,11 @@ namespace tessera::ui::animation {
 [[nodiscard]] std::optional<std::string> interpolate_gradient(std::string_view from,
                                                               std::string_view to, double t);
 
+// The retained form: the interpolated gradient written into `out` in place (its buffer is
+// reused, so a caller sampling into a retained declaration allocates nothing per sample).
+// Returns false exactly when `interpolate_gradient` would return nullopt, and leaves `out`
+// unchanged then.
+bool interpolate_gradient_into(std::string& out, std::string_view from, std::string_view to,
+                               double t);
+
 } // namespace tessera::ui::animation

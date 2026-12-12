@@ -53,9 +53,10 @@ namespace tessera::ui::perf {
 //   WindowFallback*       a windowable list realized every row (ADR-087 amendment 1): its children
 //                         are not a column, there is no scroller, it is short, or the scroller has
 //                         no extent yet
-//   DependencyWalkVisits  nodes the damage dependency walks (filter, blend, glass) visited this
-//                         frame, published once per presented frame from FrameRender's transient
-//                         counts; 0 on a tree with no such effect (the walks early-out)
+//   DependencyWalkVisits  nodes the fused damage dependency walk (filter, blend, glass) visited
+//                         this frame, published once per presented frame; 0 on a tree with no such
+//                         effect (the walk early-outs). The per-kind entry points publish once per
+//                         call. (Before the fusion there were three walks and three publishes.)
 //   TextMeasureHit/Miss/Evict  the layout TextMeasureCache: a lookup the cache answered, a miss
 //                         that measured, and an entry pushed out for room (Phase 1 promotion of
 //                         the cache's local Stats; mirrors TextMeasureCache::Stats exactly)

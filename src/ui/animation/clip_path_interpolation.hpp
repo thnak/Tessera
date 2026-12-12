@@ -28,4 +28,10 @@ namespace tessera::ui::animation {
 [[nodiscard]] std::optional<std::string> interpolate_clip_path(std::string_view from,
                                                                std::string_view to, double t);
 
+// The retained form: the interpolated shape written into `out` in place (its buffer is reused).
+// Returns false exactly when `interpolate_clip_path` would return nullopt, and leaves `out`
+// unchanged then.
+bool interpolate_clip_path_into(std::string& out, std::string_view from, std::string_view to,
+                                double t);
+
 } // namespace tessera::ui::animation

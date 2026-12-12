@@ -61,4 +61,11 @@ struct PropertyRegistrationResult {
 interpolate_registered_value(const PropertyRegistration& registration, std::string_view from,
                              std::string_view to, double t);
 
+// The retained form of `interpolate_registered_value`: the typed value written into `out` in
+// place (its buffer is reused, so a caller sampling into a retained declaration allocates
+// nothing per sample). Returns false exactly when `interpolate_registered_value` would return
+// nullopt, and leaves `out` unchanged then.
+bool interpolate_registered_value_into(std::string& out, const PropertyRegistration& registration,
+                                       std::string_view from, std::string_view to, double t);
+
 } // namespace tessera::ui::style

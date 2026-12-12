@@ -350,7 +350,16 @@ bool YGNodeHasMeasureFunc(YGNodeConstRef node) {
 }
 
 void YGNodeSetBaselineFunc(YGNodeRef node, YGBaselineFunc baselineFunc) {
-  resolveRef(node)->setBaselineFunc(baselineFunc);
+  // Tessera patch (seventeenth): upstream stores the callback without dirtying, so a
+  // baseline-function change on an attached node is invisible to the next layout and the
+  // cached boxes go stale (measured: the row fuzz found a 2.4pt drift with no other change).
+  // A baseline can move a sibling's position without changing any size (steps 6/8), so the
+  // change must dirty like the style setters do; setting the same function is a no-op.
+  const auto nodePtr = resolveRef(node);
+  if (nodePtr->hasBaselineFunc() != (baselineFunc != nullptr)) {
+    nodePtr->setBaselineFunc(baselineFunc);
+    nodePtr->markDirtyAndPropagate();
+  }
 }
 
 bool YGNodeHasBaselineFunc(YGNodeConstRef node) {

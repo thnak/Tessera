@@ -52,13 +52,12 @@ bool is_numeric_type(std::string_view type) {
 // A unitless zero is a length (and an angle/time/resolution) as far as interpolation is concerned:
 // `0` to `10px` blends instead of flipping. Two different real units stay discrete until
 // `calc()` interpolation exists.
-std::optional<std::string> interpolate_numeric(const SyntaxComponent& component,
-                                               std::string_view from, std::string_view to,
-                                               double t) {
+bool interpolate_numeric_into(std::string& out, const SyntaxComponent& component,
+                              std::string_view from, std::string_view to, double t) {
     const std::optional<NumberWithUnit> lhs = parse_number_and_unit(from);
     const std::optional<NumberWithUnit> rhs = parse_number_and_unit(to);
     if (!lhs || !rhs) {
-        return std::nullopt;
+        return false;
     }
     std::string unit = lhs->unit;
     if (unit != rhs->unit) {
@@ -67,91 +66,109 @@ std::optional<std::string> interpolate_numeric(const SyntaxComponent& component,
         } else if (rhs->unit.empty() && rhs->number == 0.0) {
             unit = lhs->unit;
         } else {
-            return std::nullopt;
+            return false;
         }
     }
     double value = lhs->number + (rhs->number - lhs->number) * t;
     if (component.name == "integer") {
         if (!unit.empty()) {
-            return std::nullopt;
+            return false;
         }
         // CSS interpolates `<integer>` as a number and rounds; half away from zero.
         value = std::round(value);
     }
-    return detail::canonical_component_value(component, detail::format_syntax_number(value) + unit);
+    const std::optional<std::string> canonical =
+        detail::canonical_component_value(component, detail::format_syntax_number(value) + unit);
+    if (!canonical) {
+        return false;
+    }
+    out.assign(*canonical);
+    return true;
 }
 
-// `10px` to `20%` needs `calc()` and stays discrete. A unitless zero matches `<length>`, so it is
-// compared on the length side and cannot pair with a percentage.
-std::optional<std::string> interpolate_length_percentage(const SyntaxComponent& component,
-                                                         std::string_view from, std::string_view to,
-                                                         double t) {
+bool interpolate_length_percentage_into(std::string& out, const SyntaxComponent& component,
+                                        std::string_view from, std::string_view to, double t) {
     const std::optional<NumberWithUnit> lhs = parse_number_and_unit(from);
     const std::optional<NumberWithUnit> rhs = parse_number_and_unit(to);
     if (!lhs || !rhs) {
-        return std::nullopt;
+        return false;
     }
     const bool lhs_percent = lhs->unit == "%";
     const bool rhs_percent = rhs->unit == "%";
     if (lhs_percent != rhs_percent) {
-        return std::nullopt;
+        return false;
     }
-    return interpolate_numeric(component, from, to, t);
+    return interpolate_numeric_into(out, component, from, to, t);
 }
 
-std::optional<std::string> interpolate_typed(const SyntaxComponent& component,
-                                             std::string_view from, std::string_view to, double t) {
+bool interpolate_typed_into(std::string& out, const SyntaxComponent& component,
+                            std::string_view from, std::string_view to, double t) {
     if (component.name == "color") {
         const ColorParseResult lhs = parse_color(from);
         const ColorParseResult rhs = parse_color(to);
         if (!lhs.ok || !rhs.ok) {
             // `currentcolor` is not a resolved colour here, so it stays discrete (like the
             // untyped path); the paint pass resolves it from the element it paints.
-            return std::nullopt;
+            return false;
         }
-        return detail::canonical_component_value(
-            component,
-            format_color(interpolate_color(lhs.color, rhs.color, static_cast<float>(t))));
+        std::string color;
+        format_color_into(color, interpolate_color(lhs.color, rhs.color, static_cast<float>(t)));
+        const std::optional<std::string> canonical =
+            detail::canonical_component_value(component, color);
+        if (!canonical) {
+            return false;
+        }
+        out.assign(*canonical);
+        return true;
     }
     if (component.name == "length-percentage") {
-        return interpolate_length_percentage(component, from, to, t);
+        return interpolate_length_percentage_into(out, component, from, to, t);
     }
     if (is_numeric_type(component.name)) {
-        return interpolate_numeric(component, from, to, t);
+        return interpolate_numeric_into(out, component, from, to, t);
     }
-    return std::nullopt;
+    return false;
 }
 
 } // namespace
 
-std::optional<std::string> interpolate_registered_value(const PropertyRegistration& registration,
-                                                        std::string_view from, std::string_view to,
-                                                        double t) {
+bool interpolate_registered_value_into(std::string& out, const PropertyRegistration& registration,
+                                       std::string_view from, std::string_view to, double t) {
     if (registration.universal) {
-        return std::nullopt;
+        return false;
     }
     PropertySyntax syntax;
     if (!detail::parse_property_syntax(registration.syntax, syntax)) {
         // A hand-built registration with an unparsable syntax is untyped, matching the
         // computed-value pass's fallback.
-        return std::nullopt;
+        return false;
     }
     const SyntaxComponent* lhs = detail::matching_syntax_component(syntax, from);
     const SyntaxComponent* rhs = detail::matching_syntax_component(syntax, to);
     if (lhs == nullptr || rhs == nullptr) {
-        return std::nullopt;
+        return false;
     }
     // The pair must be the same component: a union like `<length> | <number>` across two values,
     // or a keyword against a type, is a discrete change.
     if (lhs->is_type != rhs->is_type || lhs->name != rhs->name ||
         lhs->multiplier != rhs->multiplier) {
-        return std::nullopt;
+        return false;
     }
     // List forms and keyword components have no continuous interpolation here.
     if (lhs->multiplier != 0 || !lhs->is_type) {
+        return false;
+    }
+    return interpolate_typed_into(out, *lhs, from, to, t);
+}
+
+std::optional<std::string> interpolate_registered_value(const PropertyRegistration& registration,
+                                                        std::string_view from, std::string_view to,
+                                                        double t) {
+    std::string result;
+    if (!interpolate_registered_value_into(result, registration, from, to, t)) {
         return std::nullopt;
     }
-    return interpolate_typed(*lhs, from, to, t);
+    return result;
 }
 
 } // namespace tessera::ui::style

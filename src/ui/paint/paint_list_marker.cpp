@@ -197,7 +197,18 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
         context.text_metrics_source != nullptr ? context.text_metrics_source : &stub_source;
     text::TextConstraints constraints;
     constraints.wrap = false;
-    const text::TextLayout first = metrics_source->layout("0", text_style, constraints);
+    // Keyed through the pipeline cache (max_lines 0: the probe needs the true first line; the
+    // "0" entry is shared by every item of the run).
+    text::TextLayout local_first;
+    const text::TextLayout* first_ptr = nullptr;
+    if (context.text_layout_cache != nullptr && context.text_layout_cache->enabled()) {
+        first_ptr =
+            &context.text_layout_cache->get("0", text_style, constraints, *metrics_source, 0);
+    } else {
+        local_first = metrics_source->layout("0", text_style, constraints);
+        first_ptr = &local_first;
+    }
+    const text::TextLayout& first = *first_ptr;
     if (first.lines.empty()) {
         return;
     }
@@ -219,7 +230,7 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
 void paint_inside_marker(const InsideMarker& marker, std::string_view text,
                          const text::TextStyle& text_style, const PaintTextMetricsSource& source,
                          bool wrap, const rhi::Rect& content, PaintTextAlign align, float opacity,
-                         PaintSink& sink, PaintStats& stats) {
+                         PaintSink& sink, PaintStats& stats, TextLayoutCache* layout_cache) {
     rhi::Color color = current_color(marker.item_style);
     color.a *= opacity;
     if (color.a <= 0.0f) {
@@ -229,8 +240,18 @@ void paint_inside_marker(const InsideMarker& marker, std::string_view text,
     constraints.wrap = wrap;
     constraints.max_width = content.width;
     // The first line of the Text, laid out with the box it reserved: its width includes the box,
-    // which is what the alignment shifts by, exactly as the glyph paths do.
-    const text::TextLayout layout = source.layout(text, text_style, constraints);
+    // which is what the alignment shifts by, exactly as the glyph paths do. Keyed through the
+    // pipeline cache (max_lines 0: only the first line is read, but the key must never carry a
+    // clamped count another probe might trust).
+    text::TextLayout local_layout;
+    const text::TextLayout* layout_ptr = nullptr;
+    if (layout_cache != nullptr && layout_cache->enabled()) {
+        layout_ptr = &layout_cache->get(text, text_style, constraints, source, 0);
+    } else {
+        local_layout = source.layout(text, text_style, constraints);
+        layout_ptr = &local_layout;
+    }
+    const text::TextLayout& layout = *layout_ptr;
     if (layout.lines.empty()) {
         return;
     }

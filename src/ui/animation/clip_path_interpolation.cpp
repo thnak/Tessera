@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <vector>
 
 namespace tessera::ui::animation {
@@ -294,7 +295,7 @@ bool blend(const Len& from, const Len& to, double t, Len& out) {
 }
 
 // `%.4f` with trailing zeros trimmed, so an interpolated value is stable text.
-std::string format(const Len& length) {
+void format_into(std::string& out, const Len& length) {
     float value = length.value;
     if (std::abs(value) < 0.00005f) {
         value = 0.0f;
@@ -311,15 +312,20 @@ std::string format(const Len& length) {
     if (text.empty()) {
         text = "0";
     }
-    return text + (length.percent ? "%" : "px");
+    out.assign(text);
+    out += length.percent ? "%" : "px";
 }
 
-std::string join(const std::vector<Len>& values, std::size_t first, std::size_t count) {
-    std::string text;
+void append_join(std::string& text, const std::vector<Len>& values, std::size_t first,
+                 std::size_t count) {
+    std::string formatted;
     for (std::size_t index = 0; index < count; ++index) {
-        text += (index == 0 ? "" : " ") + format(values[first + index]);
+        if (index != 0) {
+            text += ' ';
+        }
+        format_into(formatted, values[first + index]);
+        text += formatted;
     }
-    return text;
 }
 
 // Radii cannot be negative, so extrapolation past the ends stops at zero.
@@ -327,43 +333,61 @@ void clamp_radius(Len& length) {
     length.value = std::max(length.value, 0.0f);
 }
 
-std::string write(const Syntax& shape) {
+void write_into(std::string& out, const Syntax& shape) {
     const std::vector<Len>& v = shape.values;
+    out.clear();
     switch (shape.kind) {
     case Kind::Inset: {
-        std::string text = "inset(" + join(v, 0, 4);
+        out = "inset(";
+        append_join(out, v, 0, 4);
         if (shape.rounded) {
-            text += " round " + join(v, 4, 4);
+            out += " round ";
+            append_join(out, v, 4, 4);
         }
-        return text + ")";
+        out += ')';
+        return;
     }
-    case Kind::Circle:
-        return "circle(" + format(v[0]) + " at " + join(v, 1, 2) + ")";
+    case Kind::Circle: {
+        std::string formatted;
+        format_into(formatted, v[0]);
+        out = "circle(" + formatted + " at ";
+        append_join(out, v, 1, 2);
+        out += ')';
+        return;
+    }
     case Kind::Ellipse:
-        return "ellipse(" + join(v, 0, 2) + " at " + join(v, 2, 2) + ")";
+        out = "ellipse(";
+        append_join(out, v, 0, 2);
+        out += " at ";
+        append_join(out, v, 2, 2);
+        out += ')';
+        return;
     case Kind::Polygon: {
-        std::string text = shape.even_odd ? "polygon(evenodd, " : "polygon(";
+        out = shape.even_odd ? "polygon(evenodd, " : "polygon(";
         for (std::size_t index = 0; index + 1 < v.size(); index += 2) {
-            text += (index == 0 ? "" : ", ") + join(v, index, 2);
+            if (index != 0) {
+                out += ", ";
+            }
+            append_join(out, v, index, 2);
         }
-        return text + ")";
+        out += ')';
+        return;
     }
     }
-    return {};
 }
 
 } // namespace
 
-std::optional<std::string> interpolate_clip_path(std::string_view from, std::string_view to,
-                                                 double t) {
+bool interpolate_clip_path_into(std::string& out, std::string_view from, std::string_view to,
+                                double t) {
     Syntax lhs;
     Syntax rhs;
     if (!parse_shape(from, lhs) || !parse_shape(to, rhs)) {
-        return std::nullopt;
+        return false;
     }
     if (lhs.kind != rhs.kind || lhs.values.size() != rhs.values.size() ||
         lhs.even_odd != rhs.even_odd) {
-        return std::nullopt;
+        return false;
     }
     Syntax result;
     result.kind = lhs.kind;
@@ -372,7 +396,7 @@ std::optional<std::string> interpolate_clip_path(std::string_view from, std::str
     result.values.resize(lhs.values.size());
     for (std::size_t index = 0; index < lhs.values.size(); ++index) {
         if (!blend(lhs.values[index], rhs.values[index], t, result.values[index])) {
-            return std::nullopt;
+            return false;
         }
     }
     switch (result.kind) {
@@ -391,7 +415,17 @@ std::optional<std::string> interpolate_clip_path(std::string_view from, std::str
     case Kind::Polygon:
         break;
     }
-    return write(result);
+    write_into(out, result);
+    return true;
+}
+
+std::optional<std::string> interpolate_clip_path(std::string_view from, std::string_view to,
+                                                 double t) {
+    std::string result;
+    if (!interpolate_clip_path_into(result, from, to, t)) {
+        return std::nullopt;
+    }
+    return result;
 }
 
 } // namespace tessera::ui::animation

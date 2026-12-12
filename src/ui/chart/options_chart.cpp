@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "options_chart_composed.hpp"
+#include "options_chart_incremental.hpp"
 #include "options_chart_internal.hpp"
 #include "tessera/ui/chart/chart_annotation_layout.hpp"
 #include "tessera/ui/chart/chart_layout_probe.hpp"
@@ -56,6 +57,24 @@ bool same_records(std::span<const ChartTweenRecord> a, std::span<const ChartTwee
 
 } // namespace
 
+struct OptionsChartRaster::IncrementalState {
+    detail::SpecExtents extents;
+    std::size_t shapes_tail = 0;
+    std::optional<ChartAppendEffect> pending;
+    std::optional<ChartAppend> pending_append;
+    bool extents_valid = false;
+};
+
+OptionsChartRaster::~OptionsChartRaster() = default;
+
+void OptionsChartRaster::note_pending_append(const ChartAppend& append,
+                                             const ChartAppendEffect& effect) {
+    if (incremental_) {
+        incremental_->pending = effect;
+        incremental_->pending_append = append;
+    }
+}
+
 OptionsChartRaster::OptionsChartRaster(path::PathRasterizer& rasterizer,
                                        const OptionsChartConfig& config)
     : rasterizer_(&rasterizer),
@@ -71,6 +90,7 @@ OptionsChartRaster::OptionsChartRaster(path::PathRasterizer& rasterizer,
     }
     authored_ = config_.spec;
     config_.spec = resolve_chart_responsive(authored_, logical_width(config_));
+    incremental_ = std::make_unique<IncrementalState>();
     pixels_.resize(static_cast<std::size_t>(config_.width) * config_.height * 4U);
 }
 
@@ -91,6 +111,11 @@ bool OptionsChartRaster::replace_spec(ChartSpec spec, bool animate,
         invalid_ = true;
         spec_changed_ = true;
         snap_next_ = !animate;
+        last_append_incremental_ = false;
+        if (incremental_) {
+            incremental_->extents_valid = false;
+            incremental_->pending.reset();
+        }
     }
     return ok;
 }
@@ -242,12 +267,60 @@ void OptionsChartRaster::rebuild_scene() {
         scene_ready_ = true;
         was_empty_ = true;
         snap_next_ = false;
+        if (incremental_) {
+            incremental_->shapes_tail = 0;
+            incremental_->extents_valid = false;
+        }
         return;
     }
     const bool type_changed = scene_ready_ && scene_type_ != config_.spec.type;
     const std::vector<ChartAxis> previous_axes = std::move(scene_.axes);
-    scene_ = build_options_chart_scene(config_.spec, config_.width, config_.height,
-                                       config_.text.backend != nullptr ? &config_.text : nullptr);
+    // The incremental append: the held scene refills in place (same plot, domain, keys) when a
+    // pending append stayed inside the held extents and this build is not the initial draw, the
+    // type change or a text re-layout. The annotation/text overlays keep their built geometry;
+    // an append cannot move them (annotations gate the refill below... see rebuild_scene's
+    // refill guard). The tween then continues from the refilled records exactly as after a
+    // rebuild, so the animation is bit-identical either way.
+    bool refilled = false;
+    bool keeps = false;
+    if (incremental_ && incremental_->pending.has_value() &&
+        incremental_->pending_append.has_value()) {
+        keeps = detail::append_keeps_extents(incremental_->extents, config_.spec,
+                                             *incremental_->pending_append, *incremental_->pending,
+                                             scene_);
+    }
+    if (incremental_ && incremental_->pending.has_value() &&
+        incremental_->pending_append.has_value() && scene_ready_ && !type_changed && !was_empty_ &&
+        config_.text.backend == nullptr && !scene_.composed &&
+        config_.spec.options.annotations.empty() && incremental_->extents_valid && keeps) {
+        const ChartAppendEffect effect = *incremental_->pending;
+        const ChartAppend append = *incremental_->pending_append;
+        const OptionsChartPalette pal = options_chart_palette(config_.spec.options);
+        const bool into =
+            detail::append_into_scene(scene_, config_.spec, pal, append, effect,
+                                      incremental_->shapes_tail, incremental_->extents.categories);
+
+        if (into) {
+            refilled = true;
+            detail::fold_append_extents(incremental_->extents, config_.spec, append, effect);
+            scene_.categories = incremental_->extents.categories;
+        }
+    }
+    if (incremental_) {
+        incremental_->pending.reset();
+        incremental_->pending_append.reset();
+    }
+    last_append_incremental_ = refilled;
+    if (!refilled) {
+        scene_ =
+            build_options_chart_scene(config_.spec, config_.width, config_.height,
+                                      config_.text.backend != nullptr ? &config_.text : nullptr);
+        if (incremental_) {
+            incremental_->shapes_tail = scene_.static_shapes;
+            incremental_->extents = detail::spec_extents(config_.spec);
+            incremental_->extents_valid = true;
+        }
+    }
     scene_type_ = config_.spec.type;
     std::vector<ChartTweenRecord> records = scene_.composed
                                                 ? detail::composed_records(config_.spec, scene_)
