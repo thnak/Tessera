@@ -117,6 +117,32 @@ void test_groups() {
          "an svg inside a conditional is rewritten too");
 }
 
+// Issue #1159: opacity attributes ride the paint map into the Path, and a transform is baked
+// into the path data (the leaf never carries one).
+void test_opacity_and_transform() {
+    same("<svg viewBox=\"0 0 24 24\" opacity={0.5}><path d=\"M0 0h1\" /></svg>",
+         "<Path d=\"M0 0h1\" viewBox=\"0 0 24 24\" fill=\"#000000\" opacity={0.5} />",
+         "opacity on the svg reaches the Path as a number");
+    same("<svg viewBox=\"0 0 24 24\"><path d=\"M0 0h1\" fillOpacity={0.25} stroke=\"red\" "
+         "strokeOpacity=\"0.75\" /></svg>",
+         "<Path d=\"M0 0h1\" viewBox=\"0 0 24 24\" fill=\"#000000\" stroke=\"red\" "
+         "fillOpacity={0.25} strokeOpacity={0.75} />",
+         "fill/stroke opacity are per-paint numbers");
+    same("<svg viewBox=\"0 0 24 24\"><g opacity={0.5}><path d=\"M0 0h1\" /></g></svg>",
+         "<Path d=\"M0 0h1\" viewBox=\"0 0 24 24\" fill=\"#000000\" opacity={0.5} />",
+         "a group passes opacity down");
+    same("<svg viewBox=\"0 0 24 24\"><path d=\"M1 2L3 4\" transform=\"translate(10 20)\" /></svg>",
+         "<Path d=\"M11 22L13 24\" viewBox=\"0 0 24 24\" fill=\"#000000\" />",
+         "a translate bakes into the path data");
+    same("<svg viewBox=\"0 0 24 24\"><path d=\"M1 1h2v3z\" transform=\"scale(2)\" /></svg>",
+         "<Path d=\"M2 2L6 2L6 8Z\" viewBox=\"0 0 24 24\" fill=\"#000000\" />",
+         "a scale bakes relative commands to absolute");
+    same("<svg viewBox=\"0 0 24 24\" transform=\"translate(1 1)\">"
+         "<g transform=\"scale(2)\"><path d=\"M1 1L2 2\" /></g></svg>",
+         "<Path d=\"M3 3L5 5\" viewBox=\"0 0 24 24\" fill=\"#000000\" />",
+         "svg and group transforms compose around the shape's own");
+}
+
 constexpr std::string_view kFillBox =
     "style={{ position: \"absolute\", left: 0, top: 0, width: \"100%\", height: \"100%\" }}";
 
@@ -156,10 +182,10 @@ void test_multi_paint() {
 }
 
 void test_rejections() {
-    rejects("<svg viewBox=\"0 0 24 24\"><path d=\"M0 0\" transform=\"rotate(5)\" /></svg>", kSvg,
-            "transform is named");
-    rejects("<svg viewBox=\"0 0 24 24\" opacity=\"0.5\"><path d=\"M0 0\" /></svg>", kSvg,
-            "opacity on the svg is named");
+    rejects("<svg viewBox=\"0 0 24 24\"><path d=\"M0 0\" transform=\"bogus(5)\" /></svg>", kSvg,
+            "a malformed transform is named");
+    rejects("<svg viewBox=\"0 0 24 24\"><path d=\"M0 0\" opacity=\"half\" /></svg>", kSvg,
+            "a non-numeric opacity is named");
     rejects("<svg viewBox=\"0 0 24 24\"><text>hi</text></svg>", kSvg, "text is not a shape");
     rejects("<svg viewBox=\"0 0 24 24\"><defs /><path d=\"M0 0\" /></svg>", kSvg,
             "defs is not a shape");
@@ -388,6 +414,7 @@ void test_picture() {
 int main() {
     test_shapes();
     test_groups();
+    test_opacity_and_transform();
     test_multi_paint();
     test_rejections();
     test_picture_lowers_to_its_img();

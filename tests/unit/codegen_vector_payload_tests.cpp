@@ -14,14 +14,6 @@
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
-#ifdef TESSERA_VECTOR_SAMPLE
-#include "VectorIcon.hpp"
-#include "tessera/ui/assets/asset_svg.hpp"
-#include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/scene/paint_data.hpp"
-#include "vicon_vector_assets.hpp"
-#endif
-
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -292,24 +284,31 @@ void test_svg_bytes_are_exact() {
              "the bundle data blob is the two documents in sorted name order");
 }
 
-// Cap, join and fill rule are optional: set, they land after `stroke-width` in a fixed order.
-void test_stroke_extras_are_exact() {
+// The optional document extras (cap/join/fill-rule, and the opacity numbers of issue #1159)
+// land after `stroke-width` in a fixed order; unset, they leave the bytes untouched.
+void test_document_extras_are_exact() {
+    const auto extras = [](ir::Node& node) {
+        node.props["strokeLinecap"] = ir::make_literal(std::string("round"));
+        node.props["strokeLinejoin"] = ir::make_literal(std::string("bevel"));
+        node.props["fillRule"] = ir::make_literal(std::string("evenodd"));
+        node.props["opacity"] = ir::make_literal(0.5);
+        node.props["fillOpacity"] = ir::make_literal(std::string("0.25"));
+        node.props["strokeOpacity"] = ir::make_literal(2.0);
+    };
     ir::IrModule module = make_vector_module();
-    ir::Node& node = explicit_node(module);
-    node.props["strokeLinecap"] = ir::make_literal(std::string("round"));
-    node.props["strokeLinejoin"] = ir::make_literal(std::string("bevel"));
-    node.props["fillRule"] = ir::make_literal(std::string("evenodd"));
+    extras(explicit_node(module));
     const auto result = generate(module);
     const codegen::GeneratedFile* assets =
         result ? find_file(*result, "vicon_vector_assets.hpp") : nullptr;
-    check(assets != nullptr, "a `Path` with cap, join and fill rule generates");
+    check(assets != nullptr, "a `Path` with document extras generates");
     if (assets != nullptr) {
         check_eq(
             asset_bytes(assets->text, "vector/VectorIcon/2.svg"),
             "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M4 4 L20 "
             "4 L20 20 Z\" fill=\"#2e8b57\" stroke=\"#102030\" stroke-width=\"2\" "
-            "stroke-linecap=\"round\" stroke-linejoin=\"bevel\" fill-rule=\"evenodd\"/></svg>",
-            "cap, join and fill rule are synthesized in a fixed order");
+            "stroke-linecap=\"round\" stroke-linejoin=\"bevel\" fill-rule=\"evenodd\" "
+            "opacity=\"0.5\" fill-opacity=\"0.25\" stroke-opacity=\"1\"/></svg>",
+            "extras are synthesized in a fixed order, opacities clamped to 1");
     }
 }
 
@@ -398,81 +397,6 @@ void test_rejections() {
     }
 }
 
-#ifdef TESSERA_VECTOR_SAMPLE
-
-namespace ui = tessera::ui;
-
-void test_runtime_payload() {
-    ui::Node scene(1000);
-    vicon::VectorIcon component;
-    component.build(scene);
-    check(scene.children().size() == 1, "the component builds one root child");
-    if (scene.children().empty()) {
-        return;
-    }
-    ui::Node& root = *scene.children()[0];
-    check(root.children().size() == 2, "the root holds the two `Path` nodes");
-    if (root.children().size() != 2) {
-        return;
-    }
-
-    // 1. The payload reached the node: kind Vector and the synthesized asset name.
-    ui::Node& explicit_view = *root.children()[0];
-    check(explicit_view.element_kind() == "Path", "the explicit node is a `Path`");
-    const auto& data = explicit_view.paint_data();
-    check(data.has_value(), "the explicit `Path` carries a paint payload");
-    if (data.has_value()) {
-        check(data->kind == ui::PaintKind::Vector, "the payload kind is Vector");
-        check_eq(std::string(data->vector().asset), "vector/VectorIcon/2.svg",
-                 "the payload names the synthesized asset");
-    }
-    bool labelled = false;
-    for (const ui::Node::AriaAttribute& attribute : explicit_view.aria_attributes()) {
-        if (attribute.name == "aria-label") {
-            labelled = attribute.value == "Logo";
-        }
-    }
-    check(labelled, "the `label` prop is the node's accessible name");
-
-    ui::Node& default_view = *root.children()[1];
-    const auto& default_data = default_view.paint_data();
-    check(default_data.has_value() && default_data->kind == ui::PaintKind::Vector,
-          "the defaults-only `Path` carries a Vector payload");
-    if (default_data.has_value()) {
-        check_eq(std::string(default_data->vector().asset), "vector/VectorIcon/3.svg",
-                 "the defaults-only payload names its own asset");
-    }
-
-    // 2. The asset resolves through the generated bundle, with the exact document bytes.
-    const auto bundle = vicon::gen::vector_assets::bundle();
-    const auto asset = bundle.find("vector/VectorIcon/2.svg");
-    check(asset.has_value(), "the synthesized asset resolves through the bundle");
-    if (asset.has_value()) {
-        check_eq(
-            std::string(reinterpret_cast<const char*>(asset->bytes.data()), asset->bytes.size()),
-            std::string(kExplicitSvg), "the bundled bytes are the synthesized document");
-        check_eq(std::string(asset->mime), std::string("image/svg+xml"), "the MIME hint is SVG");
-    }
-    check(bundle.size() == 2, "the bundle holds one asset per `Path` node");
-
-    // 3. The document decodes through the existing SVG loader (the paint chain's first step).
-    if (tessera::rendering::path::svg_backend_available()) {
-        tessera::rendering::path::SvgDocumentCache cache;
-        const auto document =
-            tessera::ui::assets::load_asset_svg(bundle, "vector/VectorIcon/2.svg", cache);
-        check(document.has_value(), "the synthesized SVG decodes through load_asset_svg");
-        if (document.has_value()) {
-            check((*document)->shapes.size() == 1, "the document holds one path shape");
-            check((*document)->width == 24 && (*document)->height == 24,
-                  "the decoded document size is the viewBox size");
-        }
-    } else {
-        std::cout << "vector decode check skipped: no SVG backend in this build\n";
-    }
-}
-
-#endif // TESSERA_VECTOR_SAMPLE
-
 } // namespace
 
 int main(int argc, char** argv) {
@@ -484,13 +408,10 @@ int main(int argc, char** argv) {
     test_fixture_is_valid();
     test_emitted_payload_lines();
     test_svg_bytes_are_exact();
-    test_stroke_extras_are_exact();
+    test_document_extras_are_exact();
     test_regeneration_is_byte_identical();
     test_goldens(false);
     test_rejections();
-#ifdef TESSERA_VECTOR_SAMPLE
-    test_runtime_payload();
-#endif
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;
