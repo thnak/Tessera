@@ -151,7 +151,7 @@ prop set of each is in [`jsx-intrinsics-v1`](jsx-intrinsics-v1/README.md) (the l
 | `VirtualList`, `VirtualGrid` | same | one item template | [`virtualization-v1.md`](virtualization-v1.md) |
 | `ErrorBoundary` | `ErrorBoundary` | exactly one child element | [`error-boundaries-v1.md`](error-boundaries-v1.md) |
 | `Suspense` | `Suspense` | exactly one child element | [`pending-ui-v1.md`](pending-ui-v1.md) |
-| `CustomElement` | `CustomElement` | none | [`custom-elements-v1.md`](custom-elements-v1.md) |
+| `CustomElement` | `CustomElement` | none | [`custom-elements-v1.md`](custom-elements-v1.md); `Canvas`: [`jsx-intrinsics-v1`](jsx-intrinsics-v1/README.md) section 6 ([`canvas-seam.md`](../design/canvas-seam.md)) |
 
 Library components (for example `Form`, `Field`, `DataGrid`) are imported from `"tessera"` and are
 ordinary components for the front end; their props are validated against their declared prop types

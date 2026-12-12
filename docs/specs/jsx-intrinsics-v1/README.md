@@ -20,7 +20,7 @@ question in [`react-compat.md`](react-compat.md) section 6 (written `[Q n]` in t
 | [`README.md`](README.md) | This page: terms, notation, lowering rules shared by all elements |
 | [`common-and-events.md`](common-and-events.md) | Common and reserved attributes; event payload records; handler rules |
 | [`elements-basic.md`](elements-basic.md) | `View`, `Text`, `Button`, `TextInput`, `TextArea` (including the owner's cases) |
-| [`elements-other.md`](elements-other.md) | `Image`, `Path`, `Scroll`, `Spacer`, `VirtualList`, `VirtualGrid`, `ErrorBoundary`, `Suspense`, `Overlay`, `CustomElement` |
+| [`elements-other.md`](elements-other.md) | `Image`, `Path`, `Scroll`, `Spacer`, `VirtualList`, `VirtualGrid`, `ErrorBoundary`, `Suspense`, `Overlay`, `CustomElement`, `Canvas` |
 | [`html-aliases.md`](html-aliases.md) | Normative mapping of lowercase HTML tags and HTML attributes |
 | [`react-compat.md`](react-compat.md) | React compatibility: what is accepted, what is not and why; code slice list; open questions |
 | [`machine-readable.md`](machine-readable.md) | Machine-readable form, owner, consumers, sharing with the runtime and the typings generator |
@@ -78,6 +78,7 @@ Types of attribute values are checked by the type pass (`TESSERA_JSX_TYPE_MISMAT
 | `Suspense` | `Suspense` | exactly one element | none (`ref` rejected) | same |
 | `Overlay` | `Overlay` | exactly one element | none (`ref` rejected) | same |
 | `CustomElement` | `CustomElement` | none | `CustomElement` | same |
+| `Canvas` | `Canvas` | none | `Canvas` | same |
 
 Library components (`Form`, `Field`, `Checkbox`, ...) and project components are not intrinsics
 (subset spec section 11); they lower to `Component` nodes.
