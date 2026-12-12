@@ -256,13 +256,7 @@ struct WindowHost::Impl {
     // `diagnosticsOverlay`: the meter reads the same frame cost the adaptive controller gets, and
     // `draw_diagnostics_overlay` paints the panel after the scene, before the renderer ends.
     FrameRateMeter overlay_meter;
-    // Frame-budget metrics (Phase 1, audit section 2): publishes `frame.time_us` /
-    // `frame.budget_us` / `frame.budget_overruns` on the app's metrics registry, one `record` per
-    // presented frame from `observe_frame_time`, beside the overlay meter that reads the same
-    // cost. Null until the app supplied a registry (`WindowOptions::metrics`); a window with none
-    // registers nothing and pays one null test per presented frame. Borrowed registry: the app
-    // owns it and it must outlive this host.
-    std::optional<diagnostics::FrameBudgetRecorder> frame_budget;
+    std::optional<diagnostics::FrameBudgetRecorder> frame_budget; // P1 gauges; borrowed registry
     std::size_t overlay_scissors = 0;
     void draw_diagnostics_overlay(bool full_repaint);
 

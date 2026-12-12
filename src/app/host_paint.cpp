@@ -46,4 +46,19 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
     return stats;
 }
 
+ui::frame::FramePaint AppHost::paint(ui::paint::PaintSink& sink, bool force) {
+    Impl& state = *impl_;
+    const rendering::RedrawPlan& plan = state.last_render.redraw_plan;
+    ui::frame::FramePaint painted;
+    if (force && !plan.full_redraw && plan.scissors.empty()) {
+        // A forced paint with no plan (first exposure, post-recovery) must still cover the window;
+        // the plan-driven overload would return without painting because it has no regions.
+        painted = state.pipeline->paint_frame(state.root, *state.provider, sink, true);
+    } else {
+        painted = state.pipeline->paint_frame(state.root, *state.provider, sink, plan, force);
+    }
+    state.last_paint_ms = painted.paint_ms; // the recorded sample's paint half (P1)
+    return painted;
+}
+
 } // namespace tessera::app

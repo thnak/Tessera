@@ -4,13 +4,14 @@
 
 #include "tessera/rendering/damage.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
-#include "tessera/runtime/clock.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/animation/spring_runtime.hpp"
 #include "tessera/ui/animation/style_bridge.hpp"
 #include "tessera/ui/frame/tick_host.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_lookup_buffer.hpp"
+#include "tessera/ui/frame_stage_timer.hpp"
+#include "tessera/ui/frame_types.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/layer_promotion.hpp"
@@ -84,74 +85,6 @@ struct FramePipelineConfig {
     // output inside the viewport is unchanged. The full `paint_frame` overload (no plan) never
     // culls.
     bool cull_paint = true;
-};
-
-struct FrameTick {
-    animation::AnimationTickResult animation;
-    bool needs_style = false;
-    bool needs_layout = false;
-};
-
-// One observational duration bracket around a frame stage (the Phase 1 production timers,
-// docs/design/perf-diagnostics-wiring.md). The pipeline brackets its own damage stage and the
-// scopes compose with the host's style/layout bracket, so every nest is non-negative and every
-// stage's sum is at most the frame total on a real clock. A null clock (the default for a directly
-// constructed pipeline) or a ManualClock that never advances makes every duration exactly 0: the
-// bracket never reads a wall clock itself, so deterministic tests see a field that was written
-// with 0, never a flaky wall time.
-class FrameStageTimer {
-public:
-    explicit FrameStageTimer(const runtime::Clock* clock) noexcept
-        : clock_(clock) {
-        if (clock_ != nullptr) {
-            begin_ = clock_->now_seconds();
-        }
-    }
-
-    // Milliseconds since construction, clamped to [0, ...): a clock that moved backwards or
-    // disagreed with itself reports 0 instead of poisoning a diagnostics sum.
-    [[nodiscard]] double elapsed_ms() const noexcept {
-        if (clock_ == nullptr) {
-            return 0.0;
-        }
-        const double elapsed = (clock_->now_seconds() - begin_) * 1000.0;
-        return elapsed > 0.0 ? elapsed : 0.0;
-    }
-
-private:
-    const runtime::Clock* clock_ = nullptr;
-    double begin_ = 0.0;
-};
-
-struct FrameRender {
-    layout::DamagePassResult damage;
-    rendering::RedrawPlan redraw_plan;
-    // Wall time `finish_frame` spent deriving damage and the redraw plan (its own bracket only,
-    // not the host's style/layout half of the frame). 0 with no clock installed or a ManualClock
-    // that never advanced; observational only - it never decides whether a frame paints.
-    double damage_ms = 0.0;
-    bool full_redraw = false;
-    bool should_render = false;
-    // Interpolated transform boxes left out of damage because they moved less than
-    // `FramePipelineConfig::interpolation_epsilon_px` since they were last painted.
-    std::size_t interpolation_suppressed = 0;
-    // Glass nodes whose full box was added to damage because accumulated damage intersected their
-    // 3 sigma dependency region (docs/specs/glass-v1.md section 7).
-    std::size_t glass_dependencies = 0;
-    // Filtered nodes whose whole region was added because accumulated damage touched their halo
-    // (docs/design/gpu/offscreen-layers.md section 5d).
-    std::size_t filter_dependencies = 0;
-    // Blended nodes whose whole region was added because accumulated damage touched their box
-    // (docs/design/gpu/offscreen-layers.md section 5.2g).
-    std::size_t blend_dependencies = 0;
-};
-
-struct FramePaint {
-    paint::PaintStats stats;
-    // Wall time this paint pass took (including the context build and, on the clipped path, the
-    // clip wrapper), 0 with no clock or a ManualClock that never advanced. Observational only.
-    double paint_ms = 0.0;
-    bool painted = false;
 };
 
 // What one style sync last saw for a node (issue #701): the style's identity (its shared entries
@@ -432,21 +365,14 @@ public:
     [[nodiscard]] bool interpolation() const {
         return config_.interpolation;
     }
-    // The clamped alpha used by the most recent tick().
+    // The clamped alpha used by the most recent tick() (see the tick overloads).
     [[nodiscard]] double interpolation_alpha() const {
         return alpha_;
     }
 
-    // The clock the stage brackets read (Phase 1 production timers). Borrowed, like the update
-    // scheduler: the caller must keep it alive. Null (the default) makes every stage duration 0,
-    // so a directly constructed pipeline pays one null test per bracket and no clock read at all.
-    // The host installs its RuntimeLoop's clock, so a ManualClock-driven test records 0 durations
-    // deterministically while a SteadyClock window records real ones.
+    // Borrowed stage clock (P1); null (default) makes every duration 0.
     void set_stage_clock(const runtime::Clock* clock) noexcept {
         stage_clock_ = clock;
-    }
-    [[nodiscard]] const runtime::Clock* stage_clock() const noexcept {
-        return stage_clock_;
     }
 
 private:
@@ -539,8 +465,7 @@ private:
     // tick.
     mutable std::vector<std::uint64_t> spring_targets_scratch_;
     double alpha_ = 0.0;
-    // Borrowed stage-timer clock (see set_stage_clock); null when nobody installed one.
-    const runtime::Clock* stage_clock_ = nullptr;
+    const runtime::Clock* stage_clock_ = nullptr; // borrowed; see set_stage_clock
     bool interpolate_ = false;
     bool reduce_effects_ = false;
     // Registered hooks in add order plus the one direct hook, always painted last. Borrowed; see
