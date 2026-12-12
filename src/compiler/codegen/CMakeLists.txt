@@ -79,6 +79,7 @@ add_library(tessera_codegen STATIC
     src/emit_record_hash.cpp
     src/emit_types_header.cpp
     src/emit_vector.cpp
+    src/emit_canvas.cpp
     src/emit_vector_stroke.cpp
     src/emit_image.cpp
     src/emit_image_remote.cpp
@@ -1203,6 +1204,33 @@ if (TESSERA_BUILD_TESTS)
                     tessera_scene tessera_appfw_core)
                 target_compile_features(codegen_async_tsx_runtime_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_async_tsx_runtime COMMAND codegen_async_tsx_runtime_tests)
+
+                # P18: the Canvas intrinsic end to end - a `<Canvas id label onClick>` page is
+                # compiled through the real front end into `CanvasPage.g.hpp`, built, and a
+                # canvas::CanvasSurface is registered into the generated box by id.
+                add_executable(codegen_canvas_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_canvas_tsx_emit.cpp)
+                target_link_libraries(codegen_canvas_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir)
+                set(_tessera_canvas_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_canvas_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_canvas_tsx_dir}/CanvasPage.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_canvas_tsx_dir}
+                    COMMAND codegen_canvas_tsx_emit ${_tessera_canvas_tsx_dir}
+                    DEPENDS codegen_canvas_tsx_emit
+                    VERBATIM)
+                add_executable(codegen_canvas_tsx_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_canvas_tsx_runtime_tests.cpp
+                    ${_tessera_canvas_tsx_dir}/CanvasPage.g.hpp)
+                target_include_directories(codegen_canvas_tsx_runtime_tests PRIVATE
+                    ${_tessera_canvas_tsx_dir}
+                    ${_tessera_codegen_base_dev_dir}/canvas_tsx
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(codegen_canvas_tsx_runtime_tests PRIVATE
+                    tessera_canvas tessera_paint tessera_scene tessera_runtime)
+                target_compile_features(codegen_canvas_tsx_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_canvas_tsx_runtime COMMAND codegen_canvas_tsx_runtime_tests)
 
                 # Issue #1524: the emitter for the async-service-await component pair; the runtime test
                 # that drives it over a TestApp lives in tests/unit/CMakeLists.txt (a shipping target

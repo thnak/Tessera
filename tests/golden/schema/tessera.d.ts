@@ -56,6 +56,10 @@ export interface CustomElement {
   readonly kind: "CustomElement";
 }
 
+export interface CanvasElement {
+  readonly kind: "Canvas";
+}
+
 export interface PointerEvent {
   x: number;
   y: number;
@@ -570,6 +574,35 @@ export interface CustomElementProps extends CommonProps {
   onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
+export interface CanvasProps extends CommonProps {
+  ref?: ElementRef<CanvasElement>;
+  label?: string;
+  onClick?: (e: ClickEvent) => void;
+  onDoubleClick?: (e: ClickEvent) => void;
+  onPointerDown?: (e: PointerEvent) => void;
+  onPointerUp?: (e: PointerEvent) => void;
+  onPointerMove?: (e: PointerEvent) => void;
+  onPointerEnter?: (e: PointerEvent) => void;
+  onPointerLeave?: (e: PointerEvent) => void;
+  onPointerCancel?: (e: PointerEvent) => void;
+  onWheel?: (e: WheelEvent) => void;
+  onLongPress?: (e: LongPressEvent) => void;
+  onContextMenu?: (e: ContextMenuEvent) => void;
+  onKeyDown?: (e: KeyEvent) => void;
+  onKeyUp?: (e: KeyEvent) => void;
+  onFocus?: (e: FocusEvent) => void;
+  onBlur?: (e: FocusEvent) => void;
+  onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
+}
+
 export interface divProps extends ViewProps {
 }
 
@@ -983,6 +1016,7 @@ declare global {
       Suspense: SuspenseProps;
       Overlay: OverlayProps;
       CustomElement: CustomElementProps;
+      Canvas: CanvasProps;
       div: divProps;
       section: sectionProps;
       article: articleProps;

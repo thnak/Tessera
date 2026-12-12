@@ -3328,6 +3328,16 @@ constant include/tessera/ui/boundary/retry_policy.hpp tessera::ui::boundary::kBa
 constant include/tessera/ui/boundary/retry_policy.hpp tessera::ui::boundary::kMaxAutoRetries
 constant include/tessera/ui/boundary/retry_policy.hpp tessera::ui::boundary::kMaxBackoffSeconds
 
+header include/tessera/ui/canvas/canvas_host.hpp
+class include/tessera/ui/canvas/canvas_host.hpp tessera::ui::canvas::CanvasHost
+struct include/tessera/ui/canvas/canvas_host.hpp tessera::ui::canvas::CanvasHostTick
+
+header include/tessera/ui/canvas/canvas_surface.hpp
+class include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::Node
+class include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::canvas::CanvasHost
+class include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::canvas::CanvasSurface
+struct include/tessera/ui/canvas/canvas_surface.hpp tessera::ui::canvas::CanvasDrawContext
+
 header include/tessera/ui/capsule/capsule_morph.hpp
 class include/tessera/ui/capsule/capsule_morph.hpp tessera::ui::capsule::CapsuleMorph
 

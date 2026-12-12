@@ -6,6 +6,7 @@
 // refs, focus, scroll, paint) live in emit_node_behavior.cpp; the order both files run in is the
 // call list in emit_node.cpp.
 
+#include "emit_canvas.hpp"
 #include "emit_image.hpp"
 #include "emit_node_groups.hpp"
 #include "emit_node_support.hpp"
@@ -125,6 +126,11 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
             (name == "d" || name == "viewBox" || name == "fill" || name == "stroke" ||
              name == "strokeWidth" || name == "strokeLinecap" || name == "strokeLinejoin" ||
              name == "fillRule" || name == "label")) {
+            continue;
+        }
+        // `Canvas.label` is its accessible name (emit_canvas.cpp), with the same non-literal
+        // rejection as `Path.label` - not the generic expression error (P18).
+        if (node.kind == ir::NodeKind::Canvas && name == "label") {
             continue;
         }
         if (value) {
@@ -323,6 +329,14 @@ bool emit_aria_attributes(NodeEmitContext& context) {
         // `Path.label` is the accessible name; `aria-label` is the channel the accessibility tree
         // resolves it from (accessibility-v1 section 2 name precedence).
         if (!emit_vector_label(context.writer, context.node, context.variable, context.error)) {
+            return false;
+        }
+    }
+    if (context.node.kind == ir::NodeKind::Canvas) {
+        // `Canvas.label` is the accessible name, like `Path.label` (P18): the foreign surface
+        // is an image with a name, or decorative without one. emit_canvas_label owns the
+        // non-literal rejection, shaped like emit_vector_label's.
+        if (!emit_canvas_label(context.writer, context.node, context.variable, context.error)) {
             return false;
         }
     }

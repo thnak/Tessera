@@ -302,4 +302,30 @@ inline constexpr ConstraintRow kSpacerConstraints[] = {
      "a Spacer needs exactly one of size and grow"},
 };
 
+// `Canvas` (P18, docs/design/canvas-seam.md section 5): a leaf box whose painting belongs to
+// an embedding library through a registered canvas::CanvasSurface, never to a PaintData
+// payload of its own. It takes the View event set because a foreign surface is interactive
+// (pointer, wheel, focus) exactly like a View; `label` is its accessible name, like
+// `Path.label`. There are no size props: width/height/aspect-ratio are ordinary style, and
+// the box is laid out by the style engine like any other leaf.
+inline constexpr PropRow kCanvasProps[] = {
+    {"label",
+     "string",
+     ValueKind::Expression,
+     false,
+     "",
+     "props.label",
+     {},
+     {},
+     "accessible name, like Path.label; without it the surface is decorative"},
+};
+
+inline constexpr ConstraintRow kCanvasConstraints[] = {
+    {ConstraintKind::Custom,
+     {},
+     false,
+     "TESSERA_JSX_CANVAS_CHILDREN",
+     "children of any kind are an error; content comes from a registered surface"},
+};
+
 } // namespace tessera::schema::internal::data

@@ -67,6 +67,13 @@ enum class NodeKind : std::uint8_t {
     // names the item kind, `props` are its literals, and it owns no scene node, layout box or
     // paint of its own; the figure painter draws every item through the compiled figure.
     FlowFigureItem,
+    // P18 (docs/design/canvas-seam.md section 5): a leaf box in the 2D tree whose painting is
+    // owned by an embedding library through a registered canvas::CanvasSurface. It is a plain
+    // View-shaped scene node for layout and input (the View event set), paints nothing by
+    // itself, and takes exactly one prop (`label`, the accessible name). Declared last so the
+    // existing enumerators keep their numeric values (the traits table and any persisted
+    // ordinal are unaffected); a module without a Canvas writes the bytes it wrote before.
+    Canvas,
 };
 
 std::string_view node_kind_name(NodeKind kind);

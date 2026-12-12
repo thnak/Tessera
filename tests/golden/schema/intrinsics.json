@@ -4553,6 +4553,144 @@
       ],
       "refType": "CustomElement",
       "tag": "CustomElement"
+    },
+    {
+      "acceptsClassName": true,
+      "acceptsStyle": true,
+      "children": "none",
+      "constraints": [
+        {
+          "code": "TESSERA_JSX_CANVAS_CHILDREN",
+          "kind": "custom",
+          "note": "children of any kind are an error; content comes from a registered surface"
+        }
+      ],
+      "events": [
+        {
+          "name": "onClick",
+          "payload": "ClickEvent"
+        },
+        {
+          "name": "onDoubleClick",
+          "note": "the second click on this node within 500 ms and 8 px; follows that click",
+          "payload": "ClickEvent"
+        },
+        {
+          "name": "onPointerDown",
+          "payload": "PointerEvent"
+        },
+        {
+          "name": "onPointerUp",
+          "payload": "PointerEvent"
+        },
+        {
+          "name": "onPointerMove",
+          "payload": "PointerEvent"
+        },
+        {
+          "name": "onPointerEnter",
+          "payload": "PointerEvent"
+        },
+        {
+          "name": "onPointerLeave",
+          "payload": "PointerEvent"
+        },
+        {
+          "name": "onPointerCancel",
+          "payload": "PointerEvent"
+        },
+        {
+          "name": "onWheel",
+          "payload": "WheelEvent"
+        },
+        {
+          "name": "onLongPress",
+          "note": "fires once when the press has been held for the long-press threshold (500 ms default); a long-press-only action needs a keyboard or menu alternative",
+          "payload": "LongPressEvent"
+        },
+        {
+          "name": "onContextMenu",
+          "note": "secondary button, Shift+F10, Menu key or touch long-press; `preventDefault` suppresses the default menu (#1327)",
+          "payload": "ContextMenuEvent"
+        },
+        {
+          "name": "onKeyDown",
+          "note": "delivered while this node or a descendant holds focus",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyUp",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onFocus",
+          "note": "a focusable node only: `tabIndex` is set",
+          "payload": "FocusEvent"
+        },
+        {
+          "name": "onBlur",
+          "payload": "FocusEvent"
+        },
+        {
+          "name": "onSizeChange",
+          "note": "layout observation; no bubbling, not a pointer event",
+          "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
+        }
+      ],
+      "impliedRole": "img",
+      "irKind": "Canvas",
+      "note": "paints nothing by itself; a registered canvas::CanvasSurface draws into its box",
+      "props": [
+        {
+          "lowersTo": "props.label",
+          "name": "label",
+          "note": "accessible name, like Path.label; without it the surface is decorative",
+          "type": "string",
+          "value": "expr"
+        }
+      ],
+      "refType": "Canvas",
+      "tag": "Canvas"
     }
   ],
   "roleTokens": [

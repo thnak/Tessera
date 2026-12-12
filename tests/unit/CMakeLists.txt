@@ -3558,6 +3558,13 @@ target_link_libraries(lowering_nodes_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_nodes COMMAND lowering_nodes_tests)
 
+add_executable(lowering_canvas_tests
+    lowering_canvas_tests.cpp)
+
+target_link_libraries(lowering_canvas_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_canvas COMMAND lowering_canvas_tests)
+
 add_executable(lowering_nodes_role_tests
     lowering_nodes_role_tests.cpp)
 

@@ -1,4 +1,4 @@
-# Other elements: Image, Path, Spacer, Scroll, VirtualList, VirtualGrid, ErrorBoundary, Suspense, Overlay, CustomElement
+# Other elements: Image, Path, Spacer, Scroll, VirtualList, VirtualGrid, ErrorBoundary, Suspense, Overlay, CustomElement, Canvas
 
 Part of [`jsx-intrinsics-v1`](README.md). Notation: README section 2. Common attributes apply as
 stated in [`common-and-events.md`](common-and-events.md) section 1 (its "Not on" column).
@@ -272,3 +272,21 @@ validator rejects that.
 
 The example of `custom-elements-v1.md` section 4 uses `selected ?? "none"` and `useState<number | null>`,
 which the subset rejects (`??`, bare `number`); the example needs a correction [Q23].
+
+## 6. `Canvas`
+
+IR kind `Canvas`; design [`canvas-seam.md`](../../design/canvas-seam.md) (P18). A leaf box whose
+painting belongs to an embedding library through a registered `canvas::CanvasSurface`; it paints
+nothing by itself. Implied role `img`.
+
+| Prop | Type | Req | Default | Value | IR | Notes |
+|---|---|---|---|---|---|---|
+| `label` | string | no | - | E | `props.label` | Accessible name, like `Path.label`: a string literal becomes `aria-label`, an explicit `aria-label` wins, a non-literal is rejected at codegen. Without it (or empty) codegen emits `role="presentation"` and the surface is decorative, like `Image alt=""`; an explicit `role` replaces either arm |
+
+Children: none (`TESSERA_JSX_CANVAS_CHILDREN`). `className`/`style` apply; size is ordinary style
+(`width`, `height`, `aspect-ratio`, flex), there are no size props. Events: the full `View` set
+(click, pointer, wheel, long-press, context menu, keys, focus, `onSizeChange`, and the animation
+events), because a foreign surface is interactive scene content; the surface owner subscribes like
+any behaviour. Ref: `Canvas`. Codegen emits an ordinary scene node of element kind `Canvas` with
+no paint payload; the app's `CanvasHost` (a `NodePaintHook` + `TickHost`) draws the registered
+surface into the node's paint slot, inside its overflow clip, before its children.
