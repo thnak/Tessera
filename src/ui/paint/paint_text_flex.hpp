@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/paint/paint_text_metrics.hpp"
+#include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/cascade.hpp"
@@ -32,7 +33,7 @@ struct FlexTextCentering {
                               text::WhiteSpace white_space,
                               const paint::PaintTextMetricsSource& metrics,
                               const text::TextStyle& style, float content_width,
-                              float content_height);
+                              float content_height, paint::TextLayoutCache* layout_cache = nullptr);
 
 // The resolved horizontal alignment of a text node's lines (`text-align`, logical keywords mirrored
 // under RTL).
