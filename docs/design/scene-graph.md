@@ -134,6 +134,25 @@ Both are borrowed views behind one lazily allocated record, so a plain `View` pa
 declares) marks `Dirty::Style`; the component name types a host for matching, so changing it marks
 the subtree.
 
+Scene depth is bounded at insertion (`kMaxSceneDepth` = 512, `Node::kMaxDepth`). Whole-scene
+passes recurse one C++ frame per level - paint, dirty collect/clear, layout apply, hit testing,
+focus collection - so an uncapped tree is a stack-overflow hazard for exactly the inputs a
+runaway generator produces (teardown was hardened against this first, issue #1487; the sibling
+walks in style/a11y/snapshot already carry budgets). Rather than threading a budget through every
+walk, insertion enforces the invariant: `add_child`/`insert_child` refuse (throw
+`std::invalid_argument`, before any tree state changes) an insertion whose deepest root-to-leaf
+path would cross the cap. The check is O(depth) at mutation time - a parent walk plus the child's
+**cached** subtree height (`Node::subtree_height`, exact, stored in the identity slot's slack so
+`sizeof(Node)` stays 64) - never per frame, and never a walk of the added subtree, which matters
+because generated list code reattaches whole subtrees on every reconcile. Insertion raises the
+cached height up the ancestor chain while a sibling subtree is taller; removal recomputes it from
+the remaining children. 512 matches the style tree's walk budget and is far past real component
+nesting (tens of levels; virtual lists are flat). A detached chain deeper than the cap can still
+be built and torn down (the deferred worklist in `child_list.cpp`), it just can never become a
+live scene. On the compiler side, `ir::validate`'s pre-pass likewise composes a component's depth
+through its reference chain (topologically, iteratively) and refuses a composition past
+`TESSERA_IR_LIMIT_DEPTH`, so the recursive cycle check below it never walks an unbounded chain.
+
 ## 6. Event payloads and generated bindings
 
 Generated components attach handlers to scene nodes instead of subclassing them. Payload record
@@ -174,6 +193,9 @@ propagation prevents the bubble bindings, exactly as it prevents the ancestors' 
 
 - `tests/unit/scene_graph_tests.cpp`: world bounds, deep hit testing, capture/target/bubble
   order, stop propagation, invisible subtree skipping, outside-bounds misses.
+- `tests/unit/scene_depth_cap_tests.cpp`: the `kMaxSceneDepth` insertion invariant - refusal at
+  the cap (parent untouched), reparenting a tall subtree under a deep node, removal lowering the
+  cached height, and normal shallow scenes unaffected.
 - `tests/unit/focus_tests.cpp`: focus transitions, invalid focus, Tab order/wrap, keyboard
   routing to the focused node, pointer-down focus, and focus cleanup on router reset.
 - `tests/unit/scene_dirty_tests.cpp`: dirty-domain marking, ancestor aggregation, clear/recompute,

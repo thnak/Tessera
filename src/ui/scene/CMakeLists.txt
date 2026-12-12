@@ -2,6 +2,7 @@
 
 add_library(tessera_scene STATIC
     node.cpp
+    node_depth.cpp
     wide_table.cpp
     child_list.cpp
     node_parts.cpp

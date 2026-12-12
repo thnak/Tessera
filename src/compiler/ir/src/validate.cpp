@@ -2,12 +2,15 @@
 
 // Module-level checks (docs/specs/ir-v1.md sections 1, 6, 9 and 11).
 
+#include "validate_depth.hpp"
 #include "validate_internal.hpp"
 
+#include <algorithm>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace tessera::compiler::ir {
 namespace {
@@ -170,22 +173,6 @@ void check_unused_types(ValidationContext& context) {
 
 namespace {
 
-// The bounds from docs/design/security.md section 3.2. Depth 128 matches the front end's
-// TESSERA_JSX_LIMIT_DEPTH so an IR tree cannot be deeper than the parser would have accepted, and
-// 200000 matches its token cap for the same reason: the validator must not be the first stage to
-// accept a shape the front end would have refused.
-constexpr int kMaxIrDepth = 128;
-constexpr std::size_t kMaxIrNodes = 200000;
-
-// One measured violation, reported before the recursive walk so the walk never runs on a tree that
-// would overflow it.
-struct IrBoundViolation {
-    bool hit = false;
-    const char* code = "";
-    std::string detail;
-    SourceSpan where;
-};
-
 void check_bounds(std::size_t count, int depth, IrBoundViolation& out, const SourceSpan& where) {
     if (out.hit) {
         return;
@@ -271,6 +258,10 @@ void measure_exprs(const ExprPtr& root, std::size_t& count, IrBoundViolation& ou
 IrBoundViolation measure_module(const IrModule& module) {
     IrBoundViolation out;
     std::size_t count = 0;
+    measure_composed_depth(module, out);
+    if (out.hit) {
+        return out;
+    }
     for (const Component& component : module.components) {
         measure_nodes(component.root, count, out);
         if (out.hit) {

@@ -15,6 +15,7 @@
 #include "paint_overscroll.hpp"
 #include "paint_payloads.hpp"
 #include "paint_properties.hpp"
+#include "paint_scene_depth.hpp"
 #include "paint_shadow.hpp"
 #include "paint_text.hpp"
 #include "paint_text_shadow.hpp"
@@ -363,10 +364,8 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     // Content runs: after background/borders, inside the overflow clip, before children.
     //
     // `text-shadow` (issue #616) wraps the payload emission: the wrapper buffers every run the
-    // payload produces - wrapped lines, span slices, the ellipsized line, the preedit - and emits
-    // their shadows first, so every shadow of the block sits behind every glyph of it. Installing
-    // it here rather than inside `paint_text_lines` keeps that file inside its source-size limit
-    // and puts the wrapper outside the LCD tagger, so a shadow copy is never LCD-eligible.
+    // payload produces and emits their shadows first, so every shadow sits behind every glyph.
+    // Installing it here (outside the LCD tagger) keeps a shadow copy never LCD-eligible.
     const detail::TextShadowList text_shadows =
         detail::parse_text_shadows(style, detail::current_color(style));
     if (text_shadows.empty()) {
@@ -476,6 +475,7 @@ void paint_node_recursive(const Node& node, StyleProvider& styles, PaintSink& si
 
 PaintStats paint_scene(const Node& root, StyleProvider& styles, PaintSink& sink,
                        const PaintContext& context) {
+    check_scene_depth(root);
     PaintStats stats;
     PaintContext effective_context = context;
     if (effective_context.styles == nullptr) {

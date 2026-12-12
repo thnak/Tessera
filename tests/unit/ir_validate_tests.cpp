@@ -425,6 +425,40 @@ void test_depth_limit() {
     const std::string shallow_codes = codes_of(shallow);
     check(shallow_codes.find("TESSERA_IR_LIMIT_DEPTH") == std::string::npos,
           "a tree inside the budget is not rejected for depth");
+
+    // Composed depth: every component's own tree is 20 deep (inside the budget), but each
+    // references the next at its bottom, so instantiation nests ~200 levels - past 128. The
+    // pre-pass composes the reference chain in topological order and refuses it, before the
+    // recursive cycle walk could overflow on it. Components are named/sorted to keep the
+    // unrelated order/identity diagnostics out of the way (codes_of joins with ';').
+    auto composed_module = [](int components, int tree_depth) {
+        ir::IrModule module;
+        module.ir_version = 1;
+        for (int c = 0; c < components; ++c) {
+            ir::Component component;
+            component.id = "comp::C" + std::to_string(c);
+            component.name = "C" + std::to_string(c);
+            component.component_id = std::to_string(c + 1);
+            component.source.file = "composed.tsx";
+            ir::Node* cursor = &component.root;
+            for (int level = 1; level < tree_depth; ++level) {
+                cursor->children.push_back(ir::Node{});
+                cursor = &cursor->children.back();
+            }
+            if (c + 1 < components) {
+                cursor->kind = ir::NodeKind::Component;
+                cursor->component = "comp::C" + std::to_string(c + 1);
+            }
+            module.components.push_back(std::move(component));
+        }
+        return module;
+    };
+    const std::string composed_codes = codes_of(composed_module(10, 20));
+    check(composed_codes.find("TESSERA_IR_LIMIT_DEPTH") != std::string::npos,
+          "a component chain composing past the budget is rejected for depth");
+    const std::string short_codes = codes_of(composed_module(3, 20));
+    check(short_codes.find("TESSERA_IR_LIMIT_DEPTH") == std::string::npos,
+          "a component chain inside the budget is not rejected for depth");
 }
 
 } // namespace

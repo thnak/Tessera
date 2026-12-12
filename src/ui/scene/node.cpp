@@ -205,6 +205,7 @@ Dirty Node::dirt_on_insert(const Node& child) const {
 }
 
 Node& Node::add_child(std::unique_ptr<Node> child) {
+    check_insert_depth(*child); // before any mutation: a refusal leaves the tree untouched
     note_structure_change(*this, *child, children_.size(), StructureOp::Insert);
     child->mark_dirty(dirt_on_insert(*child));
     child->parent_ = this;
@@ -212,10 +213,12 @@ Node& Node::add_child(std::unique_ptr<Node> child) {
     wide_after_insert(children_.size() - 1);
     mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
     absorb_child_dirty(children_.back()->subtree_dirty_);
+    raise_subtree_height(1U + children_.back()->subtree_height());
     return *children_.back();
 }
 
 Node& Node::insert_child(std::size_t index, std::unique_ptr<Node> child) {
+    check_insert_depth(*child); // before any mutation: a refusal leaves the tree untouched
     const std::size_t at = std::min(index, children_.size());
     note_structure_change(*this, *child, at, StructureOp::Insert);
     child->mark_dirty(dirt_on_insert(*child));
@@ -225,6 +228,7 @@ Node& Node::insert_child(std::size_t index, std::unique_ptr<Node> child) {
     wide_after_insert(at);
     mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
     absorb_child_dirty((*inserted)->subtree_dirty_);
+    raise_subtree_height(1U + (*inserted)->subtree_height());
     return **inserted;
 }
 
@@ -249,6 +253,7 @@ std::unique_ptr<Node> Node::remove_child(const Node& child) {
         }
         removed->parent_ = nullptr;
         g_detached.note(removed.get(), this);
+        refresh_subtree_height();
         mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
         // The summary only shrinks when the child carried bits this node does not hold itself.
         if (has_any(removed->subtree_dirty_, ~dirty_)) {

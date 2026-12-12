@@ -13,6 +13,7 @@ add_library(tessera_paint STATIC
     layer_promotion.cpp
     paint_layer_retention.cpp
     paint_pass.cpp
+    paint_scene_depth.cpp
     paint_image.cpp
     image_load.cpp
     image_media.cpp

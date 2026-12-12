@@ -16,6 +16,16 @@ namespace tessera::ui {
 
 using NodeId = std::uint64_t;
 
+// The deepest scene a retained tree may grow (docs/design/scene-graph.md section 5). Whole-scene
+// passes recurse one C++ frame per level - paint, dirty collect/clear, layout apply, hit testing,
+// focus collection - so an uncapped tree is a stack-overflow hazard for exactly the inputs a
+// hostile or runaway generator produces (issue #1487 hardened teardown; this bounds the tree at
+// insertion instead). 512 matches the style tree's walk budget (`kMaxStyleTreeDepth`), is far past
+// real component nesting (tens of levels; virtual lists are flat), and is well inside an 8 MB
+// stack at a few hundred bytes a frame. `add_child`/`insert_child` refuse an insertion that would
+// cross it; see `Node::subtree_height` in node.hpp.
+inline constexpr std::uint32_t kMaxSceneDepth = 512;
+
 // Text-selection policy from `user-select` (stylesheet-v1 section 11, issue #247). `None` blocks
 // starting a selection at this node, `Text` allows it, and `Auto` keeps the default (static text is
 // selectable). The property is inherited, so each node stores its computed value and one explicit
