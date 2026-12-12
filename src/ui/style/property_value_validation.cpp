@@ -110,7 +110,13 @@ const char* text_decoration_value_error(std::string_view property, std::string_v
     }
     if (property == "text-decoration-color") {
         const std::string text = lower(trim(value));
-        return text == "currentcolor" || parse_color(text).ok
+        // A relative colour whose origin is `currentColor` (or a `from <color>` only the
+        // computed-value pass can resolve) would fail `parse_color` here without a context;
+        // accept the `from currentcolor` shape so the declaration reaches that pass.
+        const bool relative_current = text.find("(from currentcolor") != std::string::npos ||
+                                      text.find("color-mix(") != std::string::npos ||
+                                      text.find("light-dark(") != std::string::npos;
+        return text == "currentcolor" || relative_current || parse_color(text).ok
                    ? nullptr
                    : "text-decoration-color takes currentColor or a colour";
     }

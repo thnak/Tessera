@@ -13,8 +13,10 @@
 // The engine's colour is one sRGB `ColorRgba`, so every value is converted to sRGB when it is
 // parsed. A colour outside the sRGB gamut (a wide-gamut `color(display-p3 ...)`, a very chromatic
 // `oklch()`) is gamut mapped by reducing its OKLCH chroma at constant lightness and hue, the CSS
-// Color 4 approach, not by clipping each channel. Relative colour syntax (`from <color>`) is not
-// supported and is an invalid colour.
+// Color 4 approach, not by clipping each channel. CSS Color 5 relative colour syntax
+// (`oklch(from <color> l c h)`, with `currentColor`, channel keywords, plain arithmetic and
+// `calc()`) is supported: the origin is resolved in the function's own space (`color_spaces.cpp`
+// evaluates the substituted channels through the same conversions as the absolute grammar).
 namespace tessera::ui::style::detail {
 
 enum class SpaceParse : std::uint8_t {
@@ -23,7 +25,9 @@ enum class SpaceParse : std::uint8_t {
     Ok,
 };
 
-// `text` is the trimmed, lower-cased value. On `Ok`, `color` holds the sRGB result.
-[[nodiscard]] SpaceParse parse_color_space_function(std::string_view text, ColorRgba& color);
+// `text` is the trimmed, lower-cased value. On `Ok`, `color` holds the sRGB result. `context`
+// supplies `currentColor` for a relative origin and the nesting depth the origin is parsed at.
+[[nodiscard]] SpaceParse parse_color_space_function(std::string_view text, ColorRgba& color,
+                                                    const ColorContext& context, int depth);
 
 } // namespace tessera::ui::style::detail

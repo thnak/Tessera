@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "color_relative.hpp"
+#include "color_space_convert.hpp"
 #include "color_spaces.hpp"
+#include "color_spaces_internal.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/color_oklch.hpp"
 
@@ -118,16 +121,11 @@ ColorRgba map_xyz_d65(const Vec3& xyz, float alpha) {
     return map_linear_srgb(multiply(kXyzToSrgb, xyz), alpha);
 }
 
-// A parsed component: its value and whether it carried a percent sign.
-struct Component {
-    double value = 0.0;
-    bool percent = false;
-    bool none = false;
-};
+} // namespace
 
-std::optional<Component> read_component(std::string_view token) {
+std::optional<SpaceComponent> read_space_component(std::string_view token) {
     if (token == "none") {
-        return Component{0.0, false, true};
+        return SpaceComponent{0.0, false, true};
     }
     const std::string text(token);
     char* end = nullptr;
@@ -137,24 +135,24 @@ std::optional<Component> read_component(std::string_view token) {
     }
     const std::string_view suffix(end);
     if (suffix == "%") {
-        return Component{parsed, true, false};
+        return SpaceComponent{parsed, true, false};
     }
     if (!suffix.empty()) {
         return std::nullopt;
     }
-    return Component{parsed, false, false};
+    return SpaceComponent{parsed, false, false};
 }
 
 // `<number> | <percentage>` where 100% is `full`.
-std::optional<double> scaled(std::string_view token, double full) {
-    const auto component = read_component(token);
+std::optional<double> scaled_component(std::string_view token, double full) {
+    const auto component = read_space_component(token);
     if (!component) {
         return std::nullopt;
     }
     return component->percent ? component->value * full / 100.0 : component->value;
 }
 
-std::optional<double> hue_degrees(std::string_view token) {
+std::optional<double> hue_component(std::string_view token) {
     if (token == "none") {
         return 0.0;
     }
@@ -177,17 +175,20 @@ std::optional<double> hue_degrees(std::string_view token) {
     return std::fmod(std::fmod(value, 360.0) + 360.0, 360.0);
 }
 
-std::optional<float> alpha_value(std::string_view token) {
-    const auto alpha = scaled(token, 1.0);
+std::optional<float> alpha_component(std::string_view token) {
+    if (token == "none") {
+        // A missing alpha is 1, not 0 (CSS Color 5 section 2.1): `none` in an alpha slot is the
+        // way to say "the origin's alpha, ignored" without writing a keyword.
+        return 1.0f;
+    }
+    const auto alpha = scaled_component(token, 1.0);
     if (!alpha) {
         return std::nullopt;
     }
     return static_cast<float>(std::clamp(*alpha, 0.0, 1.0));
 }
 
-// The whitespace-separated words of `text`; nullopt when a comma shows up (these grammars have
-// none).
-std::optional<std::vector<std::string_view>> words(std::string_view text) {
+std::optional<std::vector<std::string_view>> space_words(std::string_view text) {
     std::vector<std::string_view> out;
     std::size_t start = std::string_view::npos;
     for (std::size_t i = 0; i <= text.size(); ++i) {
@@ -207,7 +208,7 @@ std::optional<std::vector<std::string_view>> words(std::string_view text) {
     return out;
 }
 
-ColorRgba hwb_to_rgb(double hue, double white, double black, float alpha) {
+ColorRgba hwb_channels_to_rgb(double hue, double white, double black, float alpha) {
     if (white + black >= 1.0) {
         const auto gray = static_cast<float>(white / (white + black));
         return ColorRgba{gray, gray, gray, alpha};
@@ -224,16 +225,16 @@ ColorRgba hwb_to_rgb(double hue, double white, double black, float alpha) {
                      static_cast<float>(pure[sector][2] * scale + white), alpha};
 }
 
-std::optional<ColorRgba> lab_family(std::string_view name, const std::vector<std::string_view>& c,
-                                    float alpha) {
-    if (c.size() != 3) {
+std::optional<ColorRgba> lab_family_channels(std::string_view name, const std::string_view* c,
+                                             std::size_t count, float alpha) {
+    if (count != 3) {
         return std::nullopt;
     }
     const bool polar = name == "lch" || name == "oklch";
     const bool ok = name == "oklab" || name == "oklch";
-    const auto lightness = scaled(c[0], ok ? 1.0 : 100.0);
-    const auto second = scaled(c[1], ok ? 0.4 : (polar ? 150.0 : 125.0));
-    const auto third = polar ? hue_degrees(c[2]) : scaled(c[2], ok ? 0.4 : 125.0);
+    const auto lightness = scaled_component(c[0], ok ? 1.0 : 100.0);
+    const auto second = scaled_component(c[1], ok ? 0.4 : (polar ? 150.0 : 125.0));
+    const auto third = polar ? hue_component(c[2]) : scaled_component(c[2], ok ? 0.4 : 125.0);
     if (!lightness || !second || !third) {
         return std::nullopt;
     }
@@ -267,19 +268,26 @@ std::optional<ColorRgba> lab_family(std::string_view name, const std::vector<std
     return map_xyz_d65(multiply(kD50ToD65, xyz_d50), alpha);
 }
 
-std::optional<ColorRgba> predefined(const std::vector<std::string_view>& c, float alpha) {
-    if (c.size() != 4) {
+std::optional<ColorRgba> predefined(const std::string_view* c, std::size_t count, float alpha) {
+    if (count != 4) {
         return std::nullopt;
     }
     const std::string_view space = c[0];
     Vec3 v{};
     for (std::size_t i = 0; i < 3; ++i) {
-        const auto value = scaled(c[i + 1], 1.0);
+        const auto value = scaled_component(c[i + 1], 1.0);
         if (!value) {
             return std::nullopt;
         }
         v[i] = *value;
     }
+    return predefined_channels_to_rgb(space, v, alpha);
+}
+
+// The one conversion a `color()` value and a substituted relative channel list share, so
+// `color(srgb from red r g b)` is exactly the colour its channels name.
+std::optional<ColorRgba> predefined_channels_to_rgb(std::string_view space, const Vec3& v,
+                                                    float alpha) {
     if (space == "srgb") {
         return map_linear_srgb(
             {srgb_to_linear_signed(v[0]), srgb_to_linear_signed(v[1]), srgb_to_linear_signed(v[2])},
@@ -316,9 +324,8 @@ std::optional<ColorRgba> predefined(const std::vector<std::string_view>& c, floa
     return std::nullopt;
 }
 
-} // namespace
-
-SpaceParse parse_color_space_function(std::string_view text, ColorRgba& color) {
+SpaceParse parse_color_space_function(std::string_view text, ColorRgba& color,
+                                      const ColorContext& context, int depth) {
     const std::size_t open = text.find('(');
     if (open == std::string_view::npos || text.back() != ')') {
         return SpaceParse::NotSpaceFunction;
@@ -329,36 +336,62 @@ SpaceParse parse_color_space_function(std::string_view text, ColorRgba& color) {
         return SpaceParse::NotSpaceFunction;
     }
     std::string_view args = text.substr(open + 1, text.size() - open - 2);
+    // CSS Color 5 relative syntax first: `from <color>` cannot be read by the absolute grammar
+    // below, and a relative call whose origin does not resolve is invalid, not a fallthrough.
+    {
+        std::string_view body = args;
+        std::string_view alpha_body;
+        int scan_depth = 0;
+        for (std::size_t i = 0; i < args.size(); ++i) {
+            if (args[i] == '(') {
+                ++scan_depth;
+            } else if (args[i] == ')') {
+                --scan_depth;
+            } else if (args[i] == '/' && scan_depth == 0) {
+                body = args.substr(0, i);
+                alpha_body = tessera::detail::trim(args.substr(i + 1));
+                break;
+            }
+        }
+        if (starts_relative_origin(tessera::detail::trim(body), 0)) {
+            const auto relative = relative_color(name, body, alpha_body, context, depth);
+            if (!relative) {
+                return SpaceParse::Invalid;
+            }
+            color = *relative;
+            return SpaceParse::Ok;
+        }
+    }
     float alpha = 1.0f;
     const std::size_t slash = args.find('/');
     if (slash != std::string_view::npos) {
-        const auto parsed = alpha_value(tessera::detail::trim(args.substr(slash + 1)));
+        const auto parsed = alpha_component(tessera::detail::trim(args.substr(slash + 1)));
         if (!parsed) {
             return SpaceParse::Invalid;
         }
         alpha = *parsed;
         args = args.substr(0, slash);
     }
-    const auto parts = words(args);
+    const auto parts = space_words(args);
     if (!parts) {
         return SpaceParse::Invalid;
     }
     std::optional<ColorRgba> result;
     if (name == "color") {
-        result = predefined(*parts, alpha);
+        result = predefined(parts->data(), parts->size(), alpha);
     } else if (name == "hwb") {
         if (parts->size() == 3) {
-            const auto hue = hue_degrees((*parts)[0]);
+            const auto hue = hue_component((*parts)[0]);
             // A bare number is a percentage point count, as for hsl(): 100 and 100% agree.
-            const auto white = scaled((*parts)[1], 100.0);
-            const auto black = scaled((*parts)[2], 100.0);
+            const auto white = scaled_component((*parts)[1], 100.0);
+            const auto black = scaled_component((*parts)[2], 100.0);
             if (hue && white && black) {
-                result = hwb_to_rgb(*hue, std::clamp(*white / 100.0, 0.0, 1.0),
-                                    std::clamp(*black / 100.0, 0.0, 1.0), alpha);
+                result = hwb_channels_to_rgb(*hue, std::clamp(*white / 100.0, 0.0, 1.0),
+                                             std::clamp(*black / 100.0, 0.0, 1.0), alpha);
             }
         }
     } else {
-        result = lab_family(name, *parts, alpha);
+        result = lab_family_channels(name, parts->data(), parts->size(), alpha);
     }
     if (!result) {
         return SpaceParse::Invalid;

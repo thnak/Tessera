@@ -46,6 +46,26 @@ bool is_color_property(PropertyId property) {
     return name == "color" || (name.size() > 6 && name.substr(name.size() - 6) == "-color");
 }
 
+// True when a colour property value cannot be converted yet because it needs the element's
+// context: a `var()` reference (substituted later) or a `from currentColor` relative origin
+// (the element's own `color`). `light-dark()`/`color-mix()` and a relative colour with a
+// concrete origin are context-free colours and were always converted here; deferring those
+// would drop them from the typed table. On a deferred value this function returns nullopt,
+// which the cascade reads as a hole and re-resolves after substitution.
+bool holds_deferred_color_call(std::string_view lowered) {
+    return lowered.find("var(") != std::string_view::npos ||
+           lowered.find("(from currentcolor") != std::string_view::npos ||
+           lowered.find("env(") != std::string_view::npos;
+}
+
+// The CSS-wide keywords keep their keyword meaning on a colour property (a `color: inherit`
+// inherits, it does not become a colour named inherit), and `currentcolor` stays the keyword
+// the paint pass resolves. Everything else that parses as a colour converts.
+bool is_css_wide_keyword(std::string_view lowered) {
+    return lowered == "inherit" || lowered == "initial" || lowered == "unset" ||
+           lowered == "revert" || lowered == "revert-layer" || lowered == "currentcolor";
+}
+
 // A number as CSS writes it: optional sign, digits, optional fraction. No exponent, so a unit
 // suffix such as `em` is never read as one.
 bool split_number(std::string_view text, float& value, std::string_view& suffix) {
@@ -168,8 +188,7 @@ std::optional<ComputedValue> parse_typed_value(PropertyId property, std::string_
     }
     if (is_color_property(property)) {
         const std::string lowered = lower(text);
-        if (lowered != "currentcolor" && lowered != "inherit" && lowered != "initial" &&
-            lowered != "unset") {
+        if (!is_css_wide_keyword(lowered) && !holds_deferred_color_call(lowered)) {
             const ColorParseResult color = parse_color(text);
             if (color.ok) {
                 value.tag = ValueTag::Color;

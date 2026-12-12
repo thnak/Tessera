@@ -27,6 +27,10 @@ add_library(tessera_style STATIC
     color.cpp
     color_functions.cpp
     color_spaces.cpp
+    color_relative.cpp
+    color_relative_origin.cpp
+    color_relative_substitute.cpp
+    color_space_convert.cpp
     gradient.cpp
     background_layers.cpp
     mask_layers.cpp

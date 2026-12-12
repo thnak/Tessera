@@ -3,7 +3,10 @@
 #include "var_color.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
+#include <cmath>
+#include <cstdio>
 #include <optional>
 #include <string>
 #include <utility>
@@ -31,15 +34,40 @@ ColorContext color_context_for(const ComputedStyle& style, const ComputedStyle* 
         }
         return std::nullopt;
     };
+    ColorContext context;
     if (const std::optional<bool> own = read(style.find("color-scheme"))) {
-        return ColorContext{*own};
-    }
-    if (parent != nullptr) {
+        context.dark = *own;
+    } else if (parent != nullptr) {
         if (const std::optional<bool> inherited = read(parent->find("color-scheme"))) {
-            return ColorContext{*inherited};
+            context.dark = *inherited;
         }
     }
-    return ColorContext{};
+    // `from currentColor` reads the element's own resolved `color` (CSS Color 5 section 2.1),
+    // as an absolute colour rather than the keyword. The cascade has already resolved this
+    // element's `color` (it computes before the colour functions), and `find` falls back to the
+    // registry initial (`black`) when nothing was declared, so there is always a value — except
+    // `color: oklch(from currentColor ...)` itself, whose own value is still the relative call:
+    // that is the CSS self-reference, which reads the *inherited* colour instead.
+    static thread_local ColorRgba current_storage;
+    if (const style::StyleValue text = style.find("color")) {
+        const ColorParseResult parsed = parse_color(*text, context);
+        if (parsed.ok) {
+            current_storage = parsed.color;
+            context.current_color = &current_storage;
+            return context;
+        }
+        if (parent != nullptr) {
+            if (const style::StyleValue inherited = parent->find("color")) {
+                const ColorParseResult parent_color = parse_color(*inherited, context);
+                if (parent_color.ok) {
+                    current_storage = parent_color.color;
+                    context.current_color = &current_storage;
+                    return context;
+                }
+            }
+        }
+    }
+    return context;
 }
 
 // Substitutes `light-dark()`/`color-mix()` in every non-custom property. A malformed call is
@@ -57,13 +85,33 @@ void resolve_color_functions(ComputedStyle& style, const ComputedStyle* parent,
         if (property.starts_with("--") || value.find('(') == std::string::npos) {
             continue;
         }
+        // A CSS-wide keyword (`inherit`, `initial`, ...) is resolved by the cascade's own
+        // keyword handling, never by colour substitution: `color: inherit` must not be read
+        // as a malformed colour call merely because a sibling pass left it in the delta.
+        {
+            std::string lowered(value);
+            std::transform(lowered.begin(), lowered.end(), lowered.begin(),
+                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            const std::string_view trimmed = [&] {
+                const std::size_t first = lowered.find_first_not_of(" \t\r\n\f");
+                if (first == std::string::npos) {
+                    return std::string_view{};
+                }
+                const std::size_t last = lowered.find_last_not_of(" \t\r\n\f");
+                return std::string_view(lowered).substr(first, last - first + 1);
+            }();
+            if (trimmed == "inherit" || trimmed == "initial" || trimmed == "unset" ||
+                trimmed == "revert" || trimmed == "revert-layer" || trimmed == "currentcolor") {
+                continue;
+            }
+        }
         std::string resolved = value;
         if (!detail::substitute_color_functions(resolved, context)) {
             if (diagnostics != nullptr) {
                 diagnostics->push_back(StyleDiagnostic{
                     StyleDiagnosticKind::UnsupportedValue, 0, property,
-                    "light-dark()/color-mix() call is malformed or uses an unsupported "
-                    "interpolation space"});
+                    "light-dark()/color-mix() or relative colour call is malformed or uses an "
+                    "unsupported interpolation space"});
             }
             if (is_inherited_property(property) && parent != nullptr) {
                 if (const auto inherited = parent->find(property); inherited != nullptr) {
