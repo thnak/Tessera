@@ -8516,6 +8516,19 @@ prop packages/tessera-ui/TopNavItem.tsx TopNavItem.label
 prop packages/tessera-ui/TopNavItem.tsx TopNavItem.onSelect
 prop packages/tessera-ui/TopNavItem.tsx TopNavItem.selected
 
+component packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow
+prop packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow.gap
+prop packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow.itemDisabled
+prop packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow.itemLabels
+prop packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow.itemValues
+prop packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow.label
+prop packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow.moreLabel
+prop packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow.onProduct
+prop packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow.onSelect
+prop packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow.productIcon
+prop packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow.productName
+prop packages/tessera-ui/TopNavOverflow.tsx TopNavOverflow.selectedIndex
+
 component packages/tessera-ui/TransferList.tsx TransferList
 prop packages/tessera-ui/TransferList.tsx TransferList.applyLabel
 prop packages/tessera-ui/TransferList.tsx TransferList.availableLabel
