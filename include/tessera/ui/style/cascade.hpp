@@ -317,6 +317,7 @@ public:
         Interaction,
         Transitions,
         BoxShadows,
+        TextShadows,
         Count
     };
     template<class T, class Build>
