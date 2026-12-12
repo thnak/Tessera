@@ -117,6 +117,33 @@ record is per node and never relaxed (an auto-height row that later gets a fixed
 node is re-created); the dirty children are listed on a per-thread stack that grows once, not allocated per pass,
 and the limit is 1 024 entries.
 
+## Patch 17: the keep extended to row direction
+
+Patch 14 excluded row-direction parents by construction (`isColumn` in `canKeepCleanChildren`); a row container
+therefore re-ran the whole flex pass when one fixed-size item was dirtied, while the equivalent column kept. At
+2 000 fixed-size items that was 2 000 item visits and an 848 us median against the column's 1 visit and 10 us
+(`tests/benchmarks/cpu/row_skip_probe.cpp`). The extension keeps the same size-stability proof and bit-identical
+requirement, and adds exactly the terms that make a row different from a column:
+
+1. **Baseline alignment** is the only row-only positioning term: a row owner places a baseline-aligned child by
+   its baseline (steps 6 and 8 of `calculateLayoutImpl`), and `calculateBaseline` reads through the child's
+   subtree. A column never baselines a child (`isBaselineLayout` is false for columns and
+   `resolveChildAlignment` maps `Baseline` to `FlexStart`), so the check is inert there. For a row owner the
+   keep additionally requires `isBaselineLayout(parent)` false (neither `align-items` nor any child's
+   `align-self` is `Baseline`) and no node under a dirty child carrying a baseline (no baseline function, no
+   reference-baseline node). The subtree walk matches the existing absolute-descendant walk.
+2. **Space-distribution `justify-content`** (`SpaceBetween`/`SpaceAround`/`SpaceEvenly`) is excluded for rows:
+   its offsets are recomputed from the line total, which the keep does not re-derive.
+3. **Wrap stays excluded in both directions.** `align-content` and the line-break pass rewrite positions even
+   when every item size is stable, so the same guard does not generalize to wrap rows.
+
+The fuzz also found an upstream staleness hole the keep depends on: `YGNodeSetBaselineFunc` stored the callback
+without dirtying, so a baseline-function change on an attached node left cached boxes wrong by construction
+(a 2.4 pt drift in the fuzz, reproduced with the keep disabled). The setter now marks dirty and propagates on a
+presence change, as `YGNodeSetIsReferenceBaseline` already did upstream; setting the same function is a no-op.
+After the extension the probe reads 1 visited item and a 26 us median for the row, boxes bit-identical to a
+from-scratch layout (60 seeds x 120 randomized edit steps, exact float equality).
+
 ## Patch 16: the node as role types and seven cache-line groups
 
 The owner rule is that every per-node record is split into pieces of at most 64 bytes. `facebook::yoga::Node` was 416
