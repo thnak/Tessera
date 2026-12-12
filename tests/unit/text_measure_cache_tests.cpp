@@ -203,7 +203,8 @@ int main() {
         };
         if (!expect(at(tessera::ui::perf::Counter::TextMeasureMiss) == 3, "registry miss count") ||
             !expect(at(tessera::ui::perf::Counter::TextMeasureHit) == 1, "registry hit count") ||
-            !expect(at(tessera::ui::perf::Counter::TextMeasureEvict) == 1, "registry evict count") ||
+            !expect(at(tessera::ui::perf::Counter::TextMeasureEvict) == 1,
+                    "registry evict count") ||
             !expect(promoted.stats().misses == 3 && promoted.stats().hits == 1 &&
                         promoted.stats().evictions == 1,
                     "the registry mirrors the local stats")) {

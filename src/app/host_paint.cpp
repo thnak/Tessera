@@ -40,7 +40,8 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
     context.image_media = impl_->pipeline->image_media_cache();
     context.media = impl_->media_context;
     impl_->pipeline->set_media_context(impl_->media_context);
-    const ui::paint::PaintStats stats = ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
+    const ui::paint::PaintStats stats =
+        ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
     impl_->last_paint_ms = paint_timer.elapsed_ms();
     return stats;
 }

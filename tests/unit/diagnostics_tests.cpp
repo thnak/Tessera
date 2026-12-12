@@ -98,7 +98,8 @@ int main() {
         return 6;
     }
     diagnostics.record(FrameDiagnosticsSample{});
-    if (!expect(diagnostics.total_frame_ms() == 4.5 && diagnostics.total_dependency_walk_visits() == 12,
+    if (!expect(diagnostics.total_frame_ms() == 4.5 &&
+                    diagnostics.total_dependency_walk_visits() == 12,
                 "a written-zero sample adds nothing")) {
         return 7;
     }

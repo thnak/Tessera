@@ -465,7 +465,8 @@ void AppHost::Impl::record_frame_diagnostics() {
     sample.dependency_walk_visits = 0;
     if (allocation_counter_) {
         const std::size_t allocations = allocation_counter_(allocation_counter_user_);
-        sample.allocations = allocations >= allocations_reported_ ? allocations - allocations_reported_ : 0;
+        sample.allocations =
+            allocations >= allocations_reported_ ? allocations - allocations_reported_ : 0;
         allocations_reported_ = allocations;
     }
     frame_diagnostics.record(sample);

@@ -9,12 +9,12 @@
 #include "tessera/app/system_motion.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/perf_counters.hpp"
-#include "tessera/ui/text/text_measure.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/text/text_measure.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -536,7 +536,8 @@ Text { font-size: 16px; color: #e2e8f0; }
         tessera::app::AppHost diag_host(diag_root, compile_stylesheet(R"(
 .card { width: 200px; height: 100px; padding: 8px; background-color: #1e293b; }
 Text { font-size: 16px; color: #e2e8f0; }
-)"), diag_loop, diag_config);
+)"),
+                                        diag_loop, diag_config);
 
         std::size_t fake_count = 0;
         diag_host.set_allocation_counter(&fake_allocations, &fake_count);
@@ -553,9 +554,9 @@ Text { font-size: 16px; color: #e2e8f0; }
                     "a stalled ManualClock writes zero stage durations") ||
             !expect(diag.total_style_ms() == 0.0 && diag.total_frame_ms() == 0.0,
                     "the cumulative stage totals are zero too") ||
-            !expect(diag.last().allocations == 0, "no allocation happened between hook and frame") ||
-            !expect(diag.last().allocation_bytes == 0 &&
-                        diag.last().arena_high_water_bytes == 0,
+            !expect(diag.last().allocations == 0,
+                    "no allocation happened between hook and frame") ||
+            !expect(diag.last().allocation_bytes == 0 && diag.last().arena_high_water_bytes == 0,
                     "bytes and arena high-water stay honestly zero (no producer)") ||
             !expect(diag_paint.painted, "the diagnostics frame painted") ||
             !expect(measurer->calls >= 1, "layout measured the text through the cache")) {
@@ -563,14 +564,15 @@ Text { font-size: 16px; color: #e2e8f0; }
         }
         const auto perf_after_first = tessera::ui::perf::snapshot();
         const auto first_delta = tessera::ui::perf::delta(perf_before, perf_after_first);
-        if (!expect(first_delta[static_cast<std::size_t>(tessera::ui::perf::Counter::TextMeasureMiss)] >=
-                        1,
+        if (!expect(first_delta[static_cast<std::size_t>(
+                        tessera::ui::perf::Counter::TextMeasureMiss)] >= 1,
                     "the first layout's text measures are misses in the registry") ||
-            !expect(first_delta[static_cast<std::size_t>(tessera::ui::perf::Counter::SinkShapeHit)] ==
+            !expect(
+                first_delta[static_cast<std::size_t>(tessera::ui::perf::Counter::SinkShapeHit)] ==
                         0 &&
-                        first_delta[static_cast<std::size_t>(
-                            tessera::ui::perf::Counter::SinkShapeMiss)] == 0,
-                    "the recording sink has no shape cache to count")) {
+                    first_delta[static_cast<std::size_t>(
+                        tessera::ui::perf::Counter::SinkShapeMiss)] == 0,
+                "the recording sink has no shape cache to count")) {
             return 41;
         }
 
@@ -605,17 +607,16 @@ Text { font-size: 16px; color: #e2e8f0; }
                     "the allocation hook differences successive readings") ||
             !expect(diag.last().layout_ms >= 10.0,
                     "the layout bracket reads the in-frame advance") ||
-            !expect(diag.last().paint_ms >= 4.0,
-                    "the paint bracket reads its advance") ||
+            !expect(diag.last().paint_ms >= 4.0, "the paint bracket reads its advance") ||
             !expect(diag.last().frame_ms ==
                         diag.last().style_ms + diag.last().layout_ms + diag.last().paint_ms,
                     "the stage durations compose into the frame total")) {
             return 42;
         }
-        const auto second_delta = tessera::ui::perf::delta(perf_after_first,
-                                                             tessera::ui::perf::snapshot());
-        if (!expect(second_delta[static_cast<std::size_t>(tessera::ui::perf::Counter::TextMeasureHit)] >=
-                        1,
+        const auto second_delta =
+            tessera::ui::perf::delta(perf_after_first, tessera::ui::perf::snapshot());
+        if (!expect(second_delta[static_cast<std::size_t>(
+                        tessera::ui::perf::Counter::TextMeasureHit)] >= 1,
                     "a repeat measure is served from the layout cache")) {
             return 43;
         }

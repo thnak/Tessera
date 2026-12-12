@@ -37,9 +37,10 @@ int main() {
 
     // The Phase 1 names are pinned: a bench or a script keys on these strings, so a rename must
     // be a reviewed baseline change, not a quiet edit.
-    check(tessera::ui::perf::kCounterNames[static_cast<std::size_t>(Counter::DependencyWalkVisits)] ==
-              "dependency_walk_visits",
-          "dependency walk visits name");
+    check(
+        tessera::ui::perf::kCounterNames[static_cast<std::size_t>(Counter::DependencyWalkVisits)] ==
+            "dependency_walk_visits",
+        "dependency walk visits name");
     check(tessera::ui::perf::kCounterNames[static_cast<std::size_t>(Counter::TextMeasureHit)] ==
               "text_measure_hit",
           "text measure hit name");
