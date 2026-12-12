@@ -2,6 +2,7 @@
 
 add_library(tessera_frame STATIC
     frame_pipeline.cpp
+    frame_pipeline_paint.cpp
     # Dormant subtrees: `content-visibility` parks the children of a node (ADR-087).
     dormancy.cpp
     dormancy_shape.cpp

@@ -380,21 +380,15 @@ public:
         return image_layout_;
     }
 
-    // The sampler state of a lazily created sampled view: `bind_sampled_target` has the device
-    // create the sampler and descriptor set once, at the target's first bind, and they live until
-    // the target dies. This is what keeps a steady-state sampled bind allocation-free.
-    [[nodiscard]] VkSampler sampled_sampler() const {
-        return sampler_;
-    }
-    [[nodiscard]] VkDescriptorSet sampled_descriptor_set() const {
-        return descriptor_set_;
-    }
+    // Lazily created sampled-view state (sampler + descriptor set(s); bodies in
+    // vulkan_sampled_target.cpp): created once at the first bind, freed with the target, so a
+    // steady-state sampled bind allocates nothing.
+    [[nodiscard]] VkSampler sampled_sampler() const;
+    [[nodiscard]] VkDescriptorSet sampled_descriptor_set() const;
     void set_sampled_descriptor(VkSampler sampler, VkDescriptorSet descriptor_set,
-                                VkDescriptorPool pool) const {
-        sampler_ = sampler;
-        descriptor_set_ = descriptor_set;
-        descriptor_pool_ = pool;
-    }
+                                VkDescriptorPool pool) const;
+    [[nodiscard]] VkDescriptorSet second_sampled_descriptor_set() const;
+    void set_second_sampled_descriptor(VkDescriptorSet descriptor_set, VkDescriptorPool pool) const;
 
     // Swapchain images carry a binary semaphore (owned by the swapchain). A render submission
     // signals it and present waits on it, so present never races the GPU's rendering. The
@@ -475,6 +469,8 @@ private:
     mutable VkSampler sampler_ = VK_NULL_HANDLE;
     mutable VkDescriptorSet descriptor_set_ = VK_NULL_HANDLE;
     mutable VkDescriptorPool descriptor_pool_ = VK_NULL_HANDLE;
+    mutable VkDescriptorSet second_descriptor_set_ = VK_NULL_HANDLE;
+    mutable VkDescriptorPool second_descriptor_pool_ = VK_NULL_HANDLE;
     VkSemaphore render_finished_ = VK_NULL_HANDLE;
     mutable bool render_pending_ = false;
     mutable bool content_initialized_ = false;

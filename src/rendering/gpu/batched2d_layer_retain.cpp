@@ -33,7 +33,10 @@ std::uint64_t mix(std::uint64_t seed, std::uint64_t value) {
 } // namespace
 
 std::uint32_t Batched2DRenderer::degradations() const {
-    return retain_.degraded + layers_flat_ + layer_masks_unsupported_ + layer_filters_unsupported_;
+    // A blend falling back to `normal` degrades the retained recording the same way a mask or
+    // filter does: the kept pixels answer a later frame's blend, not this frame's fallback.
+    return retain_.degraded + layers_flat_ + layer_masks_unsupported_ + layer_filters_unsupported_ +
+           layer_blends_unsupported_;
 }
 
 RetainedLayerStats Batched2DRenderer::retained_layer_stats() const {
@@ -79,10 +82,12 @@ rhi::RenderTarget* Batched2DRenderer::begin_retain_record(const LayerRetainPendi
     return retain_.cache->reserve(pending.owner, pending.key, region);
 }
 
-void Batched2DRenderer::push_retained_layer(const LayerRetainPending& pending, float opacity) {
+void Batched2DRenderer::push_retained_layer(const LayerRetainPending& pending, float opacity,
+                                            LayerBlendMode blend) {
     LayerFrame layer;
     layer.opacity = std::isfinite(opacity) ? std::clamp(opacity, 0.0f, 1.0f) : 1.0f;
     layer.previous_alpha_scale = alpha_scale_;
+    layer.blend = blend;
     layer.retain.retained = true;
     layer.retain.owner = pending.owner;
     layer.retain.target = pending.entry.target;
@@ -115,8 +120,21 @@ void Batched2DRenderer::pop_retained_layer(const LayerFrame& layer) {
     frame.content_scale_y = content_scale_y_;
     frame.seam = GlassCompositor::PassSeam{this, &Batched2DRenderer::resume_pass_callback};
     const rhi::Offset2D origin{layer.retain.placement.x, layer.retain.placement.y};
-    if (!glass_.composite_layer(frame, *layer.retain.target, layer_scissors(layer), layer.opacity,
-                                origin)) {
+    // A retained layer's pixels are the source only (the blend reads the live backdrop under
+    // them), so the blend applies at this composite exactly as on a fresh layer; a blend that
+    // cannot run falls back to `normal`, counted like the fresh path.
+    bool composited = false;
+    if (layer.blend != LayerBlendMode::Normal) {
+        composited = glass_.composite_blend_layer(
+            frame, *layer.retain.target, layer_scissors(layer), layer.opacity, layer.blend, origin);
+        if (composited) {
+            ++layer_blends_applied_;
+        } else {
+            ++layer_blends_unsupported_;
+        }
+    }
+    if (!composited && !glass_.composite_layer(frame, *layer.retain.target, layer_scissors(layer),
+                                               layer.opacity, origin)) {
         resume_pass(); // unreachable while retain_layer() checked layers_supported()
         return;
     }

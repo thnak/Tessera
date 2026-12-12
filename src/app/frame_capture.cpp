@@ -72,7 +72,8 @@ bool run_capture(ui::Node& root, CaptureSheet sheet, const CaptureOptions& optio
     rendering::gpu::Batched2DRenderer renderer(
         *device, *pipeline, *white, rendering::gpu::Batched2DConfig{4096, true, false},
         rendering::gpu::GlassPipelines{glass.blur.get(), glass.composite.get(), glass.mask.get(),
-                                       glass.mask_out.get(), glass.mask_xor.get()});
+                                       glass.mask_out.get(), glass.mask_xor.get(),
+                                       glass.blend.get()});
     detail::TextStack text(*device, options.font_path, options.extra_font_paths);
     detail::VectorStack vectors(*device, format, options.vector_assets, options.vector_bundles,
                                 rendering::vulkan::path_raster_pipeline_descs(), false);

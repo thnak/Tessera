@@ -104,6 +104,11 @@ public:
     [[nodiscard]] bool supports_analytic_gradients() const override {
         return storage_buffer_capacity_ > 0;
     }
+    // RHI 1.27: the second sampled layout is created with the device; a null layout means this
+    // generation could not create it and pipelines asking for it refuse creation.
+    [[nodiscard]] bool supports_second_sampled_target() const override {
+        return second_sampled_layout_ != VK_NULL_HANDLE;
+    }
     // The RHI timestamp probe: the selected queue family's timestampValidBits, that family's
     // graphics capability, and the device's timestampPeriod (docs/design/performance.md 6.1).
     [[nodiscard]] rhi::GpuTimestampCapability timestamp_capability() const override {
@@ -276,6 +281,13 @@ public:
     // steady-state bind allocates nothing); the sampler and the set are released by the target's
     // destructor.
     [[nodiscard]] VkDescriptorSet sampled_descriptor(const VulkanRenderTarget& target);
+    // RHI 1.27: the same view in a set for the second-sampled layout (slot-1 bind; same caching
+    // contract as sampled_descriptor).
+    [[nodiscard]] VkDescriptorSet second_sampled_descriptor(const VulkanRenderTarget& target);
+    // One set from `layout` (the primary allocator hardcodes descriptor_set_layout_).
+    VkDescriptorSet allocate_descriptor_set_for_layout(const char* what,
+                                                       VkDescriptorSetLayout layout,
+                                                       VkDescriptorPool& pool);
 
     // One COMBINED_IMAGE_SAMPLER set from the device's pool list (issue #480). `pool` is the pool
     // the set came from; free it with vkFreeDescriptorSets on that pool. Tries the current pool,
@@ -342,6 +354,14 @@ private:
     // stage, created only when the device reports a non-zero per-stage storage-buffer limit.
     void create_storage_buffer_layout();
     void destroy_storage_buffer();
+    // The second sampled-image layout (RHI 1.27): one COMBINED_IMAGE_SAMPLER binding in the
+    // fragment stage, the set a `second_sampled` pipeline declares at kSecondSampledSet. Created
+    // with the device (vulkan_sampled_target.cpp); a null layout refuses such pipelines.
+    void create_second_sampled_layout();
+    void destroy_second_sampled_layout();
+    [[nodiscard]] VkDescriptorSetLayout second_sampled_layout() const {
+        return second_sampled_layout_;
+    }
     // Descriptor pools (issue #480): one pool holds kDescriptorSetsPerPool sets; when it is full
     // the device grows a list instead of failing, up to kMaxDescriptorPools.
     static constexpr std::uint32_t kDescriptorSetsPerPool = 1024;
@@ -410,6 +430,10 @@ private:
     VkDescriptorSetLayout storage_buffer_layout_ = VK_NULL_HANDLE;
     VkDescriptorSet storage_buffer_set_ = VK_NULL_HANDLE;
     VkDescriptorPool storage_buffer_pool_ = VK_NULL_HANDLE;
+    // The second sampled-image layout (RHI 1.27), set kSecondSampledSet. Each sampled target owns
+    // its set (like the primary image's), so no device-held set: VK_NULL_HANDLE only when layout
+    // creation failed, which also answers supports_second_sampled_target() false.
+    VkDescriptorSetLayout second_sampled_layout_ = VK_NULL_HANDLE;
     VkDescriptorPool descriptor_pool_ = VK_NULL_HANDLE; // the pool new sets are tried in first
     std::vector<VkDescriptorPool> descriptor_pools_;
     std::vector<CommandResources> free_commands_;

@@ -301,7 +301,16 @@ void replay_record_walk(const PaintRecord& record, PaintSink& sink, PaintStats& 
                         const ReplayWalk& walk, PaintChildWalk paint_child, void* context);
 
 // The recursive node paint (paint_pass.cpp), declared here so the hit walk in
-// paint_cache_walk.cpp can reach it without the pass header naming the recursion.
+// paint_cache_walk.cpp can reach it without the pass header naming the recursion. The
+// promotion-aware entry and its impl are declared alongside for the paint_scene entry TU
+// (paint_scene_entry.cpp), split out of paint_pass.cpp for the source-size budget.
+void paint_node(const Node& node, StyleProvider& styles, PaintSink& sink, PaintStats& stats,
+                const PaintContext& context, Frame frame, const PaintScope& scope,
+                const ClipScope& clip_scope, const PassState& pass);
+void paint_node_recursive_impl(const Node& node, StyleProvider& styles, PaintSink& sink,
+                               PaintStats& stats, const PaintContext& context, Frame frame,
+                               const PaintScope& scope, const ClipScope& clip_scope,
+                               const PassState& pass);
 void paint_node_recursive(const Node& node, StyleProvider& styles, PaintSink& sink,
                           PaintStats& stats, const PaintContext& context, Frame frame,
                           const PaintScope& scope, const ClipScope& clip_scope,

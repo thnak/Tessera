@@ -90,6 +90,10 @@ public:
         return static_cast<float>(filter_reach_q_) * kReachStep;
     }
 
+    // The node's own `mix-blend-mode` (Compositing 1 section 5) lives on NodeDecor, not here:
+    // this record is exactly 24 bytes (PaintOutsets 20 + two 16-bit scalars) with no spare byte.
+    // See NodeDecor::blend_mode.
+
 private:
     static constexpr float kSigmaStep = 1.0f / 64.0f; // range 0..1023.98 px
     static constexpr float kReachStep = 0.25f;        // range 0..16383.75 px

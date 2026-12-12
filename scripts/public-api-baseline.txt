@@ -1765,6 +1765,17 @@ header include/tessera/rendering/gpu/batched2d_renderer.hpp
 class include/tessera/rendering/gpu/batched2d_renderer.hpp tessera::rendering::gpu::Batched2DRenderer
 struct include/tessera/rendering/gpu/batched2d_renderer.hpp tessera::rendering::gpu::ShadowCarveBox
 
+header include/tessera/rendering/gpu/blend_mode.hpp
+struct include/tessera/rendering/gpu/blend_mode.hpp tessera::rendering::gpu::BlendPushConstants
+enum include/tessera/rendering/gpu/blend_mode.hpp tessera::rendering::gpu::LayerBlendMode
+function include/tessera/rendering/gpu/blend_mode.hpp tessera::rendering::gpu::blend_pixels
+function include/tessera/rendering/gpu/blend_mode.hpp tessera::rendering::gpu::composite_blend
+function include/tessera/rendering/gpu/blend_mode.hpp tessera::rendering::gpu::detail::lum
+function include/tessera/rendering/gpu/blend_mode.hpp tessera::rendering::gpu::detail::sat
+function include/tessera/rendering/gpu/blend_mode.hpp tessera::rendering::gpu::detail::set_lum
+function include/tessera/rendering/gpu/blend_mode.hpp tessera::rendering::gpu::detail::set_sat
+function include/tessera/rendering/gpu/blend_mode.hpp tessera::rendering::gpu::detail::soft_light_component
+
 header include/tessera/rendering/gpu/clip.hpp
 struct include/tessera/rendering/gpu/clip.hpp tessera::rendering::gpu::clip::RoundedRect
 function include/tessera/rendering/gpu/clip.hpp tessera::rendering::gpu::clip::clamp_radii
@@ -1895,6 +1906,7 @@ header include/tessera/rendering/gpu/shader_ids.hpp
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBatched2dArrayShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBatched2dLcdShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBatched2dShaderId
+constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBlendCompositeShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kGlassBlurShaderId
 
 header include/tessera/rendering/gpu/surface_renderer.hpp
@@ -2177,11 +2189,15 @@ constant include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::kMaxCo
 constant include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::kMemoryCategoryCount
 constant include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::kSampleCount1
 constant include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::kSampleCount4
+constant include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::kSecondSampledSet
 
 header include/tessera/rendering/rhi/version.hpp
 constant include/tessera/rendering/rhi/version.hpp tessera::rendering::rhi::kRhiVersion
 constant include/tessera/rendering/rhi/version.hpp tessera::rendering::rhi::kRhiVersionMajor
 constant include/tessera/rendering/rhi/version.hpp tessera::rendering::rhi::kRhiVersionMinor
+
+header include/tessera/rendering/software/cpu_blend.hpp
+function include/tessera/rendering/software/cpu_blend.hpp tessera::rendering::software::composite_blend_layer
 
 header include/tessera/rendering/software/cpu_canvas.hpp
 class include/tessera/rendering/software/cpu_canvas.hpp tessera::rendering::software::CpuCanvas
@@ -2197,6 +2213,9 @@ header include/tessera/rendering/vulkan/batched2d_pipeline.hpp
 function include/tessera/rendering/vulkan/batched2d_pipeline.hpp tessera::rendering::vulkan::batched2d_array_pipeline_desc
 function include/tessera/rendering/vulkan/batched2d_pipeline.hpp tessera::rendering::vulkan::batched2d_lcd_pipeline_desc
 function include/tessera/rendering/vulkan/batched2d_pipeline.hpp tessera::rendering::vulkan::batched2d_pipeline_desc
+
+header include/tessera/rendering/vulkan/blend_composite_pipeline.hpp
+function include/tessera/rendering/vulkan/blend_composite_pipeline.hpp tessera::rendering::vulkan::blend_composite_pipeline_desc
 
 header include/tessera/rendering/vulkan/glass_blur_pipeline.hpp
 function include/tessera/rendering/vulkan/glass_blur_pipeline.hpp tessera::rendering::vulkan::glass_blur_pipeline_desc
@@ -4716,6 +4735,7 @@ header include/tessera/ui/layout/damage_pass.hpp
 class include/tessera/ui/layout/damage_pass.hpp tessera::ui::layout::DamageTracker
 struct include/tessera/ui/layout/damage_pass.hpp tessera::ui::layout::DamagePassResult
 function include/tessera/ui/layout/damage_pass.hpp tessera::ui::layout::add_scene_damage
+function include/tessera/ui/layout/damage_pass.hpp tessera::ui::layout::node_blend_region
 function include/tessera/ui/layout/damage_pass.hpp tessera::ui::layout::node_damage_rect
 function include/tessera/ui/layout/damage_pass.hpp tessera::ui::layout::node_filter_region
 function include/tessera/ui/layout/damage_pass.hpp tessera::ui::layout::node_glass_dependency_rect
@@ -5699,6 +5719,12 @@ function include/tessera/ui/style/background_layers.hpp tessera::ui::style::form
 function include/tessera/ui/style/background_layers.hpp tessera::ui::style::interpolate_background_layers
 function include/tessera/ui/style/background_layers.hpp tessera::ui::style::parse_background_layers
 constant include/tessera/ui/style/background_layers.hpp tessera::ui::style::kMaxBackgroundLayers
+
+header include/tessera/ui/style/blend_mode.hpp
+enum include/tessera/ui/style/blend_mode.hpp tessera::ui::style::BlendMode
+function include/tessera/ui/style/blend_mode.hpp tessera::ui::style::blend_mode_keyword
+function include/tessera/ui/style/blend_mode.hpp tessera::ui::style::is_supported_blend_mode
+function include/tessera/ui/style/blend_mode.hpp tessera::ui::style::parse_blend_mode
 
 header include/tessera/ui/style/cascade.hpp
 class include/tessera/ui/style/cascade.hpp tessera::ui::style::CascadeTable

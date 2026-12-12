@@ -64,20 +64,23 @@ int z_index_value(const style::ComputedStyle& style) {
 struct SubtreeLayers {
     bool glass = false;
     bool filter = false;
+    bool blend = false;
 
     void merge(const SubtreeLayers& other) {
         glass = glass || other.glass;
         filter = filter || other.filter;
+        blend = blend || other.blend;
     }
 };
 
-// Folds a node's own facts and its children's flags into the node's two subtree bits.
+// Folds a node's own facts and its children's flags into the node's subtree bits.
 SubtreeLayers fold_subtree(Node& node, SubtreeLayers layers) {
     for (const auto& child : node.live_children()) {
-        layers.merge({child->glass_subtree(), child->filter_subtree()});
+        layers.merge({child->glass_subtree(), child->filter_subtree(), child->blend_subtree()});
     }
     node.set_glass_subtree(layers.glass);
     node.set_filter_subtree(layers.filter);
+    node.set_blend_subtree(layers.blend);
     return layers;
 }
 
@@ -146,14 +149,17 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
         (void)style::apply_scroll_style(node, style);
         // The clip shape lives outside the memo: re-assert it like the scroll snap (issue #615).
         sync_clip_shape(node, style, result);
-        SubtreeLayers layers{node.glass_blur_sigma() > 0.0f, node.filter_reach() > 0.0f};
+        SubtreeLayers layers{node.glass_blur_sigma() > 0.0f, node.filter_reach() > 0.0f,
+                             node.blend_mode() != rendering::gpu::LayerBlendMode::Normal};
         result.glass_nodes += layers.glass ? 1 : 0;
         result.filter_nodes += layers.filter ? 1 : 0;
+        result.blend_nodes += layers.blend ? 1 : 0;
         for (const auto& child : node.live_children()) {
             layers.merge(sync_node(*child, styles, glass, memo, result));
         }
         node.set_glass_subtree(layers.glass);
         node.set_filter_subtree(layers.filter);
+        node.set_blend_subtree(layers.blend);
         return layers;
     }
 
@@ -239,9 +245,21 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
         ++result.changed_filter;
     }
     sync_clip_shape(node, style, result);
-    SubtreeLayers layers{node.glass_blur_sigma() > 0.0f, node.filter_reach() > 0.0f};
+    // `mix-blend-mode`: the node's own resolved mode, for the damage dependency
+    // (DamageTracker::add_blend_dependencies). Parsed once with the paint style.
+    {
+        const rendering::gpu::LayerBlendMode owned = detail::parsed_paint_style(style).blend_mode;
+        const rendering::gpu::LayerBlendMode stored_blend = node.blend_mode();
+        node.set_blend_mode(owned);
+        if (node.blend_mode() != stored_blend) {
+            ++result.changed_blend;
+        }
+    }
+    SubtreeLayers layers{node.glass_blur_sigma() > 0.0f, node.filter_reach() > 0.0f,
+                         node.blend_mode() != rendering::gpu::LayerBlendMode::Normal};
     result.glass_nodes += layers.glass ? 1 : 0;
     result.filter_nodes += layers.filter ? 1 : 0;
+    result.blend_nodes += layers.blend ? 1 : 0;
 
     if (memo != nullptr) {
         memo->put(node.id(), style, node.bounds().width, node.bounds().height);
@@ -251,6 +269,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     }
     node.set_glass_subtree(layers.glass);
     node.set_filter_subtree(layers.filter);
+    node.set_blend_subtree(layers.blend);
     return layers;
 }
 
@@ -303,7 +322,8 @@ SceneStyleSyncResult sync_scene_style_scoped(StyleProvider& styles,
         // its z-index/transform/outsets are already applied. Re-running the full sync would be
         // correct but would re-derive what the memo already proves.
         fold_subtree(*ancestor,
-                     {ancestor->glass_blur_sigma() > 0.0f, ancestor->filter_reach() > 0.0f});
+                     {ancestor->glass_blur_sigma() > 0.0f, ancestor->filter_reach() > 0.0f,
+                      ancestor->blend_mode() != rendering::gpu::LayerBlendMode::Normal});
     }
     if (memo != nullptr) {
         memo->sweep();
