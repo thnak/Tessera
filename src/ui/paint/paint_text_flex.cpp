@@ -148,18 +148,29 @@ bool text_wraps(ElementKind element_kind, const PaintData& data, text::WhiteSpac
     // Through the caller's layout cache when lent (the wrapped paint path already consults it):
     // the probe re-measures the same paragraph every frame otherwise, and its wrap vectors were
     // the alloc-budget regression of #1684. max_lines 0: the probe needs the true line count.
-    const text::TextLayout probe =
-        data.text.empty() ? text::TextLayout{}
-        : layout_cache != nullptr && layout_cache->enabled()
-            ? layout_cache->get(data.text, style, constraints, metrics, 0)
-            : metrics.layout(data.text, style, constraints);
-    if (probe.lines.size() > 1) {
+    // Bound by reference, never copied: the cached branch returns a reference into the cache (a
+    // by-value copy allocates the line-box vector every repaint -- the +4 allocations/frame
+    // `card-grid/paint-dirty` measured 13 against its 9 budget after P6-part-1 routed the other
+    // probes through pointers but left this one by value), and the uncached branch moves the
+    // fresh layout into the local. The reference is read only here, before any further cache
+    // call can insert or evict.
+    text::TextLayout local_probe;
+    const text::TextLayout* probe = nullptr;
+    if (data.text.empty()) {
+        probe = &local_probe;
+    } else if (layout_cache != nullptr && layout_cache->enabled()) {
+        probe = &layout_cache->get(data.text, style, constraints, metrics, 0);
+    } else {
+        local_probe = metrics.layout(data.text, style, constraints);
+        probe = &local_probe;
+    }
+    if (probe->lines.size() > 1) {
         return true;
     }
     // A single measured line in a box with room for several keeps painting through the wrapped
     // path, exactly as before; only the height proxy for a genuinely wrapped text is gone.
-    if (!probe.lines.empty()) {
-        return content_height >= probe.lines.front().height * 1.5f;
+    if (!probe->lines.empty()) {
+        return content_height >= probe->lines.front().height * 1.5f;
     }
     text::TextConstraints one_line;
     one_line.wrap = false;
