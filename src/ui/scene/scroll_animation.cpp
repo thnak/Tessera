@@ -8,6 +8,7 @@
 
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
+#include "tessera/ui/scene/scroll_snap.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -61,10 +62,14 @@ bool advance_scroll_animation(Node& node, double dt, bool reduced_motion) {
     // before stepping so the invariant (offset <= max) always holds.
     const float target_x = clamped_x(node, node.scroll_animation_target_x());
     const float target_y = clamped_y(node, node.scroll_animation_target_y());
+    // A bounded move is a wheel notch (a keyboard step travels the same path); its end is the end
+    // of the gesture, which is when CSS Scroll Snap applies (section 4).
+    const bool wheel_step = node.scroll_animation_budget() > 0.0f;
     if (reduced_motion) {
         node.clear_scroll_animation();
         (void)scroll_to(node, target_x, target_y);
-        return false;
+        const bool snap_started = wheel_step && scroll_snap::settle_directional(node);
+        return snap_started; // a started snap move is still to be stepped (and will be jumped)
     }
     if (!std::isfinite(dt) || dt <= 0.0) {
         return true;
@@ -89,7 +94,9 @@ bool advance_scroll_animation(Node& node, double dt, bool reduced_motion) {
     }
     // scroll_to clamps again and emits exactly one Scroll event for the applied move.
     (void)scroll_to(node, next_x, next_y);
-    return !settled;
+    const bool snap_started = settled && wheel_step && scroll_snap::settle_directional(node);
+    // A settle that started a new snap move is still animating.
+    return !settled || snap_started;
 }
 
 bool is_notch_wheel(float wheel_x, float wheel_y) {
@@ -120,9 +127,17 @@ bool apply_wheel_scroll_smooth(Node& target, float wheel_x, float wheel_y, bool 
         const float consumed_x = next_x - base_x;
         const float consumed_y = next_y - base_y;
         if (consumed_x != 0.0f || consumed_y != 0.0f) {
+            if (!moving) {
+                // A step from rest starts a new gesture; drop an interrupted one's leftover record.
+                scroll_snap::forget_gesture(*container);
+            }
+            // Remember the direction and size of the step: when the gesture settles, the snap
+            // target is the next position in that direction, not the nearest in absolute distance.
+            scroll_snap::note_gesture_step(*container, consumed_x, consumed_y, base_x, base_y);
             if (reduced_motion) {
                 container->clear_scroll_animation();
                 changed = scroll_to(*container, next_x, next_y) || changed;
+                (void)scroll_snap::settle_directional(*container);
             } else {
                 container->set_scroll_animation_target(next_x, next_y, kWheelSmoothTimeConstant,
                                                        kWheelSmoothCap);

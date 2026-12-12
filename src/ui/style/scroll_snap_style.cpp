@@ -137,6 +137,7 @@ SnapArea area_of(const ComputedStyle& style, const std::string& align) {
     if (out.x != SnapAlign::None || out.y != SnapAlign::None) {
         out.margin = insets_of(style, PropertyId::ScrollMarginTop, PropertyId::ScrollMarginRight,
                                PropertyId::ScrollMarginBottom, PropertyId::ScrollMarginLeft);
+        out.stop_always = value_text(style, PropertyId::ScrollSnapStop) == "always";
     }
     return out;
 }
@@ -148,7 +149,15 @@ bool apply_scroll_snap_style(Node& node, const ComputedStyle& style) {
         node, container_of(style, value_text(style, PropertyId::ScrollSnapType)));
     const bool area =
         scroll_snap::set_area(node, area_of(style, value_text(style, PropertyId::ScrollSnapAlign)));
-    return container || area;
+    // Recorded for every node, not only snap participants: CSSOM View applies these to
+    // `scrollIntoView` whether or not the container or the target takes part in snapping.
+    const bool margin = scroll_snap::set_scroll_margin(
+        node, insets_of(style, PropertyId::ScrollMarginTop, PropertyId::ScrollMarginRight,
+                        PropertyId::ScrollMarginBottom, PropertyId::ScrollMarginLeft));
+    const bool padding = scroll_snap::set_scroll_padding(
+        node, insets_of(style, PropertyId::ScrollPaddingTop, PropertyId::ScrollPaddingRight,
+                        PropertyId::ScrollPaddingBottom, PropertyId::ScrollPaddingLeft));
+    return container || area || margin || padding;
 }
 
 } // namespace tessera::ui::style

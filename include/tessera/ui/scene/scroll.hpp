@@ -126,12 +126,16 @@ std::size_t advance_scroll_animations(std::span<Node* const> nodes, double dt,
 
 // Minimal scroll-into-view: walks the scrollable ancestors (inner to outer) and adjusts each one so
 // the node's world rect is inside that ancestor's scrollport (border box inset by its
-// scrollport_insets). Already-visible axes are untouched and an oversized node aligns to the start
-// edge, so the call is idempotent. Returns true when any offset changed. Each ancestor that moved
-// emits one EventType::Scroll through `scroll_to`; a call that finds the node already visible emits
-// nothing. Wired into FocusManager::request_focus (see spec section 2.1). A node below a parked
-// node (`content-visibility`, ADR-087) reveals that node's placeholder box instead, so the dormancy
-// pass wakes the row once it is inside the scroller's window.
+// scrollport_insets). The node's `scroll-margin-*` expands the rect that must be visible and the
+// ancestor's `scroll-padding-*` shrinks the effective window (CSSOM View applies both to
+// `scrollIntoView`); percentages resolve against the ancestor's scrollport extent on the axis.
+// Already-visible axes are untouched and an oversized node aligns to the start edge, so the call is
+// idempotent. Returns true when any offset changed. Each ancestor that moved emits one
+// EventType::Scroll through `scroll_to`; a call that finds the node already visible emits nothing.
+// Wired into FocusManager::request_focus (see spec section 2.1) and the `scrollIntoView` ref
+// action, so every caller sees the same margin-aware behaviour. A node below a parked node
+// (`content-visibility`, ADR-087) reveals that node's placeholder box instead, so the dormancy pass
+// wakes the row once it is inside the scroller's window.
 bool scroll_into_view(Node& node);
 
 } // namespace tessera::ui
