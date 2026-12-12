@@ -60,6 +60,17 @@ target_compile_features(text_repaint_alloc_probe PRIVATE cxx_std_23)
 # Replaces the global operator new/delete to count allocations; see the probe's header comment.
 tessera_allow_allocator_override(text_repaint_alloc_probe)
 
+# Campaign Loop P9 (audit R1/R2): does a row-direction container pay the full flex loop when one
+# fixed-size child is dirtied, while the column equivalent skips it (third_party/yoga patch 14,
+# CleanChildren)? Deterministic counters (visits, keeps) are exact; the us median is trend-only.
+# The column control must keep, or the row numbers are uninterpretable. A measurement, not a
+# budget: no golden file; the probe exits 77 in Debug builds like cpu_benchmark.
+add_executable(row_skip_probe row_skip_probe.cpp)
+target_link_libraries(row_skip_probe PRIVATE tessera_yoga)
+target_compile_features(row_skip_probe PRIVATE cxx_std_23)
+add_test(NAME row_skip_probe COMMAND row_skip_probe)
+set_tests_properties(row_skip_probe PROPERTIES LABELS uninstrumented_baseline SKIP_RETURN_CODE 77)
+
 # Issue #200 (held animations): the measurement that justified the change, kept as a guard.
 add_executable(held_animation_probe held_animation_probe.cpp)
 target_link_libraries(held_animation_probe PRIVATE tessera_app tessera_runtime)
