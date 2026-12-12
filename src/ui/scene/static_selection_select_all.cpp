@@ -181,6 +181,21 @@ ExtentProbe extent_probe_for_test(const StaticSelectionBridge& bridge) {
                        state->have_press_entry, state->scope.entries.size()};
 }
 
+StaticSelectionRange selection_for_test(const StaticSelectionBridge& bridge) {
+    auto* state = static_cast<BridgeState*>(bridge.user);
+    if (state == nullptr) {
+        return {};
+    }
+    if (state->extent_installed) {
+        return extent_range_of(*state);
+    }
+    const text::SelectionRange& range = state->controller.range();
+    if (range.start.node == 0 || range.start.node != range.end.node) {
+        return {};
+    }
+    return StaticSelectionRange{range.start.node, range.start.offset, range.end.offset};
+}
+
 } // namespace detail
 
 } // namespace tessera::ui

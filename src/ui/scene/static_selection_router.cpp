@@ -85,8 +85,16 @@ void InputRouter::static_selection_press(Node& root, Node& target, const InputEv
     // word on this PointerDown, before the release.
     const std::uint32_t streak =
         clicks_.streak_at_press(target.id(), input.x, input.y, input.timestamp_s);
-    static_selection_ = bridge.apply(bridge.user, root, StaticSelectionAction::Press,
-                                     input.pointer_id, input.x, input.y, streak);
+    // A touch press on a handle claims the pointer for an endpoint drag before anything else (the
+    // bridge re-checks the hit, so a stale comment here cannot start one); see G-02.
+    handle_drag_pointer_ = input.pointer_kind == PointerKind::Touch && primary &&
+                                   bridge.handle_hit != nullptr &&
+                                   bridge.handle_hit(bridge.user, root, input.x, input.y)
+                               ? input.pointer_id
+                               : 0;
+    static_selection_ =
+        bridge.apply(bridge.user, root, StaticSelectionAction::Press, input.pointer_id, input.x,
+                     input.y, streak, input.pointer_kind);
     // A press that names no selection (the target is not a candidate, or the hit found no text)
     // still owns the gesture's pointer slot until release, so a later move cannot extend a
     // stale range from an earlier press in another node.
@@ -100,7 +108,7 @@ void InputRouter::static_selection_drag(Node& root, const InputEvent& input) {
         return;
     }
     static_selection_ = bridge.apply(bridge.user, root, StaticSelectionAction::Drag,
-                                     input.pointer_id, input.x, input.y, 1);
+                                     input.pointer_id, input.x, input.y, 1, input.pointer_kind);
 }
 
 void InputRouter::static_selection_release(Node& root, const InputEvent& input) {
@@ -109,10 +117,11 @@ void InputRouter::static_selection_release(Node& root, const InputEvent& input) 
         return;
     }
     static_selection_pointer_ = 0;
+    handle_drag_pointer_ = 0;
     if (bridge_ready(bridge)) {
         // The range stays on the node; only the gesture ends. The bridge publishes nothing here.
         static_selection_ = bridge.apply(bridge.user, root, StaticSelectionAction::Release,
-                                         input.pointer_id, input.x, input.y, 1);
+                                         input.pointer_id, input.x, input.y, 1, input.pointer_kind);
     }
 }
 
@@ -152,8 +161,32 @@ bool InputRouter::static_selection_copy(Node& root, const InputEvent& input) {
         return false;
     }
     static_selection_ = bridge.apply(bridge.user, root, StaticSelectionAction::Copy,
-                                     primary_pointer_id_, 0.0f, 0.0f, 1);
+                                     primary_pointer_id_, 0.0f, 0.0f, 1, input.pointer_kind);
     return static_selection_.readable();
+}
+
+void InputRouter::static_selection_long_press(Node& root, std::uint32_t pointer_id, float x,
+                                              float y, PointerKind pointer_kind) {
+    const StaticSelectionBridge& bridge = static_selection_bridge_;
+    if (!bridge_ready(bridge)) {
+        return;
+    }
+    // The press that started the contact owns its pointer slot; a stale long-press from another
+    // pointer must not replace the selection of the one in flight.
+    if (static_selection_pointer_ != 0 && static_selection_pointer_ != pointer_id) {
+        return;
+    }
+    // The word expansion is the double-click streak, so a press with clicks == 2 selects exactly
+    // the segment a double-click would (the controller reads `word_set`, never a second rule).
+    static_selection_ = bridge.apply(bridge.user, root, StaticSelectionAction::Press, pointer_id, x,
+                                     y, 2, pointer_kind);
+    static_selection_pointer_ = pointer_id;
+}
+
+bool InputRouter::static_selection_handle_drag_active() const {
+    // The bridge does not expose the handle bit through the plain-data seam: the router records
+    // it from the press it routed. `handle_drag_pointer_` is that record, and release clears it.
+    return handle_drag_pointer_ != 0;
 }
 
 void InputRouter::static_selection_revalidate(Node& root) {

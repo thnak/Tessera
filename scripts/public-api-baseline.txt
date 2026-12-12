@@ -5084,9 +5084,13 @@ struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::Subt
 struct include/tessera/ui/paint/subtree_paint_cache.hpp tessera::ui::paint::SubtreeStatsDelta
 
 header include/tessera/ui/paint/text_field_geometry.hpp
+function include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::selection_handle_box
 function include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::text_field_caret_box
 function include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::text_field_hit
 function include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::text_node_hit
+constant include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::kSelectionHandleGap
+constant include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::kSelectionHandleRadius
+constant include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::kSelectionHandleTouchRadius
 
 header include/tessera/ui/paint/text_layout_cache.hpp
 class include/tessera/ui/paint/text_layout_cache.hpp tessera::ui::paint::TextLayoutCache

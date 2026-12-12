@@ -25,6 +25,13 @@ add_library(tessera_app STATIC
     ../ui/scene/static_selection_extent.hpp
     ../ui/scene/static_selection_drag.cpp
     ../ui/scene/static_selection_drag.hpp
+    # The touch-handle half (issue #1326 tail, G-02): grab-dot geometry, hit testing and the
+    # endpoint-anchored press a touch handle drag installs.
+    ../ui/scene/static_selection_handles.cpp
+    ../ui/scene/static_selection_handles.hpp
+    # Drag-select autoscroll (issue #1326 tail): one scroll step per frame at a viewport edge,
+    # re-hitting the moving content so the endpoint follows it.
+    ../ui/scene/static_selection_autoscroll.cpp
     # The accessibility-facing half (issue #1326 tail T3b): describe the settled selection as
     # per-node segments + caret, and install an AT-SPI caret/range request through the controller.
     ../ui/scene/static_selection_accessible.cpp

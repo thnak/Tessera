@@ -9,6 +9,7 @@
 #include "paint_text_decoration.hpp"
 #include "paint_text_flex.hpp"
 #include "paint_text_runs.hpp"
+#include "tessera/ui/paint/text_field_geometry.hpp"
 #include "tessera/ui/text/text_paint.hpp"
 
 #include <algorithm>
@@ -225,28 +226,54 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
         }
     }
 
+    // One caret box resolver for the caret and the two touch handles: all three paint the
+    // geometry `caret_box` produces from the same line boxes, so a handle can never drift from
+    // the endpoint it grabs. A line break matches two ranges; the FIRST is where the caret was
+    // typed, and the same rule picks the handle's line.
+    text::TextLayout caret_layout;
+    caret_layout.lines.reserve(lines.size());
+    for (const LineGeometry& geometry : lines) {
+        caret_layout.lines.push_back(geometry.line);
+    }
+    const auto caret_box_at = [&](std::size_t offset) -> CaretBox {
+        const std::size_t caret = std::min(offset, text.size());
+        const LineGeometry* on = &lines.back();
+        for (const LineGeometry& geometry : lines) {
+            if (caret >= geometry.line.begin && caret <= geometry.line.end) {
+                on = &geometry;
+                break;
+            }
+        }
+        return caret_box(text, caret_layout, caret, text_style, *metrics_source,
+                         context.device_scale, on->x, on->top);
+    };
+
     const bool caret_visible = decoration.caret_visible && decoration.blink_phase >= 0.5f;
     if (caret_visible && caret_color.a > 0.0f) {
         // The shared helper, so the IME's `requestCursorUpdates` answer is this geometry exactly.
-        const std::size_t caret = std::min(decoration.caret_byte_offset, text.size());
-        text::TextLayout layout;
-        layout.lines.reserve(lines.size());
-        // A line break matches both ranges; the FIRST is where the caret was typed.
-        const LineGeometry* caret_geometry = &lines.back();
-        bool found = false;
-        for (const LineGeometry& geometry : lines) {
-            layout.lines.push_back(geometry.line);
-            if (!found && caret >= geometry.line.begin && caret <= geometry.line.end) {
-                caret_geometry = &geometry;
-                found = true;
-            }
-        }
-        const CaretBox box =
-            caret_box(text, layout, decoration.caret_byte_offset, text_style, *metrics_source,
-                      context.device_scale, caret_geometry->x, caret_geometry->top);
+        const CaretBox box = caret_box_at(decoration.caret_byte_offset);
         sink.fill_rect(
             {std::round(box.x), std::round(box.y), std::max(box.width, 1.0f), box.height},
             caret_color);
+    }
+
+    // Static-text touch handles (issue #1326 tail): paint-only grab dots at the selection's two
+    // endpoints. A handle flag is only set while the settled range is readable, so a clear also
+    // clears the dots; paint needs no selection-controller access beyond the byte offsets already
+    // in the decoration.
+    if ((decoration.show_start_handle || decoration.show_end_handle) && caret_color.a > 0.0f) {
+        const auto draw_handle = [&](std::size_t offset) {
+            const CaretBox handle = selection_handle_box(caret_box_at(offset));
+            sink.fill_rounded_rect(
+                {std::round(handle.x), std::round(handle.y), handle.width, handle.height},
+                caret_color, kSelectionHandleRadius);
+        };
+        if (decoration.show_start_handle) {
+            draw_handle(decoration.selection_begin);
+        }
+        if (decoration.show_end_handle) {
+            draw_handle(decoration.selection_end);
+        }
     }
 }
 
