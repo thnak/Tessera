@@ -61,8 +61,8 @@ cmake --build --preset dev
 | Enter in a text field | Ctrl+Enter hotkey with `allowInTextInput` | #1246 |
 | Import/export a file | one JSON entry in the storage root; merge on import | #1247 |
 | Narrow window | `@media (max-width: 760px)` plus classes on the body; the app hands the window/capture paths a `PreparedStyleSheet`, so the rule follows the window size and re-resolves on a drag-resize (#1251) | — |
-| Highlight spacing, markdown runs | `white-space-collapse: preserve` on the run's class | #1252 |
-| Multi-line note body | `TextArea` with `rows`/`wrap` (see [`text-editing-v1.md`](../specs/text-editing-v1.md) section 7) | #1252 |
+| Highlight spacing, markdown runs | `white-space-collapse: preserve` on the run's class | — (fixed, #1252) |
+| Multi-line note body | `TextArea` with `rows`/`wrap` (see [`text-editing-v1.md`](../specs/text-editing-v1.md) section 7) | — (fixed, #1252) |
 
 ## Gaps found while building it
 
@@ -84,7 +84,6 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | No file picker, Storage is app-private | [#1247](https://github.com/thnak/Tessera/issues/1247) |
 | No Dialog/Modal component | [#1248](https://github.com/thnak/Tessera/issues/1248) |
 | String `+` and `.length` are not lowered | [#1250](https://github.com/thnak/Tessera/issues/1250) |
-| List indent, edge blanks, Text wrap, no multi-line field | [#1252](https://github.com/thnak/Tessera/issues/1252) |
 
 Fixed directly while building the sample:
 
@@ -113,4 +112,4 @@ Fixed directly while building the sample:
 
 - Close over a loop record in a row handler, or give a row a dynamic class (#1239, #1240).
 - Load a locale or persist a store without hand-written glue (#1226, #1227).
-- Submit a field with Enter, edit multi-line text, open a modal or pick a file (#1246, #1252, #1248, #1247).
+- Submit a field with Enter, open a modal or pick a file (#1246, #1248, #1247).

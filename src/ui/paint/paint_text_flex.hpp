@@ -24,13 +24,15 @@ struct FlexTextCentering {
 };
 
 // Paint's wrap decision for a text node: `paint_wraps` and a wrapping `white-space`, except that a
-// default-wrapping `Text` whose box holds only one line paints on one line. Layout decided the
-// line count; an exact-fit label ("Primary" in its own measured width) must not wrap in paint when
-// the two metric paths round a hair apart.
+// default-wrapping `Text` whose text measures one line at the content width does not wrap. Layout
+// decided the line count, and a box height is not a proxy for it: layout can measure a wrapped
+// text and then have the parent shrink its box (issue #1252 item 3). An exact-fit label ("Primary"
+// in its own measured width) must not wrap in paint when the two metric paths round a hair apart.
 [[nodiscard]] bool text_wraps(ElementKind element_kind, const PaintData& data,
                               text::WhiteSpace white_space,
                               const paint::PaintTextMetricsSource& metrics,
-                              const text::TextStyle& style, float content_height);
+                              const text::TextStyle& style, float content_width,
+                              float content_height);
 
 // The resolved horizontal alignment of a text node's lines (`text-align`, logical keywords mirrored
 // under RTL).

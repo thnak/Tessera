@@ -4129,6 +4129,17 @@ target_link_libraries(paint_text_shadow_tests PRIVATE tessera_paint tessera_scen
 
 add_test(NAME paint_text_shadow COMMAND paint_text_shadow_tests)
 
+# Issue #1252 item 3: a long Text in a column Stack/card must wrap at the container width, and
+# paint must draw the line boxes layout measured. Runs the real layout engine, applies its boxes,
+# then paints.
+add_executable(layout_paint_text_wrap_tests
+    layout_paint_text_wrap_tests.cpp)
+
+target_link_libraries(layout_paint_text_wrap_tests PRIVATE tessera_paint tessera_layout
+    tessera_scene tessera_text)
+
+add_test(NAME layout_paint_text_wrap COMMAND layout_paint_text_wrap_tests)
+
 add_executable(paint_text_wrap_tests
     paint_text_wrap_tests.cpp)
 
