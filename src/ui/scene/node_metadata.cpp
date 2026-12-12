@@ -55,63 +55,6 @@ std::string_view bounded_view(std::string_view text, std::size_t max_bytes) {
 
 } // namespace
 
-bool NodeMetadata::set_aria(std::string_view name, std::string_view value) {
-    const std::string_view bounded_name = bounded_view(name, kMaxAriaNameBytes);
-    if (bounded_name.empty()) {
-        return false;
-    }
-    const std::string_view bounded_value =
-        bounded_view(value, bounded_name == "aria-href" ? kMaxAriaHrefBytes : kMaxAriaValueBytes);
-    if (!aria_) {
-        aria_ = std::make_unique<AriaTable>();
-    }
-    for (std::size_t i = 0; i < aria_->count; ++i) {
-        if (aria_->items[i].name == bounded_name) {
-            aria_->items[i].value = bounded_value;
-            return true;
-        }
-    }
-    if (aria_->count == kMaxAriaPairs) {
-        return false;
-    }
-    aria_->items[aria_->count++] = AriaAttribute{bounded_name, bounded_value};
-    if (bounded_name == kAriaModal) {
-        note_aria_modal_change(true);
-    }
-    return true;
-}
-
-bool NodeMetadata::remove_aria(std::string_view name) {
-    if (!aria_) {
-        return false;
-    }
-    for (std::size_t i = 0; i < aria_->count; ++i) {
-        if (aria_->items[i].name != name) {
-            continue;
-        }
-        const bool was_modal = aria_->items[i].name == kAriaModal;
-        for (std::size_t j = i + 1; j < aria_->count; ++j) {
-            aria_->items[j - 1] = aria_->items[j];
-        }
-        --aria_->count;
-        aria_->items[aria_->count] = AriaAttribute{};
-        if (was_modal) {
-            note_aria_modal_change(false);
-        }
-        return true;
-    }
-    return false;
-}
-
-void NodeMetadata::clear_aria() {
-    if (aria_) {
-        if (aria_holds_modal(*aria_)) {
-            note_aria_modal_change(false);
-        }
-        aria_->count = 0;
-    }
-}
-
 bool NodeMetadata::bind_event(EventType type, BoundEventHandler handler, void* context) {
     if (handler == nullptr) {
         return false;
@@ -404,11 +347,17 @@ void NodeMetadataApi::set_automation_id(std::uint64_t automation_id) {
 
 void NodeMetadataApi::set_role(std::string_view role) {
     const std::string_view next = bounded_view(role, kMaxMetadataBytes);
-    node().write_slot<NodeDecor>([&](NodeDecor& decor) {
-        const bool changed = decor.role != next;
-        decor.role = next;
-        return changed;
-    });
+    Node& self = node();
+    // The selector views read `role` (scene_style_capture fill_view), so a change must restyle
+    // like a class or tag change does; writing the slot alone left [role=...] rules unapplied
+    // until an unrelated change dirtied the node.
+    if (self.write_slot<NodeDecor>([&](NodeDecor& decor) {
+            const bool changed = decor.role != next;
+            decor.role = next;
+            return changed;
+        })) {
+        self.mark_dirty(Dirty::Style);
+    }
 }
 
 void NodeMetadataApi::clear_role() {
@@ -440,16 +389,45 @@ void NodeMetadataApi::clear_inline_style() {
 }
 
 bool NodeMetadataApi::set_aria(std::string_view name, std::string_view value) {
-    return node().slot<NodeMetadata>().set_aria(name, value);
+    Node& self = node();
+    NodeMetadata& meta = self.slot<NodeMetadata>();
+    // Selector views read aria attributes, so an accepted write must restyle (the
+    // aria-expanded toggle is the canonical case). A same-value rewrite still returns true
+    // (accepted) but must not dirty: compare before writing, like set_element_tag.
+    std::optional<std::string_view> before;
+    for (const AriaAttribute& pair : meta.aria_attributes()) {
+        if (pair.name == name) {
+            before = pair.value;
+            break;
+        }
+    }
+    if (!meta.set_aria(name, value)) {
+        return false;
+    }
+    const std::string_view bounded_value =
+        bounded_view(value, name == "aria-href" ? kMaxAriaHrefBytes : kMaxAriaValueBytes);
+    if (!before.has_value() || *before != bounded_value) {
+        self.mark_dirty(Dirty::Style);
+    }
+    return true;
 }
 
 bool NodeMetadataApi::remove_aria(std::string_view name) {
-    NodeMetadata* attached = node().parts_->find<NodeMetadata>();
-    return attached != nullptr && attached->remove_aria(name);
+    Node* attached_node = &node();
+    NodeMetadata* attached = attached_node->parts_->find<NodeMetadata>();
+    if (attached == nullptr || !attached->remove_aria(name)) {
+        return false;
+    }
+    attached_node->mark_dirty(Dirty::Style);
+    return true;
 }
 
 void NodeMetadataApi::clear_aria() {
-    if (NodeMetadata* attached = node().parts_->find<NodeMetadata>()) {
+    Node& self = node();
+    if (NodeMetadata* attached = self.parts_->find<NodeMetadata>()) {
+        if (!attached->aria_attributes().empty()) {
+            self.mark_dirty(Dirty::Style);
+        }
         attached->clear_aria();
     }
 }

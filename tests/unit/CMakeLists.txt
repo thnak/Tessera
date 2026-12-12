@@ -1141,7 +1141,7 @@ add_test(NAME element_kind COMMAND element_kind_tests)
 add_executable(node_metadata_tests
     node_metadata_tests.cpp)
 
-target_link_libraries(node_metadata_tests PRIVATE tessera_scene)
+target_link_libraries(node_metadata_tests PRIVATE tessera_scene tessera_style)
 
 add_test(NAME node_metadata COMMAND node_metadata_tests)
 
