@@ -18,6 +18,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/background_layer_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <cstddef>
@@ -251,6 +252,31 @@ public:
     int gradients = 0;
 };
 
+// A sink that can mask, so a `mask-image` node actually paints its mask draws.
+class MaskCountingSink final : public PaintSink {
+public:
+    void fill_rect(const tessera::rendering::rhi::Rect&,
+                   const tessera::rendering::rhi::Color&) override {}
+    void fill_rounded_rect(const tessera::rendering::rhi::Rect&,
+                           const tessera::rendering::rhi::Color&, float) override {}
+    void fill_linear_gradient(const tessera::ui::paint::GradientDraw&) override {
+        ++gradients;
+    }
+    void fill_radial_gradient(const tessera::ui::paint::RadialGradientDraw&) override {
+        ++gradients;
+    }
+    void fill_conic_gradient(const tessera::ui::paint::ConicGradientDraw&) override {
+        ++gradients;
+    }
+    [[nodiscard]] bool supports_layers() const override {
+        return true;
+    }
+    [[nodiscard]] bool begin_layer_mask() override {
+        return true;
+    }
+    int gradients = 0;
+};
+
 // A provider that hands out one style per node id from a fixed table. `compute` is the pure virtual
 // the base declares; the paint pass only calls `resolve`, so this forwards to the same table.
 class FixedStyles final : public StyleProvider {
@@ -352,6 +378,47 @@ bool null_cache_matches_the_uncached_path() {
     return ok;
 }
 
+// 8. The mask path shares the cache (audit P8-O2): six masked nodes with one shared value
+// parse once across two paints, and the perf counters move with it. Before this routing the
+// mask re-parsed per node per frame and the counters stayed at zero.
+bool mask_path_uses_the_cache() {
+    bool ok = true;
+    Node root(1);
+    root.set_bounds(tessera::rendering::rhi::Rect{0.0f, 0.0f, 600.0f, 100.0f});
+    add_children(root, 6, 100.0f);
+    ComputedStyle masked;
+    masked.set("mask-image", kGradient);
+    masked.set("background-color", "#00ff00");
+    FixedStyles provider;
+    for (int index = 0; index < 6; ++index) {
+        provider.styles[static_cast<NodeId>(index) + 2] = masked;
+    }
+    BackgroundLayerCache cache;
+    PaintContext context;
+    context.background_layers = &cache;
+
+    MaskCountingSink first_sink;
+    const auto before_first = tessera::ui::perf::snapshot();
+    (void)paint_scene(root, provider, first_sink, context);
+    const auto frame1 = tessera::ui::perf::delta(before_first, tessera::ui::perf::snapshot());
+    const auto hit = static_cast<std::size_t>(tessera::ui::perf::Counter::BgLayerHit);
+    const auto miss = static_cast<std::size_t>(tessera::ui::perf::Counter::BgLayerMiss);
+    ok = expect(first_sink.gradients == 6, "every masked node still paints its mask") && ok;
+    ok = expect(frame1[miss] == 1, "six masked nodes sharing one value parse once") && ok;
+    ok = expect(frame1[hit] == 6, "...and hit for the other five nodes") && ok;
+    ok = expect(cache.stats().entries == 1, "the shared mask value is one cache entry") && ok;
+
+    MaskCountingSink second_sink;
+    const auto before_second = tessera::ui::perf::snapshot();
+    (void)paint_scene(root, provider, second_sink, context);
+    const auto frame2 = tessera::ui::perf::delta(before_second, tessera::ui::perf::snapshot());
+    ok = expect(second_sink.gradients == 6, "the second paint draws the same masks") && ok;
+    ok = expect(frame2[miss] == 0, "the second paint parses nothing") && ok;
+    ok = expect(frame2[hit] == 6, "the second paint hits once per masked node") && ok;
+    ok = expect(cache.stats().misses == 1, "one parse total across both paints") && ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -365,6 +432,7 @@ int main() {
     ok = bypass_and_reset() && ok;
     ok = one_parse_per_style_per_paint() && ok;
     ok = null_cache_matches_the_uncached_path() && ok;
+    ok = mask_path_uses_the_cache() && ok;
 
     if (!ok) {
         tessera::testing::err() << "background_layer_cache: FAILED\n";

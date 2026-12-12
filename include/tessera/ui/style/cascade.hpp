@@ -333,6 +333,13 @@ public:
             derived_publish(slot, made, [](void* value) { delete static_cast<T*>(value); }));
     }
 
+    // The derived value itself (const_cast away), for the paint pass's one deferred verdict
+    // (`ParsedPaintStyle::has_mask_image` through the layer cache). Null when the slot was
+    // never built or the style has no storage; the caller decides.
+    [[nodiscard]] const void* derived_value(DerivedSlot slot) const noexcept {
+        return derived_get(slot);
+    }
+
     [[nodiscard]] std::uint64_t cached_digest() const noexcept;
     void cache_digest(std::uint64_t digest) const;
 
