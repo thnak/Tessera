@@ -375,7 +375,7 @@ This page is the map and reading order for the framework.
 - [`guides/deep-linking.md`](guides/deep-linking.md) — declare schemes/hosts/routes and test
   browser/file activation
 - [`guides/agent-automation.md`](guides/agent-automation.md) — use IDs/snapshots/actions/traces
-  and audits from a coding agent
+  and audits from a coding agent and [`guides/preview-cli.md`](guides/preview-cli.md) (`tessera_preview`)
 - [`tools/wiki/README.md`](../tools/wiki/README.md) — static React client for the GitHub Wiki (guides with examples; design docs stay here in the source repo), themed with a Tessera stylesheet
 - [`tools/reference/instrument-mock/README.md`](../tools/reference/instrument-mock/README.md) — demo (plain React + Vite, not Tessera) and candidate "Device" theme: a tactile hardware-instrument look, not the first-party design language (see [ADR-064](../decisions/ADR-064-astryx-style-component-system.md)) (no Tessera), with a material token layer, a contrast report, tessera-gap tags and the gaps found in the theme
 - [`guides/custom-elements.md`](guides/custom-elements.md) — declare/implement/test a custom

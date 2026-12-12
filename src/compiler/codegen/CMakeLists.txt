@@ -532,6 +532,49 @@ if (NOT EMSCRIPTEN)
         tessera_scene
         tessera_style)
     set_target_properties(tessera_scene_frame_cli PROPERTIES OUTPUT_NAME tessera_scene_frame)
+
+    # The headless design-time capture CLI (`tessera_preview`): one persistent session over a .tsx
+    # path, a click script, and one PNG per requested manual-clock time. It is the native sibling
+    # of the Studio's browser preview: the same evaluation, the same session and the same motion
+    # driver, without a window or a wall clock. Kept beside `tessera_scene_frame` (not a verb on
+    # `tessera_scene_preview`) because it links the canvas session, which paints.
+    add_executable(tessera_preview_cli
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture_main.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
+        ${_tessera_preview_text_sources}
+        ${_tessera_canvas_session_sources}
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(tessera_preview_cli PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(tessera_preview_cli
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_link_libraries(tessera_preview_cli PRIVATE
+        tessera_behavior
+        tessera_automation_scene
+        tessera_css_module
+        tessera_gpu
+        tessera_harness_image
+        tessera_ir_eval
+        tessera_text_edit
+        tessera_ir_ids
+        tessera_layout
+        tessera_lowering
+        tessera_paint
+        tessera_rhi_null
+        tessera_scene
+        tessera_style
+        tessera_frame
+        tessera_runtime)
+    set_target_properties(tessera_preview_cli PROPERTIES OUTPUT_NAME tessera_preview)
+    if (TESSERA_BUILD_VULKAN)
+        target_link_libraries(tessera_preview_cli PRIVATE tessera_rhi_vulkan)
+        target_compile_definitions(tessera_preview_cli PRIVATE
+            TESSERA_SCENE_FRAME_HAS_VULKAN=1)
+    endif ()
     # The reference lane is a lavapipe render, so this binary must be able to open a Vulkan device;
     # a build without the Vulkan backend still produces it, and `--backend null` is then the only
     # mode (the CLI says so instead of failing silently).
@@ -2195,6 +2238,39 @@ if (TESSERA_BUILD_TESTS)
     #   scene_canvas_size_change  `onSizeChange` in the preview (issue #694): the callback fires on
     #                         the first layout and after a viewport change, with the real box in its
     #                         `SizeChangeEvent` payload
+    # The headless capture driver behind `tessera_preview` (see scene_capture.hpp): scripted
+    # clicks and timed captures over one session, on the null backend.
+    add_executable(scene_capture_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scene_capture_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
+        ${_tessera_preview_text_sources}
+        ${_tessera_canvas_session_sources}
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_capture_tests PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(scene_capture_tests
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_link_libraries(scene_capture_tests PRIVATE
+        tessera_automation_scene
+        tessera_behavior
+        tessera_css_module
+        tessera_gpu
+        tessera_ir_eval
+        tessera_text_edit
+        tessera_ir_ids
+        tessera_layout
+        tessera_lowering
+        tessera_paint
+        tessera_rhi
+        tessera_rhi_null
+        tessera_scene
+        tessera_style
+        tessera_frame
+        tessera_runtime)
+    add_test(NAME scene_capture COMMAND scene_capture_tests)
+
     foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_canvas_pick
             scene_canvas_style scene_canvas_patch scene_canvas_patch_session scene_canvas_override
             scene_canvas_override_commit scene_canvas_platform scene_canvas_size_change

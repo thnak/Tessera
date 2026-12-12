@@ -1,0 +1,58 @@
+# Headless preview CLI (`tessera_preview`)
+
+Status: implemented. Companion to [`compiler-wasm.md`](../design/compiler-wasm.md)
+(the browser Studio preview) and [`agent-automation.md`](agent-automation.md)
+(automation ids and scripts).
+
+The web Studio previews a `.tsx` in the browser: the Wasm compiler lowers it, the
+WebGPU canvas paints it, and the page's animation clock drives it. `tessera_preview`
+is the same evaluation as a native command line — no browser, no window, no wall
+clock — for headless development and CI:
+
+```bash
+tessera_preview --png out.png path/to/Page.tsx \
+    --script clicks.txt --times 0,0.25,0.5 \
+    --stylesheet page.css --font designer/web/public/fonts/IBMPlexSans-Latin.ttf
+```
+
+## Path, script, times
+
+- **Path** — one `.tsx` file (the first component in it, or `--component NAME`).
+  `--stylesheet FILE` supplies the author CSS the source imports as `./Preview.css`
+  (the single-file preview's second textarea); omit it for the built-in sheet.
+  `--file NAME` overrides the project-relative name the automation ids hash with,
+  `--salt` the project salt.
+- **Script** — `--script FILE` (or `-` for stdin) is the interaction grammar the
+  snapshot gates already use: one `click <automationId>` step per line (`#` comments
+  and blank lines ignored; `platform`/`resource` steps ride along). Pin ids with
+  `automationId="101"` on the element so a script survives structural edits. A
+  malformed line refuses the whole run before anything is painted.
+- **Times** — `--times t0,t1,...` are seconds on the manual clock
+  (`runtime::ManualClock`, the same clock the Studio page feeds from
+  `requestAnimationFrame`). One frame is painted per time, in order, so a
+  transition started by a click can be captured part-way exactly. Times must be
+  finite and non-decreasing. The default is `0`.
+
+## Output
+
+- `--png PATH` writes the first frame; with several times, name a `%d` pattern
+  (`frame%d.png`) or pass `--png-dir DIR` (frames land as `<stem>1.png`,
+  `<stem>2.png`, ...). `-` writes PNG bytes to stdout (single frame only).
+- `--backend vulkan` (default where built) renders through a real offscreen
+  device — lavapipe (Mesa's software Vulkan driver) in CI; `lavapipe` is the same
+  spelling. `--backend null` records the command stream on the memory backend and
+  writes no pixels; pair it with `--dump-commands` for the per-frame draw counters.
+- `--size WxH[@DPI]` sets the logical viewport and physical target (logical x DPI),
+  default `320x240@1` — the fixed rectangle the Wasm preview module uses.
+- `--font PATH` loads font bytes: text is measured with that face at layout and
+  painted with it. Without it, text boxes use the deterministic stub measurer and
+  runs are counted as skipped, exactly as the font-free browser preview behaves.
+
+## Exit codes
+
+- `0` — frames written (or commands dumped on the null backend).
+- `1` — the source produced no scene (compiler diagnostics follow on stderr).
+- `2` — usage/setup: unreadable input, bad script, bad times, no device.
+
+Per-click results (`found`/`dispatched`) print to stdout, one line per `click`
+step, in script order.
