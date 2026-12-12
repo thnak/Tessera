@@ -547,8 +547,8 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
       #674 shape interpolation (`animation/clip_path_interpolation.cpp`; PR #911). #670 landed: WebGPU storage buffers (#905) and Metal
       (PR #953: `bind_storage_buffer`, per-program fragment slots, the conformance check passes on the
       macOS runner; analytic gradients stay off on Metal). Paint wiring landed: the pass pushes the shape around the
-      node's whole rendering (side-table cache records, CPU reference coverage, `paint_clip` tests). Open: hit testing
-      against the shape. `path()` stays out of V1
+      node's whole rendering (side-table cache records, CPU reference coverage, `paint_clip` tests). Hit testing landed:
+      `sync_scene_style` stores the box-local shape on the node and hit tests reject points outside it. `path()` stays out of V1
       (fill-rule evaluation, no layer budget).
 - [ ] Behavior hook engine and core hooks (ADR-064 item 7; waits for ADR-064 Accepted, after spikes
       #658 and #662): engine interface, registry and `press_feedback` #640, then #624 to #635.
