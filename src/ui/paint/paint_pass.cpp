@@ -234,7 +234,8 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     const bool outlined = detail::has_outline(style);
     const float own_opacity = detail::opacity_value(style);
     const bool masked = own_opacity > 0.0f && rect.width > 0.0f && rect.height > 0.0f &&
-                        sink.supports_layers() && detail::has_mask_image(style);
+                        sink.supports_layers() &&
+                        detail::has_mask_image(style, context.background_layers);
     // `filter` (issue #617) isolates the node like a mask: the chain rides in the layer's push.
     rendering::gpu::LayerFilterChain filter;
     if (own_opacity > 0.0f && rect.width > 0.0f && rect.height > 0.0f && sink.supports_layers()) {
@@ -433,7 +434,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     // transform, so it covers the node's border box in its own frame. A sink that cannot mask this
     // layer answers false and the group composites unmasked.
     if (masked && sink.begin_layer_mask()) {
-        detail::paint_mask_image(style, rect, sink, stats);
+        detail::paint_mask_image(style, rect, sink, stats, context.background_layers);
         sink.end_layer_mask();
     }
     if (isolate_group) {

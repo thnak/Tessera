@@ -51,4 +51,13 @@ sample_keyframes(const style::KeyframeBlock& keyframes, const KeyframeTiming& ti
                  double elapsed_seconds,
                  const std::vector<style::PropertyRegistration>* registrations = nullptr);
 
+// The retained form of `sample_keyframes`: the same declarations written into `out`, whose
+// element buffers (the vector's block and every declaration's strings) are reused in place, so a
+// caller that keeps `out` across samples pays no allocation once it has grown. `out` is cleared
+// first; its capacity is kept.
+void sample_keyframes_into(std::vector<style::Declaration>& out,
+                           const style::KeyframeBlock& keyframes, const KeyframeTiming& timing,
+                           double elapsed_seconds,
+                           const std::vector<style::PropertyRegistration>* registrations = nullptr);
+
 } // namespace tessera::ui::animation

@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -246,22 +247,6 @@ ColorRgba hsl_to_rgb(float hue_degrees, float saturation, float lightness) {
     return ColorRgba{r + m, g + m, b + m, 1.0f};
 }
 
-std::string format_alpha(float alpha) {
-    if (std::abs(alpha - 1.0f) < 0.0005f) {
-        return {};
-    }
-    char buffer[32] = {};
-    std::snprintf(buffer, sizeof(buffer), "%.3f", clamp01(alpha));
-    std::string result(buffer);
-    while (!result.empty() && result.back() == '0') {
-        result.pop_back();
-    }
-    if (!result.empty() && result.back() == '.') {
-        result.pop_back();
-    }
-    return result;
-}
-
 int channel_byte(float value) {
     return static_cast<int>(std::lround(clamp01(value) * 255.0f));
 }
@@ -368,17 +353,42 @@ ColorParseResult parse_color(std::string_view text, const ColorContext& context,
     return result;
 }
 
-std::string format_color(const ColorRgba& color) {
+void format_color_into(std::string& out, const ColorRgba& color) {
     const int r = channel_byte(color.r);
     const int g = channel_byte(color.g);
     const int b = channel_byte(color.b);
-    const std::string alpha = format_alpha(color.a);
-    if (alpha.empty()) {
-        return "rgb(" + std::to_string(r) + ", " + std::to_string(g) + ", " + std::to_string(b) +
-               ")";
+    // A scratch alpha string: formatting the alpha into `out` first would put "0.5" where the
+    // function name belongs, so the number goes into a stack token and is appended after.
+    char alpha[32] = {};
+    if (std::abs(color.a - 1.0f) >= 0.0005f) {
+        std::snprintf(alpha, sizeof(alpha), "%.3f", clamp01(color.a));
+        std::size_t length = std::strlen(alpha);
+        while (length > 0 && alpha[length - 1] == '0') {
+            --length;
+        }
+        if (length > 0 && alpha[length - 1] == '.') {
+            --length;
+        }
+        alpha[length] = '\0';
     }
-    return "rgba(" + std::to_string(r) + ", " + std::to_string(g) + ", " + std::to_string(b) +
-           ", " + alpha + ")";
+    out.clear();
+    out += alpha[0] == '\0' ? "rgb(" : "rgba(";
+    out += std::to_string(r);
+    out += ", ";
+    out += std::to_string(g);
+    out += ", ";
+    out += std::to_string(b);
+    if (alpha[0] != '\0') {
+        out += ", ";
+        out += alpha;
+    }
+    out += ')';
+}
+
+std::string format_color(const ColorRgba& color) {
+    std::string result;
+    format_color_into(result, color);
+    return result;
 }
 
 ColorRgba interpolate_color(const ColorRgba& from, const ColorRgba& to, float t) {

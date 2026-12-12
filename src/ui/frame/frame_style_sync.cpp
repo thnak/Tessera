@@ -169,8 +169,10 @@ void FramePipeline::sample_started_animations(Node& root) {
     if (!interpolate_ || style_bridge_snapshot_.ids.empty()) {
         return;
     }
-    const animation::AnimationTickResult first =
-        animation::tick_animations(*animations_, *loop_, 0.0);
+    // Retained like the tick's own result (Campaign Phase 2, P3): the zero-time sample of the
+    // just-started animations lands in the same buffer the next `tick()` will refill.
+    animation::tick_animations_into(*animations_, *loop_, current_animation_, 0.0);
+    const animation::AnimationTickResult& first = current_animation_;
     detail::NodeLookup lookup(node_lookup_buffer_);
     detail::resolve_samples(root, lookup, first.samples);
     for (const animation::AnimationSample& sample : first.samples) {

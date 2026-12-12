@@ -464,6 +464,15 @@ private:
     // survives the frame instead of allocating a fresh vector (and re-deduping from empty) per
     // tick.
     mutable std::vector<std::uint64_t> spring_targets_scratch_;
+    // The retained animation tick result (Campaign Phase 2, P3): `tick_impl` ticks the CSS
+    // runtime into this buffer and the springs merge into it, so a steady frame allocates
+    // nothing for its samples; `FrameTick::animation` borrows it for the frame. Mutable because
+    // `sample_started_animations` runs from the const style-sync half. Never observable by
+    // animation listeners (they run inside the tick, before the buffer is final, and the
+    // pipeline only publishes the pointer after its own halves have read the buffer).
+    mutable animation::AnimationTickResult current_animation_;
+    // The springs' retained tick result, merged into `current_animation_` the same way.
+    mutable animation::AnimationTickResult current_springs_;
     double alpha_ = 0.0;
     const runtime::Clock* stage_clock_ = nullptr; // borrowed; see set_stage_clock
     bool interpolate_ = false;

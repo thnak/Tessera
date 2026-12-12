@@ -50,6 +50,9 @@ inline constexpr int kMaxColorFunctionDepth = 16;
 ColorParseResult parse_color(std::string_view text, const ColorContext& context = {},
                              int depth = 0);
 std::string format_color(const ColorRgba& color);
+// The retained form of `format_color`: the same text written into `out` in place (its buffer is
+// reused), so a caller formatting into a retained declaration allocates nothing per sample.
+void format_color_into(std::string& out, const ColorRgba& color);
 ColorRgba interpolate_color(const ColorRgba& from, const ColorRgba& to, float t);
 
 } // namespace tessera::ui::style

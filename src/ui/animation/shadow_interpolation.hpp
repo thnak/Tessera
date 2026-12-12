@@ -25,10 +25,20 @@ namespace tessera::ui::animation {
 [[nodiscard]] std::optional<std::string> interpolate_box_shadow(std::string_view from,
                                                                 std::string_view to, double t);
 
+// The retained form of `interpolate_box_shadow`: the interpolated list written into `out` in
+// place (its buffer is reused). Returns false exactly when `interpolate_box_shadow` would return
+// nullopt, and leaves `out` unchanged then.
+bool interpolate_box_shadow_into(std::string& out, std::string_view from, std::string_view to,
+                                 double t);
+
 // The interpolated list at progress `t` as a `text-shadow` value. Same rules as
 // `interpolate_box_shadow`; a layer carrying `inset` or a fourth length is not a `text-shadow` and
 // makes the whole value non-interpolable.
 [[nodiscard]] std::optional<std::string> interpolate_text_shadow(std::string_view from,
                                                                  std::string_view to, double t);
+
+// The retained form of `interpolate_text_shadow` (see `interpolate_box_shadow_into`).
+bool interpolate_text_shadow_into(std::string& out, std::string_view from, std::string_view to,
+                                  double t);
 
 } // namespace tessera::ui::animation

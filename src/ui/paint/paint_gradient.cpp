@@ -366,18 +366,65 @@ void paint_gradient(const Node& node, const style::ComputedStyle& style, const r
     emit_layers(*list, rect, corner_clip(style, rect), opacity, sink, stats);
 }
 
-bool has_mask_image(const style::ComputedStyle& style) {
-    return parsed_paint_style(style).has_mask_image;
+bool has_mask_image(const style::ComputedStyle& style, BackgroundLayerCache* const cache) {
+    const ParsedPaintStyle& parsed = parsed_paint_style(style);
+    if (!parsed.mask_image.has_value()) {
+        return false; // undeclared (or empty): no `mask-image` participates at all
+    }
+    if (parsed.has_mask_image) {
+        return true; // resolved by an earlier ask (this style is interned/shared)
+    }
+    // First ask for this style: resolve through the same text-keyed cache the
+    // `background-image` path uses, so the parse is paid once per distinct value, then
+    // store the verdict back - nodes sharing this style never re-ask, and a later
+    // style change drops the derived block entirely. A null cache parses directly and
+    // still stores the verdict, byte-identical to the pre-cache behaviour.
+    const auto paints = [](const std::optional<style::BackgroundLayerList>& list) {
+        return list.has_value() && !list->empty() &&
+               std::any_of(list->layers.begin(), list->layers.begin() + list->count,
+                           [](const style::BackgroundLayer& layer) {
+                               return layer.kind != style::BackgroundLayerKind::None;
+                           });
+    };
+    const bool result = cache != nullptr
+                            ? paints(cache->get(*parsed.mask_image).parsed)
+                            : paints(style::parse_background_layers(*parsed.mask_image));
+    if (result) {
+        mutable_parsed_paint_style(style).has_mask_image = true;
+    }
+    return result;
+}
+
+// The mask layer list for a paint with no cache in hand (a retained-layer miss on the
+// null-cache path): one parse per call into the caller's storage, exactly the pre-cache
+// behaviour. With a cache, this returns the cache's own entry and `storage` stays empty.
+const style::BackgroundLayerList* mask_layers(const style::ComputedStyle& style,
+                                              BackgroundLayerCache* const cache,
+                                              std::optional<style::BackgroundLayerList>& storage) {
+    const ParsedPaintStyle& parsed = parsed_paint_style(style);
+    if (!parsed.mask_image.has_value()) {
+        return nullptr;
+    }
+    if (cache != nullptr) {
+        const auto& value = cache->get(*parsed.mask_image);
+        return value.parsed.has_value() && !value.parsed->empty() ? &*value.parsed : nullptr;
+    }
+    storage = style::parse_background_layers(*parsed.mask_image);
+    return storage.has_value() && !storage->empty() ? &*storage : nullptr;
 }
 
 void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, PaintSink& sink,
-                      PaintStats& stats) {
-    const auto image = style.find(style::PropertyId::MaskImage);
-    if (image == nullptr || rect.width <= 0.0f || rect.height <= 0.0f) {
+                      PaintStats& stats, BackgroundLayerCache* const cache) {
+    if (rect.width <= 0.0f || rect.height <= 0.0f) {
         return;
     }
-    const std::optional<style::BackgroundLayerList> parsed = style::parse_background_layers(*image);
-    if (!parsed.has_value() || parsed->empty()) {
+    // Same text-keyed cache as `background-image` (audit P8-O2): one parse per distinct
+    // value, not one per masked node per frame. The pointer is consumed synchronously by
+    // `emit_layers` below, before any other cache lookup - the same discipline
+    // `resolve_layers` relies on.
+    std::optional<style::BackgroundLayerList> storage;
+    const style::BackgroundLayerList* const list = mask_layers(style, cache, storage);
+    if (list == nullptr) {
         return;
     }
     MaskGeometry geometry;
@@ -398,7 +445,7 @@ void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, 
     resolve_mask_boxes(style, rect, geometry);
     // The mask areas are never rounded by border-radius, and the mask's own alpha is the whole
     // value, so there is no node opacity to fold in.
-    emit_layers(*parsed, rect, RoundedClip{rect, 0.0f, 0.0f, 0.0f, 0.0f}, 1.0f, sink, stats,
+    emit_layers(*list, rect, RoundedClip{rect, 0.0f, 0.0f, 0.0f, 0.0f}, 1.0f, sink, stats,
                 &geometry);
 }
 

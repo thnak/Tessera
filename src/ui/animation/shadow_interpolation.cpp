@@ -5,10 +5,12 @@
 #include "tessera/ui/style/color.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <vector>
 
 namespace tessera::ui::animation {
@@ -101,8 +103,9 @@ bool parse_layer(std::string_view text, Layer& out, bool text_shadow) {
     return out.blur >= 0.0f;
 }
 
-bool parse_list(std::string_view text, std::vector<Layer>& out, bool text_shadow) {
-    out.clear();
+bool parse_list_into(std::string_view text, std::array<Layer, kMaxLayers>& out, std::size_t& count,
+                     bool text_shadow) {
+    count = 0;
     const std::string_view value = trim(text);
     if (value.empty()) {
         return false;
@@ -112,77 +115,100 @@ bool parse_list(std::string_view text, std::vector<Layer>& out, bool text_shadow
     }
     for (const std::string_view part : split_top_level(value, ',')) {
         Layer layer;
-        if (out.size() == kMaxLayers || !parse_layer(trim(part), layer, text_shadow)) {
+        if (count == kMaxLayers || !parse_layer(trim(part), layer, text_shadow)) {
             return false;
         }
-        out.push_back(layer);
+        out[count++] = layer;
     }
-    return !out.empty();
+    return count != 0;
 }
 
 float lerp(float from, float to, double t) {
     return static_cast<float>(from + (to - from) * t);
 }
 
-std::string format_length(float value) {
+void format_length_into(std::string& out, float value) {
     if (std::abs(value) < 0.00005f) {
         value = 0.0f;
     }
     char buffer[48] = {};
     std::snprintf(buffer, sizeof(buffer), "%.4f", static_cast<double>(value));
-    std::string result(buffer);
-    while (!result.empty() && result.back() == '0') {
-        result.pop_back();
+    std::size_t length = std::strlen(buffer);
+    while (length > 0 && buffer[length - 1] == '0') {
+        --length;
     }
-    if (!result.empty() && result.back() == '.') {
-        result.pop_back();
+    if (length > 0 && buffer[length - 1] == '.') {
+        --length;
     }
-    return (result.empty() ? "0" : result) + "px";
+    out.assign(buffer, length == 0 ? std::size_t{1} : length);
+    if (length == 0) {
+        out[0] = '0';
+    }
+    out += "px";
 }
 
-std::string format_layer(const Layer& layer, bool text_shadow) {
-    std::string text = layer.inset ? "inset " : "";
-    text += format_length(layer.offset_x) + " " + format_length(layer.offset_y) + " " +
-            format_length(layer.blur);
+std::string& append_layer(std::string& text, const Layer& layer, bool text_shadow) {
+    if (layer.inset) {
+        text += "inset ";
+    }
+    std::string length;
+    format_length_into(length, layer.offset_x);
+    text += length;
+    text += ' ';
+    format_length_into(length, layer.offset_y);
+    text += length;
+    text += ' ';
+    format_length_into(length, layer.blur);
+    text += length;
     // `text-shadow` has no spread, so emitting one would produce a value its own parser rejects.
     if (!text_shadow) {
-        text += " " + format_length(layer.spread);
+        text += ' ';
+        format_length_into(length, layer.spread);
+        text += length;
     }
-    text += " " + style::format_color(layer.color);
+    text += ' ';
+    std::string color;
+    style::format_color_into(color, layer.color);
+    text += color;
     return text;
 }
 
 // The shared layer walk. `text_shadow` pins the two fields its grammar lacks (spread, inset) and
-// formats without them, so one implementation serves both properties.
-std::optional<std::string> interpolate_shadow_list(std::string_view from, std::string_view to,
-                                                   double t, bool text_shadow) {
-    std::vector<Layer> lhs;
-    std::vector<Layer> rhs;
-    if (!parse_list(from, lhs, text_shadow) || !parse_list(to, rhs, text_shadow) ||
-        !std::isfinite(t)) {
-        return std::nullopt;
+// formats without them, so one implementation serves both properties. The layer lists live in
+// fixed arrays, so building the text allocates nothing; `out` is written only on success.
+bool interpolate_shadow_list_into(std::string& out, std::string_view from, std::string_view to,
+                                  double t, bool text_shadow) {
+    std::array<Layer, kMaxLayers> lhs{};
+    std::array<Layer, kMaxLayers> rhs{};
+    std::size_t lhs_count = 0;
+    std::size_t rhs_count = 0;
+    if (!parse_list_into(from, lhs, lhs_count, text_shadow) ||
+        !parse_list_into(to, rhs, rhs_count, text_shadow) || !std::isfinite(t)) {
+        return false;
     }
-    const std::size_t count = std::max(lhs.size(), rhs.size());
+    const std::size_t count = std::max(lhs_count, rhs_count);
     if (count == 0) {
-        return std::string("none"); // none -> none
+        out.assign("none"); // none -> none
+        return true;
     }
-    std::string result;
+    out.clear();
+    std::string& result = out;
     for (std::size_t index = 0; index < count; ++index) {
         // A missing layer is a transparent zero shadow that borrows its partner's `inset` flag.
         Layer a;
         Layer b;
-        if (index < lhs.size()) {
+        if (index < lhs_count) {
             a = lhs[index];
             b.inset = a.inset;
         }
-        if (index < rhs.size()) {
+        if (index < rhs_count) {
             b = rhs[index];
-            if (index >= lhs.size()) {
+            if (index >= lhs_count) {
                 a.inset = b.inset;
             }
         }
         if (a.inset != b.inset) {
-            return std::nullopt;
+            return false;
         }
         Layer layer;
         layer.inset = a.inset;
@@ -194,7 +220,16 @@ std::optional<std::string> interpolate_shadow_list(std::string_view from, std::s
         if (!result.empty()) {
             result += ", ";
         }
-        result += format_layer(layer, text_shadow);
+        append_layer(result, layer, text_shadow);
+    }
+    return true;
+}
+
+std::optional<std::string> interpolate_shadow_list(std::string_view from, std::string_view to,
+                                                   double t, bool text_shadow) {
+    std::string result;
+    if (!interpolate_shadow_list_into(result, from, to, t, text_shadow)) {
+        return std::nullopt;
     }
     return result;
 }
@@ -209,6 +244,16 @@ std::optional<std::string> interpolate_box_shadow(std::string_view from, std::st
 std::optional<std::string> interpolate_text_shadow(std::string_view from, std::string_view to,
                                                    double t) {
     return interpolate_shadow_list(from, to, t, true);
+}
+
+bool interpolate_box_shadow_into(std::string& out, std::string_view from, std::string_view to,
+                                 double t) {
+    return interpolate_shadow_list_into(out, from, to, t, false);
+}
+
+bool interpolate_text_shadow_into(std::string& out, std::string_view from, std::string_view to,
+                                  double t) {
+    return interpolate_shadow_list_into(out, from, to, t, true);
 }
 
 } // namespace tessera::ui::animation

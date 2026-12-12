@@ -88,9 +88,9 @@ bool test_advances_and_settles() {
     Fixture fx;
     (void)fx.pipeline.springs().start(opacity(2, 0.0f, 1.0f));
     const FrameTick tick = fx.pipeline.tick(fx.root, kDt);
-    if (!expect(tick.animation.samples.size() == 1, "spring sample merged into the tick") ||
-        !expect(tick.animation.keep_awake, "spring keeps the tick awake") ||
-        !expect(tick.animation.dirty != Dirty::Clean, "spring sample reports dirty") ||
+    if (!expect(tick.animation->samples.size() == 1, "spring sample merged into the tick") ||
+        !expect(tick.animation->keep_awake, "spring keeps the tick awake") ||
+        !expect(tick.animation->dirty != Dirty::Clean, "spring sample reports dirty") ||
         !expect(!tick.needs_style && !tick.needs_layout, "opacity spring is paint-only") ||
         !expect(fx.root.children().front()->dirty() != Dirty::Clean,
                 "spring marked its node dirty")) {
@@ -113,7 +113,7 @@ bool test_wake_only_while_active() {
     // must not request another.
     fx.loop.reset();
     const FrameTick idle = fx.pipeline.tick(fx.root, kDt);
-    return expect(idle.animation.samples.empty() && !idle.animation.keep_awake,
+    return expect(idle.animation->samples.empty() && !idle.animation->keep_awake,
                   "no sample after settle") &&
            expect(!fx.loop.should_render(), "no wake after settle");
 }
@@ -123,8 +123,8 @@ bool test_reduced_motion_snaps() {
     fx.animations.set_reduced_motion(true);
     (void)fx.pipeline.springs().start(opacity(2, 0.0f, 1.0f));
     const FrameTick tick = fx.pipeline.tick(fx.root, kDt);
-    if (!expect(tick.animation.samples.size() == 1 &&
-                    tick.animation.samples[0].declarations[0].value == "1",
+    if (!expect(tick.animation->samples.size() == 1 &&
+                    tick.animation->samples[0].declarations[0].value == "1",
                 "reduced motion snaps to the target on the first tick") ||
         !expect(fx.pipeline.springs().empty(), "snapped spring is finished")) {
         return false;
@@ -135,8 +135,8 @@ bool test_reduced_motion_snaps() {
     (void)live.pipeline.tick(live.root, kDt);
     live.animations.set_reduced_motion(true);
     const FrameTick snapped = live.pipeline.tick(live.root, kDt);
-    return expect(snapped.animation.samples.size() == 1 &&
-                      snapped.animation.samples[0].declarations[0].value == "1",
+    return expect(snapped.animation->samples.size() == 1 &&
+                      snapped.animation->samples[0].declarations[0].value == "1",
                   "reduced motion turned on mid-flight snaps running springs") &&
            expect(live.pipeline.springs().empty(), "mid-flight snap finishes the spring");
 }
@@ -149,7 +149,7 @@ bool test_removed_node_cleans_up() {
     (void)fx.root.remove_child(*fx.root.children().front());
     const FrameTick tick = fx.pipeline.tick(fx.root, kDt);
     return expect(fx.pipeline.springs().active() == 1, "spring on the removed node is dropped") &&
-           expect(tick.animation.samples.size() == 1 && tick.animation.samples[0].target == 1,
+           expect(tick.animation->samples.size() == 1 && tick.animation->samples[0].target == 1,
                   "only the surviving node is sampled");
 }
 

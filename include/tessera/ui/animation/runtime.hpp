@@ -95,6 +95,25 @@ struct AnimationEntry {
     // Set on an entry in the fill list once the tick that first sampled it has reported it, so a
     // held value is not announced as a change on every later tick (issue #200).
     bool fill_reported = false;
+    // The declarations this entry last emitted (already composed), kept so a frozen entry (paused,
+    // or suspended by adaptive quality) or a settled fill can re-emit its sample without re-running
+    // the interpolation: while frozen or settled the sampled value cannot change, because nothing
+    // mutates `elapsed` except the advance half of tick and a restart, and a restart clears the
+    // cache. `cache_target_samples` starts the tick's earlier-sample count of the cache's own
+    // target when it was stored; composition reads earlier samples of the same target, so a cached
+    // sample is only reused when that count still matches (an earlier same-target entry sampled
+    // fresh this tick makes the composed value this tick's, not the stored one). The cache is
+    // written only by the sampling half of tick, never by a control op, so a base change arriving
+    // through a fresh `start` (the only way `base` is set) always starts with an empty cache.
+    std::vector<style::Declaration> cached_declarations;
+    bool cache_valid = false;
+    // True only when the cache was stored by a settled (fills-loop) emission. A fill that just
+    // finished this tick carries an ACTIVE-run cache (its elapsed was clamped to the end after
+    // that sample), and `fill_reported` cannot gate reuse: it survives a restart, so a revived
+    // fill would inherit a stale mid-run cache. Only a settled-stored cache may be re-emitted
+    // for a fill; a restart clears both flags via `clear_cache`.
+    bool cache_settled = false;
+    std::size_t cache_target_samples = 0;
     // Event progress (docs/specs/jsx-intrinsics-v1/common-and-events.md section 5): when the entry
     // began on the runtime clock, whether `Start` was reported, and the iteration boundaries
     // already reported.
@@ -134,6 +153,16 @@ public:
     AnimationId start(AnimationInput input);
 
     [[nodiscard]] AnimationTickResult tick(double dt);
+    // The retained form of `tick`: the same advance, samples and wake state, written into a
+    // caller-owned result whose vectors are cleared but keep their capacity, and whose sample
+    // slots (and every declaration string inside them) are overwritten in place. A steady-state
+    // caller that keeps one result across ticks pays no allocation per tick once the buffers have
+    // grown (Campaign Phase 2, P3; the baseline was exactly 2 allocations per running animation
+    // per tick plus one for the finished list). The result is only borrowed: it is rewritten by
+    // the next `tick_into`, so a caller must not keep it across that call, and must not hand it to
+    // a completion callback or an event listener (which run inside the tick, before the result is
+    // final). `tick` remains the owning form for cold callers.
+    void tick_into(AnimationTickResult& retained, double dt);
     bool pause(AnimationId id);
     bool resume(AnimationId id);
     std::size_t pause_target(std::uint64_t target);
@@ -233,8 +262,19 @@ public:
     }
 
 private:
+    // A finished entry awaiting its end-of-tick callback and retention, with the callback taken
+    // out at finish time (the entry itself may move into `fills_`).
+    struct FinishedCallback {
+        AnimationId id = 0;
+        AnimationCallback callback;
+    };
     std::vector<AnimationEntry> entries_;
     std::vector<AnimationEntry> fills_;
+    // Retained tick scratch (see `tick_into`): the finished entries moved out of `entries_` this
+    // tick and their callbacks. Both are cleared at the start of every tick, never shrunk, so a
+    // steady tick allocates nothing for them.
+    std::vector<AnimationEntry> finished_entries_;
+    std::vector<FinishedCallback> finished_callbacks_;
     std::vector<AnimationEvent> pending_events_;
     std::vector<AnimationEvent> dispatching_; // swapped with pending_events_; both stay reserved
     std::vector<std::pair<AnimationListenerId, AnimationEventListener>> listeners_;
@@ -247,6 +287,9 @@ private:
     bool reduced_motion_ = false;
     bool suspend_non_essential_ = false;
     const std::vector<style::PropertyRegistration>* property_registrations_ = nullptr;
+    // Clears an entry's stored sample (see `AnimationEntry::cached_declarations`); called by
+    // every restart path, the only control op that moves a settled or frozen entry's clock.
+    static void clear_cache(AnimationEntry& entry);
     void push_event(const AnimationEntry& entry, AnimationPhase phase, double elapsed, double at);
     void report_progress(AnimationEntry& entry);
     void report_cancel(const AnimationEntry& entry);

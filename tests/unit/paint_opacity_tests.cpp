@@ -254,7 +254,7 @@ bool opacity_animation_repaints_the_subtree() {
     const FrameTick tick = pipeline.tick(root, 0.05);
     const FrameRender render = pipeline.finish_frame(root);
 
-    if (!expect(tick.animation.samples.size() == 1, "one opacity sample") ||
+    if (!expect(tick.animation->samples.size() == 1, "one opacity sample") ||
         !expect(paint_dirties_subtree("opacity"), "opacity is the subtree-dirtying property") ||
         !expect(!paint_dirties_subtree("background-color"),
                 "a colour animation only dirties its target") ||
