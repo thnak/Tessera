@@ -112,7 +112,7 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     }
     // A Text wraps, as in a browser, unless `white-space` forbids it or layout gave it one line.
     const bool wrap = text_wraps(node.element_kind(), *data, text_style.white_space,
-                                 *metrics_source, text_style, content_height);
+                                 *metrics_source, text_style, content_width, content_height);
     const FlexTextCentering flex = flex_text_centering(node.element_kind(), style);
     PaintTextAlign text_align = data->text_align.value_or(computed_text_align(style));
     text_align = flex.horizontal ? PaintTextAlign::Center : text_align;

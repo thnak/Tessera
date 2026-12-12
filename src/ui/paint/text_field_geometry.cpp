@@ -65,7 +65,7 @@ std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyl
         return std::nullopt;
     }
     const bool wrap = text_wraps(node.element_kind(), *data, geometry.style.white_space, source,
-                                 geometry.style, height);
+                                 geometry.style, width, height);
     const FlexTextCentering flex = flex_text_centering(node.element_kind(), style);
     PaintTextAlign align = data->text_align.value_or(computed_text_align(style));
     align = flex.horizontal ? PaintTextAlign::Center : align;

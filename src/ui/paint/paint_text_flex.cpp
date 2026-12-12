@@ -12,6 +12,11 @@ namespace tessera::ui {
 
 namespace {
 
+// How far past the content box the wrap probe may reach before it calls the text "wrapped".
+// Layout's measurer and paint's metrics source can round an exact-fit line a hair apart (a pixel
+// snap is the documented bound), and such a label must not switch to the multi-line path.
+constexpr float kExactFitTolerance = 1.0f;
+
 bool is(const style::ComputedStyle& style, const char* property, std::string_view keyword) {
     const auto value = style.find(property);
     return value != nullptr && *value == keyword;
@@ -120,17 +125,40 @@ FlexTextCentering flex_text_centering(ElementKind element_kind, const style::Com
 
 bool text_wraps(ElementKind element_kind, const PaintData& data, text::WhiteSpace white_space,
                 const paint::PaintTextMetricsSource& metrics, const text::TextStyle& style,
-                float content_height) {
+                float content_width, float content_height) {
     if (!paint_wraps(element_kind, data) || !text::white_space_wraps(white_space)) {
         return false;
     }
     if (data.wrap == PaintWrap::Wrap) {
         return true;
     }
+    // The box height used to be the only signal, on the theory that layout gives a wrapped text a
+    // multi-line box. Layout can measure a multi-line wrap and then have the box's height shrunk by
+    // its parent (a column `Stack`/card with a height budget and a shrinkable child), so the height
+    // says nothing about the wrap (issue #1252 item 3). Ask the wrap itself at the content width
+    // layout measured.
+    //
+    // The width is probed one pixel over the box: layout's measurer and paint's metrics source can
+    // disagree by a hair on an exact-fit line (the same reason the height test below exists), and a
+    // label measured as one line must keep its one-run fast path rather than switch to the wrapped
+    // path over a rounding difference.
+    text::TextConstraints constraints;
+    constraints.wrap = true;
+    constraints.max_width = content_width + kExactFitTolerance;
+    const text::TextLayout probe =
+        data.text.empty() ? text::TextLayout{} : metrics.layout(data.text, style, constraints);
+    if (probe.lines.size() > 1) {
+        return true;
+    }
+    // A single measured line in a box with room for several keeps painting through the wrapped
+    // path, exactly as before; only the height proxy for a genuinely wrapped text is gone.
+    if (!probe.lines.empty()) {
+        return content_height >= probe.lines.front().height * 1.5f;
+    }
     text::TextConstraints one_line;
     one_line.wrap = false;
-    const text::TextLayout probe = metrics.layout("x", style, one_line);
-    return probe.lines.empty() || content_height >= probe.lines.front().height * 1.5f;
+    const text::TextLayout fallback = metrics.layout("x", style, one_line);
+    return fallback.lines.empty() || content_height >= fallback.lines.front().height * 1.5f;
 }
 
 } // namespace tessera::ui

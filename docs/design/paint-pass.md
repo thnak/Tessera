@@ -357,7 +357,12 @@ then `StubFontMetricsProvider` metrics; `TextLine` now also exposes the byte ran
 Paint stays pure: no scene/layout pass runs and PaintData never influences layout boxes.
 
 Dimensions: the wrap width is the content box - border box minus `padding-left/right` (px only in
-V1; percentage padding is treated as 0 and documented as a limitation). `line-height` comes from
+V1; percentage padding is treated as 0 and documented as a limitation). A default-wrapping `Text`
+takes the wrapped path when its text still needs more than one line one pixel past the content box,
+whatever the box height says: layout may have measured the wrap and then had the box's height shrunk
+by its parent (a column `Stack`/card with a height budget, issue #1252 item 3), and the pixel keeps
+an exact-fit label on the single-line path when layout's measurer and paint's metrics source round
+a hair apart. `line-height` comes from
 computed style (px/number/%; `normal` uses ascent+descent+line-gap), and each line top advances by
 its line-box height. NoWrap emits one `draw_text` with the content-box rect and the whole text;
 Wrap emits one `draw_text` per line with `TextDraw::baseline` set to the absolute line baseline.
