@@ -40,6 +40,7 @@
 #include "static_selection_bridge.hpp" // src/app, on this target's private include path
 #include "static_selection_drag.hpp"
 #include "static_selection_extent.hpp"
+#include "static_selection_handles.hpp"
 #include "static_selection_scope.hpp"
 #include "static_selection_state.hpp"
 #include "tessera/hal/clipboard.hpp"
@@ -183,6 +184,10 @@ bool publish(Node& node, const SelectionRange& range) {
     decoration.caret_visible = false;
     decoration.selection_begin = range.start.offset;
     decoration.selection_end = range.end.offset;
+    // A settled static selection shows both touch handles (issue #1326 tail); the drag publishes
+    // through this same function, so the dots follow every endpoint change.
+    decoration.show_start_handle = true;
+    decoration.show_end_handle = true;
     const bool unchanged = data->decoration().has_value() && *data->decoration() == decoration;
     if (unchanged) {
         return false;
@@ -227,6 +232,9 @@ StaticSelectionRange revalidate_state(BridgeState& state, Node& root) {
         state.extent_installed = false;
         state.selection_serial = 0;
         state.gesture_pointer = 0;
+        state.drag_active = false;
+        state.handle_drag = BridgeState::Handle::None;
+        state.autoscroll_id = 0;
         clear_all_decorations(state, root);
         state.have_press_entry = false;
         ++state.selection_epoch;
@@ -255,10 +263,26 @@ bool candidate_hook(void* user, const Node& node) {
 }
 
 StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction action,
-                                std::uint32_t pointer_id, float x, float y, std::uint32_t clicks) {
+                                std::uint32_t pointer_id, float x, float y, std::uint32_t clicks,
+                                PointerKind pointer_kind) {
     auto* state = static_cast<BridgeState*>(user);
     switch (action) {
     case StaticSelectionAction::Press: {
+        // A touch press on a grab dot drags one endpoint of the settled selection instead of
+        // starting a new one (issue #1326 tail, G-02). The settled range, its decoration and the
+        // extent snapshot all stay: only the pressed endpoint moves, with the other as anchor.
+        if (pointer_kind == PointerKind::Touch &&
+            (state->extent_installed || state->controller.range().is_readable())) {
+            BridgeState::Handle handle = BridgeState::Handle::None;
+            if (hit_selection_handle(*state, root, x, y, handle)) {
+                const StaticSelectionRange grabbed =
+                    begin_handle_drag(*state, root, pointer_id, handle);
+                state->drag_x = x;
+                state->drag_y = y;
+                state->drag_active = true;
+                return grabbed;
+            }
+        }
         // A new press replaces whatever settled before it, wherever it landed: every node this
         // bridge decorated clears first (single-node and extent fan-out alike), so two
         // selections never paint at once. The extent bookkeeping resets with it, so the
@@ -269,6 +293,11 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
         state->have_press_entry = false;
         state->selection_serial = 0;
         state->gesture_pointer = pointer_id;
+        state->handle_drag = BridgeState::Handle::None;
+        state->drag_x = x;
+        state->drag_y = y;
+        state->drag_active = true;
+        state->autoscroll_id = 0;
         Node* node = nullptr;
         // The press target was hit-tested by the router; re-resolve it under this root by
         // hit-testing the same point, so a node removed between the router's hit and here (a
@@ -331,12 +360,32 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
         // The cross-node drag (hit resolution, snapshot endpoint, fan-out gate) lives in
         // static_selection_drag.cpp beside the single-node drag it falls back to; this TU
         // keeps the press/copy/revalidate brief slice 3b split it for.
+        state->drag_x = x;
+        state->drag_y = y;
+        state->drag_active = true;
+        if (state->handle_drag != BridgeState::Handle::None) {
+            // A handle drag moves one endpoint. Its dot hangs below the line, so the pointer is
+            // usually outside the text box; resolve the endpoint's own node instead of the hit
+            // test (the extent form has its own endpoint rule, the single-node form reads the
+            // controller's anchor).
+            if (state->extent_installed) {
+                return drag_handle_extent(*state, root, x, y);
+            }
+            if (Node* const anchor = find_node_in(root, state->controller.range().start.node);
+                anchor != nullptr) {
+                return drag_single_node(*state, root, *anchor, x, y);
+            }
+            return plain(state->controller.range());
+        }
         return drag_extent(*state, root, pointer_id, x, y);
     }
     case StaticSelectionAction::Release: {
         if (pointer_id == state->gesture_pointer) {
             state->gesture_pointer = 0;
         }
+        state->drag_active = false;
+        state->handle_drag = BridgeState::Handle::None;
+        state->autoscroll_id = 0;
         state->controller.release();
         return state->extent_installed ? extent_range_of(*state) : plain(state->controller.range());
     }
@@ -393,6 +442,16 @@ StaticSelectionRange revalidate_hook(void* user, Node& root) {
     return revalidate_state(*static_cast<BridgeState*>(user), root);
 }
 
+bool handle_hit_hook(void* user, Node& root, float x, float y) {
+    auto* state = static_cast<BridgeState*>(user);
+    if (state == nullptr ||
+        (!state->extent_installed && !state->controller.range().is_readable())) {
+        return false;
+    }
+    BridgeState::Handle handle = BridgeState::Handle::None;
+    return hit_selection_handle(*state, root, x, y, handle);
+}
+
 } // namespace
 
 // The select-all hook lives in static_selection_select_all.cpp (slice 3b's TU split); declared
@@ -423,6 +482,7 @@ make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
     bridge.apply = &apply_hook;
     bridge.select_all = &select_all_hook;
     bridge.revalidate = &revalidate_hook;
+    bridge.handle_hit = &handle_hit_hook;
     bridge.describe_selection = &describe_selection_hook;
     bridge.set_selection = &set_selection_hook;
     return bridge;

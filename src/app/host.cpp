@@ -337,6 +337,12 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     if (state.safe_area.animating()) {
         state.loop.mark_render_dirty();
     }
+    // Drag-select autoscroll (issue #1326 tail) steps before the scroll machinery so its offset
+    // lands in this frame's dirt. It is its own wake: a held pointer produces no input events, so
+    // a moving autoscroll must request the next frame itself.
+    if (ui::step_static_selection_autoscroll(state.selection_bridge, state.root, dt)) {
+        state.loop.request_frame();
+    }
     // Smoothed scroll moves and the scrollbar timeline step before the tick, so the offset change
     // is collected as this frame's Paint|Render dirt.
     state.step_scroll(dt);

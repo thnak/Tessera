@@ -13,6 +13,24 @@
 
 namespace tessera::ui::paint {
 
+// Touch selection handles (issue #1326 tail, G-02 in text-editing-v1/detail-design.md): the grab
+// dot paint draws below a selection endpoint and the hit test the bridge runs against it. The
+// visual is a 12 dp circle; the touch target is the platform's 44 dp (22 dp radius) square, which
+// is what a caller compares against so a finger need not land on the dot itself. The center sits
+// `gap + radius` below the endpoint's line box, the same geometry paint and the bridge resolve.
+inline constexpr float kSelectionHandleRadius = 6.0f;
+inline constexpr float kSelectionHandleGap = 2.0f;
+inline constexpr float kSelectionHandleTouchRadius = 22.0f;
+
+// The grab dot's center for an endpoint whose caret box `caret` paint resolved (the box is in the
+// same coordinates the painted lines use). Both endpoints hang below their line, so start and end
+// handles of a one-line selection sit on the same baseline and never overlap the glyphs.
+[[nodiscard]] inline CaretBox selection_handle_box(const CaretBox& caret) {
+    const float diameter = kSelectionHandleRadius * 2.0f;
+    return CaretBox{caret.x + caret.width * 0.5f - kSelectionHandleRadius,
+                    caret.y + caret.height + kSelectionHandleGap, diameter, diameter};
+}
+
 // Where the caret of a text node sits, and which byte a point lands on. They resolve the content
 // box, wrap decision, vertical centring and line alignment the way `paint_text_lines` does, so
 // the caret box is the rectangle paint draws the caret at and a hit is the byte the user sees

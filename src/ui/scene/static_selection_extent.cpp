@@ -73,7 +73,8 @@ bool preserves_edges(const BridgeState& state, const Node& node) {
 
 // Sets (or clears) `node`'s selection decoration to [begin, end). Returns false when the
 // payload is untouched (not a text node, or already exactly this decoration).
-bool set_decoration(Node& node, std::size_t begin, std::size_t end, bool readable) {
+bool set_decoration(Node& node, std::size_t begin, std::size_t end, bool readable,
+                    bool start_handle, bool end_handle) {
     std::optional<PaintData> data = node.paint_data();
     if (!data.has_value() || data->kind != PaintKind::Text) {
         return false;
@@ -91,6 +92,8 @@ bool set_decoration(Node& node, std::size_t begin, std::size_t end, bool readabl
     decoration.caret_visible = false;
     decoration.selection_begin = begin;
     decoration.selection_end = end;
+    decoration.show_start_handle = start_handle;
+    decoration.show_end_handle = end_handle;
     const bool unchanged = data->decoration().has_value() && *data->decoration() == decoration;
     if (unchanged) {
         return false;
@@ -165,13 +168,13 @@ bool clamped_extent(const BridgeState& state, const Node& root, std::size_t& beg
 void clear_all_decorations(BridgeState& state, Node& root) {
     for (const NodeId id : state.decorated_ids) {
         if (Node* node = find_node_in(root, id)) {
-            (void)set_decoration(*node, 0, 0, false);
+            (void)set_decoration(*node, 0, 0, false, false, false);
         }
     }
     state.decorated_ids.clear();
     if (state.decorated_id != 0) {
         if (Node* node = find_node_in(root, state.decorated_id)) {
-            (void)set_decoration(*node, 0, 0, false);
+            (void)set_decoration(*node, 0, 0, false, false, false);
         }
         state.decorated_id = 0;
     }
@@ -222,7 +225,8 @@ bool publish_extent(BridgeState& state, Node& root) {
             seg_end = std::min(state.extent_end, size);
         }
         const bool readable = !spans && seg_end > seg_begin;
-        (void)set_decoration(*node, seg_begin, seg_end, readable);
+        (void)set_decoration(*node, seg_begin, seg_end, readable, index == state.extent_first,
+                             index == state.extent_last);
     }
     if (drop_extent) {
         clear_all_decorations(state, root);
@@ -234,7 +238,7 @@ bool publish_extent(BridgeState& state, Node& root) {
     for (const NodeId id : state.decorated_ids) {
         if (std::find(covered.begin(), covered.end(), id) == covered.end()) {
             if (Node* node = find_node_in(root, id)) {
-                (void)set_decoration(*node, 0, 0, false);
+                (void)set_decoration(*node, 0, 0, false, false, false);
             }
         }
     }

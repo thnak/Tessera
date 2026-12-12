@@ -5512,6 +5512,26 @@ target_include_directories(static_selection_accessible_tests PRIVATE
 target_link_libraries(static_selection_accessible_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
 add_test(NAME static_selection_accessible COMMAND static_selection_accessible_tests)
 
+# Drag-select autoscroll (issue #1326 tail): a drag held in a scroll ancestor's edge zone steps it
+# every frame, the endpoint follows the moving content, release stops it, and the nearest scroller
+# wins without chaining. Same link shape as the static-selection registrations above plus scroll.
+add_executable(static_selection_autoscroll_tests
+    static_selection_autoscroll_tests.cpp)
+target_include_directories(static_selection_autoscroll_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_autoscroll_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
+add_test(NAME static_selection_autoscroll COMMAND static_selection_autoscroll_tests)
+
+# Touch selection handles + long-press word selection (issue #1326 tail, G-02): handle paint
+# gated on a readable selection, an endpoint-only handle drag through the 44 dp target, and the
+# pump's long-press translation. Links paint for the handle paint assertions.
+add_executable(static_selection_touch_tests
+    static_selection_touch_tests.cpp)
+target_include_directories(static_selection_touch_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_touch_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard tessera_input_pump)
+add_test(NAME static_selection_touch COMMAND static_selection_touch_tests)
+
 # The `ui/services.json` reader (docs/specs/services-manifest-v1.md, issue #177).
 add_executable(services_manifest_tests
     services_manifest_tests.cpp)

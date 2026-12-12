@@ -23,6 +23,7 @@
 // dangling.
 #pragma once
 
+#include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/node_types.hpp"
 
@@ -140,10 +141,11 @@ struct StaticSelectionBridge {
     // stays); `Copy` writes the readable range through the host clipboard and touches nothing
     // when the range is empty or unreadable. (`SelectAll` has its own hook below: the chord
     // carries no point, so it names an anchor node for the bridge to resolve by id instead.)
-    // A null pointer disables the hook.
+    // A null pointer disables the hook. `pointer_kind` lets a Press claim a touch selection
+    // handle before it starts a fresh selection; other actions ignore it.
     StaticSelectionRange (*apply)(void* user, Node& root, StaticSelectionAction action,
-                                  std::uint32_t pointer_id, float x, float y,
-                                  std::uint32_t clicks) = nullptr;
+                                  std::uint32_t pointer_id, float x, float y, std::uint32_t clicks,
+                                  PointerKind pointer_kind) = nullptr;
     // The select-all chord (issue #1326 slice 3b): captures a scope snapshot over the anchor's
     // selection scope (its contiguous `user-select: contain` run top, else the whole window
     // `root`) and installs the snapshot's full extent as the settled selection, returning it as
@@ -159,6 +161,11 @@ struct StaticSelectionBridge {
     // clears the published decoration in those cases, and returns what remains. Called whenever
     // the router is about to read the range (the copy chord) and on `reset`.
     StaticSelectionRange (*revalidate)(void* user, Node& root) = nullptr;
+    // True when a touch press at (x, y) lands on one of the settled selection's two handles
+    // (issue #1326 tail, G-02). The router asks before `apply` so it can mark the pointer as a
+    // handle drag (the input pump then leaves gesture-pan to the selection); `apply`'s Press
+    // repeats the hit to install the handle drag itself. A null pointer means no handles.
+    bool (*handle_hit)(void* user, Node& root, float x, float y) = nullptr;
     // Describes the settled selection as per-node segments plus the caret (issue #1326 tail T3b):
     // resolves every segment against the live scene by id AND construction serial, clamps offsets
     // to the live text, and skips a dead segment (gone, rebuilt under the same id, no longer a

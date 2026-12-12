@@ -69,7 +69,13 @@ Gap-closure decisions:
   grapheme/paragraph index versioned by `revision`. Undo cap 4 MiB/256 commands per field.
 - **G-02**: `ui/editing` owns selection handles (44 dp); long-press selects a word; handle drag
   claims the gesture arena before scroll; platform magnifier if available, framework loupe
-  fallback.
+  fallback. Static text implemented (#1326 tail): `ui/scene`'s selection bridge publishes the two
+  grab dots as a paint-only decoration (12 dp visual, 44 dp touch target), a touch press on one
+  drags only that endpoint, the input pump declines gesture-pan while it is held, a long-press
+  selects the word via the double-click streak, and a drag held at a scroll ancestor's edge
+  autoscrolls it at a penetration-proportional rate (see
+  [interaction-defaults-v1](../interaction-defaults-v1.md) section 4). Editable-field handles and
+  the magnifier/loupe remain deferred.
 - **G-03**: autofill uses the platform credential/autofill service via the `autofill` hint; no
   framework password vault; secure fields never log/persist/clipboard by default.
 - **G-04**: platform-local spellcheck/autocorrect only, disabled for secure/code fields; no

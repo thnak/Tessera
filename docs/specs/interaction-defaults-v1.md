@@ -67,7 +67,24 @@ reads that table, and a change to a value is a change to the table and its test.
 - **Range across `Text` nodes** inside one scope, in reading order, with a bounded size and a
   plain-text copy that puts a newline between blocks. The controller refuses a range across scopes.
 - **Selection paint and handles**: `::selection` (#1306), and touch handles for static text as for
-  fields (G-02 in text-editing-v1.md).
+  fields (G-02 in text-editing-v1.md). Implemented (#1326 tail): a readable static selection paints
+  its two endpoints as 12 dp grab dots (a paint-only decoration flag; editable fields keep their
+  own gesture), with a 44 dp square touch target (22 dp radius) centred on each dot. A touch press
+  inside that target claims the pointer and drags only the grabbed endpoint - the other stays the
+  anchor - and the input pump declines gesture-pan for the drag, so the handle wins before scroll.
+  Dots disappear with the selection: they are set only while a readable range is published.
+- **Drag-select autoscroll**: while a selection drag is held within 32 logical px of its nearest
+  scroll ancestor's viewport edge - or past it - that ancestor steps every frame. The rate ramps
+  linearly across the edge zone and caps at 1600 logical px/s (the frame's dt is capped at 50 ms);
+  the endpoint is re-hit against the moved content so the selection follows what the user sees.
+  The nearest scroller wins, one at a time, and there is no chaining; a pointer past the outer box
+  keeps scrolling the last resolved container. Release/cancel/end-of-gesture stops it, and a
+  scroller at its limit requests no further frames. The step reuses `scroll_by` (clamped offset,
+  one Scroll event, Paint|Render dirt) - no separate timer or animation system.
+- **Long-press word**: a touch long-press the gesture arena wins selects the word under the point.
+  It reuses the press path with a click streak of 2, so the boundaries are the double-click ones
+  (`text::word_set`), and a following drag extends from that anchor; it runs whether or not the
+  node has an `onLongPress` handler (the context-menu translation still runs on top).
 
 ## 5. Context menu
 

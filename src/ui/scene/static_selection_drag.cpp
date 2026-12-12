@@ -61,6 +61,8 @@ bool publish_here(Node& node, const SelectionRange& range) {
     decoration.caret_visible = false;
     decoration.selection_begin = range.start.offset;
     decoration.selection_end = range.end.offset;
+    decoration.show_start_handle = true;
+    decoration.show_end_handle = true;
     const bool unchanged = data->decoration().has_value() && *data->decoration() == decoration;
     if (unchanged) {
         return false;

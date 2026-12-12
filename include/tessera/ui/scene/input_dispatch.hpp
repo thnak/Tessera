@@ -258,6 +258,7 @@ public:
         static_selection_bridge_ = bridge;
         static_selection_ = {};
         static_selection_pointer_ = 0;
+        handle_drag_pointer_ = 0;
     }
     [[nodiscard]] const StaticSelectionBridge& static_selection_bridge() const {
         return static_selection_bridge_;
@@ -301,11 +302,27 @@ private:
     // The click's default action (input_dispatch_click.cpp): follow a link, or forward a label's
     // click to its control (`label htmlFor`).
     void run_click_default_action(Node& target);
+    // The input pump translates a won long-press into a static-text word selection and uses the
+    // handle-drag bit to leave gesture-pan to the handle (issue #1326 tail). Kept private so the
+    // public router surface stays the dispatch entry points.
+    friend class InputPump;
+
     // Static-text selection (static_selection_router.cpp): the router's half only - when to ask
     // the bridge, and the settled range it keeps. Every hook is a no-op without a bridge.
     void static_selection_press(Node& root, Node& target, const InputEvent& input, bool primary);
     void static_selection_drag(Node& root, const InputEvent& input);
     void static_selection_release(Node& root, const InputEvent& input);
+    // A long-press the gesture arena won (issue #1326 tail): selects the word under the point
+    // through the same bridge Press path with a streak of 2, so word boundaries are the
+    // double-click ones. Runs whether or not the node has an `onLongPress` handler; a bridge-less
+    // router does nothing. The gesture pointer is kept, so a drag after the long press extends
+    // the word selection like any other.
+    void static_selection_long_press(Node& root, std::uint32_t pointer_id, float x, float y,
+                                     PointerKind pointer_kind);
+    // True while a touch selection handle drag owns the pointer (issue #1326 tail). The input
+    // pump reads it to leave gesture-pan scrolling to the selection: a handle drag claims the
+    // pointer before scroll (G-02).
+    [[nodiscard]] bool static_selection_handle_drag_active() const;
     // The copy chord's static half (KeyDown 'C' with Control, or Meta without Control): true
     // when a readable range was copied, which also reads as consumed for the checks after it.
     bool static_selection_copy(Node& root, const InputEvent& input);
@@ -352,6 +369,9 @@ private:
     StaticSelectionBridge static_selection_bridge_{};
     StaticSelectionRange static_selection_{};
     std::uint32_t static_selection_pointer_ = 0;
+    // The pointer whose press claimed a selection handle (issue #1326 tail), 0 when none. Read by
+    // the input pump to suppress gesture-pan for the handle drag's duration.
+    std::uint32_t handle_drag_pointer_ = 0;
     // Set while a label's forwarded click runs, so a label that names itself, or a control whose
     // click bubbles to its own label, cannot loop.
     bool in_default_action_ = false;

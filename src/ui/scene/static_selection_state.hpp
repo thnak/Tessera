@@ -42,6 +42,27 @@ struct BridgeState {
     // asks for Drag only from that pointer; the bridge re-checks so a stale sequence cannot
     // extend a gesture it did not start.
     std::uint32_t gesture_pointer = 0;
+    // The last pointer point of the gesture (issue #1326 tail): drag-select autoscroll steps the
+    // scroll ancestor while the pointer is held still at an edge, so the bridge must remember
+    // where the pointer is without a new event. Updated by Press and Drag; meaningless when
+    // `drag_active` is false.
+    float drag_x = 0.0f;
+    float drag_y = 0.0f;
+    bool drag_active = false;
+    // Which touch selection handle the in-flight pointer grabbed (issue #1326 tail), if any:
+    // Start/End move that endpoint alone while the other stays at the press anchor. None is an
+    // ordinary text drag (or no gesture).
+    enum class Handle : std::uint8_t {
+        None,
+        Start,
+        End,
+    };
+    Handle handle_drag = Handle::None;
+    // The nearest scroll ancestor of the last drag point, resolved by id on every autoscroll
+    // step (a removed subtree resolves to null and stops the scroll). Kept so a pointer dragged
+    // past the scroller's outer box keeps scrolling the container it started in; one scroller at
+    // a time, never a chain.
+    NodeId autoscroll_id = 0;
     // The node whose PaintData decoration this bridge published last, resolved by id on every
     // use - never dereferenced raw across calls, so a destroyed node cannot dangle here.
     NodeId decorated_id = 0;

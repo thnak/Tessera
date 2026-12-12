@@ -204,6 +204,14 @@ void InputPump::deliver_gestures() {
         // The scene LongPress dispatch runs before the callback so observers see the post-dispatch
         // scene (the same order as the scroll handoff in pump()).
         if (event.kind == GestureKind::LongPress && event.phase == GesturePhase::Began) {
+            // Static-text word selection (issue #1326 tail): a long press on selectable text
+            // selects the word under the point through the same bridge press path a double-click
+            // uses. It runs before the scene event so an `onLongPress` handler observes the
+            // selection already installed; it is independent of whether such a handler exists.
+            if (gesture_root_ != nullptr) {
+                router_.static_selection_long_press(*gesture_root_, event.pointer_id, event.x,
+                                                    event.y, event.pointer_kind);
+            }
             dispatch_long_press(event);
         }
         if (gesture_callback_ != nullptr) {
@@ -303,6 +311,12 @@ void InputPump::apply_gesture_pan(Node& root) {
                 horizontal ? style::touch_action_allows_horizontal(allowed, event.dx > 0.0f)
                            : style::touch_action_allows_vertical(allowed, event.dy > 0.0f);
             slot->active = pressed != nullptr && pan_allowed;
+            // A selection-handle drag claims the pointer before scroll (G-02 of text-editing-v1):
+            // the drag recognizer still wins the arena, but its scroll side is declined, so the
+            // handle moves its endpoint instead of panning the content under it.
+            if (router_.static_selection_handle_drag_active()) {
+                slot->active = false;
+            }
             if (pressed != nullptr && pan_allowed) {
                 stop_fling(*pressed); // a new touch catches a fling where it is
             }

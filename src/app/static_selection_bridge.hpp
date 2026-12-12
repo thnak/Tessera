@@ -38,6 +38,16 @@ make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
 // Deletes the state behind `bridge` and resets it. The router must no longer hold the bridge.
 void destroy_static_selection_bridge(StaticSelectionBridge& bridge);
 
+// Steps drag-select autoscroll for one frame (issue #1326 tail): while a selection drag is held
+// within an edge zone of its nearest scroll ancestor's viewport - or beyond it - the ancestor's
+// offset moves by a rate proportional to the penetration (capped), and the selection endpoint is
+// re-hit against the content that moved. Returns true when the offset moved, which is the host's
+// cue to request another frame; a settled drag, a pointer in the middle, a scroller at its limit
+// and a null bridge all return false and cost no scene work beyond the hit test. Allocation-free,
+// UI-thread only, deterministic for a given dt sequence.
+[[nodiscard]] bool step_static_selection_autoscroll(StaticSelectionBridge& bridge, Node& root,
+                                                    double dt);
+
 // The settled selection's revision (issue #1326 tail T3b): increments whenever the selection
 // changes (pointer gestures, Ctrl+A, an AT-SPI caret/selection request, a revalidate clear). The
 // window driver compares it to the revision it last published to accessibility, so a selection
@@ -90,6 +100,11 @@ struct ExtentProbe {
     std::size_t scope_entries = 0;
 };
 [[nodiscard]] ExtentProbe extent_probe_for_test(const StaticSelectionBridge& bridge);
+
+// The bridge's live settled range (issue #1326 tail): unlike the router's cached plain range,
+// this re-reads the controller/extent state, so a test can observe changes the router did not
+// dispatch - the per-frame autoscroll endpoint in particular.
+[[nodiscard]] StaticSelectionRange selection_for_test(const StaticSelectionBridge& bridge);
 
 } // namespace detail
 

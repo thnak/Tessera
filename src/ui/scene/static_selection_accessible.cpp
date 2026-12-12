@@ -86,6 +86,8 @@ void set_decoration(Node& node, std::size_t begin, std::size_t end, bool readabl
     decoration.caret_visible = false;
     decoration.selection_begin = begin;
     decoration.selection_end = end;
+    decoration.show_start_handle = true;
+    decoration.show_end_handle = true;
     data->decoration_mut() = decoration;
     node.set_paint_data(std::move(*data));
 }
