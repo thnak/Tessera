@@ -56,6 +56,9 @@ struct AccessibilityHost::Impl {
     // view.
     void map_action(ui::a11y::A11yIndex index, ui::a11y::Action action, std::string_view text,
                     AccessibilityAction& out);
+    // Turns one UIA caret/selection request (already in UTF-8 bytes) into the scene-side action.
+    // A stale index drops the request, exactly like an action.
+    void map_selection(const ui::a11y::UiaActionRequest& request, AccessibilityAction& out);
     // Runs a drained batch on the UI thread; a throwing handler ends the batch.
     void apply_actions(std::span<const AccessibilityAction> actions);
     // Marks dirty when the client area changed since the last tick (the POC's width/height check).
