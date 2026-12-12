@@ -2,9 +2,11 @@
 
 #pragma once
 
+#include "project_load.hpp"
 #include "tool_registry.hpp"
 #include "tool_session.hpp"
 
+#include <expected>
 #include <string_view>
 
 // The tools that read the open project folder (docs/specs/designer-studio-v1.md section 8):
@@ -26,6 +28,13 @@ namespace tessera::mcp {
 // The folder's canonical IR (ir-v1.md), or the diagnostics document with `isError` when the
 // project does not reach one.
 [[nodiscard]] ToolResult run_project_ir_tool(SessionState& state);
+
+// Loads the open project folder through the shared loader (`project_load`), with pending
+// `apply_edits` text overlaid on the disk bytes, for the preview tools' folder mode. The error
+// keeps the loader's code, so a missing entry or a confinement refusal reads the same here as
+// it does in `tessera_preview --project`.
+[[nodiscard]] std::expected<tessera::compiler::codegen::cli::LoadedProject, ToolResult>
+load_open_project(SessionState& state);
 
 // `generate` (ADR-040, issue #407): the C++ of the folder, by the same driver as `tessera_codegen`.
 // Without `write` it is a dry run: it reports the generated files (size, SHA-256, new / changed /

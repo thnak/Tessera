@@ -23,6 +23,7 @@
 // No device, no window, no clock, no file: the test runs anywhere the null backend does.
 
 #include "canvas_report.hpp"
+#include "project_load.hpp"
 #include "scene_frame_test_support.hpp"
 #include "tessera/rendering/golden/parity.hpp"
 #include "tessera/rendering/gpu/vertex2d.hpp"
@@ -30,6 +31,8 @@
 
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -312,6 +315,78 @@ void test_clear_color() {
            "the preview clears to the canvas colour (white, as a browser), not to black");
 }
 
+void write_project_file(const std::filesystem::path& path, std::string_view text) {
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out << text;
+}
+
+// The whole-project frame: entry from `app.entry`, salt from `app.namespace`, a package
+// import through its configured root -- the folder `tessera_scene_frame --project`, the CLI
+// capture and the MCP folder tools all load. The ProjectInput overload must record the same
+// command stream (and pixels) as the same program evaluated file-by-file, which is the parity
+// the folder spelling exists for.
+void test_project_frame() {
+    namespace fs = std::filesystem;
+    std::unique_ptr<rhi::Device> device = null::create_null_device(rhi::DeviceDesc{});
+    expect(device != nullptr, "the null device is created");
+    if (device == nullptr) {
+        return;
+    }
+    const fs::path root = fs::temp_directory_path() / "tessera_scene_frame_project";
+    std::error_code ignored;
+    fs::remove_all(root, ignored);
+    write_project_file(root / "tessera.json",
+                       R"({"app":{"entry":"ui/App.tsx","namespace":"frame.demo"},)"
+                       R"("packages":[{"name":"mykit","root":"packages/mykit"}]})");
+    constexpr std::string_view kApp = "import { Widget } from \"mykit/Widget\";\n"
+                                      "export function App(): Node {\n"
+                                      "  return (<View><Text>Preview</Text><Widget /></View>);\n"
+                                      "}\n";
+    write_project_file(root / "ui/App.tsx", kApp);
+    write_project_file(root / "packages/mykit/Widget.tsx",
+                       "export function Widget(): Node {\n  return (<Button>Go</Button>);\n}\n");
+
+    auto loaded = cli::load_project_folder(root);
+    expect(loaded.has_value(),
+           "the folder loads: " + (loaded ? std::string() : loaded.error().message));
+    if (!loaded) {
+        return;
+    }
+    expect(loaded->salt == "frame.demo", "the salt is app.namespace, not a default");
+    const cli::ProjectInput project = loaded->input();
+    expect(project.entry == "ui/App.tsx", "the entry is app.entry");
+
+    cli::ScenePreviewOptions options;
+    options.salt = loaded->salt;
+    options.width = 320.0f;
+    options.height = 240.0f;
+    options.dpi_scale = 1.0f;
+    const auto framed = cli::scene_frame_render(project, options, *device, {320, 240});
+    expect(framed.error.empty(), "the project frame renders: " + framed.error);
+    expect(framed.draw_calls >= 1, "the project frame records draw calls");
+    expect(framed.pixels_available, "the null backend reads the project frame back");
+
+    // The same program as one in-memory project (no folder) must paint identically: the
+    // overload differs only in how the scene was evaluated, never in the frame it records.
+    const cli::ProjectFile files[] = {cli::ProjectFile{"ui/App.tsx", kApp},
+                                      cli::ProjectFile{"packages/mykit/Widget.tsx",
+                                                       "export function Widget(): Node {\n"
+                                                       "  return (<Button>Go</Button>);\n}\n"}};
+    const cli::ProjectPackage packages[] = {cli::ProjectPackage{"mykit", "packages/mykit"}};
+    cli::ProjectInput same;
+    same.sources = files;
+    same.entry = "ui/App.tsx";
+    same.packages = packages;
+    const auto again = cli::scene_frame_render(same, options, *device, {320, 240});
+    expect(again.error.empty(), "the in-memory project frame renders: " + again.error);
+    expect(again.draw_calls == framed.draw_calls && again.vertex_count == framed.vertex_count,
+           "both project spellings record the same command stream");
+    expect(again.frame.rgba == framed.frame.rgba,
+           "both project spellings produce byte-identical pixels");
+    fs::remove_all(root, ignored);
+}
+
 } // namespace
 
 int main() {
@@ -321,6 +396,7 @@ int main() {
     test_canvas_report();
     test_parity_policy();
     test_clear_color();
+    test_project_frame();
     // Issue #387: text in the canvas preview, font loaded as data. The cases live in
     // `scene_frame_text_tests.cpp` (source-size split); they report through the shared counter.
     scene_frame_test::run_text_cases();

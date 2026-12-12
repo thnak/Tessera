@@ -269,21 +269,16 @@ SceneFrameResult scene_frame_paint(const PreparedScene& scene, rhi::Device& devi
                                   device_scale);
 }
 
-SceneFrameResult scene_frame_render(std::string_view text, const ScenePreviewOptions& options,
-                                    rhi::Device& device, rhi::Extent2D extent,
-                                    std::string_view component, const rhi::PipelineDesc& pipeline,
-                                    PreviewTextStack* font) {
-    SceneFrameResult result;
-    if (extent.width == 0 || extent.height == 0) {
-        result.error = "scene_frame_render: the target extent must be positive";
-        return result;
-    }
+namespace {
 
-    // The measurer decides the layout of every text box, so it must be the same face the frame will
-    // paint with - or, with no font, the deterministic stub that every font-free golden was
-    // recorded against.
-    PreparedScene scene =
-        prepare_scene(text, options, component, font != nullptr ? font->measurer() : nullptr);
+// Paints and reads back one prepared scene. Both `scene_frame_render` overloads evaluate their
+// input into a `PreparedScene` (one file, or a whole project) and then share this tail, so the
+// two spellings cannot drift in target creation, paint or readback -- only in how the scene was
+// evaluated.
+SceneFrameResult render_prepared(PreparedScene scene, const ScenePreviewOptions& options,
+                                 rhi::Device& device, rhi::Extent2D extent,
+                                 const rhi::PipelineDesc& pipeline, PreviewTextStack* font) {
+    SceneFrameResult result;
     if (!scene.error.empty() || scene.root == nullptr) {
         result.error = scene.error.empty() ? "the source produced no scene" : scene.error;
         return result;
@@ -344,6 +339,39 @@ SceneFrameResult scene_frame_render(std::string_view text, const ScenePreviewOpt
     }
     result.pixels_available = true;
     return result;
+}
+
+} // namespace
+
+SceneFrameResult scene_frame_render(std::string_view text, const ScenePreviewOptions& options,
+                                    rhi::Device& device, rhi::Extent2D extent,
+                                    std::string_view component, const rhi::PipelineDesc& pipeline,
+                                    PreviewTextStack* font) {
+    if (extent.width == 0 || extent.height == 0) {
+        SceneFrameResult refused;
+        refused.error = "scene_frame_render: the target extent must be positive";
+        return refused;
+    }
+    // The measurer decides the layout of every text box, so it must be the same face the frame will
+    // paint with - or, with no font, the deterministic stub that every font-free golden was
+    // recorded against.
+    return render_prepared(
+        prepare_scene(text, options, component, font != nullptr ? font->measurer() : nullptr),
+        options, device, extent, pipeline, font);
+}
+
+SceneFrameResult scene_frame_render(const ProjectInput& project, const ScenePreviewOptions& options,
+                                    rhi::Device& device, rhi::Extent2D extent,
+                                    std::string_view component, const rhi::PipelineDesc& pipeline,
+                                    PreviewTextStack* font) {
+    if (extent.width == 0 || extent.height == 0) {
+        SceneFrameResult refused;
+        refused.error = "scene_frame_render: the target extent must be positive";
+        return refused;
+    }
+    return render_prepared(
+        prepare_scene(project, options, component, font != nullptr ? font->measurer() : nullptr),
+        options, device, extent, pipeline, font);
 }
 
 } // namespace tessera::compiler::codegen::cli

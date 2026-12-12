@@ -41,6 +41,10 @@ public:
     void set_catalog_path(std::string_view path);
     // The catalog of the locale the preview formats with when it is not the default (#1197).
     void set_preview_catalog(std::string_view text, std::string_view locale);
+    // One package root of `tessera.json` (`packages`): a bare specifier (`mykit/Widget`, or the
+    // bare name for its index) resolves inside `root`, exactly as the host loader stages it.
+    // Staging the same name twice replaces its root, mirroring `add_source`.
+    void add_package(std::string_view name, std::string_view root);
 
     // True once an entry has been named. A stage with no entry previews nothing, and the
     // exports say so instead of choosing a file.
@@ -57,6 +61,7 @@ private:
     };
     std::vector<Entry> sources_;
     std::vector<Entry> stylesheets_;
+    std::vector<std::pair<std::string, std::string>> packages_;
     std::string entry_;
     std::string services_manifest_;
     std::string catalog_;
@@ -69,6 +74,7 @@ private:
     // Rebuilt by `input()`; a member so the returned spans have somewhere to live.
     mutable std::vector<ProjectFile> source_views_;
     mutable std::vector<ProjectFile> stylesheet_views_;
+    mutable std::vector<ProjectPackage> package_views_;
 };
 
 // The one stage of this module, which the shared exports in `wasm_project_exports.cpp` fill and the

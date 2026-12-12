@@ -164,6 +164,52 @@ ToolResult run_project_diagnostics_tool(SessionState& state) {
     return ToolResult{false, cli::diagnostics_document(options, outcome)};
 }
 
+std::expected<cli::LoadedProject, ToolResult> load_open_project(SessionState& state) {
+    auto loaded = load(state);
+    if (!loaded) {
+        return std::unexpected(loaded.error());
+    }
+    // Readable texts through the walk's own verdict, then the pending overlay replaces the disk
+    // bytes it names -- the same precedence `diagnostics`/`get_ir` give a pending file.
+    std::vector<std::pair<std::string, std::string>> texts;
+    std::string config_text;
+    for (const ListedFile& file : loaded->listing.files) {
+        if (file.link || !policy::is_readable(file.kind)) {
+            continue;
+        }
+        auto text = read_project_file(loaded->project->directory, file);
+        if (!text) {
+            continue;
+        }
+        if (file.path == "tessera.json") {
+            config_text = *text;
+        }
+        texts.emplace_back(file.path, std::move(*text));
+    }
+    for (const auto& [path, text] : state.pending_edits()) {
+        bool replaced = false;
+        for (auto& [candidate, disk] : texts) {
+            if (candidate == path) {
+                disk = text;
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) {
+            texts.emplace_back(path, text);
+        }
+        if (path == "tessera.json") {
+            config_text = text;
+        }
+    }
+    auto project = cli::project_from_files(texts, config_text);
+    if (!project) {
+        return std::unexpected(
+            ToolResult{true, project.error().code + ": " + project.error().message});
+    }
+    return std::move(*project);
+}
+
 ToolResult run_project_ir_tool(SessionState& state) {
     auto loaded = load(state);
     if (!loaded) {

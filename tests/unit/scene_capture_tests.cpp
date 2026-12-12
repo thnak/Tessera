@@ -12,12 +12,16 @@
 //  4. a malformed script line refuses the run instead of quietly shortening it;
 //  5. an identical run records the identical command stream (determinism).
 
+#include "project_load.hpp"
 #include "scene_canvas_motion.hpp"
 #include "scene_capture.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
+#include <array>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -147,12 +151,72 @@ void test_no_script_no_clicks() {
     expect(run.frames.size() == 1, "the single requested time paints one frame");
 }
 
+void write_file(const std::filesystem::path& path, std::string_view text) {
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out << text;
+}
+
+// The whole-project capture: entry from `app.entry`, salt from `app.namespace`, a package import
+// through its configured root, and the entry's own stylesheet -- the folder the CLI `--project`
+// and the MCP project tools both load. The click proves the entry (not a file pick) ran.
+void test_project_capture() {
+    namespace fs = std::filesystem;
+    std::unique_ptr<rhi::Device> device = null::create_null_device(rhi::DeviceDesc{});
+    expect(device != nullptr, "the null device is created");
+    if (device == nullptr) {
+        return;
+    }
+    const fs::path root = fs::temp_directory_path() / "tessera_scene_capture_project";
+    std::error_code ignored;
+    fs::remove_all(root, ignored);
+    write_file(root / "tessera.json", R"({"app":{"entry":"ui/App.tsx","namespace":"capture.demo"},)"
+                                      R"("packages":[{"name":"mykit","root":"packages/mykit"}]})");
+    write_file(root / "ui/App.tsx",
+               "import \"./app.css\";\n"
+               "import { Widget } from \"mykit/Widget\";\n"
+               "export function App(): Node {\n"
+               "  const [count, setCount] = useState<int>(0);\n"
+               "  return (<View><Text>{count}</Text><Widget automationId=\"101\" "
+               "onClick={() => setCount(count + 1)} /></View>);\n"
+               "}\n");
+    write_file(root / "ui/app.css", ".x { color: red; }\n");
+    write_file(root / "packages/mykit/Widget.tsx",
+               "export function Widget(): Node {\n  return (<Button>Go</Button>);\n}\n");
+
+    auto loaded = cli::load_project_folder(root);
+    expect(loaded.has_value(),
+           "the folder loads: " + (loaded ? std::string() : loaded.error().message));
+    if (!loaded) {
+        return;
+    }
+    expect(loaded->salt == "capture.demo", "the salt is app.namespace, not a default");
+    const cli::ProjectInput project = loaded->input();
+    expect(project.entry == "ui/App.tsx", "the entry is app.entry");
+    expect(project.packages.size() == 1 && project.packages[0].name == "mykit",
+           "the package root is staged");
+
+    cli::ScenePreviewOptions options;
+    options.salt = loaded->salt;
+    const cli::CaptureRunResult run =
+        cli::capture_scene_run(project, options, {}, *device, {320, 240},
+                               cli::scene_frame_pipeline_desc(rhi::TextureFormat::R8G8B8A8Unorm, 1),
+                               nullptr, "click 101\n", {0.0});
+    expect(run.error.empty(), "the project capture succeeds: " + run.error);
+    expect(run.built, "the project session built a scene");
+    expect(run.clicks.size() == 1 && run.clicks[0].found && run.clicks[0].dispatched,
+           "the scripted click reached the package component's host node");
+    expect(run.frames.size() == 1, "the project capture painted one frame");
+    fs::remove_all(root, ignored);
+}
+
 } // namespace
 
 int main() {
     test_click_and_times();
     test_refusals();
     test_no_script_no_clicks();
+    test_project_capture();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

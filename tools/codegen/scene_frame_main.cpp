@@ -4,6 +4,7 @@
 // docs/design/reference-equantic-ui.md section 7.4).
 //
 //   tessera_scene_frame --png OUT FILE.tsx [--backend vulkan|null] [--size WxH@DPI] [options]
+//   tessera_scene_frame --png OUT --project DIR [--backend vulkan|null] [--size WxH@DPI] [options]
 //
 // It runs the same pipeline the browser module does - `scene_frame.cpp`, which shares
 // `scene_prepare.cpp` with the P2 snapshot driver - and writes the rendered frame as PNG. The point
@@ -19,10 +20,18 @@
 //   --backend null     records the command stream and writes no pixels (`--dump-commands` prints
 //                      what it recorded). This is the half a host without a GPU can still prove.
 //
+// `--project DIR` is the folder spelling of the same frame: the entry is `app.entry` of the
+// folder's tessera.json and the salt is `app.namespace` (unless `--salt` overrides), loaded by
+// the shared folder loader (`project_load.cpp`) -- the same loader `tessera_preview --project`,
+// `tessera_scene_preview --project` and the MCP folder tools use, so a folder renders identically
+// on every surface. It is mutually exclusive with the FILE.tsx path and with `--file`.
+//
 // Exit codes: 0 frame written (or the command stream dumped); 1 the source produced no scene;
 // 2 usage/setup, including a backend this build does not have.
 
+#include "diagnose.hpp"
 #include "preview_text.hpp"
+#include "project_load.hpp"
 #include "scene_failure.hpp"
 #include "scene_frame.hpp"
 #include "scene_prepare.hpp"
@@ -35,6 +44,7 @@
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -50,14 +60,19 @@ namespace rhi = tessera::rendering::rhi;
 
 constexpr std::string_view kUsage =
     "usage: tessera_scene_frame --png OUT FILE.tsx [options]\n"
+    "       tessera_scene_frame --png OUT --project DIR [options]\n"
     "\n"
     "  --png OUT          write the rendered frame as PNG (`-` writes the command dump instead)\n"
+    "  --project DIR      render the project folder (app.entry of its tessera.json); mutually\n"
+    "                     exclusive with the FILE.tsx path and with --file\n"
     "  --backend NAME     vulkan (default where available) or null\n"
     "  --size WxH[@DPI]   the physical target extent; `@DPI` sizes a logical viewport up front\n"
     "                     (default: 320x240@1)\n"
     "  --component NAME   the component to preview (default: the first in the file)\n"
-    "  --file NAME        the project-relative source name the ids are hashed with\n"
-    "  --salt SALT        the project salt the ids are hashed with (default: preview)\n"
+    "  --file NAME        the project-relative source name the ids are hashed with (single-file "
+    "only)\n"
+    "  --salt SALT        the project salt the ids are hashed with (default: preview; in project\n"
+    "                     mode, app.namespace)\n"
     "  --font PATH        the font bytes to paint text with. Omit to paint boxes only, which\n"
     "                     counts every run in text_skipped (the pre-#387 behaviour)\n"
     "  --dump-commands    print the frame's draw counters (works with the null backend)\n"
@@ -148,10 +163,14 @@ std::unique_ptr<rhi::Device> create_device(std::string_view backend, std::string
 } // namespace
 
 int main(int argc, char** argv) {
+    namespace cli = tessera::compiler::codegen::cli;
+
     std::string output;
     std::string component;
     std::string project_file;
+    std::string project_dir;
     std::string salt = "preview";
+    bool salt_given = false;
     std::string backend = "vulkan";
     std::string font_path;
     float width = 320.0f;
@@ -171,7 +190,7 @@ int main(int argc, char** argv) {
             continue;
         }
         if (arg == "--png" || arg == "--component" || arg == "--salt" || arg == "--size" ||
-            arg == "--file" || arg == "--backend" || arg == "--font") {
+            arg == "--file" || arg == "--backend" || arg == "--font" || arg == "--project") {
             if (i + 1 >= argc) {
                 return usage_error("`" + std::string(arg) + "` needs a value");
             }
@@ -182,8 +201,14 @@ int main(int argc, char** argv) {
                 component = value;
             } else if (arg == "--file") {
                 project_file = value;
+            } else if (arg == "--project") {
+                if (!project_dir.empty()) {
+                    return usage_error("one --project directory");
+                }
+                project_dir = value;
             } else if (arg == "--salt") {
                 salt = value;
+                salt_given = true;
             } else if (arg == "--backend") {
                 backend = value;
             } else if (arg == "--font") {
@@ -205,11 +230,35 @@ int main(int argc, char** argv) {
     if (output.empty()) {
         return usage_error("--png is required");
     }
-    if (input.empty()) {
-        return usage_error("no input .tsx file");
+    const bool project_mode = !project_dir.empty();
+    if (project_mode && !input.empty()) {
+        return usage_error("--project and a FILE.tsx path are two inputs; give one");
     }
+    if (project_mode && !project_file.empty()) {
+        return usage_error("--file is a single-file option; --project reads the folder's own "
+                           "files");
+    }
+    if (!project_mode && input.empty()) {
+        return usage_error("no input .tsx file (or --project DIR)");
+    }
+
+    // Project mode loads the folder before any device work, so a bad config is a setup error
+    // (exit 2) with the loader's own words, and the entry/salt come from tessera.json.
+    std::optional<cli::LoadedProject> loaded;
+    if (project_mode) {
+        auto result = cli::load_project_folder(project_dir, salt_given ? std::string_view(salt)
+                                                                       : std::string_view{});
+        if (!result) {
+            std::cerr << "tessera_scene_frame: " << result.error().code << ": "
+                      << result.error().message << "\n";
+            return 2;
+        }
+        loaded = std::move(*result);
+        salt = loaded->salt;
+    }
+
     std::string source;
-    if (!read_file(input, source)) {
+    if (!project_mode && !read_file(input, source)) {
         std::cerr << "tessera_scene_frame: cannot read `" << input << "`\n";
         return 2;
     }
@@ -267,13 +316,22 @@ int main(int argc, char** argv) {
     }
 #endif
 
-    const auto result = tessera::compiler::codegen::cli::scene_frame_render(
-        source, options, *device, extent, component, pipeline, text.get());
+    // The project input is taken after every move of `loaded` above, so its spans view the
+    // strings at their final addresses; single-file mode keeps the text path unchanged.
+    const auto result = project_mode
+                            ? cli::scene_frame_render(loaded->input(), options, *device, extent,
+                                                      component, pipeline, text.get())
+                            : cli::scene_frame_render(source, options, *device, extent, component,
+                                                      pipeline, text.get());
     if (!result.error.empty()) {
         std::cerr << "tessera_scene_frame: " << result.error << "\n";
         // The line above names a stage; the compiler's own diagnostics (code, span, hint) say why.
         if (result.nodes == 0) {
-            std::cerr << tessera::compiler::codegen::cli::scene_failure_text(source, input, {});
+            if (project_mode) {
+                std::cerr << cli::diagnose_project(loaded->input());
+            } else {
+                std::cerr << cli::scene_failure_text(source, input, {});
+            }
         }
         // A scene that could not be built is exit 1 (the same distinction the P2 CLI makes between
         // "the source produced no scene" and "the setup is wrong").

@@ -348,6 +348,35 @@ await check("the project snapshot carries the default-locale catalog and its loc
   assert.equal("catalog" in blank, false);
 });
 
+// The package roots tessera.json names ride along the same way: a bare specifier through one resolves
+// inside its root in the Studio exactly as the host loader stages it. A malformed or escaping entry is
+// skipped (the driver owns the refusal), never staged as-is.
+await check("the project snapshot carries the package roots tessera.json names", async () => {
+  const { projectSnapshot, packagesOf } = await import(
+    pathToFileURL(resolve(HERE, "..", "..", "designer", "web", "src", "lib", "project-snapshot.ts")).href
+  );
+  const file = (path, kind) => ({ path, name: path, kind, text: "", editable: true });
+  const files = [file("tessera.json", "config"), file("ui/App.tsx", "source")];
+  const texts = {
+    "tessera.json":
+      '{"app":{"entry":"ui/App.tsx"},"packages":[{"name":"mykit","root":"packages/mykit"},{"name":"tessera-ui","root":"packages/tessera-ui"}]}',
+    "ui/App.tsx": "x",
+  };
+  const read = (path) => texts[path] ?? "";
+  assert.deepEqual(packagesOf(files, read), [
+    { name: "mykit", root: "packages/mykit" },
+    { name: "tessera-ui", root: "packages/tessera-ui" },
+  ]);
+  assert.deepEqual(projectSnapshot(files, read, "ui/App.tsx").packages, packagesOf(files, read));
+  const none = projectSnapshot(files, () => '{"app":{"entry":"ui/App.tsx"}}', "ui/App.tsx");
+  assert.equal("packages" in none, false);
+  const bad = packagesOf(files, () =>
+    '{"packages":[{"name":"","root":"x"},{"name":"a","root":""},{"name":"b","root":"../escape"},{"name":"c","root":"/abs"},{"name":"ok","root":"./lib\\\\win"}]}',
+  );
+  assert.deepEqual(bad, [{ name: "ok", root: "lib/win" }], "only a well-formed, confined root stages");
+  assert.deepEqual(packagesOf(files.slice(1), read), [], "no config, no packages");
+});
+
 // The preview's locale picker (#1197): the project's catalogs are listed, and a picked one rides along as
 // `preview` while the default catalog stays the key check's.
 await check("the locale picker lists the project's catalogs and hands over the picked one", async () => {

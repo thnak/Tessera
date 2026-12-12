@@ -261,7 +261,7 @@ else ()
         -sEXPORT_NAME=createTesseraDiagnostics
         -sENVIRONMENT=web,node
         -sALLOW_MEMORY_GROWTH=1
-        -sEXPORTED_FUNCTIONS=["_tessera_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_catalog_path","_tessera_project_set_preview_catalog","_tessera_project_set_theme","_tessera_free","_malloc","_free"]
+        -sEXPORTED_FUNCTIONS=["_tessera_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_add_package","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_catalog_path","_tessera_project_set_preview_catalog","_tessera_project_set_theme","_tessera_free","_malloc","_free"]
         -sEXPORTED_RUNTIME_METHODS=["UTF8ToString","lengthBytesUTF8","stringToUTF8"])
 endif ()
 
@@ -486,6 +486,13 @@ if (NOT EMSCRIPTEN)
     # artifacts instead of two implementations.
     add_executable(tessera_scene_preview_cli
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_preview_main.cpp
+        # The shared folder loader for `--project` (the same units `tessera_preview` links).
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
@@ -493,7 +500,7 @@ if (NOT EMSCRIPTEN)
     target_link_libraries(tessera_scene_preview_cli PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_scene_preview_cli
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
-    target_link_libraries(tessera_scene_preview_cli PRIVATE tessera_scene_preview)
+    target_link_libraries(tessera_scene_preview_cli PRIVATE tessera_scene_preview tessera_schema)
     set_target_properties(tessera_scene_preview_cli PROPERTIES OUTPUT_NAME tessera_scene_preview)
 
     # The GPU half (issue #167, P3 of docs/design/reference-equantic-ui.md section 7.4): the same
@@ -506,6 +513,13 @@ if (NOT EMSCRIPTEN)
     #                               The image the browser canvas is compared against comes from here.
     add_executable(tessera_scene_frame_cli
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame_main.cpp
+        # The shared folder loader for `--project` (the same units `tessera_preview` links).
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
@@ -530,6 +544,7 @@ if (NOT EMSCRIPTEN)
         tessera_paint
         tessera_rhi_null
         tessera_scene
+        tessera_schema
         tessera_style)
     set_target_properties(tessera_scene_frame_cli PROPERTIES OUTPUT_NAME tessera_scene_frame)
 
@@ -541,6 +556,12 @@ if (NOT EMSCRIPTEN)
     add_executable(tessera_preview_cli
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture_main.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
@@ -568,7 +589,8 @@ if (NOT EMSCRIPTEN)
         tessera_scene
         tessera_style
         tessera_frame
-        tessera_runtime)
+        tessera_runtime
+        tessera_schema)
     set_target_properties(tessera_preview_cli PROPERTIES OUTPUT_NAME tessera_preview)
     if (TESSERA_BUILD_VULKAN)
         target_link_libraries(tessera_preview_cli PRIVATE tessera_rhi_vulkan)
@@ -631,7 +653,7 @@ else ()
         -sEXPORT_NAME=createTesseraScenePreview
         -sENVIRONMENT=web,node
         -sALLOW_MEMORY_GROWTH=1
-        -sEXPORTED_FUNCTIONS=["_tessera_scene_json","_tessera_input_json","_tessera_css_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_catalog_path","_tessera_project_set_preview_catalog","_tessera_project_set_theme","_tessera_free","_malloc","_free"]
+        -sEXPORTED_FUNCTIONS=["_tessera_scene_json","_tessera_input_json","_tessera_css_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_add_package","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_catalog_path","_tessera_project_set_preview_catalog","_tessera_project_set_theme","_tessera_free","_malloc","_free"]
         -sEXPORTED_RUNTIME_METHODS=["UTF8ToString","lengthBytesUTF8","stringToUTF8"])
 
     # The canvas module (issue #167, P3): the same prepared scene plus the GPU half, drawing through
@@ -726,7 +748,7 @@ else ()
         # `_tessera_canvas_set_theme` hands the theme asset over for the `token` destination.
         # `_tessera_canvas_override` and `_tessera_canvas_settle` are the override layer (issue #536):
         # set/clear/revert/undo/redo on the running tree, and the commit's round-trip check.
-        -sEXPORTED_FUNCTIONS=["_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_catalog_path","_tessera_project_set_preview_catalog","_tessera_project_set_theme","_tessera_canvas_apply","_tessera_canvas_pointer","_tessera_canvas_key","_tessera_canvas_text","_tessera_canvas_pick","_tessera_canvas_style","_tessera_canvas_patch","_tessera_canvas_override","_tessera_canvas_settle","_tessera_canvas_platform_event","_tessera_canvas_set_theme","_tessera_canvas_set_safe_area","_tessera_canvas_overlay","_tessera_canvas_tick","_tessera_canvas_draw","_tessera_canvas_reset","_tessera_canvas_resource","_tessera_canvas_set_font","_tessera_canvas_font_status","_tessera_webgpu_set_device","_tessera_free","_malloc","_free"]
+        -sEXPORTED_FUNCTIONS=["_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_add_package","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_catalog_path","_tessera_project_set_preview_catalog","_tessera_project_set_theme","_tessera_canvas_apply","_tessera_canvas_pointer","_tessera_canvas_key","_tessera_canvas_text","_tessera_canvas_pick","_tessera_canvas_style","_tessera_canvas_patch","_tessera_canvas_override","_tessera_canvas_settle","_tessera_canvas_platform_event","_tessera_canvas_set_theme","_tessera_canvas_set_safe_area","_tessera_canvas_overlay","_tessera_canvas_tick","_tessera_canvas_draw","_tessera_canvas_reset","_tessera_canvas_resource","_tessera_canvas_set_font","_tessera_canvas_font_status","_tessera_webgpu_set_device","_tessera_free","_malloc","_free"]
         # `WebGPU` is the emdawnwebgpu port's handle table: the page needs `WebGPU.importJsDevice` and
         # `importJsQueue` to turn a JS GPUDevice/GPUQueue into the integer handles the C ABI takes.
         # `HEAPU8` is the view the page writes font bytes through (issue #387): `_malloc` returns a
@@ -1815,6 +1837,13 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_frame_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_frame_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_frame_text_tests.cpp
+        # The shared folder loader for the project-frame case (the units the CLIs link).
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
         ${_tessera_preview_text_sources}
         ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
@@ -1842,6 +1871,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_paint
         tessera_rhi_null
         tessera_scene
+        tessera_schema
         tessera_style)
     add_test(NAME scene_frame COMMAND scene_frame_tests)
 
@@ -1883,6 +1913,8 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_project_tests.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_evaluate.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_messages.cpp
+        # The Studio's staging unit, exercised for its package table below.
+        ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_stage.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
@@ -1900,16 +1932,33 @@ if (TESSERA_BUILD_TESTS)
     # document and the exit code stay as they were. In-process cases plus one run of the real CLI.
     add_executable(scene_failure_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_failure_tests.cpp
+        # The shared folder loader for the `--project` CLI case (the units the CLI links).
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_failure.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
-        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
+        ${_tessera_scene_preview_sources})
     target_link_libraries(scene_failure_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_failure_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_failure_tests PRIVATE
+        tessera_automation_scene
+        tessera_behavior
+        tessera_css_module
+        tessera_ir_eval
         tessera_ir_ids
-        tessera_lowering)
+        tessera_layout
+        tessera_lowering
+        tessera_scene
+        tessera_schema
+        tessera_style
+        tessera_text_edit)
     if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
         target_compile_definitions(scene_failure_tests PRIVATE TESSERA_CLI_TESTS_NO_SUBPROCESS=1)
     endif ()
@@ -2243,6 +2292,12 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_capture_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_capture_tests.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
@@ -2268,7 +2323,8 @@ if (TESSERA_BUILD_TESTS)
         tessera_scene
         tessera_style
         tessera_frame
-        tessera_runtime)
+        tessera_runtime
+        tessera_schema)
     add_test(NAME scene_capture COMMAND scene_capture_tests)
 
     foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_canvas_pick

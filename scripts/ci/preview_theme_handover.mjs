@@ -125,8 +125,9 @@ function stagingModule(withTheme) {
     lengthBytesUTF8: (text) => Buffer.byteLength(text),
     stringToUTF8: (text, pointer) => heap.set(pointer, text),
   };
-  for (const name of ['begin', 'add_source', 'add_stylesheet', 'set_entry', 'set_theme']) {
+  for (const name of ['begin', 'add_source', 'add_stylesheet', 'add_package', 'set_entry', 'set_theme']) {
     if (name === 'set_theme' && !withTheme) continue;
+    if (name === 'add_package' && !withTheme) continue;
     module['_tessera_project_' + name] = (...pointers) => calls.push([name, ...pointers.map((pointer) => heap.get(pointer))]);
   }
   return { module, calls };
@@ -146,6 +147,30 @@ check('a project with no theme, or a module without the export, stages none (#11
   const old = stagingModule(false);
   stageProject(old.module, { entry: null, sources: [], stylesheets: [], theme: { path: 'a', text: 'b', themeId: 'c' } });
   assert.deepEqual(old.calls.map((call) => call[0]), ['begin']);
+});
+
+check('stageProject stages the package roots tessera.json names', () => {
+  const { module, calls } = stagingModule(true);
+  stageProject(module, {
+    entry: 'ui/App.tsx',
+    sources: [],
+    stylesheets: [],
+    packages: [
+      { name: 'mykit', root: 'packages/mykit' },
+      { name: 'tessera-ui', root: 'packages/tessera-ui' },
+    ],
+  });
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'add_package'),
+    [
+      ['add_package', 'mykit', 'packages/mykit'],
+      ['add_package', 'tessera-ui', 'packages/tessera-ui'],
+    ],
+  );
+  assert.equal(calls.at(-1)[0], 'set_entry', 'the entry is still staged last');
+  const old = stagingModule(false);
+  stageProject(old.module, { entry: null, sources: [], stylesheets: [], packages: [{ name: 'mykit', root: 'packages/mykit' }] });
+  assert.deepEqual(old.calls.map((call) => call[0]), ['begin'], 'a module without the export stages no packages');
 });
 
 check('a module without the export is left alone', () => {

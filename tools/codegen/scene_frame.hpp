@@ -166,4 +166,15 @@ scene_frame_render(std::string_view text, const ScenePreviewOptions& options, rh
                    rhi::Extent2D extent, std::string_view component = {},
                    const rhi::PipelineDesc& pipeline = {}, PreviewTextStack* font = nullptr);
 
+// The same frame for a whole project: the entry's component, the files it imports and the
+// stylesheets those files import (`prepare_scene(ProjectInput, ...)`). `options.file` and the
+// stylesheet fields are not read; the caller sets `options.salt` from the loader (`app.namespace`,
+// or a `--salt` override), exactly as the single-file form takes its salt from its options. This
+// is the overload `tessera_scene_frame --project` and the folder loaders share, so a frame over a
+// folder and a frame over one file cannot drift apart in how they evaluate.
+[[nodiscard]] SceneFrameResult
+scene_frame_render(const ProjectInput& project, const ScenePreviewOptions& options,
+                   rhi::Device& device, rhi::Extent2D extent, std::string_view component = {},
+                   const rhi::PipelineDesc& pipeline = {}, PreviewTextStack* font = nullptr);
+
 } // namespace tessera::compiler::codegen::cli

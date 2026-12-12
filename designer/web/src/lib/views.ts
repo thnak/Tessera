@@ -114,6 +114,8 @@ export interface ProjectSnapshot {
   servicesManifest?: string;
   /** The default-locale message catalog (i18n-v1 section 8.1) and its locale tag, absent when the project has none. */
   catalog?: CatalogHandover;
+  /** The package roots `tessera.json` names (`packages`), absent when the project has none. */
+  packages?: { name: string; root: string }[];
   /** The file the editor shows, so a diagnostic in another file does not select an offset here. */
   active: string;
 }

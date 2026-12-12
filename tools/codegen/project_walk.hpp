@@ -160,6 +160,56 @@ private:
         return specifier.rfind("./", 0) == 0 || specifier.rfind("../", 0) == 0;
     }
 
+    // The project-relative key a bare specifier names through a configured package root, or empty
+    // when the walk must not chase it as a file: `pkg/Sub` is `<root>/Sub`, a bare `pkg` is
+    // `<root>/index` -- the lowering's rule (`resolve_project_file`), so walk and lowering reach
+    // the same files. `"tessera"`/`"react"` are built in and never package imports.
+    //
+    // `tessera-ui` is the one subtle name: the lowering answers it from the bundled registry
+    // unless the project stages its own copy under the configured root (`project_stages_under`
+    // in module_lowering.cpp). Every shipped sample configures `packages/tessera-ui` without
+    // carrying the folder, so the walk chases the library as files only when a source stands
+    // under that root (`chase_or_bundled` below); before this it failed `tessera-ui/Button` as
+    // a missing file while the lowering never saw it. Ordinary packages always chase.
+    [[nodiscard]] std::string package_key(std::string_view specifier) const {
+        if (specifier == "tessera" || specifier == "react") {
+            return {};
+        }
+        constexpr std::string_view kLibrary = "tessera-ui";
+        for (const ProjectPackage& package : input_.packages) {
+            std::string key;
+            if (specifier == package.name) {
+                key = tessera::compiler::lowering::join_project_path(package.root, "index");
+            } else if (specifier.size() > package.name.size() &&
+                       specifier.compare(0, package.name.size(), package.name) == 0 &&
+                       specifier[package.name.size()] == '/') {
+                key = tessera::compiler::lowering::join_project_path(
+                    package.root, specifier.substr(package.name.size() + 1));
+            } else {
+                continue;
+            }
+            return chase_or_bundled(package.name == kLibrary, package.root, key);
+        }
+        return {};
+    }
+
+    // Whether the walk chases `key` as a project file: always for ordinary packages; for the
+    // library name only when the configured root stages sources (the lowering's condition).
+    [[nodiscard]] std::string chase_or_bundled(bool library, std::string_view root,
+                                               const std::string& key) const {
+        if (!library) {
+            return key;
+        }
+        for (const ProjectFile& file : input_.sources) {
+            const std::string path = normalize_project_path(file.path);
+            if (path.size() > root.size() && path.compare(0, root.size(), root) == 0 &&
+                path[root.size()] == '/') {
+                return key;
+            }
+        }
+        return {};
+    }
+
     // Parses the staged `ui/services.json` once; an empty text is a project with no services. The
     // reader's own code, pointer and message are the failure, so a page shows the same text the CLI
     // prints for the same file.
@@ -304,10 +354,19 @@ private:
         WalkUnit* raw = unit.get();
         units_.push_back(std::move(unit));
         for (const ImportRef& item : imports) {
-            if (item.source.empty() || !is_relative(item.source)) {
-                continue; // `tessera`, `react`, `tessera-ui`: built in, not project files
+            if (item.source.empty()) {
+                continue;
             }
-            const std::string key = lowering::join_project_path(directory_of(path), item.source);
+            // A bare specifier names a file of a configured package root, or nothing the walk
+            // chases: `tessera`/`react` are built in and a bundled `tessera-ui` is the lowering's
+            // registry, so both stay unvisited exactly as before packages were staged.
+            const std::string key =
+                is_relative(item.source)
+                    ? lowering::join_project_path(directory_of(path), item.source)
+                    : package_key(item.source);
+            if (key.empty()) {
+                continue;
+            }
             if (item.kind == jsx::ItemKind::Import && (item.side_effect || item.css_module)) {
                 if (!add_sheet(key, path)) {
                     return nullptr;

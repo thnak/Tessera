@@ -191,22 +191,29 @@ std::vector<ToolDefinition> make_tools() {
     list.push_back(ToolDefinition{
         "snapshot",
         "Return the harness UiSnapshot document (docs/specs/automation-ids-v1.md section 5.2) for "
-        "the source, laid out at the viewport `set_viewport` last set. Byte-identical to the "
-        "browser module's `tessera_scene_json_folded` for the same input.",
+        "the source, laid out at the viewport `set_viewport` last set. With `source` it evaluates "
+        "that text in memory; without it, it previews the whole open project folder (entry and "
+        "salt from its tessera.json). Byte-identical to the browser module's "
+        "`tessera_scene_json_folded` for the same input.",
         ToolStatus::Implemented, ToolSource::Harness,
         schema(JsonValue::Object{
-            {"source", property("The .tsx text to evaluate (in memory; no file is read).")},
+            {"source",
+             property("The .tsx text to evaluate (in memory; no file is read). Omit it to "
+                      "preview the open project folder.")},
             {"file", property("Project-relative name the ids are hashed under; defaults to "
                               "`ui/Preview.tsx`.")}})});
     list.push_back(ToolDefinition{
         "query_style",
         "Return a node's computed style, matched rules (highest precedence first, with the "
         "cascade's own `overridden`) and layout box, as the studio's style inspector does. The "
-        "source is laid out at the viewport `set_viewport` last set; a `uiId` no node carries "
+        "source (or, without `source`, the open project folder) is laid out at the viewport "
+        "`set_viewport` last set; a `uiId` no node carries "
         "answers `ok:false, reason:no_such_node`. A query: nothing is dispatched or changed.",
         ToolStatus::Implemented, ToolSource::DesignerProtocol,
         schema(JsonValue::Object{
-            {"source", property("The .tsx text to evaluate (in memory; no file is read).")},
+            {"source",
+             property("The .tsx text to evaluate (in memory; no file is read). Omit it to "
+                      "inspect the open project folder.")},
             {"file", property("Project-relative name the ids are hashed under; defaults to "
                               "`ui/Preview.tsx`.")},
             {"uiId",
@@ -216,11 +223,14 @@ std::vector<ToolDefinition> make_tools() {
         "Return the node at a point in the preview: its automation id, element kind and box, found "
         "with the input router's own hit test, so it is the node a press there would reach. `x` "
         "and "
-        "`y` are logical viewport pixels, the space `snapshot`'s bounds are in. A point over no "
+        "`y` are logical viewport pixels, the space `snapshot`'s bounds are in. Without `source` "
+        "the point is picked in the open project folder's preview. A point over no "
         "node answers `found:false`. A query: nothing is dispatched or changed.",
         ToolStatus::Implemented, ToolSource::DesignerProtocol,
         schema(JsonValue::Object{
-            {"source", property("The .tsx text to evaluate (in memory; no file is read).")},
+            {"source",
+             property("The .tsx text to evaluate (in memory; no file is read). Omit it to pick "
+                      "in the open project folder.")},
             {"file", property("Project-relative name the ids are hashed under; defaults to "
                               "`ui/Preview.tsx`.")},
             {"x", property("Point x in logical viewport pixels.")},

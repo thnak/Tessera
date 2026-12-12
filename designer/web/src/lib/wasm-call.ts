@@ -110,6 +110,12 @@ export interface StagedProject {
    * does. Omitted or null for a project with none; a module built before the export is left as it is.
    */
   theme?: ThemeHandover | null;
+  /**
+   * The package roots `tessera.json` names (`packages`): a bare specifier through one resolves inside
+   * its root, exactly as the host folder loader stages it. Omitted for a project with none; a module
+   * built before the export is left as it is (the bare specifier then fails unsupported, as before).
+   */
+  packages?: readonly { name: string; root: string }[];
 }
 
 function callVoid(module: WasmModule, name: string, strings: string[]): void {
@@ -147,6 +153,12 @@ export function stageProject(module: WasmModule, project: StagedProject): void {
   }
   for (const sheet of project.stylesheets) {
     callVoid(module, "_tessera_project_add_stylesheet", [sheet.path, sheet.text]);
+  }
+  // Older modules lack the package export; staging then leaves bare specifiers unsupported, as before.
+  if (project.packages && typeof module._tessera_project_add_package === "function") {
+    for (const packageRoot of project.packages) {
+      callVoid(module, "_tessera_project_add_package", [packageRoot.name, packageRoot.root]);
+    }
   }
   if (project.servicesManifest) {
     callVoid(module, "_tessera_project_set_services", [project.servicesManifest]);

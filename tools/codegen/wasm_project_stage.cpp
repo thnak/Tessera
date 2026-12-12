@@ -11,6 +11,7 @@ namespace tessera::compiler::codegen::cli {
 void ProjectStage::begin() {
     sources_.clear();
     stylesheets_.clear();
+    packages_.clear();
     entry_.clear();
     services_manifest_.clear();
     catalog_.clear();
@@ -61,6 +62,16 @@ void ProjectStage::add_source(std::string_view path, std::string_view text) {
     sources_.push_back(Entry{std::string(path), std::string(text)});
 }
 
+void ProjectStage::add_package(std::string_view name, std::string_view root) {
+    for (auto& [known_name, known_root] : packages_) {
+        if (known_name == name) {
+            known_root = std::string(root);
+            return;
+        }
+    }
+    packages_.emplace_back(std::string(name), std::string(root));
+}
+
 void ProjectStage::add_stylesheet(std::string_view path, std::string_view text) {
     for (Entry& known : stylesheets_) {
         if (known.path == path) {
@@ -74,15 +85,21 @@ void ProjectStage::add_stylesheet(std::string_view path, std::string_view text) 
 ProjectInput ProjectStage::input() const {
     source_views_.clear();
     stylesheet_views_.clear();
+    package_views_.clear();
     for (const Entry& entry : sources_) {
         source_views_.push_back(ProjectFile{entry.path, entry.text});
     }
     for (const Entry& entry : stylesheets_) {
         stylesheet_views_.push_back(ProjectFile{entry.path, entry.text});
     }
-    return ProjectInput{source_views_, stylesheet_views_, entry_,         services_manifest_,
-                        catalog_,      catalog_locale_,   theme_asset_,   theme_id_,
-                        catalog_path_, preview_catalog_,  preview_locale_};
+    for (const auto& [name, root] : packages_) {
+        package_views_.push_back(ProjectPackage{name, root});
+    }
+    ProjectInput input{source_views_, stylesheet_views_, entry_,         services_manifest_,
+                       catalog_,      catalog_locale_,   theme_asset_,   theme_id_,
+                       catalog_path_, preview_catalog_,  preview_locale_};
+    input.packages = package_views_;
+    return input;
 }
 
 ProjectStage& project_stage() {

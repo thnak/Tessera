@@ -21,6 +21,16 @@ struct ProjectFile {
     std::string_view text;
 };
 
+// One package root of the project (`packages` of tessera.json, docs/specs/project-config-v1.md):
+// a bare specifier (`tessera-ui/Button`, or `tessera-ui` for its index) resolves inside `root`,
+// exactly as the codegen driver's `lower_project` resolves it. Spelled here rather than as
+// `lowering::PackageRoot` so this header stays free of compiler includes (see the file comment);
+// `evaluate_project` / `diagnose_project` convert the span one-to-one.
+struct ProjectPackage {
+    std::string_view name;
+    std::string_view root; // project-relative POSIX directory, no leading `./`
+};
+
 // A whole project, as the studio holds it: every source file, every stylesheet, and the entry the
 // preview starts from (`app.entry` of tessera.json). Nothing here has a default: a project with no
 // entry has nothing to preview, and `evaluate_project()` says so rather than choosing a file.
@@ -60,6 +70,11 @@ struct ProjectInput {
     // does; the key check and the unused-key report always use `catalog`.
     std::string_view preview_catalog{};
     std::string_view preview_locale{};
+    // The project's package roots (`packages` of tessera.json). The host loaders (CLI/MCP) and
+    // the Studio stage (`wasm_project_stage`) fill it from the same config the codegen driver
+    // reads, and evaluation identity includes it: the same entry under a different package table
+    // is a different program.
+    std::span<const ProjectPackage> packages{};
 };
 
 // A stylesheet the entry reaches, with the bytes it was given. `path` is canonical, so a diagnostic
@@ -82,6 +97,7 @@ struct OwnedProject {
     std::string catalog_locale;
     std::string preview_catalog;
     std::string preview_locale;
+    std::vector<std::pair<std::string, std::string>> packages;
 
     [[nodiscard]] static OwnedProject of(const ProjectInput& input) {
         OwnedProject out;
@@ -97,6 +113,9 @@ struct OwnedProject {
         out.catalog_locale = std::string(input.catalog_locale);
         out.preview_catalog = std::string(input.preview_catalog);
         out.preview_locale = std::string(input.preview_locale);
+        for (const ProjectPackage& package : input.packages) {
+            out.packages.emplace_back(std::string(package.name), std::string(package.root));
+        }
         return out;
     }
 
@@ -105,8 +124,15 @@ struct OwnedProject {
             catalog != input.catalog || catalog_locale != input.catalog_locale ||
             preview_catalog != input.preview_catalog || preview_locale != input.preview_locale ||
             sources.size() != input.sources.size() ||
-            stylesheets.size() != input.stylesheets.size()) {
+            stylesheets.size() != input.stylesheets.size() ||
+            packages.size() != input.packages.size()) {
             return false;
+        }
+        for (std::size_t index = 0; index < packages.size(); ++index) {
+            if (packages[index].first != input.packages[index].name ||
+                packages[index].second != input.packages[index].root) {
+                return false;
+            }
         }
         for (std::size_t index = 0; index < sources.size(); ++index) {
             if (sources[index].first != input.sources[index].path ||

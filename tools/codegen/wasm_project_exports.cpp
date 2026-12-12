@@ -75,6 +75,14 @@ EMSCRIPTEN_KEEPALIVE void tessera_project_set_catalog_path(const char* path) {
     tessera::compiler::codegen::cli::project_stage().set_catalog_path(view_of(path));
 }
 
+// Stages one package root of `tessera.json` (`packages`): a bare specifier through it
+// (`mykit/Widget`) resolves inside `root`, exactly as the host folder loader stages it, so the
+// Studio preview and `tessera_preview --project` reach the same files. The page stages one call per
+// entry, after `begin`.
+EMSCRIPTEN_KEEPALIVE void tessera_project_add_package(const char* name, const char* root) {
+    tessera::compiler::codegen::cli::project_stage().add_package(view_of(name), view_of(root));
+}
+
 // Stages the catalog of the locale the preview formats with when it is not the default (#1197), and
 // its locale tag. The default catalog stays staged for the key check; a key this one lacks falls
 // back to it.

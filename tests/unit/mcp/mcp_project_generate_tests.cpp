@@ -235,7 +235,7 @@ void test_generate_refusals_impl(const fs::path& base) {
         const fs::path root = make_project(base, "gen_outdir", false);
         write_file(
             root / "tessera.json",
-            R"({"app":{"namespace":"mcp.fixture"},"entry":"ui/App.tsx","codegen":{"outDir":"out/gen"}})");
+            R"({"app":{"namespace":"mcp.fixture","entry":"ui/App.tsx"},"codegen":{"outDir":"out/gen"}})");
         mcp::McpSession session;
         mcp_test::greet(session, kWho);
         open_project(session, root);

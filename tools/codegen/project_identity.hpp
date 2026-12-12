@@ -4,6 +4,7 @@
 
 #include "regenerate.hpp"
 #include "tessera/compiler/jsx/limits.hpp"
+#include "tessera/harness/json_value.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -135,6 +136,12 @@ resolve_inside_root(const ProjectIdentity& identity, const std::filesystem::path
 // inside the canonical project root.
 [[nodiscard]] bool inside_project_root(const ProjectIdentity& identity,
                                        const std::filesystem::path& target);
+
+// The optional `packages` array (`{name, root}` plus an optional version): a unique name and a
+// project-relative directory, or `why` says which entry is malformed. Shared with the folder
+// loader (`project_load.cpp`), which must resolve bare specifiers exactly as the driver does.
+[[nodiscard]] bool read_packages(const tessera::harness::JsonValue& config,
+                                 ProjectIdentity& identity, std::string& why);
 
 // `--salt`, else `app.namespace` of the `tessera.json` at `--root` or found by walking up from the
 // first input; a config that is found but has no usable namespace is an error, not a silent skip.

@@ -68,10 +68,14 @@ bool read_permissions(const tessera::harness::JsonValue& config, ProjectIdentity
     return true;
 }
 
+} // namespace
+
 // Reads the optional `packages` array: every entry is `{ "name": string, "root": string }` plus an
 // optional `"version"` (checked later by check_package_versions), with a unique name and a
 // project-relative directory (no absolute path, drive letter or `..` escape). Returns false and
-// sets `why` on a malformed entry; an absent/null `packages` is valid.
+// sets `why` on a malformed entry; an absent/null `packages` is valid. Declared in
+// `project_identity.hpp` (not an anonymous-namespace helper) because the folder loader resolves
+// bare specifiers through the same table.
 bool read_packages(const tessera::harness::JsonValue& config, ProjectIdentity& identity,
                    std::string& why) {
     const tessera::harness::JsonValue* packages = config.find("packages");
@@ -133,6 +137,8 @@ bool read_packages(const tessera::harness::JsonValue& config, ProjectIdentity& i
     }
     return true;
 }
+
+namespace {
 
 // Reads the optional `dependencies` object (project-config-v1.md): `includeDirs` (project-relative
 // directories), `linkLibraries`, `modules` (the closed set of opt-in framework modules) and

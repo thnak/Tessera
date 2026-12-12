@@ -122,4 +122,11 @@ ToolResult run_snapshot_tool(const ViewportState& viewport, std::string_view sou
         false, cli::scene_preview_document(source, scene_preview_options(viewport, file), {})};
 }
 
+ToolResult run_snapshot_project_tool(const ViewportState& viewport,
+                                     const cli::LoadedProject& loaded) {
+    cli::ScenePreviewOptions options = scene_preview_options(viewport, {});
+    options.salt = loaded.salt;
+    return ToolResult{false, cli::scene_preview_document(loaded.input(), options, {})};
+}
+
 } // namespace tessera::mcp

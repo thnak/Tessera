@@ -290,10 +290,15 @@ std::string diagnose_project(const ProjectInput& project) {
     for (const SheetUse& sheet : walk.sheets()) {
         sheets.push_back(lowering::StylesheetFile{sheet.path, sheet.text});
     }
-    lowering::ModuleLoweringResult lowered =
-        lowering::lower_project(std::span<const lowering::ModuleSource>(sources),
-                                module_name_for(entry), std::span<const lowering::PackageRoot>(),
-                                std::span<const lowering::StylesheetFile>(sheets));
+    std::vector<lowering::PackageRoot> packages;
+    packages.reserve(project.packages.size());
+    for (const ProjectPackage& package : project.packages) {
+        packages.push_back(lowering::PackageRoot{package.name, package.root});
+    }
+    lowering::ModuleLoweringResult lowered = lowering::lower_project(
+        std::span<const lowering::ModuleSource>(sources), module_name_for(entry),
+        std::span<const lowering::PackageRoot>(packages),
+        std::span<const lowering::StylesheetFile>(sheets));
     if (!lowered) {
         const lowering::NodeLoweringErrors& errors = lowered.error();
         if (errors.empty()) {

@@ -112,6 +112,17 @@ ToolResult run_query_style_tool(const ViewportState& viewport, std::string_view 
     return encode(style_json(cli::style_info_for(*scene.root, *scene.sheet, ui_id)), "query_style");
 }
 
+ToolResult run_query_style_project_tool(const ViewportState& viewport,
+                                        const cli::LoadedProject& loaded, std::uint64_t ui_id) {
+    cli::ScenePreviewOptions options = scene_preview_options(viewport, {});
+    options.salt = loaded.salt;
+    const cli::PreparedScene scene = cli::prepare_scene(loaded.input(), options);
+    if (!scene.error.empty() || scene.root == nullptr || !scene.sheet.has_value()) {
+        return not_evaluated("query_style", scene.error);
+    }
+    return encode(style_json(cli::style_info_for(*scene.root, *scene.sheet, ui_id)), "query_style");
+}
+
 ToolResult run_pick_tool(const ViewportState& viewport, std::string_view source,
                          std::string_view file, float x, float y) {
     const cli::ScenePreviewOptions options = scene_preview_options(viewport, file);
@@ -121,6 +132,31 @@ ToolResult run_pick_tool(const ViewportState& viewport, std::string_view source,
     }
     // The router's own hit test, so the node named here is the node a press at the same point
     // would reach (`pointer-events`, scroll clipping and z-order included).
+    const tessera::ui::Node* hit = scene.root->hit_test_deep(x, y);
+    JsonValue document = JsonValue::object({{"pickVersion", JsonValue::integer(1)}});
+    if (hit == nullptr) {
+        document.set("found", JsonValue::boolean(false));
+        document.set("automationId", text("0"));
+        document.set("elementKind", text(""));
+        document.set("box", box_json(0, 0, 0, 0));
+        return encode(document, "pick");
+    }
+    const auto bounds = hit->world_bounds();
+    document.set("found", JsonValue::boolean(true));
+    document.set("automationId", text(std::to_string(hit->automation_id())));
+    document.set("elementKind", text(hit->element_kind()));
+    document.set("box", box_json(bounds.x, bounds.y, bounds.width, bounds.height));
+    return encode(document, "pick");
+}
+
+ToolResult run_pick_project_tool(const ViewportState& viewport, const cli::LoadedProject& loaded,
+                                 float x, float y) {
+    cli::ScenePreviewOptions options = scene_preview_options(viewport, {});
+    options.salt = loaded.salt;
+    cli::PreparedScene scene = cli::prepare_scene(loaded.input(), options);
+    if (!scene.error.empty() || scene.root == nullptr) {
+        return not_evaluated("pick", scene.error);
+    }
     const tessera::ui::Node* hit = scene.root->hit_test_deep(x, y);
     JsonValue document = JsonValue::object({{"pickVersion", JsonValue::integer(1)}});
     if (hit == nullptr) {

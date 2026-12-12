@@ -7,6 +7,7 @@
 #include "query_tools.hpp"
 #include "session.hpp"
 #include "session_companions.hpp"
+#include "session_preview.hpp"
 #include "tessera/harness/json_write.hpp"
 #include "tool_registry.hpp"
 
@@ -206,6 +207,15 @@ std::expected<JsonValue, RpcError> McpSession::call_tool(const JsonValue& params
             state_.viewport(), string_member(**arguments, "width"),
             string_member(**arguments, "height"), string_member(**arguments, "dpr"),
             string_member(**arguments, "foldPosture")));
+    }
+
+    // No `source`: the open project folder (session_preview.cpp) -- the same entry and salt
+    // `tessera_preview --project` uses, so the two surfaces answer one program.
+    if (auto project_call = run_preview_project_call(state_, **arguments, name)) {
+        if (!*project_call) {
+            return std::unexpected(project_call->error());
+        }
+        return tool_result_json(**project_call);
     }
 
     if (name == "snapshot") {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "project_assets.hpp"
 #include "project_files.hpp"
 #include "tessera/harness/json_parse.hpp"
 
@@ -114,8 +115,10 @@ std::optional<policy::ProjectFileError> walk(Walk& state, const fs::path& direct
     return std::nullopt;
 }
 
-// `entry`, `assets.theme`, `assets.fonts`, `assets.images` from a tessera.json text. A config that
-// does not parse contributes nothing: the compiler reports the broken config itself.
+// `app.entry`, `assets.theme`, `assets.fonts`, `assets.images` from a tessera.json text. A config
+// that does not parse contributes nothing: the compiler reports the broken config itself. The
+// entry field is `app.entry` -- the one `project_load.cpp` and the codegen driver read -- never a
+// top-level `entry`, so the listing's entry and the preview's entry cannot disagree.
 struct ConfigFacts {
     std::string entry;
     std::string out_dir = "generated";
@@ -129,8 +132,17 @@ ConfigFacts read_config(std::string_view text) {
     if (!parsed || !parsed->is_object()) {
         return facts;
     }
-    if (const auto* entry = parsed->find("entry"); entry != nullptr && entry->is_string()) {
-        facts.entry = std::string(*entry->as_string());
+    if (const auto* app = parsed->find("app"); app != nullptr && app->is_object()) {
+        if (const auto* entry = app->find("entry");
+            entry != nullptr && entry->is_string() && !entry->as_string()->empty()) {
+            // Normalized the way the loader spells every project path (POSIX, no `./`).
+            std::string normalized;
+            std::string why;
+            if (tessera::compiler::codegen::cli::internal::normalize_project_path(
+                    *entry->as_string(), normalized, why)) {
+                facts.entry = std::move(normalized);
+            }
+        }
     }
     if (const auto* codegen = parsed->find("codegen"); codegen != nullptr && codegen->is_object()) {
         const auto* out_dir = codegen->find("outDir");
