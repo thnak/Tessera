@@ -61,6 +61,7 @@ add_library(tessera_app STATIC
     # input, reuse the previous result instead of rebuilding the layout input and hashing it.
     # Split out of host.cpp, which is at its size budget.
     host_layout_gate.cpp
+    host_layout_gate_reason.cpp
     layout_input_dirt.cpp
     layout_input_keep.cpp
     host_verify.cpp
