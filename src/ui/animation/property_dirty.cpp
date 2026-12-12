@@ -48,8 +48,11 @@ bool is_layout_property(std::string_view property) {
         property == "order" ||
         // An `inside` marker is a first-line box of the item's first Text, so its position and
         // type (the counter's width) feed that Text's wrap (docs/design/list-style-inside.md).
+        // A counter's value changes the same marker text, so the counter longhands reflow too
+        // (docs/design/counters.md).
         property == "list-style-position" || property == "list-style-type" ||
-        property == "list-style-image") {
+        property == "list-style-image" || property == "counter-reset" ||
+        property == "counter-increment" || property == "counter-set") {
         return true;
     }
     return starts_with(property, "margin-") || starts_with(property, "padding-") ||

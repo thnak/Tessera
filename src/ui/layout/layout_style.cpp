@@ -332,8 +332,10 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
     } else {
         YGNodeStyleSetDisplay(node, YGDisplayFlex);
         // A table cell or caption is a block box: its content stacks and stretches in the cell.
+        // `list-item` is the same block flow; the marker is generated at paint time
+        // (docs/design/counters.md).
         if (display_value == "block" || display_value == "table-cell" ||
-            display_value == "table-caption") {
+            display_value == "table-caption" || display_value == "list-item") {
             YGNodeStyleSetFlexDirection(node, YGFlexDirectionColumn);
             YGNodeStyleSetAlignItems(node, YGAlignStretch);
         } else {

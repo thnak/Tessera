@@ -2,6 +2,7 @@
 
 #include "paint_list_marker.hpp"
 #include "paint_properties.hpp"
+#include "tessera/detail/text_util.hpp"
 #include "tessera/ui/paint/list_marker_inside.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -54,9 +55,9 @@ bool aria_flag(const Node& node, std::string_view name) {
 
 } // namespace
 
-ListNumber list_item_number(const Node& node) {
+ListNumber list_item_number(const Node& node, bool display_list_item) {
     ListNumber result;
-    if (node.role() != kListItemRole) {
+    if (node.role() != kListItemRole && !display_list_item) {
         return result;
     }
     result.item = true;
@@ -72,7 +73,7 @@ ListNumber list_item_number(const Node& node) {
     const bool reversed = aria_flag(*parent, "aria-reversed");
     std::int64_t counter = aria_integer(*parent, "aria-start").value_or(reversed ? count : 1);
     for (const auto& sibling : parent->live_children()) {
-        if (sibling->role() != kListItemRole) {
+        if (sibling->role() != kListItemRole && sibling.get() != &node) {
             continue;
         }
         counter = aria_integer(*sibling, "aria-value").value_or(counter);
@@ -85,6 +86,14 @@ ListNumber list_item_number(const Node& node) {
         std::clamp<std::int64_t>(counter, std::numeric_limits<std::int32_t>::min(),
                                  std::numeric_limits<std::int32_t>::max()));
     return result;
+}
+
+bool is_list_item_display(const style::ComputedStyle& style) {
+    const auto display = style.find(style::PropertyId::Display);
+    if (display == nullptr) {
+        return false;
+    }
+    return tessera::detail::lower(tessera::detail::trim(*display)) == "list-item";
 }
 
 std::string marker_image_asset(const style::ComputedStyle& style, const PaintContext& context) {
@@ -103,32 +112,86 @@ std::string marker_image_asset(const style::ComputedStyle& style, const PaintCon
     return std::move(image->asset);
 }
 
+namespace {
+
+// Emits one right-anchored marker text run on the item's first line.
+void draw_marker_run(std::string_view marker, const text::TextStyle& text_style,
+                     const PaintTextMetricsSource& source, const rhi::Color& color,
+                     float anchor_right, float line_top, float baseline, float line_height,
+                     PaintSink& sink, PaintStats& stats) {
+    const float advance = source.advance(marker, text_style);
+    TextDraw draw;
+    draw.rect = {std::round(anchor_right - advance), std::round(line_top), advance, line_height};
+    draw.text = marker;
+    draw.font_size = text_style.font_size;
+    draw.font_weight = text_style.font_weight;
+    draw.italic = text_style.italic;
+    draw.features = text_style.features;
+    draw.color = color;
+    draw.baseline = std::round(baseline);
+    sink.draw_text(draw);
+    ++stats.texts;
+}
+
+} // namespace
+
 void paint_list_marker(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
                        float opacity, const PaintContext& context, PaintSink& sink,
                        PaintStats& stats) {
-    const ListNumber number = list_item_number(node);
-    const auto type_value = style.find(style::PropertyId::ListStyleType);
-    if (!number.item || type_value == nullptr || opacity <= 0.0f) {
+    const bool display_item = is_list_item_display(style);
+    const ListNumber number = list_item_number(node, display_item);
+    if (!number.item || opacity <= 0.0f) {
         return;
     }
-    const std::optional<style::ListStyleType> type = style::parse_list_style_type(*type_value);
-    const std::string image = marker_image_asset(style, context);
-    if (!type || (*type == style::ListStyleType::None && image.empty())) {
-        return;
-    }
+    // A declared `::marker` rule styles the marker (issue #1005); when none matches, the item's own
+    // style is the marker's style, which is the pre-#1005 behaviour byte for byte.
+    const std::optional<style::ComputedStyle> marker_style =
+        context.styles != nullptr ? context.styles->compute_pseudo_element(node, "marker", style)
+                                  : std::nullopt;
+    const style::ComputedStyle& marker = marker_style ? *marker_style : style;
+
     // An inside marker is the first-line box of the item's first Text, which draws it
-    // (list_marker_inside.hpp); an item with no Text of its own keeps the outside marker.
+    // (list_marker_inside.hpp); an item with no Text of its own keeps the outside marker. Inside
+    // markers still paint from the item style (::marker support is outside markers only).
     const auto position = style.find(style::PropertyId::ListStylePosition);
     if (position != nullptr && *position == "inside" && first_item_text(node) != nullptr) {
         return;
     }
-    rhi::Color color = current_color(style);
+
+    // `::marker { content: ... }` replaces the type's glyph or shape (issue #1005). The resolver
+    // substitutes counters from the snapshot computed for this style generation. `content` is not
+    // inherited, so a marker with no rule keeps the initial `normal` and avoids the resolver call.
+    std::optional<std::string> content_override;
+    if (const auto content = marker.find(style::PropertyId::Content);
+        content != nullptr && context.styles != nullptr &&
+        tessera::detail::lower(tessera::detail::trim(*content)) != "normal") {
+        content_override = context.styles->marker_content(node, *content);
+    }
+    if (content_override && content_override->empty()) {
+        return; // `content: none`
+    }
+
+    std::optional<style::ListStyleType> type;
+    std::string image;
+    if (!content_override) {
+        const auto type_value = marker.find(style::PropertyId::ListStyleType);
+        if (type_value == nullptr) {
+            return;
+        }
+        type = style::parse_list_style_type(*type_value);
+        image = marker_image_asset(marker, context);
+        if (!type || (*type == style::ListStyleType::None && image.empty())) {
+            return;
+        }
+    }
+
+    rhi::Color color = current_color(marker);
     color.a *= opacity;
     if (color.a <= 0.0f) {
         return;
     }
 
-    const text::TextStyle text_style = text::text_style_from(style);
+    const text::TextStyle text_style = text::text_style_from(marker);
     StubPaintTextMetrics stub_source;
     const PaintTextMetricsSource* metrics_source =
         context.text_metrics_source != nullptr ? context.text_metrics_source : &stub_source;
@@ -140,11 +203,17 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
     }
     const text::TextLine& line = first.lines.front();
 
-    const std::optional<rhi::Rect> padding_box = detail::padding_box(style, rect);
-    const float line_top =
-        (padding_box ? padding_box->y : rect.y) + length_value(style, "padding-top").value_or(0.0f);
+    const std::optional<rhi::Rect> padding_box = detail::padding_box(marker, rect);
+    const float line_top = (padding_box ? padding_box->y : rect.y) +
+                           length_value(marker, "padding-top").value_or(0.0f);
+    const float baseline = line_top + line.baseline;
+    if (content_override) {
+        draw_marker_run(*content_override, text_style, *metrics_source, color, rect.x, line_top,
+                        baseline, line.height, sink, stats);
+        return;
+    }
     draw_list_marker(*type, number.value, text_style, *metrics_source, color, rect.x, line_top,
-                     line_top + line.baseline, line.height, sink, stats, image);
+                     baseline, line.height, sink, stats, image);
 }
 
 void paint_inside_marker(const InsideMarker& marker, std::string_view text,
@@ -228,18 +297,8 @@ void draw_list_marker(style::ListStyleType type, std::int32_t ordinal,
     }
 
     const std::string marker = style::list_marker_text(type, ordinal);
-    const float advance = source.advance(marker, text_style);
-    TextDraw draw;
-    draw.rect = {std::round(anchor_right - advance), std::round(line_top), advance, line_height};
-    draw.text = marker;
-    draw.font_size = size;
-    draw.font_weight = text_style.font_weight;
-    draw.italic = text_style.italic;
-    draw.features = text_style.features;
-    draw.color = color;
-    draw.baseline = std::round(baseline);
-    sink.draw_text(draw);
-    ++stats.texts;
+    draw_marker_run(marker, text_style, source, color, anchor_right, line_top, baseline,
+                    line_height, sink, stats);
 }
 
 } // namespace tessera::ui::paint::detail

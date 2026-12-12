@@ -5754,6 +5754,17 @@ function include/tessera/ui/style/contrast.hpp tessera::ui::style::describe_cont
 function include/tessera/ui/style/contrast.hpp tessera::ui::style::instrument_contrast_pairs
 function include/tessera/ui/style/contrast.hpp tessera::ui::style::relative_luminance
 
+header include/tessera/ui/style/counters.hpp
+class include/tessera/ui/style/counters.hpp tessera::ui::style::CounterLookup
+class include/tessera/ui/style/counters.hpp tessera::ui::style::CounterScope
+class include/tessera/ui/style/counters.hpp tessera::ui::style::SnapshotLookup
+struct include/tessera/ui/style/counters.hpp tessera::ui::style::CounterInstance
+struct include/tessera/ui/style/counters.hpp tessera::ui::style::CounterValue
+function include/tessera/ui/style/counters.hpp tessera::ui::style::counter_text
+function include/tessera/ui/style/counters.hpp tessera::ui::style::is_supported_content
+function include/tessera/ui/style/counters.hpp tessera::ui::style::parse_counter_values
+function include/tessera/ui/style/counters.hpp tessera::ui::style::resolve_content
+
 header include/tessera/ui/style/cursor_value.hpp
 struct include/tessera/ui/style/cursor_value.hpp tessera::ui::style::StyleDiagnostic
 enum include/tessera/ui/style/cursor_value.hpp tessera::ui::style::CursorKind
@@ -5877,6 +5888,7 @@ function include/tessera/ui/style/layout_digest.hpp tessera::ui::style::layout_d
 header include/tessera/ui/style/list_style.hpp
 struct include/tessera/ui/style/list_style.hpp tessera::ui::style::ListStyleImage
 enum include/tessera/ui/style/list_style.hpp tessera::ui::style::ListStyleType
+function include/tessera/ui/style/list_style.hpp tessera::ui::style::format_counter_number
 function include/tessera/ui/style/list_style.hpp tessera::ui::style::is_bullet_marker
 function include/tessera/ui/style/list_style.hpp tessera::ui::style::is_supported_list_style_position
 function include/tessera/ui/style/list_style.hpp tessera::ui::style::list_marker_text

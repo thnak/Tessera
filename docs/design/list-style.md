@@ -56,7 +56,9 @@ and a change marks paint dirty only (`paint_list_marker.cpp`).
 - `list-style-image` draws a 1 em square image ([`list-style-image.md`](list-style-image.md)). `inside` is
   a first-line box of the item's first Text ([`list-style-inside.md`](list-style-inside.md)).
 - `sub`/`sup`/`small` inside a `Text` shrink through size runs ([`inline-size-runs.md`](inline-size-runs.md)).
-- No `::marker` pseudo-element, no `counter()`, no `@counter-style`; `display: list-item` does not exist.
+- `::marker`, `counter-reset`/`counter-increment`/`counter-set`, `content: counter()`/`counters()`
+  and `display: list-item` now exist ([`counters.md`](counters.md)); an inside marker and
+  `@counter-style` do not use them yet.
 - Right-to-left lists draw the marker on the left; the logical (start-side) placement is not modelled.
 
 Tests: `tests/unit/list_style_tests.cpp` (`list_style`). Goldens: the gallery `lists` page (`samples/gallery/ListsPage.tsx`, `tests/golden/gallery/lists_light.png` and `lists_dark.png`) pins nested bullets, decimal, `start`/`reversed`/`value`, roman and alphabetic markers and a `sub`/`sup`/`small` line; lavapipe images only (`gallery_golden_lists_*`).
