@@ -13,11 +13,11 @@
 
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -28,7 +28,7 @@ using tessera::ui::style::compile_stylesheet;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_host_custom_property: " << message << "\n";
+        tessera::testing::err() << "app_host_custom_property: " << message << "\n";
     }
     return condition;
 }
@@ -163,6 +163,6 @@ int main() {
         }
     }
 
-    std::cout << "app_host_custom_property: ok\n";
+    tessera::testing::out() << "app_host_custom_property: ok\n";
     return 0;
 }

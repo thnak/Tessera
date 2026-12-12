@@ -6,6 +6,7 @@
 
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/paint_hook_mux.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -15,7 +16,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <utility>
@@ -46,7 +46,7 @@ using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_hook_mux: " << message << "\n";
+        tessera::testing::err() << "paint_hook_mux: " << message << "\n";
     }
     return condition;
 }

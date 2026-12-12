@@ -7,9 +7,9 @@
 // the UI thread. Deterministic: a hand-built snapshot, no bus daemon.
 
 #include "a11y_atspi_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -298,6 +298,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "a11y_atspi_selection: ok\n";
+    tessera::testing::out() << "a11y_atspi_selection: ok\n";
     return 0;
 }

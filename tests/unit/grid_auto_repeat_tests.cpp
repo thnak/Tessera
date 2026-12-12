@@ -5,13 +5,13 @@
 // collapsing empty repetitions so the used ones stretch, line names around the repeat, and the same
 // on rows. Every expected box is derived from CSS Grid Layout 2 section 7.2.3.2 by hand.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/style/grid_values.hpp"
 
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -30,7 +30,7 @@ int failures = 0;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "grid_auto_repeat: " << message << "\n";
+        tessera::testing::err() << "grid_auto_repeat: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -74,9 +74,9 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     const bool ok = near(box->bounds.x, x) && near(box->bounds.y, y) &&
                     near(box->bounds.width, width) && near(box->bounds.height, height);
     if (!ok) {
-        std::cerr << "  " << what << ": expected " << x << "," << y << " " << width << "x" << height
-                  << " got " << box->bounds.x << "," << box->bounds.y << " " << box->bounds.width
-                  << "x" << box->bounds.height << "\n";
+        tessera::testing::err() << "  " << what << ": expected " << x << "," << y << " " << width
+                                << "x" << height << " got " << box->bounds.x << "," << box->bounds.y
+                                << " " << box->bounds.width << "x" << box->bounds.height << "\n";
     }
     return expect(ok, what);
 }
@@ -268,7 +268,7 @@ int main() {
     grammar();
     layout();
     if (failures == 0) {
-        std::cout << "grid_auto_repeat: ok\n";
+        tessera::testing::out() << "grid_auto_repeat: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }
