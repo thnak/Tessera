@@ -804,6 +804,10 @@ export interface svgProps extends CommonProps {
   strokeLinecap?: "butt" | "round" | "square";
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
+  opacity?: number | string;
+  fillOpacity?: number | string;
+  strokeOpacity?: number | string;
+  transform?: string;
 }
 
 export interface gProps {
@@ -815,6 +819,10 @@ export interface gProps {
   strokeLinecap?: "butt" | "round" | "square";
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
+  opacity?: number | string;
+  fillOpacity?: number | string;
+  strokeOpacity?: number | string;
+  transform?: string;
 }
 
 export interface circleProps {
@@ -829,6 +837,10 @@ export interface circleProps {
   strokeLinecap?: "butt" | "round" | "square";
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
+  opacity?: number | string;
+  fillOpacity?: number | string;
+  strokeOpacity?: number | string;
+  transform?: string;
 }
 
 export interface rectProps {
@@ -846,6 +858,10 @@ export interface rectProps {
   strokeLinecap?: "butt" | "round" | "square";
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
+  opacity?: number | string;
+  fillOpacity?: number | string;
+  strokeOpacity?: number | string;
+  transform?: string;
 }
 
 export interface lineProps {
@@ -861,6 +877,10 @@ export interface lineProps {
   strokeLinecap?: "butt" | "round" | "square";
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
+  opacity?: number | string;
+  fillOpacity?: number | string;
+  strokeOpacity?: number | string;
+  transform?: string;
 }
 
 export interface polylineProps {
@@ -873,6 +893,10 @@ export interface polylineProps {
   strokeLinecap?: "butt" | "round" | "square";
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
+  opacity?: number | string;
+  fillOpacity?: number | string;
+  strokeOpacity?: number | string;
+  transform?: string;
 }
 
 export interface polygonProps {
@@ -885,6 +909,10 @@ export interface polygonProps {
   strokeLinecap?: "butt" | "round" | "square";
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
+  opacity?: number | string;
+  fillOpacity?: number | string;
+  strokeOpacity?: number | string;
+  transform?: string;
 }
 
 export interface ellipseProps {
@@ -900,6 +928,10 @@ export interface ellipseProps {
   strokeLinecap?: "butt" | "round" | "square";
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
+  opacity?: number | string;
+  fillOpacity?: number | string;
+  strokeOpacity?: number | string;
+  transform?: string;
 }
 
 export interface pathProps {
@@ -912,6 +944,10 @@ export interface pathProps {
   strokeLinecap?: "butt" | "round" | "square";
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
+  opacity?: number | string;
+  fillOpacity?: number | string;
+  strokeOpacity?: number | string;
+  transform?: string;
 }
 
 export type HTMLDivElement = ViewElement;
