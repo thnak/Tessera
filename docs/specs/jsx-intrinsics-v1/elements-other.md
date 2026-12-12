@@ -281,7 +281,7 @@ nothing by itself. Implied role `img`.
 
 | Prop | Type | Req | Default | Value | IR | Notes |
 |---|---|---|---|---|---|---|
-| `label` | string | no | - | E | `props.label` | Accessible name, like `Path.label`: a string literal becomes `aria-label`, an explicit `aria-label` wins, a non-literal is rejected at codegen. Without it the surface is decorative |
+| `label` | string | no | - | E | `props.label` | Accessible name, like `Path.label`: a string literal becomes `aria-label`, an explicit `aria-label` wins, a non-literal is rejected at codegen. Without it (or empty) codegen emits `role="presentation"` and the surface is decorative, like `Image alt=""`; an explicit `role` replaces either arm |
 
 Children: none (`TESSERA_JSX_CANVAS_CHILDREN`). `className`/`style` apply; size is ordinary style
 (`width`, `height`, `aspect-ratio`, flex), there are no size props. Events: the full `View` set

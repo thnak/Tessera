@@ -48,6 +48,33 @@ bool role_precedence() {
            expect(to_string(Role::AlertDialog) == "alertdialog", "the role reports its ARIA name");
 }
 
+// Canvas (P18): the implied role is img, so a named surface reads as an image with its name
+// and an unnamed one (role=presentation, as codegen emits for a missing/empty label) is
+// decorative and dropped with its subtree.
+bool canvas_role() {
+    Node root(1);
+    root.set_bounds({0, 0, 200, 200});
+    root.set_element_kind("View");
+
+    Node& named = child(root, 2);
+    named.set_element_kind("Canvas");
+    named.set_aria("aria-label", "Hero animation");
+
+    Node& decorative = child(root, 3);
+    decorative.set_element_kind("Canvas");
+    decorative.set_role("presentation");
+
+    StubStyles styles;
+    A11ySnapshot snapshot;
+    if (!expect(build(root, styles, snapshot).emitted == 2,
+                "root and the named Canvas are emitted; the decorative one is dropped")) {
+        return false;
+    }
+    return expect(snapshot.nodes[1].role == Role::Image, "Canvas implies the img role") &&
+           expect(name_of(snapshot.nodes[1]) == "Hero animation",
+                  "the named Canvas carries its accessible name");
+}
+
 // The tier-5 container roles a Selector, Tabs and a grouping container are written with parse and
 // report a stable name; before these they degraded to Generic.
 bool container_roles() {
@@ -211,6 +238,9 @@ int main() {
         return 1;
     }
     if (!a11y_test::container_roles()) {
+        return 1;
+    }
+    if (!a11y_test::canvas_role()) {
         return 1;
     }
     if (!a11y_test::description_resolution()) {

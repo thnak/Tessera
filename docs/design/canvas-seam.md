@@ -93,7 +93,9 @@ paused time excluded — and is the same clock a deterministic test drives with 
   conformance-test.
 - **Accessibility:** implied role `img`. `label` is the accessible name (the `Path.label`
   rule: a string literal becomes `aria-label`; an explicit `aria-label` wins; a non-literal
-  label is rejected at codegen). No label means decorative, like a `Path` without one.
+  label is rejected at codegen). No label (or an empty one) means decorative: codegen emits
+  `role="presentation"`, which drops the node from the accessibility tree — the
+  `Image alt=""` rule. An explicit `role` replaces either arm.
 - **Ref:** `Canvas` (the node's element kind is `Canvas`, interned as builtin 18, so
   `ref` targets and `face`-style reads keep working).
 

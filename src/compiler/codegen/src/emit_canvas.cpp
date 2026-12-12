@@ -38,12 +38,21 @@ std::optional<std::string_view> literal_text_of(const ir::Expr* expr) {
 
 bool emit_canvas_label(CppWriter& writer, const ir::Node& node, std::string_view variable,
                        std::string& error) {
+    // A named surface is an image with a name; an unnamed one is decorative, dropped from the
+    // accessibility tree by role="presentation" - the Image.alt="" / Path-without-label rule.
+    // An explicit role replaces both arms (the a11y tree gives it precedence), and an explicit
+    // aria-label already names the node, so neither is overwritten here.
+    const bool explicit_named =
+        prop_of(node, "aria-label") != nullptr || prop_of(node, "aria-labelledby") != nullptr;
     const ir::Expr* label = prop_of(node, "label");
     if (label == nullptr) {
-        return true; // decorative, like a Path without a label
+        if (!explicit_named && prop_of(node, "role") == nullptr) {
+            writer.line(std::string(variable) + "->set_role(\"presentation\");");
+        }
+        return true;
     }
-    if (prop_of(node, "aria-label") != nullptr) {
-        return true; // an explicit aria-label already wins the name precedence
+    if (explicit_named) {
+        return true; // an explicit name already wins the precedence
     }
     const std::optional<std::string_view> text = literal_text_of(label);
     if (!text) {
@@ -51,10 +60,14 @@ bool emit_canvas_label(CppWriter& writer, const ir::Node& node, std::string_view
                                "` has a non-literal `label`; only a string literal is supported "
                                "as the accessible name");
     }
-    if (!text->empty()) {
-        writer.line(std::string(variable) + "->set_aria(\"aria-label\", " +
-                    literal_text(ir::LiteralValue{std::string(*text)}) + ");");
+    if (text->empty()) {
+        if (prop_of(node, "role") == nullptr) {
+            writer.line(std::string(variable) + "->set_role(\"presentation\");");
+        }
+        return true;
     }
+    writer.line(std::string(variable) + "->set_aria(\"aria-label\", " +
+                literal_text(ir::LiteralValue{std::string(*text)}) + ");");
     return true;
 }
 
