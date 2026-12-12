@@ -52,11 +52,12 @@ bool is_finished(const AnimationEntry& entry) {
     return std::isfinite(total) && entry.elapsed >= total;
 }
 
-AnimationSample sample_entry(const AnimationEntry& entry, double at) {
+AnimationSample sample_entry(const AnimationEntry& entry, double at,
+                             const std::vector<style::PropertyRegistration>* registrations) {
     AnimationSample sample;
     sample.id = entry.id;
     sample.target = entry.target;
-    sample.declarations = sample_keyframes(entry.keyframes, entry.timing, at);
+    sample.declarations = sample_keyframes(entry.keyframes, entry.timing, at, registrations);
     return sample;
 }
 
@@ -176,13 +177,13 @@ AnimationTickResult AnimationRuntime::tick(double dt) {
 
     result.samples.reserve(entries_.size() + fills_.size());
     for (const AnimationEntry& entry : entries_) {
-        AnimationSample sample = sample_entry(entry, entry.elapsed);
+        AnimationSample sample = sample_entry(entry, entry.elapsed, property_registrations_);
         compose_sample(result.samples, entry, sample);
         result.dirty = result.dirty | dirty_for_declarations(sample.declarations);
         result.samples.push_back(std::move(sample));
     }
     for (AnimationEntry& fill : fills_) {
-        AnimationSample sample = sample_entry(fill, fill.elapsed);
+        AnimationSample sample = sample_entry(fill, fill.elapsed, property_registrations_);
         compose_sample(result.samples, fill, sample);
         sample.held = fill.fill_reported;
         if (!sample.held) {

@@ -42,4 +42,18 @@ struct PropertySyntax {
 [[nodiscard]] std::optional<std::string> canonical_property_value(const PropertySyntax& syntax,
                                                                   std::string_view value);
 
+// The first component of `syntax` that `value` matches, or null when none does. Animation needs
+// the matching component (not just the canonical text) to tell whether two values are the same
+// type and can interpolate: `<length> | <number>` holding `10px` and `2` is a discrete change.
+[[nodiscard]] const SyntaxComponent* matching_syntax_component(const PropertySyntax& syntax,
+                                                               std::string_view value);
+
+// Canonical serialization of one already-matched component's value. Exposed so typed custom
+// property interpolation produces exactly the form the computed-value pass would.
+[[nodiscard]] std::optional<std::string> canonical_component_value(const SyntaxComponent& component,
+                                                                   std::string_view value);
+
+// The shortest round-tripping decimal form the canonical serializer uses for numbers.
+[[nodiscard]] std::string format_syntax_number(double value);
+
 } // namespace tessera::ui::style::detail

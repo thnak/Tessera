@@ -37,6 +37,8 @@ void collect_grid_items(const RetainedNode& retained, float x, float y,
     content.height = std::max(0.0f, YGNodeLayoutGetHeight(node) - top - inset(YGEdgeBottom));
     content.width_definite = true;
     content.height_definite = true;
+    content.containing_width =
+        table_containing_block_width(*retained.aux->lists.grid_input, node, state.viewport);
     float out_width = 0.0f;
     float out_height = 0.0f;
     TableCaptions captions;

@@ -63,6 +63,15 @@ bool has_color(const CountingSink& sink, const Color& wanted) {
     return false;
 }
 
+float fill_width(const CountingSink& sink, const Color& wanted) {
+    for (const CountingSink::Fill& fill : sink.fills) {
+        if (fill.color.r == wanted.r && fill.color.g == wanted.g && fill.color.b == wanted.b) {
+            return fill.rect.width;
+        }
+    }
+    return -1.0f;
+}
+
 constexpr Color kRed{1.0f, 0.0f, 0.0f, 1.0f};
 constexpr Color kBlue{0.0f, 0.0f, 1.0f, 1.0f};
 
@@ -153,6 +162,48 @@ int container_query_crosses_in_the_same_tick() {
     return 0;
 }
 
+// A `cq*` length resolves against the container's published content box and follows a resize in
+// the same tick. The sheet has NO `@container` rule: `has_container_units()` alone must open the
+// settle loop, and the tracker's size comparison must re-lay-out the descendant.
+int container_units_follow_the_container() {
+    World world(R"(
+.panel { container-type: inline-size; container-name: sidebar; width: 100%; height: 200px; }
+.child { width: 50cqw; height: 20px; background-color: blue; }
+)");
+    tessera::runtime::ManualClock clock;
+    tessera::runtime::RuntimeLoop loop(clock);
+    tessera::app::HostConfig config;
+    config.width = 320.0f;
+    config.height = 240.0f;
+    tessera::app::AppHost host(world.root, world.sheet, loop, config);
+
+    // The first frame has no published container size, so the settle round resolves the unit
+    // before the frame paints: 50% of the 320 px panel.
+    const tessera::app::HostFrame first = host.begin_frame(0.0);
+    CountingSink first_sink;
+    (void)host.paint(first_sink, true);
+    if (!expect(first.frame_due, "first frame is due") ||
+        !expect(fill_width(first_sink, kBlue) == 160.0f,
+                "the first frame paints 50cqw of the 320 px container") ||
+        !expect(host.layout_settle_totals().engine_rounds >= 1,
+                "cq units open the settle loop without an @container rule")) {
+        return 10;
+    }
+    host.end_frame();
+
+    // A resize moves the container; the descendant's cq length must follow in the SAME tick.
+    host.resize(500.0f, 240.0f, 1.0f);
+    const tessera::app::HostFrame wide = host.begin_frame(1.0 / 60.0);
+    CountingSink wide_sink;
+    (void)host.paint(wide_sink, true);
+    if (!expect(fill_width(wide_sink, kBlue) == 250.0f,
+                "50cqw follows the 500 px container in the same tick")) {
+        return 11;
+    }
+    host.end_frame();
+    return 0;
+}
+
 int no_container_queries_costs_nothing() {
     // The same tree without `@container`: the gate is closed, so no read model is published, no
     // tracker runs and no engine round happens.
@@ -235,6 +286,9 @@ int main() {
         return rc;
     }
     if (const int rc = no_container_queries_costs_nothing(); rc != 0) {
+        return rc;
+    }
+    if (const int rc = container_units_follow_the_container(); rc != 0) {
         return rc;
     }
     if (const int rc = round_budget_terminates_a_self_sizing_rule(); rc != 0) {

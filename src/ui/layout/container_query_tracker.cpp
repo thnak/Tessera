@@ -67,7 +67,8 @@ void ContainerQueryTracker::end_pass() {
 }
 
 std::size_t ContainerQueryTracker::update(const LayoutReadModel& model,
-                                          const std::vector<style::ContainerQuery>& queries) {
+                                          const std::vector<style::ContainerQuery>& queries,
+                                          bool units_in_use) {
     std::size_t changed = 0;
     for (Entry& entry : entries_) {
         const std::optional<LayoutInfo> info = model.find(*entry.node);
@@ -77,7 +78,15 @@ std::size_t ContainerQueryTracker::update(const LayoutReadModel& model,
         const style::ContainerSize now{info->content_box.width, info->content_box.height,
                                        entry.block_axis};
         bool crossed = !entry.styled;
-        if (entry.styled) {
+        if (!crossed && units_in_use) {
+            // A `cq*` length is a function of the container's size, not only of a crossed query.
+            // The block axis participates only where the container contains it (`size`); an
+            // `inline-size` container's block-axis units are invalid, so its height moving cannot
+            // change a length. Width is always queryable for an eligible container.
+            crossed = entry.last.width != now.width ||
+                      (entry.block_axis && entry.last.height != now.height);
+        }
+        if (!crossed) {
             for (const style::ContainerQuery& query : queries) {
                 const bool relevant = query.name.empty() || names_contain(entry.names, query.name);
                 if (relevant && style::evaluate(query, entry.last) != style::evaluate(query, now)) {

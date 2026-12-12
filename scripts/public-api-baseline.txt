@@ -4702,6 +4702,7 @@ header include/tessera/ui/layout/layout_engine.hpp
 class include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutEngine
 class include/tessera/ui/layout/layout_engine.hpp tessera::ui::text::TextMeasureCache
 class include/tessera/ui/layout/layout_engine.hpp tessera::ui::text::TextMeasurer
+struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::ContainerUnits
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutBox
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutInput
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutInputExtras
@@ -4992,6 +4993,7 @@ class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::NodePaintHook
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::PaintView
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::SceneStyleProvider
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::StyleProvider
+class include/tessera/ui/paint/paint_pass.hpp tessera::ui::style::FontFeatureValuesTable
 struct include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::PaintContext
 struct include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::PaintStats
 function include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::canvas_background
@@ -5969,6 +5971,7 @@ constant include/tessera/ui/style/property_id.hpp tessera::ui::style::kPropertyT
 header include/tessera/ui/style/property_registration.hpp
 struct include/tessera/ui/style/property_registration.hpp tessera::ui::style::PropertyRegistration
 struct include/tessera/ui/style/property_registration.hpp tessera::ui::style::PropertyRegistrationResult
+function include/tessera/ui/style/property_registration.hpp tessera::ui::style::interpolate_registered_value
 function include/tessera/ui/style/property_registration.hpp tessera::ui::style::parse_property_registration
 
 header include/tessera/ui/style/property_registry.hpp
@@ -6410,6 +6413,16 @@ function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::detail::m
 function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::hash_text_request
 function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::same_text_constraints
 function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::same_text_style
+
+header include/tessera/ui/text/text_feature_runs.hpp
+struct include/tessera/ui/text/text_feature_runs.hpp tessera::ui::text::SpanFontFeatures
+struct include/tessera/ui/text/text_feature_runs.hpp tessera::ui::text::TextFeatureRun
+struct include/tessera/ui/text/text_feature_runs.hpp tessera::ui::text::TextFeatureRunsId
+function include/tessera/ui/text/text_feature_runs.hpp tessera::ui::text::feature_runs_from_spans
+function include/tessera/ui/text/text_feature_runs.hpp tessera::ui::text::intern_text_feature_runs
+function include/tessera/ui/text/text_feature_runs.hpp tessera::ui::text::resolve_text_feature_runs
+function include/tessera/ui/text/text_feature_runs.hpp tessera::ui::text::text_feature_run_features
+constant include/tessera/ui/text/text_feature_runs.hpp tessera::ui::text::kMaxInternedTextFeatureRuns
 
 header include/tessera/ui/text/text_input_runtime.hpp
 class include/tessera/ui/text/text_input_runtime.hpp tessera::ui::text::TextInputRuntime

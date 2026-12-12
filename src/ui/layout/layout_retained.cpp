@@ -181,7 +181,7 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
     }
     retained->aux->walk.visited = state.pass;
 
-    if (retained->aux->walk.style_digest != style::layout_digest(input.style) ||
+    if (retained->aux->walk.style_digest != applied_style_digest(input) ||
         retained->aux->walk.parent_fill != parent_fill) {
         const bool was_dirty = YGNodeIsDirty(retained->node);
         apply_node_style(state, *retained, input, parent_fill);
@@ -195,6 +195,15 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
     }
     if (retained->aux->style.text_style.size_runs != input.text_runs()) {
         retained->aux->style.text_style.size_runs = input.text_runs();
+        text_changed = true;
+    }
+    if (retained->aux->style.text_style.feature_runs != input.text_feature_runs()) {
+        retained->aux->style.text_style.feature_runs = input.text_feature_runs();
+        text_changed = true;
+    }
+    if (input.has_text_features() &&
+        retained->aux->style.text_style.features != input.text_features()) {
+        retained->aux->style.text_style.features = input.text_features();
         text_changed = true;
     }
     if (retained->aux->style.text_style.first_line_indent != input.text_indent_px()) {

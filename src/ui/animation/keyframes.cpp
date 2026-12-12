@@ -6,6 +6,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/property_registration.hpp"
 #include "transform_interpolation.hpp"
 
 #include <algorithm>
@@ -98,8 +99,35 @@ bool may_be_color(std::string_view value) {
     return false;
 }
 
+// The effective registration of a keyframe property, or null. The sheet's vector is small and a
+// later registration wins, so the scan runs from the end (the same rule as the computed-value
+// pass).
+const style::PropertyRegistration*
+find_registration(const std::vector<style::PropertyRegistration>* registrations,
+                  std::string_view property) {
+    if (registrations == nullptr) {
+        return nullptr;
+    }
+    for (auto it = registrations->rbegin(); it != registrations->rend(); ++it) {
+        if (it->name == property) {
+            return &*it;
+        }
+    }
+    return nullptr;
+}
+
 std::string interpolate_value(std::string_view property, std::string_view from, std::string_view to,
-                              double t) {
+                              double t, const style::PropertyRegistration* registration) {
+    // A non-universal `@property` registration owns the interpolation: a typed pair blends by
+    // type, and a mismatched pair (a different union component, or a value the syntax rejects) is
+    // discrete. The untyped heuristics below would otherwise guess from the text alone.
+    if (registration != nullptr && !registration->universal) {
+        if (std::optional<std::string> typed =
+                style::interpolate_registered_value(*registration, from, to, t)) {
+            return std::move(*typed);
+        }
+        return std::string(t < 0.5 ? from : to);
+    }
     if (property == "visibility" && t > 0.0 && t < 1.0 &&
         (tessera::detail::trim(from) == "visible" || tessera::detail::trim(to) == "visible")) {
         // CSS Transitions 2: a visibility interpolation stays visible for the whole run when
@@ -167,7 +195,9 @@ double eased_progress(const KeyframeTiming& timing, double local, double iterati
                 static_cast<float>(directed_progress(local, iteration, timing.direction)));
 }
 
-std::vector<style::Declaration> sample_at(const style::KeyframeBlock& keyframes, double progress) {
+std::vector<style::Declaration>
+sample_at(const style::KeyframeBlock& keyframes, double progress,
+          const std::vector<style::PropertyRegistration>* registrations) {
     if (keyframes.steps.empty()) {
         return {};
     }
@@ -212,7 +242,8 @@ std::vector<style::Declaration> sample_at(const style::KeyframeBlock& keyframes,
         style::Declaration sampled = declaration;
         if (const style::Declaration* target = last_of(to.declarations, declaration.property)) {
             sampled.value =
-                interpolate_value(declaration.property, declaration.value, target->value, t);
+                interpolate_value(declaration.property, declaration.value, target->value, t,
+                                  find_registration(registrations, declaration.property));
         }
         result.push_back(std::move(sampled));
     }
@@ -231,9 +262,10 @@ std::vector<style::Declaration> sample_at(const style::KeyframeBlock& keyframes,
 
 } // namespace
 
-std::vector<style::Declaration> sample_keyframes(const style::KeyframeBlock& keyframes,
-                                                 const KeyframeTiming& timing,
-                                                 double elapsed_seconds) {
+std::vector<style::Declaration>
+sample_keyframes(const style::KeyframeBlock& keyframes, const KeyframeTiming& timing,
+                 double elapsed_seconds,
+                 const std::vector<style::PropertyRegistration>* registrations) {
     if (!std::isfinite(elapsed_seconds) || !std::isfinite(timing.delay) ||
         !std::isfinite(timing.duration) || timing.duration < 0.0 || std::isnan(timing.iterations) ||
         timing.iterations <= 0.0) {
@@ -247,12 +279,12 @@ std::vector<style::Declaration> sample_keyframes(const style::KeyframeBlock& key
         if (!fill_backwards) {
             return {};
         }
-        return sample_at(keyframes, eased_progress(timing, 0.0, 0.0));
+        return sample_at(keyframes, eased_progress(timing, 0.0, 0.0), registrations);
     }
 
     const double active = elapsed_seconds - timing.delay;
     if (timing.duration <= 0.0) {
-        return fill_forwards ? sample_at(keyframes, eased_progress(timing, 1.0, 0.0))
+        return fill_forwards ? sample_at(keyframes, eased_progress(timing, 1.0, 0.0), registrations)
                              : std::vector<style::Declaration>{};
     }
 
@@ -265,13 +297,13 @@ std::vector<style::Declaration> sample_keyframes(const style::KeyframeBlock& key
         const bool exact = timing.iterations == whole;
         const double iteration = exact ? std::max(0.0, whole - 1.0) : whole;
         const double local = exact ? 1.0 : timing.iterations - whole;
-        return sample_at(keyframes, eased_progress(timing, local, iteration));
+        return sample_at(keyframes, eased_progress(timing, local, iteration), registrations);
     }
 
     const double iteration_position = active / timing.duration;
     const double iteration = std::floor(iteration_position);
     const double local = iteration_position - iteration;
-    return sample_at(keyframes, eased_progress(timing, local, iteration));
+    return sample_at(keyframes, eased_progress(timing, local, iteration), registrations);
 }
 
 } // namespace tessera::ui::animation

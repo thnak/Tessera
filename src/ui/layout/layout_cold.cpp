@@ -67,8 +67,9 @@ YGSize measure_grid(YGNodeConstRef node, float width, YGMeasureMode width_mode, 
     if (context == nullptr) {
         return YGSize{0.0f, 0.0f};
     }
-    return measure_grid_box(*context->input, *context->viewport, *context->cache, width, width_mode,
-                            height, height_mode);
+    return measure_grid_box(
+        *context->input, *context->viewport, *context->cache, width, width_mode, height,
+        height_mode, table_containing_block_width(*context->input, node, *context->viewport));
 }
 
 YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
@@ -77,7 +78,11 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
                      std::vector<std::unique_ptr<GridContext>>& grid_contexts, bool as_grid_item,
                      ParentFill parent_fill = ParentFill::None) {
     YGNodeRef node = YGNodeNewWithConfig(unrounded_config());
-    apply_style(node, input.style, with_element_font_size(viewport, input.style));
+    LayoutViewport element = with_element_font_size(viewport, input.style);
+    // `cq*` lengths of this node resolve against its nearest ancestor container, which the host
+    // resolved into the input from the last published layout; the base viewport carries none.
+    element.container = input.container_units();
+    apply_style(node, input.style, element);
     // Block: `margin: 0 auto` fill, no shrink (issue #611); flex column: stretch (issue #1028).
     apply_parent_fill_style(node, input.style, parent_fill);
     if (as_grid_item) {
@@ -103,6 +108,10 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
     if ((!input.text().empty() || sizes_to_content) && input.children.empty()) {
         text::TextStyle measured = text::text_style_from(input.style);
         measured.size_runs = input.text_runs();
+        measured.feature_runs = input.text_feature_runs();
+        if (input.has_text_features()) {
+            measured.features = input.text_features();
+        }
         measured.first_line_indent = input.text_indent_px();
         measure_contexts.push_back(
             std::make_unique<MeasureContext>(MeasureContext{&input, measured, &cache}));
@@ -146,6 +155,7 @@ void collect_grid_items(YGNodeRef node, const LayoutInput& input, float x, float
     content.height = std::max(0.0f, YGNodeLayoutGetHeight(node) - top - inset(YGEdgeBottom));
     content.width_definite = true;
     content.height_definite = true;
+    content.containing_width = table_containing_block_width(input, node, *context.viewport);
     float out_width = 0.0f;
     float out_height = 0.0f;
     TableCaptions captions;

@@ -5,6 +5,7 @@
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/text/font_features.hpp"
 #include "tessera/ui/text/size_runs.hpp"
+#include "tessera/ui/text/text_feature_runs.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -122,7 +123,6 @@ struct TextStyle {
     // line boxes, so it is part of both cache keys.
     float word_spacing = 0.0f;
     int font_weight = 400;
-    bool italic = false;
     // Interned OpenType feature set from font-variant-ligatures, font-variant-numeric and
     // font-feature-settings (docs/design/text.md section 3.1). The shaper applies it, so it changes
     // glyph choice and advances and is part of every cache key. A 4-byte handle, not the list:
@@ -132,6 +132,12 @@ struct TextStyle {
     // measures each run at font_size * scale; paint draws the slices of a run at that size. Part of
     // every cache key because it changes advances and line breaks.
     TextSizeRunsId size_runs{};
+    // Per-span OpenType feature runs of this paragraph (issue #1031): a `<span>` whose
+    // font-variant-* or font-feature-settings differ from the paragraph's. The wrap measures each
+    // run's bytes with the run's features and paint draws its slices with them, so a span's glyph
+    // choice and advances match. Part of every cache key because it changes advances and line
+    // breaks. Id 0 means the whole paragraph uses `features`.
+    TextFeatureRunsId feature_runs{};
     // Inline-start box of the first line, in px (docs/design/list-style-inside.md): the wrap starts
     // the first line of the text this far from the line origin and measures it as part of that
     // line, so `list-style-position: inside` can flow a marker into the text. Zero is no box. Not
@@ -142,13 +148,15 @@ struct TextStyle {
     // list-marker box above, never read from `first_line_indent`, so the two sources cannot
     // overwrite each other. Percentages are not supported and compute to 0.
     float text_indent = 0.0f;
+    // The one-byte flags and enums sit together after the floats so the four-byte handles above
+    // pack the tail exactly: TextStyle stays one cache line (RetainedStyle is one 64-byte group,
+    // docs/design/node-cache-line-groups.md). Adding a field here is a budget decision.
+    bool italic = false;
     OverflowWrap overflow_wrap = OverflowWrap::Break;
     WordBreak word_break = WordBreak::Normal;
     // CSS `text-wrap: balance`: re-wraps a 2 to 6 line paragraph at the narrowest width that keeps
     // its line count. `pretty` and `stable` behave as `wrap`; `nowrap` is folded into white_space.
     bool text_wrap_balance = false;
-    // CSS `line-clamp`: keep the first N lines (0 = none); the last kept line is marked clamped.
-    std::uint16_t max_lines = 0;
     // CSS `white-space-collapse`: `preserve` keeps a run's edge blanks (the leading blank of an
     // inline piece such as a bold run or a search hit, which collapsing would trim away at its
     // line edge; issue #1252). It changes advances and line breaks, so it rides `flow_key`.
@@ -174,10 +182,17 @@ struct TextStyle {
     //   * decoration_underline_offset: px below the baseline from `text-underline-offset`, or
     //     `style::kUnderlineOffsetAuto` for `auto`, which derives it from the font's descent.
     std::uint8_t decoration_lines = 0;
+    // CSS `line-clamp`: keep the first N lines (0 = none); the last kept line is marked clamped.
+    std::uint16_t max_lines = 0;
     float decoration_thickness = 0.0f;
     float baseline_shift = 0.0f;
     float decoration_underline_offset = -1.0e9f;
 };
+
+// The retained layout style group is one cache line (`docs/design/node-cache-line-groups.md`), and
+// the field order above packs the one-byte flags between the 4-byte handles and the trailing
+// floats to keep the whole style inside it. A new field must fit or the budget is reopened.
+static_assert(sizeof(TextStyle) == 64, "TextStyle must stay one cache line");
 
 struct TextConstraints {
     float max_width = std::numeric_limits<float>::infinity();

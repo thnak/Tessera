@@ -5,6 +5,7 @@
 // the retained tree (layout_retained.cpp), so both paths measure with the very same arithmetic.
 
 #include "layout_cold.hpp"
+#include "layout_length.hpp"
 #include "layout_measure.hpp"
 #include "layout_style.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <numeric>
 #include <string>
@@ -174,6 +176,10 @@ TextFit measure_text_fit(const LayoutInput& input, const rhi::Rect& bounds,
     }
     text::TextStyle style = text::text_style_from(input.style);
     style.size_runs = input.text_runs();
+    style.feature_runs = input.text_feature_runs();
+    if (input.has_text_features()) {
+        style.features = input.text_features();
+    }
     style.first_line_indent = input.text_indent_px();
     return measure_text_fit(text_fit_inputs(input, style), bounds, cache);
 }
@@ -203,13 +209,40 @@ YGSize measure_text_box(std::string_view text, const text::TextStyle& style,
     return YGSize{measured_width, measured_height};
 }
 
+float table_containing_block_width(const LayoutInput& container, YGNodeConstRef node,
+                                   const LayoutViewport& viewport) {
+    if (!is_table_container(container.style)) {
+        return -1.0f;
+    }
+    constexpr const char* names[] = {"padding-left", "padding-top", "padding-right",
+                                     "padding-bottom"};
+    constexpr YGEdge edges[] = {YGEdgeLeft, YGEdgeTop, YGEdgeRight, YGEdgeBottom};
+    for (std::size_t i = 0; i < 4; ++i) {
+        const auto value = container.style.find(names[i]);
+        if (value == nullptr) {
+            continue;
+        }
+        const Length length = parse_length(*value, viewport);
+        // A zero fraction says nothing about the containing block; Yoga has resolved every other
+        // percentage side against exactly that width.
+        if (length.kind == Length::Kind::Percent && length.value > 0.0f) {
+            const float resolved = YGNodeLayoutGetPadding(node, edges[i]);
+            if (resolved > 0.0f) {
+                return resolved * 100.0f / length.value;
+            }
+        }
+    }
+    return -1.0f;
+}
+
 YGSize measure_grid_box(const LayoutInput& container, const LayoutViewport& viewport,
                         text::TextMeasureCache& cache, float width, YGMeasureMode width_mode,
-                        float height, YGMeasureMode height_mode) {
+                        float height, YGMeasureMode height_mode, float containing_width) {
     // Only an exact constraint makes the container size definite. `AtMost` is Yoga's fit-content
     // probe: the grid then sizes to its content and is clamped to the probe, so a `fr` track does
     // not claim space the container has not been given and `auto` tracks do not stretch.
     GridContentBox content;
+    content.containing_width = containing_width;
     content.width_definite = width_mode == YGMeasureModeExactly;
     content.width = content.width_definite ? std::max(0.0f, width) : 0.0f;
     if (width_mode == YGMeasureModeAtMost) {
@@ -252,6 +285,10 @@ float first_baseline(const LayoutInput& input, const std::vector<LayoutBox>& box
             }
             text::TextStyle style = text::text_style_from(input.style);
             style.size_runs = input.text_runs();
+            style.feature_runs = input.text_feature_runs();
+            if (input.has_text_features()) {
+                style.features = input.text_features();
+            }
             style.first_line_indent = input.text_indent_px();
             text::TextConstraints constraints;
             constraints.max_width = std::max(0.0f, box.bounds.width - box.content_insets.left -
@@ -311,7 +348,7 @@ void run_grid(const LayoutInput& container, const LayoutViewport& viewport,
         }
     };
     if (is_table_container(container.style)) {
-        TableEngine table(container, viewport, layouter);
+        TableEngine table(container, viewport, layouter, content.containing_width);
         run(table);
         if (captions != nullptr) {
             captions->top = table.caption_top_height();

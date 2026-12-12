@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/style/compiled_stylesheet.hpp"
 
 namespace tessera::ui::paint {
 
@@ -15,6 +16,10 @@ style::ComputedStyle SceneStyleProvider::compute(const Node& node) {
 
 const style::ComputedStyle& SceneStyleProvider::resolve(const Node& node) {
     return tree_->memo_active() ? tree_->resolve(*sheet_, node) : StyleProvider::resolve(node);
+}
+
+const style::FontFeatureValuesTable* SceneStyleProvider::font_feature_values() const {
+    return sheet_ != nullptr ? &sheet_->font_feature_values() : nullptr;
 }
 
 std::optional<style::ComputedStyle>

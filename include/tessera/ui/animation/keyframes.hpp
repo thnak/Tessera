@@ -4,6 +4,7 @@
 
 #include "tessera/ui/animation/easing.hpp"
 #include "tessera/ui/style/keyframes.hpp"
+#include "tessera/ui/style/property_registration.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -41,8 +42,13 @@ struct KeyframeTiming {
     Composition composition = Composition::Replace;
 };
 
-std::vector<style::Declaration> sample_keyframes(const style::KeyframeBlock& keyframes,
-                                                 const KeyframeTiming& timing,
-                                                 double elapsed_seconds);
+// `registrations` (optional) are the sheet's `@property` rules. A non-universal registration makes
+// an animated custom property interpolate by its registered type and canonical form; a pair that
+// does not share a type flips at 50% (discrete), per CSS. Universal (`*`) registrations and every
+// non-custom property keep the untyped path exactly.
+std::vector<style::Declaration>
+sample_keyframes(const style::KeyframeBlock& keyframes, const KeyframeTiming& timing,
+                 double elapsed_seconds,
+                 const std::vector<style::PropertyRegistration>* registrations = nullptr);
 
 } // namespace tessera::ui::animation
