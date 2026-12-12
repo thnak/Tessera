@@ -4220,6 +4220,8 @@ function include/tessera/ui/chart/chart_tween_bridge.hpp tessera::ui::chart::tic
 
 header include/tessera/ui/chart/chart_update.hpp
 struct include/tessera/ui/chart/chart_update.hpp tessera::ui::chart::ChartAppend
+struct include/tessera/ui/chart/chart_update.hpp tessera::ui::chart::ChartAppendEffect
+function include/tessera/ui/chart/chart_update.hpp tessera::ui::chart::chart_append_in_place
 function include/tessera/ui/chart/chart_update.hpp tessera::ui::chart::chart_with_appended
 function include/tessera/ui/chart/chart_update.hpp tessera::ui::chart::chart_with_options
 function include/tessera/ui/chart/chart_update.hpp tessera::ui::chart::chart_with_series

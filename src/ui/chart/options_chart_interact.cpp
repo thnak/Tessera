@@ -3,6 +3,7 @@
 // Hit keys, selection, series highlight and the dynamic update API of OptionsChartRaster. The
 // drawing of these states is options_chart_animation.cpp and options_chart_line_anim.cpp.
 
+#include "options_chart_incremental.hpp"
 #include "tessera/ui/chart/chart_layout_probe.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 #include "tessera/ui/chart/options_chart_animation.hpp"
@@ -102,6 +103,18 @@ bool OptionsChartRaster::loading_animates() const noexcept {
 
 namespace {
 
+// The inverse of a plain (non-window) append: truncate the grown vectors back to their
+// pre-append lengths. Only valid when nothing was dropped (effect.dropped == 0).
+void rollback_plain_append(ChartSpec& spec, const ChartAppend& append,
+                           const ChartAppendEffect& effect) noexcept {
+    ChartSeriesSpec& target = spec.series[effect.series];
+    target.data.resize(target.data.size() - append.values.size());
+    target.points.resize(target.points.size() - append.points.size());
+    const std::size_t names = spec.options.xaxis.categories.size();
+    spec.options.xaxis.categories.resize(names > effect.categories ? names - effect.categories : 0);
+    (void)append;
+}
+
 bool snaps(const ChartAnimationOptions& a, bool host_reduced) noexcept {
     return !a.enabled || a.reduced_motion || host_reduced || !(a.hover_ms > 0.0);
 }
@@ -177,8 +190,20 @@ bool OptionsChartRaster::update_options(const ChartOptions& options, bool animat
 
 bool OptionsChartRaster::append_data(const ChartAppend& append, bool animate,
                                      std::vector<ChartDiagnostic>* diagnostics) {
-    std::optional<ChartSpec> next = chart_with_appended(authored_, append);
-    if (!next.has_value()) {
+    // The in-place append (chart_update.hpp): the held authored spec grows instead of being
+    // copied whole, and the dirty range is handed to the next rebuild so an append inside the
+    // held scale refills the held scene (options_chart_incremental.hpp). Refusal is identical
+    // to chart_with_appended's: nothing mutates, the same diagnostic is reported.
+    ChartAppendEffect effect;
+    // A window append destroys the dropped prefix, so its refusal path needs the pre-append
+    // spec; a plain append rolls back by truncating the grown vectors. Both keep the old spec
+    // exactly, as the copy-based form did.
+    const bool window = append.max_points > 0;
+    ChartSpec before;
+    if (window) {
+        before = authored_;
+    }
+    if (!chart_append_in_place(authored_, append, &effect)) {
         if (diagnostics != nullptr) {
             diagnostics->assign(
                 1, ChartDiagnostic{ChartDiagnosticSeverity::Error, "TESSERA_CHART_APPEND",
@@ -187,7 +212,31 @@ bool OptionsChartRaster::append_data(const ChartAppend& append, bool animate,
         }
         return false;
     }
-    return replace_spec(std::move(*next), animate, diagnostics);
+    std::vector<ChartDiagnostic> found = validate_chart_options(authored_);
+    const bool ok = !has_chart_errors(found) &&
+                    (authored_.type == ChartType::Bar || authored_.type == ChartType::Scatter ||
+                     authored_.type == ChartType::Bubble || authored_.type == ChartType::Line ||
+                     authored_.type == ChartType::Area);
+    if (diagnostics != nullptr) {
+        *diagnostics = std::move(found);
+    }
+    if (!ok) {
+        if (window) {
+            authored_ = std::move(before);
+        } else {
+            rollback_plain_append(authored_, append, effect);
+        }
+        return false;
+    }
+    const float text_scale = config_.text.scale > 0.0f ? config_.text.scale : 1.0f;
+    config_.spec =
+        resolve_chart_responsive(authored_, static_cast<double>(config_.width) / text_scale);
+    invalid_ = true;
+    spec_changed_ = true;
+    snap_next_ = !animate;
+    last_append_incremental_ = false;
+    note_pending_append(append, effect);
+    return true;
 }
 
 } // namespace tessera::ui::chart

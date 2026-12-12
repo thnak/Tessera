@@ -27,18 +27,36 @@ ChartSpec chart_with_options(ChartSpec spec, const ChartOptions& options) {
 }
 
 std::optional<ChartSpec> chart_with_appended(ChartSpec spec, const ChartAppend& append) {
-    if (append.series >= spec.series.size() ||
-        (append.values.empty() && append.points.empty() && append.categories.empty())) {
+    if (!chart_append_in_place(spec, append)) {
         return std::nullopt;
     }
+    return spec;
+}
+
+bool chart_append_in_place(ChartSpec& spec, const ChartAppend& append, ChartAppendEffect* fx) {
+    if (append.series >= spec.series.size() ||
+        (append.values.empty() && append.points.empty() && append.categories.empty())) {
+        return false;
+    }
     ChartSeriesSpec& target = spec.series[append.series];
+    // The pre-append lengths are the first new index of each kind and the size the window
+    // arithmetic below reads (it runs on the already-grown vectors, as the pure form did).
+    const ChartAppendEffect effect{
+        append.series,
+        spec.type == ChartType::Scatter || spec.type == ChartType::Bubble ? target.points.size()
+                                                                          : target.data.size(),
+        append.values.size() + append.points.size(), 0, append.categories.size()};
     target.data.insert(target.data.end(), append.values.begin(), append.values.end());
     target.points.insert(target.points.end(), append.points.begin(), append.points.end());
     spec.options.xaxis.categories.insert(spec.options.xaxis.categories.end(),
                                          append.categories.begin(), append.categories.end());
+    std::size_t dropped = 0;
     if (append.max_points > 0) {
         const bool scatter = spec.type == ChartType::Scatter || spec.type == ChartType::Bubble;
         if (scatter) {
+            dropped = target.points.size() > append.max_points
+                          ? target.points.size() - append.max_points
+                          : 0;
             drop_front(target.points, append.max_points);
         } else {
             // The shared axis slides by however far the longest series is over the window; every
@@ -47,17 +65,21 @@ std::optional<ChartSpec> chart_with_appended(ChartSpec spec, const ChartAppend& 
             for (const ChartSeriesSpec& s : spec.series) {
                 longest = std::max(longest, s.data.size());
             }
-            const std::size_t drop = longest > append.max_points ? longest - append.max_points : 0;
+            dropped = longest > append.max_points ? longest - append.max_points : 0;
             for (ChartSeriesSpec& s : spec.series) {
-                drop_front(s.data, s.data.size() > drop ? s.data.size() - drop : 0);
+                drop_front(s.data, s.data.size() > dropped ? s.data.size() - dropped : 0);
             }
             drop_front(spec.options.xaxis.categories,
-                       spec.options.xaxis.categories.size() > drop
-                           ? spec.options.xaxis.categories.size() - drop
+                       spec.options.xaxis.categories.size() > dropped
+                           ? spec.options.xaxis.categories.size() - dropped
                            : 0);
         }
     }
-    return spec;
+    if (fx != nullptr) {
+        *fx = effect;
+        fx->dropped = dropped;
+    }
+    return true;
 }
 
 } // namespace tessera::ui::chart

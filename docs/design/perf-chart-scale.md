@@ -127,3 +127,39 @@ point at 10k) plus the full-image fill/raster.
 
 Explicitly not a problem: the ring, decimation and the `chart_with_appended` copy. Streaming
 charts should keep using them; the options path is for records that change wholesale.
+
+## After: incremental append (same machine, same probe)
+
+`OptionsChartRaster::append_data` now appends in place (`chart_append_in_place`, reporting a
+`ChartAppendEffect` dirty range) and, when the appended values stay inside the nice domains the
+held scene was built with, refills the held scene in place (`options_chart_incremental_*`): bar
+rects recomputed at the new band size in their existing buffer, merged shapes rewritten segment
+by segment, scatter marks spliced after the series' held range, line points overwritten. The
+tween then updates from the refilled records exactly as after a rebuild — same keys, same
+geometry, same settle — so animated and static frames are bit-identical either way (the
+refill-vs-rebuild fuzz over bar/line/area/scatter/bubble, animated and snap, compares scenes and
+pixels exactly). `ChartTween::update` gained the matching settle fast path: an update that can
+only settle no longer sorts keys and rebuilds every item to discard them.
+
+| Workload | N | before allocs | after allocs | before median | after median |
+|----------|---|--------------:|-------------:|--------------:|-------------:|
+| `options_append_1` | 1 000 | 2 078 | **20** | 772 µs | 498 µs |
+| `options_append_1` | 10 000 | 20 081 | **20** | 7 251 µs | 2 402 µs |
+| `options_append_data` | 10 000 | 14 | 13 | 29.9 µs | 24.2 µs |
+| `options_update_full` | 10 000 | 20 079 | 20 076 | 7 080 µs | 5 449 µs |
+
+Bytes on the append row fall from 10 995 936 to 6 160 498 at 10k: the remainder is the grown
+data vector's copy-free capacity growth, the one records buffer the tween match needs, and the
+retained images. `options_update_full` is unchanged by design — a wholesale replace has no
+dirty range to reuse, and its cost is the honest O(N). What still costs O(N) per append, by
+design: validation (one O(N) finite scan, 11 µs at 10k), the tween key match over the records
+(now O(N) with no sort and no item rebuild on settle), and the full-image pixel fill plus
+rasterize in `update()` — the ThorVG premultiply contract assumes a whole-buffer pass, so a
+banded raster would need the rasterizer fix first; the probe (null backend) makes that term a
+lower bound in any case. Appends that leave the held domains, slide a window, carry
+annotations or text, or use a non-plain bar fill fall back to the full rebuild with identical
+output.
+
+Sparkline banded decimation was not done: `sparkline_update_10000` still scans the ring
+(213 µs, 0 allocs, unchanged). It needs the decimated output held across updates, which is a
+sparkline state change rather than a ≤30-line swap.

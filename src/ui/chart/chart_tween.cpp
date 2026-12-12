@@ -76,6 +76,19 @@ float clamp01(double v) noexcept {
     return v >= 1.0 ? 1.0f : static_cast<float>(v);
 }
 
+// True when an idle (snapped) update would settle to exactly the current output: same records
+// in the same order, key and interpolated geometry equal. The caller then keeps its items
+// instead of rebuilding them (the O(N) sort + item copy of a data update whose drawn marks did
+// not move); the settled output is bit-identical because settle writes `to` and `from = to` is
+// already the current record.
+inline bool same_geometry(const Record& a, const Record& b) noexcept {
+    return a.key == b.key && a.rect.x == b.rect.x && a.rect.y == b.rect.y &&
+           a.rect.width == b.rect.width && a.rect.height == b.rect.height &&
+           a.center.x == b.center.x && a.center.y == b.center.y && a.radius == b.radius &&
+           a.y == b.y && a.start_angle == b.start_angle && a.end_angle == b.end_angle &&
+           a.opacity == b.opacity;
+}
+
 } // namespace
 
 float chart_spring_ease(float t, float damping_ratio) noexcept {
@@ -174,6 +187,54 @@ void ChartTween::start(std::span<const ChartTweenRecord> final_records, ChartIni
 }
 
 void ChartTween::update(std::span<const ChartTweenRecord> next, ChartTweenBaseline baseline) {
+    // Idle fast path: the tween is not running and this update would only settle (animations
+    // off, reduced motion, dynamic off, or a zero dynamic duration), and the new records are
+    // the current output unchanged. Keeping the items is exactly what settle_output would
+    // produce, so the drawn frame and every later tween match by source index stay identical,
+    // without the O(N) key sort and item rebuild a no-move data update used to pay. The
+    // lifecycle fields reset exactly as the slow path's settle does.
+    const bool settles = snaps() || !options_.dynamic || !(options_.dynamic_speed_ms > 0.0);
+    if (!running_ && settles && next.size() == current_.size() &&
+        std::ranges::equal(next, current_, same_geometry)) {
+        mode_ = ChartInitialDraw::None;
+        sweeping_ = false;
+        line_progress_ = 1.0f;
+        sweep_progress_ = 1.0f;
+        elapsed_ms_ = 0.0;
+        item_duration_ms_ = 0.0;
+        total_ms_ = 0.0;
+        for (Item& item : items_) {
+            item.to.life = Record::Life::Stable;
+            item.from = item.to;
+        }
+        apply_hover();
+        return;
+    }
+    if (!running_ && settles) {
+        // Settling update with moved records: the slow path below matches every record by key
+        // (an O(N log N) sort plus a full item rebuild) only to settle_output(), which discards
+        // each item's `from` and keeps exactly `next`, in order, as Stable items — unmatched
+        // records are not kept as Leaving when the update cannot animate. Overwriting the held
+        // items with `next` and settling therefore produces the identical output and lifecycle
+        // in O(N) with no allocation beyond a possible growth resize.
+        items_.resize(next.size());
+        for (std::size_t i = 0; i < next.size(); ++i) {
+            items_[i].to = next[i];
+            items_[i].to.life = Record::Life::Stable;
+            items_[i].from = items_[i].to;
+            items_[i].delay_ms = 0.0;
+        }
+        mode_ = ChartInitialDraw::None;
+        sweeping_ = false;
+        sweep_progress_ = 1.0f;
+        line_progress_ = 1.0f;
+        elapsed_ms_ = 0.0;
+        item_duration_ms_ = 0.0;
+        total_ms_ = 0.0;
+        running_ = false;
+        settle_output();
+        return;
+    }
     std::vector<Item> items;
     items.reserve(next.size() + current_.size());
     std::vector<std::size_t> prior(current_.size());
