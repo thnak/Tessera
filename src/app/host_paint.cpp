@@ -12,6 +12,10 @@ namespace tessera::app {
 
 ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
                                            ui::paint::PaintContext context) {
+    // The paint stage bracket (Phase 1): the window and web drivers paint through here, so this is
+    // the paint half the recorded sample carries. The pipeline's own paint_frame brackets its
+    // overloads the same way for direct pipeline users.
+    const ui::frame::FrameStageTimer paint_timer(impl_->loop.stage_clock());
     const ui::frame::InterpolationPaintView animated = impl_->pipeline->interpolation_view();
     if (!animated.empty()) {
         context.view = &animated;
@@ -36,7 +40,9 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
     context.image_media = impl_->pipeline->image_media_cache();
     context.media = impl_->media_context;
     impl_->pipeline->set_media_context(impl_->media_context);
-    return ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
+    const ui::paint::PaintStats stats = ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
+    impl_->last_paint_ms = paint_timer.elapsed_ms();
+    return stats;
 }
 
 } // namespace tessera::app

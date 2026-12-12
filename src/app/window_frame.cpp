@@ -338,6 +338,11 @@ runtime::FrameTimeSample WindowHost::Impl::observe_frame_time(double cpu_frame_t
     // The selection rule and the capability bookkeeping live in detail::FrameTimeProbe; the host
     // records the verdict in stats and hands the raw numbers to the adaptive controller.
     overlay_meter.record(cpu_frame_time_ms, options.runtime.frame_budget_ms);
+    // The budget gauges read the same presented-frame cost (Phase 1): one record per presented
+    // frame, three atomic stores, beside the meter. Null when the app supplied no registry.
+    if (frame_budget.has_value()) {
+        frame_budget->record(cpu_frame_time_ms);
+    }
     const detail::FrameTimeObservation observation = frame_time.observe(cpu_frame_time_ms);
     stats.frame_time_source = observation.sample.source;
     if (observation.sample.source == runtime::FrameTimeSource::Gpu) {

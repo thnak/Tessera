@@ -364,6 +364,27 @@ struct AppHost::Impl {
     bool pushed_reduced_motion = false;
     void set_reduced_motion_flag(bool reduced);
     ui::frame::FrameRender last_render;
+    // Production stage timing (Phase 1, docs/design/perf-diagnostics-wiring.md): the style and
+    // layout halves of the last `begin_frame`, split at the layout pass so a restyle's cost is
+    // attributable instead of buried in one geometry number. Written by `begin_frame`; read by
+    // `record_frame_diagnostics`. Both are 0 with a ManualClock that never advanced.
+    double last_style_ms = 0.0;
+    double last_layout_ms = 0.0;
+    // The paint half stamped by `paint()` / `paint_scene()` (the two shipped paint paths), folded
+    // into the sample `end_frame` records. Reset by the record, so a frame that never painted
+    // reports 0 rather than the previous frame's paint.
+    double last_paint_ms = 0.0;
+    // The opt-in allocation hook (Phase 1): a cumulative count a counting-operator-new binary
+    // exports, read once per recorded frame and differenced against `allocations_reported_`.
+    // Null leaves `allocations` at 0, which is the production default: no binary installs one.
+    std::size_t (*allocation_counter_)(void*) noexcept = nullptr;
+    void* allocation_counter_user_ = nullptr;
+    std::size_t allocations_reported_ = 0;
+    // The complete diagnostics sample for the frame `begin_frame` just ran, recorded into
+    // `frame_diagnostics` at `end_frame` (the unit tests drive begin->paint->end). The paint half
+    // is stamped by `paint()` before the record, so the ordering is begin_frame -> paint ->
+    // end_frame, which is the order every shipped driver uses.
+    void record_frame_diagnostics();
     // Adaptive quality (docs/design/performance.md section 6): the deterministic controller is fed
     // one measured frame time per presented frame by observe_frame_time_ms(); the diagnostics
     // object keeps its latest decision and counts changes. Both are per host (not per pipeline), so

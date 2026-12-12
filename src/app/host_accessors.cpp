@@ -31,6 +31,14 @@ const runtime::FrameDiagnostics& AppHost::frame_diagnostics() const {
     return impl_->frame_diagnostics;
 }
 
+void AppHost::set_allocation_counter(std::size_t (*counter)(void*) noexcept, void* user) {
+    impl_->allocation_counter_ = counter;
+    impl_->allocation_counter_user_ = user;
+    // Re-base on install: allocations before the hook existed are not attributed to a frame the
+    // binary never measured, so the first recorded delta starts from the current reading.
+    impl_->allocations_reported_ = counter != nullptr ? counter(user) : 0;
+}
+
 const ui::paint::PaintCacheStats& AppHost::paint_cache_stats() const {
     return impl_->pipeline->paint_cache_stats();
 }

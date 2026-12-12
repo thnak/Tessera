@@ -248,6 +248,17 @@ public:
     // for the host's lifetime instead of disappearing after one frame.
     [[nodiscard]] const runtime::FrameDiagnostics& frame_diagnostics() const;
 
+    // Installs the opt-in allocation counter the recorded samples read (Phase 1, audit section
+    // 5.3). `counter` returns a CUMULATIVE allocation count; the host differences it against the
+    // previous frame's reading, so the sample's `allocations` is that frame's count (and 0 when
+    // the hook was installed after some allocations already happened). Null clears the hook and
+    // the field returns to its production default of 0. Only a binary that replaced the global
+    // `operator new` (the allocation probe and its test) has a count to offer; a normal build
+    // leaves this unset and pays one null test per recorded frame. `allocation_bytes` and
+    // `arena_high_water_bytes` stay 0: the counting seam counts calls, not bytes, and there is no
+    // frame arena to measure (docs/design/perf-diagnostics-wiring.md).
+    void set_allocation_counter(std::size_t (*counter)(void*) noexcept, void* user = nullptr);
+
     // Cumulative counters of the pipeline-owned per-node paint cache. begin_frame() invalidates the
     // cache whenever it rebuilds the selector tree (`HostFrame::style_rebuilt`, i.e. every frame
     // that reported style or layout work), because a rebuilt tree is a new style generation: a
