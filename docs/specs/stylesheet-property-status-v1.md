@@ -229,7 +229,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `will-change` | parsed only | `auto` or a comma-separated property list; layer promotion is decided by the engine's own policy (`layer_promotion.cpp`), which a hint must not override, so the hint is accepted and ignored; `ui_misc_style` |
 | `resize` | parsed only | `none`, `both`, `horizontal`, `vertical`, `block` or `inline`; no node has a user resize handle; `ui_misc_style` |
 | `appearance` | parsed only | `auto`, `none` or a CSS compat keyword; Tessera widgets are drawn by the engine, so every value looks the same (no OS-native control to switch off); `ui_misc_style` |
-| `touch-action` | parsed only | `auto`, `none`, `manipulation` or a `pan-*`/`pinch-zoom` combination; the gesture recognizers (`scroll-and-gestures-v1.md`) decide pan/pinch from the pointer stream and do not yet consult a per-node hint, so the value is accepted and ignored. Becoming applied means threading the computed `touch-action` into the recognizer that claims a drag/pinch on a node; `ui_misc_style` |
+| `touch-action` | applied | `interaction_style.cpp` parses the computed keyword combination into a direction mask → `Node::set_touch_action`; the input pump (`input_pump.cpp` `effective_touch_action`) intersects the hit node and every ancestor when a Drag/Swipe starts, refusing a scroll pan the chain does not permit, and drops Pinch/Rotate delivery unless the chain includes `pinch-zoom`. `manipulation` is pan-x pan-y (no pinch). Not inherited; the chain walk is the effective value; `touch_action` |
 
 ## 6. Scrolling
 

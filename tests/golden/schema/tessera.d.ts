@@ -431,6 +431,9 @@ export interface PathProps extends CommonProps {
   strokeLinecap?: "butt" | "round" | "square";
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
+  opacity?: number;
+  fillOpacity?: number;
+  strokeOpacity?: number;
   label?: string;
   onSizeChange?: (e: SizeChangeEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;

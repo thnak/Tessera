@@ -5,6 +5,7 @@
 #include "tessera/detail/cache_line.hpp"
 #include "tessera/ui/style/parser.hpp"
 #include "tessera/ui/style/property_id.hpp"
+#include "tessera/ui/style/property_registration.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
 #include "tessera/ui/style/style_environment.hpp"
@@ -435,9 +436,16 @@ private:
 //
 // `env()` (ADR-074) substitutes in the same pass, from `environment`; null is an environment with
 // no variables, so every `env()` takes its fallback.
+//
+// `registrations` are the sheet's `@property` rules (stylesheet-v1 section 10). A non-universal
+// registration validates and canonically serializes its property's computed value; an absent or
+// invalid value is the guaranteed-invalid value, and `var()` then falls back to an inline fallback
+// when one exists or else to the registration's `initial-value`. Null keeps every custom property
+// an untyped token stream, byte for byte as before.
 void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
                        std::vector<StyleDiagnostic>* diagnostics = nullptr,
-                       const StyleEnvironment* environment = nullptr);
+                       const StyleEnvironment* environment = nullptr,
+                       const std::vector<PropertyRegistration>* registrations = nullptr);
 
 // Computed-value time resolution of `font-size` to `<n>px`: `em` and `%` are relative to the
 // parent's font size, `rem` to the 16px root, `pt` is 4/3 px. Every later `em` (padding, margin,
@@ -445,9 +453,14 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
 // not understand (a keyword, `calc()`) is left as written.
 void resolve_font_size(ComputedStyle& style, const ComputedStyle* parent);
 
+// `registrations` also decide inheritance: a registered `inherits: false` property that this
+// element does not declare does not take the parent's value, so the child computes the registered
+// initial value instead. Universal and `inherits: true` registrations keep the normal custom
+// property inheritance.
 ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cascade,
                             std::vector<StyleDiagnostic>* diagnostics = nullptr,
-                            const StyleEnvironment* environment = nullptr);
+                            const StyleEnvironment* environment = nullptr,
+                            const std::vector<PropertyRegistration>* registrations = nullptr);
 
 TESSERA_CACHE_LINE_GROUP(ComputedStyle);
 

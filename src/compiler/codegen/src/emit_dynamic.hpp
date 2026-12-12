@@ -77,6 +77,7 @@ struct ListTextSite {
     unsigned ordinal = 0; // pre-order ordinal of the Text node
     unsigned site = 0;    // index in the template's text list (Item_<ordinal>::texts)
     const ir::Expr* text = nullptr;
+    int wrap_mode = -1; // a TextArea's `wrap`: -1 absent, 0 "none", 1 "word" (issue #1252)
 };
 
 // One dynamic element metadata value inside a list template (issue #1240): `className`, `id`,

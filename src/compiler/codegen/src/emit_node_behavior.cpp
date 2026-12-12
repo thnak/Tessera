@@ -224,6 +224,14 @@ bool emit_paint_payload(NodeEmitContext& context) {
         context.writer.line("tessera::ui::PaintData " + paint + ";");
         context.writer.line(
             paint + ".text = " + literal_text(ir::LiteralValue{std::string(*paint_text)}) + ";");
+        if (context.controlled_input != nullptr && context.controlled_input->wrap_present) {
+            // A TextArea's `wrap` (issue #1252) rides the payload so every rebuild keeps it:
+            // "word" opts into soft wrap explicitly, "none" keeps the NoWrap default paint
+            // already uses for a non-wrapping carrier.
+            context.writer.line(
+                paint + ".wrap = tessera::ui::PaintWrap::" +
+                std::string(context.controlled_input->wrap_none ? "NoWrap" : "Wrap") + ";");
+        }
         context.writer.line(context.variable + "->set_paint_data(std::move(" + paint + "));");
         if (context.controlled_input != nullptr) {
             context.writer.line("this->" + context.controlled_input->editor_member + ".set_text(" +

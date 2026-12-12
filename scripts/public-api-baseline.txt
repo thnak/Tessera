@@ -5770,6 +5770,14 @@ constant include/tessera/ui/style/filter_value.hpp tessera::ui::style::kColorFun
 constant include/tessera/ui/style/filter_value.hpp tessera::ui::style::kMaxFilterFunctions
 constant include/tessera/ui/style/filter_value.hpp tessera::ui::style::kMaxFilterOps
 
+header include/tessera/ui/style/font_feature_values.hpp
+class include/tessera/ui/style/font_feature_values.hpp tessera::ui::style::FontFeatureValuesTable
+struct include/tessera/ui/style/font_feature_values.hpp tessera::ui::style::FontFeatureValueAlias
+struct include/tessera/ui/style/font_feature_values.hpp tessera::ui::style::FontFeatureValuesBlock
+struct include/tessera/ui/style/font_feature_values.hpp tessera::ui::style::FontFeatureValuesParseResult
+enum include/tessera/ui/style/font_feature_values.hpp tessera::ui::style::FontFeatureValuesKind
+function include/tessera/ui/style/font_feature_values.hpp tessera::ui::style::parse_font_feature_values
+
 header include/tessera/ui/style/font_pack.hpp
 struct include/tessera/ui/style/font_pack.hpp tessera::ui::style::FontPack
 struct include/tessera/ui/style/font_pack.hpp tessera::ui::style::FontPackError
@@ -5792,6 +5800,7 @@ function include/tessera/ui/style/font_variant.hpp tessera::ui::style::parse_fon
 constant include/tessera/ui/style/font_variant.hpp tessera::ui::style::kMaxFontVariantWords
 
 header include/tessera/ui/style/font_variant_alternates.hpp
+class include/tessera/ui/style/font_variant_alternates.hpp tessera::ui::style::FontFeatureValuesTable
 struct include/tessera/ui/style/font_variant_alternates.hpp tessera::ui::style::FontVariantAlternateSetting
 function include/tessera/ui/style/font_variant_alternates.hpp tessera::ui::style::is_font_variant_alternates_word
 function include/tessera/ui/style/font_variant_alternates.hpp tessera::ui::style::parse_font_variant_alternates
@@ -6216,6 +6225,18 @@ enum include/tessera/ui/style/token.hpp tessera::ui::style::TokenType
 header include/tessera/ui/style/tokenizer.hpp
 class include/tessera/ui/style/tokenizer.hpp tessera::ui::style::Tokenizer
 
+header include/tessera/ui/style/touch_action.hpp
+enum include/tessera/ui/style/touch_action.hpp tessera::ui::style::TouchAction
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::operator_amp
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::operator_pipe
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::parse_touch_action
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::touch_action_allows
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::touch_action_allows_horizontal
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::touch_action_allows_pinch
+function include/tessera/ui/style/touch_action.hpp tessera::ui::style::touch_action_allows_vertical
+constant include/tessera/ui/style/touch_action.hpp tessera::ui::style::kTouchActionAuto
+constant include/tessera/ui/style/touch_action.hpp tessera::ui::style::kTouchActionManipulation
+
 header include/tessera/ui/style/transform.hpp
 struct include/tessera/ui/style/transform.hpp tessera::ui::style::IndividualTransforms
 function include/tessera/ui/style/transform.hpp tessera::ui::style::compute_transform
@@ -6302,6 +6323,7 @@ enum include/tessera/ui/text/font_face.hpp tessera::ui::text::FontErrorCode
 constant include/tessera/ui/text/font_face.hpp tessera::ui::text::kMaxFontBytes
 
 header include/tessera/ui/text/font_features.hpp
+class include/tessera/ui/text/font_features.hpp tessera::ui::style::FontFeatureValuesTable
 struct include/tessera/ui/text/font_features.hpp tessera::ui::text::FontFeature
 struct include/tessera/ui/text/font_features.hpp tessera::ui::text::FontFeatureRange
 struct include/tessera/ui/text/font_features.hpp tessera::ui::text::FontFeatures
@@ -8055,6 +8077,14 @@ prop packages/tessera-ui/SafeArea.tsx SafeArea.sources
 component packages/tessera-ui/SankeyChart.tsx SankeyChart
 prop packages/tessera-ui/SankeyChart.tsx SankeyChart.id
 prop packages/tessera-ui/SankeyChart.tsx SankeyChart.label
+
+component packages/tessera-ui/ScrollSpy.tsx ScrollSpy
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.children
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.label
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.lead
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.sectionIds
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.sectionLabels
+prop packages/tessera-ui/ScrollSpy.tsx ScrollSpy.sectionTops
 
 component packages/tessera-ui/ScrollableArea.tsx ScrollableArea
 prop packages/tessera-ui/ScrollableArea.tsx ScrollableArea.children

@@ -173,7 +173,7 @@ Node kinds: `TextInput`, `TextArea` (leaf intrinsics). Props:
 | `maxLength` | int | Grapheme limit; no silent truncation of composition |
 | `inputMode` | enum | Keyboard/IME hint |
 | `autofill` | enum | Platform autofill hint |
-| `rows` / `wrap` | int/enum | Multiline layout |
+| `rows` / `wrap` | int/enum | Multiline layout. Implemented (issue #1252): codegen applies `rows` once at wiring as an inline `min-height` of `rows + 1` em (layout parses single lengths, no `calc()`; `em` is the viewport font size, the extra em covers padding/border), so a later prop change does not restyle the box. `wrap` rides every `PaintData` rebuild: `"word"` opts the payload into soft wrap explicitly, `"none"` keeps the no-wrap default. Absent props emit nothing. |
 | `selection` | TextSelection | Controlled selection, optional |
 | `scrollPolicy` | enum | `caret`, `none`, `always` |
 

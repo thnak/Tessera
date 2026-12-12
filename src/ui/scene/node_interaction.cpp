@@ -45,6 +45,15 @@ void NodeInteractionApi::set_pointer_events(bool enabled) {
     node().input_.set_pointer_events(enabled);
 }
 
+void NodeInteractionApi::set_touch_action(style::TouchAction value) {
+    // Input only: the next gesture reads the mask directly, so no pixels or boxes are invalidated.
+    node().ident().touch_action = value;
+}
+
+style::TouchAction NodeInteractionApi::touch_action() const {
+    return node().ident().touch_action;
+}
+
 void NodeInteractionApi::set_user_select(UserSelect value) {
     node().input_.set_user_select(value);
 }

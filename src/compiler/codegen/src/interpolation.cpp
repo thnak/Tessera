@@ -61,7 +61,18 @@ bool collect_text(const ir::Node& node, const ir::Component& component,
             if (!printable_text_expression(*text_expr, component, records)) {
                 return fail(error, "text of `" + node.id + "` has no printable C++ type");
             }
-            entries.push_back(DynamicText{self, text_expr});
+            DynamicText entry{self, text_expr};
+            if (node.kind == ir::NodeKind::TextArea) {
+                const auto wrap_found = node.props.find("wrap");
+                if (wrap_found != node.props.end()) {
+                    const ir::Expr* wrap = wrap_found->second.get();
+                    entry.wrap_mode = 1;
+                    if (const auto* mode = std::get_if<std::string>(&wrap->literal)) {
+                        entry.wrap_mode = *mode == "none" ? 0 : 1;
+                    }
+                }
+            }
+            entries.push_back(entry);
         }
     }
     for (const ir::Node& child : node.children) {
@@ -385,6 +396,11 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
         writer.line("text_node_" + suffix + "_value_ = std::move(next_" + suffix + ");");
         writer.line("tessera::ui::PaintData paint_" + suffix + ";");
         writer.line("paint_" + suffix + ".text = text_node_" + suffix + "_value_;");
+        if (entry.wrap_mode >= 0) {
+            // A TextArea's `wrap` (issue #1252) must survive every rebuild, not just the seed.
+            writer.line("paint_" + suffix + ".wrap = tessera::ui::PaintWrap::" +
+                        std::string(entry.wrap_mode == 0 ? "NoWrap" : "Wrap") + ";");
+        }
         writer.line("text_node_" + suffix + "_->set_paint_data(std::move(paint_" + suffix + "));");
         --writer.indent;
         writer.close("");

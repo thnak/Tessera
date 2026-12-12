@@ -6,8 +6,10 @@
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
 #include "tessera/ui/scene/scroll_snap.hpp"
+#include "tessera/ui/style/touch_action.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 namespace tessera::ui {
@@ -15,6 +17,18 @@ namespace {
 
 // Resolves a gesture target id against the scene (issue #1327): the arena stamps the deepest hit
 // node at PointerDown and never dereferences it, so a removed subtree resolves to nothing.
+// The spec's effective touch-action of the gesture target: the intersection of every node's own
+// mask from the deepest hit node up to the root. Not inherited, so a descendant keeps its value
+// while an ancestor's restriction still applies. A missing id resolves to `auto` (unrestricted).
+style::TouchAction effective_touch_action(Node& root, std::uint64_t target_id) {
+    style::TouchAction mask = style::kTouchActionAuto;
+    for (Node* node = find_node_by_id(root, static_cast<NodeId>(target_id)); node != nullptr;
+         node = node->parent()) {
+        mask = mask & node->touch_action();
+    }
+    return mask;
+}
+
 Node* find_node_for_context_menu(Node& node, NodeId id) {
     if (id == 0) {
         return nullptr;
@@ -178,6 +192,15 @@ void InputPump::apply_context_menu_long_press(Node& root) {
 
 void InputPump::deliver_gestures() {
     for (const GestureEvent& event : gesture_arena_.events()) {
+        // `touch-action` also gates pinch/rotate: the chain from the press target must include
+        // `pinch-zoom`. The arena still claimed the two pointers (it has no scene knowledge); the
+        // events are simply not delivered, so no built-in or app zoom starts.
+        if ((event.kind == GestureKind::Pinch || event.kind == GestureKind::Rotate) &&
+            gesture_root_ != nullptr &&
+            !style::touch_action_allows_pinch(
+                effective_touch_action(*gesture_root_, event.target_id))) {
+            continue;
+        }
         // The scene LongPress dispatch runs before the callback so observers see the post-dispatch
         // scene (the same order as the scroll handoff in pump()).
         if (event.kind == GestureKind::LongPress && event.phase == GesturePhase::Began) {
@@ -269,8 +292,18 @@ void InputPump::apply_gesture_pan(Node& root) {
             slot->sample_count = 0;
             record_pan_sample(*slot, event);
             Node* const pressed = scroll_target_for_id(root, event.target_id);
-            slot->active = pressed != nullptr;
-            if (pressed != nullptr) {
+            // `touch-action` on the hit node or any ancestor decides whether the browser-style
+            // scroll pan is permitted. The dominant axis of the movement that crossed the drag
+            // threshold picks the direction check; once the pan starts it may move in any
+            // direction (the Pointer Events rule). A refused direction still reaches the gesture
+            // callback and pointer handlers; only the scroll side is declined.
+            const style::TouchAction allowed = effective_touch_action(root, event.target_id);
+            const bool horizontal = std::fabs(event.dx) >= std::fabs(event.dy);
+            const bool pan_allowed =
+                horizontal ? style::touch_action_allows_horizontal(allowed, event.dx > 0.0f)
+                           : style::touch_action_allows_vertical(allowed, event.dy > 0.0f);
+            slot->active = pressed != nullptr && pan_allowed;
+            if (pressed != nullptr && pan_allowed) {
                 stop_fling(*pressed); // a new touch catches a fling where it is
             }
             break;

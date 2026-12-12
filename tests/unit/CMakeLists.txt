@@ -1985,6 +1985,15 @@ target_link_libraries(style_var_tests PRIVATE tessera_style)
 
 add_test(NAME style_var COMMAND style_var_tests)
 
+# Typed `@property` computed values (stylesheet-v1 section 10, V1.1): syntax validation, canonical
+# serialization, the registered initial-value fallback and `inherits: false`.
+add_executable(style_property_typed_tests
+    style_property_typed_tests.cpp)
+
+target_link_libraries(style_property_typed_tests PRIVATE tessera_style)
+
+add_test(NAME style_property_typed COMMAND style_property_typed_tests)
+
 # Dynamic style values through inline custom properties (ADR-113, issue #1534).
 add_executable(style_custom_dynamic_tests
     style_custom_dynamic_tests.cpp)
@@ -2884,6 +2893,15 @@ add_test(NAME font_features COMMAND font_features_tests "${TESSERA_FONT_FIXTURE}
 
 target_link_libraries(font_features_caps_tests PRIVATE tessera_paint tessera_text)
 add_test(NAME font_features_caps COMMAND font_features_caps_tests "${TESSERA_FONT_FIXTURE}")
+
+# `@font-feature-values` name resolution (issue #1031 part 1): rule parsing, the retained per-family
+# table, the alternates name lookup, and the text-layer seam. No font file needed.
+add_executable(font_feature_values_tests
+    font_feature_values_tests.cpp)
+
+target_link_libraries(font_feature_values_tests PRIVATE tessera_text tessera_style)
+
+add_test(NAME font_feature_values COMMAND font_feature_values_tests)
 
 add_executable(fallback_shaper_tests
     fallback_shaper_tests.cpp)
@@ -4266,6 +4284,13 @@ add_executable(scroll_pan_tests
 target_link_libraries(scroll_pan_tests PRIVATE tessera_input_pump)
 
 add_test(NAME scroll_pan COMMAND scroll_pan_tests)
+
+add_executable(touch_action_tests
+    touch_action_tests.cpp)
+
+target_link_libraries(touch_action_tests PRIVATE tessera_input_pump tessera_style)
+
+add_test(NAME touch_action COMMAND touch_action_tests)
 
 add_executable(scroll_focus_tests
     scroll_focus_tests.cpp)
