@@ -46,7 +46,7 @@
 
 .tsw-on .tsw-track {
   justify-content: flex-end;
-  background-color: var(--accent);
+  background-color: var(--tessera-accent-color, var(--accent));
 }
 
 .tsw-on .tsw-thumb {

@@ -9,6 +9,7 @@ target_include_directories(tessera_css_tokenizer PUBLIC ${PROJECT_SOURCE_DIR}/in
 target_compile_features(tessera_css_tokenizer PUBLIC cxx_std_23)
 
 add_library(tessera_style STATIC
+    accent_signal.cpp
     backdrop_filter.cpp
     filter_value.cpp
     math_function.cpp

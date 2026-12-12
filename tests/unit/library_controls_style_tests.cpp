@@ -49,7 +49,12 @@ std::set<std::string> var_names(const std::string& css) {
     for (std::size_t at = css.find("var(--"); at != std::string::npos;
          at = css.find("var(--", at + 1)) {
         const std::size_t start = at + 4;
-        names.insert(css.substr(start, css.find(')', start) - start));
+        const std::string name = css.substr(start, css.find(')', start) - start);
+        // `--tessera-*` signals are published by the engine (like `--tessera-dir-sign`), not theme
+        // tokens, so they are not required in every theme.
+        if (name.rfind("--tessera-", 0) != 0) {
+            names.insert(name);
+        }
     }
     return names;
 }

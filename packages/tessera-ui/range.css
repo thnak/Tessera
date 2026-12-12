@@ -24,7 +24,7 @@
 .trng-fill {
   height: 4px;
   border-radius: 2px;
-  background-color: var(--accent);
+  background-color: var(--tessera-accent-color, var(--accent));
 }
 
 .trng-rest {
@@ -38,7 +38,7 @@
   height: 16px;
   border-width: var(--border-width);
   border-style: solid;
-  border-color: var(--accent);
+  border-color: var(--tessera-accent-color, var(--accent));
   border-radius: 8px;
   background-color: var(--surface-raised);
 }

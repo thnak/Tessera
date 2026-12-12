@@ -33,8 +33,8 @@
 
 .tchk-on .tchk-box,
 .tchk-mixed .tchk-box {
-  border-color: var(--accent);
-  background-color: var(--accent);
+  border-color: var(--tessera-accent-color, var(--accent));
+  background-color: var(--tessera-accent-color, var(--accent));
   color: var(--on-accent);
 }
 

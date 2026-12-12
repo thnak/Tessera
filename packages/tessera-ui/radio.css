@@ -43,14 +43,14 @@
 }
 
 .trad-on .trad-dot {
-  border-color: var(--accent);
+  border-color: var(--tessera-accent-color, var(--accent));
 }
 
 .trad-mark {
   width: 10px;
   height: 10px;
   border-radius: 5px;
-  background-color: var(--accent);
+  background-color: var(--tessera-accent-color, var(--accent));
 }
 
 .trad-label {
