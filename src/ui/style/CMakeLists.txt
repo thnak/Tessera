@@ -45,6 +45,11 @@ add_library(tessera_style STATIC
     property_text_decoration.cpp
     property_container.cpp
     property_registration.cpp
+    # The `@property` syntax grammar and canonical serializer, shared by registration-time
+    # `initial-value` validation and typed computed values, plus the computed-value lookup/typing
+    # entry point (issue #1307 V1.1).
+    property_syntax.cpp
+    custom_property_typed.cpp
     font_variant.cpp
     font_variant_alternates.cpp
     property_font_variant.cpp
