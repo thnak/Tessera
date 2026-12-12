@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 
+#include "atspi_text_offsets.hpp"
 #include "tessera/ui/accessibility/atspi_bridge.hpp"
 
 #include <array>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace tessera::ui::a11y {
 namespace {
@@ -128,10 +130,13 @@ bool AtspiBridge::write_property_value(MessageWriter& writer, A11yIndex index,
             return false;
         }
         if (property == "CharacterCount") {
+            // Code points, not bytes (atspi_text_offsets.hpp); same unit as `GetCharacterCount`.
             writer.write_variant("i", [&node](MessageWriter& value) {
-                value.write_int32(static_cast<std::int32_t>(atspi_text(node).size()));
+                value.write_int32(atspi_character_count(atspi_text(node)));
             });
         } else if (property == "CaretOffset") {
+            // Stub, slice T3b: the snapshot carries no caret position yet (see `GetCaretOffset`
+            // in atspi_methods.cpp); the code-point conversion lands with that payload.
             writer.write_variant("i", [](MessageWriter& value) { value.write_int32(0); });
         } else {
             return false;
@@ -180,7 +185,7 @@ bool AtspiBridge::handle_properties(const ParsedMessage& call, A11yIndex index,
         if (!write_property_value(writer, index, interface, property)) {
             start_error(call.header, kInvalidArgs, "unknown property");
         }
-        (void)finish_reply(out);
+        std::ignore = finish_reply(out);
         return true;
     }
     if (member == "GetAll") {
@@ -191,7 +196,7 @@ bool AtspiBridge::handle_properties(const ParsedMessage& call, A11yIndex index,
         }
         if (!known_interface(interface)) {
             start_error(call.header, kInvalidArgs, "unknown interface");
-            (void)finish_reply(out);
+            std::ignore = finish_reply(out);
             return true;
         }
         MessageWriter& writer = start_reply(call.header, "a{sv}");
@@ -207,7 +212,7 @@ bool AtspiBridge::handle_properties(const ParsedMessage& call, A11yIndex index,
                 array.end_struct();
             }
         });
-        (void)finish_reply(out);
+        std::ignore = finish_reply(out);
         return true;
     }
     return false;
