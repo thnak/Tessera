@@ -3,8 +3,8 @@ component: Outline
 family: Navigation
 tier: 3
 status: current
-implementation: partial, implemented-pending-verification (packages/tessera-ui/Outline.tsx, OutlineItem.tsx, outline.css); no scroll-spy
-verified_by: []
+implementation: packages/tessera-ui/Outline.tsx, OutlineItem.tsx, outline.css; scroll-spy by composition (ScrollSpy.tsx, issue #1653)
+verified_by: [library_scrollspy_runtime, library_scrollspy_lowering]
 ---
 
 # Outline
@@ -84,11 +84,11 @@ No other components; no hooks. Pairs with a scroll position the caller reads.
 
 ## 8. Verification map
 
-Evidence gap: no test yet; the integrator registers the headless expectations in `packages/tessera-ui/_registration/Outline.txt`, which cover: FR1 to FR3 and AR1 to AR2.
+Headless expectations in `packages/tessera-ui/_registration/Outline.txt` cover FR1 to FR3 and AR1 to AR2; the scroll-spy composition is covered by `library_scrollspy_runtime` (live offset drives the active item, click scrolls to the section).
 
 ## 9. Current state
 
-Implemented without scroll-spy. Gap: automatically marking the active heading from the scroll position needs a scroll-position observer for a node owned by another component (no hook exists; tracked with the overflow and scroll hooks of ADR-064 item 7). Items are written by hand because the subset has no loop over data. A caller-composed scroll-spy is now possible without a hook: the page reads each `onScroll` event's live offsets and calls `ref.scrollIntoView()` in `onSelect` (issue #1617), and deliberately no library hook is added.
+Implemented. The scroll-spy is a caller composition, not component state: `ScrollSpy.tsx` (issue #1653) owns the `Scroll` box, reads each `onScroll` event's live offsets, marks the active item, and scrolls to the section offset on selection through the ref (`scrollTo`, issue #1617). Deliberately no library hook and no engine primitive: `Outline` itself stays controlled, exactly as section 2 owns it.
 
 ## 10. Decisions and open questions
 

@@ -4987,6 +4987,19 @@ target_compile_definitions(library_pininput_lowering_tests PRIVATE
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME library_pininput_lowering COMMAND library_pininput_lowering_tests)
 
+# Issue #1653: the library ScrollSpy composition lowers with its demo; `--write` owns the committed
+# goldens under tests/golden/codegen/scrollspy that the runtime test compiles.
+add_executable(library_scrollspy_lowering_tests
+    library_scrollspy_lowering_tests.cpp)
+target_link_libraries(library_scrollspy_lowering_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_scrollspy_lowering_tests PRIVATE
+    TESSERA_SCROLLSPY_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/ScrollSpy.tsx"
+    TESSERA_OUTLINE_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Outline.tsx"
+    TESSERA_OUTLINEITEM_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/OutlineItem.tsx"
+    TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
+add_test(NAME library_scrollspy_lowering COMMAND library_scrollspy_lowering_tests)
+
 # Issue #997: the library CapsuleStatus slot content lowers, validates and generates C++.
 add_executable(library_capsule_status_tests
     library_capsule_status_tests.cpp)

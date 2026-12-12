@@ -1,0 +1,13 @@
+(a) CSS: packages/tessera-ui/scroll-spy.css (files: ScrollSpy.tsx; uses Outline/OutlineItem from outline.css). Gallery widget names: ScrollSpy.
+
+(b) Gallery page "ScrollSpy" (state: none; the composition owns the active id):
+<ScrollSpy label="On this page" sectionIds={["overview", "install", "usage"]} sectionLabels={["Overview", "Install", "Usage"]} sectionTops={[0, 300, 700]}>
+  <Text>Overview body</Text>
+  <Text>Install body</Text>
+  <Text>Usage body</Text>
+</ScrollSpy>
+
+(c) Headless expectations:
+- the scroll box is a focusable Scroll; items are links named by label
+- driving the scroll offset marks the last section whose top was passed; the content end activates the final section
+- clicking an item scrolls the box to that section's top and marks it active (aria-current="location", tol-on)
