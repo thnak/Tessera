@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 
 namespace tessera::ui::style {
@@ -61,6 +62,17 @@ public:
         return std::nullopt;
     }
 
+    // Resolves a `::marker` `content` value with the scene's CSS counters (issue #1005): the
+    // provider substitutes `counter()`/`counters()` from the snapshot it computed for this style
+    // generation. Nullopt (the default) means the provider does not resolve counters, so the
+    // marker keeps its `list-style-type` rendering.
+    [[nodiscard]] virtual std::optional<std::string> marker_content(const Node& node,
+                                                                    std::string_view content) {
+        (void)node;
+        (void)content;
+        return std::nullopt;
+    }
+
 private:
     style::ComputedStyle scratch_;
 };
@@ -78,6 +90,8 @@ public:
     [[nodiscard]] std::optional<style::ComputedStyle>
     compute_pseudo_element(const Node& node, std::string_view element,
                            const style::ComputedStyle& element_style) override;
+    [[nodiscard]] std::optional<std::string> marker_content(const Node& node,
+                                                            std::string_view content) override;
 
     // Brackets one restyle: every node resolves once, from its parent's memoised style.
     void begin_restyle(bool keep_entries = false);

@@ -7,6 +7,7 @@
 #include "tessera/ui/accessibility/announcement_queue.hpp"
 #include "tessera/ui/accessibility/atspi_events.hpp"
 #include "tessera/ui/accessibility/atspi_mapping.hpp"
+#include "tessera/ui/accessibility/text_selection.hpp"
 
 #include <array>
 #include <atomic>
@@ -54,6 +55,13 @@ struct ActionRequest {
     Action action = Action::None;
     std::uint32_t action_index = 0;
     double value = 0.0; // SetValue payload (unused for the other actions)
+    // A caret/selection request from the Text interface (issue #1326 tail T3b). `None` means the
+    // request is an ordinary `action`; otherwise the UI thread installs `[selection_start,
+    // selection_end)` (UTF-8 byte offsets, already converted from the client's code points) in
+    // `node`'s static text, with `Caret` carrying a collapsed range (start == end).
+    TextSelectionRequest selection = TextSelectionRequest::None;
+    std::uint32_t selection_start = 0;
+    std::uint32_t selection_end = 0;
 };
 
 inline constexpr std::size_t kMaxPendingActions = 32;

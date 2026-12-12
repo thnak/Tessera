@@ -25,6 +25,9 @@ add_library(tessera_app STATIC
     ../ui/scene/static_selection_extent.hpp
     ../ui/scene/static_selection_drag.cpp
     ../ui/scene/static_selection_drag.hpp
+    # The accessibility-facing half (issue #1326 tail T3b): describe the settled selection as
+    # per-node segments + caret, and install an AT-SPI caret/range request through the controller.
+    ../ui/scene/static_selection_accessible.cpp
     ../ui/scene/static_selection_state.hpp
     ../ui/scene/static_selection_scope.cpp
     ../ui/scene/static_selection_scope.hpp

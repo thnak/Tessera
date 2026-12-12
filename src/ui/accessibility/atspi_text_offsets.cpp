@@ -48,4 +48,22 @@ std::int32_t atspi_character_for_byte_offset(std::string_view text, std::size_t 
     return character;
 }
 
+bool atspi_selection_character_range(std::string_view text, std::size_t begin, std::size_t end,
+                                     std::int32_t& start, std::int32_t& stop) {
+    const std::size_t first = std::min(begin, text.size());
+    const std::size_t last = std::min(std::max(end, begin), text.size());
+    if (last <= first) {
+        // `max(end, begin)` above makes a reversed range empty rather than invalid; a range that
+        // is genuinely empty (a collapsed caret) is not a selection.
+        return false;
+    }
+    start = atspi_character_for_byte_offset(text, first);
+    stop = atspi_character_for_byte_offset(text, last);
+    return stop > start;
+}
+
+std::int32_t atspi_caret_character_offset(std::string_view text, std::size_t caret_byte) {
+    return atspi_character_for_byte_offset(text, std::min(caret_byte, text.size()));
+}
+
 } // namespace tessera::ui::a11y

@@ -6,10 +6,10 @@
 
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/expr.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <expected>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,7 +24,7 @@ int g_failures = 0;
 void expect(bool condition, const std::string& message) {
     if (!condition) {
         ++g_failures;
-        std::cerr << "ir_eval_list_index: " << message << "\n";
+        tessera::testing::err() << "ir_eval_list_index: " << message << "\n";
     }
 }
 
@@ -136,9 +136,9 @@ int main() {
     test_scope_changes();
     test_type_errors();
     if (g_failures != 0) {
-        std::cerr << "ir_eval_list_index: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "ir_eval_list_index: " << g_failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "ir_eval_list_index: ok\n";
+    tessera::testing::out() << "ir_eval_list_index: ok\n";
     return 0;
 }

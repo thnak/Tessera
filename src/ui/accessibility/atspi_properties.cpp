@@ -135,9 +135,13 @@ bool AtspiBridge::write_property_value(MessageWriter& writer, A11yIndex index,
                 value.write_int32(atspi_character_count(atspi_text(node)));
             });
         } else if (property == "CaretOffset") {
-            // Stub, slice T3b: the snapshot carries no caret position yet (see `GetCaretOffset`
-            // in atspi_methods.cpp); the code-point conversion lands with that payload.
-            writer.write_variant("i", [](MessageWriter& value) { value.write_int32(0); });
+            // Same value as `GetCaretOffset` (issue #1326 tail T3b): the caret byte offset
+            // converted to code points, or 0 when this node does not carry the caret.
+            const std::int32_t caret =
+                snapshot_.selection.caret_node == node.id
+                    ? atspi_caret_character_offset(atspi_text(node), snapshot_.selection.caret)
+                    : 0;
+            writer.write_variant("i", [caret](MessageWriter& value) { value.write_int32(caret); });
         } else {
             return false;
         }

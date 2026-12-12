@@ -211,15 +211,25 @@ StaticSelectionRange revalidate_state(BridgeState& state, Node& root) {
         alive = text != nullptr && range.end.offset <= text->size() &&
                 range.start.offset <= range.end.offset;
     }
+    // A rebuilt node wearing the captured id is a different node: the range's bytes name text
+    // that may no longer exist at those offsets, so the serial mismatch kills the selection
+    // (issue #1326 tail T3b). Extents carry per-entry serials and check them in
+    // `extent_still_valid`.
+    if (alive && !state.extent_installed && state.selection_serial != 0 &&
+        node->serial() != state.selection_serial) {
+        alive = false;
+    }
     if (alive && state.extent_installed) {
         alive = extent_still_valid(state, root);
     }
     if (!alive) {
         state.controller.clear();
         state.extent_installed = false;
+        state.selection_serial = 0;
         state.gesture_pointer = 0;
         clear_all_decorations(state, root);
         state.have_press_entry = false;
+        ++state.selection_epoch;
         return {};
     }
     if (state.extent_installed) {
@@ -257,6 +267,7 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
         state->extent_installed = false;
         clear_all_decorations(*state, root);
         state->have_press_entry = false;
+        state->selection_serial = 0;
         state->gesture_pointer = pointer_id;
         Node* node = nullptr;
         // The press target was hit-tested by the router; re-resolve it under this root by
@@ -266,18 +277,25 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
         if (node == nullptr || !is_candidate(*node)) {
             state->controller.clear();
             state->scope.clear();
+            ++state->selection_epoch;
             return {};
         }
         SelectionTarget target = target_for(*state, *node, x, y);
         if (!target.caret.has_value() && target.user_select != UserSelect::All) {
             state->controller.clear();
             state->scope.clear();
+            ++state->selection_epoch;
             return {};
         }
         (void)state->controller.press(target, clicks);
         (void)publish(*node, state->controller.range());
         if (state->controller.range().start.node != 0) {
             state->decorated_id = node->id();
+            // Pin the construction serial the range was captured against (issue #1326 tail
+            // T3b): the accessibility description must not serve these offsets for a rebuilt
+            // node wearing the same id.
+            state->selection_serial = node->serial();
+            ++state->selection_epoch;
         }
         // Capture the scope snapshot for cross-node drags (issue #1326 slices 3a-3c). The
         // capture root is the press node's contain-scope top when it has one, else the scene
@@ -381,6 +399,12 @@ StaticSelectionRange revalidate_hook(void* user, Node& root) {
 // here at namespace scope so the factory below wires one name.
 StaticSelectionRange select_all_hook(void* user, Node& root, NodeId anchor_id);
 
+// The accessibility description/update hooks live in static_selection_accessible.cpp (issue
+// #1326 tail T3b); declared here so the factory wires them with the rest.
+bool describe_selection_hook(void* user, Node& root, StaticSelectionSnapshot& out);
+StaticSelectionRange set_selection_hook(void* user, Node& root, NodeId id, std::size_t anchor,
+                                        std::size_t focus);
+
 StaticSelectionBridge
 make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
                              const paint::PaintTextMetricsSource* const* metrics_slot,
@@ -399,6 +423,8 @@ make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
     bridge.apply = &apply_hook;
     bridge.select_all = &select_all_hook;
     bridge.revalidate = &revalidate_hook;
+    bridge.describe_selection = &describe_selection_hook;
+    bridge.set_selection = &set_selection_hook;
     return bridge;
 }
 

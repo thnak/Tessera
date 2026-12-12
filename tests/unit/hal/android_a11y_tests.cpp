@@ -262,6 +262,114 @@ int main() {
         check(plain_info.set_size == 0, "and has no set size");
     }
 
+    // --- Static-text selection (issue #1326 tail T3b) ----------------------------------------
+    // The snapshot carries selection as UTF-8 bytes; Android's node selection is in UTF-16 code
+    // units. The multibyte cases are the whole point: a byte-for-unit copy puts the range in the
+    // wrong place on any non-ASCII string.
+    {
+        using tessera::ui::a11y::ProviderAnswer;
+        // "héllo": h + 2-byte é + llo. Bytes [1, 3) select the é, which is one UTF-16 unit.
+        ProviderAnswer answer;
+        answer.role = Role::Text;
+        answer.text = "h\xC3\xA9llo";
+        answer.has_selection = true;
+        answer.selection_begin = 1;
+        answer.selection_end = 3;
+        const android::A11yNodeInfo info = android::describe_node(answer);
+        check(info.has_selection, "a segment is exposed as a selection");
+        check(info.selection_start == 1, "its byte offset becomes a UTF-16 offset");
+        check(info.selection_end == 2, "and the 2-byte character is one unit");
+
+        // "a😀b": the emoji is 4 UTF-8 bytes and TWO UTF-16 units (a surrogate pair).
+        answer.text = "a\xF0\x9F\x98\x80"
+                      "b";
+        answer.selection_begin = 1;
+        answer.selection_end = 5;
+        const android::A11yNodeInfo emoji = android::describe_node(answer);
+        check(emoji.selection_start == 1, "an emoji starts after one unit");
+        check(emoji.selection_end == 3, "and occupies a surrogate pair, two units");
+    }
+    {
+        // No segment: the node keeps today's answer exactly. A zero-initialized start/end must not
+        // read as a collapsed caret at 0.
+        using tessera::ui::a11y::ProviderAnswer;
+        ProviderAnswer answer;
+        answer.role = Role::Text;
+        answer.text = "plain";
+        const android::A11yNodeInfo info = android::describe_node(answer);
+        check(!info.has_selection, "a node with no segment has no selection");
+        check(info.selection_start == 0 && info.selection_end == 0,
+              "and its offsets keep their defaults");
+    }
+    {
+        // An editable field's selection belongs to the editing runtime, so the pull answer never
+        // exposes one here even if a segment were published for it.
+        using tessera::ui::a11y::ProviderAnswer;
+        ProviderAnswer answer;
+        answer.role = Role::TextField;
+        answer.text = "Email";
+        answer.editable = true;
+        answer.has_selection = true;
+        answer.selection_begin = 0;
+        answer.selection_end = 2;
+        const android::A11yNodeInfo info = android::describe_node(answer);
+        check(!info.has_selection, "an editable field does not expose a static selection");
+        const auto translation = android::static_selection_for(info, 0, 2);
+        check(translation.route == android::StaticSelectionRoute::Editable,
+              "and its ACTION_SET_SELECTION stays on the editing-runtime path");
+    }
+
+    // --- ACTION_SET_SELECTION conversion for static text -------------------------------------
+    {
+        android::A11yNodeInfo info;
+        info.text = "a\xF0\x9F\x98\x80"
+                    "b";
+        // UTF-16 [1, 3) is the emoji, which is UTF-8 bytes [1, 5).
+        const auto translation = android::static_selection_for(info, 1, 3);
+        check(translation.route == android::StaticSelectionRoute::Range,
+              "a static range is converted, not refused");
+        check(translation.request.begin == 1, "the start is a UTF-8 byte offset");
+        check(translation.request.end == 5, "and the end covers the whole surrogate pair");
+        check(translation.request.kind == tessera::ui::a11y::TextSelectionRequest::Range,
+              "a non-empty range is a Range request");
+
+        // Clamped to the text, swapped when reversed, collapsed when empty - the same rules UIA's
+        // `Select` applies. A platform that names a range past the text gets the end, not a lie.
+        const auto clamped = android::static_selection_for(info, 0, 99);
+        check(clamped.request.begin == 0 && clamped.request.end == info.text.size(),
+              "an out-of-range end clamps to the text's length");
+        const auto reversed = android::static_selection_for(info, 3, 1);
+        check(reversed.request.begin == 1 && reversed.request.end == 5,
+              "a reversed range is swapped");
+        const auto caret = android::static_selection_for(info, 2, 2);
+        check(caret.request.kind == tessera::ui::a11y::TextSelectionRequest::Caret,
+              "an empty range is a caret");
+        check(caret.request.begin == 5 && caret.request.end == 5,
+              "and a UTF-16 offset inside a surrogate pair rounds out, not in");
+        const auto negative = android::static_selection_for(info, -1, 2);
+        check(negative.route == android::StaticSelectionRoute::Rejected,
+              "a negative offset is refused rather than invented");
+    }
+    {
+        // The conversions in both directions, pinned directly: floor at a split byte, ceil at a
+        // split surrogate pair.
+        const std::string_view text = "a\xF0\x9F\x98\x80"
+                                      "b";
+        check(android::android_offset_from_utf8(text, 0) == 0, "byte 0 is unit 0");
+        check(android::android_offset_from_utf8(text, 1) == 1, "the ASCII prefix is one unit");
+        check(android::android_offset_from_utf8(text, 2) == 1,
+              "a byte inside the emoji floors at its start");
+        check(android::android_offset_from_utf8(text, 5) == 3, "the emoji is two units");
+        check(android::android_offset_from_utf8(text, 99) == 4, "and past the end clamps");
+        check(android::utf8_offset_from_android(text, -1) == 0, "a negative unit offset is zero");
+        check(android::utf8_offset_from_android(text, 1) == 1, "unit 1 is byte 1");
+        check(android::utf8_offset_from_android(text, 2) == 5,
+              "a unit offset inside the pair rounds to the next code point");
+        check(android::utf8_offset_from_android(text, 3) == 5, "unit 3 is after the emoji");
+        check(android::utf8_offset_from_android(text, 99) == text.size(),
+              "past the end clamps to the text's length");
+    }
+
     if (failures != 0) {
         tessera::testing::err() << "android_a11y: " << failures << " failure(s)\n";
         return 1;

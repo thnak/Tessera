@@ -178,6 +178,7 @@ void apply_inline_declarations(const CompiledStyleSheet& sheet, const Node& node
 
 void SceneStyleTree::begin_memo(bool keep_entries) {
     memo_active_ = true;
+    invalidate_counters();
     if (!keep_entries) {
         // Every slot is dropped at once: the flag array is the whole "has a memoised style" state,
         // so clearing it is one fill instead of a walk over the styles. The styles themselves are
@@ -205,6 +206,7 @@ void SceneStyleTree::set_container_source(ContainerSizeFn size, void* context) {
     // The chain a memoised style was computed under is only valid for the source that produced it,
     // so a new source starts a new generation.
     memo_.reset();
+    invalidate_counters();
 }
 
 void SceneStyleTree::append_container(std::vector<ContainerRef>& chain, const Node& node,

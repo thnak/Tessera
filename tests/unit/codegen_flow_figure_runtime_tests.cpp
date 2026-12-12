@@ -12,13 +12,13 @@
 //   - reduced motion seeks the player to the figure's poster frame (the timeline duration here).
 
 #include "FlowDemo.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/figure/flow_figure.hpp"
 #include "tessera/ui/figure/flow_figure_host.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cmath>
-#include <iostream>
 #include <string_view>
 
 namespace {
@@ -30,7 +30,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -182,9 +182,9 @@ int main() {
     test_host_drives_compiled_figure();
     test_reduced_motion_poster();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen flow figure runtime tests passed\n";
+    tessera::testing::out() << "codegen flow figure runtime tests passed\n";
     return 0;
 }

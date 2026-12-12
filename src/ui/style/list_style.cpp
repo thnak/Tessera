@@ -83,6 +83,11 @@ bool is_bullet_marker(ListStyleType type) {
 }
 
 std::string list_marker_text(ListStyleType type, std::int32_t ordinal) {
+    const std::string counter = format_counter_number(type, ordinal);
+    return counter.empty() ? std::string() : counter + ". ";
+}
+
+std::string format_counter_number(ListStyleType type, std::int32_t ordinal) {
     std::string counter;
     switch (type) {
     case ListStyleType::None:
@@ -110,7 +115,7 @@ std::string list_marker_text(ListStyleType type, std::int32_t ordinal) {
                                                 : roman(static_cast<std::uint32_t>(ordinal), true);
         break;
     }
-    return counter + ". ";
+    return counter;
 }
 
 std::optional<ListStyleImage> parse_list_style_image(std::string_view value) {

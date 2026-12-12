@@ -27,4 +27,17 @@ namespace tessera::ui::a11y {
 // offset past the end counts every code point.
 [[nodiscard]] std::int32_t atspi_character_for_byte_offset(std::string_view text, std::size_t byte);
 
+// A selection segment's half-open byte range as AT-SPI character offsets (issue #1326 tail
+// T3b): both ends convert, clamp to `text`, and a reversed range is normalized. Returns false -
+// writing nothing - when the clamped range is empty (a collapsed caret or a segment wholly past
+// the exposed text), which is the honest "no selection here" answer rather than an empty pair.
+[[nodiscard]] bool atspi_selection_character_range(std::string_view text, std::size_t begin,
+                                                   std::size_t end, std::int32_t& start,
+                                                   std::int32_t& stop);
+
+// The caret byte offset as an AT-SPI character offset: clamped to the text and floored at a
+// split code point, like every other conversion here.
+[[nodiscard]] std::int32_t atspi_caret_character_offset(std::string_view text,
+                                                        std::size_t caret_byte);
+
 } // namespace tessera::ui::a11y

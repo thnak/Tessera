@@ -10,10 +10,10 @@
 #include "tessera/hal/caption.hpp"
 #include "tessera/hal/chrome.hpp"
 #include "tessera/runtime/window_config.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -29,7 +29,7 @@ int failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "window_chrome: " << message << "\n";
+        tessera::testing::err() << "window_chrome: " << message << "\n";
         ++failures;
     }
 }
@@ -273,9 +273,9 @@ int main() {
     decision();
     geometry();
     if (failures != 0) {
-        std::cerr << "window_chrome: " << failures << " failure(s)\n";
+        tessera::testing::err() << "window_chrome: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "window_chrome: ok\n";
+    tessera::testing::out() << "window_chrome: ok\n";
     return 0;
 }

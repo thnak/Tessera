@@ -5,11 +5,11 @@
 
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/expr.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,7 +21,7 @@ namespace eval = tessera::compiler::eval;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "ir_eval_list_sort: " << message << "\n";
+        tessera::testing::err() << "ir_eval_list_sort: " << message << "\n";
     }
     return condition;
 }

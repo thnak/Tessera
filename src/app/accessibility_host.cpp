@@ -135,6 +135,14 @@ bool AccessibilityHost::Impl::is_dirty() const {
     return uia != nullptr ? uia->dirty() : dirty;
 }
 
+void AccessibilityHost::Impl::note_selection_revision(std::uint64_t revision) {
+    if (revision == selection_revision) {
+        return;
+    }
+    selection_revision = revision;
+    mark_dirty();
+}
+
 void AccessibilityHost::Impl::disable(std::string_view backend_name, std::string_view reason) {
     // Accessibility off is a value, not a failure of the app: one latched diagnostic line, the
     // backend dropped, the window untouched. A second failure (a retry, a late session error) never
@@ -229,7 +237,14 @@ bool AccessibilityHost::Impl::tick_uia() {
         },
         [this](const a11y::UiaActionRequest& request) {
             AccessibilityAction action;
-            map_action(request.node, request.action, a11y::text_of(request), action);
+            if (request.selection != a11y::TextSelectionRequest::None) {
+                // A caret/selection move from ITextRangeProvider (issue #1326 tail T3b): the COM
+                // adapter already converted the client's code points to bytes, so this only
+                // resolves the index to a scene id.
+                map_selection(request, action);
+            } else {
+                map_action(request.node, request.action, a11y::text_of(request), action);
+            }
             if (action.node != 0) {
                 apply_actions(std::span<const AccessibilityAction>(&action, 1));
             }
@@ -266,6 +281,21 @@ void AccessibilityHost::Impl::map_action(a11y::A11yIndex index, a11y::Action act
     // Copied out of the provider's queue entry: the handler runs at this tick boundary and the
     // provider may have been handed the entry back by then.
     out.text.assign(text);
+}
+
+void AccessibilityHost::Impl::map_selection(const a11y::UiaActionRequest& request,
+                                            AccessibilityAction& out) {
+    out = AccessibilityAction{};
+    if (request.node >= snapshot.nodes.size()) {
+        // A stale request for a tree that has already been replaced: drop it, never dereference.
+        return;
+    }
+    out.node = snapshot.nodes[request.node].id;
+    out.selection = request.selection == a11y::TextSelectionRequest::Caret
+                        ? AccessibilitySelectionRequest::Caret
+                        : AccessibilitySelectionRequest::Range;
+    out.selection_start = request.selection_start;
+    out.selection_end = request.selection_end;
 }
 
 void AccessibilityHost::Impl::apply_actions(std::span<const AccessibilityAction> actions) {

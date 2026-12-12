@@ -29,7 +29,7 @@ constexpr std::uint64_t kFnvPrime = 1099511628211ULL;
 // scroll style properties (`scroll-behavior`, `overscroll-behavior`, `overscroll-effect`) are
 // runtime inputs for the scroll controller and are deliberately absent so changing one never
 // reflows.
-constexpr std::array<std::string_view, 97> kLayoutProperties = {{
+constexpr std::array<std::string_view, 100> kLayoutProperties = {{
     "align-content",
     "align-items",
     "align-self",
@@ -51,6 +51,11 @@ constexpr std::array<std::string_view, 97> kLayoutProperties = {{
     "box-sizing",
     "caption-side",
     "column-gap",
+    // Counter values change a marker's text and, for an `inside` marker, the first-line box it
+    // reserves (docs/design/counters.md).
+    "counter-increment",
+    "counter-reset",
+    "counter-set",
     "direction",
     "display",
     "field-sizing",

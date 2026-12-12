@@ -82,6 +82,15 @@ target_include_directories(a11y_atspi_text_offsets_tests
 
 add_test(NAME a11y_atspi_text_offsets COMMAND a11y_atspi_text_offsets_tests)
 
+# The snapshot's per-node caret/selection payload (issue #1326 tail T3b): code-point conversions,
+# per-node selection counts, and the queued byte-offset SetCaretOffset/SetSelection requests.
+add_executable(a11y_atspi_selection_tests
+    a11y_atspi_selection_tests.cpp)
+
+target_link_libraries(a11y_atspi_selection_tests PRIVATE tessera_accessibility)
+
+add_test(NAME a11y_atspi_selection COMMAND a11y_atspi_selection_tests)
+
 add_executable(a11y_atspi_demand_tests
     a11y_atspi_demand_tests.cpp)
 
@@ -129,6 +138,16 @@ add_executable(a11y_uia_mapping_tests
 target_link_libraries(a11y_uia_mapping_tests PRIVATE tessera_accessibility)
 
 add_test(NAME a11y_uia_mapping COMMAND a11y_uia_mapping_tests)
+
+# UIA TextPattern semantics (issue #1326 tail T3a): pattern advertisement, code-point range
+# arithmetic, snapshot selection segments, and queued Select caret/range requests. Platform
+# neutral; the Windows COM adapter (uia_com_text.cpp) wraps the same functions.
+add_executable(a11y_uia_text_tests
+    a11y_uia_text_tests.cpp)
+
+target_link_libraries(a11y_uia_text_tests PRIVATE tessera_accessibility)
+
+add_test(NAME a11y_uia_text COMMAND a11y_uia_text_tests)
 
 add_executable(a11y_uia_handoff_tests
     a11y_uia_handoff_tests.cpp)
