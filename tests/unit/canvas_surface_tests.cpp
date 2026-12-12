@@ -257,6 +257,45 @@ bool test_tick_settled_surface_is_free() {
     return ok;
 }
 
+bool test_duplicate_node_ids_are_distinct_nodes() {
+    Node root{42};
+    Node* first = &root.add_child(std::make_unique<Node>(42));
+    Node* second = &root.add_child(std::make_unique<Node>(42));
+    canvas::CanvasHost host;
+    MarkerSurface surface;
+
+    bool ok = expect(host.register_surface(surface, *first),
+                     "the first node with a repeated caller-chosen id registers");
+    ok = expect(host.hosts(*first) && !host.hosts(*second),
+                "host lookup follows node object identity, not the repeated id") &&
+         ok;
+    ok = expect(host.surface(*second) == nullptr,
+                "the distinct node with the same id has no surface") &&
+         ok;
+
+    OrderSink sink;
+    host.paint_node_content(*second, {0.0f, 0.0f, 10.0f, 10.0f}, 1.0f, sink);
+    ok = expect(sink.order.empty() && surface.stats().paints == 0,
+                "painting the unhosted duplicate emits nothing") &&
+         ok;
+
+    host.detach(*second);
+    ok = expect(surface.attached() && host.size() == 1,
+                "detaching the unhosted duplicate leaves the real host entry attached") &&
+         ok;
+
+    host.paint_node_content(*first, {0.0f, 0.0f, 10.0f, 10.0f}, 1.0f, sink);
+    ok = expect(sink.order == "C" && surface.stats().paints == 1,
+                "the hosted duplicate still paints through its own entry") &&
+         ok;
+
+    host.detach(*first);
+    ok = expect(!surface.attached() && host.size() == 0,
+                "detaching the hosted node removes its entry") &&
+         ok;
+    return ok;
+}
+
 bool test_detach_before_destroy() {
     Scene s;
     {
@@ -399,6 +438,7 @@ int main() {
     ok = test_opacity_passthrough() && ok;
     ok = test_invalidate_marks_dirty() && ok;
     ok = test_tick_settled_surface_is_free() && ok;
+    ok = test_duplicate_node_ids_are_distinct_nodes() && ok;
     ok = test_detach_before_destroy() && ok;
     ok = test_surface_destructor_detaches() && ok;
     ok = test_two_surfaces_are_independent() && ok;

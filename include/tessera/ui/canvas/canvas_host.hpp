@@ -47,7 +47,8 @@ struct CanvasHostTick {
 // Hosts CanvasSurface objects inside `Canvas` nodes for the frame loop. One host per app is
 // the norm (register it once with FramePipeline::add_tick_host and
 // FramePipeline::add_node_paint_hook, or the AppHost equivalents); a second host is legal
-// and independent - entries are matched by node id within this host only.
+// and independent - entries are matched by node object identity within this host, because
+// caller-chosen NodeIds may repeat across distinct nodes.
 class CanvasHost final : public paint::NodePaintHook, public frame::TickHost {
 public:
     CanvasHost() = default;

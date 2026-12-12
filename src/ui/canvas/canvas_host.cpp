@@ -68,7 +68,7 @@ bool CanvasHost::register_surface_by_id(CanvasSurface& surface, Node& root,
 
 void CanvasHost::detach(const Node& node) {
     const auto found = std::find_if(entries_.begin(), entries_.end(),
-                                    [&node](const Entry& e) { return e.node->id() == node.id(); });
+                                    [&node](const Entry& e) { return e.node == &node; });
     if (found == entries_.end()) {
         return;
     }
@@ -161,7 +161,7 @@ void CanvasHost::paint_node_content(const Node& node, const rendering::rhi::Rect
 
 const CanvasHost::Entry* CanvasHost::find(const Node& node) const noexcept {
     for (const Entry& entry : entries_) {
-        if (entry.node->id() == node.id()) {
+        if (entry.node == &node) {
             return &entry;
         }
     }
@@ -170,7 +170,7 @@ const CanvasHost::Entry* CanvasHost::find(const Node& node) const noexcept {
 
 CanvasHost::Entry* CanvasHost::find(const Node& node) noexcept {
     for (Entry& entry : entries_) {
-        if (entry.node->id() == node.id()) {
+        if (entry.node == &node) {
             return &entry;
         }
     }
