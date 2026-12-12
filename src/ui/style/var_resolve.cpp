@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "color_functions.hpp"
+#include "custom_property_typed.hpp"
 #include "substitution.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/cascade.hpp"
@@ -24,8 +25,10 @@ namespace tessera::ui::style {
 
 namespace {
 
+using detail::canonical_registered_value;
 using detail::contains_var_function;
 using detail::find_comma;
+using detail::find_property_registration;
 using detail::is_custom_property_name;
 using detail::is_env_function;
 using detail::is_var_function;
@@ -77,6 +80,12 @@ struct CustomProperties {
     std::vector<std::string> stack;
     std::map<std::string, std::uint8_t> visit; // 0 = unvisited, 1 = on stack, 2 = done
     const StyleEnvironment* environment = nullptr;
+    // The sheet's `@property` registrations, or null: a typed value is validated and canonically
+    // serialized here, and its `initial-value` is the last-resort `var()` fallback.
+    const std::vector<PropertyRegistration>* registrations = nullptr;
+    // Custom properties whose own value did not match their registered syntax (as opposed to a
+    // value that failed because a `var()` inside it did), for the diagnostic message.
+    std::set<std::string> typed_invalid;
     // How many continuous `env()` variables (`is_continuous_environment_name`) substitution has
     // referenced, so a caller can tell whether a value it just resolved depends on one. A custom
     // property that did is remembered, because the property that uses it decides where it may go.
@@ -133,6 +142,19 @@ const std::string* find_raw(const CustomProperties& state, const std::string& na
     return nullptr;
 }
 
+// The registered `initial-value`, the last-resort fallback for `var(--x)` with no value and no
+// inline fallback. A universal registration's initial value is a literal token stream; a typed one
+// is in canonical form, exactly like a computed value, because it was validated when registered.
+std::optional<std::string> registered_initial_value(const CustomProperties& state,
+                                                    std::string_view name) {
+    const PropertyRegistration* registration =
+        find_property_registration(state.registrations, name);
+    if (registration == nullptr || !registration->has_initial_value) {
+        return std::nullopt;
+    }
+    return canonical_registered_value(*registration, registration->initial_value);
+}
+
 std::optional<std::string> substitute(CustomProperties& state, std::string_view value, int depth) {
     if (depth > kMaxVarDepth) {
         return std::nullopt;
@@ -186,6 +208,10 @@ std::optional<std::string> substitute(CustomProperties& state, std::string_view 
             replacement = resolve_custom(state, name, depth + 1);
             if (!replacement && comma != std::string_view::npos) {
                 replacement = substitute(state, inner.substr(comma + 1), depth + 1);
+            } else if (!replacement) {
+                // No inline fallback: a registered property's initial value stands in for the
+                // guaranteed-invalid value it computes to when unset or mismatched.
+                replacement = registered_initial_value(state, name);
             }
         }
         if (!replacement) {
@@ -231,6 +257,17 @@ std::optional<std::string> resolve_custom(CustomProperties& state, const std::st
         // consumer never sees the padding around a fallback (or the whole property would be
         // stored as " 2px" instead of "2px").
         *value = trim(*value);
+        // A typed registration owns the computed form: a value that does not match its syntax is
+        // the guaranteed-invalid value (nullopt here), and a matching one is canonically
+        // serialized. A universal registration stays an untyped stream, byte for byte.
+        if (const PropertyRegistration* registration =
+                find_property_registration(state.registrations, name);
+            registration != nullptr && !registration->universal) {
+            value = canonical_registered_value(*registration, *value);
+            if (!value) {
+                state.typed_invalid.insert(name);
+            }
+        }
     }
     state.resolved[name] = value;
     return value;
@@ -240,7 +277,8 @@ std::optional<std::string> resolve_custom(CustomProperties& state, const std::st
 
 void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
                        std::vector<StyleDiagnostic>* diagnostics,
-                       const StyleEnvironment* environment) {
+                       const StyleEnvironment* environment,
+                       const std::vector<PropertyRegistration>* registrations) {
     // The delta, not the effective style: a registry default is a literal CSS initial value, so it
     // can never hold a `var()` reference and re-resolving it would be wasted work (issue #735).
     const auto& properties = style.delta();
@@ -277,7 +315,20 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
             }
         }
     }
-    if (!has_custom_reference && !has_property_reference) {
+    // A registered custom property needs this pass even without a single `var()`: its value must be
+    // validated against the registered syntax and stored in canonical form.
+    bool has_registered_value = false;
+    if (!custom_settled && !has_custom_reference && registrations != nullptr &&
+        !registrations->empty()) {
+        for (const auto& [property, value] : custom) {
+            (void)value;
+            if (find_property_registration(registrations, property) != nullptr) {
+                has_registered_value = true;
+                break;
+            }
+        }
+    }
+    if (!has_custom_reference && !has_property_reference && !has_registered_value) {
         // No `var()` anywhere, but a colour function may still be present: resolve it and stop.
         detail::resolve_color_functions(style, parent, color_context, diagnostics);
         style.mark_custom_properties_resolved();
@@ -285,6 +336,7 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
     }
     CustomProperties state;
     state.environment = environment;
+    state.registrations = registrations;
     if (custom_settled) {
         state.settled = &custom;
     } else {
@@ -330,9 +382,13 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
             const auto resolved = state.resolved.find(property);
             if (resolved == state.resolved.end() || !resolved->second) {
                 if (diagnostics != nullptr) {
+                    const bool typed_mismatch = state.typed_invalid.count(property) != 0;
                     diagnostics->push_back(StyleDiagnostic{
                         StyleDiagnosticKind::UnresolvedVar, 0, property,
-                        "custom property references a var() with no value and no usable fallback"});
+                        typed_mismatch
+                            ? "custom property value does not match its @property syntax"
+                            : "custom property references a var() with no value and no usable "
+                              "fallback"});
                 }
                 updates.push_back(Update{property, std::nullopt});
             } else if (*resolved->second != value) {

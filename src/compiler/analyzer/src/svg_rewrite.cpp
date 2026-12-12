@@ -3,6 +3,7 @@
 // See svg_rewrite.hpp. The shape geometry is svg_geometry.cpp.
 
 #include "svg_geometry.hpp"
+#include "svg_path_attrs.hpp"
 #include "svg_picture.hpp"
 #include "svg_rewrite.hpp"
 #include "svg_shapes.hpp"
@@ -25,41 +26,26 @@ constexpr std::string_view kCode = "TESSERA_JSX_SUBSET_SVG";
 
 using Paint = std::map<std::string, std::string>;
 
+// The paint attributes a `Path` carries into its synthesized document. The three opacities are
+// not in this list: they ride the same map but are emitted as number attributes (issue #1159),
+// and `transform` is baked into the path data instead of carried.
 constexpr std::array<std::string_view, 6> kPaintNames = {
     "fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin", "fillRule"};
 
+// The opacity attributes, inherited like paint (issue #1159).
+constexpr std::array<std::string_view, 3> kOpacityNames = {"opacity", "fillOpacity",
+                                                           "strokeOpacity"};
+
 // Attributes a `Path` has no way to carry. Each is named in the diagnostic.
-constexpr std::array<std::string_view, 15> kUnsupportedAttrs = {"transform",
-                                                                "opacity",
-                                                                "fillOpacity",
-                                                                "strokeOpacity",
-                                                                "strokeDasharray",
-                                                                "strokeDashoffset",
-                                                                "strokeMiterlimit",
-                                                                "clipPath",
-                                                                "clipRule",
-                                                                "mask",
-                                                                "filter",
-                                                                "vectorEffect",
-                                                                "preserveAspectRatio",
-                                                                "pathLength",
-                                                                "markerEnd"};
+constexpr std::array<std::string_view, 12> kUnsupportedAttrs = {
+    "strokeDasharray", "strokeDashoffset", "strokeMiterlimit",    "clipPath",   "clipRule", "mask",
+    "filter",          "vectorEffect",     "preserveAspectRatio", "pathLength", "markerEnd"};
 
 constexpr std::array<std::string_view, 7> kShapeTags = {"path", "rect",     "circle", "ellipse",
                                                         "line", "polyline", "polygon"};
 
 bool is_one_of(std::string_view name, const auto& names) {
     return std::ranges::find(names, name) != names.end();
-}
-
-JsxAttribute string_attribute(std::string name, std::string value, Span span) {
-    JsxAttribute attribute;
-    attribute.name = std::move(name);
-    attribute.name_span = span;
-    attribute.span = span;
-    attribute.kind = JsxAttrKind::String;
-    attribute.string_value = std::move(value);
-    return attribute;
 }
 
 ExprPtr number_expr(double value, Span span) {
@@ -69,16 +55,6 @@ ExprPtr number_expr(double value, Span span) {
     expr->number = value;
     expr->text = svg::format_number(value);
     return expr;
-}
-
-JsxAttribute number_attribute(std::string name, double value, Span span) {
-    JsxAttribute attribute;
-    attribute.name = std::move(name);
-    attribute.name_span = span;
-    attribute.span = span;
-    attribute.kind = JsxAttrKind::Expression;
-    attribute.expr = number_expr(value, span);
-    return attribute;
 }
 
 struct Shape {
@@ -169,7 +145,43 @@ private:
                 paint[name] = *value;
             }
         }
+        for (const JsxAttribute& attribute : node.attributes) {
+            const std::string name = std::string(attribute.name);
+            if (!is_one_of(name, kOpacityNames)) {
+                continue;
+            }
+            const std::optional<std::string> value = literal(attribute);
+            double number = 0.0;
+            if (!value || !svg::parse_number(*value, number)) {
+                ok = fail("`" + attribute.name + "` of an SVG element must be a plain number",
+                          attribute.span, "write a number between 0 and 1");
+                continue;
+            }
+            // Clamped into [0, 1] like SVG's own opacity handling, and stored as the formatted
+            // number so the emitted attribute is a number literal codegen can read.
+            number = number < 0.0 ? 0.0 : (number > 1.0 ? 1.0 : number);
+            paint[name] = svg::format_number(number);
+        }
         return ok;
+    }
+
+    // The element's own `transform`, or identity when absent. Malformed lists are diagnosed.
+    bool read_transform(const JsxNode& node, svg::Affine& out) {
+        out = svg::Affine{};
+        for (const JsxAttribute& attribute : node.attributes) {
+            if (attribute.name != "transform") {
+                continue;
+            }
+            const std::optional<std::string> value = literal(attribute);
+            if (!value || !svg::parse_transform(*value, out)) {
+                return fail("the `transform` of an SVG element must be a list of "
+                            "translate/scale/rotate/skew/matrix functions",
+                            attribute.span,
+                            "write plain numbers, e.g. transform=\"translate(2 3) scale(2)\"");
+            }
+            return true;
+        }
+        return true;
     }
 
     bool check_attributes(const JsxNode& node, bool allow_all) {
@@ -184,7 +196,8 @@ private:
                     "the SVG attribute `" + attribute.name + "` is not supported", attribute.span,
                     "`Path` carries fill, stroke and the geometry only; bake the effect into the "
                     "path data");
-            } else if (!allow_all && !is_one_of(name, kPaintNames) && name != "id" &&
+            } else if (!allow_all && !is_one_of(name, kPaintNames) &&
+                       !is_one_of(name, kOpacityNames) && name != "transform" && name != "id" &&
                        name != "key" && !is_geometry_attribute(node.tag, name)) {
                 ok = fail("the attribute `" + attribute.name + "` of `<" + node.tag +
                               ">` is not supported",
@@ -194,7 +207,8 @@ private:
         return ok;
     }
 
-    bool collect(JsxNode& node, const Paint& inherited, std::vector<Shape>& shapes) {
+    bool collect(JsxNode& node, const Paint& inherited, const svg::Affine& inherited_transform,
+                 std::vector<Shape>& shapes) {
         if (node.kind == JsxKind::Text) {
             const bool blank = std::ranges::all_of(
                 node.text, [](unsigned char c) { return std::isspace(c) != 0; });
@@ -207,12 +221,18 @@ private:
                         "write the shapes out; a `Path` is static");
         }
         if (node.kind == JsxKind::Fragment) {
-            return collect_children(node, inherited, shapes);
+            return collect_children(node, inherited, inherited_transform, shapes);
         }
         if (node.tag == "g") {
             Paint paint = inherited;
-            const bool ok = check_attributes(node, false) && read_paint(node, paint);
-            return ok && collect_children(node, paint, shapes);
+            svg::Affine own;
+            const bool ok = check_attributes(node, false) && read_paint(node, paint) &&
+                            read_transform(node, own);
+            if (!ok) {
+                return false;
+            }
+            // A group's transform applies to its children after their own (SVG list order).
+            return collect_children(node, paint, svg::compose(inherited_transform, own), shapes);
         }
         if (!is_one_of(node.tag, kShapeTags)) {
             return fail("the SVG element `<" + node.tag + ">` is not supported", node.span,
@@ -220,21 +240,33 @@ private:
                         "bake anything else into the path data");
         }
         Paint paint = inherited;
-        if (!check_attributes(node, false) || !read_paint(node, paint)) {
+        svg::Affine own;
+        if (!check_attributes(node, false) || !read_paint(node, paint) ||
+            !read_transform(node, own)) {
             return false;
         }
         const std::optional<std::string> d = shape_path(node, sink_);
         if (!d) {
             return false;
         }
-        shapes.push_back(Shape{*d, std::move(paint)});
+        const svg::Affine effective = svg::compose(inherited_transform, own);
+        std::string baked = *d;
+        if (!effective.is_identity()) {
+            baked = svg::bake_transform(*d, effective);
+            if (baked.empty()) {
+                return fail("the path data of an SVG element cannot be transformed", node.span,
+                            "use absolute commands the baker understands");
+            }
+        }
+        shapes.push_back(Shape{std::move(baked), std::move(paint)});
         return true;
     }
 
-    bool collect_children(JsxNode& node, const Paint& paint, std::vector<Shape>& shapes) {
+    bool collect_children(JsxNode& node, const Paint& paint, const svg::Affine& transform,
+                          std::vector<Shape>& shapes) {
         bool ok = true;
         for (JsxPtr& child : node.children) {
-            if (child && !collect(*child, paint, shapes)) {
+            if (child && !collect(*child, paint, transform, shapes)) {
                 ok = false;
             }
         }
@@ -243,12 +275,14 @@ private:
 
     void convert_svg(JsxNode& svg_node) {
         Paint root;
+        svg::Affine root_transform;
         const JsxAttribute* view_box = nullptr;
         const JsxAttribute* width = nullptr;
         const JsxAttribute* height = nullptr;
         bool has_style = false;
         std::vector<JsxAttribute*> keep;
-        bool ok = check_attributes(svg_node, true) && read_paint(svg_node, root);
+        bool ok = check_attributes(svg_node, true) && read_paint(svg_node, root) &&
+                  read_transform(svg_node, root_transform);
         for (JsxAttribute& attribute : svg_node.attributes) {
             const std::string name = std::string(attribute.name);
             if (name == "viewBox") {
@@ -260,7 +294,8 @@ private:
             } else if (name == "xmlns" || name.starts_with("xmlns:") || name == "xmlnsXlink" ||
                        name == "version" || name == "focusable") {
                 continue; // SVG-document plumbing with no meaning on a Path
-            } else if (!is_one_of(name, kPaintNames)) {
+            } else if (!is_one_of(name, kPaintNames) && !is_one_of(name, kOpacityNames) &&
+                       name != "transform") {
                 has_style = has_style || name == "style";
                 keep.push_back(&attribute);
             }
@@ -276,7 +311,7 @@ private:
         }
         std::vector<Shape> shapes;
         for (JsxPtr& child : svg_node.children) {
-            if (child && !collect(*child, root, shapes)) {
+            if (child && !collect(*child, root, root_transform, shapes)) {
                 ok = false;
             }
         }
@@ -353,7 +388,7 @@ private:
             layer->tag = "Path";
             layer->self_closing = true;
             layer->height = 1;
-            layer->attributes = path_attributes(group, *box, span);
+            layer->attributes = svg_path_attributes(group.paint, group.d, *box, span);
             layers.push_back(std::move(layer));
         }
         if (layers.size() == 1) {
@@ -375,7 +410,7 @@ private:
         // Several paints: a `Path` has one, so the svg becomes a `View` holding one `Path` per
         // paint run. Each layer fills the view and the shared viewBox scales them alike.
         for (JsxPtr& layer : layers) {
-            layer->attributes.push_back(fill_style(span));
+            layer->attributes.push_back(svg_fill_style(span));
         }
         std::vector<JsxAttribute> out;
         for (JsxAttribute* attribute : keep) {
@@ -389,56 +424,6 @@ private:
         svg_node.children = std::move(layers);
         svg_node.attributes = std::move(out);
         svg_node.height = 2;
-    }
-
-    // The attributes of one `Path` leaf: data, box and the paint of its run.
-    static std::vector<JsxAttribute> path_attributes(const Shape& shape, const std::string& box,
-                                                     Span span) {
-        std::vector<JsxAttribute> out;
-        out.push_back(string_attribute("d", shape.d, span));
-        out.push_back(string_attribute("viewBox", box, span));
-        for (const std::string_view name : kPaintNames) {
-            const auto found = shape.paint.find(std::string(name));
-            if (found == shape.paint.end()) {
-                continue;
-            }
-            if (name == "strokeWidth") {
-                double value = 0.0;
-                svg::parse_number(found->second, value);
-                out.push_back(number_attribute("strokeWidth", value, span));
-            } else {
-                out.push_back(string_attribute(std::string(name), found->second, span));
-            }
-        }
-        return out;
-    }
-
-    // `style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%" }}`.
-    static JsxAttribute fill_style(Span span) {
-        auto style = std::make_unique<Expr>();
-        style->kind = ExprKind::Object;
-        style->span = span;
-        style->height = 2;
-        const auto string_expr = [&](std::string text) {
-            auto expr = std::make_unique<Expr>();
-            expr->kind = ExprKind::String;
-            expr->span = span;
-            expr->text = std::move(text);
-            return expr;
-        };
-        style->properties.push_back(
-            ObjectProperty{"position", false, span, string_expr("absolute")});
-        style->properties.push_back(ObjectProperty{"left", false, span, number_expr(0.0, span)});
-        style->properties.push_back(ObjectProperty{"top", false, span, number_expr(0.0, span)});
-        style->properties.push_back(ObjectProperty{"width", false, span, string_expr("100%")});
-        style->properties.push_back(ObjectProperty{"height", false, span, string_expr("100%")});
-        JsxAttribute attribute;
-        attribute.name = "style";
-        attribute.name_span = span;
-        attribute.span = span;
-        attribute.kind = JsxAttrKind::Expression;
-        attribute.expr = std::move(style);
-        return attribute;
     }
 
     DiagnosticSink& sink_;

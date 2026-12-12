@@ -170,12 +170,16 @@
   color: var(--on-surface-muted);
 }
 
+/* The plot body is 160 px tall (`.tchart-body` above) and the surface fills it above the label
+   line. The reserved surface height is explicit (the label line at the default size is 16 px, so
+   144 px fills the body); a caller sizes its raster to it (the gallery seeds 320 by 144).
+   Without it the surface box collapses and the raster paints past the plot into the next block. */
 .tchart-surface {
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
-  bottom: var(--line-height-label);
+  height: 144px;
 }
 
 /* Chart (options-object chart): a box an options ChartSurface paints into. */

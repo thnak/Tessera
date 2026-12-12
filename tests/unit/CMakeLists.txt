@@ -1985,6 +1985,15 @@ target_link_libraries(style_var_tests PRIVATE tessera_style)
 
 add_test(NAME style_var COMMAND style_var_tests)
 
+# Typed `@property` computed values (stylesheet-v1 section 10, V1.1): syntax validation, canonical
+# serialization, the registered initial-value fallback and `inherits: false`.
+add_executable(style_property_typed_tests
+    style_property_typed_tests.cpp)
+
+target_link_libraries(style_property_typed_tests PRIVATE tessera_style)
+
+add_test(NAME style_property_typed COMMAND style_property_typed_tests)
+
 # Dynamic style values through inline custom properties (ADR-113, issue #1534).
 add_executable(style_custom_dynamic_tests
     style_custom_dynamic_tests.cpp)
@@ -5001,6 +5010,19 @@ target_compile_definitions(library_topnav_overflow_lowering_tests PRIVATE
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME library_topnav_overflow_lowering COMMAND library_topnav_overflow_lowering_tests)
 
+# Issue #1653: the library ScrollSpy composition lowers with its demo; `--write` owns the committed
+# goldens under tests/golden/codegen/scrollspy that the runtime test compiles.
+add_executable(library_scrollspy_lowering_tests
+    library_scrollspy_lowering_tests.cpp)
+target_link_libraries(library_scrollspy_lowering_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_scrollspy_lowering_tests PRIVATE
+    TESSERA_SCROLLSPY_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/ScrollSpy.tsx"
+    TESSERA_OUTLINE_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Outline.tsx"
+    TESSERA_OUTLINEITEM_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/OutlineItem.tsx"
+    TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
+add_test(NAME library_scrollspy_lowering COMMAND library_scrollspy_lowering_tests)
+
 # Issue #997: the library CapsuleStatus slot content lowers, validates and generates C++.
 add_executable(library_capsule_status_tests
     library_capsule_status_tests.cpp)
@@ -5363,6 +5385,16 @@ target_include_directories(static_selection_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/src/app)
 target_link_libraries(static_selection_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
 add_test(NAME static_selection COMMAND static_selection_tests)
+
+# Slice T4: a lent paint metrics source reaches the bridge through the host's slot - the same
+# point lands on different bytes under the stub and under a wide-advance source, clearing the
+# lend restores the stub exactly, and the host setter drives the shipped seam. Same link shape.
+add_executable(static_selection_metrics_tests
+    static_selection_metrics_tests.cpp)
+target_include_directories(static_selection_metrics_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_metrics_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard tessera_runtime)
+add_test(NAME static_selection_metrics COMMAND static_selection_metrics_tests)
 
 # The scope snapshot collector (issue #1326 slice 3a): capture order/filtering/caps and id+serial
 # validation, driven through the bridge's test seam. Same link shape as static_selection above.

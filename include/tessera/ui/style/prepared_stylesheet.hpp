@@ -83,8 +83,9 @@ struct PreparedStyleSheet {
     // Layer names by first use; an empty name is an anonymous layer.
     std::vector<std::string> layers;
     std::vector<PreparedItem> items;
-    // Valid `@property` registrations in source order (issue #1307). Parse-level only: they are not
-    // in the blob and no computed value consults them yet (stylesheet-v1 section 10).
+    // Valid `@property` registrations in source order (issue #1307). Not in the blob; a compiled
+    // sheet consults them for typed computed values, the `initial-value` `var()` fallback and
+    // `inherits: false` (stylesheet-v1 section 10).
     std::vector<PropertyRegistration> property_registrations;
     // Media-independent diagnostics (unsupported properties, invalid at-rules).
     std::vector<StyleDiagnostic> diagnostics;

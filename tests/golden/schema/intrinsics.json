@@ -3652,6 +3652,30 @@
           "value": "literal"
         },
         {
+          "default": "1",
+          "lowersTo": "props.opacity",
+          "name": "opacity",
+          "note": "whole-document opacity, clamped to 0..1 (issue #1159)",
+          "type": "number",
+          "value": "literal"
+        },
+        {
+          "default": "1",
+          "lowersTo": "props.fillOpacity",
+          "name": "fillOpacity",
+          "note": "fill opacity, clamped to 0..1 (issue #1159)",
+          "type": "number",
+          "value": "literal"
+        },
+        {
+          "default": "1",
+          "lowersTo": "props.strokeOpacity",
+          "name": "strokeOpacity",
+          "note": "stroke opacity, clamped to 0..1 (issue #1159)",
+          "type": "number",
+          "value": "literal"
+        },
+        {
           "lowersTo": "props.label",
           "name": "label",
           "note": "accessible name; without it the path is decorative",

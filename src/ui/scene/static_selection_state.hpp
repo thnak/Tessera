@@ -29,7 +29,11 @@ struct BridgeState {
     // computed style, and null metrics against the deterministic stub, which is what a headless
     // host without a font stack wants.
     paint::StyleProvider* const* styles_slot = nullptr;
-    const paint::PaintTextMetricsSource* metrics = nullptr;
+    // The same slot shape for the lent paint metrics source (slice T4): the host's slot is
+    // stable for its lifetime and re-read on every hit (`metrics_of`), so the window driver can
+    // clear it before the text stack dies and re-lend the replacement after a device-loss
+    // recreation without rebuilding the bridge. Null slot (or null inside it) is the stub.
+    const paint::PaintTextMetricsSource* const* metrics_slot = nullptr;
     // The copy sink. Null (or an Unsupported backend) makes copy a no-op that leaves the chord
     // to the app: the range stays selected, nothing is written.
     hal::Clipboard* clipboard = nullptr;
@@ -88,5 +92,11 @@ struct BridgeState {
 // The host's current provider through the slot (BridgeState::styles_slot): re-read on every call
 // because rebuilds replace the object. Null when no host lent one. Shared by the bridge TUs.
 [[nodiscard]] paint::StyleProvider* styles_of(const BridgeState& state);
+
+// The lent paint metrics source through its slot (BridgeState::metrics_slot), re-read on every
+// hit: the window driver replaces the text stack across device generations, so the value the
+// slot held at bridge build time is not the value a later press may read. Null when no host lent
+// one (the deterministic stub, byte-identical to a headless host). Shared by the bridge TUs.
+[[nodiscard]] const paint::PaintTextMetricsSource* metrics_of(const BridgeState& state);
 
 } // namespace tessera::ui

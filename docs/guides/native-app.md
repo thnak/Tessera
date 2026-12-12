@@ -61,8 +61,8 @@ cmake --build --preset dev
 | Enter in a text field | Ctrl+Enter hotkey with `allowInTextInput` | #1246 |
 | Import/export a file | one JSON entry in the storage root; merge on import | #1247 |
 | Narrow window | `@media (max-width: 760px)` plus classes on the body; the app hands the window/capture paths a `PreparedStyleSheet`, so the rule follows the window size and re-resolves on a drag-resize (#1251) | — |
-| Highlight spacing, markdown runs | U+00A0 at piece edges | #1252 |
-| Multi-line note body | none: a single-line field, plus a rendered Preview tab | #1252 |
+| Highlight spacing, markdown runs | `white-space-collapse: preserve` on the run's class | #1252 |
+| Multi-line note body | `TextArea` with `rows`/`wrap` (see [`text-editing-v1.md`](../specs/text-editing-v1.md) section 7) | #1252 |
 
 ## Gaps found while building it
 

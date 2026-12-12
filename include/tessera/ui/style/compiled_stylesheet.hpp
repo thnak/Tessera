@@ -161,6 +161,13 @@ public:
     [[nodiscard]] const PropertyRegistry& registry() const {
         return registry_;
     }
+    // Valid `@property` registrations contributed by this sheet's sources, in source order. A
+    // later registration of the same name wins. Typed computed values, the registered
+    // `initial-value` fallback and `inherits: false` are applied by `compute` and by the inline
+    // resolution pass, which shares this list.
+    [[nodiscard]] const std::vector<PropertyRegistration>& property_registrations() const {
+        return property_registrations_;
+    }
     [[nodiscard]] const MediaContext& media() const {
         return media_;
     }
@@ -211,6 +218,8 @@ private:
     PropertyRegistry registry_;
     MediaContext media_;
     std::shared_ptr<const StyleEnvironment> environment_;
+    // The sheet's `@property` rules; empty for a sheet that has none, which is the common case.
+    std::vector<PropertyRegistration> property_registrations_;
     std::vector<CompiledRule> rules_;
     SelectorIndex index_;
     // Reused by `matched_rules` so a per-node match does not allocate (security review finding P3).

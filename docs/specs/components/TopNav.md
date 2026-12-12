@@ -3,8 +3,8 @@ component: TopNav
 family: Navigation
 tier: 3
 status: current
-implementation: partial; TopNav itself is implemented and verified (packages/tessera-ui/TopNav.tsx, TopNavItem.tsx, TopNavFlex.tsx, top-nav.css) and the automatic More menu is TopNavOverflow below
-verified_by: [packages/tessera-ui/_registration/TopNav.txt, packages/tessera-ui/_registration/TopNavOverflow.txt, tests/unit/library_topnav_overflow_runtime_tests.cpp]
+implementation: partial; TopNav itself is implemented and verified (packages/tessera-ui/TopNav.tsx, TopNavItem.tsx, TopNavFlex.tsx, top-nav.css); the automatic More menu is TopNavOverflow below and scroll-spy is by composition (ScrollSpy.tsx, issue #1653)
+verified_by: [packages/tessera-ui/_registration/TopNav.txt, packages/tessera-ui/_registration/TopNavOverflow.txt, tests/unit/library_topnav_overflow_runtime_tests.cpp, library_scrollspy_runtime, library_scrollspy_lowering]
 ---
 
 # TopNav
@@ -94,7 +94,8 @@ The headless expectations are registered in `packages/tessera-ui/_registration/T
 (FR1 to FR3, AR1 to AR3) and `packages/tessera-ui/_registration/TopNavOverflow.txt`; the runtime
 proof is `tests/unit/library_topnav_overflow_runtime_tests.cpp` (the settled cut, visible picks,
 and selecting a hidden destination through the More menu) supported by the `overflow` engine
-suite and the lowering goldens under `tests/golden/codegen/topnav_overflow/`.
+suite and the lowering goldens under `tests/golden/codegen/topnav_overflow/`. The scroll-spy
+composition is covered by `library_scrollspy_runtime`.
 
 ## 9. Current state
 
@@ -104,10 +105,10 @@ is therefore the caller-composed `TopNavOverflow` (issue #1654): it owns the mea
 the destinations that fit as `TopNavItem`s and the rest as `MenuItem`s inside a `Menu` named by
 `moreLabel`, with the trigger as a flex sibling outside the measured row so flex excludes its
 width. Selection is internal state with a payload-free `onSelect` (a callback prop takes no
-`string` parameter), and a controlled `selectedIndex` wins while it names a destination. A
-caller-composed scroll-spy (marking the item for the section in view from the page's `onScroll`
-offsets, and scrolling with `ref.scrollIntoView()` on selection, issue #1617) is likewise the
-caller's to write: deliberately no library hook is added.
+`string` parameter), and a controlled `selectedIndex` wins while it names a destination. The
+scroll-spy landed as a caller composition (`ScrollSpy.tsx`, issue #1653): the page's `onScroll`
+offsets mark the section in view and selection scrolls with the ref's `scrollTo` (issue #1617),
+deliberately with no library hook.
 
 ## 10. Decisions and open questions
 

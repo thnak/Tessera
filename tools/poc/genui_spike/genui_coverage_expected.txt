@@ -159,6 +159,7 @@ Resizable OK
 SafeArea OK
 SankeyChart OK
 ScrollableArea OK
+ScrollSpy OK
 SearchInput OK
 Section OK
 SegmentedControl OK

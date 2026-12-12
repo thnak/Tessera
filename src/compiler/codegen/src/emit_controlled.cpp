@@ -111,6 +111,29 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
                 }
                 input.placeholder_cpp = emitted.text;
             }
+            if (input.multiline) {
+                // `rows`/`wrap` (issue #1252): the schema validates both props but codegen used to
+                // drop them, so a TextArea always sized itself by its class. `wrap` is
+                // literal-only in the schema; `rows` may be an expression (TextAreaField forwards
+                // its own prop), kept as generated C++ and applied once at wiring the same way a
+                // literal `readOnly` is.
+                if (const ir::Expr* rows = prop_of(node, "rows")) {
+                    const ExprEmission emitted = emit_expr(*rows, component);
+                    if (!emitted.error.empty()) {
+                        return fail(error, "the `rows` of `" + node.id + "`: " + emitted.error);
+                    }
+                    input.rows_cpp = emitted.text;
+                    if (const auto* count = std::get_if<std::int64_t>(&rows->literal)) {
+                        input.rows_literal = *count < 1 ? 1 : *count;
+                    }
+                }
+                if (const ir::Expr* wrap = prop_of(node, "wrap")) {
+                    input.wrap_present = true;
+                    if (const auto* mode = std::get_if<std::string>(&wrap->literal)) {
+                        input.wrap_none = *mode == "none";
+                    }
+                }
+            }
             if (!printable_text_expression(*value, component, records)) {
                 return fail(error, "the `value` of `" + node.id +
                                        "` has no printable text type for a controlled field");
@@ -239,6 +262,16 @@ void emit_controlled_wiring(CppWriter& writer, const std::string& variable,
     }
     if (input.secure_static) {
         writer.line("this->" + input.editor_member + ".set_secure(" + input.secure_cpp + ");");
+    }
+    if (!input.rows_cpp.empty()) {
+        // `rows` (issue #1252): the visible line count as an inline min-height. Layout parses a
+        // single number+unit (no `calc()`), and `em` is the viewport font size, so the count
+        // rides in em with one extra em of slack for the field's padding/border. Applied once at
+        // wiring like a literal `readOnly`: a TextAreaField's own `rows` prop is read into the
+        // build, and a later prop change does not restyle the box (documented in the spec).
+        writer.line(variable +
+                    "->set_inline_style(\"min-height\", std::to_string(std::max<std::int64_t>(" +
+                    input.rows_cpp + ", 1) + 1) + \"em\");");
     }
     writer.line("this->" + input.runtime_member + ".attach(" + variable + ".get());");
     writer.line("tessera::ui::text::bind_text_input_events(*" + variable + ", this->" +

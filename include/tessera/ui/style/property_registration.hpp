@@ -2,9 +2,9 @@
 //
 // `@property` registration (stylesheet-v1 section 10, issue #1307). This is the parse and
 // validation half: a registration is read from the at-rule block, checked against the CSS
-// Properties and Values rules, and stored on the prepared sheet. Typed computed values, the
-// registered `initial-value` as the `var()` fallback, `inherits: false` and animating a registered
-// property are Later (V1.1); until then every custom property stays an untyped token stream.
+// Properties and Values rules, and stored on the prepared sheet. The compiled sheet then consults
+// it for typed computed values, the registered `initial-value` as the `var()` fallback, and
+// `inherits: false`. Animating a registered property is Later (V1.1).
 
 #pragma once
 

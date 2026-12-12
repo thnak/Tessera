@@ -4,6 +4,7 @@
 
 #include "codegen_internal.hpp"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -29,6 +30,12 @@ struct ControlledInput {
     std::string placeholder_cpp; // C++ expression of `placeholder`, empty when the prop is absent
     bool read_only_static = false; // read_only_cpp is a literal, applied once at wiring
     bool secure_static = false;    // secure_cpp is a literal, applied once at wiring
+    // A TextArea's `rows`/`wrap` (issue #1252): the visible line count and soft-wrap mode. Absent
+    // or default values emit nothing, so a field that never names them keeps its current paint.
+    std::string rows_cpp;          // C++ expression of `rows`, empty when the prop is absent
+    std::int64_t rows_literal = 0; // literal `rows` clamped to >= 1; 0 = not a literal
+    bool wrap_none = false;        // `wrap="none"`: no soft wrap, lines scroll instead
+    bool wrap_present = false;     // the `wrap` prop was given at all (even the default "word")
 };
 
 [[nodiscard]] bool collect_controlled_inputs(const ir::Node& node, const ir::Component& component,

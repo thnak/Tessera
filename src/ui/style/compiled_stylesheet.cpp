@@ -130,6 +130,9 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
     };
 
     diagnostics_ = prepared.diagnostics;
+    property_registrations_.insert(property_registrations_.end(),
+                                   prepared.property_registrations.begin(),
+                                   prepared.property_registrations.end());
     for (const PreparedItem& item : prepared.items) {
         const bool applies =
             std::all_of(item.media.begin(), item.media.end(),
@@ -264,6 +267,11 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
     container_queries_.insert(container_queries_.end(), sheet.container_queries_.begin(),
                               sheet.container_queries_.end());
     diagnostics_.insert(diagnostics_.end(), sheet.diagnostics_.begin(), sheet.diagnostics_.end());
+    // A later registration of the same name supersedes an earlier one; keeping both in source
+    // order lets the computed-value lookup resolve the override without a deduplicating pass.
+    property_registrations_.insert(property_registrations_.end(),
+                                   sheet.property_registrations_.begin(),
+                                   sheet.property_registrations_.end());
     has_container_queries_ = has_container_queries_ || sheet.has_container_queries_;
     next_source_order_ = order_base + sheet.next_source_order_;
 }
@@ -341,8 +349,8 @@ CompiledStyleSheet::compute_pseudo_element(const StyleNode& node, std::string_vi
                                source_order, match.rule->layer);
     }
     // Not memoised: it is read only while a selection is painted, never once per node per pass.
-    return interner_->intern(
-        registry_.compute_with_initial(&element_style, table, environment_.get()));
+    return interner_->intern(registry_.compute_with_initial(
+        &element_style, table, environment_.get(), &property_registrations_));
 }
 
 CascadeTable CompiledStyleSheet::cascade(const StyleNode& node,
@@ -381,8 +389,8 @@ ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedS
         table.add_declarations(*inline_customs, Origin::Inline, Specificity{}, source_order,
                                kUnlayeredLayer);
     }
-    ComputedStyle result =
-        interner_->intern(registry_.compute_with_initial(parent, table, environment_.get()));
+    ComputedStyle result = interner_->intern(registry_.compute_with_initial(
+        parent, table, environment_.get(), &property_registrations_));
     if (!has_inline) {
         memo_.store(parent, memo_items_, result);
     }

@@ -60,6 +60,8 @@ add_library(tessera_jsx_frontend STATIC
     src/async_effects.cpp
     src/shim_table.cpp
     src/svg_geometry.cpp
+    src/svg_transform.cpp
+    src/svg_path_attrs.cpp
     src/svg_picture.cpp
     src/svg_rewrite.cpp
     src/svg_shapes.cpp

@@ -90,6 +90,10 @@ bool emit_apply_item(CppWriter& writer, const ir::Component& component,
         writer.line("tessera::ui::PaintData tessera_paint_" + site_text + ";");
         writer.line("tessera_paint_" + site_text + ".text = std::move(tessera_text_" + site_text +
                     ");");
+        if (site.wrap_mode >= 0) {
+            writer.line("tessera_paint_" + site_text + ".wrap = tessera::ui::PaintWrap::" +
+                        std::string(site.wrap_mode == 0 ? "NoWrap" : "Wrap") + ";");
+        }
         writer.line(record + ".texts[" + site_text + "]->set_paint_data(std::move(tessera_paint_" +
                     site_text + "));");
     }
