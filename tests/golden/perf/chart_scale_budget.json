@@ -1,0 +1,17 @@
+{
+  "ring_append_1000.median_ns_per_append_max": 200.0,
+  "ring_append_10000.median_ns_per_append_max": 200.0,
+  "ring_append_100000.median_ns_per_append_max": 200.0,
+  "ring_decimate_128.median_ns_per_sample_max": 100.0,
+  "ring_decimate_512.median_ns_per_sample_max": 100.0,
+  "ring_decimate_2048.median_ns_per_sample_max": 100.0,
+  "options_validate_10000.median_us_max": 3000.0,
+  "options_append_pure_1000.median_us_max": 2000.0,
+  "options_append_pure_10000.median_us_max": 20000.0,
+  "options_append_1_1000.median_us_max": 30000.0,
+  "options_append_1_10000.median_us_max": 500000.0,
+  "options_update_full_1000.median_us_max": 30000.0,
+  "options_update_full_10000.median_us_max": 500000.0,
+  "sparkline_update_1000.median_us_max": 20000.0,
+  "sparkline_update_10000.median_us_max": 300000.0
+}

@@ -168,6 +168,28 @@ bool check_rebind() {
     return ok;
 }
 
+// The production wiring contract (Phase 1): WindowHost builds exactly this recorder on the app's
+// registry when one was supplied, and feeds it the presented frame's cost from
+// `observe_frame_time` - the same value the overlay meter and the adaptive controller read. This
+// pins the names and units that wiring publishes; the host-side construction is exercised by the
+// window tests, which need a device.
+bool check_production_wiring() {
+    MetricsRegistry registry;
+    FrameBudgetRecorder recorder(registry, 16.666);
+    recorder.record(8.25);
+    bool ok = expect(metric_value(registry, "frame.time_us") == 8250,
+                     "the presented cost publishes as frame.time_us") &&
+              expect(metric_value(registry, "frame.budget_us") == 16666,
+                     "the configured budget publishes as frame.budget_us") &&
+              expect(metric_value(registry, "frame.budget_overruns") == 0,
+                     "an inside-budget presented frame is not an overrun");
+    recorder.record(33.5);
+    ok = expect(metric_value(registry, "frame.budget_overruns") == 1,
+                "an over-budget presented frame counts once") &&
+         ok;
+    return ok;
+}
+
 // apply() fills the overlay fields from the recorder.
 bool check_overlay_fields() {
     MetricsRegistry registry;
@@ -264,6 +286,7 @@ int main() {
     ok = check_recording() && ok;
     ok = check_no_budget() && ok;
     ok = check_rebind() && ok;
+    ok = check_production_wiring() && ok;
     ok = check_overlay_fields() && ok;
     ok = check_overlay_line() && ok;
     ok = check_naming() && ok;

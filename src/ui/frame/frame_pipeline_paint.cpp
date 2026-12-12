@@ -14,6 +14,8 @@ namespace tessera::ui::frame {
 FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& styles,
                                       paint::PaintSink& sink, bool force) const {
     FramePaint result;
+    // The paint stage bracket (Phase 1 production timers): context build plus one paint pass.
+    const FrameStageTimer paint_timer(stage_clock_);
     if (!frame_due_ && !force) {
         return result;
     }
@@ -46,6 +48,7 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
         context.view = &view;
     }
     result.stats = paint::paint_scene(root, styles, sink, context);
+    result.paint_ms = paint_timer.elapsed_ms();
     result.painted = true;
     return result;
 }
@@ -54,6 +57,7 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
                                       paint::PaintSink& sink, const rendering::RedrawPlan& plan,
                                       bool force) const {
     FramePaint result;
+    const FrameStageTimer paint_timer(stage_clock_);
     if (!frame_due_ && !force) {
         return result;
     }
@@ -94,6 +98,7 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
     }
     if (plan.full_redraw) {
         result.stats = paint::paint_scene(root, styles, sink, context);
+        result.paint_ms = paint_timer.elapsed_ms();
         result.painted = true;
         return result;
     }
@@ -103,6 +108,7 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
     ++retain_epoch_; // a partial repaint cannot reach a layer's sink, see retain_epoch_
     paint::ClippedPaintSink clipped(sink, plan.scissors);
     result.stats = paint::paint_scene(root, styles, clipped, context);
+    result.paint_ms = paint_timer.elapsed_ms();
     result.painted = true;
     return result;
 }

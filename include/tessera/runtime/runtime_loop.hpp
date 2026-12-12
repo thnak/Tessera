@@ -108,6 +108,11 @@ public:
     [[nodiscard]] double now_seconds() const {
         return clock_->now_seconds();
     }
+    // The clock itself, for a caller that brackets its own stages around the loop's ticks (the
+    // host's production stage timers, Phase 1) instead of copying the loop's instant math.
+    [[nodiscard]] Clock* stage_clock() const noexcept {
+        return clock_;
+    }
 
 private:
     Clock* clock_ = nullptr;

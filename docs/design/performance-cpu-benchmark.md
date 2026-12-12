@@ -3,6 +3,22 @@
 Part of [Performance, power, and hardware utilization](performance.md) (section 9.1). Split out so
 the hub stays under the 600-line limit; the section number is kept for existing references.
 
+## Re-baseline (2026-12-12, Phase 1)
+
+Linux, Xeon E5-2680 v4 (28 logical cores), GCC 15.2 Release, same 12 000-node
+scene, 7 measured runs after 2 warm-up: first style + layout **62.7 ms**
+(p95 65.1), full paint to draw lists **3.13 ms**, layout + paint one text
+**0.90 ms**, one size change **0.47 ms**, glass bar **0.20 ms**, damaged frame
+**0.09 ms** (6 nodes painted, 103 culled). Allocations/frame (GCC):
+idle 0, card-grid paint-dirty 9, scrolling-list paint-dirty 5, animated idle
+**3** (the recorded gap — see `animation_scale_probe`: exactly `2N+1` per
+tick). Budgets in `tests/golden/perf/cpu_benchmark.txt` are unchanged (the
+4500/1800 ms rows predate the Dec-2026 fix sequence and are loose by design);
+chart, animation-scaling, list-churn and background-service scaling now have
+their own pinned probes (`perf-chart-scale.md`, `perf-animation-scale.md`,
+`perf-list-services-scale.md`). Full Phase 1 record:
+[`performance-audit-2026-12.md`](performance-audit-2026-12.md) §8, Phase 1.
+
 ## Current measurement (2026-11-24)
 
 Windows 11, 12 logical cores, MSVC Release (`vs2026-release`), 12 000 nodes, 7 measured runs after

@@ -2,6 +2,7 @@
 
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/layout/pixel_snap.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <iterator>
@@ -25,11 +26,15 @@ bool intersects(const rendering::rhi::Rect& lhs, const rendering::rhi::Rect& rhs
 
 // Appends the full box of every glass node whose 3 sigma dependency region intersects damage.
 // The subtree flag prunes whole branches, so a non-glass tree costs one boolean per root.
+// `visits` counts the nodes actually walked (Phase 1 counters): a pruned root counts nothing,
+// which is what makes the walk's cost claim checkable instead of inferred (audit section 2 R3).
 void collect_glass_boxes(const Node& node, const std::vector<rendering::rhi::Rect>& damage_rects,
-                         float dpi_scale, std::vector<rendering::rhi::Rect>& out) {
+                         float dpi_scale, std::vector<rendering::rhi::Rect>& out,
+                         std::size_t& visits) {
     if (!node.rendered() || !node.glass_subtree()) {
         return;
     }
+    ++visits;
     if (node.glass_blur_sigma() > 0.0f) {
         const rendering::rhi::Rect dependency = node_glass_dependency_rect(node, dpi_scale);
         for (const rendering::rhi::Rect& rect : damage_rects) {
@@ -43,16 +48,18 @@ void collect_glass_boxes(const Node& node, const std::vector<rendering::rhi::Rec
         }
     }
     for (const auto& child : node.live_children()) {
-        collect_glass_boxes(*child, damage_rects, dpi_scale, out);
+        collect_glass_boxes(*child, damage_rects, dpi_scale, out, visits);
     }
 }
 
 // Appends the whole region of every filtered node whose region intersects damage.
 void collect_filter_boxes(const Node& node, const std::vector<rendering::rhi::Rect>& damage_rects,
-                          float dpi_scale, std::vector<rendering::rhi::Rect>& out) {
+                          float dpi_scale, std::vector<rendering::rhi::Rect>& out,
+                          std::size_t& visits) {
     if (!node.rendered() || !node.filter_subtree()) {
         return;
     }
+    ++visits;
     if (node.filter_reach() > 0.0f) {
         const rendering::rhi::Rect region = node_filter_region(node, dpi_scale);
         if (has_area(region)) {
@@ -65,16 +72,18 @@ void collect_filter_boxes(const Node& node, const std::vector<rendering::rhi::Re
         }
     }
     for (const auto& child : node.live_children()) {
-        collect_filter_boxes(*child, damage_rects, dpi_scale, out);
+        collect_filter_boxes(*child, damage_rects, dpi_scale, out, visits);
     }
 }
 
 // Appends the whole region of every blended node whose region intersects damage.
 void collect_blend_boxes(const Node& node, const std::vector<rendering::rhi::Rect>& damage_rects,
-                         float dpi_scale, std::vector<rendering::rhi::Rect>& out) {
+                         float dpi_scale, std::vector<rendering::rhi::Rect>& out,
+                         std::size_t& visits) {
     if (!node.rendered() || !node.blend_subtree()) {
         return;
     }
+    ++visits;
     if (node.blend_mode() != rendering::gpu::LayerBlendMode::Normal) {
         const rendering::rhi::Rect region = node_blend_region(node, dpi_scale);
         if (has_area(region)) {
@@ -87,7 +96,7 @@ void collect_blend_boxes(const Node& node, const std::vector<rendering::rhi::Rec
         }
     }
     for (const auto& child : node.live_children()) {
-        collect_blend_boxes(*child, damage_rects, dpi_scale, out);
+        collect_blend_boxes(*child, damage_rects, dpi_scale, out, visits);
     }
 }
 
@@ -167,7 +176,11 @@ std::size_t DamageTracker::add_glass_dependencies(const Node& root,
     // does not allocate here.
     damage_scratch_.assign(damage.rects().begin(), damage.rects().end());
     glass_scratch_.clear();
-    collect_glass_boxes(root, damage_scratch_, dpi_scale, glass_scratch_);
+    std::size_t visits = 0;
+    collect_glass_boxes(root, damage_scratch_, dpi_scale, glass_scratch_, visits);
+    // Published once per walk: the counter is a whole-walk count, so this is one relaxed add
+    // per presented frame and never a per-node atomic (the perf-registry rule).
+    perf::bump(perf::Counter::DependencyWalkVisits, visits);
     for (const rendering::rhi::Rect& box : glass_scratch_) {
         damage.add(box, margin);
     }
@@ -182,7 +195,9 @@ std::size_t DamageTracker::add_blend_dependencies(const Node& root,
     }
     damage_scratch_.assign(damage.rects().begin(), damage.rects().end());
     glass_scratch_.clear();
-    collect_blend_boxes(root, damage_scratch_, dpi_scale, glass_scratch_);
+    std::size_t visits = 0;
+    collect_blend_boxes(root, damage_scratch_, dpi_scale, glass_scratch_, visits);
+    perf::bump(perf::Counter::DependencyWalkVisits, visits);
     for (const rendering::rhi::Rect& box : glass_scratch_) {
         damage.add(box, margin);
     }
@@ -197,7 +212,9 @@ std::size_t DamageTracker::add_filter_dependencies(const Node& root,
     }
     damage_scratch_.assign(damage.rects().begin(), damage.rects().end());
     glass_scratch_.clear();
-    collect_filter_boxes(root, damage_scratch_, dpi_scale, glass_scratch_);
+    std::size_t visits = 0;
+    collect_filter_boxes(root, damage_scratch_, dpi_scale, glass_scratch_, visits);
+    perf::bump(perf::Counter::DependencyWalkVisits, visits);
     for (const rendering::rhi::Rect& box : glass_scratch_) {
         damage.add(box, margin);
     }

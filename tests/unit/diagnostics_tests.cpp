@@ -80,6 +80,30 @@ int main() {
         return 5;
     }
 
+    // Production stage durations and dependency-walk visits (Phase 1): they accumulate like the
+    // glass fields, and a written zero (a ManualClock that never advanced) adds nothing.
+    FrameDiagnosticsSample staged;
+    staged.style_ms = 1.5;
+    staged.layout_ms = 2.5;
+    staged.paint_ms = 0.5;
+    staged.frame_ms = 4.5;
+    staged.dependency_walk_visits = 12;
+    diagnostics.record(staged);
+    if (!expect(diagnostics.total_style_ms() == 1.5, "style durations accumulate") ||
+        !expect(diagnostics.total_layout_ms() == 2.5, "layout durations accumulate") ||
+        !expect(diagnostics.total_paint_ms() == 0.5, "paint durations accumulate") ||
+        !expect(diagnostics.total_frame_ms() == 4.5, "frame durations accumulate") ||
+        !expect(diagnostics.total_dependency_walk_visits() == 12, "walk visits accumulate") ||
+        !expect(diagnostics.last().frame_ms == 4.5, "the latest stage sample is kept")) {
+        return 6;
+    }
+    diagnostics.record(FrameDiagnosticsSample{});
+    if (!expect(diagnostics.total_frame_ms() == 4.5 &&
+                    diagnostics.total_dependency_walk_visits() == 12,
+                "a written-zero sample adds nothing")) {
+        return 7;
+    }
+
     tessera::testing::out() << "diagnostics: ok\n";
     return 0;
 }

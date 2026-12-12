@@ -12,6 +12,7 @@
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/image_fit.hpp"
 #include "tessera/ui/paint/vector_raster.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/text/text_renderer.hpp"
 #include "tessera/ui/text/text_shaper.hpp"
 #include "text_request_cache.hpp"
@@ -123,6 +124,9 @@ void Batched2DSink::draw_text(const TextDraw& run) {
     style.features = run.features;
     static const text::TextConstraints kNoConstraints{};
     const text::ShapedRun* cached = shapes_->runs.find(run.text, style, kNoConstraints);
+    // One relaxed add per drawn run (Phase 1): is the 2048-entry shape cache hitting, or has it
+    // thrashed past capacity (audit section 2 R5)? A miss shapes and inserts below.
+    perf::bump(cached != nullptr ? perf::Counter::SinkShapeHit : perf::Counter::SinkShapeMiss);
     if (cached == nullptr) {
         cached =
             &shapes_->runs.insert(run.text, style, kNoConstraints, shaper_->shape(run.text, style));

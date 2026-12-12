@@ -4642,11 +4642,16 @@ struct include/tessera/ui/frame_lookup_buffer.hpp tessera::ui::frame::detail::No
 header include/tessera/ui/frame_pipeline.hpp
 class include/tessera/ui/frame_pipeline.hpp tessera::runtime::RuntimeLoop
 class include/tessera/ui/frame_pipeline.hpp tessera::ui::frame::FramePipeline
-struct include/tessera/ui/frame_pipeline.hpp tessera::ui::frame::FramePaint
 struct include/tessera/ui/frame_pipeline.hpp tessera::ui::frame::FramePipelineConfig
-struct include/tessera/ui/frame_pipeline.hpp tessera::ui::frame::FrameRender
-struct include/tessera/ui/frame_pipeline.hpp tessera::ui::frame::FrameTick
 struct include/tessera/ui/frame_pipeline.hpp tessera::ui::frame::StyleBaseline
+
+header include/tessera/ui/frame_stage_timer.hpp
+class include/tessera/ui/frame_stage_timer.hpp tessera::ui::frame::FrameStageTimer
+
+header include/tessera/ui/frame_types.hpp
+struct include/tessera/ui/frame_types.hpp tessera::ui::frame::FramePaint
+struct include/tessera/ui/frame_types.hpp tessera::ui::frame::FrameRender
+struct include/tessera/ui/frame_types.hpp tessera::ui::frame::FrameTick
 
 header include/tessera/ui/gesture.hpp
 class include/tessera/ui/gesture.hpp tessera::ui::GestureArena

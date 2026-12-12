@@ -617,6 +617,16 @@ target_link_libraries(app_host_tests PRIVATE tessera_app tessera_runtime)
 
 add_test(NAME app_host COMMAND app_host_tests)
 
+# The Phase 1 production-diagnostics record: one FrameDiagnosticsSample per end_frame, stage
+# durations under a ManualClock, the allocation-hook differencing, and the layout text cache's
+# counters in the perf registry (docs/design/perf-diagnostics-wiring.md).
+add_executable(app_host_diagnostics_tests
+    app_host_diagnostics_tests.cpp)
+
+target_link_libraries(app_host_diagnostics_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME app_host_diagnostics COMMAND app_host_diagnostics_tests)
+
 # A host built over an ALREADY SETTLED tree must still paint its first frame (the Android fold
 # defect, docs/guides/android-lane.md section 3.19). Destroying and recreating the surface rebuilds
 # the host around the shell's live scene, whose nodes are clean, so a damage-only first frame planned

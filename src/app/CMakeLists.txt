@@ -56,6 +56,8 @@ add_library(tessera_app STATIC
     # The direct-paint half of AppHost (#1112, ADR-135): the one PaintContext paint_scene builds
     # and the effective node paint hook it forwards. Split out of host.cpp, at its size budget.
     host_paint.cpp
+    # The per-frame diagnostics record (Phase 1): one FrameDiagnosticsSample per end_frame.
+    host_diagnostics.cpp
     # Whether the selector tree and its memo survive a restyle, and which subtrees recompute.
     host_style_tree.cpp
     # The ADR-041 settle loop's host half (issue #693): the shared restyle-and-layout sequence, the

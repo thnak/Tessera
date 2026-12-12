@@ -17,6 +17,7 @@
 #include "tessera/app/recovery_policy.hpp"
 #include "tessera/app/system_motion.hpp"
 #include "tessera/app/window.hpp"
+#include "tessera/diagnostics/frame_budget.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/diagnostics/offscreen_pressure.hpp"
 #include "tessera/hal/clipboard.hpp"
@@ -255,6 +256,7 @@ struct WindowHost::Impl {
     // `diagnosticsOverlay`: the meter reads the same frame cost the adaptive controller gets, and
     // `draw_diagnostics_overlay` paints the panel after the scene, before the renderer ends.
     FrameRateMeter overlay_meter;
+    std::optional<diagnostics::FrameBudgetRecorder> frame_budget; // P1 gauges; borrowed registry
     std::size_t overlay_scissors = 0;
     void draw_diagnostics_overlay(bool full_repaint);
 

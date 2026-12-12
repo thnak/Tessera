@@ -52,14 +52,23 @@ namespace {
 
 bool g_counting = false;
 std::size_t g_allocations = 0;
+// Cumulative total across every counted window, for the host's allocation hook (Phase 1): the
+// host differences successive readings, so each recorded frame's `allocations` is that frame's
+// count - the same number this harness already averages.
+std::size_t g_allocations_cumulative = 0;
 
 void count(std::size_t size) {
     if (g_counting) {
         ++g_allocations;
+        ++g_allocations_cumulative;
         if (tessera::probe::g_track_sites) {
             tessera::probe::record_site(size);
         }
     }
+}
+
+std::size_t cumulative_allocations(void*) noexcept {
+    return g_allocations_cumulative;
 }
 
 } // namespace
@@ -262,6 +271,10 @@ std::size_t measure(SceneKind kind, Action action, int count, int warmup, int fr
     config.height = 720.0f;
     tessera::app::AppHost host(*scene.root, tessera::ui::style::compile_stylesheet(kSheet), loop,
                                config);
+    // The Phase 1 allocation hook: this binary replaced the global operator new, so it is the one
+    // producer that can fill the recorded sample's `allocations` (differenced per frame by the
+    // host). It changes no counted frame: the hook reads a counter the harness already maintains.
+    host.set_allocation_counter(&cumulative_allocations);
     CountingSink sink;
 
     std::size_t total = 0;

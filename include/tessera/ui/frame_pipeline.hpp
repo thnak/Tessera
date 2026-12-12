@@ -10,6 +10,8 @@
 #include "tessera/ui/frame/tick_host.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_lookup_buffer.hpp"
+#include "tessera/ui/frame_stage_timer.hpp"
+#include "tessera/ui/frame_types.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/layer_promotion.hpp"
@@ -83,36 +85,6 @@ struct FramePipelineConfig {
     // output inside the viewport is unchanged. The full `paint_frame` overload (no plan) never
     // culls.
     bool cull_paint = true;
-};
-
-struct FrameTick {
-    animation::AnimationTickResult animation;
-    bool needs_style = false;
-    bool needs_layout = false;
-};
-
-struct FrameRender {
-    layout::DamagePassResult damage;
-    rendering::RedrawPlan redraw_plan;
-    bool full_redraw = false;
-    bool should_render = false;
-    // Interpolated transform boxes left out of damage because they moved less than
-    // `FramePipelineConfig::interpolation_epsilon_px` since they were last painted.
-    std::size_t interpolation_suppressed = 0;
-    // Glass nodes whose full box was added to damage because accumulated damage intersected their
-    // 3 sigma dependency region (docs/specs/glass-v1.md section 7).
-    std::size_t glass_dependencies = 0;
-    // Filtered nodes whose whole region was added because accumulated damage touched their halo
-    // (docs/design/gpu/offscreen-layers.md section 5d).
-    std::size_t filter_dependencies = 0;
-    // Blended nodes whose whole region was added because accumulated damage touched their box
-    // (docs/design/gpu/offscreen-layers.md section 5.2g).
-    std::size_t blend_dependencies = 0;
-};
-
-struct FramePaint {
-    paint::PaintStats stats;
-    bool painted = false;
 };
 
 // What one style sync last saw for a node (issue #701): the style's identity (its shared entries
@@ -393,9 +365,14 @@ public:
     [[nodiscard]] bool interpolation() const {
         return config_.interpolation;
     }
-    // The clamped alpha used by the most recent tick().
+    // The clamped alpha used by the most recent tick() (see the tick overloads).
     [[nodiscard]] double interpolation_alpha() const {
         return alpha_;
+    }
+
+    // Borrowed stage clock (P1); null (default) makes every duration 0.
+    void set_stage_clock(const runtime::Clock* clock) noexcept {
+        stage_clock_ = clock;
     }
 
 private:
@@ -488,6 +465,7 @@ private:
     // tick.
     mutable std::vector<std::uint64_t> spring_targets_scratch_;
     double alpha_ = 0.0;
+    const runtime::Clock* stage_clock_ = nullptr; // borrowed; see set_stage_clock
     bool interpolate_ = false;
     bool reduce_effects_ = false;
     // Registered hooks in add order plus the one direct hook, always painted last. Borrowed; see

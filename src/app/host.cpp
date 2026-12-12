@@ -140,6 +140,7 @@ AppHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime
     provider_view = provider.get();
     pipeline = std::make_unique<ui::frame::FramePipeline>(animations, this->loop, tracker, *damage,
                                                           dirty, this->config.pipeline);
+    pipeline->set_stage_clock(loop.stage_clock()); // P1 stage brackets read the loop's clock
     // `@keyframes` for the animation half of the style bridge. The pipeline borrows the vector, so
     // the pointer is refreshed after every rebuild_cascade() that replaces `sheet` (issue #271).
     pipeline->set_style_keyframes(&this->sheet.keyframes());
@@ -325,6 +326,8 @@ AppHost::~AppHost() {
 HostFrame AppHost::begin_frame(double dt, double alpha) {
     Impl& state = *impl_;
     HostFrame frame;
+    // Production stage bracket (Phase 1): the style/layout split below, on the loop's clock.
+    const ui::frame::FrameStageTimer frame_timer(state.loop.stage_clock());
     // Overlay opens and closes land on the frame boundary, before anything reads the tree.
     if (state.overlay_host) {
         state.overlay_host->flush();
@@ -365,6 +368,9 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
         state.settle_layout();
     };
     const bool geometry_work = frame.tick.needs_style || frame.tick.needs_layout;
+    // The style half ends where layout begins (tick, latches, restyle); the pass, settle rounds
+    // and damage derivation after it are layout cost.
+    state.last_style_ms = frame_timer.elapsed_ms();
     state.layout_frame(frame, geometry_work);
     // The canvas colour comes from the app's root view, but it is painted over the whole window:
     // when it changes, the damage of the one dirty node does not cover the rest.
@@ -405,21 +411,16 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     frame.render = state.pipeline->finish_frame(state.root);
     frame.frame_due = state.pipeline->frame_due();
     state.last_render = frame.render;
+    // Closes after finish_frame, so the damage derivation is inside the layout half.
+    state.last_layout_ms = frame_timer.elapsed_ms() - state.last_style_ms;
+    if (!(state.last_layout_ms > 0.0)) {
+        state.last_layout_ms = 0.0; // never a negative stage
+    }
     return frame;
 }
 
-ui::frame::FramePaint AppHost::paint(ui::paint::PaintSink& sink, bool force) {
-    Impl& state = *impl_;
-    const rendering::RedrawPlan& plan = state.last_render.redraw_plan;
-    if (force && !plan.full_redraw && plan.scissors.empty()) {
-        // A forced paint with no plan (first exposure, post-recovery) must still cover the window;
-        // the plan-driven overload would return without painting because it has no regions.
-        return state.pipeline->paint_frame(state.root, *state.provider, sink, true);
-    }
-    return state.pipeline->paint_frame(state.root, *state.provider, sink, plan, force);
-}
-
-void AppHost::end_frame() {
+void AppHost::end_frame() { // paint() lives in host_paint.cpp; the record in host_diagnostics.cpp
+    impl_->record_frame_diagnostics();
     impl_->note_frame_end();
     impl_->dirty.clear(impl_->root, ui::Dirty::All);
 }

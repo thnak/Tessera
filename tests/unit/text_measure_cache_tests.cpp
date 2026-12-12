@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
 
 #include <algorithm>
@@ -183,6 +184,31 @@ int main() {
                 !expect(stress.size() == model.size(), "stress size")) {
                 return 12;
             }
+        }
+    }
+
+    // Phase 1 promotion: the process-wide perf registry mirrors this cache's local Stats exactly,
+    // one relaxed add per event, so a bench can attribute layout text work without owning a
+    // cache instance. Deterministic: deltas between snapshots, never wall time.
+    {
+        tessera::ui::perf::reset();
+        TextMeasureCache promoted(measurer, 2);
+        promoted.measure("x", style, constraints);
+        promoted.measure("x", style, constraints);
+        promoted.measure("y", style, constraints);
+        promoted.measure("z", style, constraints);
+        const auto promoted_snapshot = tessera::ui::perf::snapshot();
+        const auto at = [&promoted_snapshot](tessera::ui::perf::Counter counter) {
+            return promoted_snapshot[static_cast<std::size_t>(counter)];
+        };
+        if (!expect(at(tessera::ui::perf::Counter::TextMeasureMiss) == 3, "registry miss count") ||
+            !expect(at(tessera::ui::perf::Counter::TextMeasureHit) == 1, "registry hit count") ||
+            !expect(at(tessera::ui::perf::Counter::TextMeasureEvict) == 1,
+                    "registry evict count") ||
+            !expect(promoted.stats().misses == 3 && promoted.stats().hits == 1 &&
+                        promoted.stats().evictions == 1,
+                    "the registry mirrors the local stats")) {
+            return 13;
         }
     }
 

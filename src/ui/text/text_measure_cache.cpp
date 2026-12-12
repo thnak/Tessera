@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/text/text_cache_key.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
 
@@ -172,10 +173,14 @@ TextMetrics TextMeasureCache::measure(std::string_view text, const TextStyle& st
         const EntryList::iterator entry = *found;
         impl_->entries.splice(impl_->entries.begin(), impl_->entries, entry);
         ++impl_->stats.hits;
+        // Phase 1 promotion: the process-wide mirror of the cache-local Stats above, so a bench
+        // or a test can attribute layout text work without owning a cache instance.
+        perf::bump(perf::Counter::TextMeasureHit);
         return entry->metrics;
     }
 
     ++impl_->stats.misses;
+    perf::bump(perf::Counter::TextMeasureMiss);
     const TextMetrics metrics = impl_->measurer->measure(text, style, constraints);
 
     impl_->entries.push_front(Entry{hash, std::string(text), style, constraints, metrics});
@@ -186,6 +191,7 @@ TextMetrics TextMeasureCache::measure(std::string_view text, const TextStyle& st
         impl_->index.erase(last, last->hash);
         impl_->entries.erase(last);
         ++impl_->stats.evictions;
+        perf::bump(perf::Counter::TextMeasureEvict);
     }
     return metrics;
 }

@@ -20,6 +20,13 @@ void WindowHost::Impl::init_offscreen_diagnostics() {
     own_logger.add_sink(stderr_sink);
     diagnostics::Logger* const logger = options.logger != nullptr ? options.logger : &own_logger;
     offscreen_pressure = diagnostics::OffscreenPressureReporter(logger, options.metrics);
+    // The frame-budget recorder (Phase 1): registers its three gauges/counter on the app's own
+    // registry when one was supplied, so `frame.time_us` has a production producer instead of
+    // existing only in a GPU test. The registry is borrowed and outlives this host, exactly like
+    // the offscreen reporter's metrics pointer above; no registry means no recorder.
+    if (options.metrics != nullptr) {
+        frame_budget.emplace(*options.metrics, options.runtime.frame_budget_ms);
+    }
 }
 
 void WindowHost::Impl::observe_offscreen() {

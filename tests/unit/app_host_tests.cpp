@@ -10,9 +10,11 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/scene_style.hpp"
+#include "tessera/ui/text/text_measure.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -46,7 +48,7 @@ bool same_color(const Color& lhs, const Color& rhs) {
 }
 
 // Records the flat paint commands so the test can assert what the host painted without a GPU.
-class RecordingSink final : public tessera::ui::paint::PaintSink {
+class RecordingSink : public tessera::ui::paint::PaintSink {
 public:
     struct Fill {
         Rect rect;
