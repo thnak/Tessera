@@ -84,8 +84,18 @@ bool PlanWalk::collect_text_site(const ir::Node& node, unsigned node_ordinal) {
         return fail(error, "the text of `" + node.id +
                                "` inside the list template has no printable C++ type");
     }
+    int wrap_mode = -1;
+    if (node.kind == ir::NodeKind::TextArea) {
+        const auto found = node.props.find("wrap");
+        if (found != node.props.end()) {
+            wrap_mode = 1;
+            if (const auto* mode = std::get_if<std::string>(&found->second->literal)) {
+                wrap_mode = *mode == "none" ? 0 : 1;
+            }
+        }
+    }
     list.text_sites.push_back(
-        ListTextSite{node_ordinal, static_cast<unsigned>(list.text_sites.size()), text});
+        ListTextSite{node_ordinal, static_cast<unsigned>(list.text_sites.size()), text, wrap_mode});
     return true;
 }
 
