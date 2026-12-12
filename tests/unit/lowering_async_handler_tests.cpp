@@ -129,6 +129,32 @@ const ir::Handler* async_handler(const ir::Component& component) {
     return nullptr;
 }
 
+// Issue #1705: a ternary of two plain calls inside an async handler is accepted by the async
+// gate (it is a handler statement like any other) and lowers to the handler's `If` action; an
+// `await` in a ternary arm is not a handler statement and stays rejected by the async gate.
+void test_a_ternary_in_an_async_handler() {
+    expect_accepted("  const go = async () => { n > 0 ? setN(0) : setN(1); };\n",
+                    "a ternary of setters in an async handler", "<View onClick={go}/>");
+    expect_rejected("  const go = async () => { n > 0 ? await sleep(1) : setN(1); };\n",
+                    "TESSERA_JSX_SUBSET_ASYNC", "an await in a ternary arm",
+                    "<View onClick={go}/>");
+    const Compiled compiled("  const go = async () => { n > 0 ? setN(0) : setN(1); };\n",
+                            "<View onClick={go}/>");
+    const auto lowered = compiled.lower();
+    check(lowered.has_value(), "the async ternary handler lowers");
+    if (!lowered) {
+        return;
+    }
+    // A ternary of plain calls holds no await step, so the handler is not marked async — the flag
+    // means "this handler is a task" (hook_lookups), not "the arrow was spelled async".
+    const ir::Handler* handler = lowered->components.front().handlers.empty()
+                                     ? nullptr
+                                     : &lowered->components.front().handlers.front();
+    check(handler != nullptr && !handler->async && handler->actions.size() == 1 &&
+              handler->actions[0].kind == ir::ActionKind::If,
+          "the ternary is the `If` action of the handler");
+}
+
 void test_a_chain_lowers_to_a_try_over_awaits() {
     const Compiled compiled("", kChainView);
     check(compiled.ok(), "the chain is accepted: " + compiled.codes());
@@ -303,6 +329,7 @@ void test_misplaced_async() {
 } // namespace
 
 int main() {
+    test_a_ternary_in_an_async_handler();
     test_a_chain_lowers_to_a_try_over_awaits();
     test_an_async_handler_and_a_non_idempotent_flag();
     test_an_async_effect_handler_is_not_marked();

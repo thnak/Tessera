@@ -58,7 +58,7 @@ TESSERA_JSX_TYPE_NUMBER	type-number	bare `number` is not a Tessera type
 TESSERA_JSX_TYPE_STATE_UNTYPED	type-state-untyped	an empty array initial has no element type
 TESSERA_JSX_TYPE_UTILITY	type-utility	`z` is not a member of the record
 TESSERA_REACT_BIND_ID	react-bind-id	malformed bind id `Foo`
-TESSERA_REACT_BIND_MISSING	react-bind-missing	handler `f` has no `// Note: bind::<id>` annotation and its body is not made of setter calls only
+TESSERA_REACT_BIND_MISSING	react-bind-missing	handler `f` has no `// Note: bind::<id>` annotation and its body is not made of setter calls, service calls and conditional calls only
 TESSERA_REACT_BIND_POSITION	react-bind-position	`bind::` annotations go before a handler declaration or a `useEffect` statement inside a component
 TESSERA_REACT_CONTEXT_FORM	react-context-form	`Ctx` is not a context declared in this module
 TESSERA_REACT_CUSTOM_HOOK	react-custom-hook	custom hook `useThing` is not supported

@@ -210,6 +210,49 @@ void test_every_diagnostic_has_its_code() {
                 "TESSERA_REACT_HOOK_ORDER", &manifest);
 }
 
+// Issue #1705: the motivating shape — a ternary of two service calls in a hotkey-style handler —
+// lowers to one `If` whose arms are the two `callService` actions, and the evaluator reaches the
+// sink for the arm the condition selects.
+void test_a_ternary_of_service_calls() {
+    const services::ServicesManifest manifest = make_manifest();
+    const std::string_view root =
+        "<View onClick={() => count > 0 ? nav.push(route) : nav.back()} />";
+    auto file = std::make_unique<ServiceFile>("ui/Inbox.tsx", component(kNavBody, root), &manifest);
+    check(file->parsed.ok(), "the fixture parses: " + codes(file->parsed));
+    check(!file->analyzed.has_errors(), "the ternary analyses cleanly: " + file->first_code());
+    const std::vector<lowering::ModuleSource> sources{file->module_source()};
+    const lowering::ModuleLoweringResult result = lowering::lower_project(sources, "inbox");
+    check(result.has_value(), first_message(result));
+    if (!result) {
+        return;
+    }
+    const ir::Component* inbox = find_component(*result, "Inbox");
+    check(inbox != nullptr && inbox->handlers.size() == 1 && inbox->handlers[0].actions.size() == 1,
+          "the handler is one conditional action");
+    if (inbox == nullptr || inbox->handlers.empty() || inbox->handlers[0].actions.empty()) {
+        return;
+    }
+    const ir::Action& action = inbox->handlers[0].actions[0];
+    check(action.kind == ir::ActionKind::If && action.guard != nullptr &&
+              action.then_actions.size() == 1 && action.else_actions.size() == 1 &&
+              action.then_actions[0].kind == ir::ActionKind::CallService &&
+              action.then_actions[0].method == "push" &&
+              action.else_actions[0].kind == ir::ActionKind::CallService &&
+              action.else_actions[0].method == "back",
+          "the arms are the two service calls");
+    for (const auto& [count, method] :
+         {std::pair<int, const char*>{1, "push"}, std::pair<int, const char*>{0, "back"}}) {
+        eval::Evaluator evaluator;
+        Recorded recorded;
+        evaluator.set_service_call_sink(&on_service_call, &recorded);
+        eval::Scope scope{{"prop::route", eval::Value::of_string("/compose")},
+                          {"state::count", eval::Value::of_int(count)}};
+        check(evaluator.run(inbox->handlers[0].actions, scope).has_value(), "the handler runs");
+        check(recorded.target == "svc::nav" && recorded.method == method,
+              std::string("count ") + std::to_string(count) + " calls " + method);
+    }
+}
+
 void test_a_use_without_a_call_still_compiles() {
     const services::ServicesManifest manifest = make_manifest();
     const ServiceFile file("ui/Inbox.tsx",
@@ -226,6 +269,7 @@ int main() {
     test_lowering_produces_the_requirement_and_the_call();
     test_the_evaluator_reaches_the_sink_with_evaluated_arguments();
     test_every_diagnostic_has_its_code();
+    test_a_ternary_of_service_calls();
     test_a_use_without_a_call_still_compiles();
     if (failures == 0) {
         std::cout << "services frontend tests passed\n";

@@ -98,6 +98,63 @@ void test_else_if_chain() {
              "`else if` nests in the else branch");
 }
 
+void test_ternary_statement() {
+    // Issue #1705: a ternary of two setter calls lowers to the same `If` action as the `if`/`else`
+    // statement, in block and concise arrow bodies alike.
+    const auto block =
+        parse(component_with_handler("    busy ? setBusy(false) : setBusy(true);\n"));
+    const auto block_result = lower(*block);
+    check(block_result.has_value(),
+          "the ternary statement lowers: " + describe_errors(*block, block_result));
+    if (block_result) {
+        check_eq(describe(*block_result),
+                 expected("  if {\"kind\":\"ref\",\"id\":\"state::busy\"} then [set state::busy = "
+                          "{\"kind\":\"literal\",\"value\":false}; ] else [set state::busy = "
+                          "{\"kind\":\"literal\",\"value\":true}; ]\n"),
+                 "a ternary of two setter calls is an `If` action");
+    }
+    const auto concise =
+        parse(component("  const [busy, setBusy] = useState<boolean>(false);\n"
+                        "  const flip = () => busy ? setBusy(false) : setBusy(true);\n",
+                        "<View onClick={flip} />"));
+    const auto concise_result = lower(*concise);
+    check(concise_result.has_value(),
+          "the concise ternary lowers: " + describe_errors(*concise, concise_result));
+}
+
+void test_negated_guard_statement() {
+    // The `!`-negated single call is the guarded form with the branches swapped: one action whose
+    // guard is the negation, running only when the negated condition does not hold.
+    const auto fixture = parse(component_with_handler("    !busy && setBusy(true);\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the negated guard lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    check_eq(describe(*lowered),
+             expected("  set state::busy = {\"kind\":\"literal\",\"value\":true}\n"),
+             "one setter action; the guard is asserted by the evaluator/codegen suites");
+}
+
+void test_ternary_in_a_branch_of_an_if() {
+    // A ternary inside an `if` branch is an `If` inside a branch list, like a nested `if`.
+    const auto fixture =
+        parse(component_with_handler("    if (disabled) {\n"
+                                     "      busy ? setBusy(false) : setBusy(true);\n"
+                                     "    }\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the branch ternary lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    check_eq(describe(*lowered),
+             expected("  if {\"kind\":\"ref\",\"id\":\"prop::disabled\"} then [if "
+                      "{\"kind\":\"ref\",\"id\":\"state::busy\"} then [set state::busy = "
+                      "{\"kind\":\"literal\",\"value\":false}; ] else [set state::busy = "
+                      "{\"kind\":\"literal\",\"value\":true}; ]; ]\n"),
+             "a ternary inside an `if` branch");
+}
+
 void test_const_local_is_inlined() {
     // `const next = !busy;` is a local, so it produces no action and is inlined at its use.
     const auto fixture = parse(component_with_handler("    const next = !busy;\n"
@@ -182,6 +239,9 @@ int main() {
     test_if_with_early_return();
     test_if_else();
     test_else_if_chain();
+    test_ternary_statement();
+    test_negated_guard_statement();
+    test_ternary_in_a_branch_of_an_if();
     test_const_local_is_inlined();
     test_const_inside_a_branch();
     test_nested_if();

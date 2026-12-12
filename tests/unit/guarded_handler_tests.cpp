@@ -112,6 +112,111 @@ void test_codegen_wraps_the_action_in_an_if() {
           "the generated handler tests the key before assigning");
 }
 
+// Issue #1705: the conditional call `e.key === "Escape" || open ? setOpen(true) : setOpen(false)`
+// is one `If` action, so the evaluator picks a branch and codegen emits a real `if`/`else` — the
+// same differential property as a sequential guarded statement.
+const std::string kTogglePage =
+    "import { useState, KeyEvent } from \"tessera\";\n"
+    "function Menu() {\n"
+    "  const [open, setOpen] = useState<boolean>(true);\n"
+    "  return (\n"
+    "    <View role=\"menu\" tabIndex={0} aria-label=\"Menu\"\n"
+    "      onKeyDown={(e: KeyEvent) => e.key === \"Escape\" ? setOpen(false) : setOpen(true)}>\n"
+    "      <Text>{open ? \"open\" : \"closed\"}</Text>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
+void test_ternary_lowers_to_one_if_action() {
+    std::unique_ptr<FileFixture> keep;
+    const auto result = lower_menu(keep, kTogglePage);
+    check(result.has_value(), "a ternary handler lowers: " + first_message(result));
+    if (!result) {
+        return;
+    }
+    const ir::Handler* handler = only_handler(*result);
+    check(handler != nullptr && handler->actions.size() == 1, "one inline handler, one action");
+    if (handler == nullptr || handler->actions.size() != 1) {
+        return;
+    }
+    const ir::Action& action = handler->actions[0];
+    check(action.kind == ir::ActionKind::If && action.guard != nullptr,
+          "the ternary is an `If` action with the condition as its guard");
+    check(action.then_actions.size() == 1 && action.else_actions.size() == 1 &&
+              action.then_actions[0].target == "state::open" &&
+              action.else_actions[0].target == "state::open",
+          "each arm is the setter action for the same cell");
+}
+
+void test_evaluator_picks_the_ternary_branch() {
+    std::unique_ptr<FileFixture> keep;
+    const auto result = lower_menu(keep, kTogglePage);
+    const ir::Handler* handler = result ? only_handler(*result) : nullptr;
+    check(handler != nullptr, "the handler lowers");
+    if (handler == nullptr) {
+        return;
+    }
+    for (const auto& [key, expected] :
+         {std::pair<const char*, bool>{"a", true}, std::pair<const char*, bool>{"Escape", false}}) {
+        eval::Scope scope;
+        scope["state::open"] = eval::Value::of_bool(!expected);
+        scope["e.key"] = eval::Value::of_string(key);
+        eval::Evaluator evaluator;
+        const auto ran = evaluator.run(handler->actions, scope);
+        check(ran.has_value(), std::string("the handler runs for key ") + key);
+        const bool* open = scope["state::open"].as_bool();
+        check(open != nullptr && *open == expected,
+              std::string("key ") + key + " leaves the state " + (expected ? "open" : "closed"));
+    }
+}
+
+void test_codegen_emits_the_ternary_as_if_else() {
+    std::unique_ptr<FileFixture> keep;
+    auto lowered = lower_menu(keep, kTogglePage);
+    check(lowered.has_value(), "the component lowers");
+    if (!lowered) {
+        return;
+    }
+    ir::IrModule module;
+    module.name = lowered->name;
+    module.components = std::move(lowered->components);
+    module.bindings = std::move(lowered->bindings);
+    module.stylesheets = std::move(lowered->stylesheets);
+    const auto generated = codegen::generate(module);
+    check(generated.has_value(),
+          "codegen accepts a ternary handler: " +
+              (generated || generated.error().empty() ? std::string() : generated.error().front()));
+    if (!generated) {
+        return;
+    }
+    std::string source;
+    for (const codegen::GeneratedFile& file : *generated) {
+        source += file.text;
+    }
+    check(source.find("tessera::ui::key_is(e, \"Escape\")") != std::string::npos &&
+              source.find("if (") != std::string::npos && source.find("else") != std::string::npos,
+          "the generated handler is an `if`/`else` on the key test");
+}
+
+void test_negated_guard_evaluates() {
+    std::unique_ptr<FileFixture> keep;
+    std::string text = kPage;
+    text.replace(text.find("e.key === \"Escape\" && setOpen(false)"), 36,
+                 "!open && setOpen(false)");
+    const auto result = lower_menu(keep, text);
+    const ir::Handler* handler = result ? only_handler(*result) : nullptr;
+    check(handler != nullptr, "the negated guard lowers: " + first_message(result));
+    if (handler == nullptr) {
+        return;
+    }
+    eval::Scope scope;
+    scope["state::open"] = eval::Value::of_bool(true);
+    eval::Evaluator evaluator;
+    check(evaluator.run(handler->actions, scope).has_value(), "the handler runs");
+    const bool* open = scope["state::open"].as_bool();
+    check(open != nullptr && *open, "a negated guard that does not hold skips the setter");
+}
+
 void test_unguarded_non_setter_is_still_rejected() {
     std::unique_ptr<FileFixture> keep;
     std::string text = kPage;
@@ -209,6 +314,10 @@ int main() {
     test_guard_lowers_onto_the_action();
     test_evaluator_skips_a_false_guard();
     test_codegen_wraps_the_action_in_an_if();
+    test_ternary_lowers_to_one_if_action();
+    test_evaluator_picks_the_ternary_branch();
+    test_codegen_emits_the_ternary_as_if_else();
+    test_negated_guard_evaluates();
     test_unguarded_non_setter_is_still_rejected();
     if (jsx_test::failures != 0) {
         std::cerr << jsx_test::failures << " check(s) failed\n";

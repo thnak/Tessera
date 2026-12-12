@@ -57,6 +57,16 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
     if (expr.kind == ExprKind::Binary && expr.text == "&&" && expr.operands.size() == 2) {
         return expr.operands[1]->kind == ExprKind::Call && is_setter_call(ctx, *expr.operands[1]);
     }
+    // Issue #1705: `condition ? call(...) : call(...)` — one conditional statement whose two arms
+    // are each a single call of one of the forms below. The condition is a pure expression the
+    // lowering checks (as for `if`); a nested ternary or a guarded call in an arm is a different
+    // statement shape and stays out, exactly as lowering accepts it. Lowering turns the statement
+    // into one `If` action, the same IR an `if`/`else` produces.
+    if (expr.kind == ExprKind::Conditional && expr.operands.size() == 3 && expr.operands[0] &&
+        expr.operands[1] && expr.operands[2]) {
+        return expr.operands[1]->kind == ExprKind::Call && is_setter_call(ctx, *expr.operands[1]) &&
+               expr.operands[2]->kind == ExprKind::Call && is_setter_call(ctx, *expr.operands[2]);
+    }
     if (expr.kind != ExprKind::Call || expr.operands.empty()) {
         return false;
     }
@@ -121,7 +131,8 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
 }
 
 // Spec 9.2, extended by ADR-066 item 2: a handler body may also hold `if`/`else`, `const` and an
-// early `return;`, as lowering accepts; another body is still `TESSERA_REACT_BIND_MISSING`.
+// early `return;`, as lowering accepts; another body is still `TESSERA_REACT_BIND_MISSING`. Issue
+// #1705 adds the ternary statement of `is_setter_call`, so both passes name the same statements.
 bool is_handler_statement(const Context& ctx, const Expr& statement);
 
 // The statements of one `if`/`else` branch, which are handler statements too. An `else if` nests an
@@ -199,7 +210,7 @@ void check_preview_body(Context& ctx, const jsx::Statement& statement) {
     }
     const bool in_rules =
         std::all_of(arrow.operands.begin(), arrow.operands.begin() + static_cast<long>(count),
-                    [&](const jsx::ExprPtr& body) { return is_setter_call(ctx, *body); });
+                    [&](const jsx::ExprPtr& body) { return is_handler_statement(ctx, *body); });
     if (!in_rules) {
         ctx.warning("TESSERA_REACT_PREVIEW_BODY",
                     "the body of native handler `" + name +
@@ -253,10 +264,10 @@ void classify_declared_arrow(Context& ctx, const jsx::Statement& statement) {
             "TESSERA_REACT_BIND_MISSING",
             "handler `" + name +
                 "` has no `// Note: bind::<id>` annotation and its body is not made of setter "
-                "calls only",
+                "calls, service calls and conditional calls only",
             statement.span,
             "add `// Note: bind::<id>` on the line before it, or reduce the body to setter "
-            "calls");
+            "calls and conditional calls");
         add_arrow(ctx, arrow, ArrowRole::Other);
     }
 }

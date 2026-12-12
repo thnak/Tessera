@@ -120,7 +120,10 @@ Rules:
 - Event handlers are `bind::<id>` members of the developer-owned component class (a required member reached through a generated dispatch thunk; [ADR-040](../../decisions/ADR-040-generated-base-and-developer-class.md), [`developer-workflow.md`](../guides/developer-workflow.md)). A missing member is a compile error.
 - Handlers receive a normalized event object (`target`, `currentTarget`, position, key, etc.).
 - Handlers may call state setters, request focus, or start animations; they must not block or
-  mutate the scene graph directly.
+  mutate the scene graph directly. An inline handler may also pick between two such calls with a
+  ternary — `cond ? pause() : resume()` (issue #1705; the accepted shape is
+  [`jsx-subset-v1.md`](jsx-subset-v1.md) section 9.2) — which needs no `bind::` member; anything
+  beyond one call per arm stays a native handler.
 - `stopPropagation`/`preventDefault` map to the scene/input dispatcher; `handled` is advisory. An inline TSX
   handler may call `e.stopPropagation()` (the `stopPropagation` IR action, ADR-100); `preventDefault` is native-only.
 

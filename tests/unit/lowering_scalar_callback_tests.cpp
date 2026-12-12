@@ -99,6 +99,13 @@ void test_rejections() {
         "type S = { onChange?: (value: int) => void };\n"
         "export function Step({ onChange }: S) { return <Button onClick={onChange}>x</Button>; }\n",
         "a scalar callback as the handler of an intrinsic event");
+    // Issue #1705: the callback check walks the branches of a conditional call, so a scalar
+    // callback called with no argument in an arm is rejected like a sequential call.
+    expect_rejected(
+        "type S = { onChange?: (value: int) => void };\n"
+        "export function Step({ onChange }: S) { return <Button onClick={() => true ? onChange() "
+        ": onChange(1)}>x</Button>; }\n",
+        "a scalar callback called without its argument in a ternary arm");
 }
 
 } // namespace
