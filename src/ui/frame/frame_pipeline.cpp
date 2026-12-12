@@ -217,7 +217,10 @@ void FramePipeline::tick_springs(Node& root, double dt, animation::AnimationTick
     if (springs_.empty()) {
         return;
     }
-    const std::vector<std::uint64_t> targets = springs_.targets();
+    // Retained scratch, like `node_lookup_buffer_`: a fresh `targets()` vector per tick paid an
+    // allocation and an O(n^2) dedup from empty every tick; the scratch keeps its capacity and
+    // `targets_into` clears it before refilling (swap-not-assign discipline).
+    const std::vector<std::uint64_t>& targets = springs_.targets_into(spring_targets_scratch_);
     detail::NodeLookup lookup(node_lookup_buffer_);
     detail::resolve_ids(root, lookup, targets, [](std::uint64_t target) { return target; });
     for (const std::uint64_t target : targets) {

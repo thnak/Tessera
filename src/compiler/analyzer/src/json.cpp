@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <string>
+#include <unordered_set>
 
 namespace tessera::compiler::jsx::json {
 namespace {
@@ -91,6 +92,11 @@ private:
     std::optional<Value> parse_object(std::size_t depth) {
         ++position_; // '{'
         Value::Object members;
+        // Duplicate detection is a side set, not a scan of `members` (the harness parser's S13
+        // fix, `src/harness/json_parse.cpp`): `Object` is a vector to preserve document order, so
+        // the old linear scan made a wide object quadratic on untrusted manifest input. The set
+        // is local to this object, so nesting is unaffected and the emitted value is unchanged.
+        std::unordered_set<std::string> seen_keys;
         skip_space();
         if (consume('}')) {
             return Value(std::move(members));
@@ -108,10 +114,8 @@ private:
                 return std::nullopt;
             }
             const std::string name(*key->as_string());
-            for (const Member& member : members) {
-                if (member.first == name) {
-                    return fail(ErrorCode::DuplicateKey);
-                }
+            if (!seen_keys.insert(name).second) {
+                return fail(ErrorCode::DuplicateKey);
             }
             skip_space();
             if (!consume(':')) {

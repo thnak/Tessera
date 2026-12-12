@@ -189,6 +189,7 @@ bool AtspiBridge::handle_properties(const ParsedMessage& call, A11yIndex index,
         if (!write_property_value(writer, index, interface, property)) {
             start_error(call.header, kInvalidArgs, "unknown property");
         }
+        // Failure is counted and retained by `finish_reply` for `dispatch`; the call is handled.
         std::ignore = finish_reply(out);
         return true;
     }

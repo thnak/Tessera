@@ -381,6 +381,38 @@ bool application(AtspiBridge& bridge) {
     return expect_equal(reader.read_string(), "en", "application locale");
 }
 
+// A reply the wire cannot carry (a value past the wire text cap) must not vanish silently: the
+// handler reports the call handled, nothing is appended, `dispatch` returns the failure, and
+// `failed_replies` counts the loss. The next well-formed call succeeds and does not re-count.
+bool failed_reply_is_counted_and_returned() {
+    tessera::ui::a11y::BridgeConfig config;
+    // Past `kMaxWireText` (512): `write_string` fails, so `end_message` reports it.
+    config.application_name.assign(600, 'x');
+    AtspiBridge failing{config};
+    failing.publish(make_snapshot());
+    failing.set_bus_name(":1.42");
+    if (!expect(failing.failed_replies() == 0, "no failed replies before the oversized call")) {
+        return false;
+    }
+
+    const std::vector<std::uint8_t> raw =
+        encode(Call{path_of(0), std::string(kApplicationInterface), "GetApplicationName", "", {}});
+    std::vector<std::uint8_t> out;
+    const auto dispatched = failing.dispatch(raw, out);
+    if (!expect(!dispatched.has_value(), "an unencodable reply fails the dispatch") ||
+        !expect(dispatched.error() == tessera::dbus::WireError::TooLarge,
+                "the retained wire error is returned") ||
+        !expect(out.empty(), "a failed reply appends nothing") ||
+        !expect(failing.failed_replies() == 1, "the lost reply is counted")) {
+        return false;
+    }
+
+    const Exchange recovered = exchange(
+        failing, Call{path_of(0), std::string(kApplicationInterface), "GetLocale", "", {}});
+    return is_return(recovered, "(ss)") &&
+           expect(failing.failed_replies() == 1, "a good reply does not re-count the failure");
+}
+
 } // namespace
 
 int main() {
@@ -407,6 +439,9 @@ int main() {
     }
     if (!application(bridge)) {
         return 6;
+    }
+    if (!failed_reply_is_counted_and_returned()) {
+        return 7;
     }
     std::cout << "a11y_atspi_bridge: ok\n";
     return 0;

@@ -120,13 +120,19 @@ std::size_t SpringRuntime::stop_target(std::uint64_t target) {
     return before - entries_.size();
 }
 
-std::vector<std::uint64_t> SpringRuntime::targets() const {
-    std::vector<std::uint64_t> result;
+std::vector<std::uint64_t>& SpringRuntime::targets_into(std::vector<std::uint64_t>& out) const {
+    out.clear();
     for (const Entry& entry : entries_) {
-        if (std::find(result.begin(), result.end(), entry.target) == result.end()) {
-            result.push_back(entry.target);
+        if (std::find(out.begin(), out.end(), entry.target) == out.end()) {
+            out.push_back(entry.target);
         }
     }
+    return out;
+}
+
+std::vector<std::uint64_t> SpringRuntime::targets() const {
+    std::vector<std::uint64_t> result;
+    (void)targets_into(result);
     return result;
 }
 

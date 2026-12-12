@@ -4,8 +4,10 @@
 #include "tessera/ui/animation/spring_runtime.hpp"
 
 #include <cmath>
+#include <cstdint>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -134,6 +136,34 @@ int main() {
         !expect(bad_tick.keep_awake, "nan dt keeps awake") ||
         !expect(invalid_runtime.active() == 1, "nan dt leaves active")) {
         return 10;
+    }
+
+    // `targets_into` writes the same deduped list as `targets()` into a caller scratch buffer,
+    // reusing its capacity across calls (the frame pipeline's per-tick path).
+    SpringRuntime dedup_runtime;
+    auto multi = input("opacity", 0.0f, 1.0f);
+    multi.target = 42;
+    (void)dedup_runtime.start(multi);
+    for (int repeat = 0; repeat < 3; ++repeat) {
+        (void)dedup_runtime.start(input("opacity", 0.0f, 1.0f));
+    }
+    const std::vector<std::uint64_t> expected{42, 7};
+    std::vector<std::uint64_t> scratch;
+    (void)dedup_runtime.targets_into(scratch);
+    if (!expect(dedup_runtime.targets() == expected, "targets dedups in first-seen order") ||
+        !expect(scratch == expected, "targets_into matches targets")) {
+        return 11;
+    }
+    const std::uint64_t* const buffer_before = scratch.data();
+    (void)dedup_runtime.targets_into(scratch);
+    if (!expect(scratch.data() == buffer_before && scratch == expected,
+                "targets_into keeps the scratch capacity across calls")) {
+        return 11;
+    }
+    dedup_runtime.stop_target(7);
+    (void)dedup_runtime.targets_into(scratch);
+    if (!expect(scratch == std::vector<std::uint64_t>{42}, "targets_into refreshes after stop")) {
+        return 11;
     }
 
     tessera::testing::out() << "spring_runtime: ok\n";

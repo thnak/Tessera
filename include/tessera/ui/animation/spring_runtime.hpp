@@ -30,8 +30,11 @@ public:
     bool stop(AnimationId id);
     // Drops every spring on `target` without running completion callbacks (a removed node).
     std::size_t stop_target(std::uint64_t target);
-    // Distinct node ids that currently have a running spring.
+    // Distinct node ids that currently have a running spring, in first-seen order.
     [[nodiscard]] std::vector<std::uint64_t> targets() const;
+    // Same list, written into a caller-owned scratch buffer (cleared first, capacity kept) so a
+    // per-frame caller pays no allocation and the dedup stays linear. Returns `out` for chaining.
+    std::vector<std::uint64_t>& targets_into(std::vector<std::uint64_t>& out) const;
     void clear();
 
     [[nodiscard]] std::size_t active() const {

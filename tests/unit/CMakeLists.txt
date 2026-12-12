@@ -1866,6 +1866,11 @@ target_link_libraries(runtime_config_tests PRIVATE tessera_runtime)
 
 add_test(NAME runtime_config COMMAND runtime_config_tests)
 
+add_executable(runtime_config_wide_tests
+    runtime_config_wide_tests.cpp)
+target_link_libraries(runtime_config_wide_tests PRIVATE tessera_runtime)
+add_test(NAME runtime_config_wide COMMAND runtime_config_wide_tests)
+
 # The one JSON failure vocabulary (god-type audit section 4.4): every code has a distinct non-empty
 # description with no generic fallthrough, and the harness's public alias is that same type rather
 # than a private copy. The schema reader is excluded on purpose -- it is a leaf library that may

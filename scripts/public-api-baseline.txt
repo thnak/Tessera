@@ -4883,6 +4883,7 @@ class include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::text::TextShaper
 struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::GlassPaintStats
 struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::ImagePaintConfig
 struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::ImagePaintStats
+struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::TextPaintStats
 struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::VectorPaintConfig
 struct include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::VectorPaintStats
 
