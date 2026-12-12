@@ -253,13 +253,63 @@ static_assert(sizeof(A11yNode) <= 64);
 [[nodiscard]] std::string_view value_of(const A11yNode& node);
 [[nodiscard]] std::string_view description_of(const A11yNode& node);
 
+// One node's share of the current static-text selection (issue #1326 tail T3b), in the same
+// plain-data form the scene-side selection bridge describes: the node id, the construction serial
+// the range was captured against, and a half-open UTF-8 byte range in the node's text.
+struct A11ySelectionSegment {
+    NodeId node = 0;
+    std::uint32_t serial = 0;
+    std::uint32_t begin = 0;
+    std::uint32_t end = 0;
+};
+
+// The static-text selection carried alongside one snapshot. It travels WITH the tree rather than
+// in a second publish so a client can never read a selection against a different tree, and the
+// node offsets are bytes in the painted text, the same unit every scene-side range speaks. The
+// AT-SPI bridge converts them to code points at its boundary (`atspi_text_offsets.hpp`).
+//
+// The bound is the snapshot's own node cap: one segment per selected text node, and a tree can
+// emit at most kMaxNodes nodes. `caret_node == 0` means no caret; a collapsed caret is a caret
+// with no (or an empty) segment.
+inline constexpr std::size_t kMaxSelectionSegments = kMaxNodes;
+
+struct A11ySelection {
+    std::array<A11ySelectionSegment, kMaxSelectionSegments> segments{};
+    std::size_t count = 0;
+    NodeId caret_node = 0;
+    std::uint32_t caret = 0;
+
+    [[nodiscard]] bool empty() const noexcept {
+        return count == 0 && caret_node == 0;
+    }
+    void clear() noexcept {
+        count = 0;
+        caret_node = 0;
+        caret = 0;
+    }
+    // The segment for `node`, or nullptr when the selection does not cover it.
+    [[nodiscard]] const A11ySelectionSegment* segment_for(NodeId node) const noexcept {
+        for (std::size_t index = 0; index < count; ++index) {
+            if (segments[index].node == node) {
+                return &segments[index];
+            }
+        }
+        return nullptr;
+    }
+};
+
 // A reusable snapshot buffer. `clear` keeps the capacity, so a steady-state rebuild allocates
 // nothing after the first pass: call `reserve()` (or build once) before the frame loop.
 struct A11ySnapshot {
     std::vector<A11yNode> nodes;
+    // The static-text selection current when the tree was built (issue #1326 tail T3b). The
+    // builder clears it; the caller's snapshot source fills it from the selection bridge, so a
+    // snapshot is the one consistent answer to "the tree and what is selected in it".
+    A11ySelection selection;
 
     void clear() {
         nodes.clear();
+        selection.clear();
     }
     [[nodiscard]] std::size_t size() const {
         return nodes.size();

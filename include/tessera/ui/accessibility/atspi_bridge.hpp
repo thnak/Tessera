@@ -23,6 +23,15 @@
 
 namespace tessera::ui::a11y {
 
+// Which caret/selection move a queued action request carries (issue #1326 tail T3b). Kept apart
+// from `Action` because the engine's action bitmask models invocations, not text positions, and a
+// `Caret` request has no meaningful action bit to carry.
+enum class TextSelectionRequest : std::uint8_t {
+    None = 0,
+    Caret, // collapse at selection_start (== selection_end)
+    Range, // select [selection_start, selection_end)
+};
+
 // The D-Bus wire codec lives in the bottom-level `tessera_dbus` target (src/dbus) so the HAL's
 // Linux appearance watcher can share it without the HAL depending on this UI-layer library. The
 // bridge's own surface is written in terms of these types, so they are re-exported here: a caller
@@ -54,6 +63,13 @@ struct ActionRequest {
     Action action = Action::None;
     std::uint32_t action_index = 0;
     double value = 0.0; // SetValue payload (unused for the other actions)
+    // A caret/selection request from the Text interface (issue #1326 tail T3b). `None` means the
+    // request is an ordinary `action`; otherwise the UI thread installs `[selection_start,
+    // selection_end)` (UTF-8 byte offsets, already converted from the client's code points) in
+    // `node`'s static text, with `Caret` carrying a collapsed range (start == end).
+    TextSelectionRequest selection = TextSelectionRequest::None;
+    std::uint32_t selection_start = 0;
+    std::uint32_t selection_end = 0;
 };
 
 inline constexpr std::size_t kMaxPendingActions = 32;

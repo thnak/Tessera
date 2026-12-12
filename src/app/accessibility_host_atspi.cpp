@@ -96,10 +96,25 @@ bool AccessibilityHost::Impl::tick_atspi() {
     if (taken > 0) {
         for (std::size_t index = 0; index < taken; ++index) {
             AccessibilityAction action;
-            // AT-SPI carries a `SetValue` payload outside the request struct (it is a D-Bus string
-            // the bridge consumes when it queues), so this path has no text to forward. Passing an
-            // empty view keeps the contract honest rather than pretending the platform sent one.
-            map_action(batch[index].node, batch[index].action, {}, action);
+            if (batch[index].selection != a11y::TextSelectionRequest::None) {
+                // A caret/selection move (issue #1326 tail T3b): the bridge already converted the
+                // client's code points to bytes, so this only resolves the node index to a scene
+                // id. A stale index drops the request, exactly like an action.
+                if (batch[index].node < snapshot.nodes.size()) {
+                    action.node = snapshot.nodes[batch[index].node].id;
+                    action.selection = batch[index].selection == a11y::TextSelectionRequest::Caret
+                                           ? AccessibilitySelectionRequest::Caret
+                                           : AccessibilitySelectionRequest::Range;
+                    action.selection_start = batch[index].selection_start;
+                    action.selection_end = batch[index].selection_end;
+                }
+            } else {
+                // AT-SPI carries a `SetValue` payload outside the request struct (it is a D-Bus
+                // string the bridge consumes when it queues), so this path has no text to
+                // forward. Passing an empty view keeps the contract honest rather than pretending
+                // the platform sent one.
+                map_action(batch[index].node, batch[index].action, {}, action);
+            }
             if (action.node != 0) {
                 apply_actions(std::span<const AccessibilityAction>(&action, 1));
                 ++status.actions;

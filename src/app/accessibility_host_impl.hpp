@@ -28,6 +28,7 @@ struct AccessibilityHost::Impl {
                AccessibilityActionHandler handler, AccessibilityHostConfig config);
     void mark_dirty();
     [[nodiscard]] bool is_dirty() const;
+    void note_selection_revision(std::uint64_t revision);
     bool tick();
 
     // Starts one backend. Each returns false after reporting its own single diagnostic. The two
@@ -81,6 +82,8 @@ struct AccessibilityHost::Impl {
     // The AT-SPI backend's dirty flag. The UIA backend's flag lives in `UiaHost` (it owns the
     // publication contract), so `mark_dirty`/`is_dirty` forward there when it is the active one.
     bool dirty = false;
+    // The last static-selection revision the tree reflects (issue #1326 tail T3b).
+    std::uint64_t selection_revision = 0;
     bool diagnostic_reported = false;
 };
 

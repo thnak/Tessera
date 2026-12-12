@@ -2652,6 +2652,8 @@ function include/tessera/ui/accessibility/a11y_table.hpp tessera::ui::a11y::tabl
 header include/tessera/ui/accessibility/a11y_tree.hpp
 class include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::StyleProvider
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::A11yNode
+struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::A11ySelection
+struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::A11ySelectionSegment
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::A11ySnapshot
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::BuildOptions
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::BuildStats
@@ -2679,6 +2681,7 @@ function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::value
 constant include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::kInvalidIndex
 constant include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::kMaxChildren
 constant include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::kMaxNodes
+constant include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::kMaxSelectionSegments
 constant include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::kMaxTextBytes
 
 header include/tessera/ui/accessibility/announcement_queue.hpp
@@ -2690,6 +2693,7 @@ header include/tessera/ui/accessibility/atspi_bridge.hpp
 class include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::AtspiBridge
 struct include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::ActionRequest
 struct include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::BridgeConfig
+enum include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::TextSelectionRequest
 alias include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::MessageHeader
 alias include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::MessageReader
 alias include/tessera/ui/accessibility/atspi_bridge.hpp tessera::ui::a11y::MessageType
@@ -5590,8 +5594,11 @@ function include/tessera/ui/scene/state_snapshot.hpp tessera::ui::state_cell
 header include/tessera/ui/scene/static_selection.hpp
 struct include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionBridge
 struct include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionRange
+struct include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionSegment
+struct include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionSnapshot
 enum include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionAction
 function include/tessera/ui/scene/static_selection.hpp tessera::ui::selection_scope_root
+constant include/tessera/ui/scene/static_selection.hpp tessera::ui::kMaxStaticSelectionSegments
 
 header include/tessera/ui/scene/string_map.hpp
 class include/tessera/ui/scene/string_map.hpp tessera::ui::StringMap

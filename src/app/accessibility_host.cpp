@@ -135,6 +135,14 @@ bool AccessibilityHost::Impl::is_dirty() const {
     return uia != nullptr ? uia->dirty() : dirty;
 }
 
+void AccessibilityHost::Impl::note_selection_revision(std::uint64_t revision) {
+    if (revision == selection_revision) {
+        return;
+    }
+    selection_revision = revision;
+    mark_dirty();
+}
+
 void AccessibilityHost::Impl::disable(std::string_view backend_name, std::string_view reason) {
     // Accessibility off is a value, not a failure of the app: one latched diagnostic line, the
     // backend dropped, the window untouched. A second failure (a retry, a late session error) never

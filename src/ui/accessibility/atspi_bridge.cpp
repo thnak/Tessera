@@ -54,6 +54,9 @@ void AtspiBridge::publish(const A11ySnapshot& snapshot) {
     // already bounds the snapshot at kMaxNodes, and publishing happens on dirty changes, not
     // frames.
     snapshot_.nodes.assign(snapshot.nodes.begin(), snapshot.nodes.end());
+    // The selection travels with the tree (issue #1326 tail T3b): a client must never read a
+    // caret or range against a tree it was not captured from.
+    snapshot_.selection = snapshot.selection;
     {
         std::lock_guard demand_lock(demand_mutex_);
         published_.store(true, std::memory_order_release);
@@ -296,13 +299,17 @@ A11yIndex AtspiBridge::parent_of(A11yIndex index) const {
 }
 
 bool AtspiBridge::queue_action(const ActionRequest& request) {
-    // Identical (node, action) requests coalesce: a screen reader that clicks twice before the next
-    // tick gets one command, never a burst.
+    // Identical (node, action, selection kind) requests coalesce: a screen reader that clicks
+    // twice before the next tick gets one command, never a burst. A caret move updates the queued
+    // offsets in place, so a client that moves the caret repeatedly before a tick moves it once.
     for (std::size_t offset = 0; offset < action_count_; ++offset) {
         ActionRequest& queued = actions_[(action_head_ + offset) % kMaxPendingActions];
-        if (queued.node == request.node && queued.action == request.action) {
+        if (queued.node == request.node && queued.action == request.action &&
+            queued.selection == request.selection) {
             queued.value = request.value;
             queued.action_index = request.action_index;
+            queued.selection_start = request.selection_start;
+            queued.selection_end = request.selection_end;
             return true;
         }
     }

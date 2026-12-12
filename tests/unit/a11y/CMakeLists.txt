@@ -82,6 +82,15 @@ target_include_directories(a11y_atspi_text_offsets_tests
 
 add_test(NAME a11y_atspi_text_offsets COMMAND a11y_atspi_text_offsets_tests)
 
+# The snapshot's per-node caret/selection payload (issue #1326 tail T3b): code-point conversions,
+# per-node selection counts, and the queued byte-offset SetCaretOffset/SetSelection requests.
+add_executable(a11y_atspi_selection_tests
+    a11y_atspi_selection_tests.cpp)
+
+target_link_libraries(a11y_atspi_selection_tests PRIVATE tessera_accessibility)
+
+add_test(NAME a11y_atspi_selection COMMAND a11y_atspi_selection_tests)
+
 add_executable(a11y_atspi_demand_tests
     a11y_atspi_demand_tests.cpp)
 
