@@ -21,10 +21,10 @@ namespace tessera::ui::text {
     return a.font_size == b.font_size && a.line_height == b.line_height &&
            a.letter_spacing == b.letter_spacing && a.word_spacing == b.word_spacing &&
            a.features == b.features && a.size_runs == b.size_runs &&
-           a.first_line_indent == b.first_line_indent && a.font_weight == b.font_weight &&
-           a.italic == b.italic && a.white_space == b.white_space &&
-           a.text_transform == b.text_transform && a.text_indent == b.text_indent &&
-           a.flow_key() == b.flow_key();
+           a.feature_runs == b.feature_runs && a.first_line_indent == b.first_line_indent &&
+           a.font_weight == b.font_weight && a.italic == b.italic &&
+           a.white_space == b.white_space && a.text_transform == b.text_transform &&
+           a.text_indent == b.text_indent && a.flow_key() == b.flow_key();
 }
 
 [[nodiscard]] inline bool same_text_constraints(const TextConstraints& a,
@@ -55,6 +55,7 @@ inline std::size_t float_key_bits(float value) {
     mix_key(seed, float_key_bits(style.word_spacing));
     mix_key(seed, style.features.value);
     mix_key(seed, style.size_runs.value);
+    mix_key(seed, style.feature_runs.value);
     mix_key(seed, float_key_bits(style.first_line_indent));
     mix_key(seed, static_cast<std::size_t>(style.font_weight));
     mix_key(seed, static_cast<std::size_t>(style.italic));

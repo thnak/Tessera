@@ -174,6 +174,10 @@ TextFit measure_text_fit(const LayoutInput& input, const rhi::Rect& bounds,
     }
     text::TextStyle style = text::text_style_from(input.style);
     style.size_runs = input.text_runs();
+    style.feature_runs = input.text_feature_runs();
+    if (input.has_text_features()) {
+        style.features = input.text_features();
+    }
     style.first_line_indent = input.text_indent_px();
     return measure_text_fit(text_fit_inputs(input, style), bounds, cache);
 }
@@ -252,6 +256,10 @@ float first_baseline(const LayoutInput& input, const std::vector<LayoutBox>& box
             }
             text::TextStyle style = text::text_style_from(input.style);
             style.size_runs = input.text_runs();
+            style.feature_runs = input.text_feature_runs();
+            if (input.has_text_features()) {
+                style.features = input.text_features();
+            }
             style.first_line_indent = input.text_indent_px();
             text::TextConstraints constraints;
             constraints.max_width = std::max(0.0f, box.bounds.width - box.content_insets.left -

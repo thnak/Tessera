@@ -97,25 +97,28 @@ TextLayout wrap_with(std::string_view text, const TextStyle& style, const FontMe
     // bytes, which is what makes a painted segment's advance equal what the wrap measured for it.
     // The separator count runs on the transformed run for the same reason (the mapping never
     // touches a space, but counting the measured bytes keeps the rule single-sourced).
-    const auto measure_piece = [&](std::string_view run, float scale) {
+    const auto measure_piece = [&](std::string_view run, float scale, FontFeaturesId features) {
         if (style.text_transform == TextTransform::None) {
-            return measure(run, scale) +
+            return measure(run, scale, features) +
                    word_spacing * static_cast<float>(word_separator_count(run));
         }
         const std::string transformed = apply_text_transform(run, style.text_transform);
-        return measure(transformed, scale) +
+        return measure(transformed, scale, features) +
                word_spacing * static_cast<float>(word_separator_count(transformed));
     };
-    // Inline-span size runs (docs/design/inline-size-runs.md): a run that lies inside `text` is
-    // measured piecewise at each span's scale, so the wrap sees the same advances paint draws. A
-    // run outside the buffer (the literal " " gap) has no position and takes the paragraph size.
+    // Inline-span runs: a run that lies inside `text` is measured piecewise at each span's size
+    // (docs/design/inline-size-runs.md) and OpenType features (issue #1031), so the wrap sees the
+    // same advances paint draws. A run outside the buffer (the literal " " gap) has no position and
+    // takes the paragraph's size and features.
     const std::span<const TextSizeRun> size_runs = resolve_text_size_runs(style.size_runs);
+    const std::span<const TextFeatureRun> feature_runs =
+        resolve_text_feature_runs(style.feature_runs);
     const auto measure_run = [&](std::string_view run) {
         const char* base = text.data();
-        const bool inside = !size_runs.empty() && run.data() >= base &&
+        const bool inside = (!size_runs.empty() || !feature_runs.empty()) && run.data() >= base &&
                             run.data() + run.size() <= base + text.size();
         if (!inside) {
-            return measure_piece(run, 1.0f);
+            return measure_piece(run, 1.0f, style.features);
         }
         std::size_t position = static_cast<std::size_t>(run.data() - base);
         const std::size_t stop = position + run.size();
@@ -130,7 +133,17 @@ TextLayout wrap_with(std::string_view text, const TextStyle& style, const FontMe
                     piece_end = std::min<std::size_t>(piece_end, size_run.begin);
                 }
             }
-            total += measure_piece(text.substr(position, piece_end - position), scale);
+            const FontFeaturesId features =
+                text_feature_run_features(feature_runs, position, style.features);
+            for (const TextFeatureRun& feature_run : feature_runs) {
+                if (features != style.features && position >= feature_run.begin &&
+                    position < feature_run.end) {
+                    piece_end = std::min<std::size_t>(piece_end, feature_run.end);
+                } else if (feature_run.begin > position) {
+                    piece_end = std::min<std::size_t>(piece_end, feature_run.begin);
+                }
+            }
+            total += measure_piece(text.substr(position, piece_end - position), scale, features);
             position = piece_end;
         }
         return total;
@@ -344,24 +357,28 @@ TextLayout layout_text_with_breaks(std::string_view text, const TextStyle& style
                                   ? style.line_height
                                   : metrics.ascent + metrics.descent + metrics.line_gap;
     if (measure != nullptr) {
-        return apply_line_clamp(wrap_balanced(text, style, metrics, constraints, backend,
-                                              [&](std::string_view run, float scale) {
-                                                  if (scale == 1.0f) {
-                                                      return std::max(0.0f,
-                                                                      measure(run, style, user));
-                                                  }
-                                                  TextStyle scaled = style;
-                                                  scaled.font_size *= scale;
-                                                  scaled.size_runs = {};
-                                                  return std::max(0.0f, measure(run, scaled, user));
-                                              }),
-                                style, line_height);
+        return apply_line_clamp(
+            wrap_balanced(text, style, metrics, constraints, backend,
+                          [&](std::string_view run, float scale, FontFeaturesId features) {
+                              // The piece lies inside one span run, so it is
+                              // shaped at that run's size and features alone;
+                              // clearing the run tables keeps the callback's
+                              // style from asking for the same split again.
+                              TextStyle piece = style;
+                              piece.font_size *= scale;
+                              piece.size_runs = {};
+                              piece.feature_runs = {};
+                              piece.features = features;
+                              return std::max(0.0f, measure(run, piece, user));
+                          }),
+            style, line_height);
     }
     const float letter_spacing = style.letter_spacing;
     const float font_size = style.font_size;
     return apply_line_clamp(
         wrap_balanced(text, style, metrics, constraints, backend,
-                      [font_size, letter_spacing](std::string_view run, float scale) {
+                      [font_size, letter_spacing](std::string_view run, float scale,
+                                                  FontFeaturesId /*features*/) {
                           const float advance =
                               std::max(0.1f, font_size * scale * 0.5f + letter_spacing);
                           return static_cast<float>(codepoint_count(run)) * advance;

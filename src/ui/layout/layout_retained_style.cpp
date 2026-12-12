@@ -107,6 +107,12 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
         is_keyword(input.style.find(style::PropertyId::FieldSizing), "content");
     retained.aux->walk.order = order_value(input.style);
     retained.aux->style.text_style = text::text_style_from(input.style);
+    // The input builder already resolved the paragraph's features against the sheet's
+    // `@font-feature-values` table; layout has no sheet pointer of its own (issue #1031).
+    if (input.has_text_features()) {
+        retained.aux->style.text_style.features = input.text_features();
+    }
+    retained.aux->style.text_style.feature_runs = input.text_feature_runs();
     retained.aux->text.pad_left = paint_padding_px(input.style, "padding-left");
     retained.aux->text.pad_top = paint_padding_px(input.style, "padding-top");
     retained.aux->text.pad_right = paint_padding_px(input.style, "padding-right");
