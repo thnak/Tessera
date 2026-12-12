@@ -69,10 +69,8 @@ export function TopNav({
   const shown = items.length > 0;
   const cut = shown ? clamp(toInt(overflow.count), 0, length(items)) : 0;
   const hidden = shown ? length(items) - cut : 0;
-  const selectedLabel =
-    selectedItem > cut && selectedItem <= length(items)
-      ? items[selectedItem - 1]
-      : "";
+  const selectedLabel = selectedItem > cut &&
+    selectedItem <= length(items) ? items[selectedItem - 1] : "";
   const moreName = selectedLabel !== "" ? `${moreLabel}: ${selectedLabel}` : moreLabel;
   return (
     <View role="navigation" aria-label={label} className="ttn">
@@ -107,11 +105,7 @@ export function TopNav({
           {(overflow.overflowing || hidden > 0) && (
             <Menu label={moreName} align="end">
               {items.slice(cut, length(items)).map((name, i) => (
-                <MenuItem
-                  key={i}
-                  label={name}
-                  onSelect={() => onSelect && onSelect(cut + i + 1)}
-                />
+                <MenuItem key={i} label={name} onSelect={() => onSelect && onSelect(cut + i + 1)} />
               ))}
             </Menu>
           )}
