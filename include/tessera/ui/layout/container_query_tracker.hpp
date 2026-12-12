@@ -31,11 +31,14 @@ public:
     void remove(const Node& container);
     void clear();
 
-    // One style pass over a REBUILT selector tree (issue #693 decision 2). `begin_pass` marks every
-    // entry unseen, `add` marks the containers the pass found, and `end_pass` drops the entries no
-    // pass touched: their `Node*` may already be dangling. A container that survived the rebuild
-    // keeps the size it was last styled at, which is what makes a resize inside one condition cost
-    // no engine round even though the tree was rebuilt.
+    // One style pass over the tree (issue #693 decision 2). `begin_pass` marks every entry unseen,
+    // `add` marks the containers the pass found, and `end_pass` drops the entries no pass touched:
+    // their `Node*` may already be dangling. A container that survived the pass keeps the size it
+    // was last styled at, which is what makes a resize inside one condition cost no engine round
+    // even though the tree was rebuilt. Callers prune on EVERY registration pass, not only rebuilt
+    // ones: a sheet with `cq*` units but no `@container` rule keeps its selector tree
+    // reconcile-reusable across a shape change (see `host_style_tree.cpp`), so a removed
+    // container's entry would otherwise survive until the next settle round dereferenced it.
     void begin_pass();
     void end_pass();
 

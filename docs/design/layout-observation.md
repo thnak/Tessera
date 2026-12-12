@@ -488,9 +488,11 @@ Each slice is behavior + tests + docs and leaves `main` green. Dependency order:
    `has_container_units()`, plus a non-empty tracker, re-evaluated on every style pass: an app with
    no `@container` and no `cq*` unit pays one boolean test per frame. `SceneStyleTree` memoises `@container` resolution too (each memo entry carries the
    query-container chain it was computed under), so a container query costs no ancestor walk per
-   node. The tracker survives a restyle in place and prunes only the entries a rebuilt tree no
-   longer contains (`begin_pass`/`end_pass`), so a container keeps the size it was last styled at and
-   a resize inside one condition costs no engine round. `observe_and_settle` takes a nullable
+   node. The tracker survives a restyle in place and every registration pass prunes the entries it
+   no longer contains (`begin_pass`/`end_pass` run unconditionally, not only on a rebuilt tree: a
+   units-only sheet keeps its tree reconcile-reusable across a shape change, so rebuilt-only
+   pruning left a removed container's `Node*` to be dereferenced), so a container keeps the size it
+   was last styled at and a resize inside one condition costs no engine round. `observe_and_settle` takes a nullable
    scheduler: the canvas has no `UpdateScheduler`, and a null one means "no app callbacks to flush"
    rather than a dummy. Evidence: `layout_settle_host` (`tests/unit/layout_settle_host_tests.cpp`).
    Done (container units): `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` resolve against the nearest

@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -204,6 +205,68 @@ int container_units_follow_the_container() {
     return 0;
 }
 
+// Removing a container subtree under a units-only sheet must not leave a stale entry: the sheet
+// has no `@container` rule, so the selector tree stays reconcile-reusable across the shape change
+// and the tracker is re-registered on a restyle-in-place pass. Without unconditional pruning the
+// removed node's `Node*` is dereferenced by the next settle round (a use-after-free; ASan reports
+// it). Re-adding a container must then resolve `cqw` again.
+int removed_container_is_pruned_from_the_tracker() {
+    World world(R"(
+.panel { container-type: inline-size; width: 100%; height: 200px; }
+.child { width: 50cqw; height: 20px; background-color: blue; }
+)");
+    tessera::runtime::ManualClock clock;
+    tessera::runtime::RuntimeLoop loop(clock);
+    tessera::app::HostConfig config;
+    config.width = 320.0f;
+    config.height = 240.0f;
+    tessera::app::AppHost host(world.root, world.sheet, loop, config);
+
+    const tessera::app::HostFrame first = host.begin_frame(0.0);
+    CountingSink first_sink;
+    (void)host.paint(first_sink, true);
+    if (!expect(first.frame_due, "first frame is due") ||
+        !expect(fill_width(first_sink, kBlue) == 160.0f, "50cqw of the 320 px container")) {
+        return 20;
+    }
+    host.end_frame();
+
+    // Remove the whole container subtree (the freed node is the stale entry's target), then run
+    // settle rounds: the tracker must have been pruned by the registration pass, not dereferenced.
+    std::unique_ptr<Node> removed = world.root.remove_child(*world.panel);
+    world.panel = nullptr;
+    world.child = nullptr;
+    const tessera::app::HostFrame gone = host.begin_frame(1.0 / 60.0);
+    CountingSink gone_sink;
+    (void)host.paint(gone_sink, true);
+    if (!expect(gone.frame_due, "the frame after removal is due") ||
+        !expect(!has_color(gone_sink, kBlue), "the removed container no longer paints")) {
+        return 21;
+    }
+    host.end_frame();
+    // A further round: a surviving stale entry would be dereferenced here.
+    (void)host.begin_frame(2.0 / 60.0);
+    host.end_frame();
+
+    // Re-add a fresh container with a new child: `cqw` resolves against it again.
+    Node* panel = &world.root.add_child(std::move(removed));
+    world.panel = panel;
+    Node* child = &panel->add_child(std::make_unique<Node>(3));
+    child->set_element_kind("View");
+    child->set_class_name("child");
+    world.child = child;
+    const tessera::app::HostFrame back = host.begin_frame(0.125);
+    CountingSink back_sink;
+    (void)host.paint(back_sink, true);
+    if (!expect(back.frame_due, "the re-added frame is due") ||
+        !expect(fill_width(back_sink, kBlue) == 160.0f,
+                "50cqw resolves against the re-added container")) {
+        return 22;
+    }
+    host.end_frame();
+    return 0;
+}
+
 int no_container_queries_costs_nothing() {
     // The same tree without `@container`: the gate is closed, so no read model is published, no
     // tracker runs and no engine round happens.
@@ -289,6 +352,9 @@ int main() {
         return rc;
     }
     if (const int rc = container_units_follow_the_container(); rc != 0) {
+        return rc;
+    }
+    if (const int rc = removed_container_is_pruned_from_the_tracker(); rc != 0) {
         return rc;
     }
     if (const int rc = round_budget_terminates_a_self_sizing_rule(); rc != 0) {
