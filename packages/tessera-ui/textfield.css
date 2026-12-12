@@ -25,8 +25,13 @@
   flex-shrink: 0;
 }
 
+/* The label reserves its line box (`min-height`, issue #1702): a `Text` leaf sizes to its measured
+   height, and a measurer that reports none (or one under the token) would collapse the label to
+   nothing and paint the input over the glyphs. The floor is the theme's label line height; a label
+   that wraps still grows past it to its measured lines. */
 .ttf-label {
   margin-bottom: var(--space-1);
+  min-height: var(--line-height-label);
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
   color: var(--on-surface);

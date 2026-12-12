@@ -6,14 +6,25 @@
 // validate and generate C++, and the preview tree of each field is the tree the hand-written
 // version built: the label line, the control (or the caller's widget) and the status lines, all
 // direct children of the field container, with no wrapper node.
+//
+// The label line-box case (issue #1702): `textfield.css` and `number-input.css` reserve the label's
+// line height (`min-height: var(--line-height-label)`), so the control starts below the label plus
+// its margin even when the measurer reports no line-box height at all. The box is read off the
+// laid-out preview tree, never a constant restated here: the token's 16px is the Instrument theme's
+// own value, read back out of the asset the preview was themed with.
 
 #include "scene_dynamic_test_support.hpp"
 #include "scene_project.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/theme_asset.hpp"
+#include "tessera/ui/text/text_measure.hpp"
 
+#include <array>
+#include <cmath>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -118,10 +129,176 @@ void test_field_trees() {
            "the label and status texts are painted in order: " + texts);
 }
 
+// A measurer that reports no line-box height, as `FontTextMeasurer` does when no face supplies
+// metrics: the width is still the stub's fixed advance, the height is the default zero.
+class ZeroHeightMeasurer final : public ui::text::TextMeasurer {
+public:
+    [[nodiscard]] ui::text::TextMetrics measure(std::string_view text,
+                                                const ui::text::TextStyle& style,
+                                                const ui::text::TextConstraints&) const override {
+        return ui::text::TextMetrics{static_cast<float>(text.size()) * style.font_size * 0.5f, 0.0f,
+                                     0.0f, 1};
+    }
+};
+
+const ui::Node* find_by_class(const ui::Node& node, std::string_view class_name) {
+    if (node.class_name() == class_name) {
+        return &node;
+    }
+    for (const auto& child : node.children()) {
+        if (const ui::Node* found = find_by_class(*child, class_name)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+bool near(float left, float right) {
+    return std::fabs(left - right) <= 0.01f;
+}
+
+// The px value of a theme length token, or NaN when the asset or the token is missing, so a
+// missing token fails the assertion instead of quietly passing on a spelled-out constant.
+float token_px(const std::string& theme_json, std::string_view token) {
+    const auto asset = ui::style::parse_theme_asset(theme_json);
+    if (!asset) {
+        return std::nan("");
+    }
+    const ui::style::Theme* theme = asset->find("instrument-light");
+    if (theme == nullptr) {
+        return std::nan("");
+    }
+    const ui::style::ThemeToken* token_found = theme->find(token);
+    if (token_found == nullptr) {
+        return std::nan("");
+    }
+    const std::string& value = token_found->value;
+    const std::size_t digits = value.find_first_not_of("0123456789.");
+    if (digits == std::string::npos || value.substr(digits) != "px") {
+        return std::nan("");
+    }
+    return std::stof(value);
+}
+
+void expect_label_reserves_its_line(const std::string& label_class,
+                                    const std::string& control_class,
+                                    const cli::PreparedScene& scene, float line_px, float gap_px,
+                                    std::string_view what) {
+    const ui::Node* label =
+        scene.root != nullptr ? find_by_class(*scene.root, label_class) : nullptr;
+    expect(label != nullptr, std::string(what) + ": the label node is in the tree");
+    const ui::Node* control =
+        scene.root != nullptr ? find_by_class(*scene.root, control_class) : nullptr;
+    expect(control != nullptr, std::string(what) + ": the control node is in the tree");
+    if (label == nullptr || control == nullptr) {
+        return;
+    }
+    expect(near(label->bounds().height, line_px),
+           std::string(what) + ": the label box reserves the token line height " +
+               std::to_string(line_px) + "px, got " + std::to_string(label->bounds().height) +
+               "px under a heightless measurer");
+    expect(near(control->bounds().y, label->bounds().y + line_px + gap_px),
+           std::string(what) + ": the control starts below the label box plus its margin, got y=" +
+               std::to_string(control->bounds().y) + " under a heightless measurer");
+}
+
+void test_labels_reserve_their_line_box() {
+    const std::string theme_json = read("themes/instrument.theme.json");
+    const float line_px = token_px(theme_json, "--line-height-label");
+    const float gap_px = token_px(theme_json, "--space-1");
+    const float resolved = token_px(theme_json, "--control-height");
+    expect(!std::isnan(line_px) && !std::isnan(gap_px),
+           "the Instrument theme defines the label line height and the label gap as px lengths");
+    expect(!std::isnan(resolved), "the Instrument theme defines the control height as a px length");
+    if (std::isnan(line_px) || std::isnan(gap_px)) {
+        return;
+    }
+    const auto measurer = std::make_shared<ZeroHeightMeasurer>();
+
+    // NumberInput (number-input.css, `.tni-label`): two fields stacked, as the report stacks them.
+    const std::string number_page = R"(
+import "./Preview.css";
+import { NumberInput } from "./NumberInput";
+export function Page() {
+  return (
+    <View>
+      <NumberInput label="Population" defaultValue={5} />
+      <NumberInput label="Elites" defaultValue={2} />
+    </View>
+  );
+}
+)";
+    const std::string number_css = read("number-input.css");
+    const std::string number_tsx = read("NumberInput.tsx");
+    const std::array<cli::ProjectFile, 3> number_sources{
+        cli::ProjectFile{"ui/Page.tsx", number_page},
+        cli::ProjectFile{"ui/NumberInput.tsx", number_tsx},
+        cli::ProjectFile{"ui/Preview.css", number_css},
+    };
+    const std::array<cli::ProjectFile, 1> number_sheets{
+        cli::ProjectFile{"ui/Preview.css", number_css},
+    };
+    cli::ProjectInput number_project;
+    number_project.sources = number_sources;
+    number_project.stylesheets = number_sheets;
+    number_project.entry = "ui/Page.tsx";
+    number_project.theme_asset = theme_json;
+    number_project.theme_id = "instrument-light";
+    cli::ScenePreviewOptions options = test::options_for("ui/Page.tsx");
+    const cli::PreparedScene number_scene =
+        cli::prepare_scene(number_project, options, "Page", measurer);
+    expect(number_scene.error.empty(), "the NumberInput page prepares: " + number_scene.error);
+    if (number_scene.error.empty()) {
+        expect_label_reserves_its_line("tni-label", "tni-row", number_scene, line_px, gap_px,
+                                       "number-input.css `.tni-label`");
+    }
+
+    // TextField (textfield.css, `.ttf-label`, through the multi-root FieldLabel): the same reserve.
+    const std::string text_page = R"(
+import "./Preview.css";
+import { TextField } from "./TextField";
+export function Page() {
+  return (
+    <View>
+      <TextField label="Name" defaultValue="x" />
+    </View>
+  );
+}
+)";
+    const std::string textfield_css = read("textfield.css");
+    const std::string textfield_tsx = read("TextField.tsx");
+    const std::string field_label_tsx = read("FieldLabel.tsx");
+    const std::string field_status_tsx = read("FieldStatus.tsx");
+    const std::array<cli::ProjectFile, 5> text_sources{
+        cli::ProjectFile{"ui/Page.tsx", text_page},
+        cli::ProjectFile{"ui/TextField.tsx", textfield_tsx},
+        cli::ProjectFile{"ui/FieldLabel.tsx", field_label_tsx},
+        cli::ProjectFile{"ui/FieldStatus.tsx", field_status_tsx},
+        cli::ProjectFile{"ui/Preview.css", textfield_css},
+    };
+    const std::array<cli::ProjectFile, 1> text_sheets{
+        cli::ProjectFile{"ui/Preview.css", textfield_css},
+    };
+    cli::ProjectInput text_project;
+    text_project.sources = text_sources;
+    text_project.stylesheets = text_sheets;
+    text_project.entry = "ui/Page.tsx";
+    text_project.theme_asset = theme_json;
+    text_project.theme_id = "instrument-light";
+    const cli::PreparedScene text_scene =
+        cli::prepare_scene(text_project, options, "Page", measurer);
+    expect(text_scene.error.empty(), "the TextField page prepares: " + text_scene.error);
+    if (text_scene.error.empty()) {
+        expect_label_reserves_its_line("ttf-label", "ttf-input", text_scene, line_px, gap_px,
+                                       "textfield.css `.ttf-label`");
+    }
+}
+
 } // namespace
 
 int main() {
     test_field_trees();
+    test_labels_reserve_their_line_box();
     if (g_failures != 0) {
         tessera::testing::err() << g_failures << " library field parts check(s) failed\n";
         return 1;
