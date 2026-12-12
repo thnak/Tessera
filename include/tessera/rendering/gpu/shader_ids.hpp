@@ -25,5 +25,10 @@ inline constexpr std::string_view kBatched2dLcdShaderId = "batched2d_lcd";
 // image samplers indexed by the per-vertex texture index. Vulkan-only by construction: WebGPU has
 // no descriptor indexing, so no backend resolves this id against a WGSL program.
 inline constexpr std::string_view kBatched2dArrayShaderId = "batched2d_array";
+// `mix-blend-mode` composite (Compositing 1 section 5): blends an isolated layer into a backdrop
+// copy, reading two sampled targets. Vulkan-only by contract for now: the manifest entry has no
+// WebGPU source because no other backend declares a second sampled set yet (RHI 1.27), so those
+// backends composite blended layers as `normal`. The value is the manifest name.
+inline constexpr std::string_view kBlendCompositeShaderId = "blend_composite";
 
 } // namespace tessera::rendering::gpu

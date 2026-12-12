@@ -4039,6 +4039,15 @@ target_link_libraries(paint_mask_tests PRIVATE tessera_paint tessera_style)
 
 add_test(NAME paint_mask COMMAND paint_mask_tests)
 
+# `mix-blend-mode` in the paint pass: isolation, the mode in the layer push, cache exclusion and
+# subtree replay (offscreen-layers.md section 5.2g).
+add_executable(paint_blend_tests
+    paint_blend_tests.cpp)
+
+target_link_libraries(paint_blend_tests PRIVATE tessera_paint tessera_style)
+
+add_test(NAME paint_blend COMMAND paint_blend_tests)
+
 # The mask geometry longhands and the mask shorthand (issue #617): parsers, per-layer lists, the
 # registry's grammar check and the shorthand expansion.
 add_executable(mask_layers_tests
@@ -4174,6 +4183,13 @@ add_executable(cpu_layer_tests
     cpu_layer_tests.cpp)
 target_link_libraries(cpu_layer_tests PRIVATE tessera_software)
 add_test(NAME cpu_layer COMMAND cpu_layer_tests)
+
+# `mix-blend-mode` on the CPU twin: the blend table against hand-computed Compositing 1 values and
+# `composite_blend_layer` over the black/white pair on exact bytes.
+add_executable(cpu_blend_tests
+    cpu_blend_tests.cpp)
+target_link_libraries(cpu_blend_tests PRIVATE tessera_software)
+add_test(NAME cpu_blend COMMAND cpu_blend_tests)
 
 # Deterministic CPU-canvas golden corpus: every primitive the software backend implements (solid
 # quads, coverage blend, textured quads) plus boundary geometry, asserted on exact RGBA8 bytes. The
@@ -5854,6 +5870,13 @@ add_executable(ui_misc_style_tests
     ui_misc_style_tests.cpp)
 target_link_libraries(ui_misc_style_tests PRIVATE tessera_style)
 add_test(NAME ui_misc_style COMMAND ui_misc_style_tests)
+
+# `mix-blend-mode` (Compositing 1 section 5): the keyword grammar shared by the validator,
+# `@supports` and paint, plus the cascade through a compiled stylesheet.
+add_executable(blend_style_tests
+    blend_style_tests.cpp)
+target_link_libraries(blend_style_tests PRIVATE tessera_style)
+add_test(NAME blend_style COMMAND blend_style_tests)
 
 add_executable(all_shorthand_tests
     all_shorthand_tests.cpp)

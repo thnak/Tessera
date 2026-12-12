@@ -136,6 +136,14 @@ public:
         return true;
     }
 
+    // Null parity for the second sampled image (RHI 1.27): the null backend records both sampled
+    // binds (NullSampledTargetBind carries the slot), so reporting true is observable rather than
+    // an unobserved claim, like the storage-buffer record above. The structural blend test reads
+    // the two binds of its composite pass.
+    [[nodiscard]] bool supports_second_sampled_target() const override {
+        return true;
+    }
+
     // Null parity for the buffer-to-texture copy (RHI 1.17, ADR-072). The null buffers and textures
     // keep real bytes, so the copy moves them (and validates exactly what Vulkan validates); it is
     // paired with a record (NullBufferTextureCopy) so "supported" is never an unobserved claim.

@@ -4,6 +4,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/background_layers.hpp"
+#include "tessera/ui/style/blend_mode.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
 
@@ -388,6 +389,17 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.has_background_image =
                 source.find(style::PropertyId::BackgroundImage) != nullptr;
             parsed.has_mask_image = parse_has_mask_image(source);
+            // `mix-blend-mode` (Compositing 1 section 5): the style grammar mapped onto the
+            // renderer's mode ids, so the paint pass and the composite share one table. A
+            // missing or invalid value reads as the initial `normal`.
+            {
+                const auto blend_text = source.find(style::PropertyId::MixBlendMode);
+                const style::BlendMode mode = blend_text != nullptr
+                                                  ? style::parse_blend_mode(*blend_text)
+                                                  : style::BlendMode::Normal;
+                parsed.blend_mode =
+                    static_cast<rendering::gpu::LayerBlendMode>(static_cast<unsigned char>(mode));
+            }
             const auto collapse = raw(source, "border-collapse");
             parsed.border_collapse = collapse != nullptr && *collapse == "collapse";
             parsed.has_outline = source.contains("outline-style");

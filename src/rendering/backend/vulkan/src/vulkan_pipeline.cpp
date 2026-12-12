@@ -76,7 +76,7 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
     // Set 1 is the read-only storage-buffer layout (RHI 1.12, ADR-068). It is a separate set, not a
     // replacement for set 0, because the consumer that needs it (the clip record list) also samples
     // a texture: a shader that reads both is the normal case, not an exotic one.
-    VkDescriptorSetLayout set_layouts[2] = {set_layout, VK_NULL_HANDLE};
+    VkDescriptorSetLayout set_layouts[3] = {set_layout, VK_NULL_HANDLE, VK_NULL_HANDLE};
     std::uint32_t set_count = 1;
     if (desc.storage_buffer) {
         if (storage_buffer_layout_ == VK_NULL_HANDLE) {
@@ -85,6 +85,27 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
         }
         set_layouts[1] = storage_buffer_layout_;
         set_count = 2;
+    }
+    // Set kSecondSampledSet (2, RHI 1.27) is the second sampled-image layout, bound at slot 1:
+    // the `mix-blend-mode` composite reads the layer and the backdrop in one draw. A pipeline
+    // that declares it without the storage-buffer set still needs sets 0..2 present in the
+    // layout (Vulkan layouts are prefix-ordered), so the storage set is declared alongside, as
+    // the glass pipelines already do, and costs nothing unused.
+    if (desc.second_sampled) {
+        if (second_sampled_layout_ == VK_NULL_HANDLE) {
+            throw std::runtime_error(
+                "create_pipeline: a second sampled image is not supported on this device");
+        }
+        if (set_count < 2) {
+            if (storage_buffer_layout_ == VK_NULL_HANDLE) {
+                throw std::runtime_error(
+                    "create_pipeline: storage buffers are not supported on this device");
+            }
+            set_layouts[1] = storage_buffer_layout_;
+            set_count = 2;
+        }
+        set_layouts[rhi::kSecondSampledSet] = second_sampled_layout_;
+        set_count = rhi::kSecondSampledSet + 1;
     }
     layout_info.setLayoutCount = set_count;
     layout_info.pSetLayouts = set_layouts;

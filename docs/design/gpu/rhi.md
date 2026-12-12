@@ -115,6 +115,11 @@ RHI versioning and capabilities (ADR-049):
   window-sized region from the image's top-left. Vulkan presents such a swapchain in MAILBOX, so a drag shows the
   newest frame rather than a FIFO-queued one laid out for an older window size. A defaulted virtual: additive.
   1.26 adds `Backend::D3D12` ([ADR-084](../../../decisions/ADR-084-native-d3d12-backend.md)); no new virtuals.
+  1.27 adds the second sampled image (`PipelineDesc::second_sampled`, `bind_sampled_target` slot 1 in set
+  `kSecondSampledSet`, `Device::supports_second_sampled_target()` defaulted false): the two-image composite a
+  `mix-blend-mode` needs (section 5.2g of [`offscreen-layers.md`](offscreen-layers.md)). Vulkan answers true;
+  WebGPU, D3D12 and Metal answer false and refuse such pipelines, so a blended layer composites as `normal`
+  there (counted) instead of sampling an unbound image.
   1.25 adds `Swapchain::supports_copy_present()` ([ADR-083](../../../decisions/ADR-083-persistent-frame-target.md)):
   when true, `copy_target_region` may write an acquired swapchain image, so a window can paint into a
   persistent frame target and copy it into the image. Vulkan answers it from `TRANSFER_DST` usage; WebGPU

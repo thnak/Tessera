@@ -31,6 +31,13 @@ WebGpuPipeline::WebGpuPipeline(std::shared_ptr<WebGpuContext> context,
         throw std::invalid_argument(
             "WebGpuPipeline: dual-source blending is not supported by WebGPU");
     }
+    // The second sampled image (RHI 1.27) needs a second texture binding the one-group layout
+    // does not declare, so the request is refused before anything is allocated: the caller
+    // composites blended layers as `normal` instead (counted).
+    if (desc.second_sampled) {
+        throw std::invalid_argument(
+            "WebGpuPipeline: a second sampled image is not supported by WebGPU");
+    }
     // The vertex and fragment stages share one WGSL module named by the manifest shader id; the
     // SPIR-V words are Vulkan's and are ignored here (ADR-049).
     const WgslProgram* program = context_->shaders.find(desc.shader_id);

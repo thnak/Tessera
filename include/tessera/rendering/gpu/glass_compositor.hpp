@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/rendering/gpu/blend_mode.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/gpu/layer_filter.hpp"
 #include "tessera/rendering/gpu/mask_composite.hpp"
@@ -100,6 +101,28 @@ public:
     [[nodiscard]] bool composite_layer(const FrameContext& frame, rhi::RenderTarget& layer,
                                        const std::vector<rhi::Scissor>& scissors, float opacity,
                                        rhi::Offset2D origin = {});
+
+    // True when a blended layer can composite: layers are supported, the blend pipeline exists
+    // with a single-sample layout, and the device can bind a second sampled target (RHI 1.27).
+    // A device without the capability never gets the pipeline (its creation refuses), so both
+    // halves agree; checking both keeps a hand-wired pipeline from reaching a slot-1 bind the
+    // backend would reject mid-frame.
+    [[nodiscard]] bool blend_supported() const {
+        return layers_configured() && glass_.blend != nullptr &&
+               glass_.blend->sample_count() == 1 && device_->supports_second_sampled_target();
+    }
+    // Blends `layer` (a pooled target the renderer drew a group into) into the frame target with
+    // `mode`, once per scissor: the backdrop under each scissor is copied into a pooled target
+    // first (the frame pass is broken, so the copy reads what is under the layer), then one
+    // fullscreen pass reads the layer at slot 0 and the copy at slot 1 and writes the isolated
+    // result unblended. `origin` places a retained layer's pixels like composite_layer(). The
+    // backdrop target is released right after its read. Returns false, recording nothing, when
+    // blend_supported() is false, the frame target cannot be read (presentable), or no pooled
+    // target is free for the copy; the caller then composites as `normal`.
+    [[nodiscard]] bool composite_blend_layer(const FrameContext& frame, rhi::RenderTarget& layer,
+                                             const std::vector<rhi::Scissor>& scissors,
+                                             float opacity, LayerBlendMode mode,
+                                             rhi::Offset2D origin = {});
 
     // True when a layer can be masked: layers are supported and the `DestinationIn` pipeline exists
     // with a single-sample layout (issue #617).

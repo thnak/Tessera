@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/rendering/gpu/blend_mode.hpp"
 #include "tessera/rendering/gpu/layer_filter.hpp"
 #include "tessera/rendering/gpu/mask_composite.hpp"
 #include "tessera/rendering/rhi/types.hpp"
@@ -368,6 +369,8 @@ struct LayerDraw {
     // `filter` functions (issue #617), run on the layer's pixels before the mask and the opacity.
     // Empty for a plain group.
     rendering::gpu::LayerFilterChain filter = {};
+    // `mix-blend-mode`: how the finished layer composites into its backdrop (Normal = source-over).
+    rendering::gpu::LayerBlendMode blend = rendering::gpu::LayerBlendMode::Normal;
 };
 
 // Receives the flat, axis-aligned paint commands produced by paint_scene(). The pass owns no

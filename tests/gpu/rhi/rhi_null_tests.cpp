@@ -39,9 +39,10 @@ int main() {
     // and `BlendMode::Xor`, the `mask-composite` combine steps (issue #617); 1.23 added
     // `HeapBudgets` and `DeviceMemoryStats::heaps` (per-heap usage and budget); 1.24 added
     // `Swapchain::supports_oversized_present()`; 1.25 added `Swapchain::supports_copy_present()`
-    // (ADR-083). All are additive compatible changes.
-    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 26 ||
-        rhi::kRhiVersion != ((1u << 16) | 26u)) {
+    // (ADR-083); 1.26 added `Backend::D3D12`; 1.27 added the second sampled image
+    // (`PipelineDesc::second_sampled`, slot-1 sampled bind). All are additive compatible changes.
+    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 27 ||
+        rhi::kRhiVersion != ((1u << 16) | 27u)) {
         tessera::testing::err() << "unexpected RHI version constants\n";
         return 1;
     }

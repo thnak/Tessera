@@ -77,6 +77,32 @@
       ]
     },
     {
+      "name": "blend_composite",
+      "kind": "element",
+      "stages": ["vertex", "fragment"],
+      "entry": { "vertex": "main", "fragment": "main" },
+      "sources": {
+        "vulkan": ["fullscreen.vert", "blend_composite.frag"]
+      },
+      "vertexLayout": [],
+      "bindings": [
+        { "group": 0, "binding": 0, "type": "sampled_texture", "name": "u_layer" },
+        { "group": 2, "binding": 0, "type": "sampled_texture", "name": "u_backdrop" }
+      ],
+      "pushConstants": {
+        "size": 32,
+        "fields": [
+          { "name": "region_origin", "type": "float2", "offset": 0 },
+          { "name": "region_size", "type": "float2", "offset": 8 },
+          { "name": "mode", "type": "float", "offset": 16 },
+          { "name": "opacity", "type": "float", "offset": 20 }
+        ]
+      },
+      "tests": [
+        { "name": "blend_composite_smoke" }
+      ]
+    },
+    {
       "name": "batched2d_lcd",
       "kind": "element",
       "stages": ["vertex", "fragment"],

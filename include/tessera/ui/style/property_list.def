@@ -186,6 +186,10 @@ TESSERA_STYLE_PROPERTY(MaxHeight, "max-height", "none", false)
 TESSERA_STYLE_PROPERTY(MaxWidth, "max-width", "none", false)
 TESSERA_STYLE_PROPERTY(MinHeight, "min-height", "auto", false)
 TESSERA_STYLE_PROPERTY(MinWidth, "min-width", "auto", false)
+// `mix-blend-mode` (Compositing 1 section 5): the element's isolated group blends with the
+// backdrop instead of compositing over it. Not inherited; `normal` is the initial, so a node that
+// never declares it paints exactly as before.
+TESSERA_STYLE_PROPERTY(MixBlendMode, "mix-blend-mode", "normal", false)
 TESSERA_STYLE_PROPERTY(ObjectFit, "object-fit", "fill", false)
 TESSERA_STYLE_PROPERTY(ObjectPosition, "object-position", "50% 50%", false)
 TESSERA_STYLE_PROPERTY(Opacity, "opacity", "1", false)

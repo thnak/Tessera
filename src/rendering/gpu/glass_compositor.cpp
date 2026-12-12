@@ -140,6 +140,57 @@ bool GlassCompositor::combine_mask_part(const FrameContext& frame, rhi::RenderTa
     return true;
 }
 
+bool GlassCompositor::composite_blend_layer(const FrameContext& frame, rhi::RenderTarget& layer,
+                                            const std::vector<rhi::Scissor>& scissors,
+                                            float opacity, LayerBlendMode mode,
+                                            rhi::Offset2D origin) {
+    if (frame.commands == nullptr || frame.target == nullptr || frame.target->presentable() ||
+        !blend_supported() || frame.target->sample_count() != 1 || scissors.empty()) {
+        return false;
+    }
+    rhi::CommandList& commands = *frame.commands;
+    // The backdrop copy is frame-sized like every pooled layer target, so the blend shader maps
+    // fragcoords onto both images with one region (the layer's own extent for a retained layer,
+    // the frame's for a live one, whose target is frame-sized too). One copy per scissor into the
+    // same position: the scissors are disjoint damage/clip regions of the one composite.
+    rhi::RenderTarget* backdrop = acquire(frame.extent);
+    if (backdrop == nullptr) {
+        return false;
+    }
+    for (const rhi::Scissor& scissor : scissors) {
+        commands.copy_target_region(*frame.target, scissor, *backdrop,
+                                    rhi::Offset2D{scissor.x, scissor.y});
+    }
+
+    const rhi::Extent2D layer_extent = layer.extent();
+    BlendPushConstants constants;
+    constants.region_origin_x = static_cast<float>(origin.x);
+    constants.region_origin_y = static_cast<float>(origin.y);
+    constants.region_size_x = static_cast<float>(layer_extent.width);
+    constants.region_size_y = static_cast<float>(layer_extent.height);
+    constants.mode = static_cast<float>(static_cast<std::uint8_t>(mode));
+    constants.opacity = std::clamp(opacity, 0.0f, 1.0f);
+
+    // Same ordering as composite_with, with the second bind (RHI 1.27): pipeline, both sampled
+    // binds outside the pass, reopen, rebind.
+    commands.bind_pipeline(*glass_.blend);
+    commands.bind_sampled_target(0, layer);
+    commands.bind_sampled_target(1, *backdrop);
+    frame.seam.reopen();
+    commands.bind_pipeline(*glass_.blend);
+    commands.set_viewport(rhi::Viewport{0.0f, 0.0f, static_cast<float>(frame.extent.width),
+                                        static_cast<float>(frame.extent.height)});
+    commands.push_constants(&constants, sizeof(constants));
+    for (const rhi::Scissor& scissor : scissors) {
+        commands.set_scissor(scissor);
+        commands.draw(kFullscreenVertices);
+        ++draws_;
+    }
+    // The copy was last read by that draw: a later layer of this frame may take its target.
+    release(backdrop);
+    return true;
+}
+
 void GlassCompositor::composite_with(rhi::Pipeline& pipeline, const FrameContext& frame,
                                      rhi::RenderTarget& source,
                                      const std::vector<rhi::Scissor>& scissors, float opacity,

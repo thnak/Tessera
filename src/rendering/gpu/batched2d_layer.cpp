@@ -19,6 +19,31 @@
 
 namespace tessera::rendering::gpu {
 
+// Layer outcome counters (declared in batched2d_renderer.hpp).
+std::uint32_t Batched2DRenderer::layer_masks_applied() const {
+    return layer_masks_applied_;
+}
+
+std::uint32_t Batched2DRenderer::layer_masks_unsupported() const {
+    return layer_masks_unsupported_;
+}
+
+std::uint32_t Batched2DRenderer::layer_filters_applied() const {
+    return layer_filters_applied_;
+}
+
+std::uint32_t Batched2DRenderer::layer_filters_unsupported() const {
+    return layer_filters_unsupported_;
+}
+
+std::uint32_t Batched2DRenderer::layer_blends_applied() const {
+    return layer_blends_applied_;
+}
+
+std::uint32_t Batched2DRenderer::layer_blends_unsupported() const {
+    return layer_blends_unsupported_;
+}
+
 bool Batched2DRenderer::layers_supported() const {
     return glass_.layers_configured();
 }
@@ -83,16 +108,17 @@ rhi::Scissor grow(const rhi::Scissor& region, float by) {
 } // namespace
 
 void Batched2DRenderer::push_layer(const rhi::Rect& box, float opacity,
-                                   const LayerFilterChain& filter) {
+                                   const LayerFilterChain& filter, LayerBlendMode blend) {
     // A retain_layer() call arms exactly one push; whatever it armed is spent here.
     const LayerRetainPending pending = std::exchange(retain_.pending, LayerRetainPending{});
     if (pending.hit) {
-        push_retained_layer(pending, opacity);
+        push_retained_layer(pending, opacity, blend);
         return;
     }
     LayerFrame layer;
     layer.opacity = std::isfinite(opacity) ? std::clamp(opacity, 0.0f, 1.0f) : 1.0f;
     layer.previous_alpha_scale = alpha_scale_;
+    layer.blend = blend;
 
     rhi::RenderTarget* target = nullptr;
     rhi::Scissor region{};
@@ -123,6 +149,9 @@ void Batched2DRenderer::push_layer(const rhi::Rect& box, float opacity,
         // Flat fallback: the group still fades, per primitive.
         alpha_scale_ *= layer.opacity;
         layer_filters_unsupported_ += filter.count;
+        if (blend != LayerBlendMode::Normal) {
+            ++layer_blends_unsupported_;
+        }
         ++layers_flat_;
         layers_.push_back(layer);
         return;
@@ -231,8 +260,23 @@ void Batched2DRenderer::pop_layer() {
     frame.content_scale_x = content_scale_x_;
     frame.content_scale_y = content_scale_y_;
     frame.seam = GlassCompositor::PassSeam{this, &Batched2DRenderer::resume_pass_callback};
-    const bool composited =
-        glass_.composite_layer(frame, *layer.layer_target, scissors, layer.opacity);
+    // `mix-blend-mode`: the blend pass needs the backdrop under the layer, copied into a pooled
+    // target before this composite reopens the frame pass (the pass is broken here, so the copy
+    // reads exactly what is under the layer). A blend that cannot run composites as `normal` —
+    // the content is never dropped — and is counted.
+    bool composited = false;
+    if (layer.blend != LayerBlendMode::Normal) {
+        composited = glass_.composite_blend_layer(frame, *layer.layer_target, scissors,
+                                                  layer.opacity, layer.blend);
+        if (composited) {
+            ++layer_blends_applied_;
+        } else {
+            ++layer_blends_unsupported_;
+        }
+    }
+    if (!composited) {
+        composited = glass_.composite_layer(frame, *layer.layer_target, scissors, layer.opacity);
+    }
     // The composite is the layer's last use: the next layer of this frame may take its target.
     glass_.release(layer.layer_target);
     if (!composited) {
