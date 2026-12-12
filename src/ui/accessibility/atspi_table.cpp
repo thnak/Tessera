@@ -10,6 +10,7 @@
 
 #include <array>
 #include <string>
+#include <utility>
 
 namespace tessera::ui::a11y {
 namespace {
@@ -181,8 +182,8 @@ bool AtspiBridge::handle_table(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
-    // NOLINTNEXTLINE(bugprone-unused-return-value)
-    (void)finish_reply(out);
+    // Failure is counted and retained by `finish_reply` for `dispatch`; the call is still handled.
+    std::ignore = finish_reply(out);
     return true;
 }
 
@@ -215,8 +216,7 @@ bool AtspiBridge::handle_table_cell(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
-    // NOLINTNEXTLINE(bugprone-unused-return-value)
-    (void)finish_reply(out);
+    std::ignore = finish_reply(out);
     return true;
 }
 

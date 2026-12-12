@@ -20,7 +20,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <stdexcept>
 
 namespace tessera::ui::paint {
 namespace {
@@ -111,8 +110,11 @@ void Batched2DSink::draw_text(const TextDraw& run) {
         return;
     }
     if (text_renderer_ == nullptr || shaper_ == nullptr) {
-        throw std::runtime_error(
-            "Batched2DSink::draw_text: no TextRenderer/TextShaper configured for this sink");
+        // Paint-critical path: never throw out of a frame. A sink built without a text stack
+        // paints no glyphs (the box/background still painted), counted like the vector/image
+        // missing-resource no-ops above so the loss stays attributable.
+        ++text_stats_.missing_resources;
+        return;
     }
 
     text::TextStyle style;

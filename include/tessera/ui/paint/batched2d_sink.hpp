@@ -86,6 +86,13 @@ struct ImagePaintStats {
     std::uint64_t placeholders = 0;    // placeholder draws (colour or embedded asset)
 };
 
+// Counting outcomes for text draws with no text stack configured. `draw_text` on a sink built
+// without a `TextRenderer`/`TextShaper` paints no glyphs - a counted no-op, never an exception
+// out of the paint pass (frame-critical code must not throw).
+struct TextPaintStats {
+    std::uint64_t missing_resources = 0;
+};
+
 // Counting outcomes for tests/diagnostics. A vector draw either draws one textured quad or is a
 // silent no-op (missing asset, unsupported/malformed asset, backend unavailable, or no resources).
 struct VectorPaintStats {
@@ -114,6 +121,8 @@ struct GlassPaintStats {
 // Text (D9): draw_text shapes the UTF-8 run with the supplied TextShaper and draws it through the
 // existing TextRenderer/glyph-atlas path. Fonts/atlases are owned by the caller; pass both pointers
 // to enable text and call `begin_text_frame()` once per painted frame (atlas frame bookkeeping).
+// With either pointer null, `draw_text` is a counted no-op (`TextPaintStats`): it paints no glyphs
+// and never throws, so a frame can never be aborted mid-paint by a misconfigured sink.
 //
 // Vectors: draw_vector decodes the embedded asset through SvgDocumentCache (decode once, keyed by
 // content hash), rasterizes/uploads through PathTextureCache (one texture per document/size/scale)
@@ -185,6 +194,9 @@ public:
     void set_vector_device_scale(float device_scale) {
         vector_.device_scale = device_scale;
     }
+    [[nodiscard]] const TextPaintStats& text_stats() const {
+        return text_stats_;
+    }
     [[nodiscard]] const VectorPaintStats& vector_stats() const {
         return vector_stats_;
     }
@@ -211,6 +223,7 @@ private:
     // visible run, and HarfBuzz would shape each again. Defined in paint_sinks.cpp.
     struct ShapeCache;
     std::shared_ptr<ShapeCache> shapes_;
+    TextPaintStats text_stats_;
     VectorPaintConfig vector_;
     VectorPaintStats vector_stats_;
     ImagePaintConfig image_;

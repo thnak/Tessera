@@ -56,6 +56,7 @@ using tessera::ui::paint::paint_scene;
 using tessera::ui::paint::PaintSink;
 using tessera::ui::paint::PaintStats;
 using tessera::ui::paint::StyleProvider;
+using tessera::ui::paint::TextDraw;
 using tessera::ui::paint::VectorDraw;
 using tessera::ui::style::ComputedStyle;
 
@@ -334,6 +335,23 @@ bool sink_composed_bundle_contract() {
                   "a composed miss counts a documented missing-asset no-op");
 }
 
+// A sink built without a text stack paints no glyphs for `draw_text` and never throws out of the
+// paint pass - the run is dropped and counted, like the vector/image missing-resource no-ops.
+bool sink_text_without_stack_is_noop() {
+    NullRenderer harness;
+    Batched2DSink sink(*harness.renderer);
+    TextDraw run;
+    run.rect = Rect{0.0f, 0.0f, 32.0f, 16.0f};
+    run.text = "hello";
+    sink.draw_text(run);
+    harness.finish();
+    const auto* commands = dynamic_cast<NullCommandList*>(harness.commands.get());
+    return expect(sink.text_stats().missing_resources == 1,
+                  "a text run with no TextRenderer/TextShaper counts a documented no-op") &&
+           expect(commands != nullptr && commands->stats().draws == 0,
+                  "a stack-less text run emits no draw");
+}
+
 } // namespace
 
 int main() {
@@ -343,6 +361,7 @@ int main() {
     ok = sink_scale_contract() && ok;
     ok = sink_composed_bundle_contract() && ok;
     ok = raster_request_contract() && ok;
+    ok = sink_text_without_stack_is_noop() && ok;
     if (!ok) {
         tessera::testing::err() << "paint_vector_sink: FAILED\n";
         return 1;

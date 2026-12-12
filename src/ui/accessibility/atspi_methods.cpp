@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <utility>
 
 namespace tessera::ui::a11y {
 namespace {
@@ -22,8 +23,8 @@ bool AtspiBridge::reply_invalid_args(const MessageHeader& call,
                                      std::span<const std::uint8_t> /*body*/,
                                      std::vector<std::uint8_t>& out) {
     start_error(call, kInvalidArgs, "invalid arguments");
-    // NOLINTNEXTLINE(bugprone-unused-return-value)
-    (void)finish_reply(out);
+    // Failure is counted and retained by `finish_reply` for `dispatch`; the call is still handled.
+    std::ignore = finish_reply(out);
     return true;
 }
 
@@ -119,8 +120,7 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
-    // NOLINTNEXTLINE(bugprone-unused-return-value)
-    (void)finish_reply(out);
+    std::ignore = finish_reply(out);
     return true;
 }
 
@@ -143,8 +143,7 @@ bool AtspiBridge::handle_application(const ParsedMessage& call, std::vector<std:
     } else {
         return false;
     }
-    // NOLINTNEXTLINE(bugprone-unused-return-value)
-    (void)finish_reply(out);
+    std::ignore = finish_reply(out);
     return true;
 }
 
@@ -194,8 +193,7 @@ bool AtspiBridge::handle_action(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
-    // NOLINTNEXTLINE(bugprone-unused-return-value)
-    (void)finish_reply(out);
+    std::ignore = finish_reply(out);
     return true;
 }
 
@@ -246,8 +244,7 @@ bool AtspiBridge::handle_component(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
-    // NOLINTNEXTLINE(bugprone-unused-return-value)
-    (void)finish_reply(out);
+    std::ignore = finish_reply(out);
     return true;
 }
 
@@ -367,8 +364,7 @@ bool AtspiBridge::handle_text(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
-    // NOLINTNEXTLINE(bugprone-unused-return-value)
-    (void)finish_reply(out);
+    std::ignore = finish_reply(out);
     return true;
 }
 
@@ -398,8 +394,7 @@ bool AtspiBridge::handle_value(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
-    // NOLINTNEXTLINE(bugprone-unused-return-value)
-    (void)finish_reply(out);
+    std::ignore = finish_reply(out);
     return true;
 }
 

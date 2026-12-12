@@ -7,6 +7,7 @@
 #include <limits>
 #include <string_view>
 #include <system_error>
+#include <unordered_set>
 #include <utility>
 
 namespace tessera::runtime::internal {
@@ -191,6 +192,12 @@ private:
         JsonValue value;
         value.type = JsonType::Object;
         value.offset = offset;
+        // Duplicate detection is a side set, not a scan of `value.object` (the harness parser's
+        // S13 fix, `src/harness/json_parse.cpp`): `object` is a vector to preserve document order,
+        // so the old linear scan made a wide object quadratic - a repeatable CPU denial of service
+        // on untrusted `tessera.json` input. The set is local to this object, so nesting is
+        // unaffected and the emitted value is unchanged.
+        std::unordered_set<std::string> seen_keys;
         skip_whitespace();
         if (position_ < text_.size() && text_[position_] == '}') {
             ++position_;
@@ -213,14 +220,18 @@ private:
                 return fail(JsonErrorCode::UnexpectedCharacter);
             }
             ++position_;
+            // The old scan ran *after* the member value parsed, so a duplicate whose value is
+            // itself malformed reported the value error, not the duplicate. Checking the key
+            // before the value flips that precedence for exactly that malformed case; every
+            // well-formed duplicate (the only case the loader's errors can name today) reports
+            // the same `DuplicateKey` at the same key offset. The harness parser checks the
+            // same way.
+            if (!seen_keys.insert(*key).second) {
+                return fail(JsonErrorCode::DuplicateKey, key_offset);
+            }
             auto member = parse_value(depth + 1);
             if (!member) {
                 return std::unexpected(member.error());
-            }
-            for (const auto& existing : value.object) {
-                if (existing.key == *key) {
-                    return fail(JsonErrorCode::DuplicateKey, key_offset);
-                }
             }
             value.object.emplace_back(std::move(*key), std::move(*member));
             skip_whitespace();

@@ -146,6 +146,11 @@ public:
     [[nodiscard]] std::size_t pending_events() const;
     [[nodiscard]] std::size_t coalesced_events() const;
     [[nodiscard]] std::size_t dropped_events() const;
+    // Replies whose wire encoding failed at `finish_reply` and so never reached `out`: the client
+    // sees silence for that call instead of a return or error. Counted (like `dropped_events`)
+    // because the bridge thread has no caller to throw to and the session above it cannot tell a
+    // lost reply from a slow one; a nonzero count means replies are being lost.
+    [[nodiscard]] std::size_t failed_replies() const;
 
 private:
     void handle_call(const ParsedMessage& call, std::vector<std::uint8_t>& out);
@@ -173,6 +178,11 @@ private:
 
     MessageWriter& start_reply(const MessageHeader& call, std::string_view signature);
     void start_error(const MessageHeader& call, std::string_view name, std::string_view text);
+    // Ends the reply `start_reply`/`start_error` began and appends it to `out`. On failure the
+    // reply is lost (nothing is appended), `failed_reply_error_` keeps the `WireError`, and
+    // `failed_replies_` counts it; the caller still reports the call handled, because the call
+    // *was* answered - the wire just could not carry the answer. `dispatch` returns the retained
+    // error after the handler, so the session sees a protocol failure instead of silence.
     [[nodiscard]] std::expected<void, WireError> finish_reply(std::vector<std::uint8_t>& out);
     // Replies InvalidArgs and reports the method as handled.
     bool reply_invalid_args(const MessageHeader& call, std::span<const std::uint8_t> body,
@@ -206,6 +216,11 @@ private:
     std::string path_buffer_;
     std::atomic<std::uint32_t> serial_{1};
     MessageWriter writer_;
+    // The last `finish_reply` failure, retained so `dispatch` can return it after the handler
+    // reports the call handled. Written and read only under `mutex_` (dispatch holds it, and
+    // `failed_replies()` takes it), so no atomic is needed.
+    WireError failed_reply_error_ = WireError::None;
+    std::size_t failed_replies_ = 0;
 };
 
 } // namespace tessera::ui::a11y

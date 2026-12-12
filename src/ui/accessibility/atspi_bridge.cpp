@@ -146,7 +146,14 @@ std::expected<void, WireError> AtspiBridge::dispatch(std::span<const std::uint8_
         note_demand(*parsed);
     }
     std::lock_guard lock(mutex_);
+    failed_reply_error_ = WireError::None;
     handle_call(*parsed, out);
+    if (failed_reply_error_ != WireError::None) {
+        // The handler answered but the wire could not carry it (`finish_reply` counted the loss):
+        // surface it as this call's failure so the session tears the connection down instead of
+        // leaving the client waiting on a reply that will never arrive.
+        return std::unexpected(failed_reply_error_);
+    }
     return {};
 }
 
@@ -154,6 +161,8 @@ void AtspiBridge::handle_call(const ParsedMessage& call, std::vector<std::uint8_
     const A11yIndex index = parse_object_path(call.header.path);
     if (index == kInvalidIndex || static_cast<std::size_t>(index) >= snapshot_.nodes.size()) {
         start_error(call.header, kUnknownObject, "no such accessible");
+        // A failed finish already counted the loss and retained the error for `dispatch`; the
+        // UnknownObject error cannot be sent by another channel, so nothing more can be done here.
         std::ignore = finish_reply(out);
         return;
     }
@@ -182,6 +191,8 @@ void AtspiBridge::handle_call(const ParsedMessage& call, std::vector<std::uint8_
         start_error(call.header, kUnknownMethod, "unsupported method");
         std::ignore = finish_reply(out);
     }
+    // Handled calls already finished (and, on failure, counted) their reply inside the handler;
+    // `dispatch` turns a retained failure into its own error return.
 }
 
 std::size_t AtspiBridge::emit_events(std::vector<std::uint8_t>& out, std::size_t max_events) {
@@ -236,6 +247,11 @@ std::size_t AtspiBridge::dropped_events() const {
     return events_.dropped();
 }
 
+std::size_t AtspiBridge::failed_replies() const {
+    std::lock_guard lock(mutex_);
+    return failed_replies_;
+}
+
 MessageWriter& AtspiBridge::start_reply(const MessageHeader& call, std::string_view signature) {
     writer_.reset();
     MessageHeader header;
@@ -265,6 +281,10 @@ void AtspiBridge::start_error(const MessageHeader& call, std::string_view name,
 std::expected<void, WireError> AtspiBridge::finish_reply(std::vector<std::uint8_t>& out) {
     const auto finished = writer_.end_message();
     if (!finished) {
+        // The reply is lost: count it and retain the cause for `dispatch`, which returns it after
+        // the handler so the failure is reported instead of silently dropping the caller's reply.
+        ++failed_replies_;
+        failed_reply_error_ = finished.error();
         return finished;
     }
     const auto bytes = writer_.bytes();

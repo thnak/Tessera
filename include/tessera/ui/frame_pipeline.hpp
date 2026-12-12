@@ -480,6 +480,10 @@ private:
     // slice H). Retained so a steady frame reuses its capacity instead of allocating a map of the
     // whole tree; `node_lookup.hpp` owns the lookup over it.
     mutable detail::NodeLookupBuffer node_lookup_buffer_;
+    // Scratch for the spring targets `tick_springs` resolves each tick, retained so its capacity
+    // survives the frame instead of allocating a fresh vector (and re-deduping from empty) per
+    // tick.
+    mutable std::vector<std::uint64_t> spring_targets_scratch_;
     double alpha_ = 0.0;
     bool interpolate_ = false;
     bool reduce_effects_ = false;

@@ -379,6 +379,28 @@ bool test_json_reader() {
     ok = expect(!parse(R"([[[)").has_value(), "an unterminated array is refused") && ok;
     ok = expect(parse(R"("a\u00e9b")").has_value(), "a \\u escape parses") && ok;
     ok = expect(!parse(R"("a\qb")").has_value(), "an unknown escape is refused") && ok;
+
+    // Duplicate detection is a side set (the harness parser's S13 fix), not a scan of prior
+    // members: a wide object with distinct keys parses in one pass, a duplicate at the end is
+    // still refused, and the same key in sibling objects is not a duplicate. 5000 members keeps
+    // the case structural - a quadratic regression shows up as wall time, not a wrong answer.
+    constexpr int kWideMembers = 5000;
+    std::string clean = "{";
+    for (int index = 0; index < kWideMembers; ++index) {
+        clean += "\"k" + std::to_string(index) + "\":0,";
+    }
+    clean += "\"last\":0}";
+    ok = expect(parse(clean).has_value(), "a wide object with distinct keys parses") && ok;
+
+    std::string wide = "{";
+    for (int index = 0; index < kWideMembers; ++index) {
+        wide += "\"k" + std::to_string(index) + "\":0,";
+    }
+    wide += "\"k0\":0}";
+    ok = expect(!parse(wide).has_value(), "a duplicate in a wide object is refused") && ok;
+    ok = expect(parse(R"({"a":{"a":1},"b":{"a":2}})").has_value(),
+                "the same key in sibling objects parses") &&
+         ok;
     return ok;
 }
 
