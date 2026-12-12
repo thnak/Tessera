@@ -504,6 +504,13 @@ expressions, separated by `;`:
   two lists are the branches; `else if` nests in the else branch. `const x = <PureExpr>;` is a local,
   inlined at each use. `return;` ends the list it appears in; `return <value>;` stays a preview-body
   return (section 9.3). `let`, loops, `switch` and mutation stay in native handlers.
+- **Conditional call** (issue #1705): a ternary whose condition is any pure expression the guard and
+  `if` forms accept and whose two arms are each a single call of the forms above — `cond ? setA(x) :
+  setB(y)`, `info.phase === "running" ? train.pause() : train.resume()` — is one statement, in a block
+  or concise body and inside an `if` branch, lowering to the same `if` action as the equivalent
+  `if`/`else`. A `!`-negated single call `!cond && call(...)` lowers to that call with the negated
+  guard. A nested ternary, a guarded call in an arm, or any other arm shape is
+  `TESSERA_IR_UNSUPPORTED`; a body that needs more goes to a native handler (section 9.3) or the `if` form.
 
 ### 9.3 Native handler
 
@@ -585,16 +592,4 @@ export function Button({ onPress, children }: ButtonProps) {
 
 ## Continued in part 2
 
-Sections 10-18 live in [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md); numbering is unchanged.
-
-| Section | Topic |
-|---|---|
-| 10 | JSX: elements, attributes, `className`/`style`, children, lists, event props |
-| 11 | Intrinsic elements (`Image`, `Path`, `Spacer`) |
-| 12 | Rejected constructs |
-| 13 | Diagnostics |
-| 14 | Error-tolerant parsing (live view) |
-| 15 | Determinism and limits |
-| 16 | Front-end output |
-| 17 | Tests |
-| 18 | Open questions |
+Sections 10-18 live in [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) (10 JSX, 11 intrinsics, 12 rejected constructs, 13 diagnostics, 14 parsing, 15 limits, 16 front-end output, 17 tests, 18 open questions); numbering is unchanged.

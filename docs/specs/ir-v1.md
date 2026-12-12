@@ -180,7 +180,9 @@ it is an IR record of its own, referenced from `events`:
 
   An `if` with no `guard`, or one that carries a `target` or a `value`, is `TESSERA_IR_MALFORMED`.
   The evaluator and the generated C++ run the same branch, which is the differential property the
-  ADR asks for.
+  ADR asks for. A conditional call `cond ? a() : b()` (issue #1705) lowers to this same action with
+  one action in each list, so no new kind is needed and a module that contains one is byte-identical
+  in shape to one written with `if`/`else`; `irVersion` stays `1` (section 12).
 - `forEach` (additive, ADR-111 item 1) is `for (const x of list) { ... }`: `item` names the loop local, `list` is
   the source (a list `ref`, or a `listFilter`/`listSlice`/`listSort` of one, the `loop` source rule) and `then` the body, whose
   actions are those of an `if` branch. The item is visible in the body only and must not shadow a name in

@@ -27,7 +27,7 @@ there is nothing to attach it to. The options object is required because `chords
 | `chords` | `string` | required | a comma-separated chord list |
 | `allowInTextInput` | `boolean` | `false` | whether a chord fires while a text field has focus |
 | `repeat` | `boolean` | `false` | whether auto-repeat fires the chord more than once |
-| `onTrigger` | handler | none | an arrow of setter calls or the name of a declared handler; the owner runs it when a chord fires (rule 13); may take one `string` parameter, the fired chord (the manifest payload, rule 14) |
+| `onTrigger` | handler | none | an arrow of setter, service and conditional calls (the inline-handler forms of [`jsx-subset-v1.md`](jsx-subset-v1.md) section 9.2, issue #1705) or the name of a declared handler; the owner runs it when a chord fires (rule 13); may take one `string` parameter, the fired chord (the manifest payload, rule 14) |
 
 A chord is `[modifier+]*key`. A modifier is `ctrl` (or `control`), `alt`, `shift`, `meta` (or `cmd`,
 `super`). A key is a single letter or digit, or a name from `key_code.hpp` without its `k` prefix
