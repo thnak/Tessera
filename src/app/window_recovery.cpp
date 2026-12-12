@@ -109,6 +109,14 @@ bool WindowHost::Impl::create_presentation() {
     // the text renderer below reads `aa_options`, so the two can never disagree. The pipeline is
     // the group's, so this reads it after `ensure_presentation` created it.
     aa_options.lcd_supported = group->lcd_pipeline() != nullptr;
+    // Slice T4: (re-)lend the current generation's paint metrics to this window's selection
+    // bridge. `ensure_presentation` may have rebuilt the text stack (device loss), in which
+    // case `release_presentation` already cleared the old lend below; on the shared-caches path
+    // this rewrites the same pointer. Between frames only - the same moment the AA policy is
+    // re-applied - so no hit can observe a half-built stack.
+    if (host != nullptr && text() != nullptr && text()->paint_metrics != nullptr) {
+        host->set_selection_metrics(text()->paint_metrics.get());
+    }
     // Creation is a between-frames moment exactly like a metrics change, so the shared text
     // renderer (which starts on the golden policy) adopts this window's policy here. A device-loss
     // recovery calls this again, which is why the policy is not applied from the constructor
@@ -124,6 +132,13 @@ void WindowHost::Impl::release_presentation() {
     //
     // Destruction order is the dependency order: the adaptive-scale target is an independent
     // offscreen image, released before the swapchain it presents through.
+    // Slice T4: clear this window's selection-metrics lend BEFORE any release that can destroy
+    // the shared text stack (the group's `release_presentation`, which follows this window's in
+    // every recovery path, and the group's own teardown). The remaining windows' lends are
+    // cleared by `WindowDevice::release_presentation` itself before it resets the stack.
+    if (host != nullptr) {
+        host->set_selection_metrics(nullptr);
+    }
     scaled_targets.reset(false);
     frame_target.reset(false, false, 0);
     frame_time.reset(false);

@@ -11,7 +11,11 @@
 //
 // `styles_slot` points at the host's provider slot (`&impl_->provider`), never at the provider
 // object itself: AppHost replaces the SceneStyleProvider on every style-tree rebuild, so the
-// object pointer would dangle while the slot stays valid for the host's lifetime.
+// object pointer would dangle while the slot stays valid for the host's lifetime. `metrics_slot`
+// is the same shape for the lent paint metrics source (slice T4): a driver lends, clears and
+// re-lends around text-stack generations through the slot, and the bridge re-reads it per use
+// instead of capturing a source a device-loss rebuild may have freed. Null (the slot, or the
+// value inside it) means the deterministic stub.
 
 #pragma once
 
@@ -28,7 +32,7 @@ namespace tessera::ui {
 
 [[nodiscard]] StaticSelectionBridge
 make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
-                             const paint::PaintTextMetricsSource* metrics,
+                             const paint::PaintTextMetricsSource* const* metrics_slot,
                              hal::Clipboard* clipboard);
 
 // Deletes the state behind `bridge` and resets it. The router must no longer hold the bridge.

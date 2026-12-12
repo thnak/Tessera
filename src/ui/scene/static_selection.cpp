@@ -65,6 +65,13 @@ paint::StyleProvider* styles_of(const BridgeState& state) {
     return state.styles_slot != nullptr ? *state.styles_slot : nullptr;
 }
 
+// The lent metrics source through its slot (see BridgeState::metrics_slot): re-read on every
+// hit because the window driver clears and re-lends it around text-stack generations (slice
+// T4). Null when no host lent one, which `text_node_hit` reads as the deterministic stub.
+const paint::PaintTextMetricsSource* metrics_of(const BridgeState& state) {
+    return state.metrics_slot != nullptr ? *state.metrics_slot : nullptr;
+}
+
 // Every entry of an installed extent still alive (same node, same construction serial) under
 // `root`? Defined in static_selection_select_all.cpp beside the install that writes the
 // snapshot; `revalidate_state` below is its only caller here.
@@ -114,8 +121,9 @@ bool is_candidate(const Node& node) {
 // The caret byte offset for a world point over `node`, through paint's own resolution.
 std::optional<std::size_t> caret_at(BridgeState& state, const Node& node, float x, float y) {
     const rhi::Rect bounds = node.world_bounds();
+    const paint::PaintTextMetricsSource* const metrics = metrics_of(state);
     const std::optional<text::TextHit> hit =
-        paint::text_node_hit(node, style_of(state, node), bounds, x, y, state.metrics);
+        paint::text_node_hit(node, style_of(state, node), bounds, x, y, metrics);
     if (!hit.has_value()) {
         return std::nullopt;
     }
@@ -137,8 +145,9 @@ SelectionTarget target_for(BridgeState& state, const Node& node, float x, float 
     target.style = text::text_style_from(style_of(state, node));
     target.constraints.wrap = node.paint_data()->wrap == PaintWrap::Wrap;
     target.constraints.max_width = std::max(0.0f, node.world_bounds().width);
-    if (state.metrics != nullptr) {
-        target.metrics = state.metrics->metrics(target.style);
+    if (const paint::PaintTextMetricsSource* const metrics = metrics_of(state);
+        metrics != nullptr) {
+        target.metrics = metrics->metrics(target.style);
     }
     return target;
 }
@@ -372,16 +381,17 @@ StaticSelectionRange revalidate_hook(void* user, Node& root) {
 // here at namespace scope so the factory below wires one name.
 StaticSelectionRange select_all_hook(void* user, Node& root, NodeId anchor_id);
 
-StaticSelectionBridge make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
-                                                   const paint::PaintTextMetricsSource* metrics,
-                                                   hal::Clipboard* clipboard) {
+StaticSelectionBridge
+make_static_selection_bridge(paint::StyleProvider* const* styles_slot,
+                             const paint::PaintTextMetricsSource* const* metrics_slot,
+                             hal::Clipboard* clipboard) {
     // The state outlives the bridge: the installing host owns it and clears the bridge from the
     // router before destroying it (the same borrowed contract as the host services). The
     // aggregate below fills only the borrowed pointers and identity fields; the controller and
     // snapshot default-construct.
     auto* state = new BridgeState{};
     state->styles_slot = styles_slot;
-    state->metrics = metrics;
+    state->metrics_slot = metrics_slot;
     state->clipboard = clipboard;
     StaticSelectionBridge bridge;
     bridge.user = state;

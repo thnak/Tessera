@@ -89,8 +89,10 @@ struct Fixture {
     Node root{1};
     StubStyles styles;
     StyleProvider* styles_slot = &styles;
+    // The metrics slot (slice T4): null keeps the deterministic stub these drags pin.
+    const tessera::ui::paint::PaintTextMetricsSource* metrics_slot = nullptr;
     tessera::hal::MemoryClipboard clipboard;
-    // Owned by the fixture so the bridge's metrics slot stays valid for its lifetime.
+    // Owned by the fixture so the bridge stays valid for its lifetime.
     EditController edit;
     TextInputRuntime runtime{edit};
     StaticSelectionBridge bridge{};
@@ -98,7 +100,7 @@ struct Fixture {
 
     Fixture() {
         root.set_bounds({0, 0, 400, 400});
-        bridge = tessera::ui::make_static_selection_bridge(&styles_slot, nullptr, &clipboard);
+        bridge = tessera::ui::make_static_selection_bridge(&styles_slot, &metrics_slot, &clipboard);
         router.set_static_selection_bridge(bridge);
     }
     ~Fixture() {

@@ -250,6 +250,21 @@ struct AppHost::Impl {
     // destructor clears the bridge from the router before either dies.
     std::unique_ptr<hal::Clipboard> selection_clipboard;
     ui::StaticSelectionBridge selection_bridge{};
+    // The borrowed paint metrics the selection bridge hit-tests with (slice T4): the window
+    // driver lends its text stack's `FontPaintTextMetrics` - the same source paint lays text
+    // out with - through `AppHost::set_selection_metrics`, so caret geometry follows the painted
+    // face instead of the deterministic stub. The bridge takes the ADDRESS of this slot (like
+    // `provider_view` above) and re-reads it per use, so lending, clearing and replacing the
+    // source needs no bridge rebuild.
+    //
+    // Lifetime: borrowed, not owned. The slot is non-null exactly while the lender lives: the
+    // window driver clears it (`set_selection_metrics(nullptr)`) before it releases the text
+    // stack - in `WindowHost::Impl::release_presentation` and at group teardown - and
+    // re-lends the replacement stack after every presentation recreation, so a device-loss
+    // rebuild repoints the bridge at the NEW face rather than the freed one. A null slot keeps
+    // the deterministic stub, byte-identical to the pre-T4 behaviour, which is what headless
+    // hosts (tests, frame capture) that lend nothing get.
+    const ui::paint::PaintTextMetricsSource* selection_metrics = nullptr;
     // One resolve per node per restyle, shared by layout input and the style sync (#711).
     MemoStyleProvider restyle_memo;
     ui::layout::LayoutEngine engine;

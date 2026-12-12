@@ -107,6 +107,10 @@ struct Fixture {
     // The bridge reads its provider through this slot (the factory's contract since the
     // dangling-provider fix): a stable address whose value the fixture sets once.
     StyleProvider* styles_slot = &styles;
+    // The metrics slot (slice T4): null is the deterministic stub, exactly the pre-T4 behaviour
+    // these fixtures pin. `static_selection_metrics_tests` drives a lent source through the
+    // same slot shape.
+    const tessera::ui::paint::PaintTextMetricsSource* metrics_slot = nullptr;
     tessera::hal::MemoryClipboard clipboard;
     EditController edit;
     TextInputRuntime runtime{edit};
@@ -148,7 +152,7 @@ struct Fixture {
             styles.set(7, styled({{"font-size", "16px"}}));
         }
 
-        bridge = tessera::ui::make_static_selection_bridge(&styles_slot, nullptr, &clipboard);
+        bridge = tessera::ui::make_static_selection_bridge(&styles_slot, &metrics_slot, &clipboard);
         router.set_static_selection_bridge(bridge);
     }
     ~Fixture() {
