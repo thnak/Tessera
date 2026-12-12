@@ -106,6 +106,8 @@ struct Fixture {
     // The bridge reads its provider through this slot since the dangling-provider fix
     // (slice 2): a stable address whose value is set once here.
     StyleProvider* styles_slot = &styles;
+    // The metrics slot (slice T4): null keeps the deterministic stub these captures pin.
+    const tessera::ui::paint::PaintTextMetricsSource* metrics_slot = nullptr;
     tessera::hal::MemoryClipboard clipboard;
     tessera::ui::text::EditController edit;
     tessera::ui::text::TextInputRuntime runtime{edit};
@@ -114,7 +116,7 @@ struct Fixture {
 
     Fixture() {
         root.set_bounds({0, 0, 400, 400});
-        bridge = tessera::ui::make_static_selection_bridge(&styles_slot, nullptr, &clipboard);
+        bridge = tessera::ui::make_static_selection_bridge(&styles_slot, &metrics_slot, &clipboard);
         router.set_static_selection_bridge(bridge);
     }
     ~Fixture() {

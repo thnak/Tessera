@@ -331,6 +331,18 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
 }
 
 void WindowDevice::release_presentation() {
+    // Slice T4: clear every registered window's selection-metrics lend before the text stack
+    // that backs it is reset below. The borrow must never outlive the lender, and this is the
+    // one place that knows the stack is about to die - including for a window that already
+    // unregistered itself (its host died with its bridge, so the clear is a no-op there) and
+    // for a window whose own `release_presentation` ran first (idempotent).
+    for (std::size_t index = 0; index < window_list_size_; ++index) {
+        if (WindowHost* window_host = windows_[index]; window_host != nullptr &&
+                                                       window_host->impl_ != nullptr &&
+                                                       window_host->impl_->host != nullptr) {
+            window_host->impl_->host->set_selection_metrics(nullptr);
+        }
+    }
     // Destruction order is the dependency order: the sink borrows the renderer, the text
     // renderer and the vector stack, and the renderer borrows the pipeline and the white texture.
     sink_.reset();

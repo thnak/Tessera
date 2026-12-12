@@ -161,6 +161,14 @@ public:
     // notched-wheel smoothing, because this host ticks the frame loop that eases the move
     // (docs/specs/interaction-defaults-v1.md section 7.2). A router nobody ticks stays immediate.
     void attach_input_router(ui::InputRouter& router);
+
+    // Lends (or, with null, clears) the paint metrics source the static-text selection bridge
+    // hit-tests with, so selection caret geometry follows the face paint actually draws instead
+    // of the deterministic stub. Borrowed: the source must outlive the lend, and it must be
+    // cleared before the source dies (the window driver clears it ahead of every text-stack
+    // release and re-lends after a device-generation recreation). Null - the default, and what
+    // every headless host keeps - is the stub, byte-identical to a host that never lent one.
+    void set_selection_metrics(const ui::paint::PaintTextMetricsSource* metrics);
     ui::OverlayHandle open_overlay(ui::OverlaySpec spec);
     bool close_overlay(ui::OverlayHandle handle);
     // The overlay side of the input path: Escape dismisses the topmost dismissible overlay and is

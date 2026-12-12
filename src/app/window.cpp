@@ -170,6 +170,14 @@ WindowHost::Impl::Impl(
     // The first insets apply at once, so a SafeArea never animates in from zero on startup.
     host->set_window_metrics(metrics);
     host->attach_input_router(pump.router());
+    // Slice T4: lend the text stack's real-face paint metrics to the static-selection bridge,
+    // so selection hit-testing measures the face paint draws with, not the stub. The borrow is
+    // cleared before every text-stack release (`release_presentation` below via the group
+    // teardown) and re-lent after every presentation recreation; see `AppHost::Impl`'s
+    // `selection_metrics` comment for the lifetime rule.
+    if (text() != nullptr && text()->paint_metrics != nullptr) {
+        host->set_selection_metrics(text()->paint_metrics.get());
+    }
     // The gesture pipeline is on for window apps (issue #1328): the long-press recognizer feeds
     // scene `onLongPress` handlers, and the drag recognizer feeds gesture-pan scrolling. Time-
     // driven recognizers are advanced by pump_input() on every iteration.

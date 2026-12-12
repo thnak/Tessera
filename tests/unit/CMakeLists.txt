@@ -5350,6 +5350,16 @@ target_include_directories(static_selection_tests PRIVATE
 target_link_libraries(static_selection_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard)
 add_test(NAME static_selection COMMAND static_selection_tests)
 
+# Slice T4: a lent paint metrics source reaches the bridge through the host's slot - the same
+# point lands on different bytes under the stub and under a wide-advance source, clearing the
+# lend restores the stub exactly, and the host setter drives the shipped seam. Same link shape.
+add_executable(static_selection_metrics_tests
+    static_selection_metrics_tests.cpp)
+target_include_directories(static_selection_metrics_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(static_selection_metrics_tests PRIVATE tessera_app tessera_text_edit tessera_hal_clipboard tessera_runtime)
+add_test(NAME static_selection_metrics COMMAND static_selection_metrics_tests)
+
 # The scope snapshot collector (issue #1326 slice 3a): capture order/filtering/caps and id+serial
 # validation, driven through the bridge's test seam. Same link shape as static_selection above.
 add_executable(static_selection_scope_tests
