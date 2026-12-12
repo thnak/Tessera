@@ -51,6 +51,7 @@ add_library(tessera_style STATIC
     property_syntax.cpp
     custom_property_typed.cpp
     font_variant.cpp
+    font_feature_values.cpp
     font_variant_alternates.cpp
     property_font_variant.cpp
     text_decoration.cpp

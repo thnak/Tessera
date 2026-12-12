@@ -312,6 +312,17 @@ void Preparer::at_rule(const AtRule& source, std::uint32_t layer, int depth) {
         out_.property_registrations.push_back(std::move(parsed.registration));
         return;
     }
+    if (name == "font-feature-values") {
+        FontFeatureValuesParseResult parsed = parse_font_feature_values(source);
+        if (!parsed.ok) {
+            diagnose(source, name, "invalid font-feature-values rule");
+        }
+        if (!parsed.block.aliases.empty()) {
+            parsed.block.media = media_;
+            out_.font_feature_values.push_back(std::move(parsed.block));
+        }
+        return;
+    }
     if (name == "keyframes") {
         KeyframesParseResult keyframes = parse_keyframes(source);
         if (!keyframes.ok) {

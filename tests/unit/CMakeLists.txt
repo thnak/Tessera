@@ -2894,6 +2894,15 @@ add_test(NAME font_features COMMAND font_features_tests "${TESSERA_FONT_FIXTURE}
 target_link_libraries(font_features_caps_tests PRIVATE tessera_paint tessera_text)
 add_test(NAME font_features_caps COMMAND font_features_caps_tests "${TESSERA_FONT_FIXTURE}")
 
+# `@font-feature-values` name resolution (issue #1031 part 1): rule parsing, the retained per-family
+# table, the alternates name lookup, and the text-layer seam. No font file needed.
+add_executable(font_feature_values_tests
+    font_feature_values_tests.cpp)
+
+target_link_libraries(font_feature_values_tests PRIVATE tessera_text tessera_style)
+
+add_test(NAME font_feature_values COMMAND font_feature_values_tests)
+
 add_executable(fallback_shaper_tests
     fallback_shaper_tests.cpp)
 

@@ -250,6 +250,11 @@ the per-file values are produced.
 - **Keyframes, containers, diagnostics.** The first definition of a keyframes name wins across
   sheets; later definitions of that name are dropped, new names append in sheet order. Container
   queries and diagnostics concatenate in sheet order.
+- **`@font-feature-values`.** Retained beside `items` with the enclosing `@media` queries, not as an
+  item kind: the alias table is a family/name lookup the cascade never orders, and two rules for one
+  family combine (a repeated name keeps the later value). Like `@property` registrations it is not
+  serialized into a blob, so a blob-loaded sheet carries no alias table and a named
+  `font-variant-alternates` argument selects nothing there.
 - **`AppHost`.** `AppHost::register_embedded_stylesheets(std::span<const EmbeddedStylesheet>)` loads
   each blob with `load_stylesheet_blob` — no CSS parsing — and combines it with the host's
   constructor sheet, which keeps the lowest source order, in table order. It replaces the host's

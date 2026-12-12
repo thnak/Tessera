@@ -184,7 +184,8 @@ std::size_t word_separator_count(std::string_view run) noexcept {
 
 namespace {
 
-TextStyle parse_text_style(const style::ComputedStyle& computed) {
+TextStyle parse_text_style(const style::ComputedStyle& computed,
+                           const style::FontFeatureValuesTable* font_feature_values) {
     TextStyle result;
     if (const auto size = computed.find(style::PropertyId::FontSize)) {
         const float parsed = parse_length(*size, 16.0f);
@@ -232,12 +233,16 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
             const auto found = computed.find(name);
             return found != nullptr ? std::string_view(*found) : std::string_view();
         };
-        result.features = intern_font_features(parse_font_features(FontVariantValues{
-            value_of("font-variant-ligatures"), value_of("font-variant-numeric"),
-            value_of("font-variant-caps"), value_of("font-variant-east-asian"),
-            value_of("font-variant-position"), value_of("font-variant-alternates"),
-            value_of("font-feature-settings"), value_of("font-kerning"),
-            result.letter_spacing != 0.0f}));
+        const auto family = computed.find(style::PropertyId::FontFamily);
+        result.features = intern_font_features(parse_font_features(
+            FontVariantValues{value_of("font-variant-ligatures"), value_of("font-variant-numeric"),
+                              value_of("font-variant-caps"), value_of("font-variant-east-asian"),
+                              value_of("font-variant-position"),
+                              value_of("font-variant-alternates"),
+                              value_of("font-feature-settings"), value_of("font-kerning"),
+                              result.letter_spacing != 0.0f},
+            font_feature_values,
+            family != nullptr ? std::string_view(*family) : std::string_view()));
     }
     if (const auto white_space = computed.find(style::PropertyId::WhiteSpace)) {
         result.white_space = parse_white_space(*white_space);
@@ -271,10 +276,19 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
 // Parsed once per shared style: the layout measure and the paint pass both ask for it per node, and
 // thousands of nodes share a handful of styles (the interner), so the 15 lookups and the feature
 // intern happen once per distinct style instead of once per node per read.
-TextStyle text_style_from(const style::ComputedStyle& computed) {
+//
+// A resolved `@font-feature-values` table is computed fresh: the derived slot is keyed on the style
+// alone, and one style is resolved once against the one sheet that computed it, but caching here
+// would make the first caller's table (or the absence of one) win for every later caller. Part 2 of
+// issue #1031 that threads the table through the layout path can widen the derived key instead.
+TextStyle text_style_from(const style::ComputedStyle& computed,
+                          const style::FontFeatureValuesTable* font_feature_values) {
+    if (font_feature_values != nullptr) {
+        return parse_text_style(computed, font_feature_values);
+    }
     return computed.derived<TextStyle>(
         style::ComputedStyle::DerivedSlot::TextStyle,
-        [](const style::ComputedStyle& style) { return parse_text_style(style); });
+        [](const style::ComputedStyle& style) { return parse_text_style(style, nullptr); });
 }
 
 StubTextMeasurer::StubTextMeasurer(std::shared_ptr<const FontMetricsProvider> metrics_provider)

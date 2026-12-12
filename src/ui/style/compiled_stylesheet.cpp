@@ -180,6 +180,17 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
             break;
         }
     }
+
+    // `@font-feature-values` blocks are resolved as a whole: a family's aliases apply only when
+    // every media query enclosing the block holds.
+    for (const FontFeatureValuesBlock& block : prepared.font_feature_values) {
+        const bool applies =
+            std::all_of(block.media.begin(), block.media.end(),
+                        [&](const MediaQueryList& list) { return evaluate(list, media_); });
+        if (applies) {
+            font_feature_values_.add(block);
+        }
+    }
 }
 
 void CompiledStyleSheet::append_sheet(const PreparedStyleSheet& prepared, Origin origin,
@@ -266,6 +277,7 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
     }
     container_queries_.insert(container_queries_.end(), sheet.container_queries_.begin(),
                               sheet.container_queries_.end());
+    font_feature_values_.merge(sheet.font_feature_values_);
     diagnostics_.insert(diagnostics_.end(), sheet.diagnostics_.begin(), sheet.diagnostics_.end());
     // A later registration of the same name supersedes an earlier one; keeping both in source
     // order lets the computed-value lookup resolve the override without a deduplicating pass.

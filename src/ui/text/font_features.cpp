@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/font_feature_values.hpp"
 #include "tessera/ui/style/font_variant.hpp"
 #include "tessera/ui/style/font_variant_alternates.hpp"
 #include "tessera/ui/text/font_features.hpp"
@@ -82,6 +83,22 @@ bool parse_font_variant_position(std::string_view value, FontFeatures& out) {
 
 bool parse_font_variant_alternates(std::string_view value, FontFeatures& out) {
     const auto parsed = style::parse_font_variant_alternates(value);
+    if (!parsed) {
+        return false;
+    }
+    FontFeatures next = out;
+    for (const style::FontVariantAlternateSetting& setting : *parsed) {
+        next.set(font_feature_tag(setting.tag[0], setting.tag[1], setting.tag[2], setting.tag[3]),
+                 setting.value);
+    }
+    out = next;
+    return true;
+}
+
+bool parse_font_variant_alternates(std::string_view value, FontFeatures& out,
+                                   const style::FontFeatureValuesTable& table,
+                                   std::string_view font_family) {
+    const auto parsed = style::parse_font_variant_alternates(value, table, font_family);
     if (!parsed) {
         return false;
     }
@@ -216,7 +233,9 @@ FontFeatures resolve_font_features(FontFeaturesId id) {
     return id.value <= table.lists.size() ? table.lists[id.value - 1] : FontFeatures{};
 }
 
-FontFeatures parse_font_features(const FontVariantValues& values) {
+FontFeatures parse_font_features(const FontVariantValues& values,
+                                 const style::FontFeatureValuesTable* font_feature_values,
+                                 std::string_view font_family) {
     FontFeatures result;
     if (values.letter_spaced) {
         for (const char* optional : {"liga", "clig", "dlig", "hlig"}) {
@@ -234,7 +253,12 @@ FontFeatures parse_font_features(const FontVariantValues& values) {
     apply(style::FontVariantGroup::EastAsian, values.east_asian);
     apply(style::FontVariantGroup::Position, values.position);
     if (!values.alternates.empty()) {
-        parse_font_variant_alternates(values.alternates, result);
+        if (font_feature_values != nullptr) {
+            parse_font_variant_alternates(values.alternates, result, *font_feature_values,
+                                          font_family);
+        } else {
+            parse_font_variant_alternates(values.alternates, result);
+        }
     }
     if (values.kerning == "none" || values.kerning == "normal") {
         result.set(font_feature_tag('k', 'e', 'r', 'n'), values.kerning == "normal" ? 1 : 0);

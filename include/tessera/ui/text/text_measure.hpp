@@ -211,7 +211,11 @@ private:
     std::shared_ptr<const FontMetricsProvider> metrics_provider_;
 };
 
-TextStyle text_style_from(const style::ComputedStyle& style);
+// Builds the text style from a computed style. `font_feature_values` is the compiled sheet's
+// `@font-feature-values` table: when given, a named `font-variant-alternates` argument resolves
+// against the computed `font-family` (issue #1031); null leaves names unresolved, as before.
+TextStyle text_style_from(const style::ComputedStyle& style,
+                          const style::FontFeatureValuesTable* font_feature_values = nullptr);
 
 // The one `text-transform` mapping, shared by the layout/measure seams, both `advance`
 // implementations, paint emission and hit testing so every path paints the same bytes.
