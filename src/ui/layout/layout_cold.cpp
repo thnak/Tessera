@@ -67,8 +67,9 @@ YGSize measure_grid(YGNodeConstRef node, float width, YGMeasureMode width_mode, 
     if (context == nullptr) {
         return YGSize{0.0f, 0.0f};
     }
-    return measure_grid_box(*context->input, *context->viewport, *context->cache, width, width_mode,
-                            height, height_mode);
+    return measure_grid_box(
+        *context->input, *context->viewport, *context->cache, width, width_mode, height,
+        height_mode, table_containing_block_width(*context->input, node, *context->viewport));
 }
 
 YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
@@ -154,6 +155,7 @@ void collect_grid_items(YGNodeRef node, const LayoutInput& input, float x, float
     content.height = std::max(0.0f, YGNodeLayoutGetHeight(node) - top - inset(YGEdgeBottom));
     content.width_definite = true;
     content.height_definite = true;
+    content.containing_width = table_containing_block_width(input, node, *context.viewport);
     float out_width = 0.0f;
     float out_height = 0.0f;
     TableCaptions captions;
