@@ -24,8 +24,9 @@ namespace tessera::ui::paint::detail {
 
 void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
                            const text::TextStyle& text_style, const rhi::Color& text_color,
-                           const rhi::Color& selection_color, const rhi::Color& caret_color,
-                           bool wrap, PaintTextAlign align,
+                           const rhi::Color& selection_color,
+                           const std::optional<rhi::Color>& selection_text_color,
+                           const rhi::Color& caret_color, bool wrap, PaintTextAlign align,
                            const std::optional<PaintTextAlign>& last_align, PaintSink& sink,
                            PaintStats& stats, const PaintContext& context) {
     const TextDecoration& decoration = *data.decoration();
@@ -156,7 +157,8 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
     // would desynchronize the byte offsets from what is drawn, so `text-overflow` is clip here.
     for (const LineGeometry& geometry : lines) {
         emit_line_runs(geometry.line, text, text_style, *metrics_source, geometry.x, geometry.top,
-                       std::numeric_limits<float>::infinity(), color, sink, stats);
+                       std::numeric_limits<float>::infinity(), color, selection_text_color,
+                       selection_begin, selection_end, sink, stats);
     }
 
     // IME preedit: underline the composition range and, when the preedit is not part of the painted

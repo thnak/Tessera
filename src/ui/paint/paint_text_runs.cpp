@@ -35,7 +35,8 @@ void emit_range_segments(std::string_view text, const text::TextLine& line, std:
                          std::size_t end, bool trim_edges, std::optional<float> single_width,
                          const text::TextStyle& text_style, const PaintTextMetricsSource& source,
                          float& x, float line_top, const rhi::Color& color, PaintSink& sink,
-                         PaintStats& stats) {
+                         PaintStats& stats, const std::optional<rhi::Color>& selection_color = {},
+                         std::size_t selection_begin = 0, std::size_t selection_end = 0) {
     text::PaintedSegmentCursor cursor(text, begin, end, text_style.white_space, trim_edges,
                                       text_style.white_space_collapse);
     text::PaintedSegment first;
@@ -47,6 +48,17 @@ void emit_range_segments(std::string_view text, const text::TextLine& line, std:
     const bool single = !has_second && first.source_begin == begin && first.source_end == end;
 
     const auto emit = [&](const text::PaintedSegment& segment, float width) {
+        // `::selection { color }` (the decoration path only): a segment whose source range lies in
+        // the selection paints in the selection colour. The split is range-inclusive, so a segment
+        // that merely touches the range edge still counts; segments were cut at the range (see the
+        // sub-range loop below), which makes this test exact. Without a selection colour this picks
+        // `color` unchanged, so the plain paths emit byte-identical runs.
+        const rhi::Color& painted_color =
+            selection_color.has_value() && segment.source_begin < selection_end &&
+                    selection_begin < segment.source_end &&
+                    segment.source_begin >= selection_begin && segment.source_end <= selection_end
+                ? *selection_color
+                : color;
         // `text-transform` is applied to the emitted bytes as well as to `PaintTextMetricsSource::
         // advance`, so the painted glyph sequence and the advance the cursor uses are the same
         // bytes. The mapping is 1:1 (ASCII only), so the segment's source offsets and the line's
@@ -65,7 +77,7 @@ void emit_range_segments(std::string_view text, const text::TextLine& line, std:
         run.font_size = text_style.font_size;
         run.font_weight = text_style.font_weight;
         run.features = text_style.features;
-        run.color = color;
+        run.color = painted_color;
         run.baseline = std::round(line_top + line.baseline);
         sink.draw_text(run);
         ++stats.texts;
@@ -82,6 +94,60 @@ void emit_range_segments(std::string_view text, const text::TextLine& line, std:
     emit(second, source.advance(second.source, text_style));
     while (cursor.next(second)) {
         emit(second, source.advance(second.source, text_style));
+    }
+}
+
+// Emits one source range split at the selection edges: up to three sub-ranges (before, selected,
+// after) through the section 6.2 segment sequence at the advancing `x`, so a selected segment keeps
+// its measured advance and visual position. Only the first sub-range trims line edges (the
+// whole-range call passes `trim_edges`), matching the unsplit emission's segments exactly;
+// sub-ranges are not trimmed again, because a cut after a collapsed run keeps the one space the
+// cursor already reserved. `single_width` is the laid-out line width, authoritative only for the
+// whole line: a split sub-range measures its own advance, exactly as the unsplit sequence does.
+// Without a selection colour (or an empty range) this is the single unsplit call. In an odd-level
+// (RTL) visual run the sub-ranges are emitted in reverse logical order, which is their visual
+// order: the run's last logical bytes sit at its left edge, so walking the parts backwards from
+// `x` places each at its mirrored visual position, the same mapping the selection fill uses.
+void emit_range_split(std::string_view text, const text::TextLine& line, std::size_t begin,
+                      std::size_t end, bool trim_edges, std::optional<float> single_width,
+                      const text::TextStyle& text_style, const PaintTextMetricsSource& source,
+                      float& x, float line_top, const rhi::Color& color, PaintSink& sink,
+                      PaintStats& stats, const std::optional<rhi::Color>& selection_color,
+                      std::size_t selection_begin, std::size_t selection_end, bool rtl_run) {
+    if (!selection_color.has_value() || selection_end <= selection_begin) {
+        emit_range_segments(text, line, begin, end, trim_edges, single_width, text_style, source, x,
+                            line_top, color, sink, stats);
+        return;
+    }
+    const std::size_t cut_begin = std::max(selection_begin, begin);
+    const std::size_t cut_end = std::min(selection_end, end);
+    if (cut_end <= cut_begin) {
+        emit_range_segments(text, line, begin, end, trim_edges, single_width, text_style, source, x,
+                            line_top, color, sink, stats);
+        return;
+    }
+    const auto emit_part = [&](std::size_t part_begin, std::size_t part_end, bool trim) {
+        if (part_end <= part_begin) {
+            return;
+        }
+        const bool selected = part_begin >= cut_begin && part_end <= cut_end;
+        if (selected) {
+            emit_range_segments(text, line, part_begin, part_end, false, std::nullopt, text_style,
+                                source, x, line_top, color, sink, stats, selection_color,
+                                selection_begin, selection_end);
+        } else {
+            emit_range_segments(text, line, part_begin, part_end, trim, std::nullopt, text_style,
+                                source, x, line_top, color, sink, stats);
+        }
+    };
+    if (!rtl_run) {
+        emit_part(begin, cut_begin, trim_edges);
+        emit_part(cut_begin, cut_end, false);
+        emit_part(cut_end, end, false);
+    } else {
+        emit_part(cut_end, end, false);
+        emit_part(cut_begin, cut_end, false);
+        emit_part(begin, cut_begin, trim_edges);
     }
 }
 
@@ -152,6 +218,15 @@ void emit_line_runs(const text::TextLine& line, std::string_view text,
                     const text::TextStyle& text_style, const PaintTextMetricsSource& source,
                     float line_x, float line_top, float available_width, const rhi::Color& color,
                     PaintSink& sink, PaintStats& stats) {
+    emit_line_runs(line, text, text_style, source, line_x, line_top, available_width, color,
+                   std::nullopt, 0, 0, sink, stats);
+}
+
+void emit_line_runs(const text::TextLine& line, std::string_view text,
+                    const text::TextStyle& text_style, const PaintTextMetricsSource& source,
+                    float line_x, float line_top, float available_width,
+                    const rhi::Color& base_color, const std::optional<rhi::Color>& color,
+                    std::size_t begin, std::size_t end, PaintSink& sink, PaintStats& stats) {
     if (line.end <= line.begin) {
         return;
     }
@@ -166,14 +241,17 @@ void emit_line_runs(const text::TextLine& line, std::string_view text,
         const text::PaintedEllipsis fit = text::fit_ellipsis_prefix(
             text, line.begin, line.end, text_style.white_space,
             std::max(0.0f, available_width - line.indent), text_style, &run_advance, &source);
-        emit_ellipsized_line(line, text, fit, text_style, source, glyph_x, line_top, color, sink,
-                             stats);
+        // The ellipsis path clamps to the fitted prefix and never splits: a decoration field
+        // paints with clip overflow (see `paint_text_decoration`), so `color` is nullopt there.
+        emit_ellipsized_line(line, text, fit, text_style, source, glyph_x, line_top, base_color,
+                             sink, stats);
         return;
     }
     if (line.visual_runs.empty()) {
         float x = glyph_x;
-        emit_range_segments(text, line, line.begin, line.end, true, line.width - line.indent,
-                            text_style, source, x, line_top, color, sink, stats);
+        emit_range_split(text, line, line.begin, line.end, true, line.width - line.indent,
+                         text_style, source, x, line_top, base_color, sink, stats, color, begin,
+                         end, false);
         return;
     }
     float x = glyph_x;
@@ -181,8 +259,9 @@ void emit_line_runs(const text::TextLine& line, std::string_view text,
         if (visual_run.end <= visual_run.begin) {
             continue;
         }
-        emit_range_segments(text, line, visual_run.begin, visual_run.end, false, std::nullopt,
-                            text_style, source, x, line_top, color, sink, stats);
+        emit_range_split(text, line, visual_run.begin, visual_run.end, false, std::nullopt,
+                         text_style, source, x, line_top, base_color, sink, stats, color, begin,
+                         end, (visual_run.level & 1U) != 0U);
     }
 }
 
