@@ -157,9 +157,9 @@ bool run_capture(ui::Node& root, CaptureSheet sheet, const CaptureOptions& optio
     return true;
 }
 
-// The one-frame drive behind every `capture_frame` overload: run two frames (layout, then the
-// `prepare` change applied), run any requested advance in 60 Hz steps as a real loop would, and
-// grab. The sheet arrives as the variant the overloads selected.
+// The one-frame drive behind every `capture_frame` overload: run three frames (layout, then the
+// `prepare` change applied, then one settle frame), run any requested advance in 60 Hz steps as a
+// real loop would, and grab. The sheet arrives as the variant the overloads selected.
 std::optional<CapturedFrame> capture_one(ui::Node& root, CaptureSheet sheet,
                                          const CaptureOptions& options,
                                          const std::function<void()>& prepare) {
@@ -167,11 +167,15 @@ std::optional<CapturedFrame> capture_one(ui::Node& root, CaptureSheet sheet,
     const bool ran =
         run_capture(root, std::move(sheet), options, [&](AppHost& host, const Grab& grab) {
             // First frame lays the scene out so `prepare` can hit-test or change state; the second
-            // frame applies that state (scheduler flush, style, layout) before the captured paint.
+            // frame applies that state (scheduler flush, style, layout); the third settles what the
+            // second queued - a deferred handler update lands its child prop writes on the next
+            // flush, and those writes restyle in the frame after - before the captured paint. A
+            // real loop runs all three before anything is presented.
             (void)host.begin_frame(0.0);
             if (prepare) {
                 prepare();
             }
+            (void)host.begin_frame(0.0, 1.0);
             (void)host.begin_frame(0.0, 1.0);
             // A real loop runs animations in 60 Hz frames; one frame as long as the whole advance
             // would not show what a window shows, so the advance is cut into frames of that size.

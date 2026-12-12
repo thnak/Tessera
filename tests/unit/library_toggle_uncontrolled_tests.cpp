@@ -11,6 +11,7 @@
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <string>
 #include <string_view>
@@ -72,8 +73,13 @@ void click(ui::Node& node) {
 
 int main() {
     ui::Node root(1);
+    // The scheduler the real host attaches: handler trailers now schedule instead of applying
+    // synchronously, so each activation lands at the next flush.
+    ui::UpdateScheduler scheduler;
+    const auto settle = [&scheduler]() { (void)scheduler.flush(); };
     toggle_uncontrolled::Host host;
     host.build(root);
+    host.attach_scheduler(scheduler);
     host.apply_props();
     ui::Node* wifi = find_control(root, "switch", "wifi");
     ui::Node* free_switch = find_control(root, "switch", "free");
@@ -92,28 +98,28 @@ int main() {
     check(aria(*off, "aria-disabled") == "true", "a disabled switch reports aria-disabled");
 
     click(*wifi);
-    host.update();
+    settle();
     check(has_text(root, "wifi on"), "onChange(true) wrote the parent's state");
     check(aria(*wifi, "aria-checked") == "true", "the controlled switch follows the caller");
 
     click(*free_switch);
-    host.update();
+    settle();
     check(aria(*free_switch, "aria-checked") == "false", "the uncontrolled switch flipped itself");
     check(has_text(root, "1"), "the uncontrolled switch still calls onToggle");
     click(*free_switch);
-    host.update();
+    settle();
     check(aria(*free_switch, "aria-checked") == "true", "and flips back");
 
     click(*off);
-    host.update();
+    settle();
     check(aria(*off, "aria-checked") == "true", "a disabled switch never flips");
     check(!has_text(root, "12"), "a disabled switch never calls onToggle");
 
     click(*free_box);
-    host.update();
+    settle();
     check(aria(*free_box, "aria-checked") == "true", "the uncontrolled checkbox flipped itself");
     click(*terms);
-    host.update();
+    settle();
     check(has_text(root, "terms off"), "the controlled checkbox reported onChange(false)");
     check(aria(*terms, "aria-checked") == "false", "the controlled checkbox follows the caller");
 

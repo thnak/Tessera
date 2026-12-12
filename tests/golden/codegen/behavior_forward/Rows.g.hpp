@@ -600,7 +600,7 @@ namespace behavior_forward {
       (void)event;
       state_presses_ = (state_presses_ + 1);
       dirty_.set(kBit_state_presses_);
-      apply_state();
+      schedule_update();
     }
   }
   namespace Rows_ids {

@@ -34,6 +34,7 @@ struct ControlledInput {
     // or default values emit nothing, so a field that never names them keeps its current paint.
     std::string rows_cpp;          // C++ expression of `rows`, empty when the prop is absent
     std::int64_t rows_literal = 0; // literal `rows` clamped to >= 1; 0 = not a literal
+    bool rows_static = false;      // rows_cpp is a literal: applied once at wiring (see .cpp)
     bool wrap_none = false;        // `wrap="none"`: no soft wrap, lines scroll instead
     bool wrap_present = false;     // the `wrap` prop was given at all (even the default "word")
 };
