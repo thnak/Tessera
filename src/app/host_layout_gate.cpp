@@ -30,6 +30,7 @@
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
 #include "tessera/ui/text/size_runs.hpp"
+#include "tessera/ui/text/text_feature_runs.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <algorithm>
@@ -138,6 +139,8 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
         input.set_text_wrap(ui::paint_wraps(node.element_kind(), *paint));
     }
     input.set_text_runs({});
+    input.set_text_feature_runs({});
+    input.clear_text_features();
     input.set_text_indent_q(0);
     if (text_payload) {
         // The first Text of a `list-style-position: inside` item reserves the marker's box.
@@ -146,24 +149,43 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
             input.set_text_indent_q(static_cast<std::uint16_t>(std::lround(marker->width * 16.0f)));
         }
     }
-    if (text_payload && !paint->spans().empty()) {
-        // A span may shrink inside its paragraph (`sub`, `sup`, `small`): the measure must see
-        // the runs paint will draw (docs/design/inline-size-runs.md).
-        std::vector<ui::text::SpanFontSize> sizes;
-        sizes.reserve(paint->spans().size());
-        for (const ui::PaintSpan& span : paint->spans()) {
-            for (const auto& child : node.live_children()) {
-                if (child->id() != span.node_id) {
-                    continue;
+    if (text_payload) {
+        // The paragraph's own features, resolved against the sheet's `@font-feature-values` table
+        // here because layout's measure callback has no sheet pointer and would otherwise leave a
+        // named `font-variant-alternates` unresolved (issue #1031). Paint resolves the same style
+        // through the provider's table, so both passes shape the same glyphs.
+        const auto* feature_values = styles.font_feature_values();
+        const ui::text::TextStyle base_text =
+            ui::text::text_style_from(input.style, feature_values);
+        input.set_text_features(base_text.features);
+        if (!paint->spans().empty()) {
+            // A span may shrink inside its paragraph (`sub`, `sup`, `small`) or change its
+            // OpenType features: the measure must see the runs paint will draw
+            // (docs/design/inline-size-runs.md, issue #1031).
+            std::vector<ui::text::SpanFontSize> sizes;
+            std::vector<ui::text::SpanFontFeatures> features;
+            sizes.reserve(paint->spans().size());
+            features.reserve(paint->spans().size());
+            for (const ui::PaintSpan& span : paint->spans()) {
+                for (const auto& child : node.live_children()) {
+                    if (child->id() != span.node_id) {
+                        continue;
+                    }
+                    const ui::style::ComputedStyle& span_style = styles.resolve(*child);
+                    const ui::text::TextStyle span_text =
+                        ui::text::text_style_from(span_style, feature_values);
+                    sizes.push_back({span.begin, span.end, span_text.font_size});
+                    features.push_back({span.begin, span.end, span_text.features});
+                    break;
                 }
-                const ui::style::ComputedStyle& span_style = styles.resolve(*child);
-                sizes.push_back(
-                    {span.begin, span.end, ui::text::text_style_from(span_style).font_size});
-                break;
             }
+            // `text_runs()` returns by value; assigning to it would silently do nothing (the
+            // original line here was a no-op, so layout measured every byte at the paragraph
+            // size). Go through the setter.
+            input.set_text_runs(ui::text::size_runs_from_spans(sizes, base_text.font_size));
+            input.set_text_feature_runs(
+                ui::text::feature_runs_from_spans(features, base_text.features));
         }
-        input.text_runs() =
-            ui::text::size_runs_from_spans(sizes, ui::text::text_style_from(input.style).font_size);
     }
     // The layout signature is folded in here, while the node is hot, rather than by a second walk
     // over the finished tree: that walk was a cache miss per node.

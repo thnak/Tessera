@@ -36,9 +36,18 @@ are measured and drawn at a fraction of the paragraph size.
   table.
 - **Cache.** The measure cache key includes the id. `TextLayoutCache` is not used by the spanned path,
   so it does not carry it.
+- **Per-span features (issue #1031).** The same span table drives a parallel *feature* run table
+  (`TextFeatureRun`/`TextFeatureRunsId`, `text/text_feature_runs.hpp`): a span whose resolved OpenType
+  features differ from the paragraph's is measured with them and paints `TextDraw::features` from
+  them. `TextStyle` carries `feature_runs` beside `size_runs`, both are in every measure cache key, and
+  the paragraph's own resolved features ride `LayoutInput::text_features` because layout has no
+  stylesheet pointer (the input builder resolves them against the sheet's `@font-feature-values`
+  table). Details in [`text.md`](text.md) section 3.
 
 Tests: `tests/unit/text_size_runs_tests.cpp` (`text_size_runs`), `test_shrunk_span` in
-`tests/unit/paint_text_span_tests.cpp`.
+`tests/unit/paint_text_span_tests.cpp`, `tests/unit/text_span_layout_tests.cpp` (the app layout
+input carries the table end to end), and `tests/unit/text_feature_runs_tests.cpp` for the parallel
+feature-run table.
 
 ## 3. The first-line inline-start box
 

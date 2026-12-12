@@ -197,6 +197,15 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
         retained->aux->style.text_style.size_runs = input.text_runs();
         text_changed = true;
     }
+    if (retained->aux->style.text_style.feature_runs != input.text_feature_runs()) {
+        retained->aux->style.text_style.feature_runs = input.text_feature_runs();
+        text_changed = true;
+    }
+    if (input.has_text_features() &&
+        retained->aux->style.text_style.features != input.text_features()) {
+        retained->aux->style.text_style.features = input.text_features();
+        text_changed = true;
+    }
     if (retained->aux->style.text_style.first_line_indent != input.text_indent_px()) {
         retained->aux->style.text_style.first_line_indent = input.text_indent_px();
         text_changed = true;

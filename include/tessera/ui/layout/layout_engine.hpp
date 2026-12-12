@@ -7,6 +7,7 @@
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/text/size_runs.hpp"
+#include "tessera/ui/text/text_feature_runs.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -58,6 +59,18 @@ struct LayoutInputExtras {
     // Font-size runs of the inline spans of this Text (docs/design/inline-size-runs.md): the same
     // table paint hands the measurer, so a shrunk `sub`/`sup`/`small` is measured as it is drawn.
     text::TextSizeRunsId text_runs{};
+    // Per-span OpenType feature runs of this Text (issue #1031): the same table paint hands the
+    // measurer, so a span's glyph advances affect the line boxes layout produces.
+    text::TextFeatureRunsId text_feature_runs{};
+    // The paragraph's own resolved OpenType features (TextStyle::features), already resolved
+    // against the sheet's `@font-feature-values` table by the input builder. Layout's measure
+    // callback does not see the sheet, so it applies this id instead of re-parsing the style
+    // (which would leave a named `font-variant-alternates` unresolved).
+    text::FontFeaturesId text_features{};
+    // True when the input builder resolved `text_features` against the sheet. Zero is a valid
+    // resolved value (no features), so the value alone cannot say whether a reader should apply it
+    // over the style's own tableless parse.
+    std::uint32_t text_features_set : 1 = 0;
     // Paint's wrap opt-in (`PaintData::wrap == PaintWrap::Wrap`). Layout does not use it for its
     // own boxes - Yoga's measure callback decides those - but the text-fit fact must use the very
     // wrap decision paint will, so the caller forwards it here. It is part of the layout-input
@@ -107,6 +120,15 @@ struct LayoutInput {
     [[nodiscard]] text::TextSizeRunsId text_runs() const {
         return extras_ ? extras_.get()->text_runs : text::TextSizeRunsId{};
     }
+    [[nodiscard]] text::TextFeatureRunsId text_feature_runs() const {
+        return extras_ ? extras_.get()->text_feature_runs : text::TextFeatureRunsId{};
+    }
+    [[nodiscard]] text::FontFeaturesId text_features() const {
+        return extras_ ? extras_.get()->text_features : text::FontFeaturesId{};
+    }
+    [[nodiscard]] bool has_text_features() const {
+        return extras_ && extras_.get()->text_features_set != 0;
+    }
     [[nodiscard]] bool text_wrap() const {
         return extras_ && extras_.get()->text_wrap != 0;
     }
@@ -145,6 +167,26 @@ struct LayoutInput {
             return;
         }
         extras_.ensure().text_runs = runs;
+    }
+    void set_text_feature_runs(text::TextFeatureRunsId runs) {
+        if (runs == text::TextFeatureRunsId{} && !extras_) {
+            return;
+        }
+        extras_.ensure().text_feature_runs = runs;
+    }
+    // Records the paragraph's resolved features, including an explicit zero (a table that resolves
+    // no alias), which `has_text_features` then distinguishes from "not resolved here".
+    void set_text_features(text::FontFeaturesId features) {
+        LayoutInputExtras& extras = extras_.ensure();
+        extras.text_features = features;
+        extras.text_features_set = 1;
+    }
+    // Resets both the value and the resolved flag without allocating for a node with no extras.
+    void clear_text_features() {
+        if (extras_) {
+            extras_.get()->text_features = text::FontFeaturesId{};
+            extras_.get()->text_features_set = 0;
+        }
     }
     void set_text_wrap(bool wrap) {
         if (!wrap && !extras_) {

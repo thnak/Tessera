@@ -2963,6 +2963,22 @@ target_link_libraries(text_size_runs_tests PRIVATE tessera_text)
 
 add_test(NAME text_size_runs COMMAND text_size_runs_tests)
 
+# Per-span OpenType feature runs (issue #1031): intern table, wrap splitting, cache key, alias table.
+add_executable(text_feature_runs_tests
+    text_feature_runs_tests.cpp)
+
+target_link_libraries(text_feature_runs_tests PRIVATE tessera_text tessera_style)
+
+add_test(NAME text_feature_runs COMMAND text_feature_runs_tests)
+
+# The app layout input carries a Text's inline-span runs end to end (issues #1004/#1031).
+add_executable(text_span_layout_tests
+    text_span_layout_tests.cpp)
+
+target_link_libraries(text_span_layout_tests PRIVATE tessera_app)
+
+add_test(NAME text_span_layout COMMAND text_span_layout_tests)
+
 add_executable(text_paint_tests
     text_paint_tests.cpp)
 

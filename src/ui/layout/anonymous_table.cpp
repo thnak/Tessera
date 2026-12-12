@@ -92,6 +92,10 @@ LayoutInput wrap_stray_table_parts(const LayoutInput& root, std::vector<std::uin
     copy.set_col_span(root.col_span());
     copy.set_row_span(root.row_span());
     copy.set_text_runs(root.text_runs());
+    copy.set_text_feature_runs(root.text_feature_runs());
+    if (root.has_text_features()) {
+        copy.set_text_features(root.text_features());
+    }
     const bool wraps = wraps_table_parts(root);
     copy.children.reserve(root.children.size());
     bool open = false; // the last child of `copy` is a wrapper that the next part joins

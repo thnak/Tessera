@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/font_feature_values.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
@@ -184,6 +185,25 @@ std::size_t word_separator_count(std::string_view run) noexcept {
 
 namespace {
 
+// The OpenType feature set of a computed style. Kept separate so the `@font-feature-values` path
+// can re-resolve aliases without re-parsing the other ~15 longhands.
+FontFeaturesId parse_features(const style::ComputedStyle& computed,
+                              const style::FontFeatureValuesTable* font_feature_values,
+                              bool letter_spaced) {
+    const auto value_of = [&](std::string_view name) {
+        const auto found = computed.find(name);
+        return found != nullptr ? std::string_view(*found) : std::string_view();
+    };
+    const auto family = computed.find(style::PropertyId::FontFamily);
+    return intern_font_features(parse_font_features(
+        FontVariantValues{value_of("font-variant-ligatures"), value_of("font-variant-numeric"),
+                          value_of("font-variant-caps"), value_of("font-variant-east-asian"),
+                          value_of("font-variant-position"), value_of("font-variant-alternates"),
+                          value_of("font-feature-settings"), value_of("font-kerning"),
+                          letter_spaced},
+        font_feature_values, family != nullptr ? std::string_view(*family) : std::string_view()));
+}
+
 TextStyle parse_text_style(const style::ComputedStyle& computed,
                            const style::FontFeatureValuesTable* font_feature_values) {
     TextStyle result;
@@ -228,22 +248,7 @@ TextStyle parse_text_style(const style::ComputedStyle& computed,
     if (const auto font_style = computed.find(style::PropertyId::FontStyle)) {
         result.italic = lower(trim(*font_style)) == "italic";
     }
-    {
-        const auto value_of = [&](std::string_view name) {
-            const auto found = computed.find(name);
-            return found != nullptr ? std::string_view(*found) : std::string_view();
-        };
-        const auto family = computed.find(style::PropertyId::FontFamily);
-        result.features = intern_font_features(parse_font_features(
-            FontVariantValues{value_of("font-variant-ligatures"), value_of("font-variant-numeric"),
-                              value_of("font-variant-caps"), value_of("font-variant-east-asian"),
-                              value_of("font-variant-position"),
-                              value_of("font-variant-alternates"),
-                              value_of("font-feature-settings"), value_of("font-kerning"),
-                              result.letter_spacing != 0.0f},
-            font_feature_values,
-            family != nullptr ? std::string_view(*family) : std::string_view()));
-    }
+    result.features = parse_features(computed, font_feature_values, result.letter_spacing != 0.0f);
     if (const auto white_space = computed.find(style::PropertyId::WhiteSpace)) {
         result.white_space = parse_white_space(*white_space);
     }
@@ -277,18 +282,22 @@ TextStyle parse_text_style(const style::ComputedStyle& computed,
 // thousands of nodes share a handful of styles (the interner), so the 15 lookups and the feature
 // intern happen once per distinct style instead of once per node per read.
 //
-// A resolved `@font-feature-values` table is computed fresh: the derived slot is keyed on the style
-// alone, and one style is resolved once against the one sheet that computed it, but caching here
-// would make the first caller's table (or the absence of one) win for every later caller. Part 2 of
-// issue #1031 that threads the table through the layout path can widen the derived key instead.
+// The derived slot is keyed on the style alone, so the cached value never contains an alias
+// resolved against a particular `@font-feature-values` table: two styles that differ only by such a
+// resolution cannot collide, because the table-dependent answer is not stored. Only a style that
+// actually sets `font-variant-alternates` pays the extra feature parse when a non-empty table is
+// supplied; every other style returns the cached value unchanged (issue #1031 part 2).
 TextStyle text_style_from(const style::ComputedStyle& computed,
                           const style::FontFeatureValuesTable* font_feature_values) {
-    if (font_feature_values != nullptr) {
-        return parse_text_style(computed, font_feature_values);
-    }
-    return computed.derived<TextStyle>(
+    TextStyle result = computed.derived<TextStyle>(
         style::ComputedStyle::DerivedSlot::TextStyle,
         [](const style::ComputedStyle& style) { return parse_text_style(style, nullptr); });
+    if (font_feature_values == nullptr || font_feature_values->empty() ||
+        computed.find(style::PropertyId::FontVariantAlternates) == nullptr) {
+        return result;
+    }
+    result.features = parse_features(computed, font_feature_values, result.letter_spacing != 0.0f);
+    return result;
 }
 
 StubTextMeasurer::StubTextMeasurer(std::shared_ptr<const FontMetricsProvider> metrics_provider)
