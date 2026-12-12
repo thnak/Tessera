@@ -55,6 +55,8 @@ const text::TextLayout& TextLayoutCache::get(std::string_view text, const text::
                        max_lines,
                        source.id(),
                        style.features,
+                       style.size_runs,
+                       style.feature_runs,
                        style.first_line_indent,
                        style.text_indent,
                        style.flow_key()};
@@ -89,6 +91,8 @@ const text::TextLayout& TextLayoutCache::get(std::string_view text, const text::
             view.max_lines,
             view.metrics_source_id,
             view.features,
+            view.size_runs,
+            view.feature_runs,
             view.first_line_indent,
             view.text_indent,
             view.flow};

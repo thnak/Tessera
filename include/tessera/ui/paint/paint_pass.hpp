@@ -18,6 +18,10 @@
 #include <optional>
 #include <string_view>
 
+namespace tessera::ui::style {
+class FontFeatureValuesTable;
+} // namespace tessera::ui::style
+
 namespace tessera::ui::paint {
 
 // Resolves the computed style of one scene node. The paint pass never parses CSS; the caller
@@ -28,6 +32,13 @@ public:
     virtual ~StyleProvider() = default;
 
     [[nodiscard]] virtual style::ComputedStyle compute(const Node& node) = 0;
+
+    // The compiled sheet's `@font-feature-values` table, so a text style can resolve a named
+    // `font-variant-alternates` argument (issue #1031). Null (the default, and every test stub)
+    // leaves names unresolved, which is the pre-#1668 behaviour.
+    [[nodiscard]] virtual const style::FontFeatureValuesTable* font_feature_values() const {
+        return nullptr;
+    }
 
     // Read-only access that a caching provider serves without copying the ~100-entry map. The
     // reference is valid until the next `resolve` or `compute` on this provider that is not
@@ -63,6 +74,7 @@ public:
     [[nodiscard]] style::ComputedStyle compute(const Node& node) override;
     // Served from the tree's restyle memo while one is open (`begin_restyle`), else a copy.
     [[nodiscard]] const style::ComputedStyle& resolve(const Node& node) override;
+    [[nodiscard]] const style::FontFeatureValuesTable* font_feature_values() const override;
     [[nodiscard]] std::optional<style::ComputedStyle>
     compute_pseudo_element(const Node& node, std::string_view element,
                            const style::ComputedStyle& element_style) override;

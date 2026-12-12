@@ -21,6 +21,7 @@
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -129,15 +130,25 @@ struct AppliedStyle {
 struct AppliedStyleKey {
     const void* storage = nullptr;
     ParentFill parent_fill = ParentFill::None;
+    // Two nodes can share a computed style's storage but sit under different query containers, so
+    // the same `width: 50cqw` resolves to different pixels. The context is part of the key.
+    ContainerUnits container;
     [[nodiscard]] bool operator==(const AppliedStyleKey& other) const noexcept = default;
 };
 
 struct AppliedStyleKeyHash {
+    [[nodiscard]] std::size_t hash_container(std::uint64_t seed,
+                                             const ContainerUnits& units) const noexcept {
+        constexpr std::uint64_t kMul = 0x9E3779B97F4A7C15ULL;
+        seed ^= (units.valid ? 1ULL : 0ULL) | (units.height_valid ? 2ULL : 0ULL);
+        seed = (seed ^ std::bit_cast<std::uint32_t>(units.width)) * kMul;
+        return static_cast<std::size_t>((seed ^ std::bit_cast<std::uint32_t>(units.height)) * kMul);
+    }
     [[nodiscard]] std::size_t operator()(const AppliedStyleKey& key) const noexcept {
         const std::uint64_t mixed =
             (reinterpret_cast<std::uintptr_t>(key.storage) >> 4) * 0x9E3779B97F4A7C15ULL;
-        return static_cast<std::size_t>(mixed ^
-                                        (static_cast<std::uint64_t>(key.parent_fill) << 61));
+        const std::uint64_t base = mixed ^ (static_cast<std::uint64_t>(key.parent_fill) << 61);
+        return hash_container(base, key.container);
     }
 };
 
@@ -234,6 +245,11 @@ private:
 // path reads off it (layout_retained_style.cpp).
 void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input,
                       ParentFill parent_fill);
+
+// The digest the retained tree compares to decide whether a node's Yoga style must be rebuilt:
+// the style's layout digest mixed with the node's container-query context. A container resize that
+// changes a `cq*` length keeps the computed style, so the digest, not the style alone, has to move.
+[[nodiscard]] std::uint64_t applied_style_digest(const LayoutInput& input) noexcept;
 
 // The text-fit fact of `retained` is stale. Its box may still be what Yoga computes, so the box
 // walk is told to look again: raising hasNewLayout marks the node, and its owners, as touched.

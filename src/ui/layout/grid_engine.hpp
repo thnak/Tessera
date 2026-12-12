@@ -83,6 +83,10 @@ struct GridContentBox {
     // The fit-content probe's limit when the width is not definite (Yoga's `AtMost` mode). A grid
     // ignores it; a table shrinks to fit within it. Infinite when there is no limit.
     float max_width = std::numeric_limits<float>::infinity();
+    // The containing block's content width, when the caller knows it: a table resolves percentage
+    // padding against it (CSS 2.1 8.4), which decides the caption width. -1 when unknown; a grid
+    // ignores it.
+    float containing_width = -1.0f;
 };
 
 // Resolves a 1-based grid line to the 1-based track the line starts. A negative line counts back

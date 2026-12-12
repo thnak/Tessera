@@ -67,16 +67,21 @@ void LayoutSettle::register_containers(const Node& root, style::SceneStyleTree& 
     // entry pointing at a node that is gone. A pass over the rebuilt tree marks what it finds and
     // drops the rest, so a container that survived keeps the size it was last styled at: a resize
     // inside one condition still costs no engine round (issue #693 decision 2).
-    const bool gate = sheet.has_container_queries();
+    // The gate is a container query OR a container-query length unit: a `cq*` length needs the
+    // same published size and the same re-layout on a container resize, even with no `@container`
+    // rule in the sheet.
+    const bool gate = sheet.has_container_queries() || sheet.has_container_units();
     if (!gate) {
         tracker_.clear();
         queries_.clear();
         gate_open_ = false;
+        units_in_use_ = false;
         tree.set_container_source(nullptr, nullptr);
         return;
     }
     gate_open_ = true;
     queries_ = sheet.container_queries();
+    units_in_use_ = sheet.has_container_units();
     if (tree_rebuilt) {
         tracker_.begin_pass();
     }
@@ -132,7 +137,7 @@ bool LayoutSettle::engine_observe_thunk(void* context, const LayoutReadModel& mo
     auto* self = static_cast<LayoutSettle*>(context);
     // The engine observer runs at the start of every round, before the app observations, so an app
     // callback sees sizes that already reflect the container styles (section 5.4).
-    return self->tracker_.update(model, self->queries_) != 0;
+    return self->tracker_.update(model, self->queries_, self->units_in_use_) != 0;
 }
 
 } // namespace tessera::ui::layout

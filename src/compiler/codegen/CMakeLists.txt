@@ -3170,6 +3170,29 @@ if (TESSERA_BUILD_TESTS)
             COMMAND library_bottomsheet_switcher_runtime_tests)
     endif ()
 
+    if (EXISTS ${_tessera_codegen_golden_dir}/topnav/TopNavDemo.g.hpp AND TARGET tessera_app)
+        # Issue #1654: the generated TopNav demo (library_topnav_lowering_tests) over TestApp, so
+        # the measured More menu split, its keyboard path and the boundary rule run headless.
+        # tessera_testing is declared later, so tests/unit links it onto this target there.
+        add_executable(library_topnav_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/library_topnav_runtime_tests.cpp)
+
+        target_include_directories(library_topnav_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}/topnav
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_compile_definitions(library_topnav_runtime_tests PRIVATE
+            TESSERA_TOPNAV_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/top-nav.css"
+            TESSERA_MENU_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/menu.css"
+            TESSERA_ICON_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/icon.css"
+            TESSERA_THEME_JSON="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
+        target_link_libraries(library_topnav_runtime_tests PRIVATE
+            tessera_app
+            tessera_style)
+        target_compile_features(library_topnav_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME library_topnav_runtime COMMAND library_topnav_runtime_tests)
+    endif ()
+
     add_executable(codegen_size_change_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_size_change_tests.cpp)
 

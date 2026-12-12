@@ -43,9 +43,12 @@ public:
     // Returns the number of containers whose query results changed; their descendants are marked
     // Dirty::Style. A container with no published layout is skipped and stays unstyled. A container
     // seen for the first time counts as changed, because its descendants were styled without a
-    // size.
+    // size. `units_in_use` (the stylesheet uses `cq*` lengths) broadens this: any change of an axis
+    // the container queries moves a `cq*` length, so it also marks the descendants style-dirty -
+    // the same loop that re-resolves a crossed condition.
     std::size_t update(const LayoutReadModel& model,
-                       const std::vector<style::ContainerQuery>& queries);
+                       const std::vector<style::ContainerQuery>& queries,
+                       bool units_in_use = false);
 
     [[nodiscard]] std::size_t size() const {
         return entries_.size();

@@ -73,15 +73,15 @@ float table_declared_content_height(const style::ComputedStyle& style,
 }
 
 TableEngine::TableEngine(const LayoutInput& container, const LayoutViewport& viewport,
-                         const GridItemLayouter& layouter)
+                         const GridItemLayouter& layouter, float containing_width)
     : container_(container),
       viewport_(viewport),
       layouter_(layouter) {
-    read_style();
+    read_style(containing_width);
     build_model();
 }
 
-void TableEngine::read_style() {
+void TableEngine::read_style(float containing_width) {
     const style::ComputedStyle& style = container_.style;
     collapse_ = is_keyword(style.find(style::PropertyId::BorderCollapse), "collapse");
     fixed_layout_ = is_keyword(style.find(style::PropertyId::TableLayout), "fixed");
@@ -89,8 +89,18 @@ void TableEngine::read_style() {
     constexpr const char* paddings[] = {"padding-left", "padding-top", "padding-right",
                                         "padding-bottom"};
     for (int side = 0; side < 4; ++side) {
-        inset_[side] =
-            px_value(style, paddings[side], viewport_) + table_border_px(style, side, viewport_);
+        // Padding percentages resolve against the containing block's width (CSS 2.1 8.4), for the
+        // top and bottom sides too, and the caption spans the padded table box.
+        float padding = 0.0f;
+        if (const auto value = style.find(paddings[side]); value != nullptr) {
+            const Length length = parse_length(*value, viewport_);
+            if (length.kind == Length::Kind::Points) {
+                padding = std::max(0.0f, length.value);
+            } else if (length.kind == Length::Kind::Percent && containing_width >= 0.0f) {
+                padding = std::max(0.0f, containing_width * length.value / 100.0f);
+            }
+        }
+        inset_[side] = padding + table_border_px(style, side, viewport_);
     }
     if (!collapse_) {
         // `border-spacing`: one length for both axes, or horizontal then vertical.

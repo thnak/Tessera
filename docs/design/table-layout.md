@@ -145,7 +145,11 @@ above and below the bordered part. The engine lays a caption at the border-box w
 `-padding-top - border-top` above the content origin (top) or after the bottom inset (bottom); the
 table node's `LayoutBox` is then shrunk by the caption heights (`shrink_to_table_box`, in the cold and
 the retained box walk), so the node's bounds are the bordered table while its caption children lie
-outside them. A percentage padding is read as zero for the caption width only. An authored point
+outside them. A percentage padding resolves against the containing block's width (CSS 2.1 8.4), for
+the top and bottom sides too. The measure callback is not handed the parent's size, but Yoga has
+already resolved the table's own percentage padding against it, so the callback recovers that width
+from a percentage side and hands it to the engine as `GridContentBox::containing_width`; the caption
+then spans the padded border box. An authored point
 `height` is the table box's (CSS 17.4) and the captions come on top of it: `apply_style` leaves such a
 table's Yoga height auto (`table_declared_content_height`), and the measure callback runs the engine with
 `GridContentBox::height_excludes_captions`, so the rows fill `height + captions` and Yoga sizes the wrapper
@@ -199,7 +203,7 @@ The AT-SPI role numbers are those of `atspi-constants.h`. Both bridges answer fr
 
 | Test | Covers |
 |---|---|
-| `table_layout` | hand-computed corpus: auto sizing, spacing, colspan, rowspan, `rowspan=0`, header/footer order, captions (inside the border box and outside it), the anonymous wrapper on the retained and cold paths, definite and percentage widths, `col`, fixed layout, collapse, RTL, vertical-align, anonymous rows, hidden nodes, nested tables, span signature |
+| `table_layout` | hand-computed corpus: auto sizing, spacing, colspan, rowspan, `rowspan=0`, header/footer order, captions (inside the border box and outside it), definite heights excluding the captions, percentage padding in the caption width, the anonymous wrapper on the retained and cold paths, definite and percentage widths, `col`, fixed layout, collapse, RTL, vertical-align, anonymous rows, hidden nodes, nested tables, span signature |
 | `table_gap` | baseline alignment of cells (#1049) |
 | `table_row_border` | a row, `col` or `colgroup` border wider than its cells' borders pushes them in; column boxes (#1093) |
 | `table_collapsed_border_paint` | the resolved lines: the wider border shows, a cell beats the table edge, separate borders unchanged, `hidden` removes a boundary, a row border takes part |
@@ -213,13 +217,10 @@ The AT-SPI role numbers are those of `atspi-constants.h`. Both bridges answer fr
 Baseline alignment, the `rowheader`/`rowgroup` roles and the AT-SPI role numbers landed with #1049; the
 wrapper box (caption outside the border, anonymous table) and the collapsed-border resolution landed
 with #1066; `border-style: hidden`, row and row-group borders, the corner join and `th scope` landed
-with #1073 and #1049; the AT-SPI/UIA table interfaces landed with #1092. The table `height` that excludes the captions (point heights) and row/group borders pushing cells (section 4) landed with #1093. Still open, tracked
+with #1073 and #1049; the AT-SPI/UIA table interfaces landed with #1092. The table `height` that excludes the captions (point heights), row/group borders pushing cells, column and column-group borders (section 4), and percentage padding in the caption width (section 5) landed with #1093. Still open, tracked
 in #1093, with the seam each needs:
 
 - **Percentage `height`.** Needs the containing block's height in the measure callback (today it gets
   only the table's own exact/at-most size); then the same `height_excludes_captions` path applies.
-- **Percentage padding in the caption width.** Yoga resolves it against the containing block's width,
-  which the callback is not given; the callback would take the available width of the parent (a new
-  field on the measure context) so `inset_` can resolve percentages.
 
 Column and column-group borders landed with #1093 (section 4).

@@ -41,6 +41,7 @@ public:
 
     void attach(const Targets& targets, const Services& services, const ArgsView& args) override;
     void update(const ArgsView& args) override;
+    void tick(double now_s) override;
     void detach() override;
     [[nodiscard]] std::span<const OutputValue> outputs() const override;
 

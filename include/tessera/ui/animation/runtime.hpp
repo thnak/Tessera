@@ -214,6 +214,17 @@ public:
     [[nodiscard]] bool reduced_motion() const {
         return reduced_motion_;
     }
+    // The sheet's `@property` registrations, borrowed for typed custom-property sampling (the same
+    // pointer model as `@keyframes` in the frame pipeline). The caller must keep the vector alive
+    // while any entry may sample; null means every custom property keeps the untyped path. A host
+    // points this at `CompiledStyleSheet::property_registrations()` and refreshes it when it swaps
+    // the sheet.
+    void set_property_registrations(const std::vector<style::PropertyRegistration>* registrations) {
+        property_registrations_ = registrations;
+    }
+    [[nodiscard]] const std::vector<style::PropertyRegistration>* property_registrations() const {
+        return property_registrations_;
+    }
     [[nodiscard]] const std::vector<AnimationEntry>& entries() const {
         return entries_;
     }
@@ -235,6 +246,7 @@ private:
     std::uint64_t grown_events_ = 0;
     bool reduced_motion_ = false;
     bool suspend_non_essential_ = false;
+    const std::vector<style::PropertyRegistration>* property_registrations_ = nullptr;
     void push_event(const AnimationEntry& entry, AnimationPhase phase, double elapsed, double at);
     void report_progress(AnimationEntry& entry);
     void report_cancel(const AnimationEntry& entry);

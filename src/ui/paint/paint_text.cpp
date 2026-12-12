@@ -64,7 +64,11 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         return;
     }
 
-    text::TextStyle text_style = text::text_style_from(style);
+    // A named `font-variant-alternates` argument resolves against the sheet's
+    // `@font-feature-values` table when the provider carries one (issue #1031 part 2).
+    const style::FontFeatureValuesTable* feature_values =
+        context.styles != nullptr ? context.styles->font_feature_values() : nullptr;
+    text::TextStyle text_style = text::text_style_from(style, feature_values);
     if (data->text_style().font_size > 0.0f) {
         text_style.font_size = data->text_style().font_size;
     }

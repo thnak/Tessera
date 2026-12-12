@@ -2716,6 +2716,14 @@ target_link_libraries(animation_pipeline_tests PRIVATE tessera_animation)
 
 add_test(NAME animation_pipeline COMMAND animation_pipeline_tests)
 
+# Typed animation of registered `@property` custom properties (stylesheet-v1 section 10).
+add_executable(animation_custom_property_tests
+    animation_custom_property_tests.cpp)
+
+target_link_libraries(animation_custom_property_tests PRIVATE tessera_animation_loop)
+
+add_test(NAME animation_custom_property COMMAND animation_custom_property_tests)
+
 add_executable(animation_style_tests
     animation_style_tests.cpp)
 
@@ -2962,6 +2970,22 @@ add_executable(text_size_runs_tests
 target_link_libraries(text_size_runs_tests PRIVATE tessera_text)
 
 add_test(NAME text_size_runs COMMAND text_size_runs_tests)
+
+# Per-span OpenType feature runs (issue #1031): intern table, wrap splitting, cache key, alias table.
+add_executable(text_feature_runs_tests
+    text_feature_runs_tests.cpp)
+
+target_link_libraries(text_feature_runs_tests PRIVATE tessera_text tessera_style)
+
+add_test(NAME text_feature_runs COMMAND text_feature_runs_tests)
+
+# The app layout input carries a Text's inline-span runs end to end (issues #1004/#1031).
+add_executable(text_span_layout_tests
+    text_span_layout_tests.cpp)
+
+target_link_libraries(text_span_layout_tests PRIVATE tessera_app)
+
+add_test(NAME text_span_layout COMMAND text_span_layout_tests)
 
 add_executable(text_paint_tests
     text_paint_tests.cpp)
@@ -4521,6 +4545,9 @@ endif ()
 if (TARGET library_bottomsheet_switcher_runtime_tests AND TARGET tessera_testing)
     target_link_libraries(library_bottomsheet_switcher_runtime_tests PRIVATE tessera_testing)
 endif ()
+if (TARGET library_topnav_runtime_tests AND TARGET tessera_testing)
+    target_link_libraries(library_topnav_runtime_tests PRIVATE tessera_testing)
+endif ()
 
 # App-level test support (issue #454): the `tessera_testing` kit's own contract and its acceptance
 # tests. Own directory for the same reason as the others: one `add_subdirectory` here keeps this file
@@ -4549,6 +4576,16 @@ add_executable(container_query_tests
 target_link_libraries(container_query_tests PRIVATE tessera_style)
 
 add_test(NAME container_query COMMAND container_query_tests)
+
+# Container-query length units (`cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`): the parser through the
+# layout engine, the style sheet's "uses container units" gate, and the settle tracker's
+# resize invalidation.
+add_executable(container_units_tests
+    container_units_tests.cpp)
+
+target_link_libraries(container_units_tests PRIVATE tessera_layout tessera_style tessera_scene)
+
+add_test(NAME container_units COMMAND container_units_tests)
 
 add_executable(container_query_settle_tests
     container_query_settle_tests.cpp)
@@ -5284,6 +5321,18 @@ target_link_libraries(system_buttons_tests PRIVATE tessera_app tessera_runtime t
     tessera_input_pump tessera_appfw_navigation tessera_hal_window)
 
 add_test(NAME system_buttons COMMAND system_buttons_tests)
+
+# Issue #1654: the library TopNav lowers with its data-driven More menu (useOverflow) and the
+# legacy children form; `--write` owns the goldens under tests/golden/codegen/topnav that the
+# runtime test compiles.
+add_executable(library_topnav_lowering_tests
+    library_topnav_lowering_tests.cpp)
+target_link_libraries(library_topnav_lowering_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_topnav_lowering_tests PRIVATE
+    TESSERA_UI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
+    TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
+add_test(NAME library_topnav_lowering COMMAND library_topnav_lowering_tests)
 
 # Issue #223: the library SafeArea lowers, validates under a salt and generates C++.
 add_executable(library_safe_area_lowering_tests
