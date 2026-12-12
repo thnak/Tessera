@@ -135,6 +135,13 @@ accessibility snapshot publication, which each have their own documents.
   router, focus and generated handlers run. `tests/gpu/app_window_input_tests.cpp` uses it for
   click -> generated handler -> state and pointer focus + typed text -> generated onChange on a real
   hidden window + swapchain.
+- `WindowHost::device()` is the public device seam for hosted content (#1703): the window-mode
+  twin of capture mode's `CaptureOptions::lend_device`. It returns the device group's
+  `rhi::Device`, or `nullptr` when the group has no usable backend, so a single-window app can
+  host caller-owned textures in a node (the gallery `ChartsHost` shape) without owning a
+  `WindowDevice` or depending on test hooks. The pointer is borrowed from the group, so a
+  recovery that replaces the device invalidates it; `AppHost` deliberately gains no equivalent,
+  because it never touches a device (section 6 above). Covered by `app_window_multi` (GPU).
 - Resize/DPI coverage: `AppHost::resize` (target recreation, subtree marks, layout reflow) is covered
   by `app_host`; `WindowHost::apply_metrics` feeds a `WindowMetrics` snapshot through the same path
   as an OS resize/DpiChange event (swapchain + host resize + frame request) and
