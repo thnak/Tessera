@@ -148,6 +148,36 @@ void test_update_recomputes() {
     expect(overflow.outputs()[0].number == 1.0, "a larger reserved slot leaves room for one");
 }
 
+// Issue #1654: the host ticks behaviors after a layout publishes, so a window resize (no input
+// dispatch) must re-measure. Attach happens before the first layout exists (count 0), publish,
+// tick, and the count follows the new boxes.
+void test_tick_remeasures_after_publish() {
+    Scene scene(5, 80.0f);
+    LayoutReadModel model;
+    Overflow overflow;
+    auto args = options();
+    overflow.attach(Targets{std::array<Node*, 1>{scene.row}}, Services{.layout = &model},
+                    ArgsView{args});
+    expect(overflow.outputs()[0].number == 0.0, "no layout yet: nothing is claimed to fit");
+
+    scene.publish(model);
+    overflow.tick(0.0);
+    expect(overflow.outputs()[0].number == 3.0, "the tick after publish measures three of five");
+    expect(overflow.outputs()[1].boolean, "and the row reports overflow");
+
+    // A wider row (a resize) re-measures on the next tick with no update call.
+    std::vector<LayoutBox> boxes;
+    boxes.push_back(LayoutBox{scene.root.id(), {0, 0, 400, 400}});
+    boxes.push_back(LayoutBox{scene.row->id(), {0, 0, 500, 40}});
+    for (const Node* item : scene.items) {
+        boxes.push_back(LayoutBox{item->id(), item->bounds()});
+    }
+    model.publish(LayoutResult{std::move(boxes)}, 1.0f);
+    overflow.tick(0.016);
+    expect(overflow.outputs()[0].number == 5.0, "after the resize tick all five fit");
+    expect(!overflow.outputs()[1].boolean, "and nothing overflows");
+}
+
 void test_no_model_reports_nothing_fits() {
     Scene scene(3, 80.0f);
     Overflow overflow;
@@ -208,6 +238,7 @@ int main() {
     test_reserved_slot();
     test_gap_is_counted();
     test_update_recomputes();
+    test_tick_remeasures_after_publish();
     test_no_model_reports_nothing_fits();
     test_unmeasured_child_stops_the_walk();
     test_detach_resets();

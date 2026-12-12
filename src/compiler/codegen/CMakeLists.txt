@@ -2995,6 +2995,30 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME library_pininput_runtime COMMAND library_pininput_runtime_tests)
     endif ()
 
+    if (EXISTS ${_tessera_codegen_golden_dir}/topnav_overflow/TopNavOverflow.g.hpp AND EXISTS
+        ${_tessera_codegen_golden_dir}/topnav_overflow/TopNavDemo.g.hpp)
+        # Issue #1654: the TopNavOverflow composition over the committed bases generated from
+        # packages/tessera-ui/TopNavOverflow.tsx and the demo by
+        # library_topnav_overflow_lowering_tests. The demo forwards attach_behaviors to the
+        # composition, which owns the useOverflow behavior.
+        add_executable(library_topnav_overflow_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/library_topnav_overflow_runtime_tests.cpp)
+
+        target_include_directories(library_topnav_overflow_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}/topnav_overflow
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_link_libraries(library_topnav_overflow_runtime_tests PRIVATE
+            tessera_scene
+            tessera_behavior
+            tessera_text_edit
+            tessera_animation
+            tessera_style
+            tessera_virtual)
+        target_compile_features(library_topnav_overflow_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME library_topnav_overflow_runtime COMMAND library_topnav_overflow_runtime_tests)
+    endif ()
+
     if (EXISTS ${_tessera_codegen_golden_dir}/icon/IconDemo.g.hpp)
         # Issue #530: the library Icon inside a Button, over the committed bases generated from
         # packages/tessera-ui/Icon.tsx and icons/IconGlyph.tsx by library_icon_lowering_tests.

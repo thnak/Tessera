@@ -41,6 +41,9 @@ public:
 
     void attach(const Targets& targets, const Services& services, const ArgsView& args) override;
     void update(const ArgsView& args) override;
+    // The host ticks behaviors after each layout publishes, so a resize re-measures without an
+    // input dispatch (the `ElementSize` shape; issue #1654).
+    void tick(double now_s) override;
     void detach() override;
     [[nodiscard]] std::span<const OutputValue> outputs() const override;
 

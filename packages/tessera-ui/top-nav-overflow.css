@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The TopNavOverflow composition (TopNavOverflow.tsx, issue #1654): the measured items row and
+   the More menu slot beside it. Layout only - the item and menu looks come from top-nav.css and
+   menu.css. Theme tokens only. */
+
+.ttno-items {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  min-width: 0px;
+  align-items: center;
+  column-gap: var(--space-1);
+}
+
+.ttno-more {
+  flex: none;
+  display: flex;
+}

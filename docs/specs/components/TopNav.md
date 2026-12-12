@@ -3,8 +3,8 @@ component: TopNav
 family: Navigation
 tier: 3
 status: current
-implementation: partial, implemented-pending-verification (packages/tessera-ui/TopNav.tsx, TopNavItem.tsx, TopNavFlex.tsx, top-nav.css); no automatic More menu
-verified_by: []
+implementation: partial; TopNav itself is implemented and verified (packages/tessera-ui/TopNav.tsx, TopNavItem.tsx, TopNavFlex.tsx, top-nav.css) and the automatic More menu is TopNavOverflow below
+verified_by: [packages/tessera-ui/_registration/TopNav.txt, packages/tessera-ui/_registration/TopNavOverflow.txt, tests/unit/library_topnav_overflow_runtime_tests.cpp]
 ---
 
 # TopNav
@@ -74,7 +74,7 @@ stylesheet reaches (the library's convention today, see [Breadcrumb](Breadcrumb.
 |---|---|---|
 | Product icon and name | target | `ttn-product`, `ttn-product-icon`, `ttn-product-name` |
 | Navigation items | target | `ttn-items`, `ttni`, `ttni-icon`, `ttni-label` |
-| More menu | delegatesTo | Menu, composed by the caller as the last child (section 9) |
+| More menu | delegatesTo | Menu, composed by the caller as the last child, or automatically by `TopNavOverflow` (section 9) |
 | Flex area | target | `ttn-flex` (`TopNavFlex`) |
 
 - **Attributes:** `role="navigation"`, `role="button"`, `aria-label`, `aria-current`, `aria-disabled`.
@@ -84,13 +84,30 @@ stylesheet reaches (the library's convention today, see [Breadcrumb](Breadcrumb.
 
 Uses Icon; composes with Menu and NavHeadingMenu as children. Hook note: `useOverflow` runs on the page.
 
+`TopNavOverflow` (section 9) composes TopNav, TopNavItem, Menu and MenuItem and owns the
+`useOverflow` measurement internally, so the page does not run the hook itself when it uses the
+automatic composition.
+
 ## 8. Verification map
 
-Evidence gap: no test yet; the integrator registers the headless expectations in `packages/tessera-ui/_registration/TopNav.txt`, which cover: FR1 to FR3 and AR1 to AR3.
+The headless expectations are registered in `packages/tessera-ui/_registration/TopNav.txt`
+(FR1 to FR3, AR1 to AR3) and `packages/tessera-ui/_registration/TopNavOverflow.txt`; the runtime
+proof is `tests/unit/library_topnav_overflow_runtime_tests.cpp` (the settled cut, visible picks,
+and selecting a hidden destination through the More menu) supported by the `overflow` engine
+suite and the lowering goldens under `tests/golden/codegen/topnav_overflow/`.
 
 ## 9. Current state
 
-Implemented without the automatic More menu. Gap (capability): moving the items that do not fit into a More menu needs one Slot rendered into two containers or a slot-children count API (component-model-v1.md section 1: one Slot, no duplicate `{children}`); `useOverflow` only reports a count. Until then the caller wraps the tail in a `Menu`. A caller-composed scroll-spy (marking the item for the section in view from the page's `onScroll` offsets, and scrolling with `ref.scrollIntoView()` on selection, issue #1617) is likewise the caller's to write: deliberately no library hook is added.
+`TopNav` stays stateless and slot-based; it does not move slot children into a second container
+(component-model-v1.md section 1: one Slot, no duplicate `{children}`). The automatic More menu
+is therefore the caller-composed `TopNavOverflow` (issue #1654): it owns the measured row, renders
+the destinations that fit as `TopNavItem`s and the rest as `MenuItem`s inside a `Menu` named by
+`moreLabel`, with the trigger as a flex sibling outside the measured row so flex excludes its
+width. Selection is internal state with a payload-free `onSelect` (a callback prop takes no
+`string` parameter), and a controlled `selectedIndex` wins while it names a destination. A
+caller-composed scroll-spy (marking the item for the section in view from the page's `onScroll`
+offsets, and scrolling with `ref.scrollIntoView()` on selection, issue #1617) is likewise the
+caller's to write: deliberately no library hook is added.
 
 ## 10. Decisions and open questions
 

@@ -42,6 +42,11 @@ void Overflow::update(const ArgsView& args) {
     measure();
 }
 
+void Overflow::tick(double now_s) {
+    (void)now_s;
+    measure();
+}
+
 void Overflow::detach() {
     target_ = nullptr;
     model_ = nullptr;

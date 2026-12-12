@@ -87,7 +87,12 @@ void emit_handler_trailer(CppWriter& writer, const ir::Component& component, boo
     if (run_effects && !component.effects.empty()) {
         writer.line("update_effects();");
     }
-    writer.line("apply_state();");
+    // Deferred, not synchronous (issue #1654): apply_state() rebuilds lists, which destroys the
+    // very nodes the running dispatch is bubbling through - the handler's own item included -
+    // so a synchronous flush reads freed parts in the bubble phase. Scheduling lands the same
+    // update at the next pipeline tick, after dispatch has unwound. update_effects() above is
+    // kept synchronous because effect bodies are state writes, not tree rebuilds.
+    writer.line("schedule_update();");
 }
 
 } // namespace tessera::compiler::codegen::internal

@@ -530,7 +530,7 @@ namespace pininput_demo {
       (void)event;
       state_changes_ = (state_changes_ + 1);
       dirty_.set(kBit_state_changes_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinDemoBase<Self>::handler_2(const tessera::ui::Event& event) {
@@ -538,7 +538,7 @@ namespace pininput_demo {
       (void)event;
       state_completes_ = (state_completes_ + 1);
       dirty_.set(kBit_state_completes_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinDemoBase<Self>::handler_3(const tessera::ui::Event& event) {
@@ -546,7 +546,7 @@ namespace pininput_demo {
       (void)event;
       state_changes_ = (state_changes_ + 10);
       dirty_.set(kBit_state_changes_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinDemoBase<Self>::handler_4(const tessera::ui::Event& event) {
@@ -554,7 +554,7 @@ namespace pininput_demo {
       (void)event;
       state_completes_ = (state_completes_ + 10);
       dirty_.set(kBit_state_completes_);
-      apply_state();
+      schedule_update();
     }
     template <class Self>
     inline void PinDemoBase<Self>::handler_5(const tessera::ui::Event& event) {
@@ -562,7 +562,7 @@ namespace pininput_demo {
       (void)event;
       state_changes_ = (state_changes_ + 100);
       dirty_.set(kBit_state_changes_);
-      apply_state();
+      schedule_update();
     }
   }
   namespace PinDemo_ids {

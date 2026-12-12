@@ -293,10 +293,17 @@ bool OverlayHost::apply_focus() {
         if (!entry->focus_pending) {
             continue;
         }
-        entry->focus_pending = false;
-        if (entry->closing || entry->content == nullptr) {
+        if (entry->closing) {
+            entry->focus_pending = false;
             continue;
         }
+        if (entry->content == nullptr) {
+            // The open edge ran after this frame's flush(), so the entry is not
+            // mounted yet. Keep the request pending; the next frame mounts the
+            // content and apply_focus() picks it up then.
+            continue;
+        }
+        entry->focus_pending = false;
         Node* scope = entry->content;
         if (entry->spec.focus == OverlayFocus::First && entry->spec.first_focusable_id != 0) {
             if (Node* found =

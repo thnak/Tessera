@@ -1,0 +1,16 @@
+TopNavOverflow
+(a) CSS: packages/tessera-ui/top-nav.css and top-nav-overflow.css (files: TopNavOverflow.tsx, TopNav.tsx, TopNavItem.tsx, TopNavFlex.tsx). Gallery widget names: TopNavOverflow TopNav TopNavItem Menu MenuItem Icon.
+    The composition needs the window's OverlayService like Menu.
+(b) Gallery page (page component with state):
+<TopNavOverflow label="Primary" productName="Tessera" productIcon="lucide:layers"
+  itemLabels={["Home", "Products", "Pricing", "Docs", "Blog"]}
+  itemValues={["home", "products", "pricing", "docs", "blog"]}
+  itemDisabled={[false, false, false, false, false]}
+  onSelect={() => setPicks(picks + 1)} />
+(c) Headless expectations:
+- role navigation named "Primary"; visible destinations are buttons named by label; the selected one has aria-current="page"
+- at a narrow width the row reports overflow, the tail collapses into the More menu, and the trigger is a button with aria-haspopup="menu"
+- picking a visible item or a menu item moves the internal selection and calls onSelect once; a disabled destination does not call onSelect
+- at a wide width every destination is a visible button and there is no More trigger
+(d) Verified: ctest library_topnav_overflow_lowering, library_topnav_overflow_runtime, overflow.
+(e) Docs: docs/specs/components/TopNav.md section 9.
