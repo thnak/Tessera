@@ -433,6 +433,12 @@ private:
     // (#1299); mutable for the same reason as the paint cache, and read on the paint path only.
     style::MediaContext media_context_;
     mutable paint::ImageMediaQueryCache image_media_;
+    // Wrapped-line layout cache for the paint text paths. Owned here for the same reason as the
+    // background-layer cache: the cache is useless unless it outlives one frame, and the wrapped
+    // path (including the wrap probe in text_wraps) otherwise re-measures and re-allocates its
+    // line boxes on every paint of every text node. Keys carry the metrics-source id, so a face
+    // change cannot serve stale lines.
+    mutable paint::TextLayoutCache text_layout_cache_;
     PaintSamples previous_samples_;
     PaintSamples current_samples_;
     // The blend of the two for this tick, built once and borrowed by every paint view of the tick

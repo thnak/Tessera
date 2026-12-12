@@ -211,13 +211,6 @@ struct TextDecoration {
     // (below) rides in the same hole, so the record keeps its 128-byte ledger ceiling.
     bool caret_visible = true;
     float blink_phase = 1.0f;
-    // Touch selection handles (issue #1326 tail): a static-text selection paints its start and
-    // end anchors as two grab dots. The bridge sets exactly one flag per endpoint node (both on a
-    // single-node selection, one each on the first/last node of a cross-node extent), so paint
-    // stays offset-driven and never reaches into the selection controller. Editable fields leave
-    // both false: their handles are the editing layer's gesture, not a decoration.
-    bool show_start_handle = false;
-    bool show_end_handle = false;
     // Horizontal scroll of a single-line field's text window, in logical pixels from the content
     // box's start edge (CSS `scrollLeft` semantics): glyph runs, selection, preedit and caret all
     // paint at `x - scroll_x`, and the node's own `overflow: hidden` clip shows only the window.
@@ -236,6 +229,14 @@ struct TextDecoration {
     std::size_t preedit_begin = 0;
     std::size_t preedit_end = 0;
     bool preedit_underline = true;
+    // Touch selection handles (issue #1326 tail): a static-text selection paints its start and
+    // end anchors as two grab dots. The bridge sets exactly one flag per endpoint node (both on a
+    // single-node selection, one each on the first/last node of a cross-node extent), so paint
+    // stays offset-driven and never reaches into the selection controller. Editable fields leave
+    // both false: their handles are the editing layer's gesture, not a decoration. They ride the
+    // padding after `preedit_underline` so the record keeps its 128-byte ledger ceiling.
+    bool show_start_handle = false;
+    bool show_end_handle = false;
     std::string preedit_text;
     // Hint painted (muted, at half the text alpha) while the painted text is empty and no
     // composition is active (issue #1101). It lives here, in the boxed decoration, because

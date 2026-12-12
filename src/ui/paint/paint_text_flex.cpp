@@ -125,7 +125,7 @@ FlexTextCentering flex_text_centering(ElementKind element_kind, const style::Com
 
 bool text_wraps(ElementKind element_kind, const PaintData& data, text::WhiteSpace white_space,
                 const paint::PaintTextMetricsSource& metrics, const text::TextStyle& style,
-                float content_width, float content_height) {
+                float content_width, float content_height, paint::TextLayoutCache* layout_cache) {
     if (!paint_wraps(element_kind, data) || !text::white_space_wraps(white_space)) {
         return false;
     }
@@ -145,8 +145,14 @@ bool text_wraps(ElementKind element_kind, const PaintData& data, text::WhiteSpac
     text::TextConstraints constraints;
     constraints.wrap = true;
     constraints.max_width = content_width + kExactFitTolerance;
+    // Through the caller's layout cache when lent (the wrapped paint path already consults it):
+    // the probe re-measures the same paragraph every frame otherwise, and its wrap vectors were
+    // the alloc-budget regression of #1684. max_lines 0: the probe needs the true line count.
     const text::TextLayout probe =
-        data.text.empty() ? text::TextLayout{} : metrics.layout(data.text, style, constraints);
+        data.text.empty() ? text::TextLayout{}
+        : layout_cache != nullptr && layout_cache->enabled()
+            ? layout_cache->get(data.text, style, constraints, metrics, 0)
+            : metrics.layout(data.text, style, constraints);
     if (probe.lines.size() > 1) {
         return true;
     }
