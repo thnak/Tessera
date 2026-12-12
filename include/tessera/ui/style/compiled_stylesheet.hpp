@@ -151,6 +151,12 @@ public:
     [[nodiscard]] bool has_container_units() const {
         return has_container_units_;
     }
+    // True when any rule declares a counter longhand or `content`. Only such a sheet needs the
+    // counter snapshot walk (issue #1005, docs/design/counters.md); a sheet without them pays
+    // nothing for the feature.
+    [[nodiscard]] bool has_counter_features() const {
+        return has_counter_features_;
+    }
     // True when no selector reads a sibling, `:has()` or a structural pseudo-class, so a restyle of
     // one subtree cannot change a node outside it.
     [[nodiscard]] bool subtree_local() const {
@@ -246,6 +252,7 @@ private:
     std::vector<ContainerQuery> container_queries_;
     bool has_container_queries_ = false;
     bool has_container_units_ = false;
+    bool has_counter_features_ = false;
     bool subtree_local_ = true;
     // Next free global layer slot and source order, so an appended sheet continues the cascade.
     std::uint32_t next_layer_ = 0;

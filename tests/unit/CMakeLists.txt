@@ -4813,6 +4813,15 @@ add_executable(list_style_tests
 target_link_libraries(list_style_tests PRIVATE tessera_paint tessera_scene tessera_style tessera_animation)
 add_test(NAME list_style COMMAND list_style_tests)
 
+add_executable(list_style_marker_tests
+    list_style_marker_tests.cpp)
+target_link_libraries(list_style_marker_tests PRIVATE tessera_paint tessera_scene tessera_style)
+add_test(NAME list_style_marker COMMAND list_style_marker_tests)
+
+add_executable(counters_tests counters_tests.cpp)
+target_link_libraries(counters_tests PRIVATE tessera_scene tessera_style)
+add_test(NAME counters COMMAND counters_tests)
+
 add_executable(list_style_image_tests list_style_image_tests.cpp)
 target_link_libraries(list_style_image_tests PRIVATE tessera_paint tessera_scene tessera_style tessera_text)
 add_test(NAME list_style_image COMMAND list_style_image_tests)

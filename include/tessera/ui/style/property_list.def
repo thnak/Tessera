@@ -95,9 +95,18 @@ TESSERA_STYLE_PROPERTY(ColumnGap, "column-gap", "normal", false)
 TESSERA_STYLE_PROPERTY(ContainIntrinsicSize, "contain-intrinsic-size", "none", false)
 TESSERA_STYLE_PROPERTY(ContainerName, "container-name", "none", false)
 TESSERA_STYLE_PROPERTY(ContainerType, "container-type", "normal", false)
+// `normal`, `none`, or generated text for a `::marker` pseudo-element (issue #1005,
+// docs/design/counters.md). Only `::marker` generated content is painted; `::before`/`::after`
+// boxes are still out of scope, so this property changes nothing on an ordinary element.
+TESSERA_STYLE_PROPERTY(Content, "content", "normal", false)
 // `visible`, `auto` (parked while outside the scrollport plus a margin) or `hidden` (always
 // parked): the children of the node take no part in style, layout, paint or hit testing (ADR-087).
 TESSERA_STYLE_PROPERTY(ContentVisibility, "content-visibility", "visible", false)
+// CSS counters (issue #1005, docs/design/counters.md): `none` or a list of
+// `<custom-ident> [<integer>]?` pairs. Resolved once per style generation, never per paint frame.
+TESSERA_STYLE_PROPERTY(CounterIncrement, "counter-increment", "none", false)
+TESSERA_STYLE_PROPERTY(CounterReset, "counter-reset", "none", false)
+TESSERA_STYLE_PROPERTY(CounterSet, "counter-set", "none", false)
 TESSERA_STYLE_PROPERTY(Cursor, "cursor", "auto", true)
 TESSERA_STYLE_PROPERTY(Direction, "direction", "ltr", true)
 TESSERA_STYLE_PROPERTY(Display, "display", "inline", false)

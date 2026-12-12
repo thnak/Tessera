@@ -31,13 +31,19 @@ struct ListNumber {
     std::int32_t value = 0;
 };
 
-// The counter of a list item: its 1-based position among the `role="listitem"` children of its
-// parent, moved by the parent's `aria-start` (HTML `ol start`) and `aria-reversed` (`reversed`,
-// which counts down from the item count when there is no start) and reset by an item's `aria-value`
-// (`li value`), as HTML numbers an `ol`. `item` is false when the node is not a list item. It is
-// part of the paint cache key: inserting a sibling or changing the list's start changes a marker
-// without dirtying the item.
-[[nodiscard]] ListNumber list_item_number(const Node& node);
+// The counter of a list item: its 1-based position among the list-item children of its parent,
+// moved by the parent's `aria-start` (HTML `ol start`) and `aria-reversed` (`reversed`, which
+// counts down from the item count when there is no start) and reset by an item's `aria-value`
+// (`li value`), as HTML numbers an `ol`. A node is a list item when it has `role="listitem"` or
+// (issue #1005) `display: list-item`; `display_list_item` carries the latter, which paint knows
+// from the computed style. `item` is false when the node is not a list item. It is part of the
+// paint cache key: inserting a sibling or changing the list's start changes a marker without
+// dirtying the item.
+[[nodiscard]] ListNumber list_item_number(const Node& node, bool display_list_item = false);
+
+// True when `style` computes `display: list-item`, which generates a marker even without the
+// `listitem` role (issue #1005).
+[[nodiscard]] bool is_list_item_display(const style::ComputedStyle& style);
 
 // The `list-style-image` asset of `style` that `context` can draw, or empty for `none`, an invalid
 // value or an asset the context's probe reports as unavailable (the marker then falls back to its

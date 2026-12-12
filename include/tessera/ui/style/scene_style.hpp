@@ -5,6 +5,7 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/counters.hpp"
 #include "tessera/ui/style/restyle_log.hpp"
 #include "tessera/ui/style/slot_table.hpp"
 #include "tessera/ui/style/stable_vector.hpp"
@@ -14,6 +15,8 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -174,6 +177,16 @@ public:
         return slots_.dead_count() > 1024 && slots_.dead_count() > slots_.live_count();
     }
 
+    // Resolves the `content` text of `node` (issue #1005): `content` is the value of the `::marker`
+    // pseudo-element's `content` declaration, and every `counter()`/`counters()` function is
+    // substituted from the scene's counters as resolved for this style generation. The counter
+    // values are computed once per restyle (the tree walks its memoised styles in document order
+    // and caches each node's in-scope snapshot), never per paint frame. Nullopt when `node` has no
+    // snapshot (the sheet declares no counters) or the text is `normal`/unsupported.
+    [[nodiscard]] std::optional<std::string> resolve_marker_content(const CompiledStyleSheet& sheet,
+                                                                    const Node& node,
+                                                                    std::string_view content);
+
 private:
     struct Entry {
         // One selector view per slot. The scene node itself is not kept here: `SlotTable::node` has
@@ -204,6 +217,16 @@ private:
     static void append_container(std::vector<ContainerRef>& chain, const Node& node,
                                  const ComputedStyle& computed);
 
+    // Rebuilds the per-node counter snapshots after a style/structural change.
+    void build_counter_cache(const CompiledStyleSheet& sheet);
+    void build_counter_node(const CompiledStyleSheet& sheet, std::size_t slot, std::size_t depth,
+                            CounterScope& scope);
+    // Drops the cache when any input it was derived from may have changed.
+    void invalidate_counters() {
+        counters_valid_ = false;
+        counter_snapshots_.clear();
+    }
+
     bool memo_active_ = false;
     // Computed styles (inline declarations included) and container chains, one slot per `entries_`
     // element (issue #735, slice G).
@@ -227,6 +250,10 @@ private:
     std::vector<const Node*> marked_roots_;
     ContainerSizeFn container_size_ = nullptr;
     void* container_context_ = nullptr;
+    // Counter snapshots (issue #1005): slot -> in-scope counter values at that node, computed once
+    // per style generation from the memoised styles.
+    bool counters_valid_ = false;
+    std::unordered_map<std::size_t, std::vector<CounterInstance>> counter_snapshots_;
 };
 
 } // namespace tessera::ui::style

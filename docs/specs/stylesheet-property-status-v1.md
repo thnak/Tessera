@@ -28,7 +28,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 
 | Property | Status | Consumer / evidence |
 |---|---|---|
-| `display` | applied | `layout_style.cpp` maps `none`/`contents`/`flex`/`block` onto Yoga; `layout` |
+| `display` | applied | `layout_style.cpp` maps `none`/`contents`/`flex`/`block`/`list-item` onto Yoga (list-item is the block flow and paint generates its marker, [`counters.md`](../design/counters.md)); `layout` |
 | `position` | applied | `layout_style.cpp` `apply_position`; `layout` |
 | `box-sizing` | applied | `layout_style.cpp` `YGNodeStyleSetBoxSizing`; `layout` |
 | `width` | applied | `layout_style.cpp` `apply_dimension`; `layout` |
@@ -211,7 +211,11 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `text-decoration-thickness` | applied | `text_measure.cpp` -> `paint_text_rules.cpp` (`auto`/`from-font` derive 1/16 em, min 1 px); `text_decoration` |
 | `text-underline-offset` | applied | `auto` or a signed length: paint moves the underline rule (glyphs and line boxes unchanged), `auto` keeps the font-derived position (`text_decoration.cpp`, `text_measure.cpp`, `paint_text_rules.cpp`); `text_decoration` |
 | `vertical-align` | applied | `text_measure.cpp` `baseline_shift` (`baseline`, `sub`, `super`, length) -> paint-time baseline shift of the run and its rules in `paint_text.cpp` / `paint_text_spans.cpp`; on a `display: table-cell` box `middle`/`bottom` place the cell's content in the row height (`layout_style.cpp`); `text_decoration`, `table_layout` |
-| `list-style-type` | applied | `none`, `disc`, `circle`, `square`, `decimal`, `lower-alpha`/`lower-latin`, `upper-alpha`/`upper-latin`, `lower-roman`, `upper-roman`; other counter styles are rejected with a diagnostic. Inherited, initial `none` (no `display: list-item`; the user-agent sheet gives `ul`/`ol` their type). Paint only: `paint_list_marker.cpp` draws the shape or counter text outside the item's border box. The `list-style` shorthand (`<type> || <position>`, `none`; `url()` sets `list-style-image`) expands in `property_list_style.cpp`; `list_style` |
+| `list-style-type` | applied | `none`, `disc`, `circle`, `square`, `decimal`, `lower-alpha`/`lower-latin`, `upper-alpha`/`upper-latin`, `lower-roman`, `upper-roman`; other counter styles are rejected with a diagnostic. Inherited, initial `none` (the user-agent sheet gives `ul`/`ol` their type; `display: list-item` generates a marker but leaves the type at its initial `none`). Paint only: `paint_list_marker.cpp` draws the shape or counter text outside the item's border box. The `list-style` shorthand (`<type> || <position>`, `none`; `url()` sets `list-style-image`) expands in `property_list_style.cpp`; `list_style` |
+| `content` | applied | `normal`, `none`, quoted strings and `counter()`/`counters()` on `::marker`; the resolver substitutes the scene's counters and paint draws the text instead of the type's glyph/shape ([`counters.md`](../design/counters.md)). On an ordinary element the value is computed and painted nothing (`::before`/`::after` boxes are deferred); `attr()`, `url()` and quote keywords are rejected. `counters` |
+| `counter-reset` | applied | `none` or `<name> [<integer>]` pairs; creates a counter in the element's scope, visible to descendants and following siblings. Resolved once per style generation by `SceneStyleTree::build_counter_cache`, never per paint frame; a change reflows the `inside` marker box. `counters` |
+| `counter-increment` | applied | Adds to the nearest in-scope counter (default 1), creating one when absent; same generation-time resolver and layout domain as `counter-reset`. `counters` |
+| `counter-set` | applied | Sets the nearest in-scope counter (creating one when absent) at generation time; same resolver and domain as `counter-reset`. `counters` |
 | `list-style-image` | applied | `none` or one `url()` naming an asset, drawn as a 1 em square marker outside the item or in the inside first-line box; falls back to the type when `PaintContext::marker_image_available` reports the asset unavailable. `image-set()` and gradients are rejected. Inherited, initial `none`; a layout property ([`list-style-image.md`](../design/list-style-image.md)). `list_style_image` |
 | `list-style-position` | applied | `outside` (paint only) and `inside`: the item's first descendant Text reserves the marker's box at the start of its first line (`TextStyle::first_line_indent`, `list_marker_inside.cpp`) and draws the marker into it, so a change dirties layout ([`list-style-inside.md`](../design/list-style-inside.md)). `list_style` |
 | `font-family` | parsed only | The measure seam takes a `text::TextStyle`, which has no family field: V1 ships one deterministic stub/FreeType face, so a family list has nothing to select. `layout_signature.cpp` classifies it paint-only for the same reason. Becomes **applied** when the text seam grows a family field and a font stack. |
@@ -474,6 +478,10 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `list-style-type` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `list-style-position` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `list-style-image` | discrete | - | CSS interpolates images by cross-fade; the engine flips at 50% | - |
+| `content` | no | - | CSS `content` is not animatable; generated text is resolved once per style generation | - |
+| `counter-reset` | no | - | Not animatable; counters resolve once per style generation | - |
+| `counter-increment` | no | - | Not animatable; counters resolve once per style generation | - |
+| `counter-set` | no | - | Not animatable; counters resolve once per style generation | - |
 | `font-family` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `pointer-events` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `user-select` | discrete | - | CSS discrete: keyword flips at 50% | - |

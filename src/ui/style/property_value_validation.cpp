@@ -6,6 +6,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/counters.hpp"
 #include "tessera/ui/style/cursor_value.hpp"
 #include "tessera/ui/style/font_variant.hpp"
 #include "tessera/ui/style/font_variant_alternates.hpp"
@@ -178,6 +179,29 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
             StyleDiagnosticKind::UnsupportedValue, declaration.offset, std::string(property),
             "list-style-image takes none or one url() naming an asset; image-set() and gradients "
             "are not drawn"});
+        return false;
+    }
+    // CSS counters and generated `content` (issue #1005, docs/design/counters.md). The grammar is
+    // shared with the resolver, so a value accepted here is one the resolver can substitute.
+    if (property == "counter-reset" || property == "counter-increment" ||
+        property == "counter-set") {
+        if (detail::has_substitution_function(value) || parse_counter_values(declaration.value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{
+            StyleDiagnosticKind::UnsupportedValue, declaration.offset, std::string(property),
+            "counter-reset, counter-increment or counter-set takes none or a list of counter "
+            "names with an optional integer"});
+        return false;
+    }
+    if (property == "content") {
+        if (detail::has_substitution_function(value) || is_supported_content(declaration.value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{
+            StyleDiagnosticKind::UnsupportedValue, declaration.offset, std::string(property),
+            "content takes normal, none, strings and counter()/counters(); attr(), url() and the "
+            "quote keywords are not generated yet"});
         return false;
     }
     if (property == kFontVariantAlternatesProperty) {

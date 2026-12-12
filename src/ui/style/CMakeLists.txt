@@ -42,6 +42,8 @@ add_library(tessera_style STATIC
     property_background.cpp
     list_style.cpp
     property_list_style.cpp
+    counters.cpp
+    scene_style_counters.cpp
     property_text_decoration.cpp
     property_container.cpp
     property_registration.cpp

@@ -159,6 +159,7 @@ bool SceneStyleTree::reconcile(const Node& root) {
         return false;
     }
     structure_epoch_ = scene_structure_epoch();
+    invalidate_counters();
     return true;
 }
 
@@ -236,6 +237,7 @@ void SceneStyleTree::restyle_subtree(const Node& node) {
     if (slots_.find(&node) == kNoSlot) {
         return;
     }
+    invalidate_counters();
     // The topmost restyled node: a node's style depends only on itself and its ancestors, so
     // everything below this one is recomputed and everything outside it kept its style.
     restyle_log_.record_root(node);
@@ -276,6 +278,7 @@ void SceneStyleTree::restyle_node(const Node& node) {
     if (slot == kNoSlot) {
         return;
     }
+    invalidate_counters();
     restyle_log_.record_node(node);
     const std::size_t parent = node.parent() == nullptr ? kNoSlot : slots_.find(node.parent());
     refresh_one(node, parent == kNoSlot ? nullptr : &entries_[parent].view);
