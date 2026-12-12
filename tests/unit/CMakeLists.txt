@@ -2873,9 +2873,17 @@ add_test(NAME harfbuzz_shaper COMMAND harfbuzz_shaper_tests "${TESSERA_FONT_FIXT
 add_executable(font_features_tests
     font_features_tests.cpp)
 
+# Font-variant caps/position at the shaper (issue #998), split from font_features_tests at the
+# source-size cap; same links and fixture argument.
+add_executable(font_features_caps_tests
+    font_features_caps_tests.cpp)
+
 target_link_libraries(font_features_tests PRIVATE tessera_paint tessera_text)
 
 add_test(NAME font_features COMMAND font_features_tests "${TESSERA_FONT_FIXTURE}")
+
+target_link_libraries(font_features_caps_tests PRIVATE tessera_paint tessera_text)
+add_test(NAME font_features_caps COMMAND font_features_caps_tests "${TESSERA_FONT_FIXTURE}")
 
 add_executable(fallback_shaper_tests
     fallback_shaper_tests.cpp)

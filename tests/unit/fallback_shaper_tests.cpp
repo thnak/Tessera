@@ -7,6 +7,8 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/fallback_shaper.hpp"
+#include "tessera/ui/text/font_features.hpp"
+#include "tessera/ui/text/text_shaper.hpp"
 
 #include <algorithm>
 #include <string>
@@ -15,9 +17,12 @@
 namespace {
 
 using tessera::ui::text::FallbackShaper;
+using tessera::ui::text::font_feature_tag;
 using tessera::ui::text::FontFace;
+using tessera::ui::text::FontFeatureRange;
 using tessera::ui::text::HarfBuzzShaper;
 using tessera::ui::text::ShapedRun;
+using tessera::ui::text::TextShaper;
 using tessera::ui::text::TextStyle;
 
 bool expect(bool condition, const char* message) {
@@ -160,6 +165,34 @@ bool clusters_stay_together(const FallbackShaper& stack) {
     return ok;
 }
 
+bool same_run(const ShapedRun& a, const ShapedRun& b) {
+    bool same = a.advance == b.advance && a.ascent == b.ascent && a.descent == b.descent &&
+                a.right_to_left == b.right_to_left && a.missing_glyphs == b.missing_glyphs &&
+                a.glyphs.size() == b.glyphs.size();
+    for (std::size_t i = 0; same && i < a.glyphs.size(); ++i) {
+        same = a.glyphs[i].id == b.glyphs[i].id && a.glyphs[i].cluster == b.glyphs[i].cluster &&
+               a.glyphs[i].face == b.glyphs[i].face && a.glyphs[i].advance == b.glyphs[i].advance &&
+               a.glyphs[i].x_offset == b.glyphs[i].x_offset &&
+               a.glyphs[i].y_offset == b.glyphs[i].y_offset;
+    }
+    return same;
+}
+
+// The base default (#1011): a shaper without a ranged override shapes exactly as `shape()` does,
+// ranges ignored. FallbackShaper keeps that default (its sub-runs are shaped directed, per face).
+bool ranges_fall_back_to_shape(const FallbackShaper& stack) {
+    const TextStyle style;
+    const FontFeatureRange slashed_first{0, 1, {font_feature_tag('z', 'e', 'r', 'o'), 1}};
+    const TextShaper& base = stack;
+    bool ok = expect(same_run(base.shape_with_ranges("00", style, {&slashed_first, 1}),
+                              stack.shape("00", style)),
+                     "the base default falls back to shape(), ranges ignored");
+    ok = expect(same_run(base.shape_with_ranges("00", style, {}), stack.shape("00", style)),
+                "an empty range list also shapes exactly like shape()") &&
+         ok;
+    return ok;
+}
+
 bool empty_input() {
     FallbackShaper none({});
     return expect(none.size() == 0 && none.shape("a", TextStyle{}).glyphs.empty(),
@@ -188,6 +221,7 @@ int main(int argc, char** argv) {
     ok = right_to_left_is_visual_order(stack) && ok;
     ok = uncovered_is_notdef_and_counted(stack) && ok;
     ok = clusters_stay_together(stack) && ok;
+    ok = ranges_fall_back_to_shape(stack) && ok;
     ok = empty_input() && ok;
     if (!ok) {
         return 1;
