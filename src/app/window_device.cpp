@@ -11,6 +11,7 @@
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
 #include "window_config.hpp"
 #include "window_image.hpp"
+#include "window_impl.hpp" // complete `WindowHost::Impl` for the T4 metrics clear in ~WindowDevice
 #include "window_internal.hpp"
 #include "window_vector.hpp"
 
