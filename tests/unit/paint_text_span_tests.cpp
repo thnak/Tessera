@@ -10,6 +10,8 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/font_feature_values.hpp"
+#include "tessera/ui/text/font_features.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -73,9 +75,16 @@ public:
         const auto found = styles_.find(node.id());
         return found == styles_.end() ? ComputedStyle{} : found->second;
     }
+    void set_feature_values(tessera::ui::style::FontFeatureValuesTable table) {
+        feature_values_ = std::move(table);
+    }
+    const tessera::ui::style::FontFeatureValuesTable* font_feature_values() const override {
+        return feature_values_.empty() ? nullptr : &feature_values_;
+    }
 
 private:
     std::map<NodeId, ComputedStyle> styles_;
+    tessera::ui::style::FontFeatureValuesTable feature_values_;
 };
 
 struct RecordedText {
@@ -86,6 +95,7 @@ struct RecordedText {
     Color color;
     std::optional<float> baseline;
     float font_size = 0.0f;
+    tessera::ui::text::FontFeaturesId features{};
 };
 
 class RecordingSink final : public PaintSink {
@@ -100,7 +110,7 @@ public:
     void draw_text(const TextDraw& run) override {
         order.push_back('t');
         texts.push_back(RecordedText{run.rect, std::string(run.text), run.font_weight, run.italic,
-                                     run.color, run.baseline, run.font_size});
+                                     run.color, run.baseline, run.font_size, run.features});
     }
     std::vector<RecordedText> texts;
     std::vector<std::pair<Rect, Color>> fills;
@@ -333,10 +343,73 @@ void test_shrunk_span() {
            "a larger span keeps the paragraph size");
 }
 
+std::uint32_t feature_value(tessera::ui::text::FontFeaturesId id, const char (&tag)[5]) {
+    const tessera::ui::text::FontFeatures features = tessera::ui::text::resolve_font_features(id);
+    const std::uint32_t wanted =
+        tessera::ui::text::font_feature_tag(tag[0], tag[1], tag[2], tag[3]);
+    for (std::size_t i = 0; i < features.count; ++i) {
+        if (features.items[i].tag == wanted) {
+            return features.items[i].value;
+        }
+    }
+    return 0xFFFFFFFFU;
+}
+
+// Issue #1031: a span with its own font-feature-settings draws its slice with them, and the rest of
+// the paragraph keeps the paragraph's features.
+void test_span_features_reach_the_draw() {
+    Scene scene = make_scene();
+    scene.styles.set(
+        4,
+        styled({{"font-size", "16"}, {"color", "#000000"}, {"font-feature-settings", "'zero' 1"}}));
+    RecordingSink sink;
+    paint_scene(*scene.root, scene.styles, sink, PaintContext{});
+    expect(sink.texts.size() == 2, "a featured span still paints one run per span");
+    if (sink.texts.size() == 2) {
+        expect(tessera::ui::text::resolve_font_features(sink.texts[0].features).empty(),
+               "the plain run keeps the paragraph's (empty) features");
+        expect(feature_value(sink.texts[1].features, "zero") == 1,
+               "the span slice carries slashed-zero");
+        expect(sink.texts[1].rect.width == 5 * kAdvance,
+               "the stub advance is unchanged, so the geometry stays the old golden");
+    }
+}
+
+// Issue #1031: a named alternate resolves through the style provider's @font-feature-values table,
+// end to end through the paint pass; without the table the name selects nothing.
+void test_named_alternates_through_the_provider() {
+    Scene scene = make_scene();
+    tessera::ui::style::FontFeatureValuesTable table;
+    table.insert("Inter", tessera::ui::style::FontFeatureValuesKind::Stylistic, "fancy", {2});
+    scene.styles.set_feature_values(std::move(table));
+    scene.styles.set(4, styled({{"font-size", "16"},
+                                {"color", "#000000"},
+                                {"font-family", "Inter"},
+                                {"font-variant-alternates", "stylistic(fancy)"}}));
+    RecordingSink sink;
+    paint_scene(*scene.root, scene.styles, sink, PaintContext{});
+    expect(sink.texts.size() == 2, "the aliased span paints");
+    if (sink.texts.size() == 2) {
+        expect(feature_value(sink.texts[1].features, "salt") == 2,
+               "stylistic(fancy) resolved to salt 2 on the span");
+        expect(tessera::ui::text::resolve_font_features(sink.texts[0].features).empty(),
+               "the paragraph without the alias stays featureless");
+    }
+
+    scene.styles.set_feature_values(tessera::ui::style::FontFeatureValuesTable{});
+    RecordingSink without;
+    paint_scene(*scene.root, scene.styles, without, PaintContext{});
+    expect(without.texts.size() == 2 &&
+               feature_value(without.texts[1].features, "salt") == 0xFFFFFFFFU,
+           "without a table the name selects nothing");
+}
+
 } // namespace
 
 int main() {
     test_shrunk_span();
+    test_span_features_reach_the_draw();
+    test_named_alternates_through_the_provider();
     test_one_line_golden();
     test_mark_background();
     test_decoration_and_shift();

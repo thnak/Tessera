@@ -7,6 +7,7 @@ add_library(tessera_text STATIC
     edit_grapheme.cpp
     font_face.cpp
     font_features.cpp
+    text_feature_runs.cpp
     font_metrics.cpp
     font_text_measurer.cpp
     size_runs.cpp

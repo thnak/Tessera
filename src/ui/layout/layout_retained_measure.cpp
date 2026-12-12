@@ -35,7 +35,9 @@ YGSize retained_measure_grid(YGNodeConstRef node, float width, YGMeasureMode wid
     }
     return measure_grid_box(*retained->aux->lists.grid_input, retained->aux->walk.owner->viewport,
                             *retained->aux->walk.owner->cache, width, width_mode, height,
-                            height_mode);
+                            height_mode,
+                            table_containing_block_width(*retained->aux->lists.grid_input, node,
+                                                         retained->aux->walk.owner->viewport));
 }
 
 } // namespace tessera::ui::layout::detail

@@ -9,9 +9,19 @@ bool starts_with(std::string_view value, std::string_view prefix) {
     return value.size() >= prefix.size() && value.substr(0, prefix.size()) == prefix;
 }
 
+bool is_custom_property(std::string_view property) {
+    return property.size() > 2 && property[0] == '-' && property[1] == '-';
+}
+
 } // namespace
 
 bool is_layout_property(std::string_view property) {
+    // A custom property is a `var()` source for any declaration, layout properties included, so an
+    // animation of it can move a box. It is treated as layout-feeding (and therefore essential);
+    // the registration that types it does not narrow where its consumers can be.
+    if (is_custom_property(property)) {
+        return true;
+    }
     // Border color is paint-only: only the border widths and styles feed the layout boxes. Treating
     // it as layout would relayout the scene for a color fade (and make color interpolation request
     // layout work, which V1 does not do).
@@ -68,6 +78,13 @@ bool is_non_essential_animation(const style::KeyframeBlock& block) {
 }
 
 Dirty dirty_for_property(std::string_view property) {
+    if (is_custom_property(property)) {
+        // Setting a custom property changes no computed value by itself: its `var()` consumers must
+        // be re-resolved, which the style stage does. Then layout and paint follow, because a
+        // consumer may be `width`, `color` or anything between. Marking the full chain is the only
+        // sound answer without walking the declaration graph per frame.
+        return Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render;
+    }
     if (is_layout_property(property)) {
         return Dirty::Layout | Dirty::Paint | Dirty::Render;
     }

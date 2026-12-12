@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/paint/paint_text_metrics.hpp"
+#include "tessera/ui/text/text_feature_runs.hpp"
 #include "tessera/ui/text/text_layout.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
@@ -37,7 +38,8 @@ struct TextLayoutCacheStats {
 // Caller-owned bounded LRU cache for wrapped paint text line boxes. Deterministic key: text bytes,
 // content-box wrap width, font size/weight/italic/letter-spacing/word-spacing/line-height, wrap
 // mode, the `white-space` mode (it changes collapsing and break-spaces units), the `text-transform`
-// mapping (it changes the measured glyphs), max_lines, and the metrics-source id. Float key fields
+// mapping (it changes the measured glyphs), the whole-run and per-span OpenType feature ids and the
+// inline size runs, max_lines, and the metrics-source id. Float key fields
 // are compared with exact IEEE equality (no epsilon).
 //
 // A returned reference is stable until the next call that inserts or evicts (or invalidate/clear):
@@ -84,6 +86,8 @@ private:
         std::uint32_t max_lines = 0;
         std::uint32_t metrics_source_id = 0;
         text::FontFeaturesId features{};
+        text::TextSizeRunsId size_runs{};
+        text::TextFeatureRunsId feature_runs{};
         float first_line_indent = 0.0f;
         float text_indent = 0.0f;
         std::uint64_t flow = 0;
@@ -104,6 +108,8 @@ private:
         std::uint32_t max_lines = 0;
         std::uint32_t metrics_source_id = 0;
         text::FontFeaturesId features{};
+        text::TextSizeRunsId size_runs{};
+        text::TextFeatureRunsId feature_runs{};
         float first_line_indent = 0.0f;
         float text_indent = 0.0f;
         std::uint64_t flow = 0;
@@ -139,6 +145,12 @@ private:
             // OpenType features change glyph choice and advances, so they isolate entries.
             if (lhs.features != rhs.features) {
                 return lhs.features < rhs.features;
+            }
+            if (lhs.size_runs != rhs.size_runs) {
+                return lhs.size_runs < rhs.size_runs;
+            }
+            if (lhs.feature_runs != rhs.feature_runs) {
+                return lhs.feature_runs < rhs.feature_runs;
             }
             if (bits(lhs.first_line_indent) != bits(rhs.first_line_indent)) {
                 return bits(lhs.first_line_indent) < bits(rhs.first_line_indent);

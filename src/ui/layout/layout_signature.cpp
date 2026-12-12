@@ -32,6 +32,7 @@ constexpr std::uint64_t kMulB = 0xBF58476D1CE4E5B9ULL;
 constexpr std::uint64_t kNodeBegin = 0x4E;
 constexpr std::uint64_t kText = 0x54;
 constexpr std::uint64_t kTextWrap = 0x57;
+constexpr std::uint64_t kContainerUnits = 0x51;
 constexpr std::uint64_t kNodeEnd = 0x45;
 
 class Hasher {
@@ -142,10 +143,22 @@ void LayoutSignatureBuilder::enter(const LayoutInput& input) noexcept {
     // instead of reusing a stale fit fact.
     hasher.word(kTextWrap | (input.text_wrap() ? 0x100U : 0U));
     hasher.word(0x5A000000U | input.text_runs().value);
+    // Per-span feature runs and the paragraph's resolved features change the glyph advances the
+    // measure callback reports, so a change must re-measure (issue #1031).
+    hasher.word(0x5D000000U | input.text_feature_runs().value);
+    hasher.word(0x5E000000U | input.text_features().value);
     hasher.word(0x5B000000U | input.text_indent_q());
     // A table cell's spans place it in the grid: a change reflows the table.
     hasher.word((std::uint64_t{0x5C} << 32U) | (std::uint64_t{input.col_span()} << 16U) |
                 input.row_span());
+
+    // A `cq*` length resolves against the nearest ancestor container's last published content box,
+    // which is not part of the computed style. Folding it in is what makes a container resize that
+    // moves a descendant's pixels reflow instead of reuse a cached layout.
+    const ContainerUnits units = input.container_units();
+    hasher.word(kContainerUnits | (units.valid ? 0x100U : 0U) | (units.height_valid ? 0x200U : 0U));
+    hasher.f32(units.width);
+    hasher.f32(units.height);
     // Open the node: its running state starts from its own fields and takes each child's signature
     // as the children finish.
     ++depth_;

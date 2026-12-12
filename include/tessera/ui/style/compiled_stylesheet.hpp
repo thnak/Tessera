@@ -144,6 +144,13 @@ public:
     [[nodiscard]] bool has_container_queries() const {
         return has_container_queries_;
     }
+    // True when any declaration (including a keyframe's) uses a container-query length unit. Such
+    // a sheet needs the container-query settle loop even with no `@container` rule: the unit
+    // resolves against the published container size, and a container resize must re-lay-out the
+    // descendants that use it.
+    [[nodiscard]] bool has_container_units() const {
+        return has_container_units_;
+    }
     // True when no selector reads a sibling, `:has()` or a structural pseudo-class, so a restyle of
     // one subtree cannot change a node outside it.
     [[nodiscard]] bool subtree_local() const {
@@ -238,6 +245,7 @@ private:
     std::map<std::string, std::uint32_t> layer_order_;
     std::vector<ContainerQuery> container_queries_;
     bool has_container_queries_ = false;
+    bool has_container_units_ = false;
     bool subtree_local_ = true;
     // Next free global layer slot and source order, so an appended sheet continues the cascade.
     std::uint32_t next_layer_ = 0;

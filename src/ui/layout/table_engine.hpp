@@ -28,8 +28,10 @@ namespace tessera::ui::layout::detail {
 
 class TableEngine {
 public:
+    // `containing_width` is the containing block's content width, or negative when unknown: a
+    // percentage padding resolves against it (CSS 2.1 8.4).
     TableEngine(const LayoutInput& container, const LayoutViewport& viewport,
-                const GridItemLayouter& layouter);
+                const GridItemLayouter& layouter, float containing_width);
 
     // Builds the structure, sizes columns and rows, and positions every box for `content`.
     void run(const GridContentBox& content);
@@ -149,7 +151,7 @@ private:
     void emit_structural(const Hidden& hidden, float width);
     [[nodiscard]] float column_border_for(const Cell& cell, int side) const;
     void place_cells();
-    void read_style();
+    void read_style(float containing_width);
 
     // table_columns.cpp
     void measure_cells();

@@ -169,6 +169,10 @@ struct AppHost::Impl {
         StyleMoved,       // the restyle changed a layout-affecting longhand
         NotSubtreeLocal,  // the sheet has selectors that read outside the subtree
         TreeRebuilt,      // the selector tree was rebuilt, so no restyle record exists
+        // The sheet uses container-query length units. Their input is the published container
+        // size, which no computed-style digest sees, so the gate cannot prove the boxes are
+        // unchanged without rebuilding the input and hashing it.
+        ContainerUnits,
     };
     LayoutGate layout_gate = LayoutGate::NoPreviousLayout;
     // Frames whose layout pass the gate skipped (issue #735, slice A). `layout_runs()` counts real

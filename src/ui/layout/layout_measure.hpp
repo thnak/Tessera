@@ -95,7 +95,14 @@ void emit_zero_boxes(const LayoutInput& input, float x, float y, LayoutResult& r
 [[nodiscard]] YGSize measure_grid_box(const LayoutInput& container, const LayoutViewport& viewport,
                                       text::TextMeasureCache& cache, float width,
                                       YGMeasureMode width_mode, float height,
-                                      YGMeasureMode height_mode);
+                                      YGMeasureMode height_mode, float containing_width);
+
+// The containing block's content width Yoga used for `container`'s percentage padding, or -1 when
+// no padding side is a percentage (and so nothing needs it). Yoga has already resolved a
+// percentage padding side against that width, so the side divided by its fraction is the width; the
+// measure callback is not handed the parent's size directly.
+[[nodiscard]] float table_containing_block_width(const LayoutInput& container, YGNodeConstRef node,
+                                                 const LayoutViewport& viewport);
 
 // What a grid item's layouter reads. Lives on the stack of whoever runs the grid, so it outlives
 // the `LayoutInput` the grid engine was handed.

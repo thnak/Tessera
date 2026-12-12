@@ -50,6 +50,8 @@ add_library(tessera_style STATIC
     # entry point (issue #1307 V1.1).
     property_syntax.cpp
     custom_property_typed.cpp
+    # Typed interpolation of a registered custom property (animation of `@property`).
+    custom_property_interpolate.cpp
     font_variant.cpp
     font_feature_values.cpp
     font_variant_alternates.cpp

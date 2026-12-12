@@ -21,6 +21,7 @@
 
 #include "flat_id_index.hpp"
 #include "host_impl.hpp"
+#include "layout_container_units.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/layout/table_span.hpp"
 #include "tessera/ui/paint/list_marker_inside.hpp"
@@ -29,6 +30,7 @@
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
 #include "tessera/ui/text/size_runs.hpp"
+#include "tessera/ui/text/text_feature_runs.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <algorithm>
@@ -103,14 +105,23 @@ void align_children(const ui::Node& node, ui::layout::LayoutInput& input,
 // A child whose retained input `keep_input` accepts is not visited; its stored signature joins the
 // parent's. `rebuild` is set below a restyle root or a restyled node, whose descendants inherit.
 // `on_path` is true when `node` is a restyle root or one of its ancestors.
+//
+// `container_units` is the content box of this node's nearest eligible ancestor container from the
+// last published layout (`model`), tracked down the walk so the lookup happens once per container.
 void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
                        const SafeAreaState& safe_area, ui::layout::LayoutInput& input,
                        ui::layout::LayoutSignatureBuilder& signature, const LayoutInputReuse& reuse,
-                       bool on_path, bool rebuild, const ui::text::TextMeasurer& measurer) {
+                       bool on_path, bool rebuild, const ui::text::TextMeasurer& measurer,
+                       const ui::layout::LayoutReadModel* model,
+                       const ui::layout::ContainerUnits& container_units) {
     input.id = node.id();
     input.set_text({});
     input.set_text_wrap(false);
     input.style = styles.resolve(node);
+    input.set_container_units(container_units);
+    // Whether this node is a query container for its descendants (the container units'
+    // eligibility rule: `size` or `inline-size`; a `container-name` is irrelevant to the units).
+    const LayoutContainerContext container_context = layout_container_context(input.style);
     if (reuse.dormancy != nullptr && node.parked()) {
         reuse.dormancy->shape_style(node, input.style);
     }
@@ -128,6 +139,8 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
         input.set_text_wrap(ui::paint_wraps(node.element_kind(), *paint));
     }
     input.set_text_runs({});
+    input.set_text_feature_runs({});
+    input.clear_text_features();
     input.set_text_indent_q(0);
     if (text_payload) {
         // The first Text of a `list-style-position: inside` item reserves the marker's box.
@@ -136,24 +149,43 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
             input.set_text_indent_q(static_cast<std::uint16_t>(std::lround(marker->width * 16.0f)));
         }
     }
-    if (text_payload && !paint->spans().empty()) {
-        // A span may shrink inside its paragraph (`sub`, `sup`, `small`): the measure must see
-        // the runs paint will draw (docs/design/inline-size-runs.md).
-        std::vector<ui::text::SpanFontSize> sizes;
-        sizes.reserve(paint->spans().size());
-        for (const ui::PaintSpan& span : paint->spans()) {
-            for (const auto& child : node.live_children()) {
-                if (child->id() != span.node_id) {
-                    continue;
+    if (text_payload) {
+        // The paragraph's own features, resolved against the sheet's `@font-feature-values` table
+        // here because layout's measure callback has no sheet pointer and would otherwise leave a
+        // named `font-variant-alternates` unresolved (issue #1031). Paint resolves the same style
+        // through the provider's table, so both passes shape the same glyphs.
+        const auto* feature_values = styles.font_feature_values();
+        const ui::text::TextStyle base_text =
+            ui::text::text_style_from(input.style, feature_values);
+        input.set_text_features(base_text.features);
+        if (!paint->spans().empty()) {
+            // A span may shrink inside its paragraph (`sub`, `sup`, `small`) or change its
+            // OpenType features: the measure must see the runs paint will draw
+            // (docs/design/inline-size-runs.md, issue #1031).
+            std::vector<ui::text::SpanFontSize> sizes;
+            std::vector<ui::text::SpanFontFeatures> features;
+            sizes.reserve(paint->spans().size());
+            features.reserve(paint->spans().size());
+            for (const ui::PaintSpan& span : paint->spans()) {
+                for (const auto& child : node.live_children()) {
+                    if (child->id() != span.node_id) {
+                        continue;
+                    }
+                    const ui::style::ComputedStyle& span_style = styles.resolve(*child);
+                    const ui::text::TextStyle span_text =
+                        ui::text::text_style_from(span_style, feature_values);
+                    sizes.push_back({span.begin, span.end, span_text.font_size});
+                    features.push_back({span.begin, span.end, span_text.features});
+                    break;
                 }
-                const ui::style::ComputedStyle& span_style = styles.resolve(*child);
-                sizes.push_back(
-                    {span.begin, span.end, ui::text::text_style_from(span_style).font_size});
-                break;
             }
+            // `text_runs()` returns by value; assigning to it would silently do nothing (the
+            // original line here was a no-op, so layout measured every byte at the paragraph
+            // size). Go through the setter.
+            input.set_text_runs(ui::text::size_runs_from_spans(sizes, base_text.font_size));
+            input.set_text_feature_runs(
+                ui::text::feature_runs_from_spans(features, base_text.features));
         }
-        input.text_runs() =
-            ui::text::size_runs_from_spans(sizes, ui::text::text_style_from(input.style).font_size);
     }
     // The layout signature is folded in here, while the node is hot, rather than by a second walk
     // over the finished tree: that walk was a cache miss per node.
@@ -174,6 +206,12 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
         align_children(node, input, text_payload ? &*paint : nullptr);
     }
     std::size_t used = 0;
+    // The context every child inherits: this node's box when it is a query container, else the
+    // ancestor it inherited. Resolved once, not once per child.
+    const ui::layout::ContainerUnits child_units =
+        container_context.is_container
+            ? resolve_container_units(model, node, container_context.block_axis)
+            : container_units;
     for (const auto& child : node.live_children()) {
         // Inline spans are runs of this text, not boxes (issue #229, elements-basic.md 2.1).
         if (text_payload && paint->has_span(child->id())) {
@@ -191,7 +229,7 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
                 on_path && !below_rebuild &&
                 (reuse.roots.contains(child.get()) || reuse.path.contains(child.get()));
             fill_layout_input(*child, styles, safe_area, slot, signature, reuse, child_on_path,
-                              below_rebuild, measurer);
+                              below_rebuild, measurer, model, child_units);
         }
         ++used;
     }
@@ -291,7 +329,7 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
         const ui::text::TextMeasurer& measurer =
             config.text_measurer != nullptr ? *config.text_measurer : stub_measurer;
         fill_layout_input(root, styles, safe_area, layout_input, signature, reuse, root_on_path,
-                          false, measurer);
+                          false, measurer, &settle.read_model(), ui::layout::ContainerUnits{});
     }
     ui::perf::bump(ui::perf::Counter::LayoutInputNodes, signature.entered());
     reuse.pending_roots.clear();
@@ -338,20 +376,6 @@ bool AppHost::Impl::scoped_sync_allowed(bool incremental) const {
            same_safe_area(gated_metrics, gated_metrics_valid, safe_area);
 }
 
-void AppHost::Impl::note_frame_end() {
-    // The flags are about to be cleared. If dirt the layout input never saw goes with them, the
-    // retained input is behind the scene: remember which nodes carry it so the next pass rebuilds
-    // just those, or rebuild whole when there are too many to track.
-    if (!input_reuse.built_this_frame && ui::has_any(root.subtree_dirty(), kInputDirt)) {
-        if (!remember_input_dirt(root, input_reuse)) {
-            input_reuse.stale = true;
-            input_reuse.pending_roots.clear();
-            input_reuse.pending_path.clear();
-        }
-    }
-    input_reuse.built_this_frame = false;
-}
-
 bool AppHost::Impl::layout_unchanged(bool incremental) {
     const auto decline = [this](LayoutGate reason) {
         layout_gate = reason;
@@ -385,6 +409,13 @@ bool AppHost::Impl::layout_unchanged(bool incremental) {
     if (!same_safe_area(gated_metrics, gated_metrics_valid, safe_area)) {
         return decline(LayoutGate::SafeAreaChanged);
     }
+    // A `cq*` length's input is the container's published size, which is not in any computed-style
+    // digest. The settle loop marks descendants Style-dirty on a container resize without changing
+    // their style, so accepting here would leave them at the old pixel length. Rebuild the input
+    // instead: the signature (which does cover the units) still decides whether Yoga runs.
+    if (sheet.has_container_units()) {
+        return decline(LayoutGate::ContainerUnits);
+    }
     // The restyle half: recompute only the restyled nodes and compare their layout digests. This
     // is also what fills the memo the sync and paint passes then read, so it is not extra work.
     if (tree->restyled_layout_changed(sheet)) {
@@ -411,7 +442,7 @@ bool AppHost::Impl::verify_layout(std::string& why) {
     const ui::text::TextMeasurer& measurer =
         config.text_measurer != nullptr ? *config.text_measurer : stub_measurer;
     fill_layout_input(root, fresh_provider, safe_area, scratch, signature, reuse, false, false,
-                      measurer);
+                      measurer, &settle.read_model(), ui::layout::ContainerUnits{});
     const ui::layout::LayoutEngine fresh_engine(config.text_measurer);
     const ui::layout::LayoutResult expected = fresh_engine.layout(scratch, viewport);
     const ui::layout::LayoutResult& actual = layout_scheduler.current();
@@ -445,30 +476,6 @@ bool AppHost::Impl::verify_layout(std::string& why) {
         return false;
     }
     return true;
-}
-
-const char* AppHost::layout_gate_reason() const {
-    switch (impl_->layout_gate) {
-    case Impl::LayoutGate::None:
-        return "None";
-    case Impl::LayoutGate::NoPreviousLayout:
-        return "NoPreviousLayout";
-    case Impl::LayoutGate::LayoutDirt:
-        return "LayoutDirt";
-    case Impl::LayoutGate::ShapeChanged:
-        return "ShapeChanged";
-    case Impl::LayoutGate::ViewportChanged:
-        return "ViewportChanged";
-    case Impl::LayoutGate::SafeAreaChanged:
-        return "SafeAreaChanged";
-    case Impl::LayoutGate::StyleMoved:
-        return "StyleMoved";
-    case Impl::LayoutGate::NotSubtreeLocal:
-        return "NotSubtreeLocal";
-    case Impl::LayoutGate::TreeRebuilt:
-        return "TreeRebuilt";
-    }
-    return "?";
 }
 
 } // namespace tessera::app

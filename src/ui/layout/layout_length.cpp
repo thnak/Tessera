@@ -7,6 +7,7 @@
 #include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/viewport_units.hpp"
 
+#include <algorithm>
 #include <cctype>
 
 namespace tessera::ui::layout {
@@ -64,6 +65,37 @@ Length parse_length(std::string_view text, const LayoutViewport& viewport) {
     }
     if (unit == "rem" || unit == "em") {
         return Length{Length::Kind::Points, value * (unit == "em" ? viewport.font_size : 16.0f)};
+    }
+    // Container-query units (stylesheet-v1 `@container` row). They resolve against the nearest
+    // eligible ancestor container, never the viewport: with no eligible container - or a block
+    // axis an `inline-size` container does not contain - the declaration is invalid at
+    // computed-value time, so the caller keeps the property's initial/inherited value.
+    if (unit.starts_with("cq")) {
+        const ContainerUnits& container = viewport.container;
+        if (!container.valid) {
+            return {};
+        }
+        const float percent = value / 100.0f;
+        // Writing mode is horizontal-only in the engine, so the inline axis is width and the
+        // block axis is height (docs/specs/stylesheet-v1.md).
+        if (unit == "cqw" || unit == "cqi") {
+            return Length{Length::Kind::Points, container.width * percent};
+        }
+        if (unit == "cqh" || unit == "cqb") {
+            if (!container.height_valid) {
+                return {};
+            }
+            return Length{Length::Kind::Points, container.height * percent};
+        }
+        if (unit == "cqmin" || unit == "cqmax") {
+            if (!container.height_valid) {
+                return {};
+            }
+            const float extent = unit == "cqmin" ? std::min(container.width, container.height)
+                                                 : std::max(container.width, container.height);
+            return Length{Length::Kind::Points, extent * percent};
+        }
+        return {};
     }
     // Every viewport unit comes from the one shared table (issue #691), so layout, grid and
     // `@media` accept exactly the same set - including `vmin`, `vmax` and the small/large/dynamic
