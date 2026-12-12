@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The ScrollSpy look (issue #1653): the nav column and the scrolling content side by side,
+   the content taking the free width. Theme tokens only; the look of the active item belongs
+   to outline.css. */
+
+.tspy {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.tspy-nav {
+  flex: none;
+}
+
+.tspy-view {
+  flex: 1 1 auto;
+  min-width: 0;
+}
