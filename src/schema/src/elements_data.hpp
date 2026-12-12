@@ -114,6 +114,12 @@ inline constexpr ElementRow kElements[] = {
      kCustomElementEventsAll,
      {},
      "manifest ui/elements.json supplies props, events and semantics"},
+    // P18 (docs/design/canvas-seam.md section 5): a leaf box painted by a registered foreign
+    // surface, with the View event set and a Path-style `label`. Implied role img, so the
+    // a11y tree reads it as an image with a name - or decorative without one, like Path.
+    {"Canvas", "Canvas", ChildrenKind::None, "Canvas", "img", true, true, data::kCanvasProps,
+     kViewEventsAll, data::kCanvasConstraints,
+     "paints nothing by itself; a registered canvas::CanvasSurface draws into its box"},
 };
 
 constexpr bool element_rows_are_valid(std::span<const ElementRow> list) {
@@ -145,7 +151,7 @@ constexpr bool element_rows_are_valid(std::span<const ElementRow> list) {
     return true;
 }
 
-static_assert(std::size(kElements) == 15, "the intrinsic list of README section 3 has 15 tags");
+static_assert(std::size(kElements) == 16, "the intrinsic list of README section 3 has 16 tags");
 
 static_assert(element_rows_are_valid(kElements), "element rows have names and lowering targets");
 

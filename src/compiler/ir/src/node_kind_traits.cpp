@@ -11,9 +11,9 @@
 namespace tessera::compiler::ir {
 namespace {
 
-// One row per kind, and `FlowFigureItem` last: the table cannot be short or long without failing
+// One row per kind, and `Canvas` last: the table cannot be short or long without failing
 // here.
-static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::FlowFigureItem) + 1,
+static_assert(kNodeKindCount == static_cast<std::size_t>(NodeKind::Canvas) + 1,
               "kNodeKindTraits needs exactly one row per NodeKind, in declaration order");
 
 // The names must match `node_kind_name`, which is what the validators print in diagnostics. A
@@ -50,7 +50,10 @@ static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::FlowFigure)].na
               "row 20 is FlowFigure");
 static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::FlowFigureItem)].name ==
                   std::string_view("FlowFigureItem"),
-              "the last row is FlowFigureItem");
+              "the FlowFigureItem row");
+static_assert(kNodeKindTraits[static_cast<std::size_t>(NodeKind::Canvas)].name ==
+                  std::string_view("Canvas"),
+              "the last row is Canvas");
 static_assert(!node_kind_traits(NodeKind::Fragment).has_style,
               "a Fragment owns no node, so it carries no style (ADR-133)");
 
@@ -78,6 +81,8 @@ static_assert(node_kind_traits(NodeKind::Slot).is_leaf, "a Slot is a leaf");
 static_assert(!node_kind_traits(NodeKind::Slot).has_style, "a Slot carries no style");
 static_assert(node_kind_traits(NodeKind::TextInput).is_text_input, "a TextInput is a text input");
 static_assert(node_kind_traits(NodeKind::Image).is_leaf, "an Image is a leaf");
+static_assert(node_kind_traits(NodeKind::Canvas).is_leaf, "a Canvas is a leaf");
+static_assert(node_kind_traits(NodeKind::Canvas).has_style, "a Canvas takes ordinary box style");
 static_assert(!node_kind_traits(NodeKind::View).is_leaf, "a View may have children");
 
 // Exactly two kinds are virtual collections, exactly two are text inputs, exactly one is a

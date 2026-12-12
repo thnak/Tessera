@@ -85,6 +85,9 @@ std::optional<ir::NodeKind> ir_node_kind(std::string_view ir_kind) {
     if (ir_kind == "CustomElement") {
         return ir::NodeKind::CustomElement;
     }
+    if (ir_kind == "Canvas") {
+        return ir::NodeKind::Canvas;
+    }
     return std::nullopt;
 }
 

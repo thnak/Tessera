@@ -64,7 +64,8 @@ const schema::AliasAttr* find_attr(const schema::AliasRow& alias, std::string_vi
 
 void test_schema_version_and_counts() {
     check_eq(std::to_string(schema::kSchemaVersion), "1", "the schema version");
-    check(schema::elements().size() == 15, "15 intrinsic elements (README section 3)");
+    check(schema::elements().size() == 16,
+          "16 intrinsic elements (README section 3; Canvas added by P18)");
     check(schema::type_records().size() == 18,
           "18 payload records (section 2 plus ImageLoadEvent #1358, ContextMenuEvent #1327 "
           "and LongPressEvent #1328)");
@@ -92,9 +93,9 @@ void test_schema_version_and_counts() {
 
 void test_element_rows() {
     constexpr std::string_view kExpectedTags[] = {
-        "View",        "Text",          "Button",   "TextInput", "TextArea",
-        "Image",       "Path",          "Scroll",   "Spacer",    "VirtualList",
-        "VirtualGrid", "ErrorBoundary", "Suspense", "Overlay",   "CustomElement",
+        "View",     "Text",    "Button",        "TextInput",   "TextArea",    "Image",
+        "Path",     "Scroll",  "Spacer",        "VirtualList", "VirtualGrid", "ErrorBoundary",
+        "Suspense", "Overlay", "CustomElement", "Canvas",
     };
     check(schema::elements().size() == std::size(kExpectedTags), "one row per element");
     for (std::size_t i = 0; i < schema::elements().size() && i < std::size(kExpectedTags); ++i) {

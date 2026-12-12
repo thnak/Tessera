@@ -21,7 +21,7 @@ namespace {
 constexpr std::array<std::string_view, kBuiltinElementKinds> kBuiltinNames = {
     "View",     "Text",          "Button",    "TextInput",   "TextArea",    "Image",
     "Path",     "Scroll",        "Spacer",    "VirtualList", "VirtualGrid", "ErrorBoundary",
-    "Suspense", "CustomElement", "Component", "Slot",        "VirtualItem",
+    "Suspense", "CustomElement", "Component", "Slot",        "VirtualItem", "Canvas",
 };
 
 // The id of a builtin name, or 0. Candidates are narrowed by length then compared, so the common

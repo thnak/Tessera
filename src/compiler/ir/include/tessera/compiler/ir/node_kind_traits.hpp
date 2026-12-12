@@ -49,7 +49,7 @@ struct NodeKindTraits {
     bool is_text_input : 1 = false;
 };
 
-// One row per `NodeKind`, indexed by the enum. `NodeKind::View` is 0 and `FlowFigureItem` is last,
+// One row per `NodeKind`, indexed by the enum. `NodeKind::View` is 0 and `Canvas` is last,
 // so the row order here must match the declaration order in node.hpp - checked by the
 // static_assert in node_kind_traits.cpp.
 inline constexpr NodeKindTraits kNodeKindTraits[] = {
@@ -77,6 +77,7 @@ inline constexpr NodeKindTraits kNodeKindTraits[] = {
     {"Fragment", false, false, false, false, false, false, false, false, false, false, false},
     {"FlowFigure", false, false, false, false, false, true, false, false, false, false, false},
     {"FlowFigureItem", true, false, false, false, false, false, false, false, false, false, false},
+    {"Canvas", false, false, false, false, false, true, true, false, false, false, false},
 };
 
 inline constexpr std::size_t kNodeKindCount = sizeof(kNodeKindTraits) / sizeof(kNodeKindTraits[0]);

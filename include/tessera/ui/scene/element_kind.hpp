@@ -68,6 +68,7 @@ public:
     static const ElementKind Component;
     static const ElementKind Slot;
     static const ElementKind VirtualItem;
+    static const ElementKind Canvas;
 
 private:
     explicit constexpr ElementKind(Id id) noexcept
@@ -93,8 +94,11 @@ inline constexpr ElementKind ElementKind::CustomElement{14};
 inline constexpr ElementKind ElementKind::Component{15};
 inline constexpr ElementKind ElementKind::Slot{16};
 inline constexpr ElementKind ElementKind::VirtualItem{17};
+// P18: the foreign-surface leaf (docs/design/canvas-seam.md section 5). Declared after the
+// original seventeen so every existing builtin id is unchanged.
+inline constexpr ElementKind ElementKind::Canvas{18};
 
 // The count of engine-named kinds; ids from here up are interned custom names.
-inline constexpr ElementKind::Id kBuiltinElementKinds = 17;
+inline constexpr ElementKind::Id kBuiltinElementKinds = 18;
 
 } // namespace tessera::ui
