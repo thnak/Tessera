@@ -204,17 +204,19 @@ private:
         }
     };
 
-    // LRU list stores the key so eviction can erase the map entry; map nodes stay stable. The
-    // returned layout reference is therefore stable until an insert/evict, not until a hit.
-    using Lru = std::list<Key>;
+    struct Entry;
+    using Map = std::map<Key, Entry, KeyLess>;
+
+    // LRU list stores an iterator to the map node (map nodes are stable): the key text exists
+    // exactly once, in the map. The returned layout reference is therefore stable until an
+    // insert/evict, not until a hit.
+    using Lru = std::list<typename Map::iterator>;
 
     struct Entry {
         text::TextLayout layout;
         std::size_t bytes = 0;
         Lru::iterator lru;
     };
-
-    using Map = std::map<Key, Entry, KeyLess>;
 
     static std::size_t entry_bytes(const Key& key, const text::TextLayout& layout);
     void evict_one();

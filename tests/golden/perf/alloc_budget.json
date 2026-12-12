@@ -19,8 +19,8 @@
           "measures": "A 601-node card grid with nothing dirty: the steady-state frame the spec's rule is about."
         },
         "card-grid/paint-dirty": {
-          "budget": 9,
-          "measures": "One label marked paint-dirty. The paint pass culls most of the tree but resolves each culled node's style to decide the clip, which is the remaining per-scene term tracked on #789."
+          "budget": 12,
+          "measures": "One label marked paint-dirty. The paint pass culls most of the tree but resolves each culled node's style to decide the clip, which is the remaining per-scene term tracked on #789. Raised 9->12 with Campaign Phase 2 P6 (#1700): newly keyed paint sites pay full layout build + cache insertion on a miss (the 400-label scene rotates through the 64-entry cache), in exchange for permanently fewer repaint allocations on hits (text_repaint_alloc_probe: spanned 9->4/repaint). Site attribution (frame_alloc_probe --sites) traces the term to wrap_with/line_boundaries builds on miss, not cache overhead; one redundant Key copy in the LRU was removed in the same change."
         },
         "card-grid/layout-dirty": {
           "budget": 0,
@@ -31,12 +31,12 @@
           "measures": "A 200-row list inside a clipped scrollport, nothing dirty."
         },
         "scrolling-list/paint-dirty": {
-          "budget": 5,
+          "budget": 4,
           "measures": "One row marked paint-dirty inside the scrollport."
         },
         "animated/idle": {
           "budget": 0,
-          "measures": "A running CSS animation with nothing else dirty: 0 since Campaign Phase 2 P3 — the runtime ticks into the pipeline's retained result (`AnimationRuntime::tick_into`), sample slots and declaration strings are overwritten in place, and `FrameTick::animation` borrows that buffer instead of owning a per-tick copy. Was 3 (samples block, declaration vector, interpolated value string) and 2 before #1068 added transform interpolation."
+          "measures": "A running CSS animation with nothing else dirty: 0 since Campaign Phase 2 P3 \u2014 the runtime ticks into the pipeline's retained result (`AnimationRuntime::tick_into`), sample slots and declaration strings are overwritten in place, and `FrameTick::animation` borrows that buffer instead of owning a per-tick copy. Was 3 (samples block, declaration vector, interpolated value string) and 2 before #1068 added transform interpolation."
         },
         "animated/paint-dirty": {
           "budget": 0,
@@ -52,8 +52,8 @@
           "measures": "A 601-node card grid with nothing dirty: 0, the spec's steady-state rule. It was 1 on MSVC until an empty `InterpolationPaintView` stopped default-constructing a `std::map` (MSVC allocates the sentinel node in the constructor) every frame (#701)."
         },
         "card-grid/paint-dirty": {
-          "budget": 13,
-          "measures": "One label marked paint-dirty; the same per-scene term as the GCC row, 8 higher for the standard library's block count."
+          "budget": 16,
+          "measures": "One label marked paint-dirty; the same per-scene term as the GCC row, 8 higher for the standard library's block count. Raised 13->16 provisionally with the GCC row (same P6 mechanism; re-pin on first MSVC measurement, budget only warns while above actual)."
         },
         "card-grid/layout-dirty": {
           "budget": 1,
