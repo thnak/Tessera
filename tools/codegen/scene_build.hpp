@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "scene_form.hpp"
 #include "scene_messages.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/module.hpp"
@@ -67,8 +68,8 @@ struct SceneBuildResult {
     // nothing more. Empty for a tree whose nodes declare no events.
     struct SceneEventHandler {
         std::uint64_t automation_id = 0;
-        std::string event;     // the IR/schema event name (`onClick`, `onKeyDown`, ...)
-        std::string handler;   // the IR handler id: `handler::N` or `bind::name`
+        std::string event;   // the IR/schema event name (`onClick`, `onKeyDown`, ...)
+        std::string handler; // the IR handler id: `handler::N`, `bind::name`, or a `form::` action
         std::size_t frame = 0; // the component frame the handler belongs to (0 is the root)
         // Issue #1199: the loop names the handler reads, with their values at build time (the item
         // and index the scene node was built for). Empty for a handler outside a list template. The
@@ -77,6 +78,12 @@ struct SceneBuildResult {
         std::vector<std::pair<std::string, eval::Value>> captures;
     };
     std::vector<SceneEventHandler> handlers;
+    // The library `Form` bindings of this build (issue #1140 item 4; `scene_form.hpp`): one
+    // entry per `Form` instance that carries a `form::` button, with its Fields' seeds and
+    // rules, and one entry per submit/reset button naming its owner. The session seeds a
+    // controller per form from these and runs the action a button's `form::` id names.
+    std::vector<SceneFormBinding> forms;
+    std::vector<SceneFormButton> form_buttons;
     // The IR source span of every built scene node, keyed by the scene node id the walk assigned
     // (issue #171's `source.patch` slice). This is a SIDE TABLE rather than a `ui::Node` field on
     // purpose: `ui::Node` is a public header with an enforced `kNodeSizeBudget` and a

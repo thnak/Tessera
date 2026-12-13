@@ -151,7 +151,24 @@ bool Builder::build(const ir::Component& component) {
     // resolved to (a behavior's target).
     set_component_refs(&component.refs);
     result_.frames.push_back({"", &component, 0, scope_, {}});
-    return build_node(component.root, root_, 0);
+    return build_node_form(component.root, root_, 0);
+}
+
+// One node's subtree, with the enclosing-Form stack maintained around it (issue #1140 item 4):
+// a library Form instance pushes its binding before its callee builds and pops it after, so a
+// Field or button in its slot content records the right owner. The pop runs on every exit,
+// including a failed build, so the stack never describes a node that is not being built.
+bool Builder::build_node_scoped(const ir::Node& node, ui::Node& parent, std::size_t depth) {
+    const bool is_form = is_library_form(node);
+    const bool pushed = is_form && note_form_node(node, 0, false);
+    if (is_form && !pushed) {
+        return false; // `result_.error` names the rejected binding
+    }
+    const bool built = build_node(node, parent, depth);
+    if (is_form) {
+        form_stack_.pop_back();
+    }
+    return built;
 }
 
 bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t depth) {
@@ -249,6 +266,15 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
         }
         const ir::Component& owner = *result_.frames[frame_index_].component;
         for (const auto& [event, handler] : node.events) {
+            // Issue #1140 item 4: a `form::submit`/`form::reset` click names no handler body;
+            // it is the enclosing library Form's action. Record it against its owning form
+            // (collected in `scene_form.cpp`) instead of as a scene-event handler, so the
+            // session runs the submit/reset rather than reporting the id unrun. The scene
+            // binding below still installs the click callback that marks the slot reached.
+            if (handler == "form::submit" || handler == "form::reset") {
+                result_.form_buttons.push_back({id, handler, 0, frame_index_});
+                continue;
+            }
             SceneBuildResult::SceneEventHandler entry;
             entry.automation_id = id;
             entry.event = event;
@@ -271,6 +297,14 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
             }
             result_.handlers.push_back(std::move(entry));
         }
+    }
+
+    // Issue #1140 item 4: the library-Form binding this node belongs to (its Field, or its
+    // submit/reset button). A Form instance itself was already pushed by `build_node_scoped`
+    // before this node built, so only its Field/button contributions are noted here;
+    // `scene_form.cpp` states the collection rule.
+    if (module_ != nullptr && !is_library_form(node) && !note_form_node(node, id, has_id)) {
+        return false;
     }
 
     // The `ref` this node carries, if any (behavior-hooks-v1.md section 8): a behavior's target is
@@ -388,6 +422,11 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
         return true;
     }
     return build_children(node, scene, depth);
+}
+
+// The public entry the children/instance walks call: `build_node` under the Form stack.
+bool Builder::build_node_form(const ir::Node& node, ui::Node& parent, std::size_t depth) {
+    return build_node_scoped(node, parent, depth);
 }
 
 } // namespace tessera::compiler::codegen::cli::internal

@@ -465,6 +465,115 @@ void test_document_shape() {
     expect(bad.find("\"steps\":[]") != std::string::npos, "and runs no step");
 }
 
+// #1140 item 4: a `<form>` submit/reset button lowers to the IR action `form::submit`/
+// `form::reset`, which names no `handler::`/`bind::` body. The preview must run it -- the
+// enclosing library Form's submit/reset behavior, including its `initial` seeds, its Field
+// rules and its `onSubmit` callback -- rather than recording the id unrun. The observable
+// contract mirrors the generated binding (forms_codegen_runtime): an untouched submit reports
+// the first invalid field and focuses its widget without running `onSubmit`; setting the field
+// states and submitting runs `onSubmit`; a reset click restores the seeds and pristine state.
+void test_form_submit_reset_buttons_run() {
+    constexpr const char* kFormSource = R"(
+import { Form, Field } from "tessera-ui";
+export function Signup(): Node {
+  const [submitted, setSubmitted] = useState<string>("no");
+  const [email, setEmail] = useState<string>("");
+  return (
+    <View>
+      <Form initial={["email=", "age=1"]} validateOnSubmit onSubmit={() => setSubmitted("yes")}>
+        <Field name="email" label="Email" required><TextInput /></Field>
+        <Field name="age" label="Age"><TextInput /></Field>
+        <button type="submit">Save</button>
+        <button type="reset">Reset</button>
+      </Form>
+      <Text>{submitted}</Text>
+      <Text>{email}</Text>
+    </View>
+  );
+}
+)";
+    auto evaluated = cli::evaluate_source(kFormSource, options().file, options().salt, "Signup");
+    if (!expect(evaluated.has_value(),
+                "the form source evaluates: " +
+                    (evaluated ? std::string() : evaluated.error().detail))) {
+        return;
+    }
+    const ui::style::CompiledStyleSheet sheet = preview_sheet();
+    cli::PreviewSession::Options session_options;
+    cli::PreviewSession session(evaluated->module, evaluated->selected(), sheet, session_options);
+    if (!expect(session.built(), "the form scene builds: " + session.build_error())) {
+        return;
+    }
+    struct Walk {
+        static std::uint64_t button(const tessera::compiler::ir::Node& node,
+                                    std::string_view action) {
+            if (node.kind == tessera::compiler::ir::NodeKind::Button) {
+                const auto found = node.events.find("onClick");
+                if (found != node.events.end() && found->second == action &&
+                    !node.automation_id.empty()) {
+                    return std::stoull(node.automation_id);
+                }
+            }
+            for (const auto& child : node.children) {
+                if (const std::uint64_t got = button(child, action); got != 0) {
+                    return got;
+                }
+            }
+            return 0;
+        }
+    };
+    const std::uint64_t submit_button = Walk::button(evaluated->selected().root, "form::submit");
+    const std::uint64_t reset_button = Walk::button(evaluated->selected().root, "form::reset");
+    if (!expect(submit_button != 0 && reset_button != 0,
+                "the form::submit/reset buttons carry automation ids")) {
+        return;
+    }
+    expect(text_cell(session.state(), "state::submitted") == "no",
+           "the form starts unsubmitted, got " + text_cell(session.state(), "state::submitted"));
+
+    // An untouched submit: invalid (report + focus the first invalid widget), `onSubmit` does
+    // not run, and the click is reported as run, never as unrun.
+    const cli::PreviewClickResult invalid = session.click(submit_button);
+    expect(invalid.found && invalid.dispatched, "the submit button click dispatches");
+    expect(invalid.unrun.empty(), "the form::submit click is not reported unrun");
+    expect(invalid.ran.size() == 1 && invalid.ran.front() == "form::submit",
+           "the form::submit click reports its action ran");
+    expect(text_cell(session.state(), "state::submitted") == "no",
+           "an invalid submit does not run onSubmit, got " +
+               text_cell(session.state(), "state::submitted"));
+    expect(session.router().focus_manager().focused() != nullptr &&
+               session.router().focus_manager().focused()->automation_id() != 0,
+           "an invalid submit focuses the first invalid field's widget");
+
+    // Type into the field the invalid submit focused, through the router: the committed edit
+    // lands in the widget's edit controller and `sync_form_fields` folds it into the form
+    // controller (`set_value`), exactly as the generated edit adapter does natively. A second
+    // submit click is then Ok and runs `onSubmit`, which sets component state.
+    {
+        cli::PreviewInput text;
+        text.kind = cli::PreviewInput::Kind::Text;
+        text.text = "ada@example.com";
+        expect(session.dispatch(text), "the typed text reaches the focused field");
+    }
+    const cli::PreviewClickResult ok = session.click(submit_button);
+    expect(ok.found && ok.dispatched, "the second submit click dispatches");
+    expect(ok.unrun.empty(), "the settled form::submit is not reported unrun");
+    expect(text_cell(session.state(), "state::submitted") == "yes",
+           "a valid submit runs onSubmit, got " + text_cell(session.state(), "state::submitted"));
+
+    // Reset restores the `initial` seeds and pristine state: a later submit is invalid again.
+    const cli::PreviewClickResult reset = session.click(reset_button);
+    expect(reset.found && reset.dispatched, "the reset button click dispatches");
+    expect(reset.unrun.empty(), "the form::reset click is not reported unrun");
+    expect(reset.ran.size() == 1 && reset.ran.front() == "form::reset",
+           "the form::reset click reports its action ran");
+    const cli::PreviewClickResult after_reset = session.click(submit_button);
+    expect(after_reset.unrun.empty(), "the post-reset submit is not reported unrun");
+    expect(text_cell(session.state(), "state::submitted") == "yes",
+           "a reset submit is invalid again, so onSubmit does not run again, got " +
+               text_cell(session.state(), "state::submitted"));
+}
+
 // An empty script is legal and still reports the initial state, so a caller always has a baseline.
 void test_empty_script() {
     const std::string document = cli::scene_input_document(kCounter, options(), "Counter", "");
@@ -483,6 +592,7 @@ int main() {
     test_type_change_drops_the_cell();
     test_script_parsing();
     test_document_shape();
+    test_form_submit_reset_buttons_run();
     test_empty_script();
     if (failures != 0) {
         tessera::testing::err() << "scene_input: " << failures << " failure(s)\n";

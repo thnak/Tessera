@@ -215,6 +215,10 @@ void PreviewSession::rebuild() {
         bind_handler(handler.automation_id, handler.event, handler.handler, handler.frame,
                      handler.captures);
     }
+    // Issue #1140 item 4: seed/attach the library-Form controllers and bind their
+    // `form::submit`/`form::reset` buttons before layout, so a click on either runs the
+    // controller action (`submit_form_N`/`reset_form_N` in generated code).
+    attach_forms(built);
 
     // Before layout: an override can move a box, so the pass must see it.
     apply_overrides();
@@ -242,6 +246,9 @@ void PreviewSession::rebuild() {
     // only when every target ref resolved to a built node.
     attach_behaviors(built);
     attach_text_fields(built);
+    // The widget buffers above are the typed values: fold them into the form controllers
+    // (the generated edit adapter's `set_value`) and refresh the Field cells from them.
+    sync_form_fields();
     if (kept_focus != 0) {
         if (ui::Node* node = node_by_automation_id(kept_focus)) {
             ui::FocusManager& focus = router_.focus_manager();
@@ -437,8 +444,20 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
         held_press_.reset();
     }
     const ui::InputDispatchResult result = router_.dispatch(*root_, event);
+    // Issue #1140 item 4: a committed edit landed in a form-bound widget's buffer during that
+    // dispatch; fold it into the controller now (the generated edit adapter's `set_value`), so
+    // a handler this same dispatch runs -- a submit click -- reads the typed value.
+    sync_form_fields();
     for (const auto& slot : slots_) {
         if (!slot->reached) {
+            continue;
+        }
+        // Issue #1140 item 4: a `form::submit`/`form::reset` slot runs the owning Form's
+        // controller action (`submit_form_N`/`reset_form_N`), not an IR handler body.
+        if (!slot->form_action.empty()) {
+            if (!run_form_action(slot->form_action, slot->form_index, slot->frame)) {
+                unrun_.push_back(slot->handler_id);
+            }
             continue;
         }
         run_handler(slot->handler_id, slot->can_run ? slot->actions : nullptr, slot->frame,

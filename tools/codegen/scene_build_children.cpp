@@ -101,7 +101,7 @@ bool Builder::build_children(const ir::Node& node, ui::Node& parent, std::size_t
             }
             continue;
         }
-        if (!build_node(child, parent, depth + 1)) {
+        if (!build_node_form(child, parent, depth + 1)) {
             return false;
         }
     }
@@ -115,7 +115,7 @@ bool Builder::build_suspense(const ir::Node& node, ui::Node& parent, std::size_t
         pending_ != nullptr ? pending_->boundary_index(node) : std::nullopt;
     if (index && pending_->boundary_at(*index).fallback_live()) {
         // The validator guarantees a fallback; a node without one shows nothing.
-        return node.fallback == nullptr || build_node(*node.fallback, parent, depth + 1);
+        return node.fallback == nullptr || build_node_form(*node.fallback, parent, depth + 1);
     }
     return build_children(node, parent, depth);
 }
@@ -142,7 +142,7 @@ bool Builder::build_conditional_child(const ir::Node& child, ui::Node& parent, s
         // because it could not be built.
         return true;
     }
-    return build_node(child, parent, depth + 1);
+    return build_node_form(child, parent, depth + 1);
 }
 
 bool Builder::build_repeated_child(const ir::Node& child, ui::Node& parent, std::size_t depth) {
@@ -186,7 +186,7 @@ bool Builder::build_repeated_child(const ir::Node& child, ui::Node& parent, std:
                 ok = false;
                 break;
             }
-            if (!build_node(child, parent, depth + 1)) {
+            if (!build_node_form(child, parent, depth + 1)) {
                 ok = false;
                 break;
             }

@@ -155,7 +155,7 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
     frame_index_ = result_.frames.size() - 1;
     salt_ = path_salt(key);
     loop_path_.clear();
-    const bool built = build_node(callee->root, host, depth + 1);
+    const bool built = build_node_form(callee->root, host, depth + 1);
     apply(caller.context);
     frames_.pop_back();
     return built;
@@ -203,7 +203,7 @@ bool Builder::build_slot_content(const ir::Node& instance, const std::string& na
         }
         const bool built = child.condition ? build_conditional_child(child, parent, depth)
                            : child.loop    ? build_repeated_child(child, parent, depth)
-                                           : build_node(child, parent, depth + 1);
+                                           : build_node_form(child, parent, depth + 1);
         if (!built) {
             return false;
         }

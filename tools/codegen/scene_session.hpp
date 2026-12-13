@@ -13,6 +13,7 @@
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/hal/fold_posture.hpp"
 #include "tessera/ui/behavior/instance.hpp"
+#include "tessera/ui/forms/form_model.hpp"
 #include "tessera/ui/layout/layout_settle.hpp"
 #include "tessera/ui/responsive/environment_set.hpp"
 #include "tessera/ui/responsive/size_class.hpp"
@@ -351,6 +352,22 @@ private:
     struct TextField;
     void attach_text_fields(const SceneBuildResult& built);
     void detach_text_fields();
+    // Issue #1140 item 4: the library-Form bindings (`scene_form.hpp`). `attach_forms` seeds a
+    // controller per new form from its `initial` seeds and Field rules, binds its
+    // `form::submit`/`form::reset` buttons to scene click slots, and syncs the typed widget
+    // values into the surviving controllers; `run_form_action` is the post-dispatch submit/
+    // reset (`submit_form_N`/`reset_form_N` in generated code); `apply_form_fields` is the
+    // controller -> Field `prop::value`/`prop::error`/`prop::errors` refresh.
+    void attach_forms(const SceneBuildResult& built);
+    bool run_form_action(const std::string& action, std::size_t form_index, std::size_t frame);
+    void apply_form_fields(std::size_t form_index);
+    // Folds each form-bound widget's edit buffer into its controller (`set_value`) and refreshes
+    // the Field cells; called after `attach_text_fields()` on every rebuild.
+    void sync_form_fields();
+    bool run_form_callback(const std::string& handler_id, std::size_t frame);
+    [[nodiscard]] std::vector<SceneFormBinding>* form_bindings() noexcept {
+        return &form_bindings_;
+    }
     // The bound scene events of a field: the six text/key events feed its runtime; `TextChange`
     // runs the `onChange` body.
     static void on_text_event(void* context, const ui::Event& event);
@@ -448,6 +465,28 @@ private:
     std::vector<std::unique_ptr<SizeSlot>> size_slots_;
     // One per text field; survives `rebuild()` (matched by automation id).
     std::vector<std::unique_ptr<TextField>> text_fields_;
+    // Issue #1140 item 4: the live library-Form bindings of the current build, in build order,
+    // with the controller each button's `form::` action runs. A controller survives a rebuild
+    // (matched by the Form instance node id), so typed values and `errors_visible_` persist
+    // across the rebuild a submit's `onSubmit` triggers, exactly as the generated member does.
+    // `forms::Form` is move-only, so a state is boxed: the vector holds stable pointers and a
+    // rebuild moves the surviving controllers by pointer, never copying a model.
+    struct FormState {
+        FormState() = default;
+        FormState(const FormState&) = delete;
+        FormState& operator=(const FormState&) = delete;
+        FormState(FormState&&) = default;
+        FormState& operator=(FormState&&) = default;
+        SceneFormBinding binding;
+        std::optional<tessera::ui::forms::Form> controller;
+        bool errors_visible = false;
+        std::string report;
+        tessera::ui::forms::SubmitResult last_submit;
+        // The Field callee frames (`prop::value` etc.), refreshed per rebuild.
+        std::vector<std::size_t> field_frames;
+    };
+    std::vector<std::unique_ptr<FormState>> form_states_;
+    std::vector<SceneFormBinding> form_bindings_;
     bool text_consumed_ = false;
     // One behavior instance per IR `behaviors` entry (ADR-064 item 7); `refresh` re-passes the
     // args.
