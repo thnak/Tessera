@@ -3315,6 +3315,13 @@ target_link_libraries(frame_pipeline_style_sync_tests PRIVATE tessera_frame tess
 
 add_test(NAME frame_pipeline_style_sync COMMAND frame_pipeline_style_sync_tests)
 
+add_executable(frame_pipeline_interpolation_tests
+    frame_pipeline_interpolation_tests.cpp)
+
+target_link_libraries(frame_pipeline_interpolation_tests PRIVATE tessera_frame tessera_runtime)
+
+add_test(NAME frame_pipeline_interpolation COMMAND frame_pipeline_interpolation_tests)
+
 add_executable(frame_pipeline_shadow_damage_tests
     frame_pipeline_shadow_damage_tests.cpp)
 

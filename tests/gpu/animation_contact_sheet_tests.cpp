@@ -11,10 +11,11 @@
 //              background-color transition, transform translate+scale, gradient (opacity over a
 //              linear-gradient), a steps() bar, a paused hold bar, a keyframed `box-shadow`
 //              (issue #1731: carried by the paint-only interpolation sample, so it reaches paint
-//              through the AppHost capture path) and a transitioned `box-shadow`, all 1 s linear
-//              forwards, at 0 / 25% / 50% / 100% and after the fill. `clip-path` interpolation is
-//              already pixel-pinned by `clip_path_animation`, so it is deliberately not duplicated
-//              here.
+//              through the AppHost capture path) and a transitioned `box-shadow`, a keyframed
+//              `clip-path` and `background-image` and `filter` (issue #1738: the rest of the
+//              paint-only whitelist rides the same capture path), all 1 s linear forwards, at
+//              0 / 25% / 50% / 100% and after the fill. The AppHost-path clip proof here is the
+//              point: `clip_path_animation` pins the interpolator, this sheet pins paint capture.
 //
 // Each cell is a 160x120 frame of `capture_sequence` at 60 Hz (ManualClock, fixed steps, no
 // wall clock). Goldens come from lavapipe only: regenerate with `--update-goldens`. Without a
@@ -120,11 +121,13 @@ constexpr std::string_view kMotionCss = R"(
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
 )";
 
-// Focused rows, each 1 s linear forwards unless noted. Painted layout in the 160x320 cell
-// (measured, margins collapse): opacity bar y 4..16, colour box y 20..60, mover y 72..104,
-// gradient y 108..124, steps bar y 132..144, paused hold bar y 148..160, shadow card y 188..228
-// (its shadow reaches x 24..76 at t=0 and x 44..96 at t=100%), shadow-transition card y
-// 264..304. The cell is 160x320 for this sheet (`kInterpCellH`); the motion sheet keeps 160x120.
+// Focused rows, each 1 s linear forwards unless noted. Painted layout in the 160x400 cell
+// (measured, margins collapse; the root's definite height distributes the rows): opacity bar
+// y 4..13, colour box y 22..56, mover y 64..91, gradient y 100..113, steps bar y 122..131,
+// paused hold bar y 140..149, shadow card y ~175..215 (its shadow reaches x 24..76 at t=0 and
+// x 44..96 at t=100%), shadow-transition card y ~235..275, clip card y 307..340,
+// gradient-background bar y 349..362, filter card y 375..391. The cell is 160x400 for this sheet
+// (`kInterpCellH`); the motion sheet keeps 160x120.
 constexpr std::string_view kInterpCss = R"(
 .root { background-color: #ffffff; }
 .opbar { width: 96px; height: 12px; margin: 4px; background-color: #ff0000;
@@ -148,8 +151,20 @@ constexpr std::string_view kInterpCss = R"(
               box-shadow: 4px 0px 0px 0px #ff0000;
               transition: box-shadow 1s linear; }
 .shadownode.on { box-shadow: 24px 0px 0px 0px #0000ff; }
+.clipcard { width: 40px; height: 40px; margin: 4px; background-color: #ff0000;
+            animation: growclip 1s linear forwards; }
+.gradbg { width: 96px; height: 16px; margin: 4px;
+          background-image: linear-gradient(90deg, #ff0000 0%, #ff0000 100%);
+          animation: gradbg 1s linear forwards; }
+.filtercard { width: 20px; height: 20px; margin: 8px; background-color: #ff0000;
+             animation: growblur 1s linear forwards; }
 @keyframes growshadow { from { box-shadow: 4px 0px 0px 0px #ff0000; }
                         to { box-shadow: 24px 0px 0px 0px #0000ff; } }
+@keyframes growclip { from { clip-path: inset(0px 0px 0px 0px); }
+                      to { clip-path: inset(0px 20px 0px 20px); } }
+@keyframes gradbg { from { background-image: linear-gradient(90deg, #ff0000 0%, #ff0000 100%); }
+                    to { background-image: linear-gradient(90deg, #0000ff 0%, #0000ff 100%); } }
+@keyframes growblur { from { filter: blur(0px); } to { filter: blur(10px); } }
 @keyframes fade { from { opacity: 1; } to { opacity: 0; } }
 @keyframes slide { from { transform: translateX(0px) scale(1); }
                    to { transform: translateX(48px) scale(1.5); } }
@@ -186,9 +201,9 @@ Capture run_sequence(Node& root, std::string_view css, std::uint32_t frames, boo
     return capture;
 }
 
-// The interp sheet's cells are taller than the motion sheet's (the two shadow rows need the
-// height); every other sheet keeps `kCellH`.
-constexpr std::uint32_t kInterpCellH = 320;
+// The interp sheet's cells are taller than the motion sheet's (the shadow, clip, gradient and
+// filter rows need the height); every other sheet keeps `kCellH`.
+constexpr std::uint32_t kInterpCellH = 400;
 
 std::array<int, 3> sample(const tessera::app::CapturedFrame& frame, int x, int y) {
     const std::size_t at =
@@ -330,8 +345,8 @@ bool motion_sheet() {
 
 bool interp_sheet() {
     Scene scene;
-    scene.build(
-        {"opbar", "colour", "mover", "grad", "stepsbar", "hold", "shadowcard", "shadownode"});
+    scene.build({"opbar", "colour", "mover", "grad", "stepsbar", "hold", "shadowcard", "shadownode",
+                 "clipcard", "gradbg", "filtercard"});
     Node* colour = scene.flippable;
     Node* shadow_node = scene.shadow_flippable;
     const auto flip_all = [&](std::uint32_t index, Node&) {
@@ -348,8 +363,8 @@ bool interp_sheet() {
     }
     // Determinism: the same script twice gives the same bytes.
     Scene again_scene;
-    again_scene.build(
-        {"opbar", "colour", "mover", "grad", "stepsbar", "hold", "shadowcard", "shadownode"});
+    again_scene.build({"opbar", "colour", "mover", "grad", "stepsbar", "hold", "shadowcard",
+                       "shadownode", "clipcard", "gradbg", "filtercard"});
     Node* again_colour = again_scene.flippable;
     Node* again_shadow = again_scene.shadow_flippable;
     const Capture again = run_sequence(
@@ -380,24 +395,41 @@ bool interp_sheet() {
                     sample(run.frames[60], 20, 80) == std::array<int, 3>{255, 255, 255},
                 "interp: the mover row moves between t=0 and t=100%") &&
          ok;
-    ok = expect(sample(run.frames[0], 20, 114) != sample(run.frames[60], 20, 114),
+    ok = expect(sample(run.frames[0], 20, 106) != sample(run.frames[60], 20, 106),
                 "interp: the gradient row changes between t=0 and t=100%") &&
          ok;
     // The paused hold bar is the from-value blue in the t=50% frame.
-    ok = expect(sample(run.frames[30], 20, 154) == std::array<int, 3>{0, 0, 255},
+    ok = expect(sample(run.frames[30], 20, 144) == std::array<int, 3>{0, 0, 255},
                 "interp: the paused hold bar stays at its from-value") &&
          ok;
     // Keyframed shadow (y centre of the shadowcard row): white at t=0 (the end reach is not
     // painted yet), solid blue at t=100% and after the fill.
-    ok = expect(sample(run.frames[0], 70, 208) == std::array<int, 3>{255, 255, 255} &&
-                    sample(run.frames[60], 70, 208) == std::array<int, 3>{0, 0, 255} &&
-                    sample(run.frames[75], 70, 208) == std::array<int, 3>{0, 0, 255},
+    ok = expect(sample(run.frames[0], 70, 190) == std::array<int, 3>{255, 255, 255} &&
+                    sample(run.frames[60], 70, 190) == std::array<int, 3>{0, 0, 255} &&
+                    sample(run.frames[75], 70, 190) == std::array<int, 3>{0, 0, 255},
                 "interp: the keyframed box-shadow animates through paint") &&
          ok;
     // Transitioned shadow (y centre of the shadownode row): the same instants.
-    ok = expect(sample(run.frames[0], 70, 280) == std::array<int, 3>{255, 255, 255} &&
-                    sample(run.frames[60], 70, 280) == std::array<int, 3>{0, 0, 255},
+    ok = expect(sample(run.frames[0], 70, 250) == std::array<int, 3>{255, 255, 255} &&
+                    sample(run.frames[60], 70, 250) == std::array<int, 3>{0, 0, 255},
                 "interp: the transitioned box-shadow animates through paint") &&
+         ok;
+    // Keyframed clip-path (issue #1738): the card starts fully visible (red at its left edge)
+    // and the inset has eaten the edge by t=100%, so the same pixel reads page white.
+    ok = expect(sample(run.frames[0], 6, 320) == std::array<int, 3>{255, 0, 0} &&
+                    sample(run.frames[60], 6, 320) == std::array<int, 3>{255, 255, 255},
+                "interp: the keyframed clip-path animates through paint") &&
+         ok;
+    // Animated background-image (issue #1738): the gradient stops blend red -> blue, so the bar's
+    // centre pixel changes colour between t=0 and t=100%.
+    ok = expect(sample(run.frames[0], 20, 355) != sample(run.frames[60], 20, 355),
+                "interp: the animated background-image animates through paint") &&
+         ok;
+    // Animated filter (issue #1738): the blur halo spreads the card's red past its t=0 box, so a
+    // pixel 20 px right of the card is page white at t=0 and tinted red by t=100%.
+    ok = expect(sample(run.frames[0], 40, 383) == std::array<int, 3>{255, 255, 255} &&
+                    sample(run.frames[60], 40, 383) != std::array<int, 3>{255, 255, 255},
+                "interp: the animated filter animates through paint") &&
          ok;
 
     const std::vector<std::string> labels{"t=0s", "t=25%", "t=50%", "t=100%", "after-fill"};

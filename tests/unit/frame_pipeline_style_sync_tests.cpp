@@ -264,6 +264,43 @@ bool capture_keeps_only_paint_visible_properties() {
                     *shadowed.at(2).box_shadow == "8px 0px 0px 0px #ff0000",
                 "an animated box-shadow is captured for paint") &&
          ok;
+
+    // The rest of the paint-only whitelist (issue #1738) rides the same verbatim path: each is
+    // paint state whose interpolator already ran at sample time (or, for filter/backdrop/mask,
+    // which has no interpolator, hold-target discrete semantics at blend time).
+    const PaintSamples text_shadowed = sample_paint(box, {{"text-shadow", "2px 3px 4px #00ff00"}});
+    ok = expect(text_shadowed.size() == 1 && text_shadowed.at(2).text_shadow.has_value() &&
+                    *text_shadowed.at(2).text_shadow == "2px 3px 4px #00ff00",
+                "an animated text-shadow is captured for paint") &&
+         ok;
+    const PaintSamples clipped = sample_paint(box, {{"clip-path", "inset(10px 20px 30px 40px)"}});
+    ok = expect(clipped.size() == 1 && clipped.at(2).clip_path.has_value() &&
+                    *clipped.at(2).clip_path == "inset(10px 20px 30px 40px)",
+                "an animated clip-path is captured for paint") &&
+         ok;
+    const PaintSamples gradient = sample_paint(
+        box, {{"background-image", "linear-gradient(90deg, #ff0000 0%, #0000ff 100%)"}});
+    ok = expect(gradient.size() == 1 && gradient.at(2).background_image.has_value() &&
+                    *gradient.at(2).background_image ==
+                        "linear-gradient(90deg, #ff0000 0%, #0000ff 100%)",
+                "an animated background-image is captured for paint") &&
+         ok;
+    const PaintSamples filtered = sample_paint(box, {{"filter", "blur(4px)"}});
+    ok = expect(filtered.size() == 1 && filtered.at(2).filter.has_value() &&
+                    *filtered.at(2).filter == "blur(4px)",
+                "an animated filter is captured for paint") &&
+         ok;
+    const PaintSamples glassed = sample_paint(box, {{"backdrop-filter", "blur(6px)"}});
+    ok = expect(glassed.size() == 1 && glassed.at(2).backdrop_filter.has_value() &&
+                    *glassed.at(2).backdrop_filter == "blur(6px)",
+                "an animated backdrop-filter is captured for paint") &&
+         ok;
+    const PaintSamples masked =
+        sample_paint(box, {{"mask-image", "linear-gradient(90deg, #000 0%, #fff 100%)"}});
+    ok = expect(masked.size() == 1 && masked.at(2).mask_image.has_value() &&
+                    *masked.at(2).mask_image == "linear-gradient(90deg, #000 0%, #fff 100%)",
+                "an animated mask-image is captured for paint") &&
+         ok;
     return ok;
 }
 
@@ -396,49 +433,6 @@ bool interpolation_blends_transform_components() {
     return ok;
 }
 
-bool interpolation_blends_box_shadow() {
-    Node box(2);
-    box.set_bounds({0, 0, 100, 50});
-    const PaintSamples previous =
-        sample_paint(box, {{"box-shadow", "0px 0px 0px 0px rgb(255, 0, 0)"}});
-    const PaintSamples current =
-        sample_paint(box, {{"box-shadow", "20px 0px 0px 0px rgb(0, 0, 255)"}});
-    bool ok =
-        expect(previous.size() == 1 && current.size() == 1 &&
-                   previous.at(2).box_shadow.has_value() && current.at(2).box_shadow.has_value(),
-               "both ticks carry a box-shadow sample");
-    const PaintSamples at_zero = interpolate_paint_samples(previous, current, 0.0);
-    const PaintSamples mid = interpolate_paint_samples(previous, current, 0.5);
-    const PaintSamples at_one = interpolate_paint_samples(previous, current, 1.0);
-    ok = expect(at_zero.at(2).box_shadow.has_value() &&
-                    *at_zero.at(2).box_shadow == *previous.at(2).box_shadow &&
-                    *at_one.at(2).box_shadow == *current.at(2).box_shadow,
-                "alpha 0/1 reproduce the tick shadows") &&
-         ok;
-    // The blend goes through the shadow interpolator: the offset lerps and the colour mixes, so
-    // the midpoint is a 10px shadow between red and blue, not either endpoint.
-    ok = expect(mid.at(2).box_shadow.has_value() &&
-                    mid.at(2).box_shadow->find("10px") != std::string::npos,
-                "alpha 0.5 blends the shadow list") &&
-         ok;
-    // A pair the interpolator cannot blend (mixed `inset`) holds the current tick discrete.
-    const PaintSamples inset =
-        sample_paint(box, {{"box-shadow", "inset 0px 0px 0px 0px rgb(0, 0, 0)"}});
-    const PaintSamples blended_inset = interpolate_paint_samples(inset, current, 0.5);
-    ok = expect(blended_inset.at(2).box_shadow.has_value() &&
-                    *blended_inset.at(2).box_shadow == *current.at(2).box_shadow,
-                "an unblendable shadow pair holds the current tick") &&
-         ok;
-    // A shadow the current tick no longer samples is dropped, not held (the caller's style owns
-    // the reverted value).
-    PaintSamples dropped = current;
-    dropped.erase(2);
-    ok = expect(interpolate_paint_samples(previous, dropped, 0.5).empty(),
-                "a dropped shadow sample is not held") &&
-         ok;
-    return ok;
-}
-
 bool interpolation_is_deterministic() {
     Node box(2);
     box.set_bounds({0, 0, 100, 50});
@@ -469,7 +463,6 @@ int main() {
     ok = capture_keeps_only_paint_visible_properties() && ok;
     ok = interpolation_blends_values_and_colors() && ok;
     ok = interpolation_blends_transform_components() && ok;
-    ok = interpolation_blends_box_shadow() && ok;
     ok = interpolation_is_deterministic() && ok;
     if (!ok) {
         tessera::testing::err() << "frame_pipeline_style_sync: FAILED\n";

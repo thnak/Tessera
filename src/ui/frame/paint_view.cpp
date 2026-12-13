@@ -67,6 +67,27 @@ void InterpolationPaintView::overlay_style(NodeId node, style::ComputedStyle& st
         // `none` sample clears a static shadow the same way.
         style.set("box-shadow", *sample.box_shadow);
     }
+    // The extended verbatim properties (issue #1738) ride the same `set`: it invalidates the paint
+    // parse, so paint re-reads the sampled text (and the derived has_* flags) instead of the
+    // authoritative style's cached verdicts.
+    if (sample.text_shadow) {
+        style.set("text-shadow", *sample.text_shadow);
+    }
+    if (sample.clip_path) {
+        style.set("clip-path", *sample.clip_path);
+    }
+    if (sample.background_image) {
+        style.set("background-image", *sample.background_image);
+    }
+    if (sample.filter) {
+        style.set("filter", *sample.filter);
+    }
+    if (sample.backdrop_filter) {
+        style.set("backdrop-filter", *sample.backdrop_filter);
+    }
+    if (sample.mask_image) {
+        style.set("mask-image", *sample.mask_image);
+    }
 }
 
 } // namespace tessera::ui::frame
