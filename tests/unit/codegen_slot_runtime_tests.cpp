@@ -9,6 +9,7 @@
 #include "Deck.hpp"
 #include "Frame.hpp"
 #include "Gate.hpp"
+#include "Nest.hpp"
 #include "Panel.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -151,12 +152,73 @@ void test_list_and_dynamic_siblings() {
           "an empty slot list keeps the rest in place: " + now());
 }
 
+// A list directly in the slot of a per-item instance (#1191): each outer item owns its inner
+// rows inside the callee's Slot, after the item's static slot child. Reorder, filter and a
+// changed inner source all reconcile per outer item; inner NodeIds never alias across items.
+void test_per_item_slot_list() {
+    demo::Nest nest;
+    ui::Node root(4000);
+    nest.build(root);
+    nest.update();
+    ui::Node& view = *root.children()[0];
+    check(view.children().size() == 2, "two per-item Frame instances");
+    if (view.children().size() != 2) {
+        return;
+    }
+    const auto texts_of = [](const ui::Node& host) {
+        std::string out;
+        if (host.children().empty()) {
+            return out;
+        }
+        for (const auto& child : host.children()[0]->children()) {
+            out += (out.empty() ? "" : "|") + painted_text(*child);
+        }
+        return out;
+    };
+    check(texts_of(*view.children()[0]) == "frame|a|a:x|a:y",
+          "item a carries its retained rows after its static slot child: " +
+              texts_of(*view.children()[0]));
+    check(texts_of(*view.children()[1]) == "frame|b|b:x|b:y",
+          "item b carries its own retained rows: " + texts_of(*view.children()[1]));
+
+    // Inner NodeIds are distinct across outer items (the two-level stride).
+    const ui::Node* row_a = view.children()[0]->children()[0]->children()[2].get();
+    const ui::Node* row_b = view.children()[1]->children()[0]->children()[2].get();
+    check(row_a->id() != row_b->id(), "retained rows of different outer items have distinct ids");
+
+    // The inner source changes: every outer item reconciles its own table.
+    nest.set_tags(std::vector<std::string>{"z"});
+    nest.update();
+    check(texts_of(*view.children()[0]) == "frame|a|a:z",
+          "item a's retained list follows the inner source: " + texts_of(*view.children()[0]));
+    check(texts_of(*view.children()[1]) == "frame|b|b:z",
+          "item b's retained list follows the inner source: " + texts_of(*view.children()[1]));
+    check(view.children()[0]->children()[0]->children()[2].get() != row_a,
+          "a changed inner key builds a fresh row");
+
+    // Outer reorder: each item's retained rows travel with their key.
+    nest.set_names(std::vector<std::string>{"b", "a"});
+    nest.update();
+    check(texts_of(*view.children()[0]) == "frame|b|b:z",
+          "the reordered item keeps its retained rows: " + texts_of(*view.children()[0]));
+    check(texts_of(*view.children()[1]) == "frame|a|a:z",
+          "the other item is untouched: " + texts_of(*view.children()[1]));
+
+    // Outer filter: a removed key drops its instance and its retained rows with it.
+    nest.set_names(std::vector<std::string>{"b"});
+    nest.update();
+    check(view.children().size() == 1, "a removed outer key drops its instance");
+    check(texts_of(*view.children()[0]) == "frame|b|b:z",
+          "the kept key keeps its retained rows: " + texts_of(*view.children()[0]));
+}
+
 } // namespace
 
 int main() {
     test_list_and_dynamic_siblings();
     test_conditional_slot_child();
     test_per_item_slot_content();
+    test_per_item_slot_list();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

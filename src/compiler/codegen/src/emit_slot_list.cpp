@@ -276,6 +276,9 @@ bool emit_apply_slot_list(CppWriter& writer, const ir::Component& component,
     writer.line("Item_" + inner_ordinal_text +
                 "& tessera_next_inner = tessera_next_items[tessera_next];");
     writer.line("std::size_t tessera_inner_index = tessera_next;");
+    // The inner index local is read only when the inner template declares an index; marking it
+    // used keeps an index-less row warning-clean (the outer builders do the same).
+    writer.line("(void)tessera_inner_index;");
     if (!emit_build_inner_row(writer, component, module, plan, outer, *inner, outer_locals,
                               adapters, dynamic_text, dynamic_metadata, controlled_inputs,
                               instances, error)) {

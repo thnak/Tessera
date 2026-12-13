@@ -272,6 +272,42 @@ inline ir::Component make_deck_component() {
     return deck;
 }
 
+// `Nest` puts a list directly in the slot of a per-item `Frame` instance (#1191):
+//   {names.map((name) => <Frame key={name}>{name}{tags.map((tag) => <Text key={tag}>{name}:{tag}</Text>)}</Frame>)}
+// The second slot child is static (the outer item's name), so the slot walk's positions and the
+// retained reconcile's deterministic position are both exercised, and the inner text reads both
+// loop levels.
+inline ir::Component make_nest_component() {
+    ir::Component nest;
+    nest.id = "comp::Nest";
+    nest.component_id = "9007";
+    nest.name = "Nest";
+    nest.source = span(700, 180);
+    nest.source.file = "ui/Slots.tsx";
+    nest.state.push_back({"state::names", "names", "list<string>", string_array({"a", "b"})});
+    nest.state.push_back({"state::tags", "tags", "list<string>", string_array({"x", "y"})});
+    nest.root = node_of(ir::NodeKind::View, "node::1", "1701", 710);
+
+    ir::Node per_item = node_of(ir::NodeKind::Component, "node::2", "1702", 720);
+    per_item.component = "comp::Frame";
+    per_item.automation_id = "1702";
+    per_item.loop = ir::Loop{"name", std::string(), ref("state::names")};
+    per_item.key = ref("name");
+    per_item.children.push_back(text_node("node::3", "1703", 730, ref("name")));
+    ir::Node inner = text_node("node::4", "1704", 740, ref("name"));
+    inner.loop = ir::Loop{"tag", std::string(), ref("state::tags")};
+    inner.key = ref("tag");
+    // The row text reads both levels: `{name}:{tag}`.
+    std::vector<ir::TemplatePart> parts;
+    parts.push_back(ir::expr_part(ref("name")));
+    parts.push_back(ir::text_part(":"));
+    parts.push_back(ir::expr_part(ref("tag")));
+    inner.text = ir::make_template(std::move(parts));
+    per_item.children.push_back(std::move(inner));
+    nest.root.children.push_back(std::move(per_item));
+    return nest;
+}
+
 inline ir::IrModule make_instances_module() {
     ir::IrModule module;
     module.name = "demo";
@@ -285,7 +321,10 @@ inline ir::IrModule make_instances_module() {
     module.components.push_back(make_deck_component());
     module.components.push_back(make_frame_component());
     module.components.push_back(make_gate_component());
+    // Appended last (#1191): `Nest` sorts after `Gate` in the same file, so the earlier
+    // components' indices stay put.
     module.components.push_back(make_panel_component());
+    module.components.push_back(make_nest_component());
     return module;
 }
 
