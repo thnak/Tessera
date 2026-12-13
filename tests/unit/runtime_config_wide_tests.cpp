@@ -6,9 +6,9 @@
 // check is a sided set instead of a quadratic scan.
 
 #include "tessera/runtime/config.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -19,7 +19,7 @@ using tessera::RuntimeConfigErrorCode;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "runtime_config_wide: " << message << "\n";
+        tessera::testing::err() << "runtime_config_wide: " << message << "\n";
     }
     return condition;
 }

@@ -7,13 +7,13 @@
 
 #include "paint_cache_test_support.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/canvas/canvas_host.hpp"
 #include "tessera/ui/canvas/canvas_surface.hpp"
 #include "tessera/ui/scene/node_builder.hpp"
 
 #include <cmath>
 #include <cstdio>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -445,7 +445,7 @@ int main() {
     ok = test_hook_removal_and_host_destruction() && ok;
     ok = test_callback_surface() && ok;
     if (!ok) {
-        std::cerr << "canvas_surface: FAILURES above\n";
+        tessera::testing::err() << "canvas_surface: FAILURES above\n";
     }
     return ok ? 0 : 1;
 }
