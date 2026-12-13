@@ -1,35 +1,25 @@
-#Building a native app
+# Building a native app
 
-How the Notes sample([`samples / notes`](../../ samples / notes / README.md)) is put together,
-    and where a complete native app still has to work around the framework.Everything here runs on the shipped pipeline : TSX, `tessera_codegen`,
-    C++, the native window driver(Vulkan).No Wasm,
-    no Studio.
+How the Notes sample ([`samples/notes`](../../samples/notes/README.md)) is put together, and where a
+complete native app still has to work around the framework. Everything here runs on the shipped
+pipeline: TSX, `tessera_codegen`, C++, the native window driver (Vulkan). No Wasm, no Studio.
 
-        ##What the app does
+## What the app does
 
-        Notebooks(nested) and
-        tags in a sidebar;
-pinned notes;
-sort(updated, created, title), a pinned - only filter and a tag filter;
-multi - select with bulk pin, move and trash;
-undo and redo of edits(a coalescing history);
-a markdown - lite preview(headings, bullets, bold);
-per - note created and updated stamps, word and character counts; a trash with restore and delete for good;
-JSON export and import through Storage;
-search with highlighted matches;
-a settings page whose options persist(theme, language en / vi, text size, default notebook, sort,
-                                      pinned - only);
-inline confirmations;
-hotkeys(Ctrl + N, Ctrl + S, Ctrl + F, Delete, Ctrl + Z, Ctrl + Y, arrows, Space, Ctrl + A, Esc);
-a status bar with the save state;
-an accessible name on every control;
-a single - pane layout under 760px;
-an empty - state hint on first launch;
-`--seed N` to fill a virtual list.
+Notebooks (nested) and tags in a sidebar; pinned notes; sort (updated, created, title), a pinned-only
+filter and a tag filter; multi-select with bulk pin, move and trash; undo and redo of edits (a coalescing
+history); a markdown-lite preview (headings, bullets, bold); per-note created and updated stamps, word and
+character counts; a trash with restore and delete for good; JSON export and import through Storage; search
+with highlighted matches; a settings page whose options persist (theme, language en/vi, text size, default
+notebook, sort, pinned-only); inline confirmations; hotkeys (Ctrl+N, Ctrl+S, Ctrl+F, Delete, Ctrl+Z, Ctrl+Y,
+arrows, Space, Ctrl+A, Esc); a status bar with the save state; an accessible name on every control; a
+single-pane layout under 760px; an empty-state hint on first launch; `--seed N` to fill a virtual list.
 
-    ##Shape of the app
+## Shape of the app
 
-    | Piece | Where | What it shows | | -- -| -- -| -- -| | Screens | `ui/*.tsx` | `Routes`/`Route`/`Outlet`/`NavLink` (`/notebook/:id/note/:nid`), `VirtualList`, `Tabs`, `Chip`, `Banner`, `useHotkeys`, `useThemeState`, `t()` |
+| Piece | Where | What it shows |
+| --- | --- | --- |
+| Screens | `ui/*.tsx` | `Routes`/`Route`/`Outlet`/`NavLink` (`/notebook/:id/note/:nid`), `VirtualList`, `Tabs`, `Chip`, `Banner`, `useHotkeys`, `useThemeState`, `t()` |
 | Model | `src/model.*`, `markdown.*`, `history.hpp`, `transfer.*`, `seed.*` | pure C++: library, filters, search, markdown runs, undo history, JSON, seed data |
 | Service | `ui/services.json`, `src/notes_service.*`, `notes_editor.cpp`, `notes_actions.cpp` | observables (`rows`, `folders`, `tags`, `blocks`, `current`, `info`) and the manifest methods the TSX calls |
 | Store | `ui/store.tsx` | a zustand-shaped store for UI prefs (theme, language, text size) |
