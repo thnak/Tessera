@@ -257,7 +257,7 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
     }
     // Issue #1191 fix-up: now that the children are walked, a List entry whose ordinal the
     // outer template records as retained flags this slot-host group (see the note above).
-    if (plan.groups[group_index].slot_host && in_template && dynamic_children) {
+    if (dynamic_children && in_template && plan.groups[group_index].slot_host) {
         if (const ListTemplate* owner = plan.list(template_ordinal); owner != nullptr) {
             for (const DynamicChild& child : plan.groups[group_index].children) {
                 if (child.kind == DynamicChildKind::List &&
