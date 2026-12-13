@@ -336,7 +336,9 @@ std::string emit_project_images_header(std::string_view module_name,
     writer.indent = "    ";
     writer.line("}");
     writer.indent = "  ";
-    writer.line("}");
+    writer.line("} // namespace images");
+    writer.indent = "  ";
+    writer.line("} // namespace gen");
     writer.indent.clear();
     writer.line("} // namespace " + std::string(module_name));
     return writer.text;

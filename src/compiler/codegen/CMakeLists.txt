@@ -3627,7 +3627,9 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME project_images
             COMMAND project_images_tests
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/assets
-                $<TARGET_FILE:tessera_codegen_cli>)
+                $<TARGET_FILE:tessera_codegen_cli>
+                ${PROJECT_SOURCE_DIR}
+                ${CMAKE_CXX_COMPILER})
     endif ()
 
     # Issue #530: `currentColor` on a `Path` is a tint (white document, tint_current_color).
