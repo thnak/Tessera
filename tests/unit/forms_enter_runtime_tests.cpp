@@ -144,7 +144,6 @@ void test_enter_in_a_form_field_submits_the_form() {
           "multiline Enter inserted the line break into the controller");
 }
 
-
 } // namespace
 
 int main() {

@@ -14,6 +14,7 @@
 #include "Field.hpp"
 #include "Form.hpp"
 #include "tessera/ui/forms/form_model.hpp"
+#include "tessera/ui/text/text_input_runtime.hpp"
 #include "tessera/ui/scene/focus.hpp"
 
 #include <cstdint>
@@ -68,6 +69,10 @@ namespace demo {
       // Field `email` (pre-order index 2).
       tessera::ui::forms::FieldId form_controller_1_id_email_ = tessera::ui::forms::kInvalidFieldId;
       tessera::ui::Node* form_controller_1_widget_email_ = nullptr;
+    private:
+      tessera::ui::text::EditController input_3_editor_;
+      tessera::ui::text::TextInputRuntime input_3_runtime_{this->input_3_editor_};
+    public:
       // Form binding: seed the controller from `initial`, resolve each Field by `name`,
       // then route validation/submit to the controller. The library evaluates the rules.
       void set_form_focus(tessera::ui::FocusManager* manager);
@@ -167,6 +172,10 @@ namespace demo {
           auto* component = static_cast<NativeFieldPageBase<Self>*>(context);
           component->form_1_field_email_changed(tessera::ui::text_change_event(event));
         }
+        static void form_1_field_email_changed_submit_action(void* context) {
+          auto* component = static_cast<NativeFieldPageBase<Self>*>(context);
+          (void)component->submit_form_1();
+        }
       };
     }
     template <class Self>
@@ -194,6 +203,9 @@ namespace demo {
       node_3->set_focusable(true);
       this->form_controller_1_widget_email_ = node_3.get();
       node_3->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_1_field_email_changed_adapter, this);
+      this->input_3_runtime_.attach(node_3.get());
+      tessera::ui::text::bind_text_input_events(*node_3, this->input_3_runtime_);
+      this->input_3_runtime_.set_submit_action(&Thunks<Self>::form_1_field_email_changed_submit_action, this);
       slot_2.push_back(std::move(node_3));
       this->child_2_.node_id_base_ = static_cast<tessera::ui::NodeId>(602ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_2_.build(*node_2, std::move(slot_2));
@@ -330,6 +342,9 @@ namespace demo {
           this->child_2_.prop_value_ = state->value.text;
           this->child_2_.mark_all_dirty();
           this->child_2_.schedule_update();
+        }
+        if (this->input_3_editor_.buffer().text() != state->value.text) {
+          this->input_3_editor_.set_text(state->value.text);
         }
         // Surface issues only after interaction or an explicit validate/submit.
         const bool show_errors = state->touched || state->dirty ||
