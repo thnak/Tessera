@@ -177,13 +177,21 @@ public:
             heap_buffer = new char[capacity];
             buffer = heap_buffer;
         }
-        const char* const format = fixed_ ? (std::is_same_v<F, long double> ? "%.*Lf" : "%.*f")
-                                          : (std::is_same_v<F, long double> ? "%.*Lg" : "%.*g");
-        const int written =
-            std::is_same_v<F, long double>
-                ? std::snprintf(buffer, capacity, format, precision_,
-                                static_cast<long double>(value))
-                : std::snprintf(buffer, capacity, format, precision_, static_cast<double>(value));
+        // Two separate calls, not a ternary picking the format string: clang's -Wformat rejects a
+        // format variable whose type depends on a runtime branch when the argument is long double,
+        // because it cannot prove the selected literal matches the argument at every call site.
+        int written = 0;
+        if constexpr (std::is_same_v<F, long double>) {
+            written = fixed_ ? std::snprintf(buffer, capacity, "%.*Lf", precision_,
+                                             static_cast<long double>(value))
+                             : std::snprintf(buffer, capacity, "%.*Lg", precision_,
+                                             static_cast<long double>(value));
+        } else {
+            written = fixed_ ? std::snprintf(buffer, capacity, "%.*f", precision_,
+                                             static_cast<double>(value))
+                             : std::snprintf(buffer, capacity, "%.*g", precision_,
+                                             static_cast<double>(value));
+        }
         if (written > 0) {
             text_.append(buffer, static_cast<std::size_t>(written) < capacity
                                      ? static_cast<std::size_t>(written)

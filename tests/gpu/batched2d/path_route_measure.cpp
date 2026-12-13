@@ -66,7 +66,13 @@ struct Times {
                 return best;
             }
         }
-        (void)cache.flush_gpu();
+        // A failed flush drops the queued entries (the cache contract), so the timings below would
+        // measure the CPU fallback this rep silently fell back to; say so instead of benchmarking
+        // the wrong route. The (void) this replaced hid the failure behind the dropped <iostream>.
+        if (const auto flushed = cache.flush_gpu(); !flushed.has_value()) {
+            tessera::testing::err() << "path_route_measure: flush_gpu failed\n";
+            return best;
+        }
         const auto submitted = Clock::now();
         device.wait_idle();
         const auto idle = Clock::now();
@@ -109,7 +115,13 @@ void measure_fixture(rhi::Device& device, const std::string& name) {
     config.max_bytes = 256ULL * 1024ULL * 1024ULL;
 
     path::GpuPathRasterizer gpu(device, vk::path_raster_pipeline_descs());
-    (void)gpu.warm(2);
+    // A failed warm-up only means the first measured batch pays pipeline creation; the route
+    // numbers stay valid, but a tool that silently absorbed it (the old (void) cast) would credit
+    // those milliseconds to the rasterizer. Say so, then measure anyway.
+    if (const auto warmed = gpu.warm(2); !warmed.has_value()) {
+        tessera::testing::err()
+            << "path_route_measure: gpu warm-up failed; first batch pays setup\n";
+    }
 
     for (const std::uint32_t size : {32U, 48U, 64U, 96U, 128U, 192U, 256U}) {
         const std::uint32_t scale_milli = std::max(1U, size * 1000U / decoded.width);
