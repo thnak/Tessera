@@ -7,13 +7,13 @@
 
 #include "source_format_test_support.hpp"
 #include "tessera/compiler/format/edits.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/parser.hpp"
 #include "tessera/ui/style/tokenizer.hpp"
 
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -235,7 +235,7 @@ void test_json() {
 
 std::string slurp(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream buffer;
+    tessera::testing::TextBuilder buffer;
     buffer << in.rdbuf();
     return buffer.str();
 }
@@ -271,8 +271,8 @@ void test_corpus() {
             ++formatted;
             check_css(text, "corpus " + name);
         } else {
-            std::cout << "source_format css corpus: refused " << name << ": "
-                      << format_css(text).diagnostics[0].message << "\n";
+            tessera::testing::out() << "source_format css corpus: refused " << name << ": "
+                                    << format_css(text).diagnostics[0].message << "\n";
         }
     }
     check(formatted == css.size(), "every shipped .css formats (" + std::to_string(formatted) +
@@ -285,8 +285,8 @@ void test_corpus() {
         check(once.ok() && format_json(once.text).text == once.text,
               "corpus " + name + ": idempotent");
     }
-    std::cout << "source_format css/json corpus: " << formatted << " css, " << json.size()
-              << " json\n";
+    tessera::testing::out() << "source_format css/json corpus: " << formatted << " css, "
+                            << json.size() << " json\n";
 }
 
 } // namespace

@@ -14,10 +14,10 @@
 //      rather than quietly shrinking the evidence.
 
 #include "measure.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -39,7 +39,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -49,7 +49,7 @@ bool read_file(const std::string& path, std::string& out) {
     if (!file) {
         return false;
     }
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << file.rdbuf();
     out = text.str();
     return true;
@@ -74,7 +74,7 @@ int main(int argc, char** argv) {
         corpus::measure_directory(TESSERA_CORPUS_DIR, "react", error);
     check(error.empty(), "the corpus directory is readable");
     if (!error.empty()) {
-        std::cerr << error << "\n";
+        tessera::testing::err() << error << "\n";
         return 1;
     }
 
@@ -87,24 +87,25 @@ int main(int argc, char** argv) {
         std::ofstream out(TESSERA_CORPUS_GOLDEN, std::ios::binary | std::ios::trunc);
         out << actual;
         out.close();
-        std::cout << "corpus golden written to " << TESSERA_CORPUS_GOLDEN << "\n";
+        tessera::testing::out() << "corpus golden written to " << TESSERA_CORPUS_GOLDEN << "\n";
         return 0;
     }
     std::string golden;
     check(read_file(TESSERA_CORPUS_GOLDEN, golden), "the golden is readable");
     if (actual != golden) {
-        std::cerr << "FAIL: the corpus report differs from " << TESSERA_CORPUS_GOLDEN << "\n"
-                  << "--- expected ---\n"
-                  << golden << "--- actual ---\n"
-                  << actual;
+        tessera::testing::err() << "FAIL: the corpus report differs from " << TESSERA_CORPUS_GOLDEN
+                                << "\n"
+                                << "--- expected ---\n"
+                                << golden << "--- actual ---\n"
+                                << actual;
         ++failures;
     }
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "corpus_measure passed (" << report.total() << " files, " << report.accepted
-              << " accepted by the front end)\n";
+    tessera::testing::out() << "corpus_measure passed (" << report.total() << " files, "
+                            << report.accepted << " accepted by the front end)\n";
     return 0;
 }

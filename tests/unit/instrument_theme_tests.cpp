@@ -5,6 +5,7 @@
 // carries its theme version, and meets WCAG 2.2 AA contrast for every text/background and
 // indicator/background token pair of each theme (high-contrast text meets 7:1).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
@@ -12,7 +13,6 @@
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -27,7 +27,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "instrument_theme: " << message << "\n";
+        tessera::testing::err() << "instrument_theme: " << message << "\n";
         ++failures;
     }
 }
@@ -103,7 +103,7 @@ void check_pairs(const style::Theme& theme, const Pairs& pairs, double minimum,
 
 std::string read_file(const char* path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -209,9 +209,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "instrument_theme: ok\n";
+    tessera::testing::out() << "instrument_theme: ok\n";
     return 0;
 }

@@ -6,10 +6,11 @@
 // exit-code contract, which the expansion-sink path used to break by treating every diagnostic as
 // an error.)
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -42,7 +43,7 @@ int run_cli(const fs::path& cli, const std::string& arguments, const fs::path& l
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -51,7 +52,7 @@ std::string read_file(const fs::path& path) {
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::cerr << "usage: codegen_cli_warning_tests CLI\n";
+        tessera::testing::err() << "usage: codegen_cli_warning_tests CLI\n";
         return 2;
     }
     const fs::path cli = fs::path(argv[1]).make_preferred();
@@ -74,15 +75,15 @@ int main(int argc, char** argv) {
         cli, "--write --out \"" + (work / "out").string() + "\" \"" + input.string() + "\"", log);
     bool failed = false;
     if (status != 0) {
-        std::cerr << "FAIL: a warning-only run exits 0 (got " << status << ")\n";
+        tessera::testing::err() << "FAIL: a warning-only run exits 0 (got " << status << ")\n";
         failed = true;
     }
     if (read_file(log).find("TESSERA_JSX_PICTURE_SOURCE") == std::string::npos) {
-        std::cerr << "FAIL: the dropped source is reported as a warning\n";
+        tessera::testing::err() << "FAIL: the dropped source is reported as a warning\n";
         failed = true;
     }
     if (!fs::exists(work / "out" / "W.g.hpp")) {
-        std::cerr << "FAIL: a warning-only run still writes its output\n";
+        tessera::testing::err() << "FAIL: a warning-only run still writes its output\n";
         failed = true;
     }
 
@@ -90,6 +91,6 @@ int main(int argc, char** argv) {
     if (failed) {
         return 1;
     }
-    std::cout << "codegen cli warning tests passed\n";
+    tessera::testing::out() << "codegen cli warning tests passed\n";
     return 0;
 }

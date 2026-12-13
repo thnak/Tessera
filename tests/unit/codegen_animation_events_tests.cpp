@@ -11,11 +11,11 @@
 
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -35,7 +35,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -175,7 +175,7 @@ void test_goldens(bool update) {
             continue;
         }
         std::ifstream in(path, std::ios::binary);
-        std::ostringstream golden;
+        tessera::testing::TextBuilder golden;
         golden << in.rdbuf();
         check(golden.str() == file.text, file.path + " differs from its golden; run `" +
                                              "codegen_animation_events_tests --write`");

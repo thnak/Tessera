@@ -19,6 +19,7 @@
 #include "project_load.hpp"
 #include "scene_failure.hpp"
 #include "scene_preview.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -28,7 +29,6 @@
 #endif
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -42,15 +42,15 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
@@ -70,7 +70,7 @@ constexpr std::string_view kExpectedLine =
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     std::string out = text.str();
     // A Windows text-mode stream wrote CRLF; the contract is the lines, not the platform's ending.
@@ -242,16 +242,16 @@ int main(int argc, char** argv) {
         cli_case(fs::path(argv[1]).make_preferred(), fs::path(argv[2]));
         cli_project_case(fs::path(argv[1]).make_preferred(), fs::path(argv[2]) / "project-case");
     } else {
-        std::cout << "scene_failure_tests: no CLI given, subprocess case skipped\n";
+        tessera::testing::out() << "scene_failure_tests: no CLI given, subprocess case skipped\n";
     }
 #else
     (void)argc;
     (void)argv;
 #endif
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "scene_failure_tests: ok\n";
+    tessera::testing::out() << "scene_failure_tests: ok\n";
     return 0;
 }

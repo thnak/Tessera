@@ -14,7 +14,6 @@
 
 #include <fstream>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -42,7 +41,7 @@ void check(bool condition, const std::string& message) {
 
 std::string read_file(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -295,6 +294,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "accent_color: ok\n";
+    tessera::testing::out() << "accent_color: ok\n";
     return 0;
 }

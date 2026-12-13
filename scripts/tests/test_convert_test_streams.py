@@ -65,7 +65,7 @@ class ConvertTextTests(unittest.TestCase):
 
     def test_unsupported_facilities_are_left_alone(self) -> None:
         for facility in ("std::hex", "std::setw", "std::setprecision", "std::fixed", "std::ios",
-                         "std::cin", "std::ostringstream", "std::ostream", "std::ifstream"):
+                         "std::cin", "std::ostream", "std::ifstream"):
             with self.subTest(facility=facility):
                 new, reason = convert(f'    std::cerr << "a";\n    auto v = {facility};\n')
                 self.assertIsNone(new)
@@ -104,6 +104,92 @@ class ConvertTextTests(unittest.TestCase):
         again, reason = conv.convert_text(new)
         self.assertIsNone(again)
         self.assertEqual(reason, "no <iostream> include")
+
+
+class OstringstreamTests(unittest.TestCase):
+    READ_FILE = (
+        '#include <iostream>\n#include <fstream>\n#include <sstream>\n#include <string>\n\n'
+        'std::string read_file(const char* path) {\n'
+        '    std::ifstream in(path, std::ios::binary);\n'
+        '    std::ostringstream text;\n'
+        '    text << in.rdbuf();\n'
+        '    return text.str();\n'
+        '}\n')
+
+    def test_read_file_idiom_converts(self) -> None:
+        new, reason = conv.convert_text(self.READ_FILE)
+        self.assertEqual(reason, "ok")
+        self.assertIn("tessera::testing::TextBuilder text;", new)
+        self.assertIn("text << in.rdbuf();", new)  # kept: the header drains the streambuf
+        self.assertIn("return text.str();", new)
+        self.assertNotIn("<iostream>", new)
+        self.assertIn(conv.NEW_INCLUDE, new)
+        self.assertIn("#include <fstream>", new)  # file streams ride on their own include
+        self.assertNotIn("std::ostringstream", new)
+
+    def test_ostringstream_with_constructor_argument_is_refused(self) -> None:
+        for body in ('    std::ostringstream text("seed");\n    text << in.rdbuf();\n',
+                     '    std::ostringstream text(std::ios::binary);\n    text << in.rdbuf();\n'):
+            with self.subTest(body=body):
+                new, reason = conv.convert_text(
+                    '#include <iostream>\n#include <fstream>\n#include <sstream>\n\nint main() {\n' + body + '}\n')
+                self.assertIsNone(new)
+                self.assertIn("ostringstream", reason)
+
+    def test_ostringstream_passed_away_or_set_is_refused(self) -> None:
+        bodies = [
+            '    std::ostringstream text;\n    dump(text);\n',          # passed as an argument
+            '    std::ostringstream text;\n    text.str("reseed");\n',  # the .str(x) setter
+            '    std::ostringstream text;\n    return text.rdbuf();\n',  # member call other than .str()
+            '    std::ostringstream text;\n    std::string s = text;\n',  # spelling conversion
+        ]
+        for body in bodies:
+            with self.subTest(body=body):
+                new, reason = conv.convert_text(
+                    '#include <iostream>\n#include <sstream>\n\nint main() {\n' + body + '}\n')
+                self.assertIsNone(new)
+                self.assertIn("ostringstream", reason)
+
+    def test_manipulator_in_chain_is_refused(self) -> None:
+        new, reason = conv.convert_text(
+            '#include <iostream>\n#include <fstream>\n#include <sstream>\n\nint main() {\n'
+            '    std::ifstream in("x", std::ios::binary);\n'
+            '    std::ostringstream text;\n'
+            '    text << std::hex << in.rdbuf();\n'
+            '    return text.str().empty() ? 1 : 0;\n}\n')
+        self.assertIsNone(new)
+        self.assertIn("std::hex", reason)
+
+    def test_rdbuf_without_fstream_is_refused(self) -> None:
+        new, reason = conv.convert_text(
+            '#include <iostream>\n#include <sstream>\n\nstd::string read_file(std::ifstream& in) {\n'
+            '    std::ostringstream text;\n'
+            '    text << in.rdbuf();\n'
+            '    return text.str();\n}\n')
+        # The .rdbuf() element needs the file's own <fstream> include, which is absent here.
+        self.assertIsNone(new)
+        self.assertIn("<fstream>", reason)
+
+    def test_namespace_scope_ostringstream_is_refused(self) -> None:
+        new, reason = conv.convert_text(
+            '#include <iostream>\n#include <sstream>\n\nstd::ostringstream text;\nint main() {\n'
+            '    text << "x";\n    return text.str().empty() ? 1 : 0;\n}\n')
+        self.assertIsNone(new)
+        self.assertIn("namespace scope", reason)
+
+    def test_var_reused_as_other_identifiers_converts(self) -> None:
+        # `text`/`out` as unrelated identifiers in other functions must not refuse the file:
+        # the audit is scoped to the declaration's enclosing block.
+        new, reason = conv.convert_text(
+            '#include <iostream>\n#include <fstream>\n#include <sstream>\n#include <string>\n\n'
+            'std::string read_file(const char* path) {\n'
+            '    std::ifstream in(path, std::ios::binary);\n'
+            '    std::ostringstream text;\n'
+            '    text << in.rdbuf();\n'
+            '    return text.str();\n}\n'
+            'bool contains(const std::string& text) { return text.find(\'x\') != std::string::npos; }\n')
+        self.assertEqual(reason, "ok")
+        self.assertIn("bool contains(const std::string& text)", new)
 
 
 class GapTests(unittest.TestCase):

@@ -10,11 +10,11 @@
 // rejection, and the no-`i18n` case (no file, same output set as before).
 
 #include "regenerate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -29,7 +29,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -45,7 +45,7 @@ void write_file(const fs::path& path, std::string_view text) {
     if (!in) {
         return {};
     }
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -193,10 +193,10 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "codegen_locales_emit: " << failures << " failure(s)\n";
+        tessera::testing::err() << "codegen_locales_emit: " << failures << " failure(s)\n";
         return 1;
     }
     fs::remove_all(work, ignored);
-    std::cout << "codegen_locales_emit: ok\n";
+    tessera::testing::out() << "codegen_locales_emit: ok\n";
     return 0;
 }

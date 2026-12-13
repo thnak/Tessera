@@ -5,11 +5,11 @@
 // diagnostics, reads only tokens every Instrument theme defines, names no color literal (so every
 // theme and the high-contrast theme restyle it), and has a rule for every class its component sets.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
 #include <fstream>
-#include <iostream>
 #include <set>
 #include <sstream>
 #include <string>
@@ -23,14 +23,14 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "library_controls_style: " << message << "\n";
+        tessera::testing::err() << "library_controls_style: " << message << "\n";
         ++failures;
     }
 }
 
 std::string read_file(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -162,7 +162,8 @@ int main() {
         const style::CompiledStyleSheet sheet = style::compile_stylesheet(css);
         check(sheet.diagnostics().empty(), name + " compiles with no diagnostics");
         for (const style::StyleDiagnostic& diagnostic : sheet.diagnostics()) {
-            std::cerr << "  " << diagnostic.property << ": " << diagnostic.message << "\n";
+            tessera::testing::err()
+                << "  " << diagnostic.property << ": " << diagnostic.message << "\n";
         }
         const std::string rules = strip_comments(css);
         check(rules.find("rgb(") == std::string::npos && rules.find('#') == std::string::npos,
@@ -199,6 +200,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "library_controls_style: ok\n";
+    tessera::testing::out() << "library_controls_style: ok\n";
     return 0;
 }

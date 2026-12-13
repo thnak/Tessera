@@ -10,10 +10,10 @@
 #include "codegen_instances_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -32,7 +32,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -46,7 +46,7 @@ std::string read_file(const std::string& path) {
     if (!in) {
         return {};
     }
-    std::ostringstream out;
+    tessera::testing::TextBuilder out;
     out << in.rdbuf();
     return out.str();
 }
@@ -91,7 +91,7 @@ void test_fixture_is_valid() {
     }
     check(codes.empty(), "the instance fixture is a valid IR module");
     if (!codes.empty()) {
-        std::cerr << "  " << codes << "\n";
+        tessera::testing::err() << "  " << codes << "\n";
     }
 }
 
@@ -99,8 +99,9 @@ void test_generated_shape() {
     const auto result = generate(instances_fixture::make_instances_module());
     check(result.has_value(), "the instance fixture generates");
     if (!result) {
-        std::cerr << "  " << (result.error().empty() ? std::string() : result.error().front())
-                  << "\n";
+        tessera::testing::err() << "  "
+                                << (result.error().empty() ? std::string() : result.error().front())
+                                << "\n";
         return;
     }
     const std::string page_header = file_text(*result, "Page.g.hpp");
@@ -286,7 +287,7 @@ void test_goldens(bool update) {
         }
     }
     if (update) {
-        std::cout << "instance goldens written to " << directory << "\n";
+        tessera::testing::out() << "instance goldens written to " << directory << "\n";
     }
 }
 
@@ -434,9 +435,9 @@ int main(int argc, char** argv) {
     test_determinism();
     test_lifted_and_deferred_forms();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen instance tests passed\n";
+    tessera::testing::out() << "codegen instance tests passed\n";
     return 0;
 }

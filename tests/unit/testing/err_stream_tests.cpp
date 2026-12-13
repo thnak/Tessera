@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -143,6 +144,35 @@ void test_line_flushing() {
     std::fclose(file);
 }
 
+void test_streambuf_drain() {
+    // The read-a-file idiom the ostringstream drop-in exists for: a real std::ifstream's rdbuf()
+    // streamed into a TextBuilder must give the same bytes as an std::ostringstream did.
+    const std::string content = "first line\nsecond \x00 byte\n"; // NUL included: binary-safe
+    const char* path = "err_stream_rdbuf_fixture.txt";
+    {
+        std::ofstream out(path, std::ios::binary);
+        out << content;
+    }
+    std::ifstream in(path, std::ios::binary);
+    tessera::testing::TextBuilder builder;
+    builder << in.rdbuf();
+    check(builder.str() == content, "TextBuilder drains an ifstream rdbuf byte for byte");
+    std::ifstream again(path, std::ios::binary);
+    std::ostringstream reference;
+    reference << again.rdbuf();
+    check(reference.str() == builder.str(), "drained bytes match the ostringstream reference");
+    // The same overload behind the Line temporary, and a null buffer appends nothing.
+    check(capture_err([&] {
+              std::ifstream third(path, std::ios::binary);
+              tessera::testing::err() << third.rdbuf();
+          }) == content,
+          "err() drains a streambuf too");
+    tessera::testing::TextBuilder empty;
+    empty << "a" << static_cast<std::streambuf*>(nullptr) << "b";
+    check(empty.str() == "ab", "a null streambuf appends nothing");
+    std::remove(path);
+}
+
 void test_out_stream() {
     std::FILE* file = temp_file();
     tessera::testing::detail::g_out_file = file;
@@ -163,6 +193,7 @@ int main() {
     test_pointers();
     test_enums();
     test_line_flushing();
+    test_streambuf_drain();
     test_out_stream();
     return g_failures == 0 ? 0 : 1;
 }

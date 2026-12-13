@@ -5,6 +5,8 @@
 // rewritten wholesale while the developer files are scaffolded once and never edited, --check
 // reports drift, and exit codes are the documented 0/1/2.
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -13,7 +15,6 @@
 #endif
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -40,14 +41,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -87,7 +88,7 @@ std::string codegen_arguments(const fs::path& out, const fs::path& sample_dir) {
 
 int main(int argc, char** argv) {
     if (argc != 3) {
-        std::cerr << "usage: codegen_cli_tests SAMPLE_DIR CLI\n";
+        tessera::testing::err() << "usage: codegen_cli_tests SAMPLE_DIR CLI\n";
         return 2;
     }
     const fs::path sample_dir(argv[1]);
@@ -480,17 +481,17 @@ int main(int argc, char** argv) {
 
     fs::remove_all(work, error);
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen cli tests passed\n";
+    tessera::testing::out() << "codegen cli tests passed\n";
     return 0;
 }
 
 #else // TESSERA_CLI_TESTS_NO_SUBPROCESS
 
 int main() {
-    std::cout
+    tessera::testing::out()
         << "codegen cli tests skipped: subprocess execution is unavailable on this platform\n";
     return 0;
 }

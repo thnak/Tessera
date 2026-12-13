@@ -14,11 +14,11 @@
 #include "codegen_dynamic_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -38,15 +38,15 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
@@ -60,7 +60,7 @@ using tessera::test::codegen_dynamic::span;
 
 std::string read_file(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -102,7 +102,7 @@ void test_generated_shape() {
     const auto result = generate_base(make_dynamic_module());
     check(result.has_value(), "the dynamic sample generates");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     check(result->size() == 1, "one header-only file per component");
@@ -207,7 +207,7 @@ void test_array_initial_reaches_list_path() {
     const auto result = generate_base(module);
     check(result.has_value(), "an array list initial generates");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     const std::string& header = (*result)[0].text;
@@ -240,7 +240,7 @@ void test_goldens(bool update) {
         const auto result = generate_base(module);
         check(result.has_value(), "the " + name + " golden sample generates");
         if (!result) {
-            std::cerr << "  error: " << first_error(result) << "\n";
+            tessera::testing::err() << "  error: " << first_error(result) << "\n";
             continue;
         }
         for (const codegen::GeneratedFile& file : *result) {
@@ -256,7 +256,7 @@ void test_goldens(bool update) {
         }
     }
     if (update) {
-        std::cout << "dynamic codegen goldens written to " << directory << "\n";
+        tessera::testing::out() << "dynamic codegen goldens written to " << directory << "\n";
     }
 }
 
@@ -485,9 +485,9 @@ int main(int argc, char** argv) {
     test_rejections();
     test_text_input_wiring();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "dynamic codegen tests passed\n";
+    tessera::testing::out() << "dynamic codegen tests passed\n";
     return 0;
 }

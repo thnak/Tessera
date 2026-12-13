@@ -8,13 +8,13 @@
 
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <optional>
 #include <span>
 #include <sstream>
@@ -45,15 +45,16 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "codegen_theme_embed: " << message << "\n";
+        tessera::testing::err() << "codegen_theme_embed: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(std::string_view actual, std::string_view expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "codegen_theme_embed: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "codegen_theme_embed: " << message
+                                << "\n  expected: " << expected << "\n  actual:   " << actual
+                                << "\n";
         ++failures;
     }
 }
@@ -226,7 +227,7 @@ void test_determinism_and_order() {
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -459,7 +460,7 @@ void test_cli_theme_pins(const fs::path& cli) {
 int main(int argc, char** argv) {
 #if !defined(TESSERA_EMBED_TESTS_NO_SUBPROCESS)
     if (argc != 2) {
-        std::cerr << "usage: codegen_theme_embed_tests CLI\n";
+        tessera::testing::err() << "usage: codegen_theme_embed_tests CLI\n";
         return 2;
     }
 #else
@@ -475,13 +476,14 @@ int main(int argc, char** argv) {
     test_cli_without_theme(fs::path(argv[1]).make_preferred());
     test_cli_theme_pins(fs::path(argv[1]).make_preferred());
 #else
-    std::cout << "codegen theme embed CLI tests skipped: subprocess execution is unavailable on "
-                 "this platform\n";
+    tessera::testing::out()
+        << "codegen theme embed CLI tests skipped: subprocess execution is unavailable on "
+           "this platform\n";
 #endif
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen theme embed: ok\n";
+    tessera::testing::out() << "codegen theme embed: ok\n";
     return 0;
 }

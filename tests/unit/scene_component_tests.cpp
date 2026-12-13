@@ -10,11 +10,11 @@
 #include "scene_dynamic_test_support.hpp"
 #include "scene_project.hpp"
 #include "scene_session.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstdint>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -30,7 +30,7 @@ int g_failures = 0;
 
 void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_component: " << message << "\n";
+        tessera::testing::err() << "scene_component: " << message << "\n";
         ++g_failures;
     }
 }
@@ -151,7 +151,7 @@ void test_nested_instances() {
 
 std::string read_repo_file(const std::string& relative) {
     std::ifstream stream(std::string(TESSERA_REPO_ROOT) + "/" + relative, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << stream.rdbuf();
     return text.str();
 }

@@ -17,10 +17,10 @@
 #include "session.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/harness/json_write.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -37,7 +37,7 @@ int failures = 0;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "mcp_diagnostics_parity: " << message << "\n";
+        tessera::testing::err() << "mcp_diagnostics_parity: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -45,7 +45,7 @@ bool expect(bool condition, std::string_view message) {
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -123,7 +123,7 @@ std::size_t diagnostic_count(std::string_view document) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "usage: mcp_diagnostics_parity_tests <scratch-dir>\n";
+        tessera::testing::err() << "usage: mcp_diagnostics_parity_tests <scratch-dir>\n";
         return 2;
     }
     const fs::path work(argv[1]);
@@ -199,7 +199,7 @@ int main(int argc, char** argv) {
                std::string("the MCP diagnostics document equals the CLI harness document for `") +
                    test_case.name + "`");
         if (from_cli != from_mcp) {
-            std::cerr << "  cli: " << from_cli << "\n  mcp: " << from_mcp << "\n";
+            tessera::testing::err() << "  cli: " << from_cli << "\n  mcp: " << from_mcp << "\n";
         }
 
         // Anti-vacuity: the case must diagnose on both sides, or the comparison above is "two empty
@@ -222,8 +222,8 @@ int main(int argc, char** argv) {
     }
 
     if (failures == 0) {
-        std::cout << "mcp_diagnostics_parity: ok (" << sizeof(cases) / sizeof(cases[0])
-                  << " cases)\n";
+        tessera::testing::out() << "mcp_diagnostics_parity: ok ("
+                                << sizeof(cases) / sizeof(cases[0]) << " cases)\n";
     }
     return failures == 0 ? 0 : 1;
 }

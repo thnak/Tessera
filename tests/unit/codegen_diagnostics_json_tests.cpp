@@ -22,11 +22,11 @@
 #include "tessera/compiler/ir/validate.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/harness/json_value.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -45,14 +45,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -121,7 +121,7 @@ std::string run_diagnostics(const fs::path& input, const fs::path& document_path
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::cerr << "usage: codegen_diagnostics_json_tests WORK_DIR\n";
+        tessera::testing::err() << "usage: codegen_diagnostics_json_tests WORK_DIR\n";
         return 2;
     }
     // A directory under the build tree, never %TEMP%: a confined sandbox denies child processes
@@ -389,7 +389,8 @@ int main(int argc, char** argv) {
                   std::string("the in-memory and CLI documents agree for `") + test_case.name +
                       "`");
             if (from_cli != from_memory) {
-                std::cerr << "  cli:    " << from_cli << "\n  memory: " << from_memory << "\n";
+                tessera::testing::err()
+                    << "  cli:    " << from_cli << "\n  memory: " << from_memory << "\n";
             }
 
             // Anti-vacuity: the case must actually diagnose on both sides, or the comparison above
@@ -487,9 +488,9 @@ int main(int argc, char** argv) {
 
     fs::remove_all(work, error);
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen diagnostics json tests passed\n";
+    tessera::testing::out() << "codegen diagnostics json tests passed\n";
     return 0;
 }

@@ -12,10 +12,10 @@
 
 #include "codegen_services_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -36,7 +36,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -47,7 +47,7 @@ bool contains(const std::string& text, std::string_view needle) {
 
 std::string read_file(const std::filesystem::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -70,7 +70,7 @@ void test_shape() {
     const auto result = codegen::generate(make_services_module(), {}, std::nullopt);
     check(result.has_value(), "the services fixture generates in base mode");
     if (!result) {
-        std::cerr << "  error: " << result.error().front() << "\n";
+        tessera::testing::err() << "  error: " << result.error().front() << "\n";
         return;
     }
     check(result->size() == 1, "one header-only file per component");
@@ -239,9 +239,9 @@ int main(int argc, char** argv) {
     test_service_header_is_escaped();
     test_golden(false);
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen services tests passed\n";
+    tessera::testing::out() << "codegen services tests passed\n";
     return 0;
 }

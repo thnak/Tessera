@@ -9,10 +9,10 @@
 
 #include "codegen_sample_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -32,14 +32,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 std::string read_file(const std::filesystem::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -56,7 +56,7 @@ void test_shape() {
     const auto result = generate_base();
     check(result.has_value(), "the sample generates in base mode");
     if (!result) {
-        std::cerr << "  error: " << result.error().front() << "\n";
+        tessera::testing::err() << "  error: " << result.error().front() << "\n";
         return;
     }
     check(result->size() == 1, "base mode emits one header-only file per component");
@@ -227,9 +227,9 @@ int main(int argc, char** argv) {
     test_scaffold();
     test_golden(false);
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen base tests passed\n";
+    tessera::testing::out() << "codegen base tests passed\n";
     return 0;
 }

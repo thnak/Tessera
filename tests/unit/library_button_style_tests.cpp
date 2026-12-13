@@ -4,11 +4,11 @@
 // every `var()` it reads is a token every Instrument theme defines (so no theme can leave a color
 // or length unresolved), and every class the Button sets has a rule.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
 #include <fstream>
-#include <iostream>
 #include <set>
 #include <sstream>
 #include <string>
@@ -21,14 +21,14 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "library_button_style: " << message << "\n";
+        tessera::testing::err() << "library_button_style: " << message << "\n";
         ++failures;
     }
 }
 
 std::string read_file(const char* path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -53,7 +53,8 @@ int main() {
     const style::CompiledStyleSheet sheet = style::compile_stylesheet(css);
     check(sheet.diagnostics().empty(), "button.css compiles with no diagnostics");
     for (const style::StyleDiagnostic& diagnostic : sheet.diagnostics()) {
-        std::cerr << "  " << diagnostic.property << ": " << diagnostic.message << "\n";
+        tessera::testing::err() << "  " << diagnostic.property << ": " << diagnostic.message
+                                << "\n";
     }
 
     const auto theme_asset = style::parse_theme_asset(read_file(TESSERA_INSTRUMENT_THEME));
@@ -105,6 +106,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "library_button_style: ok\n";
+    tessera::testing::out() << "library_button_style: ok\n";
     return 0;
 }

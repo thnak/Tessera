@@ -23,11 +23,19 @@ A file is converted when
   * every `std::cerr`/`std::cout` use is a statement that starts with it and continues with `<<`
     up to the closing semicolon (std::endl becomes "\n", std::flush is dropped);
   * it uses no other iostream facility (std::hex, std::setw, std::setprecision, std::fixed,
-    std::cin, std::ostringstream, std::ostream, std::clog, ..., or `using namespace std`).
+    std::cin, std::ostream, std::clog, ..., or `using namespace std`).
     File streams are the one exception: a file that already includes <fstream> keeps it
     (std::ifstream/std::ofstream/std::ios::/std::streamsize/std::getline all come from there)
     and only loses <iostream>. Such files are reported as "still include another stream
     header", are not picked by --sample, and are taken only by --only after a build check.
+  * a bare `std::ostringstream <var>;` declaration (no constructor arguments) becomes a
+    `tessera::testing::TextBuilder <var>;` when every use of the variable inside its enclosing
+    block is either a statement starting with `<var> << ...` (no manipulator in the chain; a
+    `.rdbuf()` element requires the file to already include <fstream>, whose buffer the header
+    drains) or a `<var>.str()` read. Any other use (constructor arguments, the `.str(x)` setter,
+    passing the variable anywhere, a namespace-scope or class-member declaration, ...) refuses
+    the file. The <sstream> include itself is kept, so such files stay "heavy" and are taken
+    only by --only after a build check, like the <fstream> files above.
 
 The 500-line source limit is checked on the converted text, formatted with clang-format when
 it is on PATH: the longer `tessera::testing::err()` call can make clang-format wrap lines, so a
@@ -59,11 +67,13 @@ SKIP_DIRS = {"golden", "generated", "third_party", "fixtures", "gen"}
 # Anything from <iostream>/<ostream>/<ios>/<iomanip> the light header does not provide.
 # File-stream facilities are NOT here: a file that includes <fstream> already provides them, so
 # converting it only drops <iostream> (see FILE_STREAM_TOKENS and the checks in convert_text).
+# std::ostringstream is audited separately (audit_ostringstream): only the bare declaration
+# behind the `text << in.rdbuf()` idiom converts, to tessera::testing::TextBuilder.
 UNSUPPORTED = (
     "cin wcin wcout wcerr clog hex dec oct setw setfill setprecision setbase fixed scientific "
     "defaultfloat hexfloat boolalpha noboolalpha showpos noshowpos showbase noshowbase uppercase "
     "nouppercase left right internal skipws noskipws ws ios_base ostream istream iostream "
-    "ostringstream istringstream stringstream streambuf stringbuf "
+    "istringstream stringstream stringbuf "
     "streampos streamoff put_time quoted ends"
 ).split()
 UNSUPPORTED_RE = re.compile(r"\bstd::(" + "|".join(UNSUPPORTED) + r")\b")
@@ -76,6 +86,18 @@ FILE_STREAM_RE = re.compile(r"\bstd::(" + "|".join(FILE_STREAM_TOKENS) + r")\b")
 FSTREAM_INCLUDE = re.compile(r"^[ \t]*#[ \t]*include[ \t]*<fstream>[ \t]*(//.*)?\r?$", re.M)
 BARE_IOS_RE = re.compile(r"\bstd::ios\b(?!::)")
 GETLINE_RE = re.compile(r"\bstd::getline\s*\(([^,)]*)")
+# A bare accumulator declaration is the only ostringstream form that converts. Anything else
+# spelling std::ostringstream (constructor arguments, a qualified member type, ...) is refused
+# by audit_ostringstream with the reason named.
+OSSTREAM_DECL_RE = re.compile(r"\bstd::ostringstream\s+([A-Za-z_]\w*)\s*;")
+OSSTREAM_TOKEN_RE = re.compile(r"\bstd::ostringstream\b")
+STREAMBUF_TOKEN_RE = re.compile(r"\bstd::streambuf\b")
+# Manipulators a TextBuilder chain cannot honour (it has no formatting state at all).
+CHAIN_MANIPULATORS_RE = re.compile(
+    r"\bstd::(endl|flush|hex|dec|oct|setw|setfill|setprecision|setbase|fixed|scientific"
+    r"|defaultfloat|hexfloat|boolalpha|noboolalpha|showpos|noshowpos|showbase|noshowbase"
+    r"|uppercase|nouppercase|left|right|internal|skipws|noskipws|ws|put_time|quoted|ends)\b"
+)
 USING_RE = re.compile(r"\busing\s+(namespace\s+std\b|std::(cerr|cout|endl|flush|ostream)\b)")
 STREAM_RE = re.compile(r"\bstd::(cerr|cout)\b")
 # After conversion these still pull in most of what <iostream> costs, so the saving is small.
@@ -189,6 +211,94 @@ def split_chain(masked: str, start: int, end: int) -> list[tuple[int, int]]:
 STATEMENT_START_OK = re.compile(r"(?:[;{})]|\belse|\bdo)\s*$")
 
 
+def enclosing_block(masked: str, pos: int) -> tuple[int, int]:
+    """The innermost `{...}` block enclosing pos, as (open+1, close) offsets; (0, len) at file scope.
+
+    Only braces count: a declaration in the block can be shadowed in a nested block, which a
+    point-in-enclosing-block check keeps out of the audit (the nested use is refused instead).
+    """
+    depth = 0
+    open_at = -1
+    i = pos
+    while i >= 0:
+        c = masked[i]
+        if c == "}":
+            depth += 1
+        elif c == "{":
+            if depth == 0:
+                open_at = i
+                break
+            depth -= 1
+        i -= 1
+    if open_at < 0:
+        return 0, len(masked)
+    depth = 1
+    for j in range(open_at + 1, len(masked)):
+        c = masked[j]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return open_at + 1, j
+    return open_at + 1, len(masked)
+
+
+def audit_ostringstream(masked: str, text: str) -> tuple[list[tuple[int, int, str]], str | None]:
+    """Audits every std::ostringstream in the file; returns (decl edits, refusal reason).
+
+    Only the bare `std::ostringstream <var>;` behind the read-a-file idiom converts (to a
+    TextBuilder). Every use of the variable inside its enclosing block must be a statement
+    starting with `<var> << ...` (no manipulator in the chain; a `.rdbuf()` element needs a
+    <fstream> include, which the file keeps) or a `<var>.str()` read. Anything else refuses
+    the whole file: a refused file is a success for this conversion, a wrong one is not.
+    """
+    decls = list(OSSTREAM_DECL_RE.finditer(masked))
+    tokens = list(OSSTREAM_TOKEN_RE.finditer(masked))
+    if not decls and not tokens:
+        return [], None
+    if len(decls) != len(tokens):
+        if STREAMBUF_TOKEN_RE.search(masked):
+            return [], "uses std::streambuf"
+        return [], "uses std::ostringstream outside a bare declaration"
+    edits: list[tuple[int, int, str]] = []
+    for decl in decls:
+        var = decl.group(1)
+        token_start, token_end = decl.span()
+        var_at = token_start + decl.start(1) - token_start
+        block_start, block_end = enclosing_block(masked, token_start)
+        if block_start == 0:
+            return [], f"std::ostringstream {var} is declared at namespace scope, not in a block"
+        for use in re.finditer(r"\b" + re.escape(var) + r"\b", masked[block_start:block_end]):
+            at = block_start + use.start()
+            if at == var_at:
+                continue  # the declaration's own variable name
+            if at < token_start:
+                return [], f"std::ostringstream {var} is used before its declaration"
+            nxt = masked[at + len(var):].lstrip()
+            if nxt.startswith(".str"):
+                if not re.match(r"\.str\s*\(\s*\)", nxt):
+                    return [], f"std::ostringstream {var} uses the .str(x) setter"
+                continue
+            if not nxt.startswith("<<"):
+                return [], f"std::ostringstream {var} is used outside a << statement or .str() read"
+            if not STATEMENT_START_OK.search(masked[:at]):
+                return [], f"std::ostringstream {var} << is not at the start of a statement"
+            end = statement_end(masked, at)
+            if end < 0:
+                return [], f"unterminated << statement on std::ostringstream {var}"
+            seg = masked[at:end]
+            manip = CHAIN_MANIPULATORS_RE.search(seg)
+            if manip:
+                return [], f"std::ostringstream {var} chain uses std::{manip.group(1)}"
+            if ".rdbuf()" in seg and not FSTREAM_INCLUDE.search(text):
+                return [], f"std::ostringstream {var} streams .rdbuf() without including <fstream>"
+        edits.append((token_start, token_end, "tessera::testing::TextBuilder " + var + ";"))
+    if STREAMBUF_TOKEN_RE.search(masked):
+        return [], "uses std::streambuf"
+    return edits, None
+
+
 def convert_text(text: str) -> tuple[str | None, str]:
     """Returns (new_text, reason). new_text is None when the file cannot be converted."""
     if not IOSTREAM_INCLUDE.search(text):
@@ -199,6 +309,12 @@ def convert_text(text: str) -> tuple[str | None, str]:
     m = UNSUPPORTED_RE.search(masked)
     if m:
         return None, "uses std::" + m.group(1)
+    # The ostringstream accumulator: audited per declaration (see audit_ostringstream); its
+    # bare declarations rewrite to TextBuilder and every converted use keeps the file needing
+    # the err_stream include, exactly like a converted cerr/cout statement.
+    oss_edits, oss_reason = audit_ostringstream(masked, text)
+    if oss_reason is not None:
+        return None, oss_reason
     # File streams ride on the file's own <fstream> include, which conversion keeps. Claim only
     # what that header provides: std::ios as an openmode (std::ios::binary, ...), never a bare
     # std::ios, and std::getline on a file/string stream, never on std::cin.
@@ -211,8 +327,8 @@ def convert_text(text: str) -> tuple[str | None, str]:
     if fm and not FSTREAM_INCLUDE.search(text):
         return None, "uses std::" + fm.group(1) + " without including <fstream>"
     # Any other iostream spelling of a stream object: member calls, passing it on.
-    edits: list[tuple[int, int, str]] = []
-    uses_stream = False
+    edits: list[tuple[int, int, str]] = list(oss_edits)
+    uses_stream = bool(oss_edits)
     for sm in STREAM_RE.finditer(masked):
         uses_stream = True
         head_start, head_end = sm.span()

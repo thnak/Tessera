@@ -15,10 +15,10 @@
 #include "forms_codegen_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -39,15 +39,15 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
@@ -59,7 +59,7 @@ codegen::CodegenResult generate(const ir::IrModule& module) {
 
 std::string read_file(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -106,7 +106,7 @@ void test_library_components_are_ordinary_components() {
     const auto result = generate(make_forms_module());
     check(result.has_value(), "the forms fixture generates");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     // Field, the multi-root FieldLabel and FieldStatus it composes (ADR-133), Form and two pages.
@@ -292,7 +292,7 @@ void test_goldens(bool update) {
         }
     }
     if (update) {
-        std::cout << "forms goldens written to " << directory << "\n";
+        tessera::testing::out() << "forms goldens written to " << directory << "\n";
     }
 }
 
@@ -325,9 +325,9 @@ int main(int argc, char** argv) {
     test_goldens(false);
     test_determinism();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "forms codegen tests passed\n";
+    tessera::testing::out() << "forms codegen tests passed\n";
     return 0;
 }
