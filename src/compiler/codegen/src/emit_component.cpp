@@ -124,7 +124,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
                  GeneratedFile& file, std::string& error) {
     const bool has_interpolation = !dynamic_text.empty() || !dynamic_metadata.empty();
     const bool needs_format = has_interpolation || handlers_substitute(component);
-    bool has_props = needs_apply_props(component, instances);
+    bool has_props = needs_apply_props(component, instances, module);
     bool has_callbacks = false;
     for (const ComponentInstance& instance : instances) {
         for (const PropBinding& binding : instance.props) {
@@ -339,7 +339,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     if (!emit_slot_context_definitions(writer, component, slot_contexts(component, module),
-                                       error)) {
+                                       error) ||
+        !emit_forwarded_context_definitions(writer, component,
+                                            forwarded_contexts(component, module, instances))) {
         return false;
     }
     emit_snapshot_definition(writer, component);

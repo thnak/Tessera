@@ -127,7 +127,10 @@ emulating a browser history:
     context that calls their `set_environment_<name>`. The sink runs once at registration and on each
     of the layout's `apply_props()` after that; a nested layout of the same context shadows the outer one
     for its own slot content. A consumer reached only through an intermediate component's own children
-    is not pushed (the provider reaches instances the caller of the layout owns).
+    forwards instead (issue #1187 item 2): the intermediate exposes `set_forwarded_<Ctx>`, stores the
+    last value it received, and its own `apply_props()` re-delivers it — a direct leaf is set in that
+    pass, a further intermediate gets its own `set_forwarded_` call, one hop per level. The nearest
+    provider still wins: delivery stops at a component that provides the context over its own slot.
 
 ## Alternatives rejected
 

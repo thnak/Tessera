@@ -417,7 +417,7 @@ bool emit_apply_props_with_context(CppWriter& writer, const ir::Component& owner
     // instance takes no props still provides its context value to that instance.
     std::map<std::string, const ir::Node*> provided;
     const bool provides = collect_providers(owner, provided);
-    bool any = provides;
+    bool any = provides || !forwarded_contexts(owner, module, instances).empty();
     for (const ComponentInstance& instance : instances) {
         any = any || !instance.props.empty();
     }
@@ -429,6 +429,8 @@ bool emit_apply_props_with_context(CppWriter& writer, const ir::Component& owner
         return false;
     }
     emit_slot_context_pushes(writer, owner, slot_contexts(owner, module), error);
+    emit_forwarded_context_pushes(writer, owner, module, instances,
+                                  forwarded_contexts(owner, module, instances));
     if (!error.empty()) {
         return false;
     }

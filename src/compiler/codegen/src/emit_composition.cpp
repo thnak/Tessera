@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 // Component composition and the static `Children` slot (docs/specs/ir-v1.md section 3.4,
-// docs/design/compiler.md section 11). A `Component` node becomes a generated host node plus one
-// member of the referenced component's generated struct; the caller's slot content is built by the
-// caller's code and handed to the callee's `build()`, which attaches it at its `Slot` node. Each
-// instance keeps its own state, so a referenced component is never inlined.
+// docs/design/compiler.md section 11): a `Component` node becomes a host node plus one member of
+// the referenced component's struct; the caller's slot content is built by the caller and handed
+// to the callee's `build()`. Each instance keeps its own state, so nothing is ever inlined.
 
 #include "codegen_internal.hpp"
 #include "emit_behaviors.hpp"
@@ -61,9 +60,7 @@ bool form_free(const ir::Component& target) {
     return target.name != "Form" && target.name != "Field";
 }
 
-// Walks a node tree and appends every `Component` node to `instances`; returns false after the
-// first deferred form. `template_ordinal` is the enclosing list template's loop-node ordinal (0
-// outside a template): such an instance is owned by the keyed item record, one per item.
+// Appends every `Component` node of the tree to `instances`; false after the first deferred form.
 bool collect_instances(const ir::IrModule& module, const ir::Component& owner, const ir::Node& node,
                        unsigned template_ordinal, unsigned& ordinal,
                        std::vector<ComponentInstance>& instances, std::string& error) {
@@ -472,10 +469,8 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         }
     }
     const std::string member = instance_member(ordinal);
-    // Every instance of one component would build the same baked NodeIds, and focus, capture and
-    // click synthesis resolve nodes by id. The host's id (which already includes this component's
-    // own base) is unique here, so it seeds the instance's base before any node is created
-    // (issue #295).
+    // Every instance would build the same baked NodeIds; the host's unique id seeds the base (issue
+    // #295).
     writer.line("this->" + member + ".node_id_base_ = " + id +
                 " * tessera::ui::kNodeIdBaseStride;");
     if (takes) {
@@ -485,6 +480,11 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         emit_slot_context_hookup(writer, *state.module, node, ordinal, *target);
     } else {
         writer.line("this->" + member + ".build(*" + into + ");");
+    }
+    // The intermediate's half (issue #1187 item 2): register this instance in the owner's sinks.
+    if (state.item_out.empty() && state.instances != nullptr) {
+        emit_forward_hookup(writer, *state.module, ordinal, *target, state.component,
+                            *state.instances);
     }
     if (const DynamicGroup* group = state.plan != nullptr ? state.plan->group(ordinal) : nullptr;
         group != nullptr && group->slot_host) {

@@ -62,7 +62,9 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     const std::string ns = module.name;
     const std::vector<std::string> includes = component_includes(module, component);
     const std::vector<SlotContext> slot_ctx = slot_contexts(component, module);
-    bool has_props = needs_apply_props(component, instances);
+    const std::vector<ForwardedContext> forwarded_ctx =
+        forwarded_contexts(component, module, instances);
+    bool has_props = needs_apply_props(component, instances, module);
     bool has_callback_props = false;
     for (const ComponentInstance& instance : instances) {
         for (const PropBinding& binding : instance.props) {
@@ -107,7 +109,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     // Generated code constructs `PaintData` by value, and `node.hpp` only forward-declares it: emit
     // the include so every generated header is self-sufficient.
     writer.line("#include \"tessera/ui/scene/paint_data.hpp\"");
-    if (!slot_ctx.empty()) {
+    if (!slot_ctx.empty() || !forwarded_ctx.empty()) {
         writer.line("#include <functional>");
         writer.line("#include <vector>");
     }
@@ -441,7 +443,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
             "// Refresh the declared props of the component instances this component owns.");
         writer.line("void apply_props();");
     }
-    emit_slot_context_declarations(writer, slot_ctx);
+    emit_slot_context_declarations(writer, slot_ctx, forwarded_ctx);
     writer.line(
         "// A hand call: marks every cell dirty, then runs flush_update() (headless tests).");
     writer.line("void update();");
