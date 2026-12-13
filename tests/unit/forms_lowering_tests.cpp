@@ -13,6 +13,7 @@
 
 #include "lowering_module_test_util.hpp"
 #include "tessera/schema/intrinsics.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <span>
@@ -131,7 +132,7 @@ void test_field_resolves_to_a_component_node() {
     const auto result = lowering::lower_module(fixture->module_source(), "demo");
     check(result.has_value(), "a Field usage lowers");
     if (!result) {
-        std::cerr << "  error: " << first_message(result) << "\n";
+        tessera::testing::err() << "  error: " << first_message(result) << "\n";
         return;
     }
     const ir::Component* page = component_of(*result, "FormPage");
@@ -271,7 +272,7 @@ void test_form_resolves_to_a_component_node() {
     const auto result = lowering::lower_module(fixture->module_source(), "demo");
     check(result.has_value(), "a Form usage lowers");
     if (!result) {
-        std::cerr << "  error: " << first_message(result) << "\n";
+        tessera::testing::err() << "  error: " << first_message(result) << "\n";
         return;
     }
     const ir::Component* page = component_of(*result, "FormPage");
@@ -434,7 +435,7 @@ void test_a_configured_package_replaces_the_bundled_one() {
     const auto result = lowering::lower_project(sources, "demo", packages);
     check(result.has_value(), "a configured tessera-ui resolves as project files");
     if (!result) {
-        std::cerr << "  error: " << first_message(result) << "\n";
+        tessera::testing::err() << "  error: " << first_message(result) << "\n";
         return;
     }
     std::size_t fields = 0;
@@ -459,9 +460,9 @@ int main() {
     test_the_bundled_package_rejects_unknown_names();
     test_a_configured_package_replaces_the_bundled_one();
     if (jsx_test::failures != 0) {
-        std::cerr << jsx_test::failures << " check(s) failed\n";
+        tessera::testing::err() << jsx_test::failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "forms lowering tests passed\n";
+    tessera::testing::out() << "forms lowering tests passed\n";
     return 0;
 }
