@@ -423,12 +423,10 @@ made unique by position so both render. Dynamic per-item element metadata (`clas
 `role`, `aria-*`, inline `style`) is supported (issue #1240): the item record owns the current value
 and its hash guard, and `apply_item_<n>()` re-applies only a changed value to the realized row, so a
 selected row's class costs no per-frame allocation and no relayout of other rows. Rejected with
-`TESSERA_CODEGEN_UNSUPPORTED`: record element types, nested list templates, a non-`list<T>` source,
-a derived virtual item-template source, `TextInput`/`TextArea`/`useRef` inside a template, and a
-source without a `list<T>` type. A component instance inside a template is supported (one per item,
-[`compiler-node-state.md`](compiler-node-state.md) section 3); a list directly in the slot of the
-template's own instance is retained per item (#1191, section 6.1 there), with derived-source and
-windowed inner lists rejected by name; a longer source truncates.
+`TESSERA_CODEGEN_UNSUPPORTED`: record element types, nested list templates, a derived virtual item-template
+source, `TextInput`/`TextArea`/`useRef` inside a template, and a source without a `list<T>` type. A
+component instance inside a template is supported (one per item, [`compiler-node-state.md`](compiler-node-state.md)
+section 3); a list in its slot is retained per item (#1191, section 6.1 there; derived/windowed rejected by name); longer sources truncate.
 
 **Virtualized collections (implemented).** A `VirtualList`/`VirtualGrid` node is a fixed container
 node (element kind `VirtualList`/`VirtualGrid`) plus one *static item template* (ir-v1.md section

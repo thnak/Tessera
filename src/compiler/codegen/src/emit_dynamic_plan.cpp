@@ -121,7 +121,8 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
     // A retained per-item slot list (#1191) registers against the outer template, so its metadata
     // and text sites land in the inner table with both loop locals visible. Any other loop node
     // inside a template is a nested template and fails in validate_template_node right after.
-    const bool slot_list_node = node.loop.has_value() && in_template && !slot_hosts.empty();
+    const bool slot_list_node =
+        node.loop.has_value() && in_template && !slot_hosts.empty() && !is_virtual_template_root;
     if (slot_list_node) {
         const SlotHost& host = slot_hosts.back();
         // Only a list directly in the slot content (the host is its parent) of the template-root
@@ -256,7 +257,7 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
     }
     // Issue #1191 fix-up: now that the children are walked, a List entry whose ordinal the
     // outer template records as retained flags this slot-host group (see the note above).
-    if (group.slot_host && in_template && dynamic_children) {
+    if (plan.groups[group_index].slot_host && in_template && dynamic_children) {
         if (const ListTemplate* owner = plan.list(template_ordinal); owner != nullptr) {
             for (const DynamicChild& child : plan.groups[group_index].children) {
                 if (child.kind == DynamicChildKind::List &&
