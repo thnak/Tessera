@@ -64,10 +64,10 @@ class ConvertTextTests(unittest.TestCase):
         self.assertEqual(reason, "ok")
 
     def test_unsupported_facilities_are_left_alone(self) -> None:
-        # The four with a header spelling (hex/dec/fixed/setprecision) refuse here too: used
-        # outside a converted chain they are just as unconvertible as the rest of the list.
-        for facility in ("std::hex", "std::setw", "std::setprecision", "std::fixed", "std::ios",
-                         "std::cin", "std::ostream", "std::ifstream"):
+        # The six with a header spelling (hex/dec/fixed/setprecision/setw/left/right) refuse here
+        # too: used outside a converted chain they are just as unconvertible as the rest.
+        for facility in ("std::hex", "std::setw", "std::setprecision", "std::fixed", "std::left",
+                         "std::right", "std::ios", "std::cin", "std::ostream", "std::ifstream"):
             with self.subTest(facility=facility):
                 new, reason = convert(f'    std::cerr << "a";\n    auto v = {facility};\n')
                 self.assertIsNone(new)
@@ -93,17 +93,45 @@ class ConvertTextTests(unittest.TestCase):
         self.assertIsNone(new)
         self.assertIn("setprecision", reason)
 
+    def test_setw_left_right_in_chain_convert(self) -> None:
+        new, reason = convert('    std::cout << std::left << std::setw(34) << name << std::right << std::fixed << std::setw(7) << x << "\\n";\n')
+        self.assertEqual(reason, "ok")
+        self.assertIn("out() << tessera::testing::left << tessera::testing::setw(34) << name << tessera::testing::right << tessera::testing::fixed << tessera::testing::setw(7) << x", new)
+        self.assertNotIn("<iostream>", new)
+
+    def test_setw_variable_argument_is_refused(self) -> None:
+        new, reason = convert('    std::cout << std::setw(w) << x;\n')
+        self.assertIsNone(new)
+        self.assertIn("setw", reason)
+
+    def test_setw_expression_argument_is_refused(self) -> None:
+        new, reason = convert('    std::cout << std::setw(1 + 2) << x;\n')
+        self.assertIsNone(new)
+        self.assertIn("setw", reason)
+
+    def test_setw_negative_literal_is_refused(self) -> None:
+        new, reason = convert('    std::cout << std::setw(-3) << x;\n')
+        self.assertIsNone(new)
+        self.assertIn("setw", reason)
+
+    def test_setw_outside_a_chain_is_refused(self) -> None:
+        new, _ = convert('    apply(std::setw(4));\n    std::cerr << "a";\n')
+        self.assertIsNone(new)
+
     def test_manipulator_outside_a_chain_is_refused(self) -> None:
         # Passed on, or applied in a statement that did not convert: the spelling would not compile
         # against the header, so the file stays on <iostream> however convertible the rest is.
         for body in ('    apply(std::hex);\n    std::cerr << "a";\n',
-                     '    auto& s = std::cerr;\n    s << std::hex << 1;\n'):
+                     '    auto& s = std::cerr;\n    s << std::hex << 1;\n',
+                     '    apply(std::left);\n    std::cerr << "a";\n'):
             with self.subTest(body=body):
                 new, _ = convert(body)
                 self.assertIsNone(new)
 
     def test_other_manipulators_stay_refused_in_a_chain(self) -> None:
-        for manip in ("std::setw(3)", "std::left", "std::scientific", "std::setfill('0')"):
+        # setfill/left-alikes stay refused: the header fixes a space fill, so setw sites that set
+        # a fill character keep <iostream> (batch 6 scope guard).
+        for manip in ("std::scientific", "std::setfill('0')", "std::internal", "std::uppercase"):
             with self.subTest(manip=manip):
                 new, reason = convert(f'    std::cout << {manip} << x;\n')
                 self.assertIsNone(new)
@@ -215,16 +243,28 @@ class OstringstreamTests(unittest.TestCase):
                 self.assertIn("ostringstream", reason)
 
     def test_manipulator_in_chain_is_refused(self) -> None:
-        # setw has no tessera::testing spelling; the chain stays refused (batch 5 added the four
-        # spellings the header provides, hex included -- see below).
+        # scientific has no tessera::testing spelling; the chain stays refused (batches 5-6 added
+        # the six spellings the header provides, setw/left/right included -- see below).
         new, reason = conv.convert_text(
             '#include <iostream>\n#include <fstream>\n#include <sstream>\n\nint main() {\n'
             '    std::ifstream in("x", std::ios::binary);\n'
             '    std::ostringstream text;\n'
-            '    text << std::setw(4) << in.rdbuf();\n'
+            '    text << std::scientific << in.rdbuf();\n'
             '    return text.str().empty() ? 1 : 0;\n}\n')
         self.assertIsNone(new)
-        self.assertIn("std::setw", reason)
+        self.assertIn("std::scientific", reason)
+
+    def test_setw_in_ostringstream_chain_converts(self) -> None:
+        # Batch 6: TextBuilder carries pending width, and a streambuf drain neither pads nor
+        # consumes it (the header documents the iostream behaviour it mirrors).
+        new, reason = conv.convert_text(
+            '#include <iostream>\n#include <fstream>\n#include <sstream>\n\nint main() {\n'
+            '    std::ifstream in("x", std::ios::binary);\n'
+            '    std::ostringstream text;\n'
+            '    text << std::left << std::setw(4) << seat << std::right << in.rdbuf();\n'
+            '    return text.str().empty() ? 1 : 0;\n}\n')
+        self.assertEqual(reason, "ok")
+        self.assertIn("text << tessera::testing::left << tessera::testing::setw(4) << seat << tessera::testing::right << in.rdbuf();", new)
 
     def test_hex_in_ostringstream_chain_converts(self) -> None:
         # Batch 5: TextBuilder carries the iostream formatting state, so hex in a chain rewrites.

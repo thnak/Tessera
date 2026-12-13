@@ -31,12 +31,15 @@
 //     here, whose operator<< set above matches the iostream defaults for the supported types;
 //   * the stateful manipulators a test actually reaches for also exist, in the same spelling:
 //     `tessera::testing::hex`/`dec` (integers from that point in the chain onward, in the type's
-//     own width, lowercase, no prefix; char and bool unchanged) and `fixed`/`setprecision(n)`
-//     (floatfield and precision, defaults 6). They are state on the builder, like iostream's, and
-//     reset with every statement. printf renders fixed notation identically on MSVC and libstdc++
-//     for the values tests print; exact-half rounding may differ from iostream's last digit, and
-//     no test asserts on printed doubles. setw/setfill/left/right/scientific/... stay absent on
-//     purpose: such a statement keeps using <iostream>.
+//     own width, lowercase, no prefix; char and bool unchanged), `fixed`/`setprecision(n)`
+//     (floatfield and precision, defaults 6), and `setw(n)`/`left`/`right` (width and alignment).
+//     They are state on the builder, like iostream's, and reset with every statement. printf
+//     renders fixed notation identically on MSVC and libstdc++ for the values tests print;
+//     exact-half rounding may differ from iostream's last digit, and no test asserts on printed
+//     doubles. `setw` pads the next item only (the width resets after that item, while a
+//     manipulator or a streambuf drain in between does not consume it) with spaces -- the fill
+//     character is fixed, so `setfill` stays absent, as do scientific/internal/uppercase/...:
+//     such a statement keeps using <iostream>.
 //
 // The production twin of the formatting rules here is `SinkWriter` in
 // `tessera/harness/text_sink.hpp` (the CLI's text seam, which production code may use but tests
@@ -109,13 +112,30 @@ struct SetPrecisionTag {
         return value < 0 ? 6 : value;
     }
 };
+struct SetWidthTag {
+    int value;
+
+    // A non-positive width pads nothing, exactly as iostream treats a negative setw; the converter
+    // only rewrites non-negative literals, so this is the hand-written-chain spelling's guard.
+    [[nodiscard]] constexpr std::size_t checked() const noexcept {
+        return value > 0 ? static_cast<std::size_t>(value) : 0U;
+    }
+};
+struct LeftTag {};
+struct RightTag {};
 
 inline constexpr HexTag hex{};
 inline constexpr DecTag dec{};
 inline constexpr FixedTag fixed{};
+inline constexpr LeftTag left{};
+inline constexpr RightTag right{};
 
 [[nodiscard]] constexpr SetPrecisionTag setprecision(int value) noexcept {
     return SetPrecisionTag{value};
+}
+
+[[nodiscard]] constexpr SetWidthTag setw(int value) noexcept {
+    return SetWidthTag{value};
 }
 
 // Accumulates text; the formatting rules above live here so expect.hpp's print_value can reuse them
@@ -123,27 +143,27 @@ inline constexpr FixedTag fixed{};
 class TextBuilder {
 public:
     TextBuilder& operator<<(std::string_view text) {
-        text_.append(text);
+        append_padded(text);
         return *this;
     }
     TextBuilder& operator<<(const std::string& text) {
-        text_.append(text);
+        append_padded(text);
         return *this;
     }
     TextBuilder& operator<<(const char* text) {
-        text_.append(text != nullptr ? text : "(null)");
+        append_padded(text != nullptr ? std::string_view(text) : std::string_view("(null)"));
         return *this;
     }
     TextBuilder& operator<<(std::nullptr_t) {
-        text_.append("nullptr");
+        append_padded(std::string_view("nullptr"));
         return *this;
     }
     TextBuilder& operator<<(bool value) {
-        text_.push_back(value ? '1' : '0');
+        append_padded(value ? std::string_view("1") : std::string_view("0"));
         return *this;
     }
     template<detail::TextChar C> TextBuilder& operator<<(C value) {
-        text_.push_back(static_cast<char>(value));
+        append_padded(std::string_view(reinterpret_cast<const char*>(&value), 1));
         return *this;
     }
     template<detail::TextInteger I> TextBuilder& operator<<(I value) {
@@ -155,14 +175,14 @@ public:
                 std::snprintf(buffer, sizeof buffer, "%llx",
                               static_cast<unsigned long long>(detail::hex_bits(value)));
             if (written > 0) {
-                text_.append(buffer, static_cast<std::size_t>(written));
+                append_padded(std::string_view(buffer, static_cast<std::size_t>(written)));
             }
             return *this;
         }
         if constexpr (std::is_signed_v<I>) {
-            text_.append(std::to_string(static_cast<long long>(value)));
+            append_padded(std::to_string(static_cast<long long>(value)));
         } else {
-            text_.append(std::to_string(static_cast<unsigned long long>(value)));
+            append_padded(std::to_string(static_cast<unsigned long long>(value)));
         }
         return *this;
     }
@@ -197,9 +217,11 @@ public:
                                              static_cast<double>(value));
         }
         if (written > 0) {
-            text_.append(buffer, static_cast<std::size_t>(written) < capacity
-                                     ? static_cast<std::size_t>(written)
-                                     : capacity - 1);
+            // append_padded copies before heap_buffer dies; a truncated (written >= capacity)
+            // render keeps the width rule over the bytes actually produced.
+            append_padded(std::string_view(buffer, static_cast<std::size_t>(written) < capacity
+                                                       ? static_cast<std::size_t>(written)
+                                                       : capacity - 1));
         }
         delete[] heap_buffer;
         return *this;
@@ -221,7 +243,7 @@ public:
         return append_pointer(static_cast<const volatile void*>(pointer));
     }
     template<detail::NamedEnum E> TextBuilder& operator<<(E value) {
-        text_.append(std::string_view(tessera_test_name(value)));
+        append_padded(std::string_view(tessera_test_name(value)));
         return *this;
     }
     template<typename E>
@@ -232,6 +254,8 @@ public:
 
     // The std::ostringstream read-a-file idiom: drain a streambuf into the accumulator.
     // Reading stops at the buffer's end (sbumpc() == EOF); a short final chunk is appended as-is.
+    // Like iostream (measured against libstdc++), a pending setw neither pads the drained bytes
+    // nor is consumed by this insertion: it stays pending for the next item.
     TextBuilder& operator<<(std::streambuf* buffer) {
         if (buffer != nullptr) {
             char chunk[4096];
@@ -260,6 +284,18 @@ public:
         precision_ = tag.checked();
         return *this;
     }
+    TextBuilder& operator<<(SetWidthTag tag) {
+        width_ = tag.checked();
+        return *this;
+    }
+    TextBuilder& operator<<(LeftTag) {
+        left_ = true;
+        return *this;
+    }
+    TextBuilder& operator<<(RightTag) {
+        left_ = false;
+        return *this;
+    }
 
     [[nodiscard]] const std::string& str() const noexcept {
         return text_;
@@ -267,15 +303,42 @@ public:
 
 protected:
     std::string text_;
-    // iostream's formatting state, scoped to the builder: hex base off, defaultfloat, precision 6.
+    // iostream's formatting state, scoped to the builder: hex base off, defaultfloat, precision 6,
+    // right alignment, no pending width. The fill character is always a space (no setfill).
     bool hex_ = false;
     bool fixed_ = false;
     int precision_ = 6;
+    std::size_t width_ = 0;
+    bool left_ = false;
 
 private:
+    // Appends one item under the pending setw, exactly as iostream's formatted insertions do:
+    // pad with spaces to the width when the rendered text is shorter (right-aligned by default,
+    // trailing after left), never truncate, and consume the width so the following item is
+    // unpadded. Every item overload funnels here on its fully rendered text, so hex/fixed/
+    // precision compose: setw pads the formatted digits, not the raw value. Manipulator
+    // insertions never reach here, so a pending width survives hex/fixed/left/... between setw
+    // and its item, as it does under iostream.
+    void append_padded(std::string_view rendered) {
+        const std::size_t width = width_;
+        width_ = 0;
+        if (width <= rendered.size()) {
+            text_.append(rendered);
+            return;
+        }
+        const std::size_t pad = width - rendered.size();
+        if (!left_) {
+            text_.append(pad, ' ');
+        }
+        text_.append(rendered);
+        if (left_) {
+            text_.append(pad, ' ');
+        }
+    }
+
     TextBuilder& append_pointer(const volatile void* pointer) {
         if (pointer == nullptr) {
-            text_.push_back('0');
+            append_padded(std::string_view("0"));
             return *this;
         }
         char buffer[32];
@@ -283,7 +346,7 @@ private:
             buffer, sizeof buffer, "0x%llx",
             static_cast<unsigned long long>(reinterpret_cast<std::uintptr_t>(pointer)));
         if (written > 0) {
-            text_.append(buffer, static_cast<std::size_t>(written));
+            append_padded(std::string_view(buffer, static_cast<std::size_t>(written)));
         }
         return *this;
     }

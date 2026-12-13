@@ -22,9 +22,9 @@ A file is converted when
     .cpp that includes <iostream>;
   * every `std::cerr`/`std::cout` use is a statement that starts with it and continues with `<<`
     up to the closing semicolon (std::endl becomes "\n", std::flush is dropped, and the stateful
-    manipulators std::hex/std::dec/std::fixed/std::setprecision(<literal>) become their
-    tessera::testing spellings, in a converted chain only);
-  * it uses no other iostream facility (std::setw, std::left, std::cin, std::ostream, std::clog,
+    manipulators std::hex/std::dec/std::fixed/std::setprecision(<literal>)/std::setw(<literal>)/
+    std::left/std::right become their tessera::testing spellings, in a converted chain only);
+  * it uses no other iostream facility (std::setfill, std::cin, std::ostream, std::clog,
     ..., or `using namespace std`).
     File streams are the one exception: a file that already includes <fstream> keeps it
     (std::ifstream/std::ofstream/std::ios::/std::streamsize/std::getline all come from there)
@@ -32,7 +32,7 @@ A file is converted when
     header", are not picked by --sample, and are taken only by --only after a build check.
   * a bare `std::ostringstream <var>;` declaration (no constructor arguments) becomes a
     `tessera::testing::TextBuilder <var>;` when every use of the variable inside its enclosing
-    block is either a statement starting with `<var> << ...` (the same four spelling-rewritten
+    block is either a statement starting with `<var> << ...` (the same six spelling-rewritten
     manipulators are allowed in the chain; a `.rdbuf()` element requires the file to already
     include <fstream>, whose buffer the header drains) or a `<var>.str()` read. Any other use
     (constructor arguments, the `.str(x)` setter,
@@ -72,13 +72,13 @@ SKIP_DIRS = {"golden", "generated", "third_party", "fixtures", "gen"}
 # converting it only drops <iostream> (see FILE_STREAM_TOKENS and the checks in convert_text).
 # std::ostringstream is audited separately (audit_ostringstream): only the bare declaration
 # behind the `text << in.rdbuf()` idiom converts, to tessera::testing::TextBuilder.
-# hex/dec/fixed/setprecision are NOT here either (batch 5): the header spells them as its own
-# stateful tags, so a use inside a converted << chain rewrites; audit_manipulators refuses any
-# use outside one. Every other manipulator (setw, left, scientific, ...) stays refused here.
+# hex/dec/fixed/setprecision/setw/left/right are NOT here either (batches 5-6): the header spells
+# them as its own stateful tags, so a use inside a converted << chain rewrites; audit_manipulators
+# refuses any use outside one. Every other manipulator (setfill, scientific, ...) stays refused.
 UNSUPPORTED = (
-    "cin wcin wcout wcerr clog oct setw setfill setbase scientific "
+    "cin wcin wcout wcerr clog oct setfill setbase scientific "
     "defaultfloat hexfloat boolalpha noboolalpha showpos noshowpos showbase noshowbase uppercase "
-    "nouppercase left right internal skipws noskipws ws ios_base ostream istream iostream "
+    "nouppercase internal skipws noskipws ws ios_base ostream istream iostream "
     "istringstream stringstream stringbuf "
     "streampos streamoff put_time quoted ends"
 ).split()
@@ -98,19 +98,20 @@ GETLINE_RE = re.compile(r"\bstd::getline\s*\(([^,)]*)")
 OSSTREAM_DECL_RE = re.compile(r"\bstd::ostringstream\s+([A-Za-z_]\w*)\s*;")
 OSSTREAM_TOKEN_RE = re.compile(r"\bstd::ostringstream\b")
 STREAMBUF_TOKEN_RE = re.compile(r"\bstd::streambuf\b")
-# Manipulators a TextBuilder chain cannot honour. hex/dec/fixed/setprecision are deliberately
-# absent (batch 5): the header provides them, so in a converted chain they rewrite instead of
-# refusing; audit_manipulators still refuses them anywhere else.
+# Manipulators a TextBuilder chain cannot honour. hex/dec/fixed/setprecision/setw/left/right are
+# deliberately absent (batches 5-6): the header provides them, so in a converted chain they
+# rewrite instead of refusing; audit_manipulators still refuses them anywhere else.
 CHAIN_MANIPULATORS_RE = re.compile(
-    r"\bstd::(endl|flush|oct|setw|setfill|setbase|scientific"
+    r"\bstd::(endl|flush|oct|setfill|setbase|scientific"
     r"|defaultfloat|hexfloat|boolalpha|noboolalpha|showpos|noshowpos|showbase|noshowbase"
-    r"|uppercase|nouppercase|left|right|internal|skipws|noskipws|ws|put_time|quoted|ends)\b"
+    r"|uppercase|nouppercase|internal|skipws|noskipws|ws|put_time|quoted|ends)\b"
 )
-# The four stateful manipulators with a tessera::testing spelling. A setprecision call argument
-# must be an integer literal so the audit can see it is the precision tag and nothing else; a
+# The six stateful manipulators with a tessera::testing spelling. A setprecision/setw call
+# argument must be an integer literal so the audit can see it is the tag and nothing else; a
 # variable or expression argument refuses (see audit_chain_manipulators).
-MANIPULATOR_RE = re.compile(r"\bstd::(hex|dec|fixed|setprecision)\b")
+MANIPULATOR_RE = re.compile(r"\bstd::(hex|dec|fixed|setprecision|setw|left|right)\b")
 SETPRECISION_CALL_RE = re.compile(r"\bstd::setprecision\s*\(\s*(-?\d+)\s*\)")
+SETWIDTH_CALL_RE = re.compile(r"\bstd::setw\s*\(\s*(-?\d+)\s*\)")
 USING_RE = re.compile(
     r"\busing\s+(namespace\s+std"
     # `using namespace std::chrono_literals` is not a stream facility; only the bare `std` is.
@@ -270,9 +271,9 @@ def enclosing_block(masked: str, pos: int) -> tuple[int, int]:
 def audit_chain_manipulators(masked: str, a: int, b: int) -> tuple[list[tuple[int, int, str]], str | None]:
     """Audits the elements of one converted `<<` chain, masked[a:b] (the first `<<` excluded).
 
-    The four manipulators with a tessera::testing spelling rewrite in place; a setprecision
-    argument must be an integer literal (a variable or expression cannot be audited, so it
-    refuses). Any other manipulator refuses, exactly as before batch 5. Returns edits + reason.
+    The six manipulators with a tessera::testing spelling rewrite in place; a setprecision or
+    setw argument must be an integer literal (a variable or expression cannot be audited, so it
+    refuses). Any other manipulator refuses, exactly as before batches 5-6. Returns edits + reason.
     """
     edits: list[tuple[int, int, str]] = []
     seg = masked[a:b]
@@ -284,12 +285,20 @@ def audit_chain_manipulators(masked: str, a: int, b: int) -> tuple[list[tuple[in
                 return [], "std::setprecision without an integer-literal argument"
             edits.append((a + mm.start(), a + call.end(), "tessera::testing::setprecision(" + call.group(1) + ")"))
             continue
+        if name == "setw":
+            call = SETWIDTH_CALL_RE.match(seg, mm.start())
+            if call is None:
+                return [], "std::setw without an integer-literal argument"
+            if call.group(1).startswith("-") and int(call.group(1)) != 0:
+                return [], "std::setw with a negative literal argument"
+            edits.append((a + mm.start(), a + call.end(), "tessera::testing::setw(" + call.group(1) + ")"))
+            continue
         edits.append((a + mm.start(), a + mm.end(), "tessera::testing::" + name))
     return edits, None
 
 
 def audit_manipulators(masked: str, allowed: list[tuple[int, int]]) -> str | None:
-    """Refuses any hex/dec/fixed/setprecision outside a converted chain span.
+    """Refuses any of the six header-spelled manipulators outside a converted chain span.
 
     `allowed` holds the (start, end) spans of the chains already audited by
     audit_chain_manipulators. A spelling anywhere else -- stored, passed, applied to a stream in
@@ -307,7 +316,7 @@ def audit_ostringstream(masked: str, text: str) -> tuple[list[tuple[int, int, st
 
     Only the bare `std::ostringstream <var>;` behind the read-a-file idiom converts (to a
     TextBuilder). Every use of the variable inside its enclosing block must be a statement
-    starting with `<var> << ...` (the four spelling-rewritten manipulators may appear in the
+    starting with `<var> << ...` (the six spelling-rewritten manipulators may appear in the
     chain; a `.rdbuf()` element needs a <fstream> include, which the file keeps) or a
     `<var>.str()` read. Anything else refuses the whole file: a refused file is a success for
     this conversion, a wrong one is not. The returned spans are the statements audited here, so
@@ -432,8 +441,8 @@ def convert_text(text: str) -> tuple[str | None, str]:
                     while op > head_end and masked[op - 1] in " \t\n":
                         op -= 1
                     edits.append((op, tb, ""))
-    # A hex/dec/fixed/setprecision anywhere but inside an audited chain keeps the file refused:
-    # its spelling is not rewritten, so it would not compile against the light header.
+    # One of the six header-spelled manipulators anywhere but inside an audited chain keeps the
+    # file refused: its spelling is not rewritten, so it would not compile against the light header.
     chain_spans = list(oss_spans)
     for sm in STREAM_RE.finditer(masked):
         chain_end = statement_end(masked, sm.end())

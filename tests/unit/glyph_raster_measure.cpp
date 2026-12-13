@@ -7,6 +7,7 @@
 // when the render scale steps, and the bytes a text column uploads while it scrolls.
 
 #include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
 #include "tessera/ui/text/glyph_prewarm.hpp"
@@ -15,8 +16,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
-#include <iomanip>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -39,8 +38,9 @@ constexpr char32_t kFirst = 0x20;
 constexpr char32_t kLast = 0x7E;
 
 void miss_cost(GlyphRasterizer& rasterizer) {
-    std::cout << "\n[1. Glyph cache miss: FreeType rasterize, 95 ASCII glyphs, median of 9 runs]\n"
-              << "  size   gray us/glyph  gray bytes/glyph   lcd us/glyph  lcd bytes/glyph\n";
+    tessera::testing::out()
+        << "\n[1. Glyph cache miss: FreeType rasterize, 95 ASCII glyphs, median of 9 runs]\n"
+        << "  size   gray us/glyph  gray bytes/glyph   lcd us/glyph  lcd bytes/glyph\n";
     for (const std::uint16_t size :
          std::initializer_list<std::uint16_t>{12, 16, 24, 32, 48, 64, 128, 256, 512}) {
         double us[2] = {};
@@ -62,14 +62,16 @@ void miss_cost(GlyphRasterizer& rasterizer) {
             us[mode] = median(runs) * 1000.0 / 95.0;
             bytes[mode] = static_cast<double>(total) / 95.0;
         }
-        std::cout << std::setw(6) << size << std::fixed << std::setprecision(1) << std::setw(16)
-                  << us[0] << std::setw(18) << bytes[0] << std::setw(15) << us[1] << std::setw(17)
-                  << bytes[1] << "\n";
+        tessera::testing::out() << tessera::testing::setw(6) << size << tessera::testing::fixed
+                                << tessera::testing::setprecision(1) << tessera::testing::setw(16)
+                                << us[0] << tessera::testing::setw(18) << bytes[0]
+                                << tessera::testing::setw(15) << us[1] << tessera::testing::setw(17)
+                                << bytes[1] << "\n";
     }
 }
 
 void rebuild_on_scale_step(GlyphRasterizer& rasterizer) {
-    std::cout
+    tessera::testing::out()
         << "\n[2. Atlas rebuild when the render scale steps, 1024x1024 pages]\n"
         << "  A UI draws 4 text sizes (12, 14, 16, 20 CSS px) from the 95 ASCII glyphs. A scale\n"
         << "  step changes every pixel size, so the whole working set is rasterized again.\n"
@@ -106,11 +108,15 @@ void rebuild_on_scale_step(GlyphRasterizer& rasterizer) {
             }
         }
         // Pages are RGBA8 (glyph_atlas.hpp): four bytes a texel however few the glyph needs.
-        std::cout << std::fixed << std::setprecision(2) << std::setw(7) << scale << std::setw(9)
-                  << glyphs << std::setw(15) << median(runs) << std::setw(8)
-                  << (full_bytes / (1024ULL * 1024ULL * 4ULL)) << std::setw(23)
-                  << static_cast<double>(full_bytes) / (1024.0 * 1024.0) << std::setw(17)
-                  << static_cast<double>(dirty_bytes) / (1024.0 * 1024.0) << "\n";
+        tessera::testing::out() << tessera::testing::fixed << tessera::testing::setprecision(2)
+                                << tessera::testing::setw(7) << scale << tessera::testing::setw(9)
+                                << glyphs << tessera::testing::setw(15) << median(runs)
+                                << tessera::testing::setw(8)
+                                << (full_bytes / (1024ULL * 1024ULL * 4ULL))
+                                << tessera::testing::setw(23)
+                                << static_cast<double>(full_bytes) / (1024.0 * 1024.0)
+                                << tessera::testing::setw(17)
+                                << static_cast<double>(dirty_bytes) / (1024.0 * 1024.0) << "\n";
     }
 }
 
@@ -119,8 +125,9 @@ void rebuild_on_scale_step(GlyphRasterizer& rasterizer) {
 // (start), what the worker spends (run_one, off the UI thread in production), and what the UI
 // thread pays to place the finished bitmaps (install).
 void rebuild_off_thread(GlyphRasterizer& rasterizer) {
-    std::cout << "\n[4. The same rebuild with the rasterization on a worker, 1024x1024 pages]\n"
-              << "  scale   glyphs   UI start ms   worker ms   UI install ms   UI total ms\n";
+    tessera::testing::out()
+        << "\n[4. The same rebuild with the rasterization on a worker, 1024x1024 pages]\n"
+        << "  scale   glyphs   UI start ms   worker ms   UI install ms   UI total ms\n";
     for (const double scale : {1.25, 1.5, 2.0, 3.0}) {
         std::vector<double> starts;
         std::vector<double> works;
@@ -157,14 +164,17 @@ void rebuild_off_thread(GlyphRasterizer& rasterizer) {
         }
         const double s = median(starts);
         const double i = median(installs);
-        std::cout << std::fixed << std::setprecision(2) << std::setw(7) << scale << std::setw(9)
-                  << glyphs << std::setprecision(3) << std::setw(14) << s << std::setw(12)
-                  << median(works) << std::setw(16) << i << std::setw(14) << s + i << "\n";
+        tessera::testing::out() << tessera::testing::fixed << tessera::testing::setprecision(2)
+                                << tessera::testing::setw(7) << scale << tessera::testing::setw(9)
+                                << glyphs << tessera::testing::setprecision(3)
+                                << tessera::testing::setw(14) << s << tessera::testing::setw(12)
+                                << median(works) << tessera::testing::setw(16) << i
+                                << tessera::testing::setw(14) << s + i << "\n";
     }
 }
 
 void scrolling_column(GlyphRasterizer& rasterizer) {
-    std::cout
+    tessera::testing::out()
         << "\n[3. Atlas upload while scrolling a text column, 16 px, 512x512 pages]\n"
         << "  The column is 400 lines of printable ASCII (a long log or document). Each frame\n"
         << "  draws the 40 visible lines; scrolling moves the window by one line per frame.\n";
@@ -209,26 +219,28 @@ void scrolling_column(GlyphRasterizer& rasterizer) {
             later_ms += ms;
         }
     }
-    std::cout << std::fixed << std::setprecision(3) << "  frame 0 (cold): " << first_misses
-              << " misses, " << first_ms << " ms, " << first_frame_bytes << " bytes uploaded\n"
-              << "  frames 1-359: " << later_bytes << " bytes uploaded in total, "
-              << later_ms / 359.0 << " ms per frame to look up 3200 glyphs\n";
+    tessera::testing::out() << tessera::testing::fixed << tessera::testing::setprecision(3)
+                            << "  frame 0 (cold): " << first_misses << " misses, " << first_ms
+                            << " ms, " << first_frame_bytes << " bytes uploaded\n"
+                            << "  frames 1-359: " << later_bytes << " bytes uploaded in total, "
+                            << later_ms / 359.0 << " ms per frame to look up 3200 glyphs\n";
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "usage: glyph_raster_measure <font.ttf>\n";
+        tessera::testing::err() << "usage: glyph_raster_measure <font.ttf>\n";
         return 1;
     }
     auto loaded = FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "cannot load font: " << loaded.error().message << "\n";
+        tessera::testing::err() << "cannot load font: " << loaded.error().message << "\n";
         return 1;
     }
     GlyphRasterizer rasterizer(std::move(*loaded));
-    std::cout << "glyph_raster_measure: FreeType on one CPU thread, " << argv[1] << "\n";
+    tessera::testing::out() << "glyph_raster_measure: FreeType on one CPU thread, " << argv[1]
+                            << "\n";
     miss_cost(rasterizer);
     rebuild_on_scale_step(rasterizer);
     rebuild_off_thread(rasterizer);

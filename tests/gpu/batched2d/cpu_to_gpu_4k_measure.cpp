@@ -137,9 +137,10 @@ int main(int argc, char** argv) {
     try {
         const auto device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
         const std::uint64_t bytes_4k = static_cast<std::uint64_t>(k4kWidth) * k4kHeight * 4U;
-        std::cout << "cpu_to_gpu_4k: " << k4kWidth << "x" << k4kHeight
-                  << " RGBA8 = " << (bytes_4k / (1024.0 * 1024.0)) << " MiB per frame, "
-                  << kIterations << " iterations after " << kWarmup << " warm-up\n\n";
+        tessera::testing::out() << "cpu_to_gpu_4k: " << k4kWidth << "x" << k4kHeight
+                                << " RGBA8 = " << (bytes_4k / (1024.0 * 1024.0))
+                                << " MiB per frame, " << kIterations << " iterations after "
+                                << kWarmup << " warm-up\n\n";
 
         std::vector<std::uint8_t> frame(bytes_4k, 0);
         std::vector<std::uint8_t> staging_probe(bytes_4k, 0);
@@ -147,7 +148,7 @@ int main(int argc, char** argv) {
         double raster_sparse_ms = 0.0;
 
         // 5. Host-bandwidth floor.
-        std::cout << "[host floor]\n";
+        tessera::testing::out() << "[host floor]\n";
         const Sample memcpy_sample = time_it([&] {
             std::memcpy(staging_probe.data(), frame.data(), frame.size());
             // Keep the optimizer from dropping the copy.
@@ -159,10 +160,11 @@ int main(int argc, char** argv) {
         print_row("clear 4K RGBA8", clear_sample, bytes_4k);
 
         // 1. ThorVG CPU raster.
-        std::cout << "\n[1. ThorVG CPU raster 4K]\n";
+        tessera::testing::out() << "\n[1. ThorVG CPU raster 4K]\n";
         const auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);
         if (rasterizer == nullptr || rasterizer->backend_name() != "thorvg-cpu") {
-            std::cout << "ThorVG backend unavailable in this build; skipping raster rows\n";
+            tessera::testing::out()
+                << "ThorVG backend unavailable in this build; skipping raster rows\n";
         } else {
             std::vector<Scene> scenes;
             scenes.push_back({"sparse (30 shapes, small area)", sparse_scene()});
@@ -183,7 +185,7 @@ int main(int argc, char** argv) {
         }
 
         // 2. RHI upload of the raster buffer.
-        std::cout << "\n[2. RHI upload 4K (create_texture / Texture::write)]\n";
+        tessera::testing::out() << "\n[2. RHI upload 4K (create_texture / Texture::write)]\n";
         rhi::TextureDesc desc;
         desc.extent = {k4kWidth, k4kHeight};
         desc.pixels = frame.data();
@@ -225,7 +227,7 @@ int main(int argc, char** argv) {
         print_row("Texture::write 4K: until GPU has pixels", write_done, bytes_4k);
 
         // 3. Image path.
-        std::cout << "\n[3. ImageTextureCache miss (resample_nearest + upload)]\n";
+        tessera::testing::out() << "\n[3. ImageTextureCache miss (resample_nearest + upload)]\n";
         image::DecodedImage source;
         source.width = source.source_width = k4kWidth;
         source.height = source.source_height = k4kHeight;
@@ -273,7 +275,7 @@ int main(int argc, char** argv) {
         }
 
         // 4. Glyph-atlas style page writes.
-        std::cout << "\n[4. Whole-page writes (glyph atlas style)]\n";
+        tessera::testing::out() << "\n[4. Whole-page writes (glyph atlas style)]\n";
         for (const std::uint32_t side : {512U, 1024U, 2048U}) {
             rhi::TextureDesc page_desc;
             page_desc.extent = {side, side};
@@ -302,7 +304,8 @@ int main(int argc, char** argv) {
         if (const auto timings = tessera::rendering::vulkan::texture_create_timings(*device)) {
             const auto ms = [](std::uint64_t ns) { return static_cast<double>(ns) / 1.0e6; };
             const double calls = timings->calls > 0 ? static_cast<double>(timings->calls) : 1.0;
-            std::cout << "\n[create_texture per-step timers, " << timings->calls << " calls]\n";
+            tessera::testing::out()
+                << "\n[create_texture per-step timers, " << timings->calls << " calls]\n";
             std::printf("vmaCreateImage            avg=%8.3f  max=%8.3f ms\n",
                         ms(timings->image_ns) / calls, ms(timings->image_ns_max));
             std::printf("staging write (memcpy)    avg=%8.3f  max=%8.3f ms\n",
@@ -312,7 +315,8 @@ int main(int argc, char** argv) {
         }
 
         // 6. Per-frame budget summary.
-        std::cout << "\n[budget: what one animated 4K vector frame costs on this path]\n";
+        tessera::testing::out()
+            << "\n[budget: what one animated 4K vector frame costs on this path]\n";
         const double upload_ms = write_cpu.median;
         if (raster_dense_ms > 0.0) {
             print_budget("dense raster + Texture::write (CPU side)", raster_dense_ms + upload_ms);
@@ -322,7 +326,7 @@ int main(int argc, char** argv) {
         }
         print_budget("image 4K miss (resample + upload, to GPU)", image_4k_ms);
     } catch (const std::exception& error) {
-        std::cerr << "cpu_to_gpu_4k_measure: skipped (" << error.what() << ")\n";
+        tessera::testing::err() << "cpu_to_gpu_4k_measure: skipped (" << error.what() << ")\n";
         return 1;
     }
     return 0;

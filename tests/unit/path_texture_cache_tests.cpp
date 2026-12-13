@@ -11,11 +11,11 @@
 #include "tessera/rendering/path/path_scale.hpp"
 #include "tessera/rendering/path/path_texture_cache.hpp"
 #include "tessera/rendering/path/path_texture_key.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <vector>
 
@@ -105,7 +105,8 @@ bool cached_bytes_match_direct() {
     const bool same = texture->bytes().size() == direct.size() &&
                       std::equal(texture->bytes().begin(), texture->bytes().end(), direct.begin());
     const std::uint64_t hash = fnv1a(texture->bytes());
-    std::cout << "path_texture_cache: pattern_fnv=0x" << std::hex << hash << std::dec << "\n";
+    tessera::testing::out() << "path_texture_cache: pattern_fnv=0x" << tessera::testing::hex << hash
+                            << tessera::testing::dec << "\n";
     return expect(same, "uploaded texture bytes equal a direct rasterizer run") &&
            expect(hash == kExpectedPatternFnv,
                   "pattern hash matches the checked-in cross-process value");
@@ -482,9 +483,9 @@ int main() {
     ok = scale_path_shapes_rule() && ok;
 
     if (!ok) {
-        std::cerr << "path_texture_cache: FAILED\n";
+        tessera::testing::err() << "path_texture_cache: FAILED\n";
         return 1;
     }
-    std::cout << "path_texture_cache: ok\n";
+    tessera::testing::out() << "path_texture_cache: ok\n";
     return 0;
 }
