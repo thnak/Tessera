@@ -46,6 +46,13 @@ public:
     // declarations of the same name.
     void add_local(std::string name);
 
+    // ADR-066 item 4: binds a case body's state-parameter spelling (`s`) to the reducer cell's IR
+    // id (`state::state`). The alias is checked before `entries_`, so — exactly as a JS parameter
+    // shadows an outer binding — it wins over a component declaration of the same name (a
+    // `useState` called `form` cannot steal a reducer whose parameter is also `form`). An empty
+    // alias list (every other caller) leaves resolution unchanged.
+    void add_state_alias(std::string source_name, std::string ir_id);
+
     // ADR-066 item 2: a `const x = <PureExpr>;` inside a handler body. It is a local like a
     // component-level one, so it is inlined at each use (decision 8) rather than referenced; this
     // records the initializer so `local_binding` can hand it back. `declared_type` reads the
@@ -108,7 +115,10 @@ private:
     // initializer to inline.
     void record_const_local(const jsx::Statement& statement, std::string_view name);
 
-    std::vector<Entry> entries_;      // declarations, in analysis order
+    std::vector<Entry> entries_; // declarations, in analysis order
+    // State-parameter aliases (`s` -> `state::state`), checked before `entries_` (and inside the
+    // dotted fallback below) so the parameter shadows a same-spelled component binding.
+    std::vector<Entry> state_aliases_;
     std::vector<std::string> locals_; // checked first
     std::string props_param_;         // the non-destructured parameter, or empty
     // One entry per behavior hook call that returns outputs: the local name the call was bound to

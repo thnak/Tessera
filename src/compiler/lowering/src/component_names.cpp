@@ -167,6 +167,10 @@ void ComponentNames::add_local(std::string name) {
     locals_.push_back(std::move(name));
 }
 
+void ComponentNames::add_state_alias(std::string source_name, std::string ir_id) {
+    state_aliases_.push_back({std::move(source_name), std::move(ir_id)});
+}
+
 void ComponentNames::add_const_local(std::string name, const jsx::Expr* initializer,
                                      std::optional<std::string> type) {
     if (initializer == nullptr) {
@@ -201,6 +205,14 @@ std::optional<std::string> ComponentNames::resolve(std::string_view source_name)
             }
         }
     }
+    // A reducer case body's state parameter (ADR-066 item 4) shadows every component declaration
+    // of the same spelling, exactly as a JS parameter shadows an outer binding: the colliding
+    // `useState` cell must not answer `form.count` here. Empty for every other caller.
+    for (const Entry& alias : state_aliases_) {
+        if (alias.name == source_name) {
+            return alias.id;
+        }
+    }
     for (const Entry& entry : entries_) {
         if (entry.name == source_name) {
             return entry.id;
@@ -212,6 +224,13 @@ std::optional<std::string> ComponentNames::resolve(std::string_view source_name)
     // rather than here.
     if (dot != std::string_view::npos) {
         const std::string_view base = source_name.substr(0, dot);
+        // The alias's dotted fallback first, for the same shadowing reason as the exact match
+        // above: `s.count` is the cell's field, never the colliding binding's.
+        for (const Entry& alias : state_aliases_) {
+            if (alias.name == base) {
+                return alias.id + std::string(source_name.substr(dot));
+            }
+        }
         for (const Entry& entry : entries_) {
             if (entry.name == base) {
                 return entry.id + std::string(source_name.substr(dot));
@@ -266,6 +285,16 @@ std::optional<LocalBinding> ComponentNames::local_binding(std::string_view sourc
     for (const std::string& local : locals_) {
         if (local == source_name) {
             return std::nullopt;
+        }
+    }
+    // A reducer state parameter (`add_state_alias`) shadows a `const` local of the same spelling
+    // inside its case body, exactly as it shadows a component entry in `resolve`.
+    {
+        const std::string_view alias_base = source_name.substr(0, source_name.find('.'));
+        for (const Entry& alias : state_aliases_) {
+            if (alias.name == alias_base) {
+                return std::nullopt;
+            }
         }
     }
     // `row.title` for `const row = props.row;`: the base is the local, the rest is the field to
