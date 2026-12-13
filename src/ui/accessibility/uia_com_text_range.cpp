@@ -179,6 +179,21 @@ HRESULT STDMETHODCALLTYPE UiaComTextRange::GetBoundingRectangles(SAFEARRAY** out
     return rect_array(bounds, non_empty, out);
 }
 
+HRESULT STDMETHODCALLTYPE UiaComTextRange::GetChildren(SAFEARRAY** out) {
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
+    *out = nullptr;
+    // A range here spans one element's text, so it never has child ranges. An empty VT_UNKNOWN
+    // array is the "no children" answer the other array getters in this adapter give.
+    SAFEARRAY* array = SafeArrayCreateVector(VT_UNKNOWN, 0, 0);
+    if (array == nullptr) {
+        return E_OUTOFMEMORY;
+    }
+    *out = array;
+    return S_OK;
+}
+
 HRESULT STDMETHODCALLTYPE UiaComTextRange::GetEnclosingElement(::IRawElementProviderSimple** out) {
     if (out == nullptr) {
         return E_INVALIDARG;
@@ -302,6 +317,12 @@ HRESULT STDMETHODCALLTYPE UiaComTextRange::MoveEndpointByUnit(TextPatternRangeEn
         *out = moved;
         return S_OK;
     });
+}
+
+HRESULT STDMETHODCALLTYPE UiaComTextRange::AddToSelection() {
+    // One selection per element (`SupportedTextSelection_Single`); there is no multi-selection
+    // collection for this range to join. Same answer as `RemoveFromSelection` below.
+    return static_cast<HRESULT>(UIA_E_NOTSUPPORTED);
 }
 
 HRESULT STDMETHODCALLTYPE UiaComTextRange::RemoveFromSelection() {
