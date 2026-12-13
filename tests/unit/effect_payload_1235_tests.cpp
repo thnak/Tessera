@@ -116,7 +116,8 @@ void test_inline_effect_cleanup_runs() {
         "  const [title, setTitle] = useState(\"idle\");\n"
         "  useEffect(() => { nav.push(title); return () => { nav.push(title); }; }, [title]);\n";
     const Fixture file(component(body, "<View />"), &manifest);
-    check(!file.analyzed.has_errors(), "an inline effect with a cleanup analyses: " + file.first_code());
+    check(!file.analyzed.has_errors(),
+          "an inline effect with a cleanup analyses: " + file.first_code());
     lowering::ModuleLoweringResult lowered = lower(file);
     check(lowered.has_value(), first_message(lowered));
     if (!lowered) {
@@ -177,11 +178,9 @@ void test_bound_effect_cleanup_is_a_binding() {
 // handler (the store-action half is pinned by `codegen_store_tsx_runtime`).
 void test_text_value_reaches_a_service_call() {
     const services::ServicesManifest manifest = make_manifest();
-    const std::string body =
-        "  const nav = useService<Navigator>();\n"
-        "  const [name, setName] = useState(\"\");\n";
-    const std::string root =
-        "<TextInput value={name} onChange={(e) => nav.search(e.value)} />";
+    const std::string body = "  const nav = useService<Navigator>();\n"
+                             "  const [name, setName] = useState(\"\");\n";
+    const std::string root = "<TextInput value={name} onChange={(e) => nav.search(e.value)} />";
     const Fixture file(component(body, root), &manifest);
     check(!file.analyzed.has_errors(),
           "a service call taking `e.value` analyses: " + file.first_code());
@@ -202,8 +201,7 @@ void test_text_value_reaches_a_service_call() {
 void test_text_submit_value_reaches_a_setter() {
     const services::ServicesManifest manifest = make_manifest();
     const std::string body = "  const [name, setName] = useState(\"\");\n";
-    const std::string root =
-        "<TextInput value={name} onSubmit={(e) => setName(e.value)} />";
+    const std::string root = "<TextInput value={name} onSubmit={(e) => setName(e.value)} />";
     const Fixture file(component(body, root), &manifest);
     check(!file.analyzed.has_errors(),
           "a submit handler taking `e.value` analyses: " + file.first_code());
@@ -234,8 +232,7 @@ void test_scalar_callback_value_reaches_a_setter() {
         "  return <Stepper onChange={(v: int) => setLevel(v)} />;\n"
         "}\n";
     const Fixture file(text, nullptr);
-    check(!file.analyzed.has_errors(),
-          "a scalar callback payload analyses: " + file.first_code());
+    check(!file.analyzed.has_errors(), "a scalar callback payload analyses: " + file.first_code());
     lowering::ModuleLoweringResult lowered = lower(file);
     check(lowered.has_value(), first_message(lowered));
     if (!lowered) {
@@ -264,15 +261,15 @@ void test_dispatch_payload_is_refused() {
         "}\n"
         "export function A() {\n"
         "  const [state, dispatch] = useReducer(reduce, { count: 0 });\n"
-        "  return <Button onClick={() => dispatch({ type: \"increment\", by: 2 })}><Text>x</Text></Button>;\n"
+        "  return <Button onClick={() => dispatch({ type: \"increment\", by: 2 "
+        "})}><Text>x</Text></Button>;\n"
         "}\n";
     const Fixture file(text, nullptr);
     lowering::ModuleLoweringResult lowered = lower(file);
     check(!lowered.has_value(), "a dispatch carrying a payload member is refused");
     if (!lowered) {
-        const std::string code = lowered.error().empty()
-                                     ? std::string()
-                                     : std::string(lowered.error().front().code);
+        const std::string code =
+            lowered.error().empty() ? std::string() : std::string(lowered.error().front().code);
         check(code == "TESSERA_REACT_REDUCER_FORM",
               "the refusal names the limited dispatch form: " + code);
     }
