@@ -62,7 +62,7 @@ loading or empty.
 
 Children: `DataGrid` takes one `DataGridHeader` and a body (cell navigation: a `View role="rowgroup" focusGroup="grid"` of `DataGridNavRow`s of `DataGridNavCell`s) (give it `className="tdg-body"`, and a height for a scrolling one); the body is a `VirtualList role="rowgroup"` of caller row components (long grids; a `VirtualList` takes no `focusGroup`, so its rows are tab stops) or a `View role="rowgroup" focusGroup="vertical"` of
 `DataGridRow`s (one page). `DataGridHeader` takes head cells, `DataGridRow` takes cells (the cell template), a cell any content.
-The part hosts are `display: contents` (the type selectors at the top of `datagrid.css`; a component host sizes to its content, so the cell's `width` or flex-grow would never reach the row), and a caller's row component needs the same rule. A row inside a `VirtualList` is a caller component with scalar props that renders `DataGridRow` (the item template takes one
+The part hosts are `display: contents` by the component-host default (ADR-136; the type selectors at the top of `datagrid.css` restate it, so the cell's `width` or flex-grow reaches the row), and a caller's row component gets the same default with no rule of its own. A row inside a `VirtualList` is a caller component with scalar props that renders `DataGridRow` (the item template takes one
 component instance, #1219; see `samples/gallery/DataGridDemoRow.tsx`).
 
 ## 4. Behavior rules

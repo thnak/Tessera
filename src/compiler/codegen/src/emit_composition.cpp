@@ -338,6 +338,8 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         // The component name types the host for selector matching: the host side of a `::part()`
         // selector names the component (`Button::part(label)`, stylesheet-v1 section 6.3).
         writer.line(variable + "->set_component_name(\"" + target->name + "\");");
+        // ADR-136: the host is `display: contents` by default in the cascade; a size-observing
+        // root needs no exemption (the observer reads the root's own box).
     }
     if (!node.automation_id.empty()) {
         unsigned long long automation = 0;

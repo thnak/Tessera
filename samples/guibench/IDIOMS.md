@@ -67,8 +67,8 @@ and the 3000-item content pass of the generated `App` update.
   segments have no accessible name per item for the same reason (the name is a component prop instead).
 - **Four KPI observables.** `kpis[0]` indexing is rejected, and a record cannot carry the sparkline list, so
   the service publishes `kpi0..kpi3` and `spark0..spark3` and `App.tsx` writes four `KpiCard`s.
-- **Library hosts.** `Icon`, `IconGlyph`, `Button`, `Switch` and `Checkbox` need `display: contents` on the
-  component host in the app sheet; the checkbox tick shows only with `icon.css` loaded and the generated
+- **Library hosts.** `Icon`, `IconGlyph`, `Button`, `Switch` and `Checkbox` are `display: contents` by the
+  component-host default (ADR-136; the app sheet restates it); the checkbox tick shows only with `icon.css` loaded and the generated
   vector-asset bundle passed to the window and to the capture (`options.vector_assets`), else the box is
   empty with no diagnostic.
 
