@@ -44,29 +44,51 @@ endif()
 file(MAKE_DIRECTORY "${_header_dir}")
 get_filename_component(_header_name "${_header}" NAME)
 
-# Normalization rule shared with the runtime lookup (asset_bundle.hpp): '/' separators only, one
-# optional leading '/' stripped, no empty/"."/".." segments, allowed charset, case-sensitive.
-function(embed_normalize_name raw out_var)
+# Normalization rule shared with the runtime lookup (asset_bundle.hpp; normative statement:
+# `assets.images` in docs/specs/project-config-v1.md): '/' separators only, one optional leading
+# '/' stripped, no empty/"."/".." segments, allowed charset
+# [A-Za-z0-9._/+@~()\[\]/] (the export punctuation of #1727), case-sensitive. CMake's regex dialect
+# does not evaluate a bracket character class containing '[' and ']' (escaped or not, the whole
+# pattern then matches nothing), so the charset is checked character by character instead — which
+# also lets the refusal name the offending character.
+function(embed_normalize_name raw out_var reason_var)
     set(_name "${raw}")
     if (_name MATCHES "^/")
         string(SUBSTRING "${_name}" 1 -1 _name)
     endif()
     if (_name STREQUAL "")
         set(${out_var} "" PARENT_SCOPE)
+        set(${reason_var} "the name is empty" PARENT_SCOPE)
         return()
     endif()
-    if (NOT _name MATCHES "^[A-Za-z0-9._/-]+$")
-        set(${out_var} "" PARENT_SCOPE)
-        return()
-    endif()
+    string(LENGTH "${_name}" _name_length)
+    set(_index 0)
+    while(_index LESS _name_length)
+        string(SUBSTRING "${_name}" ${_index} 1 _char)
+        if (NOT _char MATCHES "^[A-Za-z0-9._/+@~()/-]$" AND NOT _char MATCHES "^\\[|\\]$"
+            AND NOT _char STREQUAL "/")
+            set(${out_var} "" PARENT_SCOPE)
+            set(${reason_var}
+                "the character '${_char}' is not allowed in an asset name ([A-Za-z0-9._/+@~()\\[\\]/] and `/` separators only)"
+                PARENT_SCOPE)
+            return()
+        endif()
+        math(EXPR _index "${_index} + 1")
+    endwhile()
     string(REPLACE "/" ";" _segments "${_name}")
     foreach(_segment IN LISTS _segments)
-        if (_segment STREQUAL "" OR _segment STREQUAL "." OR _segment STREQUAL "..")
+        if (_segment STREQUAL "")
             set(${out_var} "" PARENT_SCOPE)
+            set(${reason_var} "an empty path segment" PARENT_SCOPE)
+            return()
+        elseif (_segment STREQUAL "." OR _segment STREQUAL "..")
+            set(${out_var} "" PARENT_SCOPE)
+            set(${reason_var} "the segment '${_segment}' is not allowed" PARENT_SCOPE)
             return()
         endif()
     endforeach()
     set(${out_var} "${_name}" PARENT_SCOPE)
+    set(${reason_var} "" PARENT_SCOPE)
 endfunction()
 
 function(embed_mime_for path out_var)
@@ -111,10 +133,10 @@ foreach(_line IN LISTS _manifest_lines)
         message(FATAL_ERROR
             "embed_assets: manifest line ${_line_number} has an empty name or path")
     endif()
-    embed_normalize_name("${_raw_name}" _name)
+    embed_normalize_name("${_raw_name}" _name _reason)
     if (_name STREQUAL "")
         message(FATAL_ERROR
-            "embed_assets: manifest line ${_line_number} has an invalid asset name")
+            "embed_assets: manifest line ${_line_number} has an invalid asset name '${_raw_name}': ${_reason}")
     endif()
     get_filename_component(_asset_path "${_raw_path}" ABSOLUTE BASE_DIR "${_manifest_dir}")
     if (NOT EXISTS "${_asset_path}")

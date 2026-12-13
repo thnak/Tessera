@@ -125,7 +125,7 @@ is compiled; the manifest, the check and its diagnostics are in
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | `fonts` | string[] | `[]` | Committed font files (OFL = SIL Open Font License, FTL = FreeType License; licenses preserved) |
-| `images` | string[] | `[]` | Directories or files |
+| `images` | string[] | `[]` | Directories or files. Each file's asset name is its project-relative POSIX path and must be normalized: `/` is the only separator, no empty, `.` or `..` segments and no trailing `/`, and only `A-Z a-z 0-9 . _ - + @ ~ ( ) [ ]` plus `/` — so export names such as `Britain-25-(1).webp`, `photo@2x.png` and `scan[final].png` are valid, while space, `,` and `:` are not (`,` separates `srcSet` candidates and `:` reads as a scheme or drive letter). A refused name is reported with the offending character or segment. This is the normative statement of the asset-name charset; `asset_bundle.hpp` (`normalize_asset_name`), codegen and the generators mirror it (#1727) |
 | `imageMaxFileBytes` | integer | 16777216 | Maximum size of one image file ([`resources.md`](../design/resources.md) section 2.1) |
 | `imageMaxDimension` | integer | 8192 | Maximum image width or height in pixels |
 | `imageMaxDecodedBytes` | integer | 67108864 | Maximum decoded size, width x height x 4 |

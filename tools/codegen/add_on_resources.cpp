@@ -52,12 +52,29 @@ std::string fnv_hex(std::string_view bytes) {
     return text;
 }
 
-// The embedded asset set's name charset (cmake/embed_assets.cmake, asset_bundle.hpp).
-bool embeddable_name(std::string_view name) {
-    return std::ranges::all_of(name, [](char c) {
-        return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '.' || c == '_' ||
-               c == '/' || c == '-';
-    });
+// The embedded asset set's name charset (cmake/embed_assets.cmake, asset_bundle.hpp; the normative
+// statement is `assets.images` in docs/specs/project-config-v1.md). On failure `reason` names the
+// offending character (#1727).
+bool embeddable_name(std::string_view name, std::string& reason) {
+    for (const char c : name) {
+        const auto byte = static_cast<unsigned char>(c);
+        const bool allowed = std::isalnum(byte) != 0 || c == '.' || c == '_' || c == '/' ||
+                             c == '-' || c == '+' || c == '@' || c == '~' || c == '(' || c == ')' ||
+                             c == '[' || c == ']';
+        if (!allowed) {
+            if (byte < 0x20 || byte == 0x7F) {
+                constexpr char kHex[] = "0123456789abcdef";
+                reason = "the control character U+00";
+                reason += kHex[(byte >> 4) & 0xF];
+                reason += kHex[byte & 0xF];
+            } else {
+                reason = "the character `" + std::string(1, c) + "`";
+            }
+            reason += " is not allowed in an asset name";
+            return false;
+        }
+    }
+    return true;
 }
 
 std::string provider_text(const std::string& package) {
@@ -160,11 +177,13 @@ bool merge_assets(const ProjectIdentity& identity, const LoadedAddOn& add_on, Ou
                                    " collides with asset `" + other.name + "` of " +
                                    provider_text(other.package));
         }
-        if (!embeddable_name(name)) {
+        std::string reason;
+        if (!embeddable_name(name, reason)) {
             return fail_add_on(outcome, "TESSERA_PACKAGE_ASSET_NAME",
                                "asset `" + name + "` of " + provider_text(add_on.package) +
-                                   " has a name outside [A-Za-z0-9._/-], which the embedded asset "
-                                   "set cannot hold");
+                                   " is not a normalized asset name: " + reason +
+                                   " ([A-Za-z0-9._/+@~()\\[\\]/] and `/` separators only), which "
+                                   "the embedded asset set cannot hold");
         }
         if (out.assets.size() >= kMaxAssetFiles) {
             return fail_add_on(outcome, "TESSERA_PACKAGE_ASSET_LIMIT",

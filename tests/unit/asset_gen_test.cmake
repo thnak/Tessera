@@ -88,5 +88,53 @@ execute_process(
 if (invalid_result EQUAL 0)
     message(FATAL_ERROR "asset_gen_test: an invalid asset name was accepted")
 endif()
+# The refusal names the offending segment (#1727), not just "invalid asset name".
+if (NOT ("${invalid_output}${invalid_error}" MATCHES "segment '\\.\\.'"))
+    message(FATAL_ERROR
+        "asset_gen_test: the invalid-name refusal does not name the segment: ${invalid_output}${invalid_error}")
+endif()
+
+# #1727: export punctuation in a manifest name is accepted and embedded verbatim.
+file(WRITE "${WORK}/punctuated.manifest"
+    "Britain-25-(1).webp = ${WORK}/punctuated.bin\nphoto@2x.png = ${WORK}/punctuated.bin\nscan[final]+~.png = ${WORK}/punctuated.bin\n")
+file(WRITE "${WORK}/punctuated.bin" "x")
+execute_process(
+    COMMAND "${CMAKE_COMMAND}" "-DMANIFEST=${WORK}/punctuated.manifest"
+            "-DNAMESPACE=test::punctuated"
+            "-DHEADER=${WORK}/punctuated.hpp" "-DSOURCE=${WORK}/punctuated.cpp"
+            -P "${EMBED_SCRIPT}"
+    RESULT_VARIABLE punctuated_result
+    OUTPUT_VARIABLE punctuated_output
+    ERROR_VARIABLE punctuated_error)
+if (NOT punctuated_result EQUAL 0)
+    message(FATAL_ERROR
+        "asset_gen_test: export punctuation was refused: ${punctuated_output}${punctuated_error}")
+endif()
+file(READ "${WORK}/punctuated.cpp" _punctuated_cpp)
+foreach(_expected "Britain-25-(1).webp" "photo@2x.png" "scan[final]+~.png")
+    string(FIND "${_punctuated_cpp}" "${_expected}" _at)
+    if (_at EQUAL -1)
+        message(FATAL_ERROR
+            "asset_gen_test: '${_expected}' is missing from the generated table")
+    endif()
+endforeach()
+
+# A refused character is named (#1727): the space, and the comma a srcSet would split on.
+file(WRITE "${WORK}/spaced.manifest" "my photo.png = ${WORK}/punctuated.bin\n")
+execute_process(
+    COMMAND "${CMAKE_COMMAND}" "-DMANIFEST=${WORK}/spaced.manifest"
+            "-DNAMESPACE=test::spaced"
+            "-DHEADER=${WORK}/spaced.hpp" "-DSOURCE=${WORK}/spaced.cpp"
+            -P "${EMBED_SCRIPT}"
+    RESULT_VARIABLE spaced_result
+    OUTPUT_VARIABLE spaced_output
+    ERROR_VARIABLE spaced_error)
+if (spaced_result EQUAL 0)
+    message(FATAL_ERROR "asset_gen_test: a name with a space was accepted")
+endif()
+if (NOT ("${spaced_output}${spaced_error}" MATCHES "character ' '"))
+    message(FATAL_ERROR
+        "asset_gen_test: the space refusal does not name the character: ${spaced_output}${spaced_error}")
+endif()
 
 message(STATUS "asset_gen_test: ok")

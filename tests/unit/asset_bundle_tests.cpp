@@ -116,6 +116,28 @@ bool lookup_contract() {
             ok = false;
         }
     }
+
+    // #1727: export punctuation is a valid normalized name, so a lookup for it is a miss
+    // (`not_found`), never `invalid_name`. The generated tables hold the name as a string
+    // literal, so nothing downstream needs the characters encoded.
+    const char* const export_names[] = {"assets/Britain-25-(1).webp", "assets/photo@2x.png",
+                                        "assets/a+b~c.png", "assets/scan[final].png",
+                                        "icons/a(1)@2x+[final]~.svg"};
+    for (const char* name : export_names) {
+        if (!expect(bundle.find(name).error() == assets::AssetError::not_found,
+                    "an export-punctuation name is valid (a miss, not invalid_name)")) {
+            ok = false;
+        }
+    }
+    // Space, ',' and ':' stay refused: ',' separates srcSet candidates and ':' reads as a scheme.
+    const char* const refused_names[] = {"assets/my photo.png", "assets/a,b.png", "assets/a:b.png",
+                                         "assets/a\"b.png"};
+    for (const char* name : refused_names) {
+        if (!expect(bundle.find(name).error() == assets::AssetError::invalid_name,
+                    "a refused character reports invalid_name")) {
+            ok = false;
+        }
+    }
     return ok;
 }
 

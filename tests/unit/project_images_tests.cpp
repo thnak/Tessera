@@ -172,6 +172,79 @@ export function App() {
               "a project with no assets.images writes no image header");
     }
 
+    // #1727: an export file name with parentheses — and the other audited punctuation — embeds
+    // under its project path and is named by the `<Image>` payload. The name is a string key in
+    // the generated table (a C++ string literal), never an identifier, so the emitter needs no
+    // encoding. The bytes are a real PNG under a `.webp` name; the probe sniffs the content.
+    {
+        const fs::path project = work / "export_names";
+        write_text(project / "tessera.json", R"({
+  "schemaVersion": 2,
+  "app": { "name": "imgapp", "namespace": "imgapp", "entry": "ui/App.tsx" },
+  "assets": { "images": ["assets/scenes"] }
+}
+)");
+        write_text(project / "ui" / "App.tsx", R"(
+export function App() {
+  return (
+    <View className="root">
+      <Image src="assets/scenes/Britain-25-(1).webp" alt="Britain" />
+    </View>
+  );
+}
+)");
+        write_bytes(project / "assets" / "scenes" / "Britain-25-(1).webp",
+                    read_bytes(fixture_dir / "checker.png"));
+        write_bytes(project / "assets" / "scenes" / "photo@2x.png",
+                    read_bytes(fixture_dir / "checker.png"));
+        write_bytes(project / "assets" / "scenes" / "scan[final]+~.png",
+                    read_bytes(fixture_dir / "checker.png"));
+        const fs::path out = project / "generated";
+        const int status = run_cli(cli,
+                                   "--out " + quoted(out) + " --root " + quoted(project) + " " +
+                                       quoted(project / "ui" / "App.tsx"),
+                                   work / "d.log");
+        check(status == 0,
+              "export punctuation in asset names generates: " + read_file(work / "d.log"));
+        const std::string header = [&] {
+            for (const fs::directory_entry& entry : fs::directory_iterator(out)) {
+                if (entry.path().filename().string().ends_with("_images.hpp")) {
+                    return read_file(entry.path());
+                }
+            }
+            return std::string{};
+        }();
+        check(header.find("{\"assets/scenes/Britain-25-(1).webp\", ") != std::string::npos,
+              "the parenthesized name is embedded verbatim");
+        check(header.find("{\"assets/scenes/photo@2x.png\", ") != std::string::npos,
+              "the @ name is embedded verbatim");
+        check(header.find("{\"assets/scenes/scan[final]+~.png\", ") != std::string::npos,
+              "the bracket/plus/tilde name is embedded verbatim");
+        const std::string base = read_file(out / "App.g.hpp");
+        check(base.find("image_mut().asset = \"assets/scenes/Britain-25-(1).webp\"") !=
+                  std::string::npos,
+              "the payload names the parenthesized asset");
+    }
+
+    // #1727: a refused character fails the collection and is named — the space that drove the
+    // report — while the TESSERA_JSX_IMAGE_SRC code stays stable.
+    {
+        const fs::path project = work / "refused_space";
+        make_project(project, fixture_dir, R"({ "images": ["assets/scenes"] })");
+        write_bytes(project / "assets" / "scenes" / "my photo.png",
+                    read_bytes(fixture_dir / "checker.png"));
+        const int status = run_cli(cli,
+                                   "--out " + quoted(project / "generated") + " --root " +
+                                       quoted(project) + " " + quoted(project / "ui" / "App.tsx"),
+                                   work / "e.log");
+        check(status == 1, "a space in an asset name fails the run");
+        const std::string log = read_file(work / "e.log");
+        check(log.find("TESSERA_JSX_IMAGE_SRC") != std::string::npos,
+              "the refusal keeps TESSERA_JSX_IMAGE_SRC");
+        check(log.find("the character ` ` is not allowed") != std::string::npos,
+              "the refusal names the space: " + log);
+    }
+
     // A file that is not PNG/JPEG/WebP fails the build with the format code.
     {
         const fs::path project = work / "bad_format";

@@ -208,9 +208,14 @@ int main(int argc, char** argv) {
           "two add-ons contributing one asset name (case-insensitively) collide");
     fs::remove(other / "icons" / "A.svg");
     write_file(other / "icons" / "has space.svg", "<svg/>");
-    check(run() == 1 && log_has("TESSERA_PACKAGE_ASSET_NAME"),
-          "an asset name outside the embedded set's charset is rejected");
+    check(run() == 1 && log_has("TESSERA_PACKAGE_ASSET_NAME") &&
+              log_has("the character ` ` is not allowed"),
+          "an asset name outside the embedded set's charset is rejected, naming the character");
     fs::remove(other / "icons" / "has space.svg");
+    // #1727: export punctuation in an add-on asset name embeds like any other name.
+    write_file(other / "icons" / "glow(1)@2x.svg", "<svg/>");
+    check(run() == 0, "a parenthesized/@ add-on asset name merges: " + read_file(log));
+    fs::remove(other / "icons" / "glow(1)@2x.svg");
     check(run() == 0, "distinct asset names merge: " + read_file(log));
 
     // Shaders.
