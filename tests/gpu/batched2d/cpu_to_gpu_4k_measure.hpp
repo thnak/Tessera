@@ -8,14 +8,13 @@
 #include "tessera/rendering/image/image_texture_cache.hpp"
 #include "tessera/rendering/path/path_model.hpp"
 #include "tessera/rendering/rhi/device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <iomanip>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -64,18 +63,25 @@ inline void print_row(const std::string& name, const Sample& sample, std::uint64
     // bytes / ms / 1e6 = GB/s with decimal giga.
     const double gbps =
         sample.median > 0.0 ? static_cast<double>(bytes) / (sample.median * 1.0e6) : 0.0;
-    std::cout << std::left << std::setw(46) << name << std::right << std::fixed
-              << std::setprecision(3) << " min=" << std::setw(8) << sample.min
-              << " med=" << std::setw(8) << sample.median << " max=" << std::setw(8) << sample.max
-              << " ms  " << std::setprecision(2) << std::setw(6) << gbps << " GB/s\n";
+    tessera::testing::out() << tessera::testing::left << tessera::testing::setw(46) << name
+                            << tessera::testing::right << tessera::testing::fixed
+                            << tessera::testing::setprecision(3)
+                            << " min=" << tessera::testing::setw(8) << sample.min
+                            << " med=" << tessera::testing::setw(8) << sample.median
+                            << " max=" << tessera::testing::setw(8) << sample.max << " ms  "
+                            << tessera::testing::setprecision(2) << tessera::testing::setw(6)
+                            << gbps << " GB/s\n";
 }
 
 inline void print_budget(const std::string& name, double median_ms) {
-    std::cout << "  " << std::left << std::setw(44) << name << std::right << std::fixed
-              << std::setprecision(1) << std::setw(7) << median_ms << " ms  = " << std::setw(5)
-              << (median_ms / (1000.0 / 60.0)) * 100.0 << "% of 60Hz, " << std::setw(5)
-              << (median_ms / (1000.0 / 120.0)) * 100.0 << "% of 120Hz, " << std::setw(5)
-              << (median_ms / (1000.0 / 240.0)) * 100.0 << "% of 240Hz\n";
+    tessera::testing::out() << "  " << tessera::testing::left << tessera::testing::setw(44) << name
+                            << tessera::testing::right << tessera::testing::fixed
+                            << tessera::testing::setprecision(1) << tessera::testing::setw(7)
+                            << median_ms << " ms  = " << tessera::testing::setw(5)
+                            << (median_ms / (1000.0 / 60.0)) * 100.0 << "% of 60Hz, "
+                            << tessera::testing::setw(5) << (median_ms / (1000.0 / 120.0)) * 100.0
+                            << "% of 120Hz, " << tessera::testing::setw(5)
+                            << (median_ms / (1000.0 / 240.0)) * 100.0 << "% of 240Hz\n";
 }
 
 // Per-call latency distribution: the spike hypothesis is about the tail, so median alone hides it.
@@ -102,17 +108,20 @@ struct Tail {
 }
 
 inline void print_tail(const std::string& name, const Tail& tail, std::size_t calls) {
-    std::cout << std::left << std::setw(46) << name << std::right << std::fixed
-              << std::setprecision(3) << " p50=" << std::setw(8) << tail.p50
-              << " p99=" << std::setw(8) << tail.p99 << " max=" << std::setw(8) << tail.max
-              << " ms  spikes(>3x p50)=" << tail.spike_indices.size() << "/" << calls;
+    tessera::testing::out() << tessera::testing::left << tessera::testing::setw(46) << name
+                            << tessera::testing::right << tessera::testing::fixed
+                            << tessera::testing::setprecision(3)
+                            << " p50=" << tessera::testing::setw(8) << tail.p50
+                            << " p99=" << tessera::testing::setw(8) << tail.p99
+                            << " max=" << tessera::testing::setw(8) << tail.max
+                            << " ms  spikes(>3x p50)=" << tail.spike_indices.size() << "/" << calls;
     if (!tail.spike_indices.empty()) {
-        std::cout << " at call#";
+        tessera::testing::out() << " at call#";
         for (std::size_t i = 0; i < std::min<std::size_t>(tail.spike_indices.size(), 8); ++i) {
-            std::cout << ' ' << tail.spike_indices[i];
+            tessera::testing::out() << ' ' << tail.spike_indices[i];
         }
     }
-    std::cout << "\n";
+    tessera::testing::out() << "\n";
 }
 
 // The same arithmetic as the image cache's `resample_nearest`.
