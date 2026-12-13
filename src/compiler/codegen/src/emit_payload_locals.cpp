@@ -7,12 +7,49 @@
 
 #include "codegen_internal.hpp"
 #include "emit_events.hpp"
+#include "emit_handler_captures.hpp"
 
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace tessera::compiler::codegen::internal {
+namespace {
+
+// Issue #1239: true when `name` is a leaf-capture parameter name (`handler_leaf_param_name`
+// output): a loop-item stem, then one or more `_member` segments, each a non-empty identifier
+// chunk. A whole-name loop item whose own name contains `_` (e.g. `my_row`) is not mistaken for
+// one unless its stem is also a declared loop name — the caller's param list carries only handler
+// params and capture params, and a capture param reaches here only through `handler_action_params`.
+bool handler_leaf_param(std::string_view name) {
+    if (name.find('_') == std::string_view::npos || name.front() == '_' || name.back() == '_') {
+        return false;
+    }
+    std::string_view rest = name;
+    while (!rest.empty()) {
+        const std::size_t next = rest.find('_');
+        const std::string_view chunk = next == std::string_view::npos ? rest : rest.substr(0, next);
+        if (chunk.empty()) {
+            return false;
+        }
+        rest = next == std::string_view::npos ? std::string_view{} : rest.substr(next + 1);
+    }
+    return true;
+}
+
+// Issue #1239: a `_`-named capture param is a leaf capture (`n_id` for `n.id`), minted only by
+// `handler_action_params` for a field-granular capture. A whole-name loop item whose own name
+// contains `_` (`my_row`) is also `_`-named, so this predicate cannot distinguish the two from
+// the name alone — and does not need to: the leaf binding (`my.row` -> `my_row`) never matches a
+// body read of the whole item (`my_row.id` keeps its underscore), and the whole-name binding
+// below resolves that read through the dotted fallback in `emit_expr` (exact root `my_row` plus
+// `.id`). The leaf binding is therefore unconditional for `_`-named capture params.
+bool handler_is_whole_capture(const ir::Param&, std::span<const ir::Param>) {
+    return false;
+}
+
+} // namespace
 
 // `e.width`, `e.contentHeight`, ...: the fields of a SizeChangeEvent parameter, spelled the way the
 // C++ record names them, so an expression like `e.width >= 600` has a C++ form. `e.x`/`e.y` of a
@@ -32,7 +69,7 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
         }
         if ((param.type == "int" || param.type == "float" || param.type == "bool" ||
              param.type == "string") &&
-            !param.name.empty()) {
+            !param.name.empty() && !handler_leaf_param(param.name)) {
             locals.push_back({param.name, param.name, param.type}); // a scalar callback payload
             continue;
         }
@@ -126,6 +163,25 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
         if (param.type == "ImageLoadEvent" && !param.name.empty()) {
             // `e.index` of an Image onLoad result: the winning candidate index (#1358).
             locals.push_back({param.name + ".index", param.name + ".index", "int"});
+            continue;
+        }
+        if (!param.name.empty() && param.name.find('_') != std::string::npos &&
+            handler_leaf_param(param.name) && param.type != "SizeChangeEvent" &&
+            find_payload(param.type) == nullptr && !handler_is_whole_capture(param, params)) {
+            // Issue #1239: a field-granular loop capture. The handler parameter is named for the
+            // dotted path it stands for (`n_id` for `n.id`, `n_meta_id` for `n.meta.id`), so the
+            // dotted read in the body resolves to the parameter of that name. A whole-name loop
+            // item whose own name contains `_` (`my_row`) keeps the whole-name binding below: it
+            // is the sole capture param for its stem, while a leaf capture's stem also appears as
+            // the root of the dotted reads the body performs — distinguished here because the
+            // whole capture's param type is the item type itself.
+            std::string dotted = param.name;
+            for (char& c : dotted) {
+                if (c == '_') {
+                    c = '.';
+                }
+            }
+            locals.push_back({dotted, param.name, param.type});
             continue;
         }
         if (param.type != "SizeChangeEvent" && !param.name.empty() &&

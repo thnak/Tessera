@@ -260,7 +260,8 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
                             const std::vector<const ir::Binding*>& bindings,
                             const std::vector<ControlledInput>& controlled_inputs,
                             unsigned& ordinal, std::vector<EventAdapter>& adapters,
-                            std::string& error, const DynamicPlan* plan, bool in_item_template) {
+                            std::string& error, const DynamicPlan* plan, bool in_item_template,
+                            std::span<const ir::RecordType> records) {
     ++ordinal;
     // Issue #1199: the list template this node sits in, when the walk is inside a template. A
     // handler that reads the loop names then binds per item: its adapter's context is the item
@@ -458,7 +459,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
             adapter.method = method;
             adapter.event_argument = conversion;
             if (!resolve_handler_captures(*capturing_handler, *template_owner, adapter.captures,
-                                          error)) {
+                                          error, records)) {
                 return false;
             }
             unsigned slot = 0;
@@ -473,7 +474,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
     }
     for (const ir::Node& child : node.children) {
         if (!collect_event_adapters(child, component, bindings, controlled_inputs, ordinal,
-                                    adapters, error, plan, in_item_template)) {
+                                    adapters, error, plan, in_item_template, records)) {
             return false;
         }
     }
@@ -481,7 +482,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
     // pre-order ordinal as the plan and may bind events (a row click handler).
     if (node.item_template &&
         !collect_event_adapters(*node.item_template, component, bindings, controlled_inputs,
-                                ordinal, adapters, error, plan, true)) {
+                                ordinal, adapters, error, plan, true, records)) {
         return false;
     }
     // ADR-067 item 2: a boundary's fallback subtree is walked right after its content subtree, the
@@ -489,7 +490,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
     // bind events like any other subtree.
     if (node.fallback &&
         !collect_event_adapters(*node.fallback, component, bindings, controlled_inputs, ordinal,
-                                adapters, error, plan, in_item_template)) {
+                                adapters, error, plan, in_item_template, records)) {
         return false;
     }
     return true;

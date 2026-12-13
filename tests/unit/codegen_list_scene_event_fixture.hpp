@@ -50,10 +50,30 @@ inline constexpr const char* kHost =
     "  );\n"
     "}\n";
 
-// Compiles the source through the real front end. Nullopt with `error` set on any diagnostic.
-inline std::optional<ir::IrModule> compile(std::string& error) {
-    const jsx::ModuleParseResult host = jsx::parse_module(kHost);
-    const jsx::SourceMap host_map(kHost);
+// Issue #1239: a scene-event handler in a template over a record list that reads only dotted
+// leaves (`n.id`). Field-granular: the adapter stores the leaf, not the whole record.
+inline constexpr const char* kRecordHost =
+    "import { useState } from \"tessera\";\n"
+    "export type Note = { id: int; title: string };\n"
+    "export function Host() {\n"
+    "  const [notes, setNotes] = useState<Note[]>([]);\n"
+    "  const [last, setLast] = useState<int>(0);\n"
+    "  return (\n"
+    "    <View>\n"
+    "      {notes.map((n) => (\n"
+    "        <View key={n.id} role=\"radio\" onClick={() => setLast(n.id)}>\n"
+    "          <Text>{n.title}</Text>\n"
+    "        </View>\n"
+    "      ))}\n"
+    "      <Text>{last}</Text>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
+// Compiles `source` through the real front end. Nullopt with `error` set on any diagnostic.
+inline std::optional<ir::IrModule> compile_source(const char* source, std::string& error) {
+    const jsx::ModuleParseResult host = jsx::parse_module(source);
+    const jsx::SourceMap host_map(source);
     if (!host.ok()) {
         error = "the fixture does not parse";
         return std::nullopt;
@@ -84,6 +104,10 @@ inline std::optional<ir::IrModule> compile(std::string& error) {
         return std::nullopt;
     }
     return module;
+}
+
+inline std::optional<ir::IrModule> compile(std::string& error) {
+    return compile_source(kHost, error);
 }
 
 } // namespace tessera::test::list_scene_event

@@ -174,7 +174,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     std::vector<EventAdapter> header_adapters;
     unsigned header_ordinal = 0;
     if (!collect_event_adapters(component.root, component, bindings, controlled_inputs,
-                                header_ordinal, header_adapters, error, &plan)) {
+                                header_ordinal, header_adapters, error, &plan, false,
+                                module.types)) {
         return false;
     }
     const bool has_image_loads = component_has_image_loads(header_adapters);
@@ -221,7 +222,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     // Issue #1199: emits the item structs and fills the capture table used below.
     HandlerCaptureTable capture_table;
     if (!emit_dynamic_item_structs_with_captures(writer, component, bindings, controlled_inputs,
-                                                 plan, instances, capture_table, error)) {
+                                                 plan, instances, capture_table, error,
+                                                 module.types)) {
         return false;
     }
     writer.open("struct " + component.name);

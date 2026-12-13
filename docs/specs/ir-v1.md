@@ -144,7 +144,10 @@ it is an IR record of its own, referenced from `events`:
   Generated code passes the item's current values as leading arguments of the handler method. For a
   callback prop of a per-item component instance it rebinds the lambda when they change; for a
   scene event (`onClick` on a template node) the item record owns an item-scoped adapter object that
-  carries the values and refreshes them in the per-item pass (#1199). Both forms are supported.
+  carries the values and refreshes them in the per-item pass (#1199). Both forms are supported. For a
+  record item read only through dotted fields (`n.id`, `n.meta.id`) the generated leading arguments,
+  the stored adapter values and the rebind hashes are the read fields, not the whole record (#1239);
+  a read of the whole record keeps the whole-record form.
 - `async` (additive, ADR-124, written only when true) marks a handler that is a task: its actions hold `await`
   steps (an `async` handler arrow, or a `.then`/`.catch`/`.finally` chain, which lowers to a top-level `try`
   whose body is the `await` of the first call followed by the step bodies, with the catch and finally bodies of the
