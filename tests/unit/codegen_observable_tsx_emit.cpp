@@ -8,6 +8,7 @@
 // first diagnostic on any front-end failure.
 
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
@@ -31,6 +32,7 @@ namespace services = tessera::compiler::services;
 
 constexpr const char* kSource =
     "import { useState, useService, useObservable, useEffect } from \"tessera\";\n"
+    "import { useTranslation } from \"react-i18next\";\n"
     "type Person = { name: string; age: int };\n"
     "export function Header() {\n"
     "  const nav = useService<Navigator>();\n"
@@ -40,6 +42,7 @@ constexpr const char* kSource =
     "  const note = useObservable(nav.note);\n"
     "  const person = useObservable(nav.person);\n"
     "  const me = useObservable(nav.me);\n"
+    "  const { t } = useTranslation();\n"
     "  // Note: bind::track\n"
     "  useEffect(() => { remember(me.name); }, [me.age]);\n"
     "  // Note: bind::sync\n"
@@ -50,6 +53,7 @@ constexpr const char* kSource =
     "${title}`}</Text>)}</View>\n"
     "    <Text>{note ?? \"none\"}</Text><Text>{person?.name ?? \"nobody\"}</Text>\n"
     "    <Text>{person?.age}</Text>\n"
+    "    <Text>{t(\"header.stats\", { shown: me.age, total: unread })}</Text>\n"
     "    {tags.map((tag) => <Text key={tag}>{tag}</Text>)}\n"
     "    <VirtualList itemSize={20}>{items.map((row) => <Text "
     "key={row}>{`${row}/${title}`}</Text>)}"
@@ -84,8 +88,20 @@ int main(int argc, char** argv) {
         tessera::testing::err() << "the fixture does not parse\n";
         return 1;
     }
+    // The i18n shim pass (`useTranslation` -> `tesseraMessage`, issue #1245): without expansion
+    // the analyzer sees the raw `useTranslation` hook and rejects it as unknown.
+    jsx::DiagnosticSink sink(map, jsx::Limits{});
+    const jsx::ExpansionMetrics metrics =
+        jsx::expand_custom_hooks(*parsed.root, map, jsx::FrontEndOptions{}, sink);
+    for (const jsx::Diagnostic& diagnostic : sink.diagnostics()) {
+        if (diagnostic.severity == jsx::Severity::Error) {
+            tessera::testing::err()
+                << "shim: " << diagnostic.code << ": " << diagnostic.message << "\n";
+            return 1;
+        }
+    }
     const rules::AnalyzedModule analyzed =
-        rules::analyze_module(*parsed.root, map, {}, nullptr, nullptr, &manifest);
+        rules::analyze_module(*parsed.root, map, {}, nullptr, &metrics.call_sites, &manifest);
     if (analyzed.has_errors()) {
         tessera::testing::err() << "analysis: " << analyzed.diagnostics.front().code << ": "
                                 << analyzed.diagnostics.front().message << "\n";
