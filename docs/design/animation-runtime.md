@@ -426,7 +426,9 @@ The tick result already contains the union of dirty domains from the post-callba
 ## 16. Render interpolation between ticks
 
 The animation runtime advances in fixed steps; render frames may fall between them. V1 smooths
-that with a paint-only interpolation of `transform`, `opacity`, color and `box-shadow`
+that with a paint-only interpolation of `transform`, `opacity`, color and the string-valued paint
+properties (`box-shadow`, `text-shadow`, `clip-path`, `background-image`, `filter`,
+`backdrop-filter`, `mask-image`)
 (`ui/frame_interpolation.hpp`, `ui/frame_pipeline.hpp`; the loop contract lives in
 [`game-loop.md`](game-loop.md) section 3.1.1). The runtime itself is unchanged: samples stay
 per-tick, and simulation state is never mutated by the renderer.
@@ -442,7 +444,13 @@ per-tick, and simulation state is never mutated by the renderer.
   copy and to the painted transform. `Node::bounds()/transform()`, damage and hit testing keep the
   tick geometry, so the runtime's overlays, dirty reporting, and `DamageTracker` need no changes.
 - Only paint-visible properties are sampled: `transform`, `opacity`, `color`, `background-color`,
-  `border-*-color` and `box-shadow` (issue #1731). Layout and text properties are never captured, which is why interpolation
+  `border-*-color`, `box-shadow` (issue #1731) and the remaining paint-only string properties
+  `text-shadow`, `clip-path`, `background-image`, `filter`, `backdrop-filter` and `mask-image`
+  (issue #1738), each carried verbatim and applied by `overlay_style`'s `set`, which invalidates
+  the paint parse so paint re-reads the sampled text (and the derived `has_*` flags).
+  `text-shadow`/`clip-path`/`background-image` blend through their animation interpolators
+  between ticks; `filter`/`backdrop-filter`/`mask-image` have no interpolator and hold the current
+  tick. Layout and text properties are never captured, which is why interpolation
   cannot request layout work. Color declarations — including `border-*-color` — map to
   `Paint | Render` in `dirty_for_declarations` (`is_layout_property` treats only border widths and
   styles as layout).
@@ -451,10 +459,12 @@ per-tick, and simulation state is never mutated by the renderer.
   current one. A property the current tick stops sampling is dropped rather than held, so a
   finishing animation snaps back to the caller's computed style.
 - `finish_frame()` grows the accumulated damage by each transform-sampled node's painted box, so a
-  damage-clipped repaint covers the space between the two tick positions. A shadow-sampled node's
-  damage covers the union of the synced outsets, this frame's sampled reach and the previous
-  frame's, so a growing shadow paints its new pixels and a shrinking one clears its old ones
-  (issue #1731).
+  damage-clipped repaint covers the space between the two tick positions. A reach-sampled node's
+  damage covers the union of the synced outsets, this frame's summed reach (`box-shadow` +
+  `text-shadow` + `filter` halo, issues #1731 and #1738) and the previous frame's, so a growing
+  halo paints its new pixels and a shrinking one clears its old ones. `clip-path`,
+  `background-image`, `backdrop-filter` and `mask-image` never reach past the node's box, so their
+  interpolated frames repaint through the ordinary paint-dirty damage.
 - Tests: `fixed_step` (alpha at 0/0.5/1 and clamping), `frame_pipeline_style_sync` (sample capture,
   value/color/transform blending, layout-not-sampled, skew hold, determinism),
   `frame_pipeline_overflow` (scripted two-tick paint at 0/0.5/1, tick-geometry hit testing, damage

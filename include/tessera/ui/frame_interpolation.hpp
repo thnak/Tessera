@@ -42,6 +42,18 @@ struct PaintSample {
     // animation shadow interpolator rather than re-parsing here. Carried as text because the
     // paint pass owns the shadow grammar (lengths, `currentColor`, layer caps).
     std::optional<std::string> box_shadow;
+    // The remaining paint-only verbatim values (issue #1738): each is paint state the paint pass
+    // parses itself - `text-shadow` and `clip-path` and `background-image` blend with their
+    // animation interpolators between ticks, exactly like `box-shadow` above, while `filter`,
+    // `backdrop-filter` and `mask-image` have no interpolator and hold the current tick. A `none`
+    // value is a real sample (it clears the authoritative style's value); a malformed one parses
+    // to nothing at paint, exactly like a bad declaration.
+    std::optional<std::string> text_shadow;
+    std::optional<std::string> clip_path;
+    std::optional<std::string> background_image;
+    std::optional<std::string> filter;
+    std::optional<std::string> backdrop_filter;
+    std::optional<std::string> mask_image;
 };
 
 // A sorted flat map of node id -> sample. std::map allocated a node per entry every tick (and a
@@ -132,10 +144,12 @@ private:
 
 // Adds the paint-visible declarations of one animation sample to `scene_node`'s entry. A
 // `transform` value is resolved against the node's current box (percentages and the default
-// `transform-origin`); malformed values are ignored. A `box-shadow` value is carried verbatim
-// (the sampler already interpolated it; the paint pass parses it). Layout-feeding and text
-// properties are never captured: a `width` or `font-size` animation stays discrete per tick (its
-// owner resolves it through style/layout, not through this sample).
+// `transform-origin`); malformed values are ignored. The string-valued paint properties
+// (`box-shadow`, `text-shadow`, `clip-path`, `background-image`, `filter`, `backdrop-filter`,
+// `mask-image`) are carried verbatim (the sampler already interpolated the blendable ones; the
+// paint pass parses them). Layout-feeding and text properties are never captured: a `width` or
+// `font-size` animation stays discrete per tick (its owner resolves it through style/layout, not
+// through this sample).
 void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
                           const std::vector<style::Declaration>& declarations);
 

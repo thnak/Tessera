@@ -264,6 +264,43 @@ bool capture_keeps_only_paint_visible_properties() {
                     *shadowed.at(2).box_shadow == "8px 0px 0px 0px #ff0000",
                 "an animated box-shadow is captured for paint") &&
          ok;
+
+    // The rest of the paint-only whitelist (issue #1738) rides the same verbatim path: each is
+    // paint state whose interpolator already ran at sample time (or, for filter/backdrop/mask,
+    // which has no interpolator, hold-target discrete semantics at blend time).
+    const PaintSamples text_shadowed = sample_paint(box, {{"text-shadow", "2px 3px 4px #00ff00"}});
+    ok = expect(text_shadowed.size() == 1 && text_shadowed.at(2).text_shadow.has_value() &&
+                    *text_shadowed.at(2).text_shadow == "2px 3px 4px #00ff00",
+                "an animated text-shadow is captured for paint") &&
+         ok;
+    const PaintSamples clipped = sample_paint(box, {{"clip-path", "inset(10px 20px 30px 40px)"}});
+    ok = expect(clipped.size() == 1 && clipped.at(2).clip_path.has_value() &&
+                    *clipped.at(2).clip_path == "inset(10px 20px 30px 40px)",
+                "an animated clip-path is captured for paint") &&
+         ok;
+    const PaintSamples gradient = sample_paint(
+        box, {{"background-image", "linear-gradient(90deg, #ff0000 0%, #0000ff 100%)"}});
+    ok = expect(gradient.size() == 1 && gradient.at(2).background_image.has_value() &&
+                    *gradient.at(2).background_image ==
+                        "linear-gradient(90deg, #ff0000 0%, #0000ff 100%)",
+                "an animated background-image is captured for paint") &&
+         ok;
+    const PaintSamples filtered = sample_paint(box, {{"filter", "blur(4px)"}});
+    ok = expect(filtered.size() == 1 && filtered.at(2).filter.has_value() &&
+                    *filtered.at(2).filter == "blur(4px)",
+                "an animated filter is captured for paint") &&
+         ok;
+    const PaintSamples glassed = sample_paint(box, {{"backdrop-filter", "blur(6px)"}});
+    ok = expect(glassed.size() == 1 && glassed.at(2).backdrop_filter.has_value() &&
+                    *glassed.at(2).backdrop_filter == "blur(6px)",
+                "an animated backdrop-filter is captured for paint") &&
+         ok;
+    const PaintSamples masked =
+        sample_paint(box, {{"mask-image", "linear-gradient(90deg, #000 0%, #fff 100%)"}});
+    ok = expect(masked.size() == 1 && masked.at(2).mask_image.has_value() &&
+                    *masked.at(2).mask_image == "linear-gradient(90deg, #000 0%, #fff 100%)",
+                "an animated mask-image is captured for paint") &&
+         ok;
     return ok;
 }
 
@@ -439,6 +476,92 @@ bool interpolation_blends_box_shadow() {
     return ok;
 }
 
+bool interpolation_blends_extended_paint_properties() {
+    Node box(2);
+    box.set_bounds({0, 0, 100, 50});
+    bool ok = true;
+
+    // `text-shadow` blends through the shadow interpolator: the offset lerps, the colour mixes.
+    const PaintSamples text_previous =
+        sample_paint(box, {{"text-shadow", "0px 0px 0px rgb(255, 0, 0)"}});
+    const PaintSamples text_current =
+        sample_paint(box, {{"text-shadow", "20px 0px 0px rgb(0, 0, 255)"}});
+    const PaintSamples text_mid = interpolate_paint_samples(text_previous, text_current, 0.5);
+    ok = expect(text_mid.at(2).text_shadow.has_value() &&
+                    text_mid.at(2).text_shadow->find("10px") != std::string::npos,
+                "alpha 0.5 blends the text-shadow list") &&
+         ok;
+    ok =
+        expect(*interpolate_paint_samples(text_previous, text_current, 0.0).at(2).text_shadow ==
+                       *text_previous.at(2).text_shadow &&
+                   *interpolate_paint_samples(text_previous, text_current, 1.0).at(2).text_shadow ==
+                       *text_current.at(2).text_shadow,
+               "text-shadow alpha 0/1 reproduce the tick values") &&
+        ok;
+
+    // `clip-path` blends through the shape interpolator: the inset edges lerp.
+    const PaintSamples clip_previous = sample_paint(box, {{"clip-path", "inset(0px 0px 0px 0px)"}});
+    const PaintSamples clip_current =
+        sample_paint(box, {{"clip-path", "inset(20px 40px 60px 80px)"}});
+    const PaintSamples clip_mid = interpolate_paint_samples(clip_previous, clip_current, 0.5);
+    ok = expect(clip_mid.at(2).clip_path.has_value() &&
+                    clip_mid.at(2).clip_path->find("10px") != std::string::npos &&
+                    clip_mid.at(2).clip_path->find("20px") != std::string::npos,
+                "alpha 0.5 blends the clip-path insets") &&
+         ok;
+    // A shape pair the interpolator cannot blend (different functions) holds the current tick.
+    const PaintSamples circle = sample_paint(box, {{"clip-path", "circle(10px at 50% 50%)"}});
+    const PaintSamples clip_discrete = interpolate_paint_samples(clip_previous, circle, 0.5);
+    ok = expect(*clip_discrete.at(2).clip_path == *circle.at(2).clip_path,
+                "an unblendable clip-path pair holds the current tick") &&
+         ok;
+
+    // `background-image` blends through the gradient interpolator: stop colours mix.
+    const PaintSamples grad_previous = sample_paint(
+        box, {{"background-image", "linear-gradient(90deg, #ff0000 0%, #ff0000 100%)"}});
+    const PaintSamples grad_current = sample_paint(
+        box, {{"background-image", "linear-gradient(90deg, #0000ff 0%, #0000ff 100%)"}});
+    const PaintSamples grad_mid = interpolate_paint_samples(grad_previous, grad_current, 0.5);
+    ok = expect(grad_mid.at(2).background_image.has_value() &&
+                    *grad_mid.at(2).background_image != *grad_previous.at(2).background_image &&
+                    *grad_mid.at(2).background_image != *grad_current.at(2).background_image,
+                "alpha 0.5 blends the background-image gradient") &&
+         ok;
+
+    // `filter`, `backdrop-filter` and `mask-image` have no interpolator: the current tick is held
+    // (the discrete behaviour the sampler itself uses), never blended and never cleared.
+    const PaintSamples filter_previous = sample_paint(box, {{"filter", "blur(0px)"}});
+    const PaintSamples filter_current = sample_paint(box, {{"filter", "blur(8px)"}});
+    ok = expect(*interpolate_paint_samples(filter_previous, filter_current, 0.5).at(2).filter ==
+                    "blur(8px)",
+                "filter holds the current tick (no interpolator)") &&
+         ok;
+    const PaintSamples glass_previous = sample_paint(box, {{"backdrop-filter", "blur(0px)"}});
+    const PaintSamples glass_current = sample_paint(box, {{"backdrop-filter", "blur(12px)"}});
+    ok = expect(
+             *interpolate_paint_samples(glass_previous, glass_current, 0.5).at(2).backdrop_filter ==
+                 "blur(12px)",
+             "backdrop-filter holds the current tick") &&
+         ok;
+    const PaintSamples mask_previous =
+        sample_paint(box, {{"mask-image", "linear-gradient(90deg, #000 0%, #000 100%)"}});
+    const PaintSamples mask_current =
+        sample_paint(box, {{"mask-image", "linear-gradient(90deg, #fff 0%, #fff 100%)"}});
+    ok = expect(*interpolate_paint_samples(mask_previous, mask_current, 0.5).at(2).mask_image ==
+                    *mask_current.at(2).mask_image,
+                "mask-image holds the current tick") &&
+         ok;
+
+    // Every extended field follows the drop-don't-hold rule: absent from the current tick means
+    // the caller's style owns the reverted value.
+    PaintSamples dropped = text_current;
+    dropped.erase(2);
+    ok = expect(interpolate_paint_samples(text_previous, dropped, 0.5).empty(),
+                "a dropped extended sample is not held") &&
+         ok;
+    return ok;
+}
+
 bool interpolation_is_deterministic() {
     Node box(2);
     box.set_bounds({0, 0, 100, 50});
@@ -470,6 +593,7 @@ int main() {
     ok = interpolation_blends_values_and_colors() && ok;
     ok = interpolation_blends_transform_components() && ok;
     ok = interpolation_blends_box_shadow() && ok;
+    ok = interpolation_blends_extended_paint_properties() && ok;
     ok = interpolation_is_deterministic() && ok;
     if (!ok) {
         tessera::testing::err() << "frame_pipeline_style_sync: FAILED\n";

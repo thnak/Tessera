@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "node_lookup.hpp"
+#include "paint_filter.hpp"
 #include "paint_shadow.hpp"
+#include "paint_text_shadow.hpp"
 #include "painted_geometry.hpp"
 #include "redraw_cull.hpp"
 #include "style_diff.hpp"
@@ -338,24 +340,42 @@ FrameRender FramePipeline::finish_frame(Node& root) {
         detail::resolve_ids(root, lookup, view.samples(),
                             [](const auto& entry) { return entry.first; });
         for (const auto& [node_id, sample] : view.samples()) {
-            if (sample.box_shadow) {
-                // An interpolated shadow can reach past the authoritative style's synced
-                // outsets (issue #1731): damage the union of this frame's sampled reach and
-                // the previous frame's, so a growing shadow paints its new pixels and a
-                // shrinking one clears its old ones. The bounds already carry the node's
-                // box; the reach grows them like `node_damage_rect` does.
+            // An interpolated reach property (`box-shadow` since #1731; `text-shadow` and
+            // `filter` since #1738) can paint past the authoritative style's synced outsets:
+            // damage the union of this frame's sampled reach and the previous frame's, so a
+            // growing halo paints its new pixels and a shrinking one clears its old ones. The
+            // bounds already carry the node's box; the reach grows them like
+            // `node_damage_rect` does.
+            if (sample.box_shadow || sample.text_shadow || sample.filter) {
                 Node* const found = lookup.find(node_id);
                 if (found != nullptr && found->rendered()) {
                     const Node& node = *found;
                     style::ComputedStyle overlaid;
-                    overlaid.set("box-shadow", *sample.box_shadow);
-                    const paint::detail::ShadowOutsets reach =
+                    if (sample.box_shadow) {
+                        overlaid.set("box-shadow", *sample.box_shadow);
+                    }
+                    if (sample.text_shadow) {
+                        overlaid.set("text-shadow", *sample.text_shadow);
+                    }
+                    if (sample.filter) {
+                        overlaid.set("filter", *sample.filter);
+                    }
+                    const paint::detail::ShadowOutsets box_reach =
                         paint::detail::shadow_outsets(overlaid);
+                    const paint::detail::TextShadowOutsets text_reach =
+                        paint::detail::text_shadow_outsets(overlaid);
+                    const paint::detail::ShadowOutsets halo_reach =
+                        paint::detail::filter_outsets(overlaid, config_.glass);
+                    const float reach_left = box_reach.left + text_reach.left + halo_reach.left;
+                    const float reach_top = box_reach.top + text_reach.top + halo_reach.top;
+                    const float reach_right = box_reach.right + text_reach.right + halo_reach.right;
+                    const float reach_bottom =
+                        box_reach.bottom + text_reach.bottom + halo_reach.bottom;
                     const Node::PaintOutsets& synced = node.paint_outsets();
-                    const float left = std::max({reach.left, synced.left});
-                    const float top = std::max({reach.top, synced.top});
-                    const float right = std::max({reach.right, synced.right});
-                    const float bottom = std::max({reach.bottom, synced.bottom});
+                    const float left = std::max({reach_left, synced.left});
+                    const float top = std::max({reach_top, synced.top});
+                    const float right = std::max({reach_right, synced.right});
+                    const float bottom = std::max({reach_bottom, synced.bottom});
                     const auto previous = last_shadow_samples_.find(node_id);
                     const float prev_left = previous != last_shadow_samples_.end()
                                                 ? std::max(previous->second[0], left)
@@ -370,7 +390,7 @@ FrameRender FramePipeline::finish_frame(Node& root) {
                                                   ? std::max(previous->second[3], bottom)
                                                   : bottom;
                     last_shadow_samples_[node_id] =
-                        std::array<float, 4>{reach.left, reach.top, reach.right, reach.bottom};
+                        std::array<float, 4>{reach_left, reach_top, reach_right, reach_bottom};
                     const rhi::Mat3 world = painted_world(node, view);
                     const float scale = std::max({std::hypot(world.m[0], world.m[3]),
                                                   std::hypot(world.m[1], world.m[4]), 0.0f});
@@ -429,7 +449,9 @@ FrameRender FramePipeline::finish_frame(Node& root) {
         });
         std::erase_if(last_shadow_samples_, [&view](const auto& entry) {
             const auto sample = view.samples().find(entry.first);
-            return sample == view.samples().end() || !sample->second.box_shadow;
+            return sample == view.samples().end() ||
+                   (!sample->second.box_shadow && !sample->second.text_shadow &&
+                    !sample->second.filter);
         });
         result.damage.rects = damage_->rects().size();
         result.damage.full_redraw = damage_->full_redraw();
