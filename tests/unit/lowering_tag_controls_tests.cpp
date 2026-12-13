@@ -367,6 +367,57 @@ void test_details_shape() {
              "a summary holds static text only");
 }
 
+// #1210 (ADR-059 group E, ADR-081): `<menu>` is the browser's list of commands — a `View` with
+// `role="menu"` (as in `ul`/`li`), not the library `Menu` button, which owns a trigger. An inline
+// popup is the library `Menu` or `Popover` component over `<Overlay>`; a `<menu>` never opens one.
+void test_menu_alias() {
+    const auto page = lower_page(
+        kAllImports, "<menu aria-label=\"File\"><View role=\"menuitem\" tabIndex={0}>Open</View>"
+                     "<View role=\"menuitem\" tabIndex={0}>Save</View></menu>");
+    check(page->result.has_value(), "a menu lowers: " + first_message(page->result));
+    if (page->root == nullptr || page->root->children.size() != 1) {
+        return;
+    }
+    const ir::Node& node = page->root->children[0];
+    check(node.component.empty(), "a menu is a View, not a component");
+    check_eq(prop(node, "role"), "{\"kind\":\"literal\",\"value\":\"menu\"}",
+             "a menu injects role menu");
+    check_eq(prop(node, "aria-label"), "{\"kind\":\"literal\",\"value\":\"File\"}",
+             "aria-label is kept");
+    check(node.children.size() == 2, "the menu items are its children");
+    if (node.children.size() == 2) {
+        check_eq(prop(node.children[0], "role"), "{\"kind\":\"literal\",\"value\":\"menuitem\"}",
+                 "a menuitem row keeps its role");
+    }
+    const auto bad = lower_page(kAllImports, "<menu type=\"context\">x</menu>");
+    check_eq(first_code(bad->result), "TESSERA_IR_UNKNOWN_PROP",
+             "the browser menu type is rejected");
+}
+
+// #1210: there is no `<popover>` element — `popover` is an attribute — and the trigger attributes
+// (`popovertarget`, `popovertargetaction`) and the panel attributes (`popover`, `showPopover`,
+// `hidePopover`, `togglePopover`) name browser top-layer behavior Tessera does not have, so every
+// form is `TESSERA_JSX_SUBSET_HTML_ATTR` naming the overlay alternative, on any element.
+void test_popover_family_rejected() {
+    const auto element = lower_page(kAllImports, "<popover>Panel</popover>");
+    check_eq(first_code(element->result), "TESSERA_JSX_SUBSET_HTML_TAG",
+             "a popover element is rejected");
+    check(element->result.error().front().suggestion.find("Popover") != std::string::npos,
+          "the suggestion names the library Popover");
+    for (const char* body :
+         {"<View popover><Text>x</Text></View>", "<View popover=\"auto\"><Text>x</Text></View>",
+          "<button type=\"button\" popovertarget=\"p\">Open</button>",
+          "<button type=\"button\" popovertargetaction=\"show\">Open</button>",
+          "<View showPopover><Text>x</Text></View>", "<View hidePopover><Text>x</Text></View>",
+          "<View togglePopover><Text>x</Text></View>"}) {
+        const auto page = lower_page(kAllImports, body);
+        check_eq(first_code(page->result), "TESSERA_JSX_SUBSET_HTML_ATTR",
+                 std::string("the popover family is rejected: ") + body);
+        check(page->result.error().front().suggestion.find("Popover") != std::string::npos,
+              std::string("the suggestion names the library Popover: ") + body);
+    }
+}
+
 } // namespace
 
 int main() {
@@ -384,5 +435,7 @@ int main() {
     test_form_and_submit_reset_buttons();
     test_form_diagnostics();
     test_form_submit_prevent_default();
+    test_menu_alias();
+    test_popover_family_rejected();
     return finish("lowering tag controls tests");
 }

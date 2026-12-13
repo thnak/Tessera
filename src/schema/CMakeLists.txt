@@ -6,6 +6,7 @@
 add_library(tessera_schema STATIC
     src/aliases.cpp
     src/common.cpp
+    src/common_alias_attrs.cpp
     src/elements.cpp
     src/json.cpp
     src/json_utf8.cpp
@@ -13,6 +14,7 @@ add_library(tessera_schema STATIC
     src/library_lowering.cpp
     src/lookups.cpp
     src/project_files.cpp
+    src/roles.cpp
     src/shader_manifest.cpp
     src/shader_manifest_entry.cpp
     src/shader_manifest_fields.cpp

@@ -106,6 +106,18 @@
       "target": "View"
     },
     {
+      "inject": [
+        {
+          "name": "role",
+          "value": "menu"
+        }
+      ],
+      "note": "a browser `<menu>` is an inline list of commands (the library `Menu` is the button that opens one in an overlay); items are `role=\"menuitem\"` rows",
+      "status": "mapped",
+      "tag": "menu",
+      "target": "View"
+    },
+    {
       "status": "mapped",
       "tag": "span",
       "target": "Text"
@@ -1829,15 +1841,9 @@
       "tag": "dialog"
     },
     {
-      "alternative": "Overlay service and library components",
-      "issue": 1210,
-      "status": "planned",
-      "tag": "menu"
-    },
-    {
-      "alternative": "Overlay service and library components",
-      "issue": 1210,
-      "status": "planned",
+      "alternative": "There is no `<popover>` element: `popover` is an attribute; use the library `Popover` component over `<Overlay>` (issue #1210)",
+      "note": "there is no `<popover>` element; `popover` is a browser attribute, and the library `Popover` component over `<Overlay>` is the mapping (issue #1210)",
+      "status": "rejected",
       "tag": "popover"
     },
     {
