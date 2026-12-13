@@ -211,7 +211,12 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
 The lowercase `form` tag is the library `Form` (`html-aliases.md` section 3.8, `library_lowering.cpp`), so
 the controller binding of section 5.2 applies unchanged: `<form onSubmit={() => ...}>` is a `Form` whose
 `onSubmit` callback prop runs after a successful submit. The file imports `Form` from `tessera-ui/Form`
-like any library-lowered tag.
+like any library-lowered tag. The React submit idiom is accepted too (#1140 item 3):
+`<form onSubmit={(e) => { e.preventDefault(); ... }}>` lowers to the same payload-free handler, because a
+form never navigates and `preventDefault()` is a no-op; the parameter may be read only through that call
+(any position among the statements), and every other read — including an annotated parameter or
+`e.stopPropagation()` — keeps the callback-parameter rejection. The form is the only callback prop with
+this exception; a `Form` component reference written with a capital `Form` keeps the strict shape.
 
 - **Buttons.** `<button type="submit">` and `<button type="reset">` lower to an ordinary Button whose
   click carries the IR action `form::submit` / `form::reset` ([`ir-v1.md`](ir-v1.md) node `events`)
@@ -237,8 +242,10 @@ like any library-lowered tag.
   a named reason instead of a guessed binding. The form-state notifications of section 10.4
   (`onDirty`/`onSubmitting`/`onSubmitted`/`onValid`/`onSubmitCount`, `resetKey`) are not modeled in
   the preview.
-- **Tests:** `lowering_tag_controls` (form and button lowering, diagnostics), `forms_form_codegen`
-  (button outside a Form), `forms_codegen_runtime` (a submit click focuses/reports and runs `onSubmit`;
+- **Tests:** `lowering_tag_controls` (form and button lowering, diagnostics, the `preventDefault`
+  idiom and its rejections), `forms_form_codegen`
+  (button outside a Form; the payload-free `onSubmit` shape and its parameterized twin),
+  `forms_codegen_runtime` (a submit click focuses/reports and runs `onSubmit`;
   a reset click restores the seeds), `scene_input` (the preview's scripted submit/reset clicks run the
   controller action); golden `tests/golden/codegen/FormPage.*`.
 

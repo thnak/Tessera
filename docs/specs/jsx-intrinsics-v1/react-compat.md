@@ -79,18 +79,18 @@ called alone, under `&&` or inside an `if`, and lowers to the IR actions `stopPr
 `preventDefault`; the adapter reads the request back onto the scene event when the handler returns
 (ADR-100 readback), so `preventDefault` ends the dispatch with the event's default action suppressed
 (the default text context menu, the wheel scroll). The practical effect on ports: `<form onSubmit={e =>
-{ e.preventDefault(); ... }}>` still has no `e.preventDefault()` form, but for a different reason
-(`<form onSubmit={() => ...}>` lowers onto the library `Form`, `html-aliases.md` section 3.8; the handler
-takes no event parameter); the common `onKeyDown` check `if (e.key === "Enter")` is also not
-expressible because handlers have no `if` (subset 9.2). The accepted workaround is `onSubmit` of
-`TextInput`, the `form` handler without a parameter, or a native handler.
+{ e.preventDefault(); ... }}>` is accepted since #1140 item 3 as the same payload-free handler,
+because a form never navigates and `preventDefault()` is a no-op there; the parameter may be
+read only through that call (any other read keeps the callback-parameter rejection; the `Form`
+callback itself still takes no parameter). The common `onKeyDown` check `if (e.key === "Enter")`
+is also not expressible because handlers have no `if` (subset 9.2).
 
 Other event props: `onClick` (pointer, keyboard activation, assistive activate), `onFocus`, `onBlur`,
 `onKeyDown`, `onKeyUp` keep their React names and meaning on the elements that table them
 ([`common-and-events.md`](common-and-events.md) section 4). `onMouse*` are not aliased to the pointer
 events because a mouse event fires only for a mouse and a pointer event also for touch and pen: the
 meaning would silently change (Q21). The diagnostic carries the one-token fix `onMouseDown` to
-`onPointerDown`. `onSubmit` on `form` runs after a successful controller submit (no event parameter); on `TextInput` it is Enter.
+`onPointerDown`. `onSubmit` on `form` runs after a successful controller submit (no event parameter; the `e.preventDefault()` idiom above is the one accepted spelling of it, #1140 item 3); on `TextInput` it is Enter.
 
 ## 3. Change to the subset spec: event payload rules (Q1, decided and applied)
 
@@ -287,7 +287,7 @@ field is done, section 3.5), `text-editing-v1.md` (Q4 read-only behavior, Q5 tri
 |---|---|---|---|---|
 | 1 | Decided: C | `onChange` payload of text fields | A plain `string`; B React event only; C record with `value` and `target.value`, setter reference gets `value` | C (section 2) |
 | 2 | Decided: use the proposal | Per-event payload field lists | Use the proposal of `common-and-events.md` section 2; or wait for a per-event table in `input.md` | Use the proposal now, move it to `input.md` when that spec lists fields |
-| 3 | Decided: both inline | `preventDefault`/`stopPropagation` in TSX | Native handlers only; or a call form allowed in inline handlers | `e.stopPropagation()` is an inline form since ADR-100 (the library Menu needed it), and `e.preventDefault()` joined it with issue #1327 (the context menu needed it: without it no app could replace the default text menu), read back onto the scene event exactly like a stop-propagation request. Supersedes the earlier "native-only" wording |
+| 3 | Decided: both inline | `preventDefault`/`stopPropagation` in TSX | Native handlers only; or a call form allowed in inline handlers | `e.stopPropagation()` is an inline form since ADR-100 (the library Menu needed it), and `e.preventDefault()` joined it with issue #1327 (the context menu needed it: without it no app could replace the default text menu), read back onto the scene event exactly like a stop-propagation request. Supersedes the earlier "native-only" wording. On a `<form>` `onSubmit` the call is additionally accepted as a no-op (#1140 item 3: a form never navigates), the one place a payload-free callback prop takes an event parameter at all |
 | 4 | Decided: warning | `value` without `onChange` | Error; warning (like React); allow silently with the controlled-field behavior of `text-editing-v1.md` | Warning; and state in `text-editing-v1.md` that such a field behaves as read-only |
 | 5 | Decided: Ctrl/Cmd+Enter | Trigger of `TextArea` `onSubmit` | Not present on `TextArea`; Ctrl/Cmd+Enter; Enter | Ctrl/Cmd+Enter (Enter is a line break) |
 | 6 | Decided: none in V1; since superseded in part | Members of a ref and which elements take `ref` | None in V1, refs only for developer C++; or a fixed method set (`focus`, `scrollTo`) callable in inline handlers | None in V1; the handler grammar has no method calls anyway. The fixed set has since landed one member at a time and is still closed: `focus`/`blur` (issue #226), `scrollIntoView` (ADR-110, issue #1527) and `scrollTo`/`scrollBy` (issue #1617), all reusable on `Scroll` refs and all no-ops while the ref holds no node |

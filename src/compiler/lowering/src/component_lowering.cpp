@@ -9,6 +9,7 @@
 // the target declares `children`, and the payload record of a callback prop belong to the type
 // table (slice 4); until then the forms that would need them are rejected.
 
+#include "form_prevent_default_internal.hpp"
 #include "hook_lowering_internal.hpp"
 #include "node_lowering_internal.hpp"
 
@@ -39,7 +40,8 @@ bool is_callback_param_type(std::string_view type) {
 }
 
 bool lower_component_event(NodeState& state, std::string_view name, const jsx::Expr& value,
-                           jsx::Span span, ir::Node& node, std::string_view implied_param = {}) {
+                           jsx::Span span, ir::Node& node, std::string_view implied_param = {},
+                           bool form_submit = false) {
     if (value.kind == jsx::ExprKind::Arrow) {
         // The callee's prop types are not known here, so the one payload an arrow may take is a
         // scalar or an event payload record the caller annotates (`(v: int) => ...`, #1069;
@@ -48,8 +50,15 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
         std::vector<ir::Param> params;
         const bool implied = !implied_param.empty() && value.params.size() == 1 &&
                              (value.param_types.empty() || !value.param_types[0]);
-        if (value.params.size() > 1 || (value.params.size() == 1 && !implied &&
-                                        (value.param_types.size() != 1 || !value.param_types[0]))) {
+        const bool unannotated =
+            value.params.size() == 1 &&
+            (value.param_types.empty() || (value.param_types.size() == 1 && !value.param_types[0]));
+        // #1140 item 3: a `<form onSubmit>` arrow that takes one unannotated parameter is
+        // judged on its lowered actions below instead of the parameter shape alone.
+        const bool judge_actions = form_submit && unannotated && !implied;
+        if (value.params.size() > 1 ||
+            (value.params.size() == 1 && !implied && !judge_actions &&
+             (form_submit || value.param_types.size() != 1 || !value.param_types[0]))) {
             fail_node(state, "TESSERA_IR_UNSUPPORTED",
                       "a callback prop of a component reference takes no parameter, or one "
                       "parameter annotated `int`, `float`, `bool` or an event payload record "
@@ -59,7 +68,7 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
         }
         if (implied) {
             params.push_back(ir::Param{value.params[0], std::string(implied_param)});
-        } else if (value.params.size() == 1) {
+        } else if (value.params.size() == 1 && !judge_actions) {
             const std::optional<std::string> type = lower_written_type(*value.param_types[0]);
             if (!type || !is_callback_param_type(*type)) {
                 fail_node(state, "TESSERA_IR_UNSUPPORTED",
@@ -79,6 +88,21 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
                 state.error = actions.error().front();
             }
             return false;
+        }
+        if (judge_actions) {
+            // #1140 item 3: read the parameter only through `e.preventDefault()` and the arrow
+            // is the payload-free `Form` `onSubmit` handler; the no-op requests are dropped.
+            // Any other read keeps the callback-parameter rejection.
+            const std::string& param = value.params[0];
+            if (!has_form_prevent_default_action(*actions) || actions_read_param(*actions, param)) {
+                fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                          "a callback prop of a component reference takes no parameter, or one "
+                          "parameter annotated `int`, `float`, `bool` or an event payload record "
+                          "(component-model-v1 section 3)",
+                          span, "write `(v: int) => ...` or `(e: PointerEvent) => ...`");
+                return false;
+            }
+            drop_form_prevent_default_actions(*actions);
         }
         if (const std::optional<jsx::Diagnostic> violation =
                 check_callback_calls(state.context, params, *actions, value.span)) {
@@ -162,7 +186,8 @@ bool set_mount(NodeState& state, const std::string& text, jsx::Span span, ir::No
 }
 
 bool apply_expression(NodeState& state, std::string_view name, const jsx::Expr& value,
-                      jsx::Span span, ir::Node& node, std::string_view implied_param = {}) {
+                      jsx::Span span, ir::Node& node, std::string_view implied_param = {},
+                      bool form_submit = false) {
     if (name == "children") {
         // Section 3.4: the slot is not an attribute; the caller writes it between the tags.
         fail_node(state, "TESSERA_IR_SLOT",
@@ -171,7 +196,7 @@ bool apply_expression(NodeState& state, std::string_view name, const jsx::Expr& 
         return false;
     }
     if (is_event_name(name)) {
-        return lower_component_event(state, name, value, span, node, implied_param);
+        return lower_component_event(state, name, value, span, node, implied_param, form_submit);
     }
     if (name == "key") {
         ir::ExprPtr key = lower_node_expression(state, value);
@@ -437,17 +462,23 @@ bool lower_component_attributes(NodeState& state, const jsx::JsxNode& element,
                 return false;
             }
             break;
-        case jsx::JsxAttrKind::Expression:
+        case jsx::JsxAttrKind::Expression: {
             if (!attribute.expr) {
                 fail_node(state, "TESSERA_IR_MALFORMED", "an attribute has no expression",
                           attribute.span);
                 return false;
             }
-            if (!apply_expression(state, name, *attribute.expr, attribute.span, node,
-                                  implied_param)) {
+            // #1140 item 3: only the lowercase `<form>` tag's `onSubmit` accepts the
+            // `e.preventDefault()` idiom; a component reference written `Form` keeps the strict
+            // payload-free shape.
+            const bool form_submit =
+                info.library != nullptr && info.library->tag == "form" && name == "onSubmit";
+            if (!apply_expression(state, name, *attribute.expr, attribute.span, node, implied_param,
+                                  form_submit)) {
                 return false;
             }
             break;
+        } break;
         }
     }
     // A written `value` makes the lowered `Range` controlled (#1072).
