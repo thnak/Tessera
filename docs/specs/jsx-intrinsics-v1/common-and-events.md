@@ -103,6 +103,10 @@ The field lists are the proposal of this spec; the normative event model is
 `target.value` the React form ([`react-compat.md`](react-compat.md) section 2, [Q1]). A payload
 of a secure field carries the real text to the handler (the handler is the app's own code); the
 redaction rules of [`text-editing-v1.md`](../text-editing-v1.md) section 10 apply to logs and snapshots.
+A record of this table is also a callback-prop parameter type (#1728,
+[`component-model-v1.md`](../component-model-v1.md) section 3): the same record crosses a component
+boundary unchanged, so its readable fields are the handler's (`e.x`, `e.pointerId`, `e.button`,
+`e.ctrl`, ... for a pointer record).
 
 ## 3. Handler rules for events
 
