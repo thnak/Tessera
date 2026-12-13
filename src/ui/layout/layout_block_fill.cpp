@@ -121,6 +121,62 @@ void apply_parent_fill_style(YGNodeRef node, const style::ComputedStyle& style, 
     }
 }
 
+ParentFlex flex_factors_of(const style::ComputedStyle& style) {
+    // `contains` is the style's own delta: a factor the registry merely defaults is not the node's
+    // own, and travelling only on declared factors is what keeps an undeclared host transparent.
+    ParentFlex flex;
+    float number = 0.0f;
+    if (style.contains("flex-grow")) {
+        if (const auto grow = computed_property(style, "flex-grow");
+            grow != nullptr && parse_number(*grow, number)) {
+            flex.grow = number;
+            flex.has_grow = true;
+        }
+    }
+    if (style.contains("flex-shrink")) {
+        if (const auto shrink = computed_property(style, "flex-shrink");
+            shrink != nullptr && parse_number(*shrink, number)) {
+            flex.shrink = number;
+            flex.has_shrink = true;
+        }
+    }
+    return flex;
+}
+
+void apply_parent_flex_style(YGNodeRef node, const style::ComputedStyle& style, ParentFlex flex) {
+    if (flex.empty()) {
+        return;
+    }
+    const ParentFlex own = flex_factors_of(style);
+    // A contents box in the chain forwarded its factors to this box, which Yoga now treats as the
+    // flex item: an undeclared factor takes the ancestor's, a declared one keeps the author's.
+    if (!own.has_grow && flex.has_grow) {
+        YGNodeStyleSetFlexGrow(node, flex.grow);
+    }
+    if (!own.has_shrink && flex.has_shrink) {
+        YGNodeStyleSetFlexShrink(node, flex.shrink);
+    }
+}
+
+ParentFlex child_flex_of(const style::ComputedStyle& style, ParentFlex effective) {
+    if (!is_keyword(style.find(style::PropertyId::Display), "contents")) {
+        return {};
+    }
+    // A contents node forwards what it effectively declared: its own factor where it has one, the
+    // inherited one where it has not, so a chain of hosts stays transparent to the real item.
+    const ParentFlex own = flex_factors_of(style);
+    ParentFlex child = effective;
+    if (own.has_grow) {
+        child.grow = own.grow;
+        child.has_grow = true;
+    }
+    if (own.has_shrink) {
+        child.shrink = own.shrink;
+        child.has_shrink = true;
+    }
+    return child;
+}
+
 float root_auto_margin_offset(YGNodeRef root, float available_width) {
     const bool auto_left = is_auto(YGNodeStyleGetMargin(root, YGEdgeLeft));
     const bool auto_right = is_auto(YGNodeStyleGetMargin(root, YGEdgeRight));

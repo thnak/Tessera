@@ -143,12 +143,12 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
     // child, which is quadratic in a container with thousands of children (a filter over a
     // 30 000-row list spent about 13 percent of the UI thread there).
     for (std::size_t i = 0; i < retained.aux->lists.desired.size(); ++i) {
-        retained.aux->lists.desired[i]->aux->walk.desired_slot = static_cast<std::uint32_t>(i);
+        retained.aux->lists.desired[i]->aux->text.desired_slot = static_cast<std::uint32_t>(i);
     }
     std::vector<RetainedNode*>& dropped = state.dropped_scratch;
     dropped.clear();
     for (RetainedNode* child : retained.children) {
-        const std::uint32_t slot = child->aux->walk.desired_slot;
+        const std::uint32_t slot = child->aux->text.desired_slot;
         if (slot >= retained.aux->lists.desired.size() ||
             retained.aux->lists.desired[slot] != child) {
             dropped.push_back(child);

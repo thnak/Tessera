@@ -116,7 +116,10 @@ Fixed directly while building the sample:
   realizes rows before the first layout (#1231).
 - A component host is `display: contents` by default (ADR-136, #1237): the hand-written
   `Shell, NoteList, … { display: contents; }` rules are no longer needed for layout sharing, and a
-  `<Routes className="…">` styles its wrapper (router-shim-v1 section 4.1, #1237). The one
+  `<Routes className="…">` styles its wrapper (router-shim-v1 section 4.1, #1237). A `flex-grow` or
+  `flex-shrink` declared on the host travels to the first real box below it when that box declares
+  none of its own (ADR-136 decision 6), so `.page > * { flex-shrink: 0 }` keeps holding components.
+  The one
   deliberate exception is a host above a `<Scroll>`, whose content extent is measured from direct
   children's bounds — see the comment in `samples/notes/ui/app.css`.
 - The codegen output list is still hand-kept in the sample CMake files (#1237 item 3): a custom

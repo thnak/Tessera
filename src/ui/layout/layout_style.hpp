@@ -74,6 +74,34 @@ enum class ParentFill : std::uint8_t { None, Block, FlexColumn };
 // Applies the rules `fill` implies for a child, after `apply_style` ran on it.
 void apply_parent_fill_style(YGNodeRef node, const style::ComputedStyle& style, ParentFill fill);
 
+// The flex factors (`flex-grow`, `flex-shrink`) a `display: contents` ancestor itself declared, for
+// the first real box below it. A contents box has no layout of its own, so Yoga lays its children
+// out as items of the nearest boxed ancestor and reads the factors from those children: a factor
+// the cascade aimed at the (now invisible) host - the common `.parent > * { flex-shrink: 0 }` -
+// would otherwise be lost, and the item would take Yoga's default instead. Only factors the
+// ancestor actually declared travel; a child that declares its own keeps it.
+struct ParentFlex {
+    float grow = 0.0f;
+    float shrink = 0.0f;
+    bool has_grow = false;
+    bool has_shrink = false;
+    [[nodiscard]] bool empty() const noexcept {
+        return !has_grow && !has_shrink;
+    }
+    friend bool operator==(const ParentFlex& other, const ParentFlex& rhs) noexcept = default;
+};
+
+// The factors `style` itself declares (the same longhands `apply_style` reads).
+[[nodiscard]] ParentFlex flex_factors_of(const style::ComputedStyle& style);
+
+// Fills the factors `style` does not declare from `flex`, after `apply_style` ran.
+void apply_parent_flex_style(YGNodeRef node, const style::ComputedStyle& style, ParentFlex flex);
+
+// What a node's children inherit: a contents node forwards its own effective factors (its declared
+// ones, or the inherited ones it did not declare) so host chains stay transparent; a boxed node
+// consumes the inheritance, so its children inherit nothing.
+[[nodiscard]] ParentFlex child_flex_of(const style::ComputedStyle& style, ParentFlex effective);
+
 // The user-agent sheet's `align-self` for a control (Button): an inline-block in a block parent
 // takes its own width, but a flex item of a flex container stretches like any other (Chrome
 // blockifies it). The sheet cannot test the parent's display, so it writes this marker; the

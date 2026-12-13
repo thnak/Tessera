@@ -74,6 +74,36 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     return matched;
 }
 
+// A contents host's declared flex factors travel to the real item below it (ParentFlex): Yoga
+// lays the host's children out as the page's items, so a `flex-shrink: 0` the cascade aimed at the
+// host (the `.page > *` shape in real sheets) has to land on the child or the child takes Yoga's
+// default shrink - and with every item shrinkable past a definite container height, Yoga's
+// freeze-out pass can collapse them to zero rather than overflowing. Control: without the host's
+// declaration the items shrink to fit; an item that declares its own factor keeps it.
+LayoutInput overflow_scene(bool host_declares, bool first_declares, bool second_declares) {
+    ComputedStyle host_style = style({{"display", "contents"}});
+    if (host_declares) {
+        host_style.set("flex-shrink", "0");
+    }
+    // A hand-built style carries no registry defaults, so "declared" here is the `set` itself: an
+    // item that declares `flex-shrink: 1` behaves as a cascaded item does, and one that declares
+    // nothing takes Yoga's own default of no shrink.
+    const auto item = [](bool declares) {
+        ComputedStyle result = style({{"width", "200px"}, {"height", "80px"}});
+        if (declares) {
+            result.set("flex-shrink", "1");
+        }
+        return result;
+    };
+    return node(11,
+                style({{"display", "flex"},
+                       {"flex-direction", "column"},
+                       {"width", "200px"},
+                       {"height", "100px"}}),
+                {node(12, std::move(host_style),
+                      {node(13, item(first_declares)), node(14, item(second_declares))})});
+}
+
 // The #1237 shape: a 400x200 column page, a component host whose root is a growing column, and a
 // fixed sibling below it. With the host at `display: contents` the grow reaches the page and the
 // root (id 3) fills the 200px height minus the 50px sibling; the host's own box is zero. Without
@@ -113,6 +143,23 @@ int main() {
     const LayoutResult boxed = engine.layout(scene(false), viewport);
     ok &= expect(box_is(boxed, 2, 0, 0, 400, 50), "a boxed host shrink-wraps its root");
     ok &= expect(box_is(boxed, 3, 0, 0, 400, 50), "the boxed host traps the grow at content size");
+
+    // The host's `flex-shrink: 0` reaches the items below it: both keep their 80px and the column
+    // overflows its definite 100px instead of squeezing them.
+    const LayoutResult held = engine.layout(overflow_scene(true, false, false), viewport);
+    ok &=
+        expect(box_is(held, 13, 0, 0, 200, 80), "the item under a shrink-0 host keeps its height");
+    ok &= expect(box_is(held, 14, 0, 80, 200, 80), "the second item overflows below the first");
+    // Without the host declaration both items declare the shrink themselves and share the 100px.
+    const LayoutResult shrunk = engine.layout(overflow_scene(false, true, true), viewport);
+    ok &= expect(box_is(shrunk, 13, 0, 0, 200, 50),
+                 "without the declaration the items shrink to fit");
+    ok &= expect(box_is(shrunk, 14, 0, 50, 200, 50), "the second item shrinks with the first");
+    // An item's own declaration beats the inherited one: item 13 still shrinks (to 40px of the
+    // 60px deficit it alone absorbs), item 14 keeps its height.
+    const LayoutResult own = engine.layout(overflow_scene(true, true, false), viewport);
+    ok &= expect(box_is(own, 13, 0, 0, 200, 20), "the item's own shrink beats the host's");
+    ok &= expect(box_is(own, 14, 0, 20, 200, 80), "the undeclared sibling takes the host's shrink");
 
     return ok ? 0 : 1;
 }

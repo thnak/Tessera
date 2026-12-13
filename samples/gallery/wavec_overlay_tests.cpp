@@ -152,9 +152,13 @@ void test_dialog() {
                 "dialog flush: the header keeps its inset: title.x=" + std::to_string(title_box.x) +
                     " head.x=" + std::to_string(head.x) + " box.x=" + std::to_string(box.x));
         }
-        check(near(band.width, body_box.width - 6.0f),
-              "dialog flush: the band spans the body less its own padding: band.w=" +
-                  std::to_string(band.width) + " body.w=" + std::to_string(body_box.width));
+        // Since ADR-136 the hero's host is `display: contents`, so the band is the body's own flex
+        // item and stretches to its full width - the flush the name promises. Before, the host was
+        // a shrink-to-fit row around the band and the band came out 6px narrower than the body in
+        // this fixture (its content width plus its own padding), which this check used to pin.
+        check(near(band.width, body_box.width),
+              "dialog flush: the band spans the whole body: band.w=" + std::to_string(band.width) +
+                  " body.w=" + std::to_string(body_box.width));
     }
     f.key(key::kEscape);
 }

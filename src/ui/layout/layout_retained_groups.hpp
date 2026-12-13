@@ -67,12 +67,6 @@ struct alignas(64) RetainedWalk {
     // `parent_fill` and an unchanged viewport is the subtree already in the tree, so the pass does
     // not walk it.
     std::uint64_t subtree_signature = 0;
-    // Position in the parent's `desired` list, written by `reconcile_children`. A child is in
-    // `desired` exactly when `desired[desired_slot] == child`, an integer test that replaces a
-    // scan of the whole list (a stale value is harmless: the pointer compare decides).
-    std::uint32_t desired_slot = UINT32_MAX;
-    // CSS `order`, read once per style application instead of once per child per frame.
-    int order = 0;
     // The applied Yoga style read the viewport size (a `vw`/`vh`/`vmin`/`vmax` length), so a
     // viewport resize must apply it again.
     bool viewport_dependent = false;
@@ -93,6 +87,10 @@ struct alignas(64) RetainedWalk {
     // box walk reaches each parent whose box range has to be spliced; cleared by the walk.
     mutable bool shape_changed = false;
     mutable bool shape_below = false;
+    // The flex factors a contents ancestor declared for this node (ParentFlex), filled in by
+    // `apply_parent_flex_style`; compared on the next sync so an ancestor's change re-applies it.
+    // Last in the group so the one-byte facts above pack ahead of its alignment.
+    ParentFlex parent_flex;
 };
 
 // The box the last walk read off Yoga, relative to the parent: position, size and the padding +
@@ -119,6 +117,13 @@ struct alignas(64) RetainedBox {
 
 // Owned callback storage: the text and the padding the text-fit fact reads.
 struct alignas(64) RetainedText {
+    // CSS `order` and the position in the parent's `desired` list (written by
+    // `reconcile_children`): a child is in `desired` exactly when
+    // `desired[desired_slot] == child`, an integer test that replaces a scan of the whole list
+    // (a stale value is harmless: the pointer compare decides). They live here, with the text the
+    // measure callbacks read, because the walk group is full.
+    std::uint32_t desired_slot = UINT32_MAX;
+    int order = 0;
     std::string text;
     float pad_left = 0.0f;
     float pad_top = 0.0f;

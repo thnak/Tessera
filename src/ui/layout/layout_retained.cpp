@@ -35,6 +35,7 @@ using detail::apply_block_auto_margin_fill;
 using detail::apply_parent_fill_style;
 using detail::apply_root_min_height;
 using detail::apply_style;
+using detail::child_flex_of;
 using detail::is_keyword;
 using detail::order_value;
 using detail::paint_padding_px;
@@ -93,7 +94,7 @@ void set_measure(RetainedTreeState& state, RetainedNode& retained, RetainedMeasu
 }
 
 RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, ParentFill parent_fill,
-                        RetainedNode* hint = nullptr);
+                        ParentFlex parent_flex, RetainedNode* hint = nullptr);
 
 // Counts `node` once when the sync is what turned it from clean to dirty (perf::Counter::
 // LayoutNodesDirtied). Reading the flag is two loads, so this stays on the frame path.
@@ -110,7 +111,9 @@ void sync_children(RetainedTreeState& state, RetainedNode& retained, const Layou
     for (const LayoutInput& child : input.children) {
         RetainedNode* const hint =
             index < retained.aux->lists.source.size() ? retained.aux->lists.source[index] : nullptr;
-        RetainedNode* const synced = sync_node(state, child, retained.aux->walk.child_fill, hint);
+        RetainedNode* const synced =
+            sync_node(state, child, retained.aux->walk.child_fill,
+                      child_flex_of(input.style, retained.aux->walk.parent_flex), hint);
         if (state.restart) {
             return;
         }
@@ -130,7 +133,7 @@ void sync_children(RetainedTreeState& state, RetainedNode& retained, const Layou
         RetainedNode* key = retained.aux->lists.desired[i];
         std::size_t j = i;
         while (j > 0 &&
-               retained.aux->lists.desired[j - 1]->aux->walk.order > key->aux->walk.order) {
+               retained.aux->lists.desired[j - 1]->aux->text.order > key->aux->text.order) {
             retained.aux->lists.desired[j] = retained.aux->lists.desired[j - 1];
             --j;
         }
@@ -142,7 +145,7 @@ void sync_children(RetainedTreeState& state, RetainedNode& retained, const Layou
 }
 
 RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, ParentFill parent_fill,
-                        RetainedNode* hint) {
+                        ParentFlex parent_flex, RetainedNode* hint) {
     if (state.restart) {
         return nullptr;
     }
@@ -182,9 +185,10 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
     retained->aux->walk.visited = state.pass;
 
     if (retained->aux->walk.style_digest != applied_style_digest(input) ||
-        retained->aux->walk.parent_fill != parent_fill) {
+        retained->aux->walk.parent_fill != parent_fill ||
+        retained->aux->walk.parent_flex != parent_flex) {
         const bool was_dirty = YGNodeIsDirty(retained->node);
-        apply_node_style(state, *retained, input, parent_fill);
+        apply_node_style(state, *retained, input, parent_fill, parent_flex);
         count_if_dirtied(retained->node, was_dirty);
     }
 
@@ -347,7 +351,7 @@ void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
         ++state.rebuilds;
     }
 
-    RetainedNode* retained_root = sync_node(state, root, ParentFill::None);
+    RetainedNode* retained_root = sync_node(state, root, ParentFill::None, {});
     // Nodes the pass dropped left their slots free; give back the chunks nothing uses any more.
     state.pool.trim();
     if (state.restart || retained_root == nullptr) {

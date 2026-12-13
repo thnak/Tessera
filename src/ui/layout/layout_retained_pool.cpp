@@ -59,6 +59,8 @@ void RetainedNodePool::release(RetainedNode* node) {
     RetainedAux& aux = *node->aux;
     aux.walk = RetainedWalk{};
     aux.box = RetainedBox{};
+    aux.text.order = 0;
+    aux.text.desired_slot = UINT32_MAX;
     aux.text.text.clear();
     aux.text.pad_left = 0.0f;
     aux.text.pad_top = 0.0f;
