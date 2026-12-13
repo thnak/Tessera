@@ -307,10 +307,82 @@ void test_pointer_position_reads_in_a_handler() {
           "the generated handler reads the PointerEventInfo x member");
 }
 
+// Issue #1729: the payload carries the bound node's extent, so the handler normalizes with
+// `e.x / e.width` and no `onSizeChange` state. The hero pattern from the report (a hardcoded
+// window width) becomes `e.width > 0 && clamp(e.x / e.width, 0, 1)`.
+const std::string kHeroPage = "import { useState, PointerEvent } from \"tessera\";\n"
+                              "function Hero() {\n"
+                              "  const [frac, setFrac] = useState<float>(0);\n"
+                              "  return (\n"
+                              "    <View\n"
+                              "      onPointerMove={(e: PointerEvent) => e.width > 0 && "
+                              "setFrac(clamp(e.x / e.width, 0, 1))}>\n"
+                              "      <Text>{frac}</Text>\n"
+                              "    </View>\n"
+                              "  );\n"
+                              "}\n";
+
+void test_pointer_extent_reads_in_a_handler() {
+    std::unique_ptr<FileFixture> keep = parse_file("ui/Hero.tsx", kHeroPage);
+    auto lowered = lowering::lower_module(keep->module_source(), "demo");
+    check(lowered.has_value(),
+          "a pointer handler reading e.width lowers: " + first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* component = find_component(*lowered, "Hero");
+    const ir::Handler* move = nullptr;
+    if (component != nullptr) {
+        for (const ir::Handler& handler : component->handlers) {
+            if (!handler.params.empty() && handler.params[0].type == "PointerEvent") {
+                move = &handler;
+            }
+        }
+    }
+    check(move != nullptr, "the extent pointer handler is in the IR");
+    if (move != nullptr) {
+        for (const auto& [x, width, expected] :
+             {std::tuple<double, double, double>{50.0, 200.0, 0.25},
+              std::tuple<double, double, double>{-10.0, 200.0, 0.0},
+              std::tuple<double, double, double>{500.0, 200.0, 1.0},
+              std::tuple<double, double, double>{50.0, 0.0, -1.0}}) {
+            eval::Scope scope;
+            scope["state::frac"] = eval::Value::of_float(-1.0);
+            scope["e.x"] = eval::Value::of_float(x);
+            scope["e.width"] = eval::Value::of_float(width);
+            eval::Evaluator evaluator;
+            const auto ran = evaluator.run(move->actions, scope);
+            const double* value = scope["state::frac"].as_float();
+            check(ran.has_value() && value != nullptr && *value == expected,
+                  "x=" + std::to_string(x) + " width=" + std::to_string(width) +
+                      " normalizes against the payload extent (zero width leaves value alone)");
+        }
+    }
+    ir::IrModule module;
+    module.name = lowered->name;
+    module.components = std::move(lowered->components);
+    module.bindings = std::move(lowered->bindings);
+    module.stylesheets = std::move(lowered->stylesheets);
+    const auto generated = codegen::generate(module);
+    check(generated.has_value(),
+          "codegen accepts e.width: " +
+              (generated || generated.error().empty() ? std::string() : generated.error().front()));
+    if (!generated) {
+        return;
+    }
+    std::string source;
+    for (const codegen::GeneratedFile& file : *generated) {
+        source += file.text;
+    }
+    check(source.find("static_cast<double>(e.width)") != std::string::npos,
+          "the generated handler reads the PointerEventInfo width member");
+}
+
 } // namespace
 
 int main() {
     test_pointer_position_reads_in_a_handler();
+    test_pointer_extent_reads_in_a_handler();
     test_key_is_maps_w3c_names_to_codes();
     test_guard_lowers_onto_the_action();
     test_evaluator_skips_a_false_guard();

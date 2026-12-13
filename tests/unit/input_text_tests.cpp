@@ -73,6 +73,9 @@ bool carries(const Event& event, std::string_view expected) {
 bool event_sizes() {
     static_assert(sizeof(Event) < sizeof(InputEvent),
                   "the scene event must stay smaller than the flat platform event");
+    // Issue #1729: the bound-node extent pair rides the padding holes (after
+    // `scroll_content_height`, with `pressure` in the tail hole), so the size is unchanged.
+    static_assert(sizeof(Event) == 144, "the extent pair must not grow the scene event");
     tessera::testing::out() << "input_text: sizeof(Event)=" << sizeof(Event)
                             << " sizeof(InputEvent)=" << sizeof(InputEvent) << "\n";
     // The invariant is not a magic number: the scene event must no longer be dominated by a

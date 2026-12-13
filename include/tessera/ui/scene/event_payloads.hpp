@@ -41,6 +41,12 @@ namespace tessera::ui {
 struct PointerEventInfo {
     float x = 0.0f;
     float y = 0.0f;
+    // Border-box extent of the node the handler is written on, in the same logical px as
+    // `x`/`y` (issue #1729): the denominator that turns a node-local position into a 0..1
+    // fraction synchronously, with no `onSizeChange` state round trip. Zero when the node
+    // never had a layout (guard the division with `width > 0 &&`, as the spec example does).
+    float width = 0.0f;
+    float height = 0.0f;
     std::uint32_t pointer_id = 0;
     PointerKind pointer_kind = PointerKind::Mouse;
     PointerButton button = PointerButton::None;
@@ -56,6 +62,10 @@ struct PointerEventInfo {
 struct ClickEvent {
     float x = 0.0f;
     float y = 0.0f;
+    // The bound node's border-box extent, like `PointerEventInfo::width`/`height` (issue
+    // #1729): for a keyboard/assistive click `x`/`y` are the node centre, so `x == width / 2`.
+    float width = 0.0f;
+    float height = 0.0f;
     std::uint32_t pointer_id = 0;
     PointerKind pointer_kind = PointerKind::Mouse;
     PointerButton button = PointerButton::None;
@@ -156,6 +166,9 @@ struct WheelEventInfo {
 struct LongPressEventInfo {
     float x = 0.0f;
     float y = 0.0f;
+    // The bound node's border-box extent (issue #1729), like `PointerEventInfo::width`.
+    float width = 0.0f;
+    float height = 0.0f;
     std::uint32_t pointer_id = 0;
     PointerKind pointer_kind = PointerKind::Mouse;
     PointerButton button = PointerButton::None;
@@ -178,6 +191,10 @@ struct LongPressEventInfo {
 struct ContextMenuEventInfo {
     float x = 0.0f;
     float y = 0.0f;
+    // The handler node's border-box extent (issue #1729), like `PointerEventInfo::width`: for a
+    // keyboard request `x`/`y` are the node centre, so `x == width / 2`.
+    float width = 0.0f;
+    float height = 0.0f;
     float scene_x = 0.0f;
     float scene_y = 0.0f;
     bool keyboard = false;
@@ -215,6 +232,8 @@ inline std::string_view event_text(const Event& event) {
 inline PointerEventInfo pointer_event_info(const Event& event) {
     return PointerEventInfo{event.x,
                             event.y,
+                            event.box_width,
+                            event.box_height,
                             event.pointer_id,
                             event.pointer_kind,
                             event.button,
@@ -230,6 +249,8 @@ inline PointerEventInfo pointer_event_info(const Event& event) {
 inline ClickEvent click_event(const Event& event) {
     return ClickEvent{event.x,
                       event.y,
+                      event.box_width,
+                      event.box_height,
                       event.pointer_id,
                       event.pointer_kind,
                       event.button,
@@ -377,6 +398,8 @@ inline ScrollEventInfo scroll_event_info(const Event& event) {
 inline LongPressEventInfo long_press_event_info(const Event& event) {
     return LongPressEventInfo{event.x,
                               event.y,
+                              event.box_width,
+                              event.box_height,
                               event.pointer_id,
                               event.pointer_kind,
                               event.button,
@@ -389,8 +412,9 @@ inline LongPressEventInfo long_press_event_info(const Event& event) {
 }
 
 inline ContextMenuEventInfo context_menu_event_info(const Event& event) {
-    return ContextMenuEventInfo{event.x, event.y, event.scene_x, event.scene_y,
-                                event.keyboard_triggered};
+    return ContextMenuEventInfo{
+        event.x,       event.y,       event.box_width,         event.box_height,
+        event.scene_x, event.scene_y, event.keyboard_triggered};
 }
 
 inline WheelEventInfo wheel_event_info(const Event& event) {

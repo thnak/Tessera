@@ -14,16 +14,17 @@ namespace tessera::schema::internal {
 namespace {
 
 constexpr TypeField kPointerFields[] = {
-    {"x", "float"},       {"y", "float"},
-    {"pointerId", "int"}, {"pointerType", "\"mouse\" | \"touch\" | \"pen\""},
-    {"button", "int"},    {"shift", "bool"},
-    {"ctrl", "bool"},     {"alt", "bool"},
-    {"meta", "bool"},
+    {"x", "float"},      {"y", "float"},       {"width", "float"},
+    {"height", "float"}, {"pointerId", "int"}, {"pointerType", "\"mouse\" | \"touch\" | \"pen\""},
+    {"button", "int"},   {"shift", "bool"},    {"ctrl", "bool"},
+    {"alt", "bool"},     {"meta", "bool"},
 };
 
 constexpr TypeField kClickFields[] = {
     {"x", "float"},
     {"y", "float"},
+    {"width", "float"},
+    {"height", "float"},
     {"pointerId", "int"},
     {"pointerType", "\"mouse\" | \"touch\" | \"pen\" | \"keyboard\" | \"assistive\""},
     {"button", "int"},
@@ -67,11 +68,10 @@ constexpr TypeField kWheelFields[] = {
 // The long-press record (issue #1328): the press position in the bound node's box space, the
 // held duration in seconds when the press fired, and the held modifier keys. Fires once.
 constexpr TypeField kLongPressFields[] = {
-    {"x", "float"},        {"y", "float"},
-    {"pointerId", "int"},  {"pointerType", "\"mouse\" | \"touch\" | \"pen\""},
-    {"button", "int"},     {"duration", "float"},
-    {"isPrimary", "bool"}, {"shift", "bool"},
-    {"ctrl", "bool"},      {"alt", "bool"},
+    {"x", "float"},      {"y", "float"},        {"width", "float"},
+    {"height", "float"}, {"pointerId", "int"},  {"pointerType", "\"mouse\" | \"touch\" | \"pen\""},
+    {"button", "int"},   {"duration", "float"}, {"isPrimary", "bool"},
+    {"shift", "bool"},   {"ctrl", "bool"},      {"alt", "bool"},
     {"meta", "bool"},
 };
 
@@ -80,7 +80,8 @@ constexpr TypeField kLongPressFields[] = {
 // scene (window logical px) coordinates, the space `<Overlay anchorPoint>` is placed in; they
 // ride along because a generated handler only ever sees the node-local copy of `x`/`y`.
 constexpr TypeField kContextMenuFields[] = {
-    {"x", "float"}, {"y", "float"}, {"sceneX", "float"}, {"sceneY", "float"}, {"keyboard", "bool"},
+    {"x", "float"},      {"y", "float"},      {"width", "float"},   {"height", "float"},
+    {"sceneX", "float"}, {"sceneY", "float"}, {"keyboard", "bool"},
 };
 
 constexpr TypeField kSizeChangeFields[] = {
@@ -121,7 +122,8 @@ template<std::size_t N> constexpr std::span<const TypeField> fields(const TypeFi
 
 constexpr std::array<TypeRecord, 18> kTypeRecords{{
     {"PointerEvent", fields(kPointerFields), "",
-     "Node-local logical pixels; button 0 left, 1 middle, 2 right."},
+     "Node-local logical pixels; width/height are the bound node's border box (issue #1729), "
+     "so e.x / e.width is a 0..1 fraction; button 0 left, 1 middle, 2 right."},
     {"ClickEvent", fields(kClickFields), "",
      "Fields of PointerEvent; keyboard/assistive clicks use the node center and button 0."},
     {"KeyEvent", fields(kKeyFields), "", "W3C key value in `key`, physical code in `code`."},

@@ -87,6 +87,8 @@ eval::Value pointer_record(const ui::PointerEventInfo& info) {
     record.type = "PointerEvent";
     record.fields = {{"x", eval::Value::of_float(info.x)},
                      {"y", eval::Value::of_float(info.y)},
+                     {"width", eval::Value::of_float(info.width)},
+                     {"height", eval::Value::of_float(info.height)},
                      {"pointerId", eval::Value::of_int(static_cast<std::int32_t>(info.pointer_id))},
                      {"pointerType", eval::Value::of_string(kind)},
                      {"button", eval::Value::of_int(info.button == ui::PointerButton::Middle  ? 1
