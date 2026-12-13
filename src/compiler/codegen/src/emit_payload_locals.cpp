@@ -80,9 +80,11 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             locals.push_back({param.name + ".message", param.name, "string"});
             continue;
         }
-        if (param.type == "TextChangeEvent" && !param.name.empty()) {
-            // `e.value` of a text field's edit: the same string a setter handler stores, so a
-            // service call or a condition can read it too (#1221).
+        if ((param.type == "TextChangeEvent" || param.type == "TextSubmitEvent") &&
+            !param.name.empty()) {
+            // `e.value` of a text field's edit (or submit, the same record): the same string a
+            // setter handler stores, so a service call or a condition can read it too (#1221,
+            // completed for submit by #1235).
             locals.push_back(
                 {param.name + ".value", "std::string(" + param.name + ".value)", "string"});
             continue;

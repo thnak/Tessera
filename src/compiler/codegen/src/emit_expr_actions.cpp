@@ -267,7 +267,8 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         const std::string_view base = std::string_view(value_expr.id).substr(0, dot);
         const std::string_view field = std::string_view(value_expr.id).substr(dot + 1);
         for (const ir::Param& param : params) {
-            if (field == "value" && param.name == base && param.type == "TextChangeEvent") {
+            if (field == "value" && param.name == base &&
+                (param.type == "TextChangeEvent" || param.type == "TextSubmitEvent")) {
                 value.text = "std::string(" + std::string(base) + ".value)";
                 break;
             }
