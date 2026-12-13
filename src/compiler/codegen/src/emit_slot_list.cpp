@@ -8,10 +8,10 @@
 // them by name). Inner rows build through emit_node in item mode against the outer item's inner
 // record, with both loop levels visible; their content pass runs here per live row.
 
-#include "emit_slot_list.hpp"
 #include "emit_item_captures.hpp"
 #include "emit_node.hpp"
 #include "emit_props.hpp"
+#include "emit_slot_list.hpp"
 #include "value_ops.hpp"
 
 #include <string>
@@ -38,18 +38,16 @@ bool emit_build_inner_row(CppWriter& writer, const ir::Component& component,
                           const std::vector<DynamicText>& dynamic_text,
                           const std::vector<DynamicMetadata>& dynamic_metadata,
                           const std::vector<ControlledInput>& controlled_inputs,
-                          const std::vector<ComponentInstance>& instances,
-                          std::string& error) {
+                          const std::vector<ComponentInstance>& instances, std::string& error) {
     (void)outer_template;
     writer.line("// `" + inner.node->id +
                 "` retained inner row: built in item mode against this item's inner record "
                 "(#1191).");
-    const LocalBindings inner_locals =
-        list_locals(inner, "static_cast<int>(tessera_inner_index)");
+    const LocalBindings inner_locals = list_locals(inner, "static_cast<int>(tessera_inner_index)");
     LocalBindings locals = outer_locals;
     locals.insert(locals.end(), inner_locals.begin(), inner_locals.end());
-    NodeEmitState state{component, adapters, dynamic_text,  dynamic_metadata,
-                        controlled_inputs, &plan};
+    NodeEmitState state{component,        adapters,          dynamic_text,
+                        dynamic_metadata, controlled_inputs, &plan};
     state.locals = &locals;
     state.text_sites = &inner.text_sites;
     state.metadata_sites = &inner.metadata_sites;
@@ -84,13 +82,10 @@ bool emit_inner_content_pass(CppWriter& writer, const ir::Component& component,
     writer.line("// Inner content pass: hash-compared per row, so an unchanged row marks "
                 "nothing dirty.");
     writer.line("std::size_t tessera_inner_slot = 0;");
-    writer.open("for (const " + inner.element_cpp + "& " + inner.item + " : " +
-                [&] {
-                    const ExprEmission e = emit_expr(*inner.node->loop->source, component,
-                                                     outer_locals);
-                    return e.error.empty() ? e.text : std::string("/*source*/");
-                }() +
-                ")");
+    writer.open("for (const " + inner.element_cpp + "& " + inner.item + " : " + [&] {
+        const ExprEmission e = emit_expr(*inner.node->loop->source, component, outer_locals);
+        return e.error.empty() ? e.text : std::string("/*source*/");
+    }() + ")");
     writer.open("if (tessera_inner_slot == " + holder + "_count)");
     writer.line("break;");
     writer.close("");
@@ -98,12 +93,10 @@ bool emit_inner_content_pass(CppWriter& writer, const ir::Component& component,
         if (group.template_ordinal != inner.ordinal || group.slot_list) {
             continue;
         }
-        writer.line("apply_item_children_" + std::to_string(group.parent_ordinal) + "(" +
-                    holder + "_items[tessera_inner_slot], " + inner.item +
-                    ", tessera_inner_slot);");
+        writer.line("apply_item_children_" + std::to_string(group.parent_ordinal) + "(" + holder +
+                    "_items[tessera_inner_slot], " + inner.item + ", tessera_inner_slot);");
     }
-    const LocalBindings inner_locals =
-        list_locals(inner, "static_cast<int>(tessera_inner_slot)");
+    const LocalBindings inner_locals = list_locals(inner, "static_cast<int>(tessera_inner_slot)");
     LocalBindings locals = outer_locals;
     locals.insert(locals.end(), inner_locals.begin(), inner_locals.end());
     writer.line("std::uint64_t tessera_hash = tessera::ui::kEffectHashSeed;");
@@ -166,16 +159,15 @@ bool emit_apply_slot_list(CppWriter& writer, const ir::Component& component,
     const std::string table = slot_list_table_prefix(inner_ordinal);
     const std::string holder = "tessera_out." + table;
     const std::string inner_ordinal_text = std::to_string(inner_ordinal);
-    writer.open("void " + component.name + "::apply_slot_list_" + inner_ordinal_text +
-                "(Item_" + std::to_string(outer.ordinal) +
+    writer.open("void " + component.name + "::apply_slot_list_" + inner_ordinal_text + "(Item_" +
+                std::to_string(outer.ordinal) +
                 "& tessera_out, tessera::ui::Node& parent, std::size_t position, const " +
                 outer.element_cpp + "& " + outer.item + ", std::size_t tessera_index)");
     writer.line("(void)" + outer.item + ";");
     writer.line("(void)tessera_index;");
     writer.line("// Retained inner list of this item's slot (#1191): reconcile at the walk's "
                 "deterministic position, over this item's own inner table.");
-    const LocalBindings outer_locals =
-        list_locals(outer, "static_cast<int>(tessera_index)");
+    const LocalBindings outer_locals = list_locals(outer, "static_cast<int>(tessera_index)");
     const ir::Expr& source_expr = *inner->node->loop->source;
     const ExprEmission emission = emit_expr(source_expr, component, outer_locals);
     if (!emission.error.empty()) {
@@ -205,8 +197,8 @@ bool emit_apply_slot_list(CppWriter& writer, const ir::Component& component,
     writer.line("const std::size_t tessera_old_count = " + holder + "_count;");
     writer.line("std::vector<std::unique_ptr<tessera::ui::Node>> "
                 "tessera_old_nodes(tessera_old_count);");
-    writer.line("std::vector<Item_" + inner_ordinal_text +
-                "> tessera_old_items = std::move(" + holder + "_items);");
+    writer.line("std::vector<Item_" + inner_ordinal_text + "> tessera_old_items = std::move(" +
+                holder + "_items);");
     writer.line("std::vector<std::uint64_t> tessera_old_hashes = std::move(" + holder +
                 "_hashes);");
     writer.line("std::vector<bool> tessera_old_set = std::move(" + holder + "_set);");
@@ -238,8 +230,7 @@ bool emit_apply_slot_list(CppWriter& writer, const ir::Component& component,
     writer.open("for (const " + inner->element_cpp + "& " + inner->item + " : " + source + ")");
     const LocalBindings next_locals = [&] {
         LocalBindings locals = outer_locals;
-        const LocalBindings inner_locals =
-            list_locals(*inner, "static_cast<int>(tessera_next)");
+        const LocalBindings inner_locals = list_locals(*inner, "static_cast<int>(tessera_next)");
         locals.insert(locals.end(), inner_locals.begin(), inner_locals.end());
         return locals;
     }();
@@ -309,6 +300,93 @@ bool emit_apply_slot_list(CppWriter& writer, const ir::Component& component,
     writer.close("");
     writer.line("");
     return true;
+}
+
+// Issue #1191: retained inner records come first, so an outer `Item_<n>` can hold its inner
+// table by value. An inner template keeps the ordinary item-record shape (texts, metadata,
+// branch slots, group parents, instances); only its ownership differs. Split out of
+// emit_dynamic_header.cpp at its size budget.
+void emit_retained_inner_item_structs(CppWriter& writer, const DynamicPlan& plan,
+                                      const std::vector<ComponentInstance>& instances,
+                                      const std::vector<EventAdapter>* adapters) {
+    // Issue #1191: retained inner records come first, so an outer `Item_<n>` can hold its inner
+    // table by value. An inner template keeps the ordinary item-record shape (texts, metadata,
+    // branch slots, group parents, instances); only its ownership differs.
+    for (const ListTemplate& list : plan.lists) {
+        if (list.slot_lists.empty()) {
+            continue;
+        }
+        for (const unsigned inner_ordinal : list.slot_lists) {
+            const ListTemplate* inner = plan.list(inner_ordinal);
+            if (inner == nullptr) {
+                continue;
+            }
+            const std::string ordinal = std::to_string(inner->ordinal);
+            writer.line("// Retained inner list of `node::" + std::to_string(list.ordinal) +
+                        "` items: one generated row of one outer item's slot.");
+            writer.line("struct Item_" + ordinal + " {");
+            ++writer.indent;
+            writer.line("tessera::ui::Node* root = nullptr;");
+            writer.line("std::size_t id_slot = 0; // inner NodeId offset slot");
+            writer.line("std::array<tessera::ui::Node*, " +
+                        std::to_string(inner->text_sites.size()) + "> texts{};");
+            if (!inner->metadata_sites.empty()) {
+                const std::string count = std::to_string(inner->metadata_sites.size());
+                writer.line("std::array<tessera::ui::Node*, " + count + "> meta_nodes{};");
+                writer.line("std::array<std::string, " + count + "> meta_values{};");
+            }
+            if (adapters != nullptr) {
+                emit_item_capture_members(writer, *inner, *adapters);
+            }
+            for (const DynamicGroup& group : plan.groups) {
+                if (group.template_ordinal != inner->ordinal) {
+                    continue;
+                }
+                for (const DynamicChild& child : group.children) {
+                    if (child.kind != DynamicChildKind::Conditional) {
+                        continue;
+                    }
+                    const std::string branch = std::to_string(child.ordinal);
+                    writer.line("std::unique_ptr<tessera::ui::Node> branch_" + branch + "_owned;");
+                    writer.line("tessera::ui::Node* branch_" + branch + "_node = nullptr;");
+                    writer.line("std::uint64_t branch_" + branch + "_hash = 0;");
+                    writer.line("bool branch_" + branch + "_set = false;");
+                    writer.line("bool branch_" + branch + "_present = false;");
+                }
+                writer.line("tessera::ui::Node* group_parent_" +
+                            std::to_string(group.parent_ordinal) + " = nullptr;");
+            }
+            for (const ComponentInstance& instance : instances) {
+                if (instance.template_ordinal != inner->ordinal) {
+                    continue;
+                }
+                writer.line("std::unique_ptr<" + instance.type_name + "> child_" +
+                            std::to_string(instance.ordinal) + ";");
+                for (const PropBinding& binding : instance.props) {
+                    if (prop_guard(binding.type) == PropGuard::Value || !binding.captures.empty()) {
+                        writer.line("std::uint64_t " +
+                                    prop_guard_member(instance.ordinal, binding.name) + " = 0;");
+                    }
+                }
+            }
+            --writer.indent;
+            writer.line("};");
+            writer.line("");
+        }
+    }
+}
+
+// Issue #1191: inside an item builder the slot list is retained per outer item. It builds
+// nothing here; the retained walk reconciles it inside the callee's Slot parent. The caller
+// has already established `state.item_out` is the item being built.
+void emit_retained_slot_list_entry(CppWriter& writer, const ir::Node& child, unsigned ordinal,
+                                   const ListTemplate& list, NodeEmitState& state) {
+    writer.line("// " + child.id +
+                " is a retained list template in slot content (#1191): "
+                "apply_slot_list_" +
+                std::to_string(ordinal) + "() reconciles it per outer item inside the callee");
+    state.next_id = list.subtree_end;
+    state.next_var = list.subtree_end;
 }
 
 } // namespace tessera::compiler::codegen::internal

@@ -158,10 +158,9 @@ bool emit_entry(CppWriter& writer, const ir::Component& component,
             // table. Every other list inside a template keeps the nested-template rejection.
             const ListTemplate* retained = plan.list(child.ordinal);
             const ListTemplate* owner = plan.list(target.item_template_ordinal);
-            const bool is_retained =
-                retained != nullptr && owner != nullptr &&
-                std::find(owner->slot_lists.begin(), owner->slot_lists.end(), child.ordinal) !=
-                    owner->slot_lists.end();
+            const bool is_retained = retained != nullptr && owner != nullptr &&
+                                     std::find(owner->slot_lists.begin(), owner->slot_lists.end(),
+                                               child.ordinal) != owner->slot_lists.end();
             if (!is_retained) {
                 return fail(error, "a nested list template inside a list template is deferred");
             }

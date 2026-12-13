@@ -283,6 +283,12 @@ struct FormPlan;
 // The generated struct member that owns a referenced component instance.
 [[nodiscard]] std::string instance_member(unsigned ordinal);
 
+// The shared unsupported-diagnostic sink of the composition emitters.
+[[nodiscard]] bool fail_unsupported(std::string& error, std::string message);
+
+// Finds `id` among the module's components, or null.
+[[nodiscard]] const ir::Component* find_component(const ir::IrModule& module, std::string_view id);
+
 // Collects the `Component` nodes of one component's tree in pre-order; sets `error` for the
 // deferred forms (a conditional or looped instance, component props, an instance inside a list
 // template) and returns false.

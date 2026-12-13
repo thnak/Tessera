@@ -9,6 +9,7 @@
 #include "emit_item_captures.hpp"
 #include "emit_overlay.hpp"
 #include "emit_props.hpp"
+#include "emit_slot_list.hpp"
 #include "emit_stage.hpp"
 #include "emit_virtual.hpp"
 
@@ -59,72 +60,7 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
         writer.line("inline constexpr float kVirtualEndReachedThrottlePx = 200.0F;");
     }
     writer.line("");
-    // Issue #1191: retained inner records come first, so an outer `Item_<n>` can hold its inner
-    // table by value. An inner template keeps the ordinary item-record shape (texts, metadata,
-    // branch slots, group parents, instances); only its ownership differs.
-    for (const ListTemplate& list : plan.lists) {
-        if (list.slot_lists.empty()) {
-            continue;
-        }
-        for (const unsigned inner_ordinal : list.slot_lists) {
-            const ListTemplate* inner = plan.list(inner_ordinal);
-            if (inner == nullptr) {
-                continue;
-            }
-            const std::string ordinal = ordinal_text(inner->ordinal);
-            writer.line("// Retained inner list of `node::" + ordinal_text(list.ordinal) +
-                        "` items: one generated row of one outer item's slot.");
-            writer.line("struct Item_" + ordinal + " {");
-            ++writer.indent;
-            writer.line("tessera::ui::Node* root = nullptr;");
-            writer.line("std::size_t id_slot = 0; // inner NodeId offset slot");
-            writer.line("std::array<tessera::ui::Node*, " +
-                        std::to_string(inner->text_sites.size()) + "> texts{};");
-            if (!inner->metadata_sites.empty()) {
-                const std::string count = std::to_string(inner->metadata_sites.size());
-                writer.line("std::array<tessera::ui::Node*, " + count + "> meta_nodes{};");
-                writer.line("std::array<std::string, " + count + "> meta_values{};");
-            }
-            if (adapters != nullptr) {
-                emit_item_capture_members(writer, *inner, *adapters);
-            }
-            for (const DynamicGroup& group : plan.groups) {
-                if (group.template_ordinal != inner->ordinal) {
-                    continue;
-                }
-                for (const DynamicChild& child : group.children) {
-                    if (child.kind != DynamicChildKind::Conditional) {
-                        continue;
-                    }
-                    const std::string branch = ordinal_text(child.ordinal);
-                    writer.line("std::unique_ptr<tessera::ui::Node> branch_" + branch + "_owned;");
-                    writer.line("tessera::ui::Node* branch_" + branch + "_node = nullptr;");
-                    writer.line("std::uint64_t branch_" + branch + "_hash = 0;");
-                    writer.line("bool branch_" + branch + "_set = false;");
-                    writer.line("bool branch_" + branch + "_present = false;");
-                }
-                writer.line("tessera::ui::Node* group_parent_" +
-                            ordinal_text(group.parent_ordinal) + " = nullptr;");
-            }
-            for (const ComponentInstance& instance : instances) {
-                if (instance.template_ordinal != inner->ordinal) {
-                    continue;
-                }
-                writer.line("std::unique_ptr<" + instance.type_name + "> child_" +
-                            ordinal_text(instance.ordinal) + ";");
-                for (const PropBinding& binding : instance.props) {
-                    if (prop_guard(binding.type) == PropGuard::Value ||
-                        !binding.captures.empty()) {
-                        writer.line("std::uint64_t " +
-                                    prop_guard_member(instance.ordinal, binding.name) + " = 0;");
-                    }
-                }
-            }
-            --writer.indent;
-            writer.line("};");
-            writer.line("");
-        }
-    }
+    emit_retained_inner_item_structs(writer, plan, instances, adapters);
     for (const ListTemplate& list : plan.lists) {
         const bool retained_inner =
             std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {

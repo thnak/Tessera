@@ -273,7 +273,8 @@ inline ir::Component make_deck_component() {
 }
 
 // `Nest` puts a list directly in the slot of a per-item `Frame` instance (#1191):
-//   {names.map((name) => <Frame key={name}>{name}{tags.map((tag) => <Text key={tag}>{name}:{tag}</Text>)}</Frame>)}
+//   {names.map((name) => <Frame key={name}>{name}{tags.map((tag) => <Text
+//   key={tag}>{name}:{tag}</Text>)}</Frame>)}
 // The second slot child is static (the outer item's name), so the slot walk's positions and the
 // retained reconcile's deterministic position are both exercised, and the inner text reads both
 // loop levels.
@@ -321,10 +322,10 @@ inline ir::IrModule make_instances_module() {
     module.components.push_back(make_deck_component());
     module.components.push_back(make_frame_component());
     module.components.push_back(make_gate_component());
-    // Appended last (#1191): `Nest` sorts after `Gate` in the same file, so the earlier
-    // components' indices stay put.
-    module.components.push_back(make_panel_component());
+    // `Nest` sorts before `Panel` in the same file (ir-v1 section 2), so it goes first; both are
+    // appended so the Page/Row indices the other tests use stay put.
     module.components.push_back(make_nest_component());
+    module.components.push_back(make_panel_component());
     return module;
 }
 

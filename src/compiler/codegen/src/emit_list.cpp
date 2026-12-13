@@ -13,15 +13,14 @@
 
 #include "emit_dynamic.hpp"
 #include "emit_item_captures.hpp"
-#include "emit_slot_list.hpp"
 #include "emit_node.hpp"
 #include "emit_props.hpp"
+#include "emit_slot_list.hpp"
 #include "emit_virtual.hpp"
 #include "value_ops.hpp"
 
 #include <algorithm>
 #include <cstdint>
-#include <utility>
 #include <optional>
 #include <string>
 #include <utility>
