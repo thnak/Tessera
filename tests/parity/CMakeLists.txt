@@ -53,4 +53,10 @@ if (TARGET tessera_scene_preview)
     add_executable(scene_input_tests scene_input_tests.cpp)
     target_link_libraries(scene_input_tests PRIVATE tessera_scene_preview tessera_parity_runner)
     add_test(NAME scene_input COMMAND scene_input_tests)
+
+    # Scripted library-Form buttons (issue #1140 item 4): split out of scene_input_tests.cpp at
+    # the size limit, same preview driver, same link set.
+    add_executable(scene_form_session_tests scene_form_session_tests.cpp)
+    target_link_libraries(scene_form_session_tests PRIVATE tessera_scene_preview tessera_parity_runner)
+    add_test(NAME scene_form_session COMMAND scene_form_session_tests)
 endif ()

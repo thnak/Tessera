@@ -53,6 +53,10 @@ public:
     // before its children are built, and node ids are handed out in that same order, so the same
     // source and state always produce the same ids.
     [[nodiscard]] bool build_node(const ir::Node& node, ui::Node& parent, std::size_t depth);
+    // `build_node` under the enclosing-Form stack (issue #1140 item 4): every recursive walk
+    // entry goes through here so a Form instance pushes its binding before its subtree builds.
+    [[nodiscard]] bool build_node_form(const ir::Node& node, ui::Node& parent, std::size_t depth);
+    [[nodiscard]] bool build_node_scoped(const ir::Node& node, ui::Node& parent, std::size_t depth);
 
     // One node's children in source order (scene_build_children.cpp).
     [[nodiscard]] bool build_children(const ir::Node& node, ui::Node& parent, std::size_t depth);
@@ -128,6 +132,15 @@ private:
     [[nodiscard]] Context capture() const;
     void apply(const Context& context);
 
+    // Issue #1140 item 4: records this node's library-Form binding contribution (its own form,
+    // its Field, or its submit/reset button) in `result_`, and maintains the enclosing-Form
+    // stack for its subtree. False with `result_.error` set when the binding cannot be modeled.
+    // Defined in `scene_form.cpp`.
+    [[nodiscard]] bool note_form_node(const ir::Node& node, std::uint64_t automation_id,
+                                      bool has_id);
+    [[nodiscard]] bool is_library_form(const ir::Node& node) const;
+    [[nodiscard]] bool is_library_field(const ir::Node& node) const;
+
     // A metadata string the node supplies: its literal, or the value of a dynamic expression
     // (kept alive in `result_.strings`). False with `result_.error` set when evaluation failed.
     bool metadata_string(const ir::Node& node, std::string_view name, std::string_view& out,
@@ -152,6 +165,10 @@ private:
     int loop_depth_ = 0;
     // The component's `ref` declarations, borrowed from the IR for the duration of one build.
     const std::vector<ir::Ref>* component_refs_ = nullptr;
+    // Issue #1140 item 4: the enclosing library Forms of the node being built, innermost last,
+    // as indices into `result_.forms`. Empty outside a Form. A Form instance pushes its index
+    // before its subtree builds and pops it after (see `note_form_node`).
+    std::vector<std::size_t> form_stack_;
 };
 
 } // namespace tessera::compiler::codegen::cli::internal

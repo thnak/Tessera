@@ -300,11 +300,16 @@ set(_tessera_scene_preview_sources
     # A user component instance (issue #594): props, the callee's own scope, and `Slot` splicing.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_build_instance.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_build_dynamic.cpp
+    # The library-Form collection of the scene walk (issue #1140 item 4): seeds, Field
+    # rules and submit/reset button ownership for the session's form binding.
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_form.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_layout.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_state.cpp
     # The default-locale catalog a `message` read formats with (#1105, #1120).
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_messages.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session.cpp
+    # The posture/viewport/theme relayout entry points, split out of `scene_session.cpp` for size.
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_relayout.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_lookup.cpp
     # `useReducedMotion()` in the preview (#1316): the viewer's motion flag, split out for size.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_motion.cpp
@@ -315,6 +320,10 @@ set(_tessera_scene_preview_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_events.cpp
     # Typed text (issue #601): the edit controller and `TextInputRuntime` bound to each text field.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_text.cpp
+    # The library-Form binding (issue #1140 item 4): a real `forms::Form` controller per Form,
+    # so a `form::submit`/`form::reset` click runs the generated submit/reset path.
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_form.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_form_run.cpp
     # `onSizeChange` in the preview (ADR-041 item 3, issue #694): the observations, the
     # `SizeChangeEvent` record and the settle loop's relayout hook.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_size_change.cpp
@@ -389,6 +398,9 @@ if (NOT EMSCRIPTEN)
         # so the engine behavior library is a real dependency, not an optional one.
         tessera_behavior
         tessera_css_module
+        # The preview's form binding drives the same `forms::Form` the generated base does
+        # (issue #1140 item 4), so the forms library is a real dependency, not an optional one.
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -422,6 +434,7 @@ if (NOT EMSCRIPTEN)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_gpu
         tessera_ir_eval
         tessera_text_edit
@@ -462,6 +475,7 @@ if (NOT EMSCRIPTEN)
     target_link_libraries(tessera_canvas_report PRIVATE
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_gpu
         tessera_ir
         tessera_ir_eval
@@ -535,6 +549,7 @@ if (NOT EMSCRIPTEN)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_gpu
         tessera_harness_image
         tessera_ir_eval
@@ -578,6 +593,7 @@ if (NOT EMSCRIPTEN)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_gpu
         tessera_harness_image
         tessera_ir_eval
@@ -639,6 +655,7 @@ else ()
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -717,6 +734,7 @@ else ()
         tessera_automation_scene
         tessera_behavior
         tessera_css_module
+        tessera_forms
         tessera_gpu
         tessera_ir_eval
         tessera_text_edit
@@ -1917,6 +1935,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_golden
         tessera_gpu
         tessera_ir_eval
@@ -1953,6 +1972,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -2007,6 +2027,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_automation_scene
         tessera_behavior
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_ir_ids
         tessera_layout
@@ -2038,6 +2059,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -2061,6 +2083,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -2084,6 +2107,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -2103,6 +2127,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -2122,6 +2147,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -2144,6 +2170,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -2171,6 +2198,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_automation_scene
         tessera_codegen
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -2196,6 +2224,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_automation_scene
         tessera_codegen
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -2219,6 +2248,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_automation_scene
         tessera_behavior
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_text_edit
         tessera_ir_ids
@@ -2241,6 +2271,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_automation_scene
         tessera_behavior
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_ir_ids
         tessera_jsx_frontend
@@ -2265,6 +2296,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_automation_scene
         tessera_behavior
         tessera_css_module
+        tessera_forms
         tessera_ir_eval
         tessera_ir_ids
         tessera_jsx_frontend
@@ -2292,6 +2324,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_app
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_hal_metrics
         tessera_ir_eval
         tessera_text_edit
@@ -2367,6 +2400,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_automation_scene
         tessera_behavior
         tessera_css_module
+        tessera_forms
         tessera_gpu
         tessera_ir_eval
         tessera_text_edit
@@ -2409,6 +2443,7 @@ if (TESSERA_BUILD_TESTS)
             tessera_automation_scene
             tessera_behavior
             tessera_css_module
+        tessera_forms
             tessera_gpu
             tessera_ir_eval
             tessera_text_edit
@@ -2448,6 +2483,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_app
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_gpu
         tessera_ir_eval
         tessera_text_edit
@@ -2482,6 +2518,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_app
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_gpu
         tessera_ir_eval
         tessera_text_edit
@@ -2541,6 +2578,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_app
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_gpu
         tessera_ir_eval
         tessera_text_edit
@@ -2576,6 +2614,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_app
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_gpu
         tessera_ir_eval
         tessera_text_edit
@@ -2616,6 +2655,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_behavior
         tessera_automation_scene
         tessera_css_module
+        tessera_forms
         tessera_gpu
         tessera_hal_metrics
         tessera_ir_eval

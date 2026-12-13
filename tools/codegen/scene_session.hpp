@@ -6,6 +6,7 @@
 #include "scene_layout.hpp"
 #include "scene_override.hpp"
 #include "scene_pending.hpp"
+#include "scene_session_input.hpp"
 #include "scene_state.hpp"
 #include "scene_stylesheet.hpp"
 #include "scene_text_field.hpp"
@@ -13,6 +14,7 @@
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/hal/fold_posture.hpp"
 #include "tessera/ui/behavior/instance.hpp"
+#include "tessera/ui/forms/form_model.hpp"
 #include "tessera/ui/layout/layout_settle.hpp"
 #include "tessera/ui/responsive/environment_set.hpp"
 #include "tessera/ui/responsive/size_class.hpp"
@@ -51,47 +53,6 @@ namespace tessera::compiler::codegen::cli {
 
 // The text module this session's measurement seam names lives one namespace up.
 namespace text = tessera::ui::text;
-
-// One normalized input event, as the browser page produces it: the subset of `ui::InputEvent` a
-// pointer or key gesture needs, flat because it crosses a C ABI (`wasm_scene_entry.cpp`).
-struct PreviewInput {
-    enum class Kind : std::uint8_t {
-        PointerMove,
-        PointerDown,
-        PointerUp,
-        PointerCancel,
-        KeyDown,
-        KeyUp,
-        // Text for the focused field (issue #601): a commit, and the IME preedit lifecycle.
-        Text,
-        CompositionStart,
-        CompositionUpdate,
-        CompositionEnd,
-    };
-    Kind kind = Kind::PointerDown;
-    float x = 0.0f;
-    float y = 0.0f;
-    // Bitmask of `ui::Modifier` (Shift 1, Control 2, Alt 4, Meta 8, CapsLock 16, NumLock 32).
-    std::uint32_t modifiers = 0;
-    std::uint32_t key = 0; // a `ui::KeyCode`; 0 when not a key event
-    bool repeat = false;   // auto-repeat of a held key (Enter does not activate on a repeat)
-    std::uint32_t pointer_id = 0;
-    std::string text; // UTF-8 payload of a Text/Composition kind, at most `ui::kMaxEditTextBytes`
-};
-
-// The engine's normalized event for `input`. `timestamp_s` comes from the session's fixed step
-// counter (never a wall clock), so two runs of one script produce identical events.
-[[nodiscard]] ui::InputEvent to_input_event(const PreviewInput& input, double timestamp_s);
-
-// What a scripted click did. A miss (no node with that automation id) and a handler this session
-// cannot run are separate results, because they are different failures for a page author.
-struct PreviewClickResult {
-    bool found = false;      // a visible node carries that automation id
-    bool dispatched = false; // the press reached a scene target
-    std::uint64_t target_id = 0;
-    std::vector<std::string> ran;   // handler ids whose IR body executed, in dispatch order
-    std::vector<std::string> unrun; // handler ids the dispatch reached but could not execute
-};
 
 // One evaluation. Construction seeds the scope (carried cells first, then initializers), builds the
 // scene, binds the IR handlers, resolves style and lays the tree out.
@@ -351,6 +312,22 @@ private:
     struct TextField;
     void attach_text_fields(const SceneBuildResult& built);
     void detach_text_fields();
+    // Issue #1140 item 4: the library-Form bindings (`scene_form.hpp`). `attach_forms` seeds a
+    // controller per new form from its `initial` seeds and Field rules, binds its
+    // `form::submit`/`form::reset` buttons to scene click slots, and syncs the typed widget
+    // values into the surviving controllers; `run_form_action` is the post-dispatch submit/
+    // reset (`submit_form_N`/`reset_form_N` in generated code); `apply_form_fields` is the
+    // controller -> Field `prop::value`/`prop::error`/`prop::errors` refresh.
+    void attach_forms(const SceneBuildResult& built);
+    bool run_form_action(const std::string& action, std::size_t form_index, std::size_t frame);
+    void apply_form_fields(std::size_t form_index);
+    // Folds each form-bound widget's edit buffer into its controller (`set_value`) and refreshes
+    // the Field cells; called after `attach_text_fields()` on every rebuild.
+    void sync_form_fields();
+    bool run_form_callback(const std::string& handler_id, std::size_t frame);
+    [[nodiscard]] std::vector<SceneFormBinding>* form_bindings() noexcept {
+        return &form_bindings_;
+    }
     // The bound scene events of a field: the six text/key events feed its runtime; `TextChange`
     // runs the `onChange` body.
     static void on_text_event(void* context, const ui::Event& event);
@@ -448,6 +425,28 @@ private:
     std::vector<std::unique_ptr<SizeSlot>> size_slots_;
     // One per text field; survives `rebuild()` (matched by automation id).
     std::vector<std::unique_ptr<TextField>> text_fields_;
+    // Issue #1140 item 4: the live library-Form bindings of the current build, in build order,
+    // with the controller each button's `form::` action runs. A controller survives a rebuild
+    // (matched by the Form instance node id), so typed values and `errors_visible_` persist
+    // across the rebuild a submit's `onSubmit` triggers, exactly as the generated member does.
+    // `forms::Form` is move-only, so a state is boxed: the vector holds stable pointers and a
+    // rebuild moves the surviving controllers by pointer, never copying a model.
+    struct FormState {
+        FormState() = default;
+        FormState(const FormState&) = delete;
+        FormState& operator=(const FormState&) = delete;
+        FormState(FormState&&) = delete;
+        FormState& operator=(FormState&&) = delete;
+        SceneFormBinding binding;
+        std::optional<tessera::ui::forms::Form> controller;
+        bool errors_visible = false;
+        std::string report;
+        tessera::ui::forms::SubmitResult last_submit;
+        // The Field callee frames (`prop::value` etc.), refreshed per rebuild.
+        std::vector<std::size_t> field_frames;
+    };
+    std::vector<std::unique_ptr<FormState>> form_states_;
+    std::vector<SceneFormBinding> form_bindings_;
     bool text_consumed_ = false;
     // One behavior instance per IR `behaviors` entry (ADR-064 item 7); `refresh` re-passes the
     // args.

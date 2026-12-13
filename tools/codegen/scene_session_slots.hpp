@@ -51,6 +51,11 @@ struct PreviewSession::HandlerSlot {
     // name (`animationName` / `propertyName`) and `elapsedTime` seconds of each, in order.
     std::vector<std::pair<std::string, double>> animation_events;
     std::string reason; // why not, when `can_run` is false
+    // Issue #1140 item 4: the `form::submit`/`form::reset` action this slot runs instead of an
+    // IR body, and the index (into the session's form table) of the owning `Form`. Empty/`npos`
+    // for every ordinary handler slot.
+    std::string form_action;
+    std::size_t form_index = static_cast<std::size_t>(-1);
 };
 
 // One installed `onSizeChange` observation (ADR-041 item 3, issue #694). The preview runs the IR

@@ -229,9 +229,18 @@ like any library-lowered tag.
   `input`'s `name`/`required`/`form` keep their `TESSERA_JSX_SUBSET_HTML_ATTR` rejection with the
   pointer to `Field`. The follow-up is the lowering of a `label` + `input name` pair onto a synthesized
   Field (#1140); `select` and the date/time/file inputs are #1132 and #1133.
+- **Preview.** The scene-build preview (`tools/codegen/scene_session_form.cpp`) runs the same
+  binding over a real `forms::Form` controller: a scripted click on a submit/reset button performs
+  `submit_form_N`/`reset_form_N` (seeds, rules, first-invalid focus/report, `onSubmit`/`validate`),
+  and a committed edit in a form-bound widget reaches the controller as the generated adapter's
+  `set_value`. A form whose seeds or rules the collection cannot model keeps its buttons unrun with
+  a named reason instead of a guessed binding. The form-state notifications of section 10.4
+  (`onDirty`/`onSubmitting`/`onSubmitted`/`onValid`/`onSubmitCount`, `resetKey`) are not modeled in
+  the preview.
 - **Tests:** `lowering_tag_controls` (form and button lowering, diagnostics), `forms_form_codegen`
   (button outside a Form), `forms_codegen_runtime` (a submit click focuses/reports and runs `onSubmit`;
-  a reset click restores the seeds); golden `tests/golden/codegen/FormPage.*`.
+  a reset click restores the seeds), `scene_input` (the preview's scripted submit/reset clicks run the
+  controller action); golden `tests/golden/codegen/FormPage.*`.
 
 ## 6. Accessibility
 
