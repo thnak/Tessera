@@ -26,10 +26,10 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -60,7 +60,7 @@ inline int g_failures = 0;
 
 inline bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_net: " << message << "\n";
+        tessera::testing::err() << "appfw_net: " << message << "\n";
         ++g_failures;
     }
     return condition;
@@ -169,8 +169,8 @@ inline NetTicket submit(Harness& harness, NetRequest request, std::uint32_t time
     request.timeout_ms = timeout_ms;
     auto ticket = harness.client.submit(std::move(request), {}, {});
     if (!ticket.has_value()) {
-        std::cerr << "appfw_net: fixture failed: submit refused: " << ticket.error().message
-                  << "\n";
+        tessera::testing::err() << "appfw_net: fixture failed: submit refused: "
+                                << ticket.error().message << "\n";
         std::exit(1);
     }
     return *ticket;

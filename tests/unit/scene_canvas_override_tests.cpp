@@ -25,6 +25,7 @@
 // clock and no browser.
 
 #include "scene_canvas_override_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace {
 
@@ -237,9 +238,9 @@ int main() {
     test_override_survives_a_rebuild();
     test_undo_redo();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_override: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_override: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_override: ok\n";
+    tessera::testing::out() << "scene_canvas_override: ok\n";
     return 0;
 }

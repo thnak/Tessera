@@ -13,6 +13,7 @@
 
 #include "a11y_atspi_fixture.hpp"
 #include "atspi_text_offsets.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string>
@@ -288,6 +289,6 @@ int main() {
     if (!converter_boundaries_and_mid_codepoint_floor()) {
         return 6;
     }
-    std::cout << "a11y_atspi_text_offsets: ok\n";
+    tessera::testing::out() << "a11y_atspi_text_offsets: ok\n";
     return 0;
 }

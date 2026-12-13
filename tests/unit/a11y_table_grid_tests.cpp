@@ -5,6 +5,7 @@
 // platform bridges answer from, and the pattern/interface sets derived from them.
 
 #include "a11y_test_helpers.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/a11y_table.hpp"
 #include "tessera/ui/accessibility/atspi_mapping.hpp"
 #include "tessera/ui/accessibility/uia_mapping.hpp"
@@ -57,8 +58,9 @@ bool at(const A11ySnapshot& snapshot, NodeId id, int row, int column, int row_sp
         cell.column_span == column_span) {
         return true;
     }
-    std::cerr << "a11y_table_grid: " << what << " placed (" << cell.row << "," << cell.column
-              << ") span " << cell.row_span << "x" << cell.column_span << "\n";
+    tessera::testing::err() << "a11y_table_grid: " << what << " placed (" << cell.row << ","
+                            << cell.column << ") span " << cell.row_span << "x" << cell.column_span
+                            << "\n";
     return false;
 }
 

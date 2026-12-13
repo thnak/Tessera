@@ -5,6 +5,7 @@
 // anchor is a node id, and a host dismissal reaches the owner without the binding reopening.
 
 #include "overlay_test_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/overlay/overlay_binding.hpp"
 
 namespace {
@@ -355,7 +356,7 @@ int main() {
     test_anchor_point();
     test_focus_first_defers_and_retargets();
     if (failures != 0) {
-        std::cerr << "overlay_binding: " << failures << " failure(s)\n";
+        tessera::testing::err() << "overlay_binding: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

@@ -5,8 +5,9 @@
 
 #pragma once
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cstdint>
-#include <iostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -16,7 +17,7 @@ namespace a11y_dbus_test {
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "a11y dbus: " << message << "\n";
+        tessera::testing::err() << "a11y dbus: " << message << "\n";
     }
     return condition;
 }
@@ -25,8 +26,8 @@ inline bool expect_equal(std::string_view actual, std::string_view expected, con
     if (actual == expected) {
         return true;
     }
-    std::cerr << "a11y dbus: " << message << " (actual=\"" << actual << "\", expected=\""
-              << expected << "\")\n";
+    tessera::testing::err() << "a11y dbus: " << message << " (actual=\"" << actual
+                            << "\", expected=\"" << expected << "\")\n";
     return false;
 }
 
@@ -66,7 +67,7 @@ inline std::vector<std::uint8_t> from_hex(std::string_view text) {
         const int high = value_of(text[index]);
         const int low = value_of(text[index + 1]);
         if (high < 0 || low < 0) {
-            std::cerr << "a11y dbus: bad hex fixture \"" << text << "\"\n";
+            tessera::testing::err() << "a11y dbus: bad hex fixture \"" << text << "\"\n";
             return {};
         }
         out.push_back(static_cast<std::uint8_t>((high << 4) | low));

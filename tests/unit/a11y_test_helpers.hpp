@@ -5,12 +5,12 @@
 
 #pragma once
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -43,7 +43,7 @@ using tessera::ui::style::PseudoState;
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "a11y_tree: " << message << "\n";
+        tessera::testing::err() << "a11y_tree: " << message << "\n";
     }
     return condition;
 }

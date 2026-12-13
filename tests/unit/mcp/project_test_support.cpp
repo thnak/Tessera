@@ -4,6 +4,7 @@
 // translation unit so both halves of the suite share them (see `project_test_support.hpp`).
 
 #include "project_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/sha256.hpp"
 
 #include <fstream>
@@ -55,7 +56,7 @@ fs::path make_project(const fs::path& base, std::string_view name, bool broken) 
 mcp::SessionReply send(mcp::McpSession& session, std::string_view line) {
     auto reply = session.handle_line(line);
     if (!reply) {
-        std::cerr << kWho << ": the session could not handle a line\n";
+        tessera::testing::err() << kWho << ": the session could not handle a line\n";
         ++mcp_test::failures;
         return {};
     }

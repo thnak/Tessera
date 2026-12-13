@@ -14,6 +14,7 @@
 #include "tessera/appfw/lifecycle_script.hpp"
 #include "tessera/appfw/service_runner.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdio>
 #include <fstream>
@@ -50,7 +51,7 @@ int g_failures = 0;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_lifecycle: " << message << "\n";
+        tessera::testing::err() << "appfw_lifecycle: " << message << "\n";
         ++g_failures;
     }
     return condition;
@@ -252,8 +253,8 @@ bool expect_sequence(const std::vector<std::string>& actual,
     if (actual == expected) {
         return true;
     }
-    std::cerr << "appfw_lifecycle: " << what << "\n  expected: " << joined(expected)
-              << "\n  actual:   " << joined(actual) << "\n";
+    tessera::testing::err() << "appfw_lifecycle: " << what << "\n  expected: " << joined(expected)
+                            << "\n  actual:   " << joined(actual) << "\n";
     ++g_failures;
     return false;
 }

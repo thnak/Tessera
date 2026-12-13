@@ -8,9 +8,9 @@
 
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/task.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
-#include <iostream>
 
 namespace tessera::task_test {
 
@@ -23,7 +23,7 @@ using tessera::runtime::TaskContext;
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "task: " << message << "\n";
+        tessera::testing::err() << "task: " << message << "\n";
     }
     return condition;
 }

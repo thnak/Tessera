@@ -12,6 +12,7 @@
 //
 // The layout uses one config with the point scale factor 0, as the engine does.
 
+#include "tessera/testing/err_stream.hpp"
 #include "yoga_clean_children_fixture.hpp"
 
 namespace {
@@ -184,7 +185,7 @@ int main(int argc, char** argv) {
         fuzz(seed, 120);
     }
     if (failures == 0) {
-        std::cout << "yoga_clean_children_tests: ok\n";
+        tessera::testing::out() << "yoga_clean_children_tests: ok\n";
     }
     return failures == 0 ? 0 : 1;
 }

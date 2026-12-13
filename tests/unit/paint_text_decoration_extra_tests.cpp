@@ -5,6 +5,7 @@
 // (typed text stays inside the box instead of spilling past its border).
 
 #include "paint_text_decoration_test_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/text_field_geometry.hpp"
 
 namespace {
@@ -153,9 +154,9 @@ int main() {
     ok = test_single_line_scroll_window() && ok;
     ok = test_computed_text_align() && ok;
     if (!ok) {
-        std::cerr << "paint_text_decoration_extra: failed\n";
+        tessera::testing::err() << "paint_text_decoration_extra: failed\n";
         return 1;
     }
-    std::cout << "paint_text_decoration_extra: ok\n";
+    tessera::testing::out() << "paint_text_decoration_extra: ok\n";
     return 0;
 }

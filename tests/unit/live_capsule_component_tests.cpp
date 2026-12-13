@@ -5,6 +5,7 @@
 // update and idle behaviour. The unit half (placement, queue, morph) is live_capsule_tests.
 
 #include "overlay_test_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/capsule/live_capsule.hpp"
 #include "tessera/ui/capsule/slot_measure.hpp"
 #include "tessera/ui/text/text_measure.hpp"
@@ -379,9 +380,9 @@ int main() {
     test_rotation_and_fold_placement();
     test_high_priority_preempts();
     if (failures != 0) {
-        std::cerr << suite << ": " << failures << " failure(s)\n";
+        tessera::testing::err() << suite << ": " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << suite << ": ok\n";
+    tessera::testing::out() << suite << ": ok\n";
     return 0;
 }

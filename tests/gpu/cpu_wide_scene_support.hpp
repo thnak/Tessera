@@ -9,13 +9,13 @@
 
 #include "cpu_paint_sink.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
 #include <cstdint>
 #include <initializer_list>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -42,7 +42,7 @@ using Pixel = std::array<std::uint8_t, 4>;
 
 inline bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "cpu-wide-golden: " << message << "\n";
+        tessera::testing::err() << "cpu-wide-golden: " << message << "\n";
     }
     return condition;
 }

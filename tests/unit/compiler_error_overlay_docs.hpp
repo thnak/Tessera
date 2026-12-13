@@ -9,7 +9,8 @@
 
 #pragma once
 
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
+
 #include <string_view>
 
 namespace tessera::test::compiler_error_overlay {
@@ -18,7 +19,7 @@ inline int failures = 0;
 
 inline void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }

@@ -5,6 +5,7 @@
 // signals.
 
 #include "a11y_atspi_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <string>
@@ -177,6 +178,6 @@ int main() {
     if (!announcements_reach_dbus(bridge)) {
         return 6;
     }
-    std::cout << "a11y_atspi_bridge_events: ok\n";
+    tessera::testing::out() << "a11y_atspi_bridge_events: ok\n";
     return 0;
 }

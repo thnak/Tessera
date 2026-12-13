@@ -6,6 +6,7 @@
 #pragma once
 
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -15,7 +16,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -55,7 +55,7 @@ using tessera::ui::text::TextStyle;
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_text_decoration: " << message << "\n";
+        tessera::testing::err() << "paint_text_decoration: " << message << "\n";
     }
     return condition;
 }
