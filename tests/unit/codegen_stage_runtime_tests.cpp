@@ -9,11 +9,11 @@
 
 #include "Turntable.hpp"
 #include "stage_ir_report.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -30,7 +30,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -69,7 +69,7 @@ struct Fixture {
 
 std::string read_file(const char* path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream buffer;
+    tessera::testing::TextBuilder buffer;
     buffer << in.rdbuf();
     return buffer.str();
 }
@@ -90,7 +90,7 @@ void test_compiled_equals_evaluated() {
     if (compiled != evaluated) {
         std::ofstream(std::string(TESSERA_STAGE_EVALUATED_FILE) + ".compiled", std::ios::binary)
             << compiled;
-        std::cerr << "compiled dumps written beside the evaluated file for diffing\n";
+        tessera::testing::err() << "compiled dumps written beside the evaluated file for diffing\n";
     }
 }
 
@@ -144,9 +144,9 @@ int main() {
     test_box_and_binding_counts();
     test_rejected_tree_keeps_the_scene();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen stage runtime tests passed\n";
+    tessera::testing::out() << "codegen stage runtime tests passed\n";
     return 0;
 }

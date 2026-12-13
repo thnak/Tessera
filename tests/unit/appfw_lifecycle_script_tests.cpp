@@ -19,9 +19,9 @@
 #include "tessera/appfw/lifecycle_script.hpp"
 #include "tessera/appfw/service_runner.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -43,7 +43,7 @@ int g_failures = 0;
 
 bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_lifecycle: " << message << "\n";
+        tessera::testing::err() << "appfw_lifecycle: " << message << "\n";
         ++g_failures;
     }
     return condition;
@@ -59,7 +59,7 @@ std::string read_script(const char* name) {
     if (!file) {
         return {};
     }
-    std::ostringstream buffer;
+    tessera::testing::TextBuilder buffer;
     buffer << file.rdbuf();
     return buffer.str();
 }
@@ -88,7 +88,7 @@ std::size_t replay(const LifecycleScript& script) {
                     std::string("step ") + std::to_string(index) + " (" +
                         std::string(lifecycle_signal_name(step.event.signal)) + ") derives " +
                         std::string(app_state_name(step.expected)))) {
-            std::cerr << "  observed: " << app_state_name(result.state) << "\n";
+            tessera::testing::err() << "  observed: " << app_state_name(result.state) << "\n";
             continue;
         }
         const AppState derived = derive_app_state(application.window(), application.suspended());
@@ -111,7 +111,7 @@ void test_desktop_script() {
     auto script = parse_lifecycle_script(text);
     expect(script.has_value(), "the repository's lifecycle script parses");
     if (!script.has_value()) {
-        std::cerr << "  detail: " << script.error().detail << "\n";
+        tessera::testing::err() << "  detail: " << script.error().detail << "\n";
         return;
     }
     expect(!script->steps.empty(), "the script has steps");

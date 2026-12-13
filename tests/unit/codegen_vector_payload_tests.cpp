@@ -13,11 +13,11 @@
 #include "codegen_vector_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -39,15 +39,15 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
@@ -80,7 +80,7 @@ std::string concatenated(const std::vector<codegen::GeneratedFile>& files) {
 
 std::string read_file(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -344,7 +344,8 @@ void test_goldens(bool update) {
                  file.path + " golden matches (codegen_vector_payload_tests --write)");
     }
     if (update) {
-        std::cout << "vector payload codegen goldens written to " << directory << "\n";
+        tessera::testing::out() << "vector payload codegen goldens written to " << directory
+                                << "\n";
     }
 }
 
@@ -413,9 +414,9 @@ int main(int argc, char** argv) {
     test_goldens(false);
     test_rejections();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "vector payload codegen tests passed\n";
+    tessera::testing::out() << "vector payload codegen tests passed\n";
     return 0;
 }

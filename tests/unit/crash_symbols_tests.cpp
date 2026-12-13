@@ -21,11 +21,11 @@
 
 #include "tessera/diagnostics/crash_report.hpp"
 #include "tessera/diagnostics/crash_symbols.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -38,14 +38,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -61,11 +61,12 @@ using ProbeFn = int (*)(int);
 
 int main(int argc, char** argv) {
 #if defined(TESSERA_NO_SUBPROCESS)
-    std::cout << "crash_symbols: skipped - no readable symbol artifact on this platform\n";
+    tessera::testing::out()
+        << "crash_symbols: skipped - no readable symbol artifact on this platform\n";
     return 0;
 #else
     if (argc < 2 || argc > 3) {
-        std::cerr << "usage: crash_symbols_tests SELF_EXE [LINKER_MAP]\n";
+        tessera::testing::err() << "usage: crash_symbols_tests SELF_EXE [LINKER_MAP]\n";
         return 2;
     }
     const fs::path self(argv[1]);
@@ -182,7 +183,8 @@ int main(int argc, char** argv) {
         if (!elf.has_value()) {
             // A stripped binary on this lane: say so, do not silently pass. The Linux CI lane
             // does not strip, so this reports a real regression there.
-            std::cout << "crash_symbols: ELF symbol table unavailable (" << elf.error() << ")\n";
+            tessera::testing::out()
+                << "crash_symbols: ELF symbol table unavailable (" << elf.error() << ")\n";
         } else {
             check(elf->entries.size() > 4, "the ELF symbol table names the binary's functions");
             bool found_probe = false;
@@ -219,7 +221,7 @@ int main(int argc, char** argv) {
             check(resolved > 0, "frames resolve against this binary's own symbols");
             check(!resolved_name.empty(), "the probe frame resolves to its function name");
             if (!resolved_name.empty()) {
-                std::cerr << "  resolved probe frame: " << resolved_name << "\n";
+                tessera::testing::err() << "  resolved probe frame: " << resolved_name << "\n";
                 // A resolved name must be readable, not the raw Itanium mangling: the report is
                 // read by a person, and `_ZN...` in a crash report is a symbolication bug.
                 check(resolved_name.find("_ZN") == std::string::npos &&
@@ -242,7 +244,7 @@ int main(int argc, char** argv) {
             const auto file = tessera::diagnostics::read_linker_map_symbols(map_text, "bld-self");
             check(file.has_value(), "this build's linker map parses");
             if (file.has_value()) {
-                std::cerr << "  linker map symbols: " << file->entries.size() << "\n";
+                tessera::testing::err() << "  linker map symbols: " << file->entries.size() << "\n";
                 check(file->entries.size() > 4, "the map names this binary's functions");
                 bool found_probe = false;
                 tessera::diagnostics::SymbolEntry probe_entry;
@@ -267,18 +269,19 @@ int main(int argc, char** argv) {
                     check(result.frames[0].symbol.find("symbolication_probe") != std::string::npos,
                           std::string("the frame resolves through the real map (got ") +
                               std::string(result.frames[0].symbol) + ")");
-                    std::cerr << "  resolved probe frame from the map: " << result.frames[0].symbol
-                              << "\n";
+                    tessera::testing::err()
+                        << "  resolved probe frame from the map: " << result.frames[0].symbol
+                        << "\n";
                 }
             }
         }
     }
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "crash_symbols: ok\n";
+    tessera::testing::out() << "crash_symbols: ok\n";
     return 0;
 #endif
 }

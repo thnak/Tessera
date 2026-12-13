@@ -6,13 +6,13 @@
 // golden is the exact text `format_theme_asset` produces, so a change to the derivation, the token
 // order, the number formatting or the JSON layout shows up as a byte diff here.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/contrast.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 #include "tessera/ui/style/theme_generate.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -26,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "theme_golden: " << message << "\n";
+        tessera::testing::err() << "theme_golden: " << message << "\n";
         ++failures;
     }
 }
@@ -36,7 +36,7 @@ std::string read_text(const fs::path& path) {
     if (!file) {
         return {};
     }
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << file.rdbuf();
     return text.str();
 }
@@ -99,9 +99,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "theme_golden: ok\n";
+    tessera::testing::out() << "theme_golden: ok\n";
     return 0;
 }

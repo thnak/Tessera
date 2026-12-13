@@ -7,11 +7,11 @@
 
 #include "source_format_test_support.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -50,7 +50,7 @@ void run_corpus_tests() {
     std::size_t refused = 0;
     for (const fs::path& path : files) {
         std::ifstream stream(path, std::ios::binary);
-        std::ostringstream buffer;
+        tessera::testing::TextBuilder buffer;
         buffer << stream.rdbuf();
         const std::string text = buffer.str();
         const std::string name = fs::relative(path, TESSERA_SOURCE_DIR).generic_string();
@@ -65,7 +65,8 @@ void run_corpus_tests() {
                   "corpus " + name + ": a file that does not parse is refused as syntax");
         }
     }
-    std::cout << "source_format corpus: " << formatted << " formatted, " << refused << " refused\n";
+    tessera::testing::out() << "source_format corpus: " << formatted << " formatted, " << refused
+                            << " refused\n";
     // A corpus that quietly stopped reaching the printer would pass; pin the floor.
     check(formatted >= 80, "enough corpus files reach the printer (" + std::to_string(formatted) +
                                " formatted, " + std::to_string(refused) + " refused)");

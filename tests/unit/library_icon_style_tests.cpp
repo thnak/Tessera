@@ -5,12 +5,12 @@
 // directional icon: `ticon-mirror` scales by `--tessera-dir-sign` (1 by default, -1 where the
 // computed `direction` is rtl, set by the engine), and `ticon-fixed` has no transform.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/selector_match.hpp"
 
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 
@@ -22,7 +22,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "library_icon_style: " << message << "\n";
+        tessera::testing::err() << "library_icon_style: " << message << "\n";
         ++failures;
     }
 }
@@ -50,7 +50,7 @@ std::string width_of(const style::CompiledStyleSheet& sheet, const char* size_cl
 
 int main() {
     std::ifstream in(TESSERA_ICON_CSS, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     const std::string css = text.str();
     check(!css.empty(), "icon.css is readable");
@@ -59,7 +59,8 @@ int main() {
     const style::CompiledStyleSheet sheet = style::compile_stylesheet(css);
     check(sheet.diagnostics().empty(), "icon.css compiles with no diagnostics");
     for (const style::StyleDiagnostic& diagnostic : sheet.diagnostics()) {
-        std::cerr << "  " << diagnostic.property << ": " << diagnostic.message << "\n";
+        tessera::testing::err() << "  " << diagnostic.property << ": " << diagnostic.message
+                                << "\n";
     }
 
     check(width_of(sheet, "ticon-sm") == "16px", "sm is 16px: " + width_of(sheet, "ticon-sm"));
@@ -87,6 +88,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "library_icon_style: ok\n";
+    tessera::testing::out() << "library_icon_style: ok\n";
     return 0;
 }

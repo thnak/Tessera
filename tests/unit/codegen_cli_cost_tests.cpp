@@ -5,10 +5,11 @@
 // writes its output; a raised limit or a limit of 0 silences it; a malformed value is a config
 // error.
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -25,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -49,7 +50,7 @@ int run_cli(const fs::path& cli, const std::string& arguments, const fs::path& l
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -63,7 +64,7 @@ void write_file(const fs::path& path, const std::string& text) {
 
 int main(int argc, char** argv) {
     if (argc != 3) {
-        std::cerr << "usage: codegen_cli_cost_tests CLI WORK_DIR\n";
+        tessera::testing::err() << "usage: codegen_cli_cost_tests CLI WORK_DIR\n";
         return 2;
     }
     const fs::path cli = fs::path(argv[1]).make_preferred();
@@ -113,9 +114,9 @@ int main(int argc, char** argv) {
 
     fs::remove_all(work, error);
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen cli cost tests passed\n";
+    tessera::testing::out() << "codegen cli cost tests passed\n";
     return 0;
 }

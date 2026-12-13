@@ -16,6 +16,7 @@
 //   5. the vocabulary cost is reported: which tokens the components read, and which the theme
 //      defines that nothing reads.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -24,7 +25,6 @@
 #include "tessera/ui/style/theme_source.hpp"
 
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -39,7 +39,7 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "theme_source: " << message << "\n";
+        tessera::testing::err() << "theme_source: " << message << "\n";
         ++failures;
     }
 }
@@ -322,7 +322,7 @@ void test_fixture_three_modes() {
         check(false, "cannot read the fixture theme source at " + path);
         return;
     }
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << file.rdbuf();
     const style::ThemeSource source = parse_or_fail(text.str(), "fixture");
     const style::ThemeSource* chain[] = {&source};
@@ -420,9 +420,9 @@ int main() {
     test_key_selectors();
     test_fixture_three_modes();
     if (failures != 0) {
-        std::cerr << "theme_source: " << failures << " failure(s)\n";
+        tessera::testing::err() << "theme_source: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "theme_source: ok\n";
+    tessera::testing::out() << "theme_source: ok\n";
     return 0;
 }

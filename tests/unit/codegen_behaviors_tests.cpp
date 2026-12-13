@@ -15,11 +15,11 @@
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -38,7 +38,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -226,7 +226,7 @@ std::string read_file(const std::string& path) {
     if (!in) {
         return {};
     }
-    std::ostringstream out;
+    tessera::testing::TextBuilder out;
     out << in.rdbuf();
     return out.str();
 }
@@ -261,7 +261,7 @@ void test_golden_module(const ir::IrModule& module, bool update) {
               file.path + " differs from its golden; run `codegen_behaviors_tests --write`");
     }
     if (update) {
-        std::cout << "behavior goldens written to " << directory << "\n";
+        tessera::testing::out() << "behavior goldens written to " << directory << "\n";
     }
 }
 
@@ -481,7 +481,7 @@ int main(int argc, char** argv) {
     test_golden(update);
     test_determinism();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
     return 0;

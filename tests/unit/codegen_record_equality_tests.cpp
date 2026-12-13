@@ -16,10 +16,10 @@
 #include "codegen_record_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <map>
 #include <sstream>
 #include <string>
@@ -39,7 +39,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -50,7 +50,7 @@ bool contains(const std::string& text, std::string_view needle) {
 
 std::string read_file(const std::filesystem::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream out;
+    tessera::testing::TextBuilder out;
     out << in.rdbuf();
     return out.str();
 }
@@ -59,7 +59,7 @@ std::map<std::string, std::string> generate_files(const ir::IrModule& module) {
     std::map<std::string, std::string> files;
     const auto result = codegen::generate(module, {}, std::nullopt);
     if (!result) {
-        std::cerr << "  generate failed: " << result.error().front() << "\n";
+        tessera::testing::err() << "  generate failed: " << result.error().front() << "\n";
         return files;
     }
     for (const codegen::GeneratedFile& file : *result) {
@@ -194,9 +194,9 @@ int main(int argc, char** argv) {
         }
     }
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen record equality tests passed\n";
+    tessera::testing::out() << "codegen record equality tests passed\n";
     return 0;
 }

@@ -10,10 +10,10 @@
 #include "codegen_pending_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -33,15 +33,15 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 void check_eq(const std::string& actual, const std::string& expected, std::string_view message) {
     if (actual != expected) {
-        std::cerr << "FAIL: " << message << "\n  expected: " << expected
-                  << "\n  actual:   " << actual << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n  expected: " << expected
+                                << "\n  actual:   " << actual << "\n";
         ++failures;
     }
 }
@@ -52,7 +52,7 @@ using tessera::test::codegen_pending::make_pending_resource_module;
 
 std::string read_file(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -94,7 +94,7 @@ void test_generated_shape() {
     const auto result = generate_base(make_pending_module());
     check(result.has_value(), "the pending sample generates");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     check(result->size() == 1, "one header-only file per component");
@@ -206,7 +206,7 @@ void test_resource_shape() {
     const auto result = generate_base(make_pending_resource_module());
     check(result.has_value(), "the resource-driven sample generates");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     check(result->size() == 1, "one header-only file per component");
@@ -284,7 +284,7 @@ void test_off_by_default() {
     const auto result = generate_base(module);
     check(result.has_value(), "the mixed module generates");
     if (!result) {
-        std::cerr << "  error: " << first_error(result) << "\n";
+        tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
     for (const codegen::GeneratedFile& file : *result) {
@@ -317,7 +317,7 @@ void test_goldens(bool update) {
     const auto providers = generate_base(make_pending_provider_module());
     check(providers.has_value(), "the provider golden sample generates");
     if (!providers) {
-        std::cerr << "  error: " << first_error(providers) << "\n";
+        tessera::testing::err() << "  error: " << first_error(providers) << "\n";
         return;
     }
     for (const codegen::GeneratedFile& file : *providers) {
@@ -338,7 +338,7 @@ void test_goldens(bool update) {
         check_eq(golden, file.text, file.path + " golden matches (codegen_pending_tests --write)");
     }
     if (update) {
-        std::cout << "pending codegen goldens written to " << directory << "\n";
+        tessera::testing::out() << "pending codegen goldens written to " << directory << "\n";
     }
 }
 
@@ -390,9 +390,9 @@ int main(int argc, char** argv) {
     test_determinism();
     test_rejections();
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "pending codegen tests passed\n";
+    tessera::testing::out() << "pending codegen tests passed\n";
     return 0;
 }

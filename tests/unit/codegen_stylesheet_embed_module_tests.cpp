@@ -15,6 +15,7 @@
 // Deterministic: a temp project under the system temp directory and a fixed project-relative path,
 // so the CSS module hash is the pinned `0b82a5` (css_module_scan_tests pins the same vector).
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/stylesheet_blob.hpp"
@@ -23,7 +24,6 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <span>
 #include <sstream>
 #include <string>
@@ -56,7 +56,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -68,7 +68,7 @@ constexpr std::string_view kPlainCss = ".panel { color: blue; }\n";
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -249,19 +249,20 @@ int main(int argc, char** argv) {
     (void)argv;
 #if !defined(TESSERA_EMBED_TESTS_NO_SUBPROCESS)
     if (argc != 2) {
-        std::cerr << "usage: codegen_stylesheet_embed_module_tests CLI\n";
+        tessera::testing::err() << "usage: codegen_stylesheet_embed_module_tests CLI\n";
         return 2;
     }
     test_module_blob_is_scoped(fs::path(argv[1]).make_preferred());
     test_module_scan_error_fails_the_build(fs::path(argv[1]).make_preferred());
 #else
-    std::cout << "codegen stylesheet module embed tests skipped: subprocess execution is "
-                 "unavailable on this platform\n";
+    tessera::testing::out()
+        << "codegen stylesheet module embed tests skipped: subprocess execution is "
+           "unavailable on this platform\n";
 #endif
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "codegen stylesheet module embed tests passed\n";
+    tessera::testing::out() << "codegen stylesheet module embed tests passed\n";
     return 0;
 }

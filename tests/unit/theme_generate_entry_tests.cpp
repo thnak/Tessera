@@ -3,10 +3,10 @@
 // The theme generator's C ABI (issue #1017): the page's seed action gets the bytes the CLI writes,
 // and a failure is a null plus a sentence, never a crash.
 
+#include "tessera/testing/err_stream.hpp"
 #include "theme_generate_entry.h"
 
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 
@@ -16,14 +16,14 @@ int failures = 0;
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "theme_generate_entry: " << message << "\n";
+        tessera::testing::err() << "theme_generate_entry: " << message << "\n";
         ++failures;
     }
 }
 
 std::string read_text(const std::string& path) {
     std::ifstream file(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << file.rdbuf();
     return text.str();
 }
@@ -73,6 +73,6 @@ int main() {
     if (failures != 0) {
         return 1;
     }
-    std::cout << "theme_generate_entry: ok\n";
+    tessera::testing::out() << "theme_generate_entry: ok\n";
     return 0;
 }

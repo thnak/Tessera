@@ -6,11 +6,12 @@
 // writes no header, so every existing project's output is byte-identical. A file outside the limits
 // fails the build with TESSERA_JSX_IMAGE_FORMAT/_SIZE.
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <sstream>
 #include <string>
@@ -29,14 +30,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -121,7 +122,7 @@ std::string generate(const fs::path& cli, const fs::path& work, const fs::path& 
 
 int main(int argc, char** argv) {
     if (argc != 3) {
-        std::cerr << "usage: project_images_tests FIXTURE_DIR CLI\n";
+        tessera::testing::err() << "usage: project_images_tests FIXTURE_DIR CLI\n";
         return 2;
     }
     const fs::path fixture_dir(argv[1]);
@@ -187,9 +188,9 @@ export function App() {
 
     fs::remove_all(work, error);
     if (failures != 0) {
-        std::cerr << failures << " failure(s)\n";
+        tessera::testing::err() << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "project image bundle tests passed\n";
+    tessera::testing::out() << "project image bundle tests passed\n";
     return 0;
 }

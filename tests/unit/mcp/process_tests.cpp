@@ -13,12 +13,12 @@
 // Exit codes: 0 pass, 1 failure, 2 usage or a platform without subprocesses.
 
 #include "tessera/harness/json_parse.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -48,7 +48,7 @@ TESSERA_MCP_HELPER int failures = 0;
 
 TESSERA_MCP_HELPER bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "mcp_process: " << message << "\n";
+        tessera::testing::err() << "mcp_process: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -56,7 +56,7 @@ TESSERA_MCP_HELPER bool expect(bool condition, std::string_view message) {
 
 TESSERA_MCP_HELPER std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -111,11 +111,11 @@ TESSERA_MCP_HELPER std::string string_at(const harness::JsonValue& object, std::
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        std::cerr << "usage: " << argv[0] << " <tessera-mcp> <scratch-dir>\n";
+        tessera::testing::err() << "usage: " << argv[0] << " <tessera-mcp> <scratch-dir>\n";
         return 2;
     }
 #if defined(TESSERA_MCP_NO_SUBPROCESS)
-    std::cerr << "mcp_process: skipped, this target has no subprocess support\n";
+    tessera::testing::err() << "mcp_process: skipped, this target has no subprocess support\n";
     return 0;
 #else
     const fs::path executable(argv[1]);
@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
     fs::remove_all(work, ignored);
     fs::create_directories(work);
     if (!fs::is_regular_file(executable, ignored)) {
-        std::cerr << "mcp_process: no server at " << executable << "\n";
+        tessera::testing::err() << "mcp_process: no server at " << executable << "\n";
         return 2;
     }
 
@@ -233,7 +233,7 @@ int main(int argc, char** argv) {
     }
 
     if (failures == 0) {
-        std::cout << "mcp_process: ok\n";
+        tessera::testing::out() << "mcp_process: ok\n";
     }
     return failures == 0 ? 0 : 1;
 #endif

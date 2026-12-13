@@ -15,11 +15,11 @@
 
 #include "tessera/diagnostics/crash_capture.hpp"
 #include "tessera/diagnostics/crash_report.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -33,14 +33,14 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
+    tessera::testing::TextBuilder text;
     text << in.rdbuf();
     return text.str();
 }
@@ -141,17 +141,18 @@ namespace {
 // the field checks.
 void check_report(const fs::path& report, std::string_view expected_reason,
                   std::string_view label) {
-    std::cerr << "  [" << label << "] report: " << report.string() << "\n";
+    tessera::testing::err() << "  [" << label << "] report: " << report.string() << "\n";
     check(fs::exists(report), "the forced crash wrote a report file");
     if (!fs::exists(report)) {
         return;
     }
     const std::string text = read_file(report);
-    std::cerr << "----- report begin -----\n" << text << "----- report end -----\n";
+    tessera::testing::err() << "----- report begin -----\n" << text << "----- report end -----\n";
     const auto parsed = tessera::diagnostics::parse_crash_record(text);
     check(parsed.has_value(), "the report parses as a tessera.crash.v1 record");
     if (!parsed.has_value()) {
-        std::cerr << "  parse error: " << tessera::diagnostics::to_string(parsed.error()) << "\n";
+        tessera::testing::err() << "  parse error: "
+                                << tessera::diagnostics::to_string(parsed.error()) << "\n";
         return;
     }
     const tessera::diagnostics::CrashRecord& record = *parsed;
@@ -173,7 +174,8 @@ void check_report(const fs::path& report, std::string_view expected_reason,
     // Frames are best-effort (documented trade): a corrupted heap can fail the backtrace, so a
     // missing frame list is reported here rather than asserted. The report must still be usable.
     if (record.frames.empty()) {
-        std::cerr << "  note: no frames captured (backtrace unavailable in the fatal path)\n";
+        tessera::testing::err()
+            << "  note: no frames captured (backtrace unavailable in the fatal path)\n";
     }
     for (const tessera::diagnostics::CrashModule& module : record.modules) {
         check(module.name.find('\\') == std::string::npos &&
@@ -201,8 +203,8 @@ void run_mode(const fs::path& helper, const fs::path& crash_dir, std::string_vie
     }
     check(child.crashed, "the child died from the fault, not from a normal return");
     if (!child.crashed) {
-        std::cerr << "  exit code: " << child.exit_code << " signal: " << child.signal_number
-                  << "\n";
+        tessera::testing::err() << "  exit code: " << child.exit_code
+                                << " signal: " << child.signal_number << "\n";
         return;
     }
     check_report(report, expected_reason, mode);
@@ -215,11 +217,12 @@ int main(int argc, char** argv) {
     // iOS/tvOS/watchOS: no forked child. Printed with the ": skipped" marker the CMake
     // SKIP_REGULAR_EXPRESSION looks for, and the reason is stated rather than the test silently
     // vanishing from the suite.
-    std::cout << "crash_capture: skipped - no child process primitive on this platform\n";
+    tessera::testing::out()
+        << "crash_capture: skipped - no child process primitive on this platform\n";
     return 0;
 #else
     if (argc != 3) {
-        std::cerr << "usage: crash_capture_tests HELPER CRASH_DIR\n";
+        tessera::testing::err() << "usage: crash_capture_tests HELPER CRASH_DIR\n";
         return 2;
     }
     const fs::path helper(argv[1]);
@@ -228,9 +231,9 @@ int main(int argc, char** argv) {
     fs::remove_all(base, error);
     fs::create_directories(base, error);
 
-    std::cerr << "forced crash: null write (access violation / SIGSEGV)\n";
+    tessera::testing::err() << "forced crash: null write (access violation / SIGSEGV)\n";
     run_mode(helper, base / "segv", "segv", "access_violation");
-    std::cerr << "forced crash: abort\n";
+    tessera::testing::err() << "forced crash: abort\n";
     run_mode(helper, base / "abort", "abort", "abort");
 
     // The "off" path: an empty crash directory means no handler is armed, so the helper reports
@@ -257,10 +260,10 @@ int main(int argc, char** argv) {
     }
 
     if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+        tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "crash_capture: ok\n";
+    tessera::testing::out() << "crash_capture: ok\n";
     return 0;
 #endif
 }
