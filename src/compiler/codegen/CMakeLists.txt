@@ -44,6 +44,7 @@ add_library(tessera_codegen STATIC
     # ADR-066 item 3: whether a component needs the list/string helpers (issue #653).
     src/emit_list_ops.cpp
     src/emit_form_buttons.cpp
+    src/emit_form_submit.cpp
     src/emit_form_rules.cpp
     src/form_binding_rules.cpp
     src/emit_form_state.cpp
@@ -3853,10 +3854,12 @@ if (TESSERA_BUILD_TESTS)
         target_include_directories(forms_codegen_runtime_tests PRIVATE
             ${_tessera_codegen_golden_dir}
             ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        # The generated editors of the form-bound widgets (issue #1140 item 2).
         target_link_libraries(forms_codegen_runtime_tests PRIVATE
             tessera_forms
             tessera_runtime
-            tessera_scene)
+            tessera_scene
+            tessera_text_edit)
         target_compile_features(forms_codegen_runtime_tests PRIVATE cxx_std_23)
 
         add_test(NAME forms_codegen_runtime COMMAND forms_codegen_runtime_tests)

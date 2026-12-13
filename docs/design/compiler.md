@@ -365,7 +365,7 @@ in the caller that owns the instance, because the `Field` instances are caller-o
   `Invalid` reports the first invalid Field's name and focuses its widget through the
   `FocusManager`. `validate_form_<n>()` runs `validate_all()`, invokes the `validate` callback prop
   and refreshes the Fields. Both fail paths are deterministic and allocation-free when nothing
-  changed.
+  changed. Enter in a form-bound single-line widget submits the same way (#1140 item 2).
 
 `apply_props()` now guards every assignment: a printable scalar or `list<T>` value prop computes
 the same allocation-free FNV-1a hash `apply_state()` uses and only assigns/copies when it changed

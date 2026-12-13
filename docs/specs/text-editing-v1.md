@@ -523,8 +523,13 @@ segmentation and vertical text remain deferred.
 - `onSubmit` (issue #1246) is its own scene event, `EventType::TextSubmit`, dispatched by the
   runtime before the editor sees Enter in a single-line field (the runtime's `set_submit_on_enter`
   is on). It bubbles from the field, carries the value/selection payload, and a bound `onSubmit` on
-  the field consumes the key (the web's `preventDefault` on submit); Shift+Enter is never a submit.
-  A `TextArea` keeps Enter for the line break.
+  the field consumes the key (the web's `preventDefault` on submit); Shift+Enter and auto-repeat
+  are never a submit. A `TextArea` keeps Enter for the line break.
+- A form submit action (issue #1140 item 2, [`forms-and-validation-v1.md`](forms-and-validation-v1.md)
+  section 5.3) is the runtime's `set_submit_action`: a plain Enter in a single-line field runs the
+  field's own `TextSubmit` handlers first, then the action (the owning Form's `submit_form_N`),
+  consuming the key even with no field handler. It is not a scene binding (no event slot), never
+  runs for Shift+Enter, auto-repeat or a multiline field, and is absent outside a form.
 - `placeholder` is painted (issue #1101) at half alpha while the field is empty and not composing,
   from the boxed `TextDecoration::placeholder` (`TextInputRuntime::set_placeholder`); also `aria-placeholder`.
 - Input-method text context (issue #1130): the window driver publishes the focused field's text,

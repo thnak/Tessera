@@ -170,6 +170,19 @@ inline ir::Component make_form_page() {
     age.props.emplace("label", text("Age"));
     age.children.push_back(text_input("node::6", "506", span(170, 20, 9, 7, 20)));
 
+    // Issue #1140 item 2: a multiline Field. Its `TextArea` gets the generated editor but no
+    // submit action, so Enter stays the line break. Last Field, so the indexes above stay put;
+    // the runtime tests locate it by walking, not by a fixed slot count.
+    ir::Node bio = node_of(ir::NodeKind::Component, "node::11", "511", span(430, 120, 13, 5, 80));
+    bio.component = "comp::Field";
+    bio.props.emplace("name", text("bio"));
+    bio.props.emplace("label", text("Bio"));
+    {
+        ir::Node area =
+            node_of(ir::NodeKind::TextArea, "node::12", "512", span(440, 20, 14, 7, 20));
+        bio.children.push_back(std::move(area));
+    }
+
     // #1134: `<button type="submit">` / `type="reset"` in the Form's slot, after the Fields so the
     // Field child indexes of the older tests stay put.
     ir::Node submit = node_of(ir::NodeKind::Button, "node::7", "507", span(300, 40, 11, 7, 40));
@@ -181,6 +194,7 @@ inline ir::Component make_form_page() {
 
     form.children.push_back(std::move(email));
     form.children.push_back(std::move(age));
+    form.children.push_back(std::move(bio));
     form.children.push_back(std::move(submit));
     form.children.push_back(std::move(reset));
     page.root.children.push_back(std::move(form));

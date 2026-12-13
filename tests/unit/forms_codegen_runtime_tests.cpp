@@ -17,10 +17,12 @@
 #include "tessera/runtime/task.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/forms/form_model.hpp"
+#include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/text/edit_controller.hpp"
 
 #include <cstdint>
 #include <string>
@@ -126,7 +128,7 @@ void test_the_form_builds_through_the_controller() {
         return;
     }
     check_eq(view->class_name(), "form", "the library Form rendered its container");
-    check(view->children().size() == 4, "both Fields and the two buttons ride the Children slot");
+    check(view->children().size() == 5, "the Fields and the two buttons ride the Children slot");
 
     check_eq(paint_text(*field_part(root, 0, 0)), "Email", "the email label reached the Field");
     check_eq(paint_text(*field_part(root, 1, 0)), "Age", "the age label reached the Field");
@@ -135,7 +137,7 @@ void test_the_form_builds_through_the_controller() {
     check_eq(paint_text(*field_part(root, 0, 2)), "", "no error before validation");
 
     // The controller was seeded from `initial` and carries the generated rule records.
-    check(page.form_2().size() == 2, "the controller seeded two fields");
+    check(page.form_2().size() == 3, "the controller seeded three fields");
     check(page.form_2().find_field("email").has_value(), "the email field is a stable path");
     check(page.form_2().find_field("age").has_value(), "the age field is a stable path");
     check(page.form_2().rule_count(page.form_controller_2_id_email_) == 2,
@@ -207,6 +209,7 @@ void test_submit_focuses_and_reports_the_first_invalid_field() {
     dispatch_text(*email_widget, "ada@example.com");
     page.form_2().touch(page.form_controller_2_id_email_);
     page.form_2().touch(page.form_controller_2_id_age_);
+    page.form_2().touch(page.form_controller_2_id_bio_);
     bool submitted = false;
     page.child_2().prop_onSubmit_ = [&submitted]() { submitted = true; };
     bool observed_validate = false;
@@ -219,6 +222,80 @@ void test_submit_focuses_and_reports_the_first_invalid_field() {
     check(submitted, "a successful submit invoked the onSubmit callback prop");
     check(page.form_controller_2_report_.empty(), "a successful submit clears the report");
     check_eq(paint_text(*field_part(root, 0, 2)), "", "a valid field shows no error");
+}
+
+// #1140 item 2: Enter in a form-bound single-line widget submits the form -- the same path as
+// the submit button (validate, errors visible, first-invalid focus/report, `onSubmit` on Ok).
+// The editor buffer is the typed value: real key events drive it, and the committed edit the
+// editor emits folds into the controller through the generated adapter before the submit runs.
+void enter_key(ui::Node& node) {
+    ui::Event event;
+    event.type = ui::EventType::KeyDown;
+    event.key = ui::key::kEnter;
+    check(ui::dispatch_event_to(node, event), "the generated KeyDown binding dispatched");
+}
+
+void test_enter_in_a_form_field_submits_the_form() {
+    demo::FormPage page;
+    ui::Node root(8000);
+    page.build(root);
+    ui::FocusManager focus;
+    focus.set_root(root);
+    page.set_form_focus(&focus);
+    ui::Node* email_widget = field_widget(root, 0);
+    check(email_widget != nullptr, "the email widget exists for Enter");
+    if (email_widget == nullptr) {
+        return;
+    }
+    bool submitted = false;
+    page.child_2().prop_onSubmit_ = [&submitted]() { submitted = true; };
+
+    // Enter on the untouched required field: invalid submit on Enter (report + focus + error),
+    // no `onSubmit` -- identical to the submit button's invalid click.
+    email_widget->set_pseudo_state(ui::style::PseudoState::Focus, true);
+    enter_key(*email_widget);
+    check(page.form_controller_2_last_submit_.status == forms::SubmitStatus::Invalid,
+          "Enter submitted an untouched form");
+    check_eq(page.form_controller_2_report_, "email", "Enter reported the first invalid field");
+    check(focus.focused() == email_widget, "Enter focused the first invalid widget");
+    check(!submitted, "an invalid Enter submit does not run onSubmit");
+
+    // Type through the editor (real key events), then Enter again: the edit folded into the
+    // controller and the settled form submits. The generated adapter is an interaction, so the
+    // email field counts as touched; age is touched directly, as the button test does.
+    ui::Event commit;
+    commit.type = ui::EventType::EditText;
+    commit.set_text("ada@example.com");
+    check(ui::dispatch_event_to(*email_widget, commit), "the EditText binding dispatched");
+    const forms::FieldState* email = page.form_2().field("email");
+    check(email != nullptr && email->value.text == "ada@example.com",
+          "the typed edit reached the controller through the editor");
+    // An edit marks the field dirty, not touched (the model: `touch` is blur/interaction
+    // marking); the touched gate needs both fields touched, as in the button test.
+    check(email != nullptr && email->dirty, "the editor edit marks the field dirty");
+    page.form_2().touch(page.form_controller_2_id_email_);
+    page.form_2().touch(page.form_controller_2_id_age_);
+    page.form_2().touch(page.form_controller_2_id_bio_);
+    enter_key(*email_widget);
+    check(page.form_controller_2_last_submit_.status == forms::SubmitStatus::Ok,
+          "Enter submitted the settled form");
+    check(submitted, "Enter ran onSubmit");
+
+    // The multiline Field (slot index 2): Enter is the line break, never a submit. Dispatching
+    // Enter inserts the newline through its editor and leaves the submit state untouched.
+    ui::Node* bio_widget = field_widget(root, 2);
+    check(bio_widget != nullptr, "the bio widget exists");
+    if (bio_widget == nullptr) {
+        return;
+    }
+    const forms::SubmitResult before = page.form_controller_2_last_submit_;
+    bio_widget->set_pseudo_state(ui::style::PseudoState::Focus, true);
+    enter_key(*bio_widget);
+    check(page.form_controller_2_last_submit_.status == before.status,
+          "multiline Enter did not submit");
+    const forms::FieldState* bio = page.form_2().field("bio");
+    check(bio != nullptr && bio->value.text == "\n",
+          "multiline Enter inserted the line break into the controller");
 }
 
 void click(ui::Node& node) {
@@ -237,12 +314,12 @@ void test_submit_and_reset_buttons_drive_the_controller() {
     focus.set_root(root);
     page.set_form_focus(&focus);
     ui::Node* view = form_view(root);
-    check(view != nullptr && view->children().size() == 4, "the form built its buttons");
-    if (view == nullptr || view->children().size() != 4) {
+    check(view != nullptr && view->children().size() == 5, "the form built its buttons");
+    if (view == nullptr || view->children().size() != 5) {
         return;
     }
-    ui::Node& submit = *view->children()[2];
-    ui::Node& reset = *view->children()[3];
+    ui::Node& submit = *view->children()[3];
+    ui::Node& reset = *view->children()[4];
     ui::Node* email_widget = field_widget(root, 0);
     check_eq(submit.element_kind(), "Button", "the submit control is a Button");
     bool submitted = false;
@@ -264,6 +341,7 @@ void test_submit_and_reset_buttons_drive_the_controller() {
     dispatch_text(*email_widget, "ada@example.com");
     page.form_2().touch(page.form_controller_2_id_email_);
     page.form_2().touch(page.form_controller_2_id_age_);
+    page.form_2().touch(page.form_controller_2_id_bio_);
     click(submit);
     check(page.form_controller_2_last_submit_.status == forms::SubmitStatus::Ok,
           "the settled form submitted through the button");
@@ -380,6 +458,7 @@ int main() {
     test_submit_focuses_and_reports_the_first_invalid_field();
     test_async_validation_stays_on_the_completion_queue();
     test_submit_and_reset_buttons_drive_the_controller();
+    test_enter_in_a_form_field_submits_the_form();
     test_the_standalone_field_still_uses_explicit_props();
     test_the_build_is_deterministic();
     if (failures != 0) {

@@ -14,6 +14,7 @@
 #include "Field.hpp"
 #include "Form.hpp"
 #include "tessera/ui/forms/form_model.hpp"
+#include "tessera/ui/text/text_input_runtime.hpp"
 #include "tessera/ui/scene/focus.hpp"
 
 #include <cstdint>
@@ -75,6 +76,10 @@ namespace demo {
       Field child_5_;
       std::uint64_t child_5_prop_name_hash_ = 0;
       std::uint64_t child_5_prop_label_hash_ = 0;
+      // Component instance `comp::Field` for the node with pre-order index 7 (the instance owns its own state).
+      Field child_7_;
+      std::uint64_t child_7_prop_name_hash_ = 0;
+      std::uint64_t child_7_prop_label_hash_ = 0;
     public:
       // Form instance (pre-order index 2): the generated form-state binding (forms v1 section 5.2).
       // The controller is built on first use so the host can set the config (queue).
@@ -90,9 +95,24 @@ namespace demo {
       // Field `email` (pre-order index 3).
       tessera::ui::forms::FieldId form_controller_2_id_email_ = tessera::ui::forms::kInvalidFieldId;
       tessera::ui::Node* form_controller_2_widget_email_ = nullptr;
+    private:
+      tessera::ui::text::EditController input_4_editor_;
+      tessera::ui::text::TextInputRuntime input_4_runtime_{this->input_4_editor_};
+    public:
       // Field `age` (pre-order index 5).
       tessera::ui::forms::FieldId form_controller_2_id_age_ = tessera::ui::forms::kInvalidFieldId;
       tessera::ui::Node* form_controller_2_widget_age_ = nullptr;
+    private:
+      tessera::ui::text::EditController input_6_editor_;
+      tessera::ui::text::TextInputRuntime input_6_runtime_{this->input_6_editor_};
+    public:
+      // Field `bio` (pre-order index 7).
+      tessera::ui::forms::FieldId form_controller_2_id_bio_ = tessera::ui::forms::kInvalidFieldId;
+      tessera::ui::Node* form_controller_2_widget_bio_ = nullptr;
+    private:
+      tessera::ui::text::EditController input_8_editor_;
+      tessera::ui::text::TextInputRuntime input_8_runtime_{this->input_8_editor_};
+    public:
       // Form binding: seed the controller from `initial`, resolve each Field by `name`,
       // then route validation/submit to the controller. The library evaluates the rules.
       void set_form_focus(tessera::ui::FocusManager* manager);
@@ -104,6 +124,7 @@ namespace demo {
       tessera::ui::forms::SubmitResult submit_form_2();
       void form_2_field_email_changed(const tessera::ui::TextChangeEvent& event);
       void form_2_field_age_changed(const tessera::ui::TextChangeEvent& event);
+      void form_2_field_bio_changed(const tessera::ui::TextChangeEvent& event);
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
       // unmount() runs cleanups in reverse declaration order.
@@ -155,6 +176,9 @@ namespace demo {
       // Component instance `comp::Field`: the caller's developer code writes the child's props through it.
       [[nodiscard]] Field& child_5() { return child_5_; }
       [[nodiscard]] const Field& child_5() const { return child_5_; }
+      // Component instance `comp::Field`: the caller's developer code writes the child's props through it.
+      [[nodiscard]] Field& child_7() { return child_7_; }
+      [[nodiscard]] const Field& child_7() const { return child_7_; }
     };
     template <class Self>
     concept FormPageContract = requires {
@@ -162,10 +186,10 @@ namespace demo {
       requires std::is_convertible_v<decltype(&Self::on_validate_form), void (Self::*)(const tessera::ui::Event&)>;
     };
     namespace FormPage_detail {
-      // text binding of node::7 reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_7 = tessera::ui::DirtyMask<1>::of({0});
-      // text binding of node::8 reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_8 = tessera::ui::DirtyMask<1>::of({0});
+      // text binding of node::9 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_9 = tessera::ui::DirtyMask<1>::of({0});
+      // text binding of node::10 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_10 = tessera::ui::DirtyMask<1>::of({0});
       // meta binding of node::1 `className` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_meta_1_className = tessera::ui::DirtyMask<1>::of({0});
       // prop binding of node::2 `initial` reads: nothing.
@@ -182,6 +206,10 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_prop_5_label = tessera::ui::DirtyMask<1>::of({0});
       // prop binding of node::5 `name` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_prop_5_name = tessera::ui::DirtyMask<1>::of({0});
+      // prop binding of node::7 `label` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_prop_7_label = tessera::ui::DirtyMask<1>::of({0});
+      // prop binding of node::7 `name` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_prop_7_name = tessera::ui::DirtyMask<1>::of({0});
       // Focus the first focusable node of a field's slot content (the input
       // itself, or the first child of a wrapper); no-op without a manager.
       inline void focus_generated_field(tessera::ui::FocusManager* manager, tessera::ui::Node* node) {
@@ -200,11 +228,11 @@ namespace demo {
       }
       template <class Self>
       struct Thunks {
-        static void event_adapter_7_onClick(void* context, const tessera::ui::Event& event) {
+        static void event_adapter_9_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           (void)event; (void)component->submit_form_2();
         }
-        static void event_adapter_8_onClick(void* context, const tessera::ui::Event& event) {
+        static void event_adapter_10_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           (void)event; (void)component->reset_form_2();
         }
@@ -212,9 +240,25 @@ namespace demo {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           component->form_2_field_email_changed(tessera::ui::text_change_event(event));
         }
+        static void form_2_field_email_changed_submit_action(void* context) {
+          auto* component = static_cast<FormPageBase<Self>*>(context);
+          (void)component->submit_form_2();
+        }
         static void form_2_field_age_changed_adapter(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           component->form_2_field_age_changed(tessera::ui::text_change_event(event));
+        }
+        static void form_2_field_age_changed_submit_action(void* context) {
+          auto* component = static_cast<FormPageBase<Self>*>(context);
+          (void)component->submit_form_2();
+        }
+        static void form_2_field_bio_changed_adapter(void* context, const tessera::ui::Event& event) {
+          auto* component = static_cast<FormPageBase<Self>*>(context);
+          component->form_2_field_bio_changed(tessera::ui::text_change_event(event));
+        }
+        static void form_2_field_bio_changed_submit_action(void* context) {
+          auto* component = static_cast<FormPageBase<Self>*>(context);
+          (void)component->submit_form_2();
         }
       };
     }
@@ -234,7 +278,7 @@ namespace demo {
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(501ull + node_id_base_));
       node_1->set_element_kind("View");
       node_1->set_class_name(tessera::ui::style::kClassList<"form-page">);
-      // node::2 ("comp::Form" instance, slot children: 4)
+      // node::2 ("comp::Form" instance, slot children: 5)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(502ull + node_id_base_));
       node_2->set_element_kind("Component");
       node_2->set_component_name("Form");
@@ -250,6 +294,9 @@ namespace demo {
       node_4->set_focusable(true);
       this->form_controller_2_widget_email_ = node_4.get();
       node_4->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_2_field_email_changed_adapter, this);
+      this->input_4_runtime_.attach(node_4.get());
+      tessera::ui::text::bind_text_input_events(*node_4, this->input_4_runtime_);
+      this->input_4_runtime_.set_submit_action(&Thunks<Self>::form_2_field_email_changed_submit_action, this);
       slot_3.push_back(std::move(node_4));
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(503ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_3_.build(*node_3, std::move(slot_3));
@@ -265,28 +312,49 @@ namespace demo {
       node_6->set_focusable(true);
       this->form_controller_2_widget_age_ = node_6.get();
       node_6->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_2_field_age_changed_adapter, this);
+      this->input_6_runtime_.attach(node_6.get());
+      tessera::ui::text::bind_text_input_events(*node_6, this->input_6_runtime_);
+      this->input_6_runtime_.set_submit_action(&Thunks<Self>::form_2_field_age_changed_submit_action, this);
       slot_5.push_back(std::move(node_6));
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(505ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_5_.build(*node_5, std::move(slot_5));
       slot_2.push_back(std::move(node_5));
-      // node::7 events={onClick:form::submit}
-      auto node_7 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(507ull + node_id_base_));
-      node_7->set_element_kind("Button");
-      node_7->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_7_onClick, this);
-      node_7->set_focusable(true);
-      tessera::ui::PaintData paint_node_7;
-      paint_node_7.text = "Save";
-      node_7->set_paint_data(std::move(paint_node_7));
-      slot_2.push_back(std::move(node_7));
-      // node::8 events={onClick:form::reset}
-      auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(508ull + node_id_base_));
-      node_8->set_element_kind("Button");
-      node_8->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_8_onClick, this);
+      // node::11 ("comp::Field" instance, slot children: 1)
+      auto node_7 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(511ull + node_id_base_));
+      node_7->set_element_kind("Component");
+      node_7->set_component_name("Field");
+      std::vector<std::unique_ptr<tessera::ui::Node>> slot_7;
+      // node::12
+      auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(512ull + node_id_base_));
+      node_8->set_element_kind("TextArea");
       node_8->set_focusable(true);
-      tessera::ui::PaintData paint_node_8;
-      paint_node_8.text = "Reset";
-      node_8->set_paint_data(std::move(paint_node_8));
-      slot_2.push_back(std::move(node_8));
+      this->form_controller_2_widget_bio_ = node_8.get();
+      node_8->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_2_field_bio_changed_adapter, this);
+      this->input_8_editor_.set_multiline(true);
+      this->input_8_runtime_.attach(node_8.get());
+      tessera::ui::text::bind_text_input_events(*node_8, this->input_8_runtime_);
+      slot_7.push_back(std::move(node_8));
+      this->child_7_.node_id_base_ = static_cast<tessera::ui::NodeId>(511ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
+      this->child_7_.build(*node_7, std::move(slot_7));
+      slot_2.push_back(std::move(node_7));
+      // node::7 events={onClick:form::submit}
+      auto node_9 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(507ull + node_id_base_));
+      node_9->set_element_kind("Button");
+      node_9->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_9_onClick, this);
+      node_9->set_focusable(true);
+      tessera::ui::PaintData paint_node_9;
+      paint_node_9.text = "Save";
+      node_9->set_paint_data(std::move(paint_node_9));
+      slot_2.push_back(std::move(node_9));
+      // node::8 events={onClick:form::reset}
+      auto node_10 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(508ull + node_id_base_));
+      node_10->set_element_kind("Button");
+      node_10->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_10_onClick, this);
+      node_10->set_focusable(true);
+      tessera::ui::PaintData paint_node_10;
+      paint_node_10.text = "Reset";
+      node_10->set_paint_data(std::move(paint_node_10));
+      slot_2.push_back(std::move(node_10));
       this->child_2_.node_id_base_ = static_cast<tessera::ui::NodeId>(502ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_2_.build(*node_2, std::move(slot_2));
       node_1->add_child(std::move(node_2));
@@ -392,6 +460,29 @@ namespace demo {
           this->child_5_.schedule_update();
         }
       }
+      // comp::Field instance (pre-order index 7) props.
+      if (dirty_.intersects(kDirty_prop_7_name)) {
+        TESSERA_BINDING_RAN(this, "prop:7:name");
+        std::uint64_t prop_7_name_hash = tessera::ui::kEffectHashSeed;
+        prop_7_name_hash = tessera::ui::effect_hash(prop_7_name_hash, std::string_view("bio"));
+        if (prop_7_name_hash != child_7_prop_name_hash_) {
+          child_7_prop_name_hash_ = prop_7_name_hash;
+          this->child_7_.prop_name_ = "bio";
+          this->child_7_.note_dirty(Field::kBit_prop_name_);
+          this->child_7_.schedule_update();
+        }
+      }
+      if (dirty_.intersects(kDirty_prop_7_label)) {
+        TESSERA_BINDING_RAN(this, "prop:7:label");
+        std::uint64_t prop_7_label_hash = tessera::ui::kEffectHashSeed;
+        prop_7_label_hash = tessera::ui::effect_hash(prop_7_label_hash, std::string_view("Bio"));
+        if (prop_7_label_hash != child_7_prop_label_hash_) {
+          child_7_prop_label_hash_ = prop_7_label_hash;
+          this->child_7_.prop_label_ = "Bio";
+          this->child_7_.note_dirty(Field::kBit_prop_label_);
+          this->child_7_.schedule_update();
+        }
+      }
     }
     template <class Self>
     inline tessera::ui::forms::Form& FormPageBase<Self>::form_2() {
@@ -428,6 +519,9 @@ namespace demo {
         if (name == "age") {
           form_controller_2_id_age_ = id;
         }
+        if (name == "bio") {
+          form_controller_2_id_bio_ = id;
+        }
       }
       // A Field declared in the tree is created even when `initial` omits it.
       if (form_controller_2_id_email_ == tessera::ui::forms::kInvalidFieldId) {
@@ -436,6 +530,10 @@ namespace demo {
       }
       if (form_controller_2_id_age_ == tessera::ui::forms::kInvalidFieldId) {
         form_controller_2_id_age_ = this->form_controller_2_controller_->add_field("age", tessera::ui::forms::FormValue::from_string(""))
+            .value_or(tessera::ui::forms::kInvalidFieldId);
+      }
+      if (form_controller_2_id_bio_ == tessera::ui::forms::kInvalidFieldId) {
+        form_controller_2_id_bio_ = this->form_controller_2_controller_->add_field("bio", tessera::ui::forms::FormValue::from_string(""))
             .value_or(tessera::ui::forms::kInvalidFieldId);
       }
       // Rules are data: the forms library evaluates them (no rule code is generated).
@@ -461,6 +559,9 @@ namespace demo {
           this->child_3_.prop_value_ = state->value.text;
           this->child_3_.mark_all_dirty();
           this->child_3_.schedule_update();
+        }
+        if (this->input_4_editor_.buffer().text() != state->value.text) {
+          this->input_4_editor_.set_text(state->value.text);
         }
         // Surface issues only after interaction or an explicit validate/submit.
         const bool show_errors = state->touched || state->dirty ||
@@ -500,6 +601,9 @@ namespace demo {
           this->child_5_.mark_all_dirty();
           this->child_5_.schedule_update();
         }
+        if (this->input_6_editor_.buffer().text() != state->value.text) {
+          this->input_6_editor_.set_text(state->value.text);
+        }
         // Surface issues only after interaction or an explicit validate/submit.
         const bool show_errors = state->touched || state->dirty ||
             this->form_controller_2_errors_visible_;
@@ -530,6 +634,47 @@ namespace demo {
           this->child_5_.schedule_update();
         }
       }
+      // Field `bio` resolves value/error/errors from the controller.
+      if (const tessera::ui::forms::FieldState* state =
+              this->form_2().field(this->form_controller_2_id_bio_)) {
+        if (this->child_7_.prop_value_ != state->value.text) {
+          this->child_7_.prop_value_ = state->value.text;
+          this->child_7_.mark_all_dirty();
+          this->child_7_.schedule_update();
+        }
+        if (this->input_8_editor_.buffer().text() != state->value.text) {
+          this->input_8_editor_.set_text(state->value.text);
+        }
+        // Surface issues only after interaction or an explicit validate/submit.
+        const bool show_errors = state->touched || state->dirty ||
+            this->form_controller_2_errors_visible_;
+        std::string first_error;
+        if (show_errors) {
+          for (const tessera::ui::forms::FormIssue& issue : state->issues) {
+            if (issue.severity == tessera::ui::forms::IssueSeverity::Error) {
+              first_error = issue.message;
+              break;
+            }
+          }
+        }
+        if (this->child_7_.prop_error_ != first_error) {
+          this->child_7_.prop_error_ = std::move(first_error);
+          this->child_7_.mark_all_dirty();
+          this->child_7_.schedule_update();
+        }
+        std::vector<std::string> errors;
+        if (show_errors) {
+          errors.reserve(state->issues.size());
+          for (const tessera::ui::forms::FormIssue& issue : state->issues) {
+            errors.push_back(issue.message);
+          }
+        }
+        if (this->child_7_.prop_errors_ != errors) {
+          this->child_7_.prop_errors_ = std::move(errors);
+          this->child_7_.mark_all_dirty();
+          this->child_7_.schedule_update();
+        }
+      }
     }
     template <class Self>
     inline bool FormPageBase<Self>::validate_form_2() {
@@ -543,6 +688,7 @@ namespace demo {
       apply_form_fields_2();
       this->child_3_.apply_state();
       this->child_5_.apply_state();
+      this->child_7_.apply_state();
       return valid;
     }
     template <class Self>
@@ -566,6 +712,10 @@ namespace demo {
           this->form_controller_2_report_ = "age";
           focus_generated_field(this->form_controller_2_focus_,
               this->form_controller_2_widget_age_);
+        } else if (result.first_invalid == form_controller_2_id_bio_) {
+          this->form_controller_2_report_ = "bio";
+          focus_generated_field(this->form_controller_2_focus_,
+              this->form_controller_2_widget_bio_);
         } else {
           // No owned field to focus yet (a disabled-only form).
           this->form_controller_2_report_.clear();
@@ -574,6 +724,7 @@ namespace demo {
       apply_form_fields_2();
       this->child_3_.apply_state();
       this->child_5_.apply_state();
+      this->child_7_.apply_state();
       return result;
     }
     template <class Self>
@@ -588,6 +739,7 @@ namespace demo {
       apply_form_fields_2();
       this->child_3_.apply_state();
       this->child_5_.apply_state();
+      this->child_7_.apply_state();
     }
     template <class Self>
     inline void FormPageBase<Self>::set_form_focus(tessera::ui::FocusManager* manager) {
@@ -623,6 +775,20 @@ namespace demo {
       this->child_5_.apply_state();
     }
     template <class Self>
+    inline void FormPageBase<Self>::form_2_field_bio_changed(const tessera::ui::TextChangeEvent& event) {
+      using namespace FormPage_detail;
+      if (this->child_7_.prop_onValidate_) {
+        this->child_7_.prop_onValidate_(event);
+      }
+      if (form_controller_2_id_bio_ != tessera::ui::forms::kInvalidFieldId) {
+        form_2().set_value(
+            form_controller_2_id_bio_,
+            tessera::ui::forms::FormValue::from_string(event.value));
+      }
+      apply_form_fields_2();
+      this->child_7_.apply_state();
+    }
+    template <class Self>
     inline void FormPageBase<Self>::apply_state() {
       using namespace FormPage_detail;
       const auto consumed_dirty = dirty_;
@@ -636,6 +802,7 @@ namespace demo {
       child_2_.mount();
       child_3_.mount();
       child_5_.mount();
+      child_7_.mount();
     }
     template <class Self>
     inline void FormPageBase<Self>::update_effects() {
@@ -644,6 +811,7 @@ namespace demo {
     template <class Self>
     inline void FormPageBase<Self>::unmount() {
       using namespace FormPage_detail;
+      child_7_.unmount();
       child_5_.unmount();
       child_3_.unmount();
       child_2_.unmount();
@@ -681,10 +849,12 @@ namespace demo {
       child_2_.attach_scheduler(scheduler);
       child_3_.attach_scheduler(scheduler);
       child_5_.attach_scheduler(scheduler);
+      child_7_.attach_scheduler(scheduler);
     }
     template <class Self>
     inline void FormPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace FormPage_detail;
+      child_7_.detach_scheduler(scheduler);
       child_5_.detach_scheduler(scheduler);
       child_3_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);

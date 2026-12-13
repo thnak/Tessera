@@ -127,6 +127,15 @@ struct FormPlan {
 [[nodiscard]] std::string form_field_handler(unsigned form_ordinal, std::string_view symbol);
 [[nodiscard]] std::string form_field_adapter(unsigned form_ordinal, std::string_view symbol);
 
+// The generated submit-action names of one form-bound text Field (issue #1140 item 2): the
+// `TextInputRuntime` submit-action trampoline that calls `submit_form_<ordinal>()`, and the
+// per-field editor/runtime member names (the form binding owns an edit controller for its
+// widgets, exactly like a controlled field; the controller owns the value, the editor owns the
+// typing).
+[[nodiscard]] std::string form_field_submit_action(unsigned form_ordinal, std::string_view symbol);
+[[nodiscard]] std::string form_text_editor_member(unsigned widget_ordinal);
+[[nodiscard]] std::string form_text_runtime_member(unsigned widget_ordinal);
+
 // A Field name as a member-name suffix: every non-alphanumeric byte becomes `_`.
 [[nodiscard]] std::string form_symbol(std::string_view text);
 

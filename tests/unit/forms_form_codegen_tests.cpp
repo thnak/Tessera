@@ -325,6 +325,42 @@ void test_form_buttons_need_a_form() {
     }
 }
 
+// Issue #1140 item 2: a form-bound widget that binds its own `onSubmit` inside a Form keeps
+// both behaviors (the field handler runs first, then the form submits), so it must generate --
+// and the widget's handler must not be dropped. Before this slice the field had no editor at
+// all natively, so its `onSubmit` never fired on Enter.
+void test_a_form_widget_on_submit_keeps_both_paths() {
+    ir::IrModule module = make_forms_module();
+    ir::Node& email_widget = field_node(module, 0).children.front();
+    email_widget.events.emplace("onSubmit", "handler::field_submit");
+    ir::Component& page = module.components[component_index(module, "FormPage")];
+    ir::Handler handler;
+    handler.id = "handler::field_submit";
+    handler.params = {{"e", "TextSubmitEvent"}};
+    handler.source = span(90, 12, 8, 60, 72);
+    ir::Action stop;
+    stop.kind = ir::ActionKind::StopPropagation;
+    handler.actions.push_back(std::move(stop));
+    page.handlers.push_back(std::move(handler));
+    const auto result = codegen::generate(module);
+    check(result.has_value(),
+          "a form-bound widget with its own onSubmit generates (both paths kept)" +
+              (result ? std::string()
+                      : ": " + (result.error().empty() ? std::string() : result.error().front())));
+    if (!result) {
+        return;
+    }
+    for (const codegen::GeneratedFile& file : *result) {
+        if (file.path != "FormPage.g.hpp") {
+            continue;
+        }
+        check(file.text.find("event_adapter_4_onSubmit") != std::string::npos,
+              "the widget's own onSubmit adapter is generated");
+        check(file.text.find("form_2_field_email_changed_submit_action") != std::string::npos,
+              "the form submit action is generated beside it");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -337,6 +373,7 @@ int main() {
     test_the_new_rules_are_validated();
     test_form_and_callback_shape();
     test_form_buttons_need_a_form();
+    test_a_form_widget_on_submit_keeps_both_paths();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

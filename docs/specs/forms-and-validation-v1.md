@@ -219,8 +219,17 @@ like any library-lowered tag.
   section 5.2): the click adapter calls `submit_form_N()` (the controller's submit with focus and report)
   or the new `reset_form_N()`. A button of either type outside a `form` is a codegen error
   (`TESSERA_CODEGEN_UNSUPPORTED`); `onClick` beside `type="submit"|"reset"` is
-  `TESSERA_IR_UNSUPPORTED`; `type="button"` is dropped. Enter inside a `TextInput` does not yet submit
-  the form (its `onSubmit` is the input's own Enter event).
+  `TESSERA_IR_UNSUPPORTED`; `type="button"` is dropped.
+- **Enter submits (#1140 item 2).** Enter (not Shift+Enter, not auto-repeat) in a single-line
+  `TextInput` that is a form-bound `Field`'s slot widget submits the owning Form through the same
+  `submit_form_N()` path as the submit button (validation, errors-visible, first-invalid
+  focus/report, `onSubmit` on `Ok`; `Pending` returns without blocking). Order: the widget's own
+  `onSubmit` handler, if any, runs first (it can observe the value; it cannot veto the submit),
+  then the form submits. A `TextArea` never submits on Enter (the line break), a field outside any
+  Form keeps its current Enter behavior, and the form binding owns a generated editor per text
+  widget (the controller owns the value; `apply_form_fields_N` keeps the buffer synced, so a
+  reset or external `set_value()` does not strand typed text). The submit rides the runtime's
+  submit action, not a scene binding, because the editor takes six of the node's eight slots.
 - **Reset.** `reset_form_N()` calls the controller's `reset()` (initial values, cleared touched/dirty/
   issues), hides the surfaced errors, clears the submit report and repaints every Field.
 - **Native `name`/`required` (design note).** The library Field is the unit that carries `name`,
@@ -232,15 +241,19 @@ like any library-lowered tag.
 - **Preview.** The scene-build preview (`tools/codegen/scene_session_form.cpp`) runs the same
   binding over a real `forms::Form` controller: a scripted click on a submit/reset button performs
   `submit_form_N`/`reset_form_N` (seeds, rules, first-invalid focus/report, `onSubmit`/`validate`),
-  and a committed edit in a form-bound widget reaches the controller as the generated adapter's
-  `set_value`. A form whose seeds or rules the collection cannot model keeps its buttons unrun with
-  a named reason instead of a guessed binding. The form-state notifications of section 10.4
-  (`onDirty`/`onSubmitting`/`onSubmitted`/`onValid`/`onSubmitCount`, `resetKey`) are not modeled in
-  the preview.
+  a committed edit in a form-bound widget reaches the controller as the generated adapter's
+  `set_value`, and a scripted Enter (`KeyDown` Enter) in a focused form-bound single-line field
+  submits its Form after the edit fold (multiline fields install no submit action). A form whose
+  seeds or rules the collection cannot model keeps its buttons unrun with a named reason instead
+  of a guessed binding (and its fields install no Enter submit). The form-state notifications of
+  section 10.4 (`onDirty`/`onSubmitting`/`onSubmitted`/`onValid`/`onSubmitCount`, `resetKey`) are
+  not modeled in the preview.
 - **Tests:** `lowering_tag_controls` (form and button lowering, diagnostics), `forms_form_codegen`
-  (button outside a Form), `forms_codegen_runtime` (a submit click focuses/reports and runs `onSubmit`;
-  a reset click restores the seeds), `scene_input` (the preview's scripted submit/reset clicks run the
-  controller action); golden `tests/golden/codegen/FormPage.*`.
+  (button outside a Form; a widget's own `onSubmit` keeps both paths), `forms_codegen_runtime` (a
+  submit click focuses/reports and runs `onSubmit`; a reset click restores the seeds; Enter in a
+  form-bound field submits the same way, and multiline Enter inserts the break), `scene_input` and
+  `scene_form_session` (the preview's scripted submit/reset clicks and Enter in a form-bound field
+  run the controller action); golden `tests/golden/codegen/FormPage.*`.
 
 ## 6. Accessibility
 
