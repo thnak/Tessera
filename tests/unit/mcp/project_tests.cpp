@@ -21,9 +21,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -305,8 +303,8 @@ void test_refusals(const fs::path& base) {
         std::error_code error;
         fs::create_directory_symlink(outside, root / "link", error);
         if (error) {
-            std::cerr << "mcp_project: symbolic links unavailable (" << error.message()
-                      << "); the escape case is skipped\n";
+            tessera::testing::err() << "mcp_project: symbolic links unavailable ("
+                                    << error.message() << "); the escape case is skipped\n";
         } else {
             mcp::McpSession session;
             mcp_test::greet(session, kWho);
@@ -338,8 +336,9 @@ void test_refusals(const fs::path& base) {
         error.clear();
         fs::create_symlink("real.json", root / "tessera.json", error);
         if (error) {
-            std::cerr << "mcp_project: symbolic links unavailable (" << error.message()
-                      << "); the symlinked-config case is skipped\n";
+            tessera::testing::err()
+                << "mcp_project: symbolic links unavailable (" << error.message()
+                << "); the symlinked-config case is skipped\n";
         } else {
             mcp::McpSession session;
             mcp_test::greet(session, kWho);
@@ -435,8 +434,13 @@ void test_process_in_project_directory(const fs::path& executable, const fs::pat
     expect(std::system(command.c_str()) != -1, "mcp_project: the server process could be started");
     const std::string responses = read_file(output);
     std::vector<std::string> lines;
-    std::istringstream stream(responses);
-    for (std::string line; std::getline(stream, line);) {
+    // Splits on '\n' with std::getline semantics (a trailing '\n' adds no empty line); the
+    // explicit '\r' strip below is unchanged, so a CRLF pipe still yields clean JSON lines.
+    std::string_view remaining(responses);
+    while (!remaining.empty()) {
+        const std::size_t newline = remaining.find('\n');
+        std::string line(remaining.substr(0, newline));
+        remaining.remove_prefix(newline == std::string_view::npos ? remaining.size() : newline + 1);
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
@@ -461,7 +465,7 @@ void test_process_in_project_directory(const fs::path& executable, const fs::pat
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        std::cerr << "usage: " << argv[0] << " <tessera-mcp> <scratch-dir>\n";
+        tessera::testing::err() << "usage: " << argv[0] << " <tessera-mcp> <scratch-dir>\n";
         return 2;
     }
     const fs::path executable(argv[1]);
@@ -481,7 +485,7 @@ int main(int argc, char** argv) {
     if (fs::is_regular_file(executable, ignored)) {
         test_process_in_project_directory(executable, base);
     } else {
-        std::cerr << "mcp_project: no server at " << executable << "\n";
+        tessera::testing::err() << "mcp_project: no server at " << executable << "\n";
         ++mcp_test::failures;
     }
 #endif

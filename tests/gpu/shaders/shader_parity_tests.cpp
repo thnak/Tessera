@@ -21,13 +21,14 @@
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #endif
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <regex>
-#include <sstream>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -41,18 +42,22 @@ int g_failures = 0;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "shader_parity: " << message << "\n";
+        tessera::testing::err() << "shader_parity: " << message << "\n";
         ++g_failures;
     }
 }
 
 // Lines without `//` comments; GLSL lines are filtered through the TESSERA_SHADER_PORTABLE branch.
+// Splits on '\n' with std::getline semantics: a trailing '\n' ends the last line, it does not
+// add an empty one, and '\r' before '\n' stays part of the line (the embedded sources are LF).
 std::vector<std::string> code_lines(const std::string& text, bool glsl) {
     std::vector<std::string> lines;
     std::vector<bool> active{true};
-    std::istringstream stream(text);
-    std::string line;
-    while (std::getline(stream, line)) {
+    std::string_view remaining(text);
+    while (!remaining.empty()) {
+        const std::size_t newline = remaining.find('\n');
+        std::string line(remaining.substr(0, newline));
+        remaining.remove_prefix(newline == std::string_view::npos ? remaining.size() : newline + 1);
         line = line.substr(0, line.find("//"));
         if (glsl && line.starts_with("#ifdef TESSERA_SHADER_PORTABLE")) {
             active.push_back(active.back());
@@ -437,7 +442,7 @@ int main() {
     test_mode_ladder();
     test_shader_id();
     if (g_failures != 0) {
-        std::cerr << "shader_parity: " << g_failures << " failure(s)\n";
+        tessera::testing::err() << "shader_parity: " << g_failures << " failure(s)\n";
         return 1;
     }
     return 0;
