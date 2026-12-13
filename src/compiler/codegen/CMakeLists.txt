@@ -3577,6 +3577,14 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(codegen_image_tests PRIVATE tessera_codegen)
     add_test(NAME codegen_image COMMAND codegen_image_tests)
 
+    # The `Image` asset-name charset (#1727): export punctuation (`(1)`, `@`, `[final]`) is a
+    # valid asset name, and a refused byte is named in the diagnostic. Split from
+    # `codegen_image_tests` by the source-size gate.
+    add_executable(codegen_image_asset_name_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_asset_name_tests.cpp)
+    target_link_libraries(codegen_image_asset_name_tests PRIVATE tessera_codegen)
+    add_test(NAME codegen_image_asset_name COMMAND codegen_image_asset_name_tests)
+
     # `<img srcSet sizes>` from TSX, end to end (#1299): the lowercase tag goes through the real
     # front end (alias rewrite -> Image -> sources), `codegen_image_tsx_emit` writes `Gallery.g.hpp`
     # at build time, and the runtime test compiles that generated header and paints the scene. This

@@ -17,11 +17,18 @@ enum class AssetError : std::uint8_t {
 };
 
 // Normalized asset-name rule, shared by the runtime lookup and the generator (kept in one header so
-// both cannot drift):
+// both cannot drift). The normative statement is `assets.images` in
+// docs/specs/project-config-v1.md; this is its mirror:
 // - '/' is the only separator; a single optional leading '/' is stripped; '\' is invalid;
 // - no empty segments ("//"), no "." or ".." segments, no trailing '/';
-// - allowed characters: A-Z a-z 0-9 '.' '_' '-' '/';
+// - allowed characters: A-Z a-z 0-9 '.' '_' '-' '+' '@' '~' '(' ')' '[' ']' '/';
 // - lookup is case-sensitive.
+// The punctuation is what image/audio exports put in file names (`Britain-25-(1).webp`,
+// `photo@2x.png`, `scan[final].png`; #1727). A name is only ever a string key and a C++ string
+// literal in the generated tables — never an identifier — so these characters need no encoding.
+// Space, ',' and ':' stay out: ',' separates `srcSet` candidates, ':' reads as a scheme or a drive
+// letter, and the diagnostics name the offending character instead of a generic "disallowed
+// character".
 [[nodiscard]] inline std::expected<std::string_view, AssetError>
 normalize_asset_name(std::string_view name) noexcept {
     if (!name.empty() && name.front() == '/') {
@@ -41,10 +48,11 @@ normalize_asset_name(std::string_view name) noexcept {
             continue;
         }
         const char character = name[index];
-        const bool allowed = (character >= 'a' && character <= 'z') ||
-                             (character >= 'A' && character <= 'Z') ||
-                             (character >= '0' && character <= '9') || character == '.' ||
-                             character == '_' || character == '-';
+        const bool allowed =
+            (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
+            (character >= '0' && character <= '9') || character == '.' || character == '_' ||
+            character == '-' || character == '+' || character == '@' || character == '~' ||
+            character == '(' || character == ')' || character == '[' || character == ']';
         if (!allowed) {
             return std::unexpected(AssetError::invalid_name);
         }
