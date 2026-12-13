@@ -15,7 +15,8 @@ namespace tessera::harness {
 
 int run_cli_frame_check(const CliFrameRequest& request, ui::Node& root, std::string_view stylesheet,
                         std::string_view output_directory, ArtifactSink& sink, JsonValue& report,
-                        std::string_view command, std::ostream& err) {
+                        std::string_view command, TextSink& err) {
+    SinkWriter err_writer(err);
     app::CaptureOptions options;
     options.width = request.width;
     options.height = request.height;
@@ -28,8 +29,8 @@ int run_cli_frame_check(const CliFrameRequest& request, ui::Node& root, std::str
 #endif
     const auto frame = capture_scene_frame(request.mode, root, stylesheet, options);
     if (!frame.has_value()) {
-        err << "tessera " << command << ": " << to_string(request.mode)
-            << " frame unavailable: " << frame.error().message << "\n";
+        err_writer << "tessera " << command << ": " << to_string(request.mode)
+                   << " frame unavailable: " << frame.error().message << "\n";
         return 2;
     }
 
@@ -40,7 +41,8 @@ int run_cli_frame_check(const CliFrameRequest& request, ui::Node& root, std::str
     check.update_baseline = request.update_baseline;
     const auto result = check_frame(*frame, check, sink);
     if (!result.has_value()) {
-        err << "tessera " << command << ": frame check failed: " << result.error().message << "\n";
+        err_writer << "tessera " << command << ": frame check failed: " << result.error().message
+                   << "\n";
         return 2;
     }
 
@@ -54,9 +56,9 @@ int run_cli_frame_check(const CliFrameRequest& request, ui::Node& root, std::str
     report.set("frame", std::move(summary));
 
     if (!result->ok()) {
-        err << "tessera " << command << ": " << to_string(request.mode)
-            << " frame does not match baseline '" << request.baseline_path << "' (see "
-            << result->report_artifact << ")\n";
+        err_writer << "tessera " << command << ": " << to_string(request.mode)
+                   << " frame does not match baseline '" << request.baseline_path << "' (see "
+                   << result->report_artifact << ")\n";
         return 1;
     }
     return 0;
@@ -66,9 +68,10 @@ int run_cli_frame_check(const CliFrameRequest& request, ui::Node& root, std::str
 
 int run_cli_frame_check(const CliFrameRequest& request, ui::Node&, std::string_view,
                         std::string_view, ArtifactSink&, JsonValue&, std::string_view command,
-                        std::ostream& err) {
-    err << "tessera " << command << ": --mode " << to_string(request.mode)
-        << " needs the Vulkan rendering lane, which this build does not include\n";
+                        TextSink& err) {
+    SinkWriter err_writer(err);
+    err_writer << "tessera " << command << ": --mode " << to_string(request.mode)
+               << " needs the Vulkan rendering lane, which this build does not include\n";
     return 2;
 }
 

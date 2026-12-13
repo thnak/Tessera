@@ -9,12 +9,12 @@
 #include "tessera/harness/json_write.hpp"
 #include "tessera/harness/latency_audit.hpp"
 #include "tessera/harness/session.hpp"
+#include "tessera/harness/text_sink.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -30,7 +30,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "latency_audit: " << message << "\n";
+        tessera::testing::err() << "latency_audit: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -74,8 +74,8 @@ struct Outcome {
 
 Outcome run(const std::vector<std::string>& args, SessionClock* clock) {
     std::vector<std::string_view> views(args.begin(), args.end());
-    std::ostringstream out;
-    std::ostringstream err;
+    tessera::harness::StringSink out;
+    tessera::harness::StringSink err;
     Outcome outcome;
     outcome.code = run_cli_with_audit_clock(views, out, err, clock);
     outcome.out = out.str();
@@ -218,9 +218,9 @@ int main() {
     test_profiles();
     test_cli();
     if (failures != 0) {
-        std::cerr << "latency_audit: " << failures << " failure(s)\n";
+        tessera::testing::err() << "latency_audit: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "latency_audit: ok\n";
+    tessera::testing::out() << "latency_audit: ok\n";
     return 0;
 }

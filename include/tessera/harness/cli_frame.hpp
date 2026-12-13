@@ -5,10 +5,10 @@
 #include "tessera/harness/artifact_sink.hpp"
 #include "tessera/harness/image_compare.hpp"
 #include "tessera/harness/json_value.hpp"
+#include "tessera/harness/text_sink.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 
 #include <cstdint>
-#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -36,7 +36,6 @@ struct CliFrameRequest {
 [[nodiscard]] int run_cli_frame_check(const CliFrameRequest& request, ui::Node& root,
                                       std::string_view stylesheet,
                                       std::string_view output_directory, ArtifactSink& sink,
-                                      JsonValue& report, std::string_view command,
-                                      std::ostream& err);
+                                      JsonValue& report, std::string_view command, TextSink& err);
 
 } // namespace tessera::harness
