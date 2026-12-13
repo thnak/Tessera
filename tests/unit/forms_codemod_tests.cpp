@@ -8,6 +8,7 @@
 
 #include "shim_router_test_support.hpp"
 #include "tessera/compiler/jsx/forms_codemod.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>
@@ -100,13 +101,14 @@ Facts facts_of(const std::string& source) {
     Facts facts;
     const ShimFile file(source);
     if (!file.parsed.ok() || !file.first_code().empty()) {
-        std::cerr << "FAIL: the source does not compile: " << file.first_code() << "\n";
+        tessera::testing::err() << "FAIL: the source does not compile: " << file.first_code()
+                                << "\n";
         return facts;
     }
     const std::vector<lowering::ModuleSource> sources{file.module_source()};
     const auto result = lowering::lower_project(sources, "nav");
     if (!result) {
-        std::cerr << "FAIL: " << first_message(result) << "\n";
+        tessera::testing::err() << "FAIL: " << first_message(result) << "\n";
         return facts;
     }
     if (const ir::Component* nav = find_component(*result, "Nav")) {
