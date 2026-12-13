@@ -5,6 +5,7 @@
 // the Vulkan backend.
 
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #if defined(TESSERA_TEST_HAS_VULKAN)
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #endif
@@ -13,7 +14,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <limits>
 #include <memory>
 #include <stdexcept>
@@ -26,7 +26,7 @@ constexpr std::size_t kBufferSize = 16;
 
 bool expect(bool condition, const char* backend, const char* message) {
     if (!condition) {
-        std::cerr << "rhi_buffer_bounds[" << backend << "]: " << message << "\n";
+        tessera::testing::err() << "rhi_buffer_bounds[" << backend << "]: " << message << "\n";
     }
     return condition;
 }
@@ -98,7 +98,7 @@ int main() {
     try {
         vulkan_device = vulkan::create_vulkan_device(vulkan_desc);
     } catch (const std::exception& error) {
-        std::cout << "rhi_buffer_bounds: vulkan skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "rhi_buffer_bounds: vulkan skipped (" << error.what() << ")\n";
         return 0;
     }
     if (!check_device(*vulkan_device, "vulkan")) {
@@ -107,7 +107,8 @@ int main() {
     {
         const auto caps = vulkan_device->capabilities();
         if (caps.backend != rhi::Backend::Vulkan || caps.rhi_version != rhi::kRhiVersion) {
-            std::cerr << "rhi_buffer_bounds[vulkan]: unexpected device capabilities\n";
+            tessera::testing::err()
+                << "rhi_buffer_bounds[vulkan]: unexpected device capabilities\n";
             return 2;
         }
     }
@@ -129,6 +130,6 @@ int main() {
     }
 #endif
 
-    std::cout << "rhi_buffer_bounds: ok\n";
+    tessera::testing::out() << "rhi_buffer_bounds: ok\n";
     return 0;
 }

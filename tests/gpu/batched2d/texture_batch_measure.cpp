@@ -19,6 +19,7 @@
 #include "tessera/rendering/image/image_decode_cache.hpp"
 #include "tessera/rendering/image/image_texture_cache.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -40,7 +41,6 @@
 #include <cstdint>
 #include <exception>
 #include <iomanip>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -184,11 +184,14 @@ Outcome paint_frame(rhi::Device& device, rhi::RenderTarget& target, rhi::Pipelin
 void report(const char* lane, const Outcome& outcome) {
     const gpu::BatchSplitStats& split = outcome.split;
     const std::uint32_t structural = split.total() - split.texture;
-    std::cout << std::fixed << std::setprecision(3) << lane << ": draw_calls=" << outcome.draw_calls
-              << " vertices=" << outcome.vertices << " record_ms=" << outcome.record_ms
-              << " splits{texture=" << split.texture << " pipeline=" << split.pipeline
-              << " scissor=" << split.scissor << " clip=" << split.clip << " flush=" << split.flush
-              << "}" << " without_texture_share=" << structural << "\n";
+    tessera::testing::out() << tessera::testing::fixed << tessera::testing::setprecision(3) << lane
+                            << ": draw_calls=" << outcome.draw_calls
+                            << " vertices=" << outcome.vertices
+                            << " record_ms=" << outcome.record_ms
+                            << " splits{texture=" << split.texture << " pipeline=" << split.pipeline
+                            << " scissor=" << split.scissor << " clip=" << split.clip
+                            << " flush=" << split.flush << "}"
+                            << " without_texture_share=" << structural << "\n";
 }
 
 // One arm of the measurement: the interleaved scene, or its same-geometry control with the images
@@ -257,13 +260,14 @@ std::vector<std::uint8_t> paint_pixels(rhi::Device& device, rhi::RenderTarget& t
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "usage: texture_batch_measure <tests/fixtures/fonts/NotoSans-Regular.ttf>\n";
+        tessera::testing::err()
+            << "usage: texture_batch_measure <tests/fixtures/fonts/NotoSans-Regular.ttf>\n";
         return 2;
     }
     const auto loaded = text::FontFace::load_from_file(argv[1]);
     if (!loaded) {
-        std::cerr << "texture_batch_measure: cannot load the font fixture: "
-                  << loaded.error().message << "\n";
+        tessera::testing::err() << "texture_batch_measure: cannot load the font fixture: "
+                                << loaded.error().message << "\n";
         return 2;
     }
     text::FontFace face = *loaded;
@@ -311,7 +315,7 @@ int main(int argc, char** argv) {
         // batch instead of one per texture switch. A device without the capability keeps the old
         // path, which is the documented fallback.
         const std::uint32_t capacity = device->texture_array_capacity();
-        std::cout << "vulkan: texture_array_capacity=" << capacity << "\n";
+        tessera::testing::out() << "vulkan: texture_array_capacity=" << capacity << "\n";
         if (capacity > 0) {
             auto array_pipeline = device->create_pipeline(
                 tessera::rendering::vulkan::batched2d_array_pipeline_desc());
@@ -336,17 +340,18 @@ int main(int argc, char** argv) {
                     ++differing;
                 }
             }
-            std::cout << "vulkan: pixel_identity differing_bytes=" << differing << " of "
-                      << plain_pixels.size() << " -> "
-                      << (differing == 0 ? "byte-identical" : "MISMATCH") << "\n";
+            tessera::testing::out() << "vulkan: pixel_identity differing_bytes=" << differing
+                                    << " of " << plain_pixels.size() << " -> "
+                                    << (differing == 0 ? "byte-identical" : "MISMATCH") << "\n";
         } else {
-            std::cout << "vulkan/array: skipped (device reports no descriptor indexing)\n";
+            tessera::testing::out()
+                << "vulkan/array: skipped (device reports no descriptor indexing)\n";
         }
     } catch (const std::exception& error) {
-        std::cout << "vulkan: skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "vulkan: skipped (" << error.what() << ")\n";
     }
 #else
-    std::cout << "vulkan: skipped (built without the Vulkan backend)\n";
+    tessera::testing::out() << "vulkan: skipped (built without the Vulkan backend)\n";
 #endif
     return 0;
 }

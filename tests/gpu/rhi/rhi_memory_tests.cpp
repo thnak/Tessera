@@ -7,13 +7,13 @@
 // 1280x720 RGBA target is the resolve image plus four times that.
 
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #if defined(TESSERA_TEST_HAS_VULKAN)
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #endif
 
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 
 namespace {
@@ -22,7 +22,7 @@ using namespace tessera::rendering;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "rhi_memory: " << message << "\n";
+        tessera::testing::err() << "rhi_memory: " << message << "\n";
     }
     return condition;
 }
@@ -51,14 +51,14 @@ bool check_heap_budgets(const rhi::DeviceMemoryStats& stats) {
         any_local = any_local || heaps.heaps[i].device_local;
     }
     ok = expect(any_local, "one reported heap is device-local") && ok;
-    std::cout << "rhi_memory: heaps=" << heaps.count
-              << " driver_reported=" << (heaps.driver_reported ? "yes" : "no");
+    tessera::testing::out() << "rhi_memory: heaps=" << heaps.count
+                            << " driver_reported=" << (heaps.driver_reported ? "yes" : "no");
     for (std::uint32_t i = 0; i < heaps.count && i < rhi::kMaxHeapBudgets; ++i) {
-        std::cout << " [" << i << (heaps.heaps[i].device_local ? " local" : " host")
-                  << " usage=" << heaps.heaps[i].usage_bytes
-                  << " budget=" << heaps.heaps[i].budget_bytes << "]";
+        tessera::testing::out() << " [" << i << (heaps.heaps[i].device_local ? " local" : " host")
+                                << " usage=" << heaps.heaps[i].usage_bytes
+                                << " budget=" << heaps.heaps[i].budget_bytes << "]";
     }
-    std::cout << "\n";
+    tessera::testing::out() << "\n";
     return ok;
 }
 
@@ -191,13 +191,13 @@ int main() {
     try {
         device = vulkan::create_vulkan_device(desc);
     } catch (const std::exception& error) {
-        std::cout << "rhi_memory: vulkan skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "rhi_memory: vulkan skipped (" << error.what() << ")\n";
         return 0;
     }
     if (!check_vulkan(*device)) {
         return 2;
     }
 #endif
-    std::cout << "rhi_memory: ok\n";
+    tessera::testing::out() << "rhi_memory: ok\n";
     return 0;
 }

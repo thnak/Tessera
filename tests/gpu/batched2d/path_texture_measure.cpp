@@ -10,11 +10,11 @@
 #include "tessera/rendering/path/svg_document_cache.hpp"
 #include "tessera/rendering/path/svg_texture.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <chrono>
 #include <exception>
 #include <iomanip>
-#include <iostream>
 
 namespace {
 
@@ -59,7 +59,7 @@ void measure_upload_and_hits(rhi::Device& device) {
     const auto first = cache.acquire(key, shape);
     const auto first_done = std::chrono::steady_clock::now();
     if (!first.has_value()) {
-        std::cerr << "path_texture_draw: measurement upload failed\n";
+        tessera::testing::err() << "path_texture_draw: measurement upload failed\n";
         return;
     }
     const double first_ms = std::chrono::duration<double, std::milli>(first_done - start).count();
@@ -72,7 +72,7 @@ void measure_upload_and_hits(rhi::Device& device) {
         const auto end = std::chrono::steady_clock::now();
         hit_total_ms += std::chrono::duration<double, std::milli>(end - begin).count();
         if (!hit.has_value()) {
-            std::cerr << "path_texture_draw: measurement hit failed\n";
+            tessera::testing::err() << "path_texture_draw: measurement hit failed\n";
             return;
         }
     }
@@ -86,16 +86,16 @@ void measure_upload_and_hits(rhi::Device& device) {
         const auto end = std::chrono::steady_clock::now();
         upload_total_ms += std::chrono::duration<double, std::milli>(end - begin).count();
         if (!uploaded.has_value()) {
-            std::cerr << "path_texture_draw: measurement re-upload failed\n";
+            tessera::testing::err() << "path_texture_draw: measurement re-upload failed\n";
             return;
         }
     }
 
-    std::cout << std::fixed << std::setprecision(4)
-              << "path_texture_draw: measure 512x512 first_acquire_ms=" << first_ms
-              << " upload_again_ms_avg=" << (upload_total_ms / kUploadIterations)
-              << " hit_ms_avg=" << (hit_total_ms / kHitIterations)
-              << " texture_bytes=" << (512ULL * 512ULL * 4ULL) << "\n";
+    tessera::testing::out() << tessera::testing::fixed << tessera::testing::setprecision(4)
+                            << "path_texture_draw: measure 512x512 first_acquire_ms=" << first_ms
+                            << " upload_again_ms_avg=" << (upload_total_ms / kUploadIterations)
+                            << " hit_ms_avg=" << (hit_total_ms / kHitIterations)
+                            << " texture_bytes=" << (512ULL * 512ULL * 4ULL) << "\n";
 }
 
 // Manual measurement for the decoded-document pipeline: document-cache first vs cached acquire and
@@ -104,7 +104,8 @@ void measure_svg_document(rhi::Device& device) {
     const auto bytes = read_svg_fixture("icon_shapes.svg");
     auto rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);
     if (bytes.empty() || !path::svg_backend_available() || rasterizer == nullptr) {
-        std::cout << "path_texture_draw: SVG measure unavailable (backend or fixture missing)\n";
+        tessera::testing::out()
+            << "path_texture_draw: SVG measure unavailable (backend or fixture missing)\n";
         return;
     }
 
@@ -114,7 +115,7 @@ void measure_svg_document(rhi::Device& device) {
     const auto document = documents.acquire(key, std::span<const std::uint8_t>(bytes));
     const auto document_end = std::chrono::steady_clock::now();
     if (!document.has_value()) {
-        std::cout << "path_texture_draw: SVG measure decode failed\n";
+        tessera::testing::out() << "path_texture_draw: SVG measure decode failed\n";
         return;
     }
     const double document_first_ms =
@@ -128,7 +129,7 @@ void measure_svg_document(rhi::Device& device) {
         const auto end = std::chrono::steady_clock::now();
         document_hit_total_ms += std::chrono::duration<double, std::milli>(end - begin).count();
         if (!hit.has_value()) {
-            std::cout << "path_texture_draw: SVG measure cache hit failed\n";
+            tessera::testing::out() << "path_texture_draw: SVG measure cache hit failed\n";
             return;
         }
     }
@@ -139,7 +140,7 @@ void measure_svg_document(rhi::Device& device) {
     const auto uploaded = path::acquire_svg_texture(textures, texture_key, *document.value());
     const auto texture_end = std::chrono::steady_clock::now();
     if (!uploaded.has_value()) {
-        std::cout << "path_texture_draw: SVG measure texture upload failed\n";
+        tessera::testing::out() << "path_texture_draw: SVG measure texture upload failed\n";
         return;
     }
     const double texture_first_ms =
@@ -153,22 +154,23 @@ void measure_svg_document(rhi::Device& device) {
         const auto end = std::chrono::steady_clock::now();
         texture_hit_total_ms += std::chrono::duration<double, std::milli>(end - begin).count();
         if (!hit.has_value()) {
-            std::cout << "path_texture_draw: SVG measure texture hit failed\n";
+            tessera::testing::out() << "path_texture_draw: SVG measure texture hit failed\n";
             return;
         }
     }
 
     const path::SvgDocument& decoded = *document.value();
-    std::cout << std::fixed << std::setprecision(4)
-              << "svg_document: first_acquire_ms=" << document_first_ms
-              << " cached_acquire_ms_avg=" << (document_hit_total_ms / kDocumentHits)
-              << " doc_shapes=" << decoded.shapes.size()
-              << " doc_segments=" << documents.segment_count()
-              << " doc_bytes=" << retained_document_bytes(decoded)
-              << " first_texture_ms=" << texture_first_ms
-              << " cached_texture_ms_avg=" << (texture_hit_total_ms / kTextureHits)
-              << " texture_bytes_1x="
-              << (static_cast<std::uint64_t>(decoded.width) * decoded.height * 4U) << "\n";
+    tessera::testing::out() << tessera::testing::fixed << tessera::testing::setprecision(4)
+                            << "svg_document: first_acquire_ms=" << document_first_ms
+                            << " cached_acquire_ms_avg=" << (document_hit_total_ms / kDocumentHits)
+                            << " doc_shapes=" << decoded.shapes.size()
+                            << " doc_segments=" << documents.segment_count()
+                            << " doc_bytes=" << retained_document_bytes(decoded)
+                            << " first_texture_ms=" << texture_first_ms
+                            << " cached_texture_ms_avg=" << (texture_hit_total_ms / kTextureHits)
+                            << " texture_bytes_1x="
+                            << (static_cast<std::uint64_t>(decoded.width) * decoded.height * 4U)
+                            << "\n";
 }
 
 } // namespace
@@ -181,7 +183,7 @@ int main() {
         measure_upload_and_hits(*device);
         measure_svg_document(*device);
     } catch (const std::exception& error) {
-        std::cerr << "path_texture_measure: skipped (" << error.what() << ")\n";
+        tessera::testing::err() << "path_texture_measure: skipped (" << error.what() << ")\n";
         return 1;
     }
     return 0;

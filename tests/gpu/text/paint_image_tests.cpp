@@ -13,6 +13,7 @@
 #include "tessera/rendering/image/image_texture_cache.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -27,7 +28,6 @@
 #include <cstdlib>
 #include <exception>
 #include <iomanip>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -68,7 +68,7 @@ constexpr std::uint32_t kNodeSize = 64;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_image_gpu: " << message << "\n";
+        tessera::testing::err() << "paint_image_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -191,8 +191,8 @@ struct RenderHarness {
         try {
             device = tessera::rendering::vulkan::create_vulkan_device(desc);
         } catch (const std::exception& error) {
-            std::cout << "paint_image_gpu: skipped (Vulkan device unavailable: " << error.what()
-                      << ")\n";
+            tessera::testing::out()
+                << "paint_image_gpu: skipped (Vulkan device unavailable: " << error.what() << ")\n";
             return false;
         }
         image::ImageTextureCacheConfig cache_config;
@@ -293,7 +293,7 @@ bool vulkan_image_readback() {
                     "the sRGB target round-trips the authored image bytes") &&
              ok;
     } else {
-        std::cout << "paint_image_gpu: sRGB case skipped\n";
+        tessera::testing::out() << "paint_image_gpu: sRGB case skipped\n";
     }
     return ok;
 }
@@ -379,7 +379,7 @@ bool image_load_outcome_readback() {
 void measure_nodes() {
     RenderHarness harness;
     if (!harness.init(TextureFormat::R8G8B8A8Unorm)) {
-        std::cout << "paint_image_gpu: measure skipped\n";
+        tessera::testing::out() << "paint_image_gpu: measure skipped\n";
         return;
     }
     for (const std::uint32_t nodes : {1U, 10U, 100U}) {
@@ -411,12 +411,13 @@ void measure_nodes() {
         }
         const auto decode_stats = decoded.stats();
         const auto texture_stats = textures.stats();
-        std::cout << std::fixed << std::setprecision(3) << "paint_image_measure: nodes=" << nodes
-                  << " cold_frame_ms="
-                  << std::chrono::duration<double, std::milli>(cold_end - cold_start).count()
-                  << " warm_frame_ms=" << (warm_paint_ms / kWarmIterations)
-                  << " decodes=" << decode_stats.decodes << " uploads=" << texture_stats.uploads
-                  << " texture_hits=" << texture_stats.hits << "\n";
+        tessera::testing::out()
+            << tessera::testing::fixed << tessera::testing::setprecision(3)
+            << "paint_image_measure: nodes=" << nodes << " cold_frame_ms="
+            << std::chrono::duration<double, std::milli>(cold_end - cold_start).count()
+            << " warm_frame_ms=" << (warm_paint_ms / kWarmIterations)
+            << " decodes=" << decode_stats.decodes << " uploads=" << texture_stats.uploads
+            << " texture_hits=" << texture_stats.hits << "\n";
     }
 }
 
@@ -429,17 +430,17 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (!vulkan_image_readback()) {
-        std::cerr << "paint_image_gpu: FAILED\n";
+        tessera::testing::err() << "paint_image_gpu: FAILED\n";
         return 1;
     }
     if (!responsive_fallback_readback()) {
-        std::cerr << "paint_image_gpu: FAILED (fallback)\n";
+        tessera::testing::err() << "paint_image_gpu: FAILED (fallback)\n";
         return 1;
     }
     if (!image_load_outcome_readback()) {
-        std::cerr << "paint_image_gpu: FAILED (load outcome)\n";
+        tessera::testing::err() << "paint_image_gpu: FAILED (load outcome)\n";
         return 1;
     }
-    std::cout << "paint_image_gpu: ok\n";
+    tessera::testing::out() << "paint_image_gpu: ok\n";
     return 0;
 }

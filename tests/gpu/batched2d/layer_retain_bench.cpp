@@ -20,6 +20,7 @@
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/layer_promotion.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
@@ -33,7 +34,6 @@
 #include <cstdlib>
 #include <exception>
 #include <iomanip>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -191,12 +191,14 @@ Result run(rhi::Device& device, rhi::RenderTarget& target, rhi::Pipeline& pipeli
 }
 
 void print(const char* backend, const char* mode, const Result& r, bool counts) {
-    std::cout << std::fixed << std::setprecision(3) << backend << " " << mode << ": mean "
-              << r.mean_ms << " ms, median " << r.median_ms << " ms, worst " << r.worst_ms << " ms";
+    tessera::testing::out() << tessera::testing::fixed << tessera::testing::setprecision(3)
+                            << backend << " " << mode << ": mean " << r.mean_ms << " ms, median "
+                            << r.median_ms << " ms, worst " << r.worst_ms << " ms";
     if (counts) {
-        std::cout << ", passes " << r.passes << ", draws " << r.draws << ", copies " << r.copies;
+        tessera::testing::out() << ", passes " << r.passes << ", draws " << r.draws << ", copies "
+                                << r.copies;
     }
-    std::cout << ", cache hits " << r.hits << "\n";
+    tessera::testing::out() << ", cache hits " << r.hits << "\n";
 }
 
 } // namespace
@@ -214,9 +216,9 @@ int main(int argc, char** argv) {
             children = static_cast<std::uint32_t>(std::atoi(argv[i + 1]));
         }
     }
-    std::cout << cards << " cards (" << cards - cards / 4 << " masked, " << cards / 4
-              << " blurred), 8 children each, " << kWidth << "x" << kHeight << ", " << frames - 3
-              << " steady frames\n";
+    tessera::testing::out() << cards << " cards (" << cards - cards / 4 << " masked, " << cards / 4
+                            << " blurred), 8 children each, " << kWidth << "x" << kHeight << ", "
+                            << frames - 3 << " steady frames\n";
 
     {
         layer_hazard::Log log;
@@ -246,7 +248,7 @@ int main(int argc, char** argv) {
                       stats),
                   true);
         }
-        std::cout << "plain containers, " << children << " children each\n";
+        tessera::testing::out() << "plain containers, " << children << " children each\n";
         for (const bool promote : {false, true}) {
             print("null  ", promote ? "promoted" : "flat    ",
                   run(device, *target, *pipeline, *white, glass, true, 32u, cards, frames, stats,
@@ -261,7 +263,7 @@ int main(int argc, char** argv) {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan: skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "vulkan: skipped (" << error.what() << ")\n";
         return 0;
     }
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;

@@ -15,6 +15,7 @@
 #include "tessera/rendering/path/svg_texture.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <array>
@@ -23,7 +24,6 @@
 #include <exception>
 #include <fstream>
 #include <iomanip>
-#include <iostream>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -62,7 +62,7 @@ struct Times {
             const path::SvgTextureKey key = path::make_svg_texture_key(
                 1000U + static_cast<std::uint64_t>(icon), 1, document, scale_milli);
             if (!path::acquire_svg_texture(cache, key, document).has_value()) {
-                std::cerr << "path_route_measure: acquire failed\n";
+                tessera::testing::err() << "path_route_measure: acquire failed\n";
                 return best;
             }
         }
@@ -123,11 +123,13 @@ void measure_fixture(rhi::Device& device, const std::string& name) {
         const Times on_gpu = stream(device, gpu_cache, decoded, scale_milli);
 
         const double per = 1.0 / kIcons;
-        std::cout << std::fixed << std::setprecision(4) << "ROUTE " << name << " " << size
-                  << "px: cpu main " << cpu.main_ms * per << " total " << cpu.total_ms * per
-                  << " | gpu main " << on_gpu.main_ms * per << " total " << on_gpu.total_ms * per
-                  << " (gpu rasters " << on_gpu.gpu << ", fallbacks " << on_gpu.fallbacks << ")"
-                  << " ms per icon\n";
+        tessera::testing::out() << tessera::testing::fixed << tessera::testing::setprecision(4)
+                                << "ROUTE " << name << " " << size << "px: cpu main "
+                                << cpu.main_ms * per << " total " << cpu.total_ms * per
+                                << " | gpu main " << on_gpu.main_ms * per << " total "
+                                << on_gpu.total_ms * per << " (gpu rasters " << on_gpu.gpu
+                                << ", fallbacks " << on_gpu.fallbacks << ")"
+                                << " ms per icon\n";
     }
 }
 
@@ -139,10 +141,10 @@ int main(int argc, char** argv) {
     try {
         const auto device = vk::create_vulkan_device(device_desc);
         if (!path::GpuPathRasterizer::supported(*device)) {
-            std::cerr << "path_route_measure: no compute or buffer-to-texture copy\n";
+            tessera::testing::err() << "path_route_measure: no compute or buffer-to-texture copy\n";
             return 1;
         }
-        std::cout << "device: " << "see Vulkan device line of the loader\n";
+        tessera::testing::out() << "device: " << "see Vulkan device line of the loader\n";
         if (argc > 1) {
             for (int i = 1; i < argc; ++i) {
                 measure_fixture(*device, argv[i]);
@@ -154,7 +156,7 @@ int main(int argc, char** argv) {
             measure_fixture(*device, name);
         }
     } catch (const std::exception& error) {
-        std::cerr << "path_route_measure: skipped (" << error.what() << ")\n";
+        tessera::testing::err() << "path_route_measure: skipped (" << error.what() << ")\n";
         return 1;
     }
     return 0;
