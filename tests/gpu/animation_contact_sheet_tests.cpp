@@ -9,12 +9,12 @@
 //              the fill, paused, and under reduced motion (host flag set in `configure_host`).
 //   interp   — one row per interpolation kind the sheet does not cover: opacity keyframes,
 //              background-color transition, transform translate+scale, gradient (opacity over a
-//              linear-gradient), a steps() bar and a paused hold bar, all 1 s linear forwards,
-//              at 0 / 25% / 50% / 100% and after the fill. `clip-path` interpolation is already
-//              pixel-pinned by `clip_path_animation`, so it is deliberately not duplicated here;
-//              animated `box-shadow` has no row because it does not reach paint through the
-//              AppHost capture path today (a static shadow paints; keyframed and transitioned
-//              ones do not — value-layer unit tests cover the interpolator, no cell can yet).
+//              linear-gradient), a steps() bar, a paused hold bar, a keyframed `box-shadow`
+//              (issue #1731: carried by the paint-only interpolation sample, so it reaches paint
+//              through the AppHost capture path) and a transitioned `box-shadow`, all 1 s linear
+//              forwards, at 0 / 25% / 50% / 100% and after the fill. `clip-path` interpolation is
+//              already pixel-pinned by `clip_path_animation`, so it is deliberately not duplicated
+//              here.
 //
 // Each cell is a 160x120 frame of `capture_sequence` at 60 Hz (ManualClock, fixed steps, no
 // wall clock). Goldens come from lavapipe only: regenerate with `--update-goldens`. Without a
@@ -86,6 +86,9 @@ struct Scene {
             if (std::string_view(cls) == "toggle" || std::string_view(cls) == "colour") {
                 flippable = &node;
             }
+            if (std::string_view(cls) == "shadownode") {
+                shadow_flippable = &node;
+            }
         }
     }
 
@@ -93,6 +96,8 @@ struct Scene {
     tessera::ui::NodeId next_id = 2;
     // The class-flipped node (`toggle` on motion, `colour` on interp), or null.
     Node* flippable = nullptr;
+    // The class-flipped `box-shadow` transition node (interp sheet, issue #1731), or null.
+    Node* shadow_flippable = nullptr;
 };
 
 // The motion sheet mirrors `samples/motion/motion.css` (pulse 900 ms ease-in-out infinite
@@ -115,9 +120,11 @@ constexpr std::string_view kMotionCss = R"(
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
 )";
 
-// Focused rows, each 1 s linear forwards unless noted. Painted layout in the 160x120 cell
-// (measured, margins collapse): opacity bar y 4..10, colour box y 18..42, mover y 50..74,
-// gradient y 78..86, steps bar y 94..102, paused hold bar y 110..115.
+// Focused rows, each 1 s linear forwards unless noted. Painted layout in the 160x320 cell
+// (measured, margins collapse): opacity bar y 4..16, colour box y 20..60, mover y 72..104,
+// gradient y 108..124, steps bar y 132..144, paused hold bar y 148..160, shadow card y 188..228
+// (its shadow reaches x 24..76 at t=0 and x 44..96 at t=100%), shadow-transition card y
+// 264..304. The cell is 160x320 for this sheet (`kInterpCellH`); the motion sheet keeps 160x120.
 constexpr std::string_view kInterpCss = R"(
 .root { background-color: #ffffff; }
 .opbar { width: 96px; height: 12px; margin: 4px; background-color: #ff0000;
@@ -134,6 +141,15 @@ constexpr std::string_view kInterpCss = R"(
             animation: fade 1s steps(4) forwards; }
 .hold { width: 96px; height: 12px; margin: 4px; background-color: #0000ff;
         animation: fade 1s linear forwards paused; }
+.shadowcard { width: 40px; height: 40px; margin: 20px; background-color: #ffffff;
+              box-shadow: 4px 0px 0px 0px #ff0000;
+              animation: growshadow 1s linear forwards; }
+.shadownode { width: 40px; height: 40px; margin: 20px; background-color: #ffffff;
+              box-shadow: 4px 0px 0px 0px #ff0000;
+              transition: box-shadow 1s linear; }
+.shadownode.on { box-shadow: 24px 0px 0px 0px #0000ff; }
+@keyframes growshadow { from { box-shadow: 4px 0px 0px 0px #ff0000; }
+                        to { box-shadow: 24px 0px 0px 0px #0000ff; } }
 @keyframes fade { from { opacity: 1; } to { opacity: 0; } }
 @keyframes slide { from { transform: translateX(0px) scale(1); }
                    to { transform: translateX(48px) scale(1.5); } }
@@ -148,11 +164,12 @@ struct Capture {
 // Runs `frames` fixed-step frames of `root`; `before_frame` may flip a class (the caller's
 // scene keeps the node pointer). Returns every painted frame in order.
 Capture run_sequence(Node& root, std::string_view css, std::uint32_t frames, bool reduced_motion,
-                     const std::function<void(std::uint32_t, Node&)>& before_frame) {
+                     const std::function<void(std::uint32_t, Node&)>& before_frame,
+                     std::uint32_t cell_h = kCellH) {
     Capture capture;
     tessera::app::CaptureOptions options;
     options.width = kCellW;
-    options.height = kCellH;
+    options.height = cell_h;
     options.font_path = TESSERA_TEST_FONT;
     if (reduced_motion) {
         options.configure_host = [](tessera::app::AppHost& host) { host.set_reduced_motion(true); };
@@ -169,6 +186,10 @@ Capture run_sequence(Node& root, std::string_view css, std::uint32_t frames, boo
     return capture;
 }
 
+// The interp sheet's cells are taller than the motion sheet's (the two shadow rows need the
+// height); every other sheet keeps `kCellH`.
+constexpr std::uint32_t kInterpCellH = 320;
+
 std::array<int, 3> sample(const tessera::app::CapturedFrame& frame, int x, int y) {
     const std::size_t at =
         (static_cast<std::size_t>(y) * frame.width + static_cast<std::size_t>(x)) * 4;
@@ -177,19 +198,20 @@ std::array<int, 3> sample(const tessera::app::CapturedFrame& frame, int x, int y
 
 bool update_goldens = false;
 
-// Tiles `cells` (each 160x120) into one row PNG at `baseline` (or compares it bit-exactly,
-// naming the first differing cell and its instant label).
+// Tiles `cells` (each `kCellW` x `cell_h`) into one row PNG at `baseline` (or compares it
+// bit-exactly, naming the first differing cell and its instant label).
 bool check_sheet(const std::string& name, const std::vector<std::string>& labels,
-                 const std::vector<const tessera::app::CapturedFrame*>& cells) {
+                 const std::vector<const tessera::app::CapturedFrame*>& cells,
+                 std::uint32_t cell_h = kCellH) {
     const std::uint32_t width = kCellW * static_cast<std::uint32_t>(cells.size());
-    std::vector<std::uint8_t> sheet(static_cast<std::size_t>(width) * kCellH * 4, 0);
+    std::vector<std::uint8_t> sheet(static_cast<std::size_t>(width) * cell_h * 4, 0);
     for (std::size_t cell = 0; cell < cells.size(); ++cell) {
         const auto& rgba = cells[cell]->rgba;
-        if (!expect(rgba.size() == static_cast<std::size_t>(kCellW) * kCellH * 4,
+        if (!expect(rgba.size() == static_cast<std::size_t>(kCellW) * cell_h * 4,
                     name + " cell " + labels[cell] + ": capture is one cell")) {
             return false;
         }
-        for (std::uint32_t y = 0; y < kCellH; ++y) {
+        for (std::uint32_t y = 0; y < cell_h; ++y) {
             std::copy(rgba.begin() + static_cast<std::ptrdiff_t>(y) * kCellW * 4,
                       rgba.begin() + static_cast<std::ptrdiff_t>(y + 1) * kCellW * 4,
                       sheet.begin() +
@@ -204,7 +226,7 @@ bool check_sheet(const std::string& name, const std::vector<std::string>& labels
         std::filesystem::create_directories(baseline.parent_path(), error);
         const int wrote =
             stbi_write_png(baseline.string().c_str(), static_cast<int>(width),
-                           static_cast<int>(kCellH), 4, sheet.data(), static_cast<int>(width) * 4);
+                           static_cast<int>(cell_h), 4, sheet.data(), static_cast<int>(width) * 4);
         tessera::testing::out() << "animation-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
@@ -219,12 +241,12 @@ bool check_sheet(const std::string& name, const std::vector<std::string>& labels
         decoded, decoded + static_cast<std::size_t>(w) * static_cast<std::size_t>(h) * 4);
     stbi_image_free(decoded);
     const auto diff = tessera::rendering::golden::compare_rgba(
-        {width, kCellH}, sheet, {static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h)},
+        {width, cell_h}, sheet, {static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h)},
         expected, 0);
     if (diff.mismatched != 0 || diff.size_mismatch) {
         for (std::size_t cell = 0; cell < cells.size(); ++cell) {
             bool same = true;
-            for (std::uint32_t y = 0; y < kCellH && same; ++y) {
+            for (std::uint32_t y = 0; y < cell_h && same; ++y) {
                 for (std::uint32_t x = 0; x < kCellW && same; ++x) {
                     const std::size_t at = (static_cast<std::size_t>(y) * width +
                                             static_cast<std::uint32_t>(cell) * kCellW + x) *
@@ -308,27 +330,39 @@ bool motion_sheet() {
 
 bool interp_sheet() {
     Scene scene;
-    scene.build({"opbar", "colour", "mover", "grad", "stepsbar", "hold"});
+    scene.build(
+        {"opbar", "colour", "mover", "grad", "stepsbar", "hold", "shadowcard", "shadownode"});
     Node* colour = scene.flippable;
-    const auto flip = [&](std::uint32_t index, Node&) {
+    Node* shadow_node = scene.shadow_flippable;
+    const auto flip_all = [&](std::uint32_t index, Node&) {
         if (index == 0 && colour != nullptr) {
             colour->set_class_name("colour on");
         }
+        if (index == 0 && shadow_node != nullptr) {
+            shadow_node->set_class_name("shadownode on");
+        }
     };
-    const Capture run = run_sequence(scene.root, kInterpCss, 80, false, flip);
+    const Capture run = run_sequence(scene.root, kInterpCss, 80, false, flip_all, kInterpCellH);
     if (!run.available) {
         return false;
     }
     // Determinism: the same script twice gives the same bytes.
     Scene again_scene;
-    again_scene.build({"opbar", "colour", "mover", "grad", "stepsbar", "hold"});
+    again_scene.build(
+        {"opbar", "colour", "mover", "grad", "stepsbar", "hold", "shadowcard", "shadownode"});
     Node* again_colour = again_scene.flippable;
-    const Capture again =
-        run_sequence(again_scene.root, kInterpCss, 80, false, [&](std::uint32_t index, Node&) {
+    Node* again_shadow = again_scene.shadow_flippable;
+    const Capture again = run_sequence(
+        again_scene.root, kInterpCss, 80, false,
+        [&](std::uint32_t index, Node&) {
             if (index == 0 && again_colour != nullptr) {
                 again_colour->set_class_name("colour on");
             }
-        });
+            if (index == 0 && again_shadow != nullptr) {
+                again_shadow->set_class_name("shadownode on");
+            }
+        },
+        kInterpCellH);
     bool ok = expect(again.available && again.frames.size() == run.frames.size(),
                      "interp: the repeat run produced its frames");
     if (ok) {
@@ -339,24 +373,38 @@ bool interp_sheet() {
         }
     }
     // Per-kind movement proofs at the sampled pixels (layout: see the CSS comment — the mover
-    // has translated right by t=100%, so its start pixel is page white there).
-    ok = expect(sample(run.frames[0], 20, 60) == std::array<int, 3>{34, 197, 94} &&
-                    sample(run.frames[60], 20, 60) == std::array<int, 3>{255, 255, 255},
+    // has translated right by t=100%, so its start pixel is page white there). The shadow rows
+    // are sampled at x=70 (inside the end shadow, outside the start shadow) so the proof fails
+    // if the animated shadow never reaches paint (issue #1731).
+    ok = expect(sample(run.frames[0], 20, 80) == std::array<int, 3>{34, 197, 94} &&
+                    sample(run.frames[60], 20, 80) == std::array<int, 3>{255, 255, 255},
                 "interp: the mover row moves between t=0 and t=100%") &&
          ok;
-    ok = expect(sample(run.frames[0], 20, 82) != sample(run.frames[60], 20, 82),
+    ok = expect(sample(run.frames[0], 20, 114) != sample(run.frames[60], 20, 114),
                 "interp: the gradient row changes between t=0 and t=100%") &&
          ok;
     // The paused hold bar is the from-value blue in the t=50% frame.
-    ok = expect(sample(run.frames[30], 20, 114) == std::array<int, 3>{0, 0, 255},
+    ok = expect(sample(run.frames[30], 20, 154) == std::array<int, 3>{0, 0, 255},
                 "interp: the paused hold bar stays at its from-value") &&
+         ok;
+    // Keyframed shadow (y centre of the shadowcard row): white at t=0 (the end reach is not
+    // painted yet), solid blue at t=100% and after the fill.
+    ok = expect(sample(run.frames[0], 70, 208) == std::array<int, 3>{255, 255, 255} &&
+                    sample(run.frames[60], 70, 208) == std::array<int, 3>{0, 0, 255} &&
+                    sample(run.frames[75], 70, 208) == std::array<int, 3>{0, 0, 255},
+                "interp: the keyframed box-shadow animates through paint") &&
+         ok;
+    // Transitioned shadow (y centre of the shadownode row): the same instants.
+    ok = expect(sample(run.frames[0], 70, 280) == std::array<int, 3>{255, 255, 255} &&
+                    sample(run.frames[60], 70, 280) == std::array<int, 3>{0, 0, 255},
+                "interp: the transitioned box-shadow animates through paint") &&
          ok;
 
     const std::vector<std::string> labels{"t=0s", "t=25%", "t=50%", "t=100%", "after-fill"};
     const std::vector<const tessera::app::CapturedFrame*> cells{
         frame_at(run, 0), frame_at(run, 15), frame_at(run, 30), frame_at(run, 60),
         frame_at(run, 75)};
-    return check_sheet("interp", labels, cells) && ok;
+    return check_sheet("interp", labels, cells, kInterpCellH) && ok;
 }
 
 } // namespace
