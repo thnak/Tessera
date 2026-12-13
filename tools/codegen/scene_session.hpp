@@ -331,6 +331,7 @@ private:
     // The bound scene events of a field: the six text/key events feed its runtime; `TextChange`
     // runs the `onChange` body.
     static void on_text_event(void* context, const ui::Event& event);
+    static void on_form_submit_action(void* context); // #1140 item 2
     static void on_text_change(void* context, const ui::Event& event);
     // Attaches one observation per `onSizeChange` node of the tree just built, after layout, so the
     // first delivery carries the size the tree actually has. Replaced by every `rebuild()`.
@@ -448,6 +449,7 @@ private:
     std::vector<std::unique_ptr<FormState>> form_states_;
     std::vector<SceneFormBinding> form_bindings_;
     bool text_consumed_ = false;
+    long long pending_form_submit_ = -1; // #1140 item 2: Enter asked to submit (-1 = none)
     // One behavior instance per IR `behaviors` entry (ADR-064 item 7); `refresh` re-passes the
     // args.
     struct BehaviorSlot {

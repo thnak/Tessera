@@ -17,6 +17,7 @@
 #include "Field.hpp"
 #include "Form.hpp"
 #include "tessera/ui/forms/form_model.hpp"
+#include "tessera/ui/text/text_input_runtime.hpp"
 #include "tessera/ui/scene/focus.hpp"
 
 #include <cstdint>
@@ -69,8 +70,8 @@ namespace demo {
       // the end zone within this scroll distance of the last fire is suppressed.
       inline constexpr float kVirtualEndReachedThrottlePx = 200.0F;
       
-      // Generated nodes of one `node::10` item (0 interpolated text node(s), template order).
-      struct Item_10 {
+      // Generated nodes of one `node::12` item (0 interpolated text node(s), template order).
+      struct Item_12 {
         tessera::ui::Node* root = nullptr;
         std::size_t id_slot = 0; // NodeId offset slot; stable while the item lives
         std::array<tessera::ui::Node*, 0> texts{};
@@ -103,35 +104,39 @@ namespace demo {
       Field child_5_;
       std::uint64_t child_5_prop_name_hash_ = 0;
       std::uint64_t child_5_prop_label_hash_ = 0;
+      // Component instance `comp::Field` for the node with pre-order index 7 (the instance owns its own state).
+      Field child_7_;
+      std::uint64_t child_7_prop_name_hash_ = 0;
+      std::uint64_t child_7_prop_label_hash_ = 0;
       // `node::9` VirtualList geometry (virtualization-v1.md section 10). These are the last seeded values:
-      // update_virtual_geometry_9() re-evaluates them from their props/state and re-seeds the geometry below.
+      // update_virtual_geometry_11() re-evaluates them from their props/state and re-seeds the geometry below.
       // Declared fixed extent; 0 means variable-size.
-      double virtual_9_item_size_ = 32.0;
-      double virtual_9_estimate_size_ = 32.0;
-      static constexpr double virtual_9_overscan_ = 200.0;
-      double virtual_9_gap_ = 0.0;
-      static constexpr bool virtual_9_horizontal_ = false; // main axis is x instead of y
-      // `node::9` virtual item window (bounded; keyed reuse; the host applies the range).
-      tessera::ui::Node* virtual_9_ = nullptr;
-      std::vector<FormPage_detail::Item_10> virtual_9_items_{};
-      std::vector<std::uint64_t> virtual_9_hashes_{};
-      std::vector<bool> virtual_9_set_{};
-      std::vector<std::string> virtual_9_keys_{};
-      std::size_t virtual_9_count_ = 0;
-      std::size_t virtual_9_first_ = 0;
-      std::uint64_t virtual_9_order_hash_ = 0;
-      bool virtual_9_order_set_ = false;
+      double virtual_11_item_size_ = 32.0;
+      double virtual_11_estimate_size_ = 32.0;
+      static constexpr double virtual_11_overscan_ = 200.0;
+      double virtual_11_gap_ = 0.0;
+      static constexpr bool virtual_11_horizontal_ = false; // main axis is x instead of y
+      // `node::11` virtual item window (bounded; keyed reuse; the host applies the range).
+      tessera::ui::Node* virtual_11_ = nullptr;
+      std::vector<FormPage_detail::Item_12> virtual_11_items_{};
+      std::vector<std::uint64_t> virtual_11_hashes_{};
+      std::vector<bool> virtual_11_set_{};
+      std::vector<std::string> virtual_11_keys_{};
+      std::size_t virtual_11_count_ = 0;
+      std::size_t virtual_11_first_ = 0;
+      std::uint64_t virtual_11_order_hash_ = 0;
+      bool virtual_11_order_set_ = false;
       // Geometry owned by the generated scroll handler; its count is synced from
       // the data source and update_virtual_geometry_<n>() re-seeds it on a
       // geometry change.
-      tessera::ui::virtualization::ItemGeometry virtual_9_geometry_{{
+      tessera::ui::virtualization::ItemGeometry virtual_11_geometry_{{
           FormPage_detail::kMaxGeneratedVirtualGeometryItems,
-          static_cast<float>(virtual_9_estimate_size_),
-          static_cast<float>(virtual_9_gap_)}};
-      std::size_t virtual_9_geometry_count_ = 0;
-      std::uint64_t virtual_9_geometry_hash_ = 0;
-      bool virtual_9_geometry_set_ = false;
-      std::uint64_t virtual_9_geometry_seeds_ = 0;
+          static_cast<float>(virtual_11_estimate_size_),
+          static_cast<float>(virtual_11_gap_)}};
+      std::size_t virtual_11_geometry_count_ = 0;
+      std::uint64_t virtual_11_geometry_hash_ = 0;
+      bool virtual_11_geometry_set_ = false;
+      std::uint64_t virtual_11_geometry_seeds_ = 0;
     public:
       // Form instance (pre-order index 2): the generated form-state binding (forms v1 section 5.2).
       // The controller is built on first use so the host can set the config (queue).
@@ -147,9 +152,24 @@ namespace demo {
       // Field `email` (pre-order index 3).
       tessera::ui::forms::FieldId form_controller_2_id_email_ = tessera::ui::forms::kInvalidFieldId;
       tessera::ui::Node* form_controller_2_widget_email_ = nullptr;
+    private:
+      tessera::ui::text::EditController input_4_editor_;
+      tessera::ui::text::TextInputRuntime input_4_runtime_{this->input_4_editor_};
+    public:
       // Field `age` (pre-order index 5).
       tessera::ui::forms::FieldId form_controller_2_id_age_ = tessera::ui::forms::kInvalidFieldId;
       tessera::ui::Node* form_controller_2_widget_age_ = nullptr;
+    private:
+      tessera::ui::text::EditController input_6_editor_;
+      tessera::ui::text::TextInputRuntime input_6_runtime_{this->input_6_editor_};
+    public:
+      // Field `bio` (pre-order index 7).
+      tessera::ui::forms::FieldId form_controller_2_id_bio_ = tessera::ui::forms::kInvalidFieldId;
+      tessera::ui::Node* form_controller_2_widget_bio_ = nullptr;
+    private:
+      tessera::ui::text::EditController input_8_editor_;
+      tessera::ui::text::TextInputRuntime input_8_runtime_{this->input_8_editor_};
+    public:
       // Form binding: seed the controller from `initial`, resolve each Field by `name`,
       // then route validation/submit to the controller. The library evaluates the rules.
       void set_form_focus(tessera::ui::FocusManager* manager);
@@ -161,6 +181,7 @@ namespace demo {
       tessera::ui::forms::SubmitResult submit_form_2();
       void form_2_field_email_changed(const tessera::ui::TextChangeEvent& event);
       void form_2_field_age_changed(const tessera::ui::TextChangeEvent& event);
+      void form_2_field_bio_changed(const tessera::ui::TextChangeEvent& event);
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
       // unmount() runs cleanups in reverse declaration order.
@@ -204,25 +225,25 @@ namespace demo {
       bool sync_virtual_lists();
     private:
       bool virtual_sync_stale_ = true;
-      float virtual_9_sync_scroll_ = -1.0f;
-      float virtual_9_sync_viewport_ = -1.0f;
-      float virtual_9_lead_ = 0.0f;
-      tessera::ui::virtualization::InlinePx virtual_9_gap_px_;
+      float virtual_11_sync_scroll_ = -1.0f;
+      float virtual_11_sync_viewport_ = -1.0f;
+      float virtual_11_lead_ = 0.0f;
+      tessera::ui::virtualization::InlinePx virtual_11_gap_px_;
     public:
-      std::unique_ptr<tessera::ui::Node> build_item_10(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, FormPage_detail::Item_10& tessera_out);
-      void apply_item_10(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index);
+      std::unique_ptr<tessera::ui::Node> build_item_12(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, FormPage_detail::Item_12& tessera_out);
+      void apply_item_12(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index);
       // Applies the half-open realized window the host computed with
       // tessera::ui::virtualization::ItemGeometry; the table is reused by key.
-      void apply_virtual_9(std::size_t tessera_first, std::size_t tessera_last);
+      void apply_virtual_11(std::size_t tessera_first, std::size_t tessera_last);
       // Re-seeds the geometry from the current geometry props/state and
       // re-anchors the offset so the item at the viewport start keeps its
       // place; true only when an input changed (hash-guarded).
-      bool update_virtual_geometry_9(float& tessera_scroll, float tessera_viewport);
+      bool update_virtual_geometry_11(float& tessera_scroll, float tessera_viewport);
       // Applies one scroll offset: refines the geometry from realized item
       // measures (updating the offset in place on a re-anchor), applies the
       // window, then dispatches the collection events. False when the data
       // source exceeds the generated geometry cap.
-      bool scroll_virtual_9(float& tessera_scroll, float tessera_viewport);
+      bool scroll_virtual_11(float& tessera_scroll, float tessera_viewport);
     private:
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
@@ -240,6 +261,9 @@ namespace demo {
       // Component instance `comp::Field`: the caller's developer code writes the child's props through it.
       [[nodiscard]] Field& child_5() { return child_5_; }
       [[nodiscard]] const Field& child_5() const { return child_5_; }
+      // Component instance `comp::Field`: the caller's developer code writes the child's props through it.
+      [[nodiscard]] Field& child_7() { return child_7_; }
+      [[nodiscard]] const Field& child_7() const { return child_7_; }
     };
     template <class Self>
     concept FormPageContract = requires {
@@ -271,17 +295,17 @@ namespace demo {
         return std::string(value);
       }
       // Item nodes of a list template use `template id + item index * kItemIdStride`.
-      constexpr std::uint64_t kItemIdStride = 13ull;
-      // text binding of node::7 reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_7 = tessera::ui::DirtyMask<2>::of({1});
-      // text binding of node::8 reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_8 = tessera::ui::DirtyMask<2>::of({1});
+      constexpr std::uint64_t kItemIdStride = 15ull;
+      // text binding of node::9 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_9 = tessera::ui::DirtyMask<2>::of({1});
+      // text binding of node::10 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_10 = tessera::ui::DirtyMask<2>::of({1});
       // meta binding of node::1 `className` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_meta_1_className = tessera::ui::DirtyMask<2>::of({1});
-      // source binding of node::10 reads: state::items.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_source_10 = tessera::ui::DirtyMask<2>::of({0, 1});
-      // list binding of node::10 reads: state::items.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_list_10 = tessera::ui::DirtyMask<2>::of({0, 1});
+      // source binding of node::12 reads: state::items.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_source_12 = tessera::ui::DirtyMask<2>::of({0, 1});
+      // list binding of node::12 reads: state::items.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_list_12 = tessera::ui::DirtyMask<2>::of({0, 1});
       // prop binding of node::2 `initial` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_2_initial = tessera::ui::DirtyMask<2>::of({1});
       // prop binding of node::3 `label` reads: nothing.
@@ -296,6 +320,10 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_5_label = tessera::ui::DirtyMask<2>::of({1});
       // prop binding of node::5 `name` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_5_name = tessera::ui::DirtyMask<2>::of({1});
+      // prop binding of node::7 `label` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_7_label = tessera::ui::DirtyMask<2>::of({1});
+      // prop binding of node::7 `name` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_7_name = tessera::ui::DirtyMask<2>::of({1});
       // Focus the first focusable node of a field's slot content (the input
       // itself, or the first child of a wrapper); no-op without a manager.
       inline void focus_generated_field(tessera::ui::FocusManager* manager, tessera::ui::Node* node) {
@@ -314,19 +342,19 @@ namespace demo {
       }
       template <class Self>
       struct Thunks {
-        static void event_adapter_7_onClick(void* context, const tessera::ui::Event& event) {
+        static void event_adapter_9_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           (void)event; (void)component->submit_form_2();
         }
-        static void event_adapter_8_onClick(void* context, const tessera::ui::Event& event) {
+        static void event_adapter_10_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           (void)event; (void)component->reset_form_2();
         }
-        static void event_adapter_11_onClick(void* context, const tessera::ui::Event& event) {
+        static void event_adapter_13_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           (void)event; (void)component->submit_form_2();
         }
-        static void event_adapter_12_onClick(void* context, const tessera::ui::Event& event) {
+        static void event_adapter_14_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           (void)event; (void)component->reset_form_2();
         }
@@ -334,9 +362,25 @@ namespace demo {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           component->form_2_field_email_changed(tessera::ui::text_change_event(event));
         }
+        static void form_2_field_email_changed_submit_action(void* context) {
+          auto* component = static_cast<FormPageBase<Self>*>(context);
+          (void)component->submit_form_2();
+        }
         static void form_2_field_age_changed_adapter(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           component->form_2_field_age_changed(tessera::ui::text_change_event(event));
+        }
+        static void form_2_field_age_changed_submit_action(void* context) {
+          auto* component = static_cast<FormPageBase<Self>*>(context);
+          (void)component->submit_form_2();
+        }
+        static void form_2_field_bio_changed_adapter(void* context, const tessera::ui::Event& event) {
+          auto* component = static_cast<FormPageBase<Self>*>(context);
+          component->form_2_field_bio_changed(tessera::ui::text_change_event(event));
+        }
+        static void form_2_field_bio_changed_submit_action(void* context) {
+          auto* component = static_cast<FormPageBase<Self>*>(context);
+          (void)component->submit_form_2();
         }
       };
     }
@@ -356,7 +400,7 @@ namespace demo {
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(501ull + node_id_base_));
       node_1->set_element_kind("View");
       node_1->set_class_name(tessera::ui::style::kClassList<"form-page">);
-      // node::2 ("comp::Form" instance, slot children: 5)
+      // node::2 ("comp::Form" instance, slot children: 6)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(502ull + node_id_base_));
       node_2->set_element_kind("Component");
       node_2->set_component_name("Form");
@@ -372,6 +416,9 @@ namespace demo {
       node_4->set_focusable(true);
       this->form_controller_2_widget_email_ = node_4.get();
       node_4->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_2_field_email_changed_adapter, this);
+      this->input_4_runtime_.attach(node_4.get());
+      tessera::ui::text::bind_text_input_events(*node_4, this->input_4_runtime_);
+      this->input_4_runtime_.set_submit_action(&Thunks<Self>::form_2_field_email_changed_submit_action, this);
       slot_3.push_back(std::move(node_4));
       this->child_3_.node_id_base_ = static_cast<tessera::ui::NodeId>(503ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_3_.build(*node_3, std::move(slot_3));
@@ -387,34 +434,55 @@ namespace demo {
       node_6->set_focusable(true);
       this->form_controller_2_widget_age_ = node_6.get();
       node_6->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_2_field_age_changed_adapter, this);
+      this->input_6_runtime_.attach(node_6.get());
+      tessera::ui::text::bind_text_input_events(*node_6, this->input_6_runtime_);
+      this->input_6_runtime_.set_submit_action(&Thunks<Self>::form_2_field_age_changed_submit_action, this);
       slot_5.push_back(std::move(node_6));
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(505ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_5_.build(*node_5, std::move(slot_5));
       slot_2.push_back(std::move(node_5));
-      // node::7 events={onClick:form::submit}
-      auto node_7 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(507ull + node_id_base_));
-      node_7->set_element_kind("Button");
-      node_7->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_7_onClick, this);
-      node_7->set_focusable(true);
-      tessera::ui::PaintData paint_node_7;
-      paint_node_7.text = "Save";
-      node_7->set_paint_data(std::move(paint_node_7));
-      slot_2.push_back(std::move(node_7));
-      // node::8 events={onClick:form::reset}
-      auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(508ull + node_id_base_));
-      node_8->set_element_kind("Button");
-      node_8->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_8_onClick, this);
+      // node::13 ("comp::Field" instance, slot children: 1)
+      auto node_7 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(513ull + node_id_base_));
+      node_7->set_element_kind("Component");
+      node_7->set_component_name("Field");
+      std::vector<std::unique_ptr<tessera::ui::Node>> slot_7;
+      // node::14
+      auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(514ull + node_id_base_));
+      node_8->set_element_kind("TextArea");
       node_8->set_focusable(true);
-      tessera::ui::PaintData paint_node_8;
-      paint_node_8.text = "Reset";
-      node_8->set_paint_data(std::move(paint_node_8));
-      slot_2.push_back(std::move(node_8));
-      // node::9
-      auto node_9 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(509ull + node_id_base_));
-      node_9->set_element_kind("VirtualList");
-      this->virtual_9_ = node_9.get();
-      // node::10 is the virtual item template: build_item_10() builds one realized item (bounded window table)
+      this->form_controller_2_widget_bio_ = node_8.get();
+      node_8->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_2_field_bio_changed_adapter, this);
+      this->input_8_editor_.set_multiline(true);
+      this->input_8_runtime_.attach(node_8.get());
+      tessera::ui::text::bind_text_input_events(*node_8, this->input_8_runtime_);
+      slot_7.push_back(std::move(node_8));
+      this->child_7_.node_id_base_ = static_cast<tessera::ui::NodeId>(513ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
+      this->child_7_.build(*node_7, std::move(slot_7));
+      slot_2.push_back(std::move(node_7));
+      // node::7 events={onClick:form::submit}
+      auto node_9 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(507ull + node_id_base_));
+      node_9->set_element_kind("Button");
+      node_9->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_9_onClick, this);
+      node_9->set_focusable(true);
+      tessera::ui::PaintData paint_node_9;
+      paint_node_9.text = "Save";
+      node_9->set_paint_data(std::move(paint_node_9));
       slot_2.push_back(std::move(node_9));
+      // node::8 events={onClick:form::reset}
+      auto node_10 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(508ull + node_id_base_));
+      node_10->set_element_kind("Button");
+      node_10->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_10_onClick, this);
+      node_10->set_focusable(true);
+      tessera::ui::PaintData paint_node_10;
+      paint_node_10.text = "Reset";
+      node_10->set_paint_data(std::move(paint_node_10));
+      slot_2.push_back(std::move(node_10));
+      // node::9
+      auto node_11 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(509ull + node_id_base_));
+      node_11->set_element_kind("VirtualList");
+      this->virtual_11_ = node_11.get();
+      // node::10 is the virtual item template: build_item_12() builds one realized item (bounded window table)
+      slot_2.push_back(std::move(node_11));
       this->child_2_.node_id_base_ = static_cast<tessera::ui::NodeId>(502ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_2_.build(*node_2, std::move(slot_2));
       node_1->add_child(std::move(node_2));
@@ -520,6 +588,29 @@ namespace demo {
           this->child_5_.schedule_update();
         }
       }
+      // comp::Field instance (pre-order index 7) props.
+      if (dirty_.intersects(kDirty_prop_7_name)) {
+        TESSERA_BINDING_RAN(this, "prop:7:name");
+        std::uint64_t prop_7_name_hash = tessera::ui::kEffectHashSeed;
+        prop_7_name_hash = tessera::ui::effect_hash(prop_7_name_hash, std::string_view("bio"));
+        if (prop_7_name_hash != child_7_prop_name_hash_) {
+          child_7_prop_name_hash_ = prop_7_name_hash;
+          this->child_7_.prop_name_ = "bio";
+          this->child_7_.note_dirty(Field::kBit_prop_name_);
+          this->child_7_.schedule_update();
+        }
+      }
+      if (dirty_.intersects(kDirty_prop_7_label)) {
+        TESSERA_BINDING_RAN(this, "prop:7:label");
+        std::uint64_t prop_7_label_hash = tessera::ui::kEffectHashSeed;
+        prop_7_label_hash = tessera::ui::effect_hash(prop_7_label_hash, std::string_view("Bio"));
+        if (prop_7_label_hash != child_7_prop_label_hash_) {
+          child_7_prop_label_hash_ = prop_7_label_hash;
+          this->child_7_.prop_label_ = "Bio";
+          this->child_7_.note_dirty(Field::kBit_prop_label_);
+          this->child_7_.schedule_update();
+        }
+      }
     }
     template <class Self>
     inline tessera::ui::forms::Form& FormPageBase<Self>::form_2() {
@@ -556,6 +647,9 @@ namespace demo {
         if (name == "age") {
           form_controller_2_id_age_ = id;
         }
+        if (name == "bio") {
+          form_controller_2_id_bio_ = id;
+        }
       }
       // A Field declared in the tree is created even when `initial` omits it.
       if (form_controller_2_id_email_ == tessera::ui::forms::kInvalidFieldId) {
@@ -564,6 +658,10 @@ namespace demo {
       }
       if (form_controller_2_id_age_ == tessera::ui::forms::kInvalidFieldId) {
         form_controller_2_id_age_ = this->form_controller_2_controller_->add_field("age", tessera::ui::forms::FormValue::from_string(""))
+            .value_or(tessera::ui::forms::kInvalidFieldId);
+      }
+      if (form_controller_2_id_bio_ == tessera::ui::forms::kInvalidFieldId) {
+        form_controller_2_id_bio_ = this->form_controller_2_controller_->add_field("bio", tessera::ui::forms::FormValue::from_string(""))
             .value_or(tessera::ui::forms::kInvalidFieldId);
       }
       // Rules are data: the forms library evaluates them (no rule code is generated).
@@ -589,6 +687,9 @@ namespace demo {
           this->child_3_.prop_value_ = state->value.text;
           this->child_3_.mark_all_dirty();
           this->child_3_.schedule_update();
+        }
+        if (this->input_4_editor_.buffer().text() != state->value.text) {
+          this->input_4_editor_.set_text(state->value.text);
         }
         // Surface issues only after interaction or an explicit validate/submit.
         const bool show_errors = state->touched || state->dirty ||
@@ -628,6 +729,9 @@ namespace demo {
           this->child_5_.mark_all_dirty();
           this->child_5_.schedule_update();
         }
+        if (this->input_6_editor_.buffer().text() != state->value.text) {
+          this->input_6_editor_.set_text(state->value.text);
+        }
         // Surface issues only after interaction or an explicit validate/submit.
         const bool show_errors = state->touched || state->dirty ||
             this->form_controller_2_errors_visible_;
@@ -658,6 +762,47 @@ namespace demo {
           this->child_5_.schedule_update();
         }
       }
+      // Field `bio` resolves value/error/errors from the controller.
+      if (const tessera::ui::forms::FieldState* state =
+              this->form_2().field(this->form_controller_2_id_bio_)) {
+        if (this->child_7_.prop_value_ != state->value.text) {
+          this->child_7_.prop_value_ = state->value.text;
+          this->child_7_.mark_all_dirty();
+          this->child_7_.schedule_update();
+        }
+        if (this->input_8_editor_.buffer().text() != state->value.text) {
+          this->input_8_editor_.set_text(state->value.text);
+        }
+        // Surface issues only after interaction or an explicit validate/submit.
+        const bool show_errors = state->touched || state->dirty ||
+            this->form_controller_2_errors_visible_;
+        std::string first_error;
+        if (show_errors) {
+          for (const tessera::ui::forms::FormIssue& issue : state->issues) {
+            if (issue.severity == tessera::ui::forms::IssueSeverity::Error) {
+              first_error = issue.message;
+              break;
+            }
+          }
+        }
+        if (this->child_7_.prop_error_ != first_error) {
+          this->child_7_.prop_error_ = std::move(first_error);
+          this->child_7_.mark_all_dirty();
+          this->child_7_.schedule_update();
+        }
+        std::vector<std::string> errors;
+        if (show_errors) {
+          errors.reserve(state->issues.size());
+          for (const tessera::ui::forms::FormIssue& issue : state->issues) {
+            errors.push_back(issue.message);
+          }
+        }
+        if (this->child_7_.prop_errors_ != errors) {
+          this->child_7_.prop_errors_ = std::move(errors);
+          this->child_7_.mark_all_dirty();
+          this->child_7_.schedule_update();
+        }
+      }
     }
     template <class Self>
     inline bool FormPageBase<Self>::validate_form_2() {
@@ -671,6 +816,7 @@ namespace demo {
       apply_form_fields_2();
       this->child_3_.apply_state();
       this->child_5_.apply_state();
+      this->child_7_.apply_state();
       return valid;
     }
     template <class Self>
@@ -694,6 +840,10 @@ namespace demo {
           this->form_controller_2_report_ = "age";
           focus_generated_field(this->form_controller_2_focus_,
               this->form_controller_2_widget_age_);
+        } else if (result.first_invalid == form_controller_2_id_bio_) {
+          this->form_controller_2_report_ = "bio";
+          focus_generated_field(this->form_controller_2_focus_,
+              this->form_controller_2_widget_bio_);
         } else {
           // No owned field to focus yet (a disabled-only form).
           this->form_controller_2_report_.clear();
@@ -702,6 +852,7 @@ namespace demo {
       apply_form_fields_2();
       this->child_3_.apply_state();
       this->child_5_.apply_state();
+      this->child_7_.apply_state();
       return result;
     }
     template <class Self>
@@ -716,6 +867,7 @@ namespace demo {
       apply_form_fields_2();
       this->child_3_.apply_state();
       this->child_5_.apply_state();
+      this->child_7_.apply_state();
     }
     template <class Self>
     inline void FormPageBase<Self>::set_form_focus(tessera::ui::FocusManager* manager) {
@@ -751,6 +903,20 @@ namespace demo {
       this->child_5_.apply_state();
     }
     template <class Self>
+    inline void FormPageBase<Self>::form_2_field_bio_changed(const tessera::ui::TextChangeEvent& event) {
+      using namespace FormPage_detail;
+      if (this->child_7_.prop_onValidate_) {
+        this->child_7_.prop_onValidate_(event);
+      }
+      if (form_controller_2_id_bio_ != tessera::ui::forms::kInvalidFieldId) {
+        form_2().set_value(
+            form_controller_2_id_bio_,
+            tessera::ui::forms::FormValue::from_string(event.value));
+      }
+      apply_form_fields_2();
+      this->child_7_.apply_state();
+    }
+    template <class Self>
     inline void FormPageBase<Self>::apply_state() {
       using namespace FormPage_detail;
       const auto consumed_dirty = dirty_;
@@ -759,53 +925,53 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> FormPageBase<Self>::build_item_10(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, FormPage_detail::Item_10& tessera_out) {
+    inline std::unique_ptr<tessera::ui::Node> FormPageBase<Self>::build_item_12(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, FormPage_detail::Item_12& tessera_out) {
       using namespace FormPage_detail;
       (void)item;
       (void)tessera_index;
       (void)tessera_out;
       tessera_out.id_slot = tessera_id_slot;
       // node::10
-      auto node_10 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(510ull + node_id_base_ + tessera_id_slot * kItemIdStride));
-      node_10->set_element_kind("View");
+      auto node_12 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(510ull + node_id_base_ + tessera_id_slot * kItemIdStride));
+      node_12->set_element_kind("View");
       // node::11 events={onClick:form::submit}
-      auto node_11 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(511ull + node_id_base_ + tessera_id_slot * kItemIdStride));
-      node_11->set_element_kind("Button");
-      node_11->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_11_onClick, this);
-      node_11->set_focusable(true);
-      tessera::ui::PaintData paint_node_11;
-      paint_node_11.text = "RowSave";
-      node_11->set_paint_data(std::move(paint_node_11));
-      node_10->add_child(std::move(node_11));
+      auto node_13 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(511ull + node_id_base_ + tessera_id_slot * kItemIdStride));
+      node_13->set_element_kind("Button");
+      node_13->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_13_onClick, this);
+      node_13->set_focusable(true);
+      tessera::ui::PaintData paint_node_13;
+      paint_node_13.text = "RowSave";
+      node_13->set_paint_data(std::move(paint_node_13));
+      node_12->add_child(std::move(node_13));
       // node::12 events={onClick:form::reset}
-      auto node_12 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(512ull + node_id_base_ + tessera_id_slot * kItemIdStride));
-      node_12->set_element_kind("Button");
-      node_12->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_12_onClick, this);
-      node_12->set_focusable(true);
-      tessera::ui::PaintData paint_node_12;
-      paint_node_12.text = "RowReset";
-      node_12->set_paint_data(std::move(paint_node_12));
-      node_10->add_child(std::move(node_12));
-      return node_10;
+      auto node_14 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(512ull + node_id_base_ + tessera_id_slot * kItemIdStride));
+      node_14->set_element_kind("Button");
+      node_14->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_14_onClick, this);
+      node_14->set_focusable(true);
+      tessera::ui::PaintData paint_node_14;
+      paint_node_14.text = "RowReset";
+      node_14->set_paint_data(std::move(paint_node_14));
+      node_12->add_child(std::move(node_14));
+      return node_12;
     }
     template <class Self>
-    inline void FormPageBase<Self>::apply_item_10(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
+    inline void FormPageBase<Self>::apply_item_12(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
       using namespace FormPage_detail;
       (void)item;
       (void)tessera_index;
       std::uint64_t tessera_hash = tessera::ui::kEffectHashSeed;
-      if (!virtual_9_set_[tessera_slot] || tessera_hash != virtual_9_hashes_[tessera_slot]) {
-        virtual_9_set_[tessera_slot] = true;
-        virtual_9_hashes_[tessera_slot] = tessera_hash;
+      if (!virtual_11_set_[tessera_slot] || tessera_hash != virtual_11_hashes_[tessera_slot]) {
+        virtual_11_set_[tessera_slot] = true;
+        virtual_11_hashes_[tessera_slot] = tessera_hash;
       }
     }
     template <class Self>
-    inline void FormPageBase<Self>::apply_virtual_9(std::size_t tessera_first, std::size_t tessera_last) {
+    inline void FormPageBase<Self>::apply_virtual_11(std::size_t tessera_first, std::size_t tessera_last) {
       using namespace FormPage_detail;
       // The realized range is computed by the host with
       // tessera::ui::virtualization::ItemGeometry (virtualization-v1.md section 4):
       // the generated code applies the window and never re-implements prefix sums.
-      if (virtual_9_ == nullptr) {
+      if (virtual_11_ == nullptr) {
         return;
       }
       const auto& tessera_source = state_items_;
@@ -829,23 +995,23 @@ namespace demo {
       }
       tessera_order = tessera::ui::effect_hash(tessera_order, static_cast<int>(tessera_first));
       tessera_order = tessera::ui::effect_hash(tessera_order, static_cast<int>(tessera_window));
-      if (!virtual_9_order_set_ || tessera_order != virtual_9_order_hash_) {
-        virtual_9_order_set_ = true;
-        virtual_9_order_hash_ = tessera_order;
+      if (!virtual_11_order_set_ || tessera_order != virtual_11_order_hash_) {
+        virtual_11_order_set_ = true;
+        virtual_11_order_hash_ = tessera_order;
         // Take over the current window: its items, hashes and keys become the reuse pool.
-        const std::size_t tessera_old_count = virtual_9_count_;
+        const std::size_t tessera_old_count = virtual_11_count_;
         std::vector<std::unique_ptr<tessera::ui::Node>> tessera_old_nodes(tessera_old_count);
-        std::vector<FormPage_detail::Item_10> tessera_old_items = std::move(virtual_9_items_);
-        std::vector<std::uint64_t> tessera_old_hashes = std::move(virtual_9_hashes_);
-        std::vector<bool> tessera_old_set = std::move(virtual_9_set_);
-        std::vector<std::string> tessera_old_keys = std::move(virtual_9_keys_);
+        std::vector<FormPage_detail::Item_12> tessera_old_items = std::move(virtual_11_items_);
+        std::vector<std::uint64_t> tessera_old_hashes = std::move(virtual_11_hashes_);
+        std::vector<bool> tessera_old_set = std::move(virtual_11_set_);
+        std::vector<std::string> tessera_old_keys = std::move(virtual_11_keys_);
         for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
-          tessera_old_nodes[tessera_slot] = virtual_9_->remove_child(*tessera_old_items[tessera_slot].root);
+          tessera_old_nodes[tessera_slot] = virtual_11_->remove_child(*tessera_old_items[tessera_slot].root);
         }
         // The new window is sized to the realized range: there is no item cap.
         std::vector<bool> tessera_reused(tessera_old_count);
         std::vector<std::string> tessera_next_keys(tessera_window);
-        std::vector<FormPage_detail::Item_10> tessera_next_items(tessera_window);
+        std::vector<FormPage_detail::Item_12> tessera_next_items(tessera_window);
         std::vector<std::uint64_t> tessera_next_hashes(tessera_window);
         std::vector<bool> tessera_next_set(tessera_window);
         std::size_t tessera_next = 0;
@@ -865,39 +1031,39 @@ namespace demo {
             tessera_next_items[tessera_next] = tessera_old_items[tessera_match];
             tessera_next_hashes[tessera_next] = tessera_old_hashes[tessera_match];
             tessera_next_set[tessera_next] = tessera_old_set[tessera_match];
-            virtual_9_->insert_child(tessera_next, std::move(tessera_old_nodes[tessera_match]));
+            virtual_11_->insert_child(tessera_next, std::move(tessera_old_nodes[tessera_match]));
           }
           else {
             // The absolute item index is the NodeId slot: an item keeps its id across scrolls and no two live windows can collide.
-            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_10(item, tessera_i, tessera_i, tessera_next_items[tessera_next]);
+            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_12(item, tessera_i, tessera_i, tessera_next_items[tessera_next]);
             tessera_next_items[tessera_next].root = tessera_built.get();
             tessera_next_hashes[tessera_next] = 0;
             tessera_next_set[tessera_next] = false;
-            virtual_9_->insert_child(tessera_next, std::move(tessera_built));
+            virtual_11_->insert_child(tessera_next, std::move(tessera_built));
           }
           tessera_next_keys[tessera_next] = std::move(tessera_key);
           ++tessera_next;
         }
         // Publish the new window; vector sizes track the live count, so no stale slot can match a removed key.
-        virtual_9_items_ = std::move(tessera_next_items);
-        virtual_9_hashes_ = std::move(tessera_next_hashes);
-        virtual_9_set_ = std::move(tessera_next_set);
-        virtual_9_keys_ = std::move(tessera_next_keys);
-        virtual_9_count_ = tessera_next;
-        virtual_9_first_ = tessera_first;
+        virtual_11_items_ = std::move(tessera_next_items);
+        virtual_11_hashes_ = std::move(tessera_next_hashes);
+        virtual_11_set_ = std::move(tessera_next_set);
+        virtual_11_keys_ = std::move(tessera_next_keys);
+        virtual_11_count_ = tessera_next;
+        virtual_11_first_ = tessera_first;
       }
       // Content pass: always runs, hash-compared per item, so an unchanged item marks nothing dirty.
       std::size_t tessera_slot = 0;
       for (std::size_t tessera_i = tessera_first; tessera_i < tessera_last; ++tessera_i) {
-        if (tessera_slot == virtual_9_count_) {
+        if (tessera_slot == virtual_11_count_) {
           break;
         }
-        apply_item_10(tessera_slot, tessera_source[tessera_i], tessera_i);
+        apply_item_12(tessera_slot, tessera_source[tessera_i], tessera_i);
         ++tessera_slot;
       }
     }
     template <class Self>
-    inline bool FormPageBase<Self>::update_virtual_geometry_9(float& tessera_scroll, float tessera_viewport) {
+    inline bool FormPageBase<Self>::update_virtual_geometry_11(float& tessera_scroll, float tessera_viewport) {
       using namespace FormPage_detail;
       // Geometry re-seed (virtualization-v1.md section 10): the props/state cells are
       // re-evaluated and hash-compared first, so a per-frame call costs one FNV-1a
@@ -909,7 +1075,7 @@ namespace demo {
       tessera_hash = tessera::ui::effect_hash(tessera_hash, tessera_fixed);
       tessera_hash = tessera::ui::effect_hash(tessera_hash, tessera_estimate);
       tessera_hash = tessera::ui::effect_hash(tessera_hash, tessera_gap);
-      if (virtual_9_geometry_set_ && tessera_hash == virtual_9_geometry_hash_) {
+      if (virtual_11_geometry_set_ && tessera_hash == virtual_11_geometry_hash_) {
         return false;
       }
       // A declared fixed extent describes every item, so changing it invalidates
@@ -917,44 +1083,44 @@ namespace demo {
       // estimate only describes unmeasured items and a gap moves offsets, not
       // sizes).
       const bool tessera_drop_measures =
-          virtual_9_geometry_set_ && tessera_fixed != virtual_9_item_size_;
+          virtual_11_geometry_set_ && tessera_fixed != virtual_11_item_size_;
       // The viewport-start item keeps its viewport position across the change: capture
       // its prefix offset before the re-seed and shift by the delta afterwards.
       const std::size_t tessera_anchor =
-          virtual_9_geometry_.index_at_offset(tessera_scroll);
+          virtual_11_geometry_.index_at_offset(tessera_scroll);
       const float tessera_anchor_offset =
-          virtual_9_geometry_.item_offset(tessera_anchor);
-      virtual_9_item_size_ = tessera_fixed;
-      virtual_9_estimate_size_ = tessera_estimate;
-      virtual_9_gap_ = tessera_gap;
+          virtual_11_geometry_.item_offset(tessera_anchor);
+      virtual_11_item_size_ = tessera_fixed;
+      virtual_11_estimate_size_ = tessera_estimate;
+      virtual_11_gap_ = tessera_gap;
       // The hash guard above already proved the change is real; `reseed`'s own return
       // value only reports that, so it is intentionally discarded.
-      (void)virtual_9_geometry_.reseed(static_cast<float>(tessera_estimate),
+      (void)virtual_11_geometry_.reseed(static_cast<float>(tessera_estimate),
           static_cast<float>(tessera_gap));
       if (tessera_drop_measures) {
-        virtual_9_geometry_.clear_measurements();
+        virtual_11_geometry_.clear_measurements();
       }
-      virtual_9_geometry_hash_ = tessera_hash;
-      virtual_9_geometry_set_ = true;
-      ++virtual_9_geometry_seeds_;
+      virtual_11_geometry_hash_ = tessera_hash;
+      virtual_11_geometry_set_ = true;
+      ++virtual_11_geometry_seeds_;
       // Section 6 re-anchor with the old/new prefix sums: `refined_index` 0 means "the
       // whole content before the anchor", so the shift is the aggregate delta and the
       // runtime rule clamps the result to [0, total - viewport].
       const tessera::ui::virtualization::AnchorAdjustment tessera_adjust =
           tessera::ui::virtualization::reanchor_scroll(
-              tessera_scroll, tessera_viewport, virtual_9_geometry_.total_extent(),
+              tessera_scroll, tessera_viewport, virtual_11_geometry_.total_extent(),
               tessera_anchor, 0,
-              virtual_9_geometry_.item_offset(tessera_anchor) - tessera_anchor_offset);
+              virtual_11_geometry_.item_offset(tessera_anchor) - tessera_anchor_offset);
       tessera_scroll = tessera_adjust.scroll_offset;
       return true;
     }
     template <class Self>
-    inline bool FormPageBase<Self>::scroll_virtual_9(float& tessera_scroll, float tessera_viewport) {
+    inline bool FormPageBase<Self>::scroll_virtual_11(float& tessera_scroll, float tessera_viewport) {
       using namespace FormPage_detail;
       // Generated scroll entry point (virtualization-v1.md section 10): the component
       // owns the geometry, refines it from realized item measures, re-anchors the
       // offset, applies the realized window and dispatches the collection events.
-      if (virtual_9_ == nullptr) {
+      if (virtual_11_ == nullptr) {
         return false;
       }
       if (tessera_scroll < 0.0f) {
@@ -963,44 +1129,44 @@ namespace demo {
       const auto& tessera_source = state_items_;
       const std::size_t tessera_total = tessera_source.size();
       if (tessera_total > FormPage_detail::kMaxGeneratedVirtualGeometryGrowth) {
-        // Loud refusal: drive apply_virtual_9() with a caller-owned geometry instead.
+        // Loud refusal: drive apply_virtual_11() with a caller-owned geometry instead.
         return false;
       }
-      if (tessera_total > virtual_9_geometry_.capacity()) {
+      if (tessera_total > virtual_11_geometry_.capacity()) {
         // Grow by doubling (issue #1244): the geometry is rebuilt empty, so it re-seeds
         // and re-measures; allocation happens only when the source outgrows it.
-        std::size_t tessera_capacity = virtual_9_geometry_.capacity();
+        std::size_t tessera_capacity = virtual_11_geometry_.capacity();
         while (tessera_capacity < tessera_total) {
           tessera_capacity *= 2;
         }
         if (tessera_capacity > FormPage_detail::kMaxGeneratedVirtualGeometryGrowth) {
           tessera_capacity = FormPage_detail::kMaxGeneratedVirtualGeometryGrowth;
         }
-        virtual_9_geometry_ = tessera::ui::virtualization::ItemGeometry{{
-            tessera_capacity, static_cast<float>(virtual_9_estimate_size_),
-            static_cast<float>(virtual_9_gap_)}};
-        virtual_9_geometry_count_ = 0;
-        virtual_9_geometry_set_ = false;
+        virtual_11_geometry_ = tessera::ui::virtualization::ItemGeometry{{
+            tessera_capacity, static_cast<float>(virtual_11_estimate_size_),
+            static_cast<float>(virtual_11_gap_)}};
+        virtual_11_geometry_count_ = 0;
+        virtual_11_geometry_set_ = false;
       }
       const std::size_t tessera_rows = tessera_total;
-      if (tessera_rows != virtual_9_geometry_count_) {
-        if (!virtual_9_geometry_.set_count(tessera_rows)) {
+      if (tessera_rows != virtual_11_geometry_count_) {
+        if (!virtual_11_geometry_.set_count(tessera_rows)) {
           return false;
         }
-        virtual_9_geometry_count_ = tessera_rows;
+        virtual_11_geometry_count_ = tessera_rows;
       }
       // Geometry props/state can change between frames: the re-seed path re-evaluates
       // them behind a hash guard (one pass, no rebuild while unchanged) and re-anchors
       // the offset in place before the measure pass reads the prefix sums.
-      update_virtual_geometry_9(tessera_scroll, tessera_viewport);
+      update_virtual_geometry_11(tessera_scroll, tessera_viewport);
       // Measurement feedback: a realized item reports its main-axis border-box extent
       // through its laid-out scene bounds; an unlaid-out (zero) item reports nothing.
       // `tessera_anchor` is the item at the viewport start: a measure before it shifts
       // the scroll by the same delta (virtualization-v1.md section 6).
       const std::size_t tessera_anchor =
-          virtual_9_geometry_.index_at_offset(tessera_scroll);
-      for (std::size_t tessera_slot = 0; tessera_slot < virtual_9_count_; ++tessera_slot) {
-        tessera::ui::Node* tessera_item = virtual_9_items_[tessera_slot].root;
+          virtual_11_geometry_.index_at_offset(tessera_scroll);
+      for (std::size_t tessera_slot = 0; tessera_slot < virtual_11_count_; ++tessera_slot) {
+        tessera::ui::Node* tessera_item = virtual_11_items_[tessera_slot].root;
         if (tessera_item == nullptr) {
           continue;
         }
@@ -1009,45 +1175,45 @@ namespace demo {
         if (!(tessera_measured > 0.0f)) {
           continue;
         }
-        const std::size_t tessera_item_index = virtual_9_first_ + tessera_slot;
+        const std::size_t tessera_item_index = virtual_11_first_ + tessera_slot;
         if (tessera_item_index >= tessera_total) {
           continue;
         }
         const std::size_t tessera_index = tessera_item_index;
         const tessera::ui::virtualization::ItemGeometry::MeasureChange tessera_change =
-            virtual_9_geometry_.refine_measure(tessera_index, tessera_measured);
+            virtual_11_geometry_.refine_measure(tessera_index, tessera_measured);
         if (!tessera_change.changed) {
           continue;
         }
         const tessera::ui::virtualization::AnchorAdjustment tessera_adjust =
             tessera::ui::virtualization::reanchor_scroll(
-                tessera_scroll, tessera_viewport, virtual_9_geometry_.total_extent(),
+                tessera_scroll, tessera_viewport, virtual_11_geometry_.total_extent(),
                 tessera_anchor, tessera_index, tessera_change.delta);
         tessera_scroll = tessera_adjust.scroll_offset;
       }
       // Realize the viewport window expanded by the overscan distance
       // (virtualization-v1.md section 4); apply_virtual_<n>() caps the table.
       float tessera_window_start =
-          tessera_scroll - static_cast<float>(virtual_9_overscan_);
+          tessera_scroll - static_cast<float>(virtual_11_overscan_);
       if (tessera_window_start < 0.0f) {
         tessera_window_start = 0.0f;
       }
       const float tessera_window_extent =
           tessera_viewport + (tessera_scroll - tessera_window_start) +
-          static_cast<float>(virtual_9_overscan_);
+          static_cast<float>(virtual_11_overscan_);
       const tessera::ui::virtualization::ItemGeometry::Range tessera_range =
-          virtual_9_geometry_.visible_range(tessera_window_start, tessera_window_extent);
-      apply_virtual_9(tessera_range.first, tessera_range.last);
-      if (virtual_9_ != nullptr) {
-        virtual_9_lead_ = virtual_9_geometry_.item_offset(virtual_9_first_);
-        const float tessera_window_end = virtual_9_geometry_.item_offset(virtual_9_first_ + virtual_9_count_);
-        const float tessera_content = tessera_window_end > virtual_9_lead_ ? tessera_window_end - virtual_9_lead_ - virtual_9_geometry_.gap() : 0.0f;
+          virtual_11_geometry_.visible_range(tessera_window_start, tessera_window_extent);
+      apply_virtual_11(tessera_range.first, tessera_range.last);
+      if (virtual_11_ != nullptr) {
+        virtual_11_lead_ = virtual_11_geometry_.item_offset(virtual_11_first_);
+        const float tessera_window_end = virtual_11_geometry_.item_offset(virtual_11_first_ + virtual_11_count_);
+        const float tessera_content = tessera_window_end > virtual_11_lead_ ? tessera_window_end - virtual_11_lead_ - virtual_11_geometry_.gap() : 0.0f;
         constexpr bool tessera_h = false;
-        virtual_9_->set_scrollable_x(tessera_h);
-        virtual_9_->set_scrollable_y(!tessera_h);
-        virtual_9_->set_content_size(tessera_h ? tessera_content : virtual_9_->bounds().width,
-            tessera_h ? virtual_9_->bounds().height : tessera_content);
-        virtual_9_gap_px_.apply(*virtual_9_, "gap", virtual_9_geometry_.gap());
+        virtual_11_->set_scrollable_x(tessera_h);
+        virtual_11_->set_scrollable_y(!tessera_h);
+        virtual_11_->set_content_size(tessera_h ? tessera_content : virtual_11_->bounds().width,
+            tessera_h ? virtual_11_->bounds().height : tessera_content);
+        virtual_11_gap_px_.apply(*virtual_11_, "gap", virtual_11_geometry_.gap());
       }
       return true;
     }
@@ -1055,26 +1221,26 @@ namespace demo {
     inline bool FormPageBase<Self>::sync_virtual_lists() {
       using namespace FormPage_detail;
       bool tessera_changed = false;
-      if (virtual_9_ != nullptr) {
-        const bool tessera_h = virtual_9_horizontal_;
-        float tessera_scroll = (tessera_h ? virtual_9_->scroll_x() : virtual_9_->scroll_y()) + virtual_9_lead_;
+      if (virtual_11_ != nullptr) {
+        const bool tessera_h = virtual_11_horizontal_;
+        float tessera_scroll = (tessera_h ? virtual_11_->scroll_x() : virtual_11_->scroll_y()) + virtual_11_lead_;
         const float tessera_viewport =
-            tessera_h ? virtual_9_->bounds().width : virtual_9_->bounds().height;
-        if (virtual_sync_stale_ || tessera_scroll != virtual_9_sync_scroll_ || tessera_viewport != virtual_9_sync_viewport_) {
-          const std::size_t tessera_first = virtual_9_first_;
-          const std::size_t tessera_count = virtual_9_count_;
-          const std::uint64_t tessera_order = virtual_9_order_hash_;
+            tessera_h ? virtual_11_->bounds().width : virtual_11_->bounds().height;
+        if (virtual_sync_stale_ || tessera_scroll != virtual_11_sync_scroll_ || tessera_viewport != virtual_11_sync_viewport_) {
+          const std::size_t tessera_first = virtual_11_first_;
+          const std::size_t tessera_count = virtual_11_count_;
+          const std::uint64_t tessera_order = virtual_11_order_hash_;
           const float tessera_before = tessera_scroll;
-          (void)scroll_virtual_9(tessera_scroll, tessera_viewport);
+          (void)scroll_virtual_11(tessera_scroll, tessera_viewport);
           // The window moved (or a re-anchor moved the offset): the container's own offset is
           // relative to the window, so write the list offset back minus the window's start.
           (void)tessera_before;
-          virtual_9_->set_scroll_offset(tessera_h ? tessera_scroll - virtual_9_lead_ : virtual_9_->scroll_x(),
-              tessera_h ? virtual_9_->scroll_y() : tessera_scroll - virtual_9_lead_);
-          virtual_9_sync_scroll_ = (tessera_h ? virtual_9_->scroll_x() : virtual_9_->scroll_y()) + virtual_9_lead_;
-          virtual_9_sync_viewport_ = tessera_viewport;
-          tessera_changed = tessera_changed || tessera_first != virtual_9_first_ || tessera_count != virtual_9_count_ ||
-              tessera_order != virtual_9_order_hash_;
+          virtual_11_->set_scroll_offset(tessera_h ? tessera_scroll - virtual_11_lead_ : virtual_11_->scroll_x(),
+              tessera_h ? virtual_11_->scroll_y() : tessera_scroll - virtual_11_lead_);
+          virtual_11_sync_scroll_ = (tessera_h ? virtual_11_->scroll_x() : virtual_11_->scroll_y()) + virtual_11_lead_;
+          virtual_11_sync_viewport_ = tessera_viewport;
+          tessera_changed = tessera_changed || tessera_first != virtual_11_first_ || tessera_count != virtual_11_count_ ||
+              tessera_order != virtual_11_order_hash_;
         }
       }
       // A window that changed leaves new rows whose measures the next pass refines.
@@ -1087,6 +1253,7 @@ namespace demo {
       child_2_.mount();
       child_3_.mount();
       child_5_.mount();
+      child_7_.mount();
     }
     template <class Self>
     inline void FormPageBase<Self>::update_effects() {
@@ -1095,6 +1262,7 @@ namespace demo {
     template <class Self>
     inline void FormPageBase<Self>::unmount() {
       using namespace FormPage_detail;
+      child_7_.unmount();
       child_5_.unmount();
       child_3_.unmount();
       child_2_.unmount();
@@ -1136,10 +1304,12 @@ namespace demo {
       child_2_.attach_scheduler(scheduler);
       child_3_.attach_scheduler(scheduler);
       child_5_.attach_scheduler(scheduler);
+      child_7_.attach_scheduler(scheduler);
     }
     template <class Self>
     inline void FormPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace FormPage_detail;
+      child_7_.detach_scheduler(scheduler);
       child_5_.detach_scheduler(scheduler);
       child_3_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);

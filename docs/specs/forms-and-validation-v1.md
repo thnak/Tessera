@@ -224,8 +224,17 @@ this exception; a `Form` component reference written with a capital `Form` keeps
   section 5.2): the click adapter calls `submit_form_N()` (the controller's submit with focus and report)
   or the new `reset_form_N()`. A button of either type outside a `form` is a codegen error
   (`TESSERA_CODEGEN_UNSUPPORTED`); `onClick` beside `type="submit"|"reset"` is
-  `TESSERA_IR_UNSUPPORTED`; `type="button"` is dropped. Enter inside a `TextInput` does not yet submit
-  the form (its `onSubmit` is the input's own Enter event).
+  `TESSERA_IR_UNSUPPORTED`; `type="button"` is dropped.
+- **Enter submits (#1140 item 2).** Enter (not Shift+Enter, not auto-repeat) in a single-line
+  `TextInput` that is a form-bound `Field`'s slot widget submits the owning Form through the same
+  `submit_form_N()` path as the submit button (validation, errors-visible, first-invalid
+  focus/report, `onSubmit` on `Ok`; `Pending` returns without blocking). Order: the widget's own
+  `onSubmit` handler, if any, runs first (it can observe the value; it cannot veto the submit),
+  then the form submits. A `TextArea` never submits on Enter (the line break), a field outside any
+  Form keeps its current Enter behavior, and the form binding owns a generated editor per text
+  widget (the controller owns the value; `apply_form_fields_N` keeps the buffer synced, so a
+  reset or external `set_value()` does not strand typed text). The submit rides the runtime's
+  submit action, not a scene binding, because the editor takes six of the node's eight slots.
 - **Reset.** `reset_form_N()` calls the controller's `reset()` (initial values, cleared touched/dirty/
   issues), hides the surfaced errors, clears the submit report and repaints every Field.
 - **Buttons in list item templates (#1140 item 5).** A submit/reset button inside a `VirtualList`/
@@ -239,30 +248,48 @@ this exception; a `Form` component reference written with a capital `Form` keeps
   template meanwhile cannot carry a `Field` (its text widget is deferred in templates too). The preview
   refuses the whole virtual collection (`TESSERA_SCENE_UNSUPPORTED`, `scene_build_walk.cpp`) because it
   realizes no rows; the refusal names the collection rather than leaving a button unrun.
-- **Native `name`/`required` (design note).** The library Field is the unit that carries `name`,
-  `label`, `required` and `validators`; a bare `<input name required>` has no Field to bind. So the
-  mapping stays explicit in this slice: write `<Field name="email" required>` around the input, and
-  `input`'s `name`/`required`/`form` keep their `TESSERA_JSX_SUBSET_HTML_ATTR` rejection with the
-  pointer to `Field`. The follow-up is the lowering of a `label` + `input name` pair onto a synthesized
-  Field (#1140); `select` and the date/time/file inputs are #1132 and #1133.
+- **Native `name`/`required`/`pattern` (#1140 item 1).** The library Field is the unit that carries
+  `name`, `label`, `required` and `validators`; a bare `<input name required>` has no Field to bind on its
+  own. Inside a `<form>`, a `label` + `input name` pair lowers onto a synthesized library `Field`: the
+  label text becomes the `label` prop, `required` rides the `required` prop, and `pattern` becomes the
+  `pattern:` glob validator. Two pair shapes are accepted: the wrapped form
+  (`<label>Email<input name="email" required /></label>`, the label's one element child is the input,
+  its static text before the input is the label) and the sibling form (`<label>Email</label>` immediately
+  before the input). The synthesized node is the ordinary `comp::Field` Component IR the explicit
+  `<Field name="email" label="Email" required>` produces, with the input itself as the slot widget, so
+  the section 5.2 binding (seeds, rules, edit routing, submit) consumes it unchanged; the bundled `Field`
+  declaration and its parts join the module without an import, unless a project component named `Field`
+  already won. `pattern` keeps its HTML meaning -- a regular expression anchored to the whole value --
+  and maps only where the schema importer's regex-to-glob conversion is exact (anchors, literals, `.`,
+  `.*`, `.+`); a pattern the glob cannot say (classes, groups, quantifiers) is `TESSERA_JSX_SUBSET_HTML_ATTR`
+  naming `pattern`, never approximated. Every other shape keeps its named rejection, all
+  `TESSERA_JSX_SUBSET_HTML_ATTR` with the pointer to `Field`: `name` without a label pair, `required` or
+  `pattern` without `name`, the pair outside a `<form>`, and `form` always (a Field binds the nearest
+  enclosing `<form>`). `select` and the date/time/file inputs are #1132 and #1133. Tests:
+  `lowering_native_field` (both pair shapes, the pattern mapping and every rejection),
+  `forms_codegen`/`forms_codegen_runtime` (`NativeFieldPage.*`: the synthesized Field binds, edits,
+  validates and submits like an explicit one).
 - **Preview.** The scene-build preview (`tools/codegen/scene_session_form.cpp`) runs the same
   binding over a real `forms::Form` controller: a scripted click on a submit/reset button performs
   `submit_form_N`/`reset_form_N` (seeds, rules, first-invalid focus/report, `onSubmit`/`validate`),
-  and a committed edit in a form-bound widget reaches the controller as the generated adapter's
-  `set_value`. A form whose seeds or rules the collection cannot model keeps its buttons unrun with
-  a named reason instead of a guessed binding. The form-state notifications of section 10.4
-  (`onDirty`/`onSubmitting`/`onSubmitted`/`onValid`/`onSubmitCount`, `resetKey`) are not modeled in
-  the preview.
+  a committed edit in a form-bound widget reaches the controller as the generated adapter's
+  `set_value`, and a scripted Enter (`KeyDown` Enter) in a focused form-bound single-line field
+  submits its Form after the edit fold (multiline fields install no submit action). A form whose
+  seeds or rules the collection cannot model keeps its buttons unrun with a named reason instead
+  of a guessed binding (and its fields install no Enter submit). The form-state notifications of
+  section 10.4 (`onDirty`/`onSubmitting`/`onSubmitted`/`onValid`/`onSubmitCount`, `resetKey`) are
+  not modeled in the preview.
 - **Tests:** `lowering_tag_controls` (form and button lowering, diagnostics, the `preventDefault`
   idiom and its rejections), `forms_form_codegen`
-  (button outside a Form; the payload-free `onSubmit` shape and its parameterized twin;
-  template buttons bind the enclosing Form, a template Form/Field is rejected;
-  `forms_template_codegen`),
-  `forms_codegen_runtime` (a submit click focuses/reports and runs `onSubmit`;
-  a reset click restores the seeds; a realized row's submit/reset button drives the same single
-  controller), `scene_input` and `scene_form_session` (the preview's scripted submit/reset clicks run
-  the controller action; a virtual collection inside a Form is refused by name);
-  golden `tests/golden/codegen/FormPage.*`.
+  (button outside a Form; the payload-free `onSubmit` shape and its parameterized twin; a widget's
+  own `onSubmit` keeps both paths; template buttons bind the enclosing Form, a template Form/Field
+  is rejected; `forms_template_codegen`),
+  `forms_codegen_runtime` (a submit click focuses/reports and runs `onSubmit`; a reset click
+  restores the seeds; a realized row's submit/reset button drives the same single controller;
+  Enter in a form-bound field submits the same way, and multiline Enter inserts the break),
+  `scene_input` and `scene_form_session` (the preview's scripted submit/reset clicks and Enter in a
+  form-bound field run the controller action; a virtual collection inside a Form is refused by
+  name); golden `tests/golden/codegen/FormPage.*`.
 
 ## 6. Accessibility
 

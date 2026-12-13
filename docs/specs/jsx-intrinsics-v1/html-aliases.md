@@ -124,7 +124,8 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 | `value`, `defaultValue`, `placeholder`, `readOnly`, `disabled`, `maxLength`, `inputMode` | unchanged |
 | `autoComplete` | renamed `autofill`; `"off"` is dropped; tokens `email`, `username`, `current-password`, `new-password`, `one-time-code`, `name`, `tel`, `street-address`, `postal-code` pass; any other token is `HTML_ATTR` [Q19] |
 | `onChange` | unchanged; payload per [`common-and-events.md`](common-and-events.md) section 2 |
-| `checked`, `defaultChecked`, `name`, `required`, `pattern`, `min`, `max`, `step`, `minLength`, `multiple`, `accept`, `list`, `form`, `size` | `HTML_ATTR` (form and validation belong to the library `Form`/`Field`, [`forms-and-validation-v1.md`](../forms-and-validation-v1.md)) |
+| `checked`, `defaultChecked`, `min`, `max`, `step`, `minLength`, `multiple`, `accept`, `list`, `form`, `size` | `HTML_ATTR` (form and validation belong to the library `Form`/`Field`, [`forms-and-validation-v1.md`](../forms-and-validation-v1.md)) |
+| `name`, `required`, `pattern` | inside a `<form>`, a `label` + `input name` pair lowers onto a synthesized library `Field` (section 5.3 of [`forms-and-validation-v1.md`](../forms-and-validation-v1.md), #1140 item 1): `name`/`required` ride the `Field`, `pattern` becomes its glob validator; unpaired or outside a `form` they are `HTML_ATTR` |
 | `autoFocus`, `spellCheck`, `autoCapitalize`, `autoCorrect` | `HTML_ATTR`: not in V1 on inputs; `autoFocus` is available on a focusable `View` |
 
 ### 3.3 `textarea` (to `TextArea`)

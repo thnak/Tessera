@@ -109,8 +109,9 @@ void test_library_components_are_ordinary_components() {
         tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
-    // Field, the multi-root FieldLabel and FieldStatus it composes (ADR-133), Form and two pages.
-    check(result->size() == 6, "six components, one header-only base each");
+    // Field, the multi-root FieldLabel and FieldStatus it composes (ADR-133), Form and three
+    // pages (the third is the synthesized-field page of issue #1140 item 1).
+    check(result->size() == 7, "seven components, one header-only base each");
 
     const std::string field_header = file_text(*result, "Field.g.hpp");
     const std::string form_header = file_text(*result, "Form.g.hpp");
@@ -243,6 +244,30 @@ void test_form_state_binding_is_generated() {
           "submit reports the first invalid Field by name");
     check(source.find("this->child_2_.prop_onSubmit_();") != std::string::npos,
           "a successful submit invokes the onSubmit callback prop");
+    // #1140 item 2: Enter in a form-bound text widget submits the form through the runtime
+    // action (never a scene binding: the editor takes six of eight slots); a multiline widget
+    // gets the editor but no action, so its Enter stays the line break.
+    check(source.find("tessera::ui::text::EditController input_4_editor_;") != std::string::npos,
+          "a form-bound TextInput owns a generated editor");
+    check(
+        source.find("tessera::ui::text::bind_text_input_events(*node_4, this->input_4_runtime_)") !=
+            std::string::npos,
+        "the form-bound widget's key events reach its editor");
+    check(source.find("input_4_runtime_.set_submit_action(&Thunks<Self>::"
+                      "form_2_field_email_changed_submit_action, this)") != std::string::npos,
+          "the single-line widget installs the form submit action");
+    check(source.find("form_2_field_email_changed_submit_action(void* context)") !=
+              std::string::npos,
+          "the submit-action trampoline is generated");
+    check(source.find("(void)component->submit_form_2();") != std::string::npos,
+          "Enter runs the same submit path as the submit button");
+    check(source.find("input_4_editor_.buffer().text() != state->value.text") != std::string::npos,
+          "the editor buffer follows the controller (reset/external sync)");
+    // The multiline Field's TextArea: editor present, no submit action (Enter is the break).
+    check(source.find("this->input_8_editor_.set_multiline(true);") != std::string::npos,
+          "a form-bound TextArea's editor is multiline");
+    check(source.find("input_8_runtime_.set_submit_action") == std::string::npos,
+          "a multiline widget installs no form submit action");
 }
 
 // The library owns validation: generated code carries the rule strings as prop data only, and no

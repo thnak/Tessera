@@ -405,6 +405,16 @@ bool check_button_click_owner(NodeState& state, const jsx::JsxNode& element,
 
 bool lower_attribute(NodeState& state, const ElementInfo& element,
                      const jsx::JsxAttribute& attribute, ir::Node& node) {
+    // Issue #1140 item 1: a bare text input's form attributes reach here only unpaired (the pair
+    // synthesis consumes them in node_native_field.cpp). They keep their named rejection, now
+    // pointing at the pair, instead of the generic unknown-prop error.
+    if (element.alias_tag == "input" && (attribute.name == "name" || attribute.name == "required" ||
+                                         attribute.name == "pattern" || attribute.name == "form")) {
+        if (state.native_field_widget && attribute.name != "form") {
+            return true; // ride the synthesized Field props (node_native_field.cpp)
+        }
+        return native_field_attribute(state, attribute, state.form_depth > 0);
+    }
     if (attribute.name == "windowing") {
         return true; // read after the children are lowered (apply_windowing_attribute)
     }

@@ -44,6 +44,7 @@ add_library(tessera_codegen STATIC
     # ADR-066 item 3: whether a component needs the list/string helpers (issue #653).
     src/emit_list_ops.cpp
     src/emit_form_buttons.cpp
+    src/emit_form_submit.cpp
     src/emit_form_rules.cpp
     src/form_binding_rules.cpp
     src/emit_form_state.cpp
@@ -3853,21 +3854,59 @@ if (TESSERA_BUILD_TESTS)
     # over the committed bases, generated from the library IR by
     # `forms_codegen_tests --write`.
     if (EXISTS ${_tessera_codegen_golden_dir}/FormPage.g.hpp AND EXISTS
-        ${_tessera_codegen_golden_dir}/FieldPage.g.hpp)
+        ${_tessera_codegen_golden_dir}/FieldPage.g.hpp AND EXISTS
+        ${_tessera_codegen_golden_dir}/NativeFieldPage.g.hpp)
         add_executable(forms_codegen_runtime_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/forms_codegen_runtime_tests.cpp)
 
         target_include_directories(forms_codegen_runtime_tests PRIVATE
             ${_tessera_codegen_golden_dir}
             ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        # The generated editors of the form-bound widgets (issue #1140 item 2).
         target_link_libraries(forms_codegen_runtime_tests PRIVATE
             tessera_forms
             tessera_runtime
             tessera_scene
+            tessera_text_edit
             tessera_virtual)
         target_compile_features(forms_codegen_runtime_tests PRIVATE cxx_std_23)
 
         add_test(NAME forms_codegen_runtime COMMAND forms_codegen_runtime_tests)
+
+        # Issue #1140 item 2: Enter in a form-bound TextInput submits the form (the runtime
+        # half of the Enter proof; the codegen half is in forms_codegen).
+        add_executable(forms_enter_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/forms_enter_runtime_tests.cpp)
+
+        target_include_directories(forms_enter_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_link_libraries(forms_enter_runtime_tests PRIVATE
+            tessera_forms
+            tessera_runtime
+            tessera_scene
+            tessera_text_edit
+            tessera_virtual)
+        target_compile_features(forms_enter_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME forms_enter_runtime COMMAND forms_enter_runtime_tests)
+
+        # Issue #1140 item 1: the synthesized native Field binds like an explicit one
+        # (split out of forms_codegen_runtime_tests at the file-size limit).
+        add_executable(native_field_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/native_field_runtime_tests.cpp)
+
+        target_include_directories(native_field_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_link_libraries(native_field_runtime_tests PRIVATE
+            tessera_forms
+            tessera_runtime
+            tessera_scene
+            tessera_text_edit)
+        target_compile_features(native_field_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME native_field_runtime COMMAND native_field_runtime_tests)
     endif ()
 
     # `Form` binding rejection matrix: explicit controller-owned Field props, malformed seeds,

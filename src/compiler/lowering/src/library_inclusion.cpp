@@ -75,6 +75,52 @@ void add_referenced_library_components(std::span<const std::span<const Component
             components.push_back(make_library_component(*find_library_component(name)));
         }
     }
+    add_synthesized_field_components(components);
+}
+
+// Issue #1140 item 1: a synthesized `Field` (the label+input pair) references `comp::Field`
+// without an import, so the bundled declaration (and the FieldLabel/FieldStatus parts it composes,
+// ADR-133) joins whenever a lowered component tree names it -- unless a project component of that
+// name already won.
+bool tree_names_synthesized_field(const ir::Node& node) {
+    if (node.component == "comp::Field") {
+        return true;
+    }
+    for (const ir::Node& child : node.children) {
+        if (tree_names_synthesized_field(child)) {
+            return true;
+        }
+    }
+    if (node.fallback && tree_names_synthesized_field(*node.fallback)) {
+        return true;
+    }
+    if (node.item_template && tree_names_synthesized_field(*node.item_template)) {
+        return true;
+    }
+    return false;
+}
+
+void add_synthesized_field_components(std::vector<ir::Component>& components) {
+    const bool names_field =
+        std::any_of(components.begin(), components.end(), [](const ir::Component& component) {
+            return tree_names_synthesized_field(component.root);
+        });
+    const bool declared =
+        std::any_of(components.begin(), components.end(),
+                    [](const ir::Component& component) { return component.name == "Field"; });
+    if (!names_field || declared) {
+        return;
+    }
+    for (const char* name : {"Field", "FieldLabel", "FieldStatus"}) {
+        const bool part_declared =
+            std::any_of(components.begin(), components.end(),
+                        [name](const ir::Component& component) { return component.name == name; });
+        if (!part_declared) {
+            if (const LibraryComponent* library = find_library_component(name)) {
+                components.push_back(make_library_component(*library));
+            }
+        }
+    }
 }
 
 } // namespace tessera::compiler::lowering::internal
