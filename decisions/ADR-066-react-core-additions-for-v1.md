@@ -372,8 +372,10 @@ does not move (38 of 50 at the front end, 24 through the pipeline, unchanged fro
    to, so a `case` after `default` is unreachable and is rejected; every case of a reducer returns, so
    `break` is accepted and ignored rather than being a form the lowering has to model.
 
-**Still open from item 4.** The static `useContext` provider tree, and the generated C++ for a
-reducer state (below).
+**Still open from item 4.** Both items since landed: static `useContext` in #802 and the generated
+C++ for a reducer state (text-position record reads) in #833. The reducer's state parameter is
+bound by identity, not spelling, and computed fields in a spread case body
+(`{...state, count: state.count + 1}`) lower as a record update; see the addendum below.
 
 ### Step 4 evidence, part 2 (recorded 2026-11-22, issue #801)
 
@@ -416,10 +418,17 @@ preview and corpus path reported `TESSERA_IR_UNKNOWN_TYPE` while the CLI accepte
 is what kept `object-spread.tsx` out too: one of the two files the pipeline gained was already
 accepted by the CLI.
 
-**Still open.** The generated C++ for a reducer state. The IR is valid, but `codegen`'s text-value
-typing has no record table, so `<Text>{state.count}</Text>` reports `TESSERA_CODEGEN_UNSUPPORTED`.
-One slice: thread the module's record table through `printable_text_expression` and its eight call
-sites, and teach `declared_text_type` to resolve a dotted field through it.
+**Since landed.** The generated C++ for a reducer state: text-position record reads
+(`<Text>{state.count}</Text>`) finished in #833, and static `useContext` in #802. Two corpus
+shapes remained after that. First, the helper's state-parameter spelling: lowering resolved case
+names through the component's symbol table, so it only worked when the parameter and the binding
+were spelled alike (`state`/`state`) — a mismatch was unresolved, and a parameter colliding with
+an unrelated `useState` read the wrong cell silently. The parameter is now recorded on
+`ReducerInfo` (`state_param`) and bound to the cell by identity with a resolver alias that shadows
+component declarations, so `s.count` reads the reducer cell whatever the binding is called.
+Second, a computed field in a spread case return (`{...state, count: state.count + 1}`) went down
+the literal path and failed with `TESSERA_IR_LITERAL`; record updates now mirror record values'
+literal/computed dispatch. Literal fields lower exactly as before.
 
 
 ### Second spike corpus (recorded 2026-11-27, issue #660)

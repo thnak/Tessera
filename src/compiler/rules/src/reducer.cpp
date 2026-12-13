@@ -289,6 +289,7 @@ void check_use_reducer(Context& ctx, std::size_t index, const jsx::Statement& st
     info.name = statement.names[0];
     info.dispatch = statement.names[1];
     info.reducer = helper->name;
+    info.state_param = state_param.name;
     info.state_type = *state_type;
     // Each case must name one of the union's `type` literals, and each must return a record of the
     // state type. A case the union does not declare is a literal the dispatch table could never

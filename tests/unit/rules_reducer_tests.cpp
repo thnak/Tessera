@@ -54,6 +54,7 @@ void test_accepted_form() {
     }
     const rules::ReducerInfo& info = analysis.reducers[0];
     check_eq(info.name, "state", "the state binding");
+    check_eq(info.state_param, "state", "the helper's state parameter, as written");
     check_eq(info.dispatch, "dispatch", "the dispatch binding");
     check_eq(info.reducer, "reduce", "the helper");
     check_eq(info.state_type, "CounterState", "the state record name");
@@ -63,6 +64,26 @@ void test_accepted_form() {
         check_eq(info.cases[0].action, "increment", "the first case's action");
         check_eq(info.cases[1].action, "reset", "the second case's action");
     }
+}
+
+void test_state_parameter_name_is_recorded_as_written() {
+    // The helper's spelling is recorded verbatim even though the component binding differs: it is
+    // the only record of what the case bodies read, and lowering binds it by identity.
+    const auto fixture = analyze(module_with(
+        reduce_with("    case \"increment\":\n"
+                    "      return { count: s.count + 1 };\n"
+                    "    case \"reset\":\n"
+                    "      return { count: 0 };\n",
+                    "function reduce(s: CounterState, action: CounterAction): CounterState"),
+        "  const [sa, dispatch] = useReducer(reduce, { count: 0 });\n"));
+    check_eq(describe_all(*fixture), "", "a differently-spelled parameter is accepted");
+    const auto& analysis = only_component(*fixture);
+    check(analysis.reducers.size() == 1, "one reducer recorded");
+    if (analysis.reducers.size() != 1) {
+        return;
+    }
+    check_eq(analysis.reducers[0].state_param, "s", "the parameter spelling, recorded as written");
+    check_eq(analysis.reducers[0].name, "sa", "the component binding, recorded separately");
 }
 
 void test_default_clause_is_recorded() {
@@ -227,6 +248,7 @@ void test_nested_use_reducer_is_a_placement_error() {
 
 int main() {
     test_accepted_form();
+    test_state_parameter_name_is_recorded_as_written();
     test_default_clause_is_recorded();
     test_dispatch_only_body_is_an_inline_handler();
     test_reducer_must_be_a_module_helper();

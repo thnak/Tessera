@@ -31,6 +31,10 @@ struct ReducerInfo {
     std::string name;          // the state binding (`state`)
     std::string dispatch;      // the dispatch binding (`dispatch`)
     std::string reducer;       // the helper's name as written (`reduce`)
+    // The helper's state parameter name as written (`s`), which is independent of the component
+    // binding: lowering binds it to the cell by identity, so case bodies read through the
+    // parameter's spelling whatever it is.
+    std::string state_param;
     // The declared state record name (`CounterState`), which is the IR type of the state cell.
     std::string state_type;
     // The `type` literals of the action union, in `case` order (a `default` contributes none).
