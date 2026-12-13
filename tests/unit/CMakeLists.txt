@@ -4026,6 +4026,13 @@ target_link_libraries(paint_shadow_tests PRIVATE tessera_paint)
 
 add_test(NAME paint_shadow COMMAND paint_shadow_tests)
 
+add_executable(paint_shadow_overlay_tests
+    paint_shadow_overlay_tests.cpp)
+
+target_link_libraries(paint_shadow_overlay_tests PRIVATE tessera_frame tessera_paint)
+
+add_test(NAME paint_shadow_overlay COMMAND paint_shadow_overlay_tests)
+
 add_executable(paint_transform_tests
     paint_transform_tests.cpp)
 

@@ -254,6 +254,16 @@ bool capture_keeps_only_paint_visible_properties() {
                     near(percent.at(2).transform->m[5], -5.0f),
                 "percentages resolve against the node box") &&
          ok;
+
+    // An animated `box-shadow` is paint-only state (its reach is damage, never layout), so a tick
+    // sample must carry it to the paint pass: dropped here, the authoritative style's static
+    // shadow is all paint ever sees (issue #1731). The value is carried verbatim; the paint pass
+    // parses it, and the sampler has already interpolated it between ticks.
+    const PaintSamples shadowed = sample_paint(box, {{"box-shadow", "8px 0px 0px 0px #ff0000"}});
+    ok = expect(shadowed.size() == 1 && shadowed.at(2).box_shadow.has_value() &&
+                    *shadowed.at(2).box_shadow == "8px 0px 0px 0px #ff0000",
+                "an animated box-shadow is captured for paint") &&
+         ok;
     return ok;
 }
 
@@ -386,6 +396,49 @@ bool interpolation_blends_transform_components() {
     return ok;
 }
 
+bool interpolation_blends_box_shadow() {
+    Node box(2);
+    box.set_bounds({0, 0, 100, 50});
+    const PaintSamples previous =
+        sample_paint(box, {{"box-shadow", "0px 0px 0px 0px rgb(255, 0, 0)"}});
+    const PaintSamples current =
+        sample_paint(box, {{"box-shadow", "20px 0px 0px 0px rgb(0, 0, 255)"}});
+    bool ok =
+        expect(previous.size() == 1 && current.size() == 1 &&
+                   previous.at(2).box_shadow.has_value() && current.at(2).box_shadow.has_value(),
+               "both ticks carry a box-shadow sample");
+    const PaintSamples at_zero = interpolate_paint_samples(previous, current, 0.0);
+    const PaintSamples mid = interpolate_paint_samples(previous, current, 0.5);
+    const PaintSamples at_one = interpolate_paint_samples(previous, current, 1.0);
+    ok = expect(at_zero.at(2).box_shadow.has_value() &&
+                    *at_zero.at(2).box_shadow == *previous.at(2).box_shadow &&
+                    *at_one.at(2).box_shadow == *current.at(2).box_shadow,
+                "alpha 0/1 reproduce the tick shadows") &&
+         ok;
+    // The blend goes through the shadow interpolator: the offset lerps and the colour mixes, so
+    // the midpoint is a 10px shadow between red and blue, not either endpoint.
+    ok = expect(mid.at(2).box_shadow.has_value() &&
+                    mid.at(2).box_shadow->find("10px") != std::string::npos,
+                "alpha 0.5 blends the shadow list") &&
+         ok;
+    // A pair the interpolator cannot blend (mixed `inset`) holds the current tick discrete.
+    const PaintSamples inset =
+        sample_paint(box, {{"box-shadow", "inset 0px 0px 0px 0px rgb(0, 0, 0)"}});
+    const PaintSamples blended_inset = interpolate_paint_samples(inset, current, 0.5);
+    ok = expect(blended_inset.at(2).box_shadow.has_value() &&
+                    *blended_inset.at(2).box_shadow == *current.at(2).box_shadow,
+                "an unblendable shadow pair holds the current tick") &&
+         ok;
+    // A shadow the current tick no longer samples is dropped, not held (the caller's style owns
+    // the reverted value).
+    PaintSamples dropped = current;
+    dropped.erase(2);
+    ok = expect(interpolate_paint_samples(previous, dropped, 0.5).empty(),
+                "a dropped shadow sample is not held") &&
+         ok;
+    return ok;
+}
+
 bool interpolation_is_deterministic() {
     Node box(2);
     box.set_bounds({0, 0, 100, 50});
@@ -416,6 +469,7 @@ int main() {
     ok = capture_keeps_only_paint_visible_properties() && ok;
     ok = interpolation_blends_values_and_colors() && ok;
     ok = interpolation_blends_transform_components() && ok;
+    ok = interpolation_blends_box_shadow() && ok;
     ok = interpolation_is_deterministic() && ok;
     if (!ok) {
         tessera::testing::err() << "frame_pipeline_style_sync: FAILED\n";

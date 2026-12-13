@@ -37,6 +37,11 @@ struct PaintSample {
     std::optional<style::ColorRgba> background_color;
     // Border colors in paint order: top, right, bottom, left.
     std::array<std::optional<style::ColorRgba>, 4> border_colors;
+    // The `box-shadow` value verbatim (issue #1731): a shadow list is paint-only state whose
+    // interpolator already ran at sample time, so the tick pair blends the two strings with the
+    // animation shadow interpolator rather than re-parsing here. Carried as text because the
+    // paint pass owns the shadow grammar (lengths, `currentColor`, layer caps).
+    std::optional<std::string> box_shadow;
 };
 
 // A sorted flat map of node id -> sample. std::map allocated a node per entry every tick (and a
@@ -127,9 +132,10 @@ private:
 
 // Adds the paint-visible declarations of one animation sample to `scene_node`'s entry. A
 // `transform` value is resolved against the node's current box (percentages and the default
-// `transform-origin`); malformed values are ignored. Layout-feeding and text properties are never
-// captured: a `width` or `font-size` animation stays discrete per tick (its owner resolves it
-// through style/layout, not through this sample).
+// `transform-origin`); malformed values are ignored. A `box-shadow` value is carried verbatim
+// (the sampler already interpolated it; the paint pass parses it). Layout-feeding and text
+// properties are never captured: a `width` or `font-size` animation stays discrete per tick (its
+// owner resolves it through style/layout, not through this sample).
 void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
                           const std::vector<style::Declaration>& declarations);
 

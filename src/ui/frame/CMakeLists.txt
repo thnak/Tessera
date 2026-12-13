@@ -16,6 +16,12 @@ add_library(tessera_frame STATIC
 
 target_include_directories(tessera_frame PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
+# `frame_pipeline.cpp` reads the paint pass's shadow reach for interpolated damage (issue
+# #1731) and `interpolation.cpp` blends shadow lists with the animation interpolator; both
+# libraries' internal headers are their own, so those helpers are included from there.
+target_include_directories(tessera_frame PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/ui/paint
+    ${PROJECT_SOURCE_DIR}/src/ui/animation)
 
 target_link_libraries(tessera_frame PUBLIC
     tessera_animation_loop
