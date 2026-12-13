@@ -86,6 +86,12 @@ RouteTable make_table() {
     detail.path = "/orders/:id";
     detail.params = {ParamSpec{"id", ParamType::Int, {}}};
     config.routes.push_back(detail);
+    // Issue #1187 item 2: the deep routes' static segments win over `:id` (they are registered
+    // first, and the table prefers the more specific pattern).
+    config.routes.push_back(RouteDef{
+        "orders.deep", "/orders/deep", {}, Presentation::Page, false, DuplicatePolicy::Ignore});
+    config.routes.push_back(RouteDef{
+        "orders.deeper", "/orders/deeper", {}, Presentation::Page, false, DuplicatePolicy::Ignore});
     config.routes.push_back(RouteDef{
         "not_found", "/not-found", {}, Presentation::Page, false, DuplicatePolicy::Ignore});
     config.not_found_route = "not_found";
@@ -297,6 +303,12 @@ int main() {
           "reads\n          the layout's outlet context");
     check(nav_class(view) == "tsr-a nav active", "the NavLink stays active below its path");
 
+    go("/orders/deep");
+    check(texts(view) == "/orders/deep|id=|Orders|frame|wrap|deep=/orders/deep",
+          "a consumer below one intermediate reads the layout's outlet context (issue #1187)");
+    go("/orders/deeper");
+    check(texts(view) == "/orders/deeper|id=|Orders|frame|deep-wrap|wrap|deep=/orders/deeper",
+          "a consumer below two intermediates reads the layout's outlet context (issue #1187)");
     go("/");
     check(texts(view) == "/|id=|Orders|home", "leaving the layout removes it and the param clears");
 

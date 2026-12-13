@@ -202,11 +202,80 @@ void test_provider_over_slot_content() {
           "the sink moves the consumer instance in the caller's slot content");
 }
 
+// Issue #1187 item 2: the consumer is reached only through an intermediate component's own
+// children (`App` -> `Layout` slot -> `Wrapper` -> its own `AccentLabel`). The caller owns
+// `Wrapper`, not the label, so the slot sink must chain: `App` sets `Wrapper`'s forwarder, whose
+// sink re-delivers into `Wrapper`'s own sink list, which `Wrapper` registered on its label.
+ir::IrModule make_nested_module() {
+    ir::IrModule module = make_slot_module();
+    ir::Component wrapper;
+    wrapper.id = "comp::Wrapper";
+    wrapper.component_id = "85";
+    wrapper.name = "Wrapper";
+    wrapper.source = span(0, 1);
+    wrapper.root = node_of(ir::NodeKind::View, "node::11", "811", 140);
+    ir::Node label = node_of(ir::NodeKind::Component, "node::12", "812", 150);
+    label.component = "comp::AccentLabel";
+    wrapper.root.children.push_back(std::move(label));
+    module.components.push_back(std::move(wrapper));
+
+    // The slot content becomes the wrapper around the consumer, not the consumer itself.
+    for (ir::Component& candidate : module.components) {
+        if (candidate.name == "App") {
+            candidate.root.children.front().children.clear();
+            ir::Node wrap = node_of(ir::NodeKind::Component, "node::13", "813", 160);
+            wrap.component = "comp::Wrapper";
+            candidate.root.children.front().children.push_back(std::move(wrap));
+        }
+    }
+    return module;
+}
+
+void test_nested_consumer_through_intermediate() {
+    ir::IrModule module = make_nested_module();
+    const auto result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), result ? std::string() : result.error().front());
+    if (!result) {
+        return;
+    }
+    std::string all;
+    for (const codegen::GeneratedFile& file : *result) {
+        all += file.text;
+    }
+    // The label is no longer the caller's instance: the caller must not set it directly.
+    check(all.find("void on_slot_context_ThemeContext(std::function<void(const Theme&)> sink);") !=
+              std::string::npos,
+          "the layout still exposes its sink registry");
+    check(all.find(".on_slot_context_ThemeContext([this](const Theme& value) {") !=
+              std::string::npos,
+          "the caller registers its sink on the layout for the wrapper's slot");
+    check(all.find(".set_forwarded_ThemeContext(value);") != std::string::npos,
+          "the caller's sink sets the intermediate's forwarded setter, not a consumer it does not "
+          "own");
+    check(all.find("forwarded_value_ThemeContext_ = value;") != std::string::npos,
+          "the setter stores the forwarded value");
+    check(all.find("void set_forwarded_ThemeContext(const Theme& value);") != std::string::npos,
+          "the intermediate exposes the forwarded setter");
+    check(all.find("WrapperBase<Self>::apply_props()") != std::string::npos,
+          "the intermediate has an apply_props pass (the forwarded push lives there)");
+    std::size_t at = 0;
+    int hits = 0;
+    while ((at = all.find("set_environment_theme(forwarded_value_ThemeContext_)", at)) !=
+           std::string::npos) {
+        ++hits;
+        ++at;
+    }
+    check(hits >= 1, "the intermediate's sink reaches its consumer through the forwarded value");
+    check(all.find("sink(forwarded_value_ThemeContext_);") != std::string::npos,
+          "the intermediate's registry delivers the stored forwarded value to sinks below");
+}
+
 } // namespace
 
 int main() {
     test_consumer_surface_and_default();
     test_provider_over_slot_content();
+    test_nested_consumer_through_intermediate();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

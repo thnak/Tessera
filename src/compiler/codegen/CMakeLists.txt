@@ -107,6 +107,7 @@ add_library(tessera_codegen STATIC
     src/emit_props.cpp
     src/emit_record_props.cpp
     src/emit_provider_push.cpp
+    src/emit_forwarded_context.cpp
     src/emit_virtual.cpp
     src/emit_virtual_geometry.cpp
     src/emit_virtual_scroll.cpp
@@ -1388,6 +1389,9 @@ if (TESSERA_BUILD_TESTS)
                         ${_tessera_router_shim_dir}/Filters.g.hpp
                         ${_tessera_router_shim_dir}/Paged.g.hpp
                         ${_tessera_router_shim_dir}/TesseraNavigateReplace.g.hpp
+                        ${_tessera_router_shim_dir}/Wrapper.g.hpp
+                        ${_tessera_router_shim_dir}/DetailLabel.g.hpp
+                        ${_tessera_router_shim_dir}/DeepWrapper.g.hpp
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_router_shim_dir}
                     COMMAND codegen_router_shim_emit ${_tessera_router_shim_dir}
                     DEPENDS codegen_router_shim_emit
@@ -1403,7 +1407,10 @@ if (TESSERA_BUILD_TESTS)
                     ${_tessera_router_shim_dir}/Dual.g.hpp
                     ${_tessera_router_shim_dir}/Filters.g.hpp
                     ${_tessera_router_shim_dir}/Paged.g.hpp
-                    ${_tessera_router_shim_dir}/TesseraNavigateReplace.g.hpp)
+                    ${_tessera_router_shim_dir}/TesseraNavigateReplace.g.hpp
+                    ${_tessera_router_shim_dir}/Wrapper.g.hpp
+                    ${_tessera_router_shim_dir}/DetailLabel.g.hpp
+                    ${_tessera_router_shim_dir}/DeepWrapper.g.hpp)
                 target_include_directories(codegen_router_shim_runtime_tests PRIVATE
                     ${_tessera_router_shim_dir}
                     ${_tessera_codegen_base_dev_dir}/router_shim)

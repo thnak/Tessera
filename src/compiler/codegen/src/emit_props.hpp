@@ -132,19 +132,54 @@ struct SlotContext {
 
 // True when `apply_props()` has anything to do: an instance prop or a provider.
 [[nodiscard]] bool needs_apply_props(const ir::Component& owner,
-                                     const std::vector<ComponentInstance>& instances);
+                                     const std::vector<ComponentInstance>& instances,
+                                     const ir::IrModule& module);
+
+// One context an intermediate component forwards to a consumer below its instances (issue
+// #1187 item 2): the context's name and the C++ type of its value. The component exposes a
+// `set_forwarded_<Ctx>` setter and keeps its own sink list for the consumers below.
+struct ForwardedContext {
+    std::string context;
+    std::string cpp_type;
+};
 
 // Provider side: the sink registry declaration, its `on_slot_context_<Ctx>` definition and the
 // per-update delivery to the registered sinks (emitted inside `apply_props()`).
-void emit_slot_context_declarations(CppWriter& writer, const std::vector<SlotContext>& contexts);
+void emit_slot_context_declarations(CppWriter& writer, const std::vector<SlotContext>& contexts,
+                                    const std::vector<ForwardedContext>& forwarded);
 [[nodiscard]] bool emit_slot_context_definitions(CppWriter& writer, const ir::Component& owner,
                                                  const std::vector<SlotContext>& contexts,
                                                  std::string& error);
 void emit_slot_context_pushes(CppWriter& writer, const ir::Component& owner,
                               const std::vector<SlotContext>& contexts, std::string& error);
+[[nodiscard]] bool
+emit_forwarded_context_definitions(CppWriter& writer, const ir::Component& owner,
+                                   const std::vector<ForwardedContext>& forwarded);
+void emit_forwarded_context_pushes(CppWriter& writer, const ir::Component& owner,
+                                   const ir::IrModule& module,
+                                   const std::vector<ComponentInstance>& instances,
+                                   const std::vector<ForwardedContext>& forwarded);
+// True when an instance of the component named by `component_id` carries an unshadowed consumer
+// of `context` — itself or below it — so a value pushed into the instance must be re-delivered
+// onwards (issue #1187 item 2; defined in emit_provider_push.cpp).
+[[nodiscard]] bool instance_transits(const ir::IrModule& module, const std::string& component_id,
+                                     const std::string& context);
+// True when `component` exposes `set_forwarded_<context>` — it forwards the context instead of
+// consuming it itself (issue #1187 item 2).
+[[nodiscard]] bool component_forwards(const ir::IrModule& module, const ir::Component& component,
+                                      const std::string& context);
+// The forwarded declaration lines for one `forwarded_contexts` result (emit_forwarded_context.cpp).
+void emit_forwarded_declarations(CppWriter& writer, const std::vector<ForwardedContext>& forwarded);
+// The contexts `owner` forwards to consumers below its instances (issue #1187 item 2).
+[[nodiscard]] std::vector<ForwardedContext>
+forwarded_contexts(const ir::Component& owner, const ir::IrModule& module,
+                   const std::vector<ComponentInstance>& instances);
 
 // Caller side: after `build()` of the instance `ordinal` of `target`, one sink per slot context
 // that sets the consumers inside `instance_node`'s slot content. True when anything was emitted.
+bool emit_forward_hookup(CppWriter& writer, const ir::IrModule& module, unsigned ordinal,
+                         const ir::Component& target, const ir::Component& owner,
+                         const std::vector<ComponentInstance>& owner_instances);
 bool emit_slot_context_hookup(CppWriter& writer, const ir::IrModule& module,
                               const ir::Node& instance_node, unsigned ordinal,
                               const ir::Component& target);
