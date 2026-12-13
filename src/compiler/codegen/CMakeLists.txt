@@ -3864,6 +3864,24 @@ if (TESSERA_BUILD_TESTS)
         target_compile_features(forms_codegen_runtime_tests PRIVATE cxx_std_23)
 
         add_test(NAME forms_codegen_runtime COMMAND forms_codegen_runtime_tests)
+
+        # Issue #1140 item 2: Enter in a form-bound TextInput submits the form (the runtime
+        # half of the Enter proof; the codegen half is in forms_codegen).
+        add_executable(forms_enter_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/forms_enter_runtime_tests.cpp)
+
+        target_include_directories(forms_enter_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_link_libraries(forms_enter_runtime_tests PRIVATE
+            tessera_forms
+            tessera_runtime
+            tessera_scene
+            tessera_text_edit
+            tessera_virtual)
+        target_compile_features(forms_enter_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME forms_enter_runtime COMMAND forms_enter_runtime_tests)
     endif ()
 
     # `Form` binding rejection matrix: explicit controller-owned Field props, malformed seeds,

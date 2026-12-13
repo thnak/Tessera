@@ -181,14 +181,15 @@ inline ir::Component make_form_page() {
 
     // Issue #1140 item 2: a multiline Field. Its `TextArea` gets the generated editor but no
     // submit action, so Enter stays the line break. Last Field, so the indexes above stay put;
-    // the runtime tests locate it by walking, not by a fixed slot count.
-    ir::Node bio = node_of(ir::NodeKind::Component, "node::11", "511", span(430, 120, 13, 5, 80));
+    // the runtime tests locate it by walking, not by a fixed slot count. Ordinals 13/14: the
+    // item-5 virtual list below took 9..12 when it landed first.
+    ir::Node bio = node_of(ir::NodeKind::Component, "node::13", "513", span(430, 120, 13, 5, 80));
     bio.component = "comp::Field";
     bio.props.emplace("name", text("bio"));
     bio.props.emplace("label", text("Bio"));
     {
         ir::Node area =
-            node_of(ir::NodeKind::TextArea, "node::12", "512", span(440, 20, 14, 7, 20));
+            node_of(ir::NodeKind::TextArea, "node::14", "514", span(440, 20, 14, 7, 20));
         bio.children.push_back(std::move(area));
     }
 
