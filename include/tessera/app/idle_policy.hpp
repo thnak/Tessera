@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/runtime/frame_pacer.hpp"
+#include "tessera/runtime/timer_queue.hpp"
 
 #include <cstdint>
 
@@ -43,6 +44,28 @@ inline constexpr double kFrameRetryWaitSeconds = 0.002;
         return wait;
     }
     return max_wait > 0.0 ? max_wait : 0.0;
+}
+
+// The single-window driver's park budget: the nearer of the pacer deadline and the runtime loop's
+// next timer, clamped to the same bound. The timer is a wake source (ADR-050 section 5 item 2),
+// so a driver that parks only on the pacer wakes late for every timer tick -- and, on the first
+// run after a build, only wakes early on input, so a fast mouse drag delivers the accumulated
+// periods in a burst and the driven counters run ahead of wall time (issues #1292/#1293). The
+// group driver already joins both deadlines in `WindowDevice::next_wait_seconds`; this is the
+// same join for the per-window loop. `kNoDeadline` (no timer armed) never shortens the park, and
+// a due timer (a zero wait) asks for no park at all.
+[[nodiscard]] constexpr double
+idle_wait_with_timer_seconds(const runtime::PaceDecision& decision, double timer_wait_seconds,
+                             double max_wait = kMaxIdleWaitSeconds) noexcept {
+    const double pacer_wait = idle_wait_seconds(decision, max_wait);
+    if (!(timer_wait_seconds < pacer_wait)) {
+        return pacer_wait;
+    }
+    const double cap = max_wait > 0.0 ? max_wait : 0.0;
+    if (!(timer_wait_seconds > 0.0)) {
+        return 0.0;
+    }
+    return timer_wait_seconds < cap ? timer_wait_seconds : cap;
 }
 
 // True when a produced host frame must be painted and presented. A frame the runtime requested but
