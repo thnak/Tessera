@@ -538,7 +538,7 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
       the runs so a later line's shadow never darkens an earlier line's glyphs), interpolated, and
       layout/ink-box invariant — `src/ui/paint/paint_text_shadow.cpp`,
       `tests/unit/paint_text_shadow_tests.cpp` (PR #667).
-- [ ] #615 `clip-path` basic shapes — [ADR-068](decisions/ADR-068-clip-state-in-a-storage-buffer.md)
+- [x] #615 `clip-path` basic shapes — [ADR-068](decisions/ADR-068-clip-state-in-a-storage-buffer.md)
       (Accepted) moved clip state into a per-frame storage buffer so `ellipse()`, elliptical `inset()`
       radii and `polygon()` can reach the fragment shader with a CPU reference both agree on.
       Landed as library slices: #669 RHI 1.12 null + Vulkan, #671 `ClipStateTable` and shader on the
@@ -594,7 +594,7 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       `gen::<Component>Base<Self>` plus a scaffolded developer class; the legacy output, the
       merger and `EmitMode` are deleted — `src/compiler/codegen/src/emit_base.cpp`,
       `tests/unit/codegen_base_tests.cpp`, `tests/golden/codegen/*.g.hpp`.
-- [ ] #211 (docs describe the one path) — the follow-up documentation slice.
+- [x] #211 (docs describe the one path) — closed by #335 (ADR-008 superseded, workflow guide, compiler.md, jsx-subset, CLAUDE.md, AGENTS.md).
 - [x] #81/ADR-048: embed the compiled stylesheet blob as a `constexpr` array (serializer/loader
       landed) — no `TESSERA_CG_STYLESHEET_NOT_EMBEDDED` for embedded sheets —
       `src/compiler/codegen/src/emit_stylesheet_embed.cpp`,
@@ -620,7 +620,7 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       `docs/design/animation-runtime.md` §9, tests `transition_wiring` and the app-host
       `css_animation_starts_from_the_installed_keyframes` case. The five transition rows in
       `stylesheet-property-status-v1.md` §8 are `applied`.
-- [ ] #158: ADR-051 accepted; #70 leftovers, one slice each: cross-file props aliases; object-literal prop defaults; stable
+- [x] #158: ADR-051 accepted; #70 leftovers, one slice each: cross-file props aliases; object-literal prop defaults; stable
       component identity (inserting a component keeps other ids and goldens) — stable identity
       landed (`src/compiler/ids/src/assign_identity.cpp`, `tests/unit/ir_ids_stability_tests.cpp`)
       and cross-file props aliases landed
@@ -631,9 +631,10 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       validate_record_value}.cpp`, spec `docs/specs/ir-v1.md` §2.2/§4.3 with §9/§9.1/§12 in
       `docs/specs/ir-v1-expr.md`, `irVersion` stays 1 and a module without records is byte-identical,
       tests `ir_record_writer`/`ir_record_table`/`ir_record_value`).
-      Still to do: object-literal lowering for `useState` initials and prop defaults (ADR-051 slice 3),
-      then codegen struct + designated initialization (slice 4, after the #218/#219 codegen migration)
-      and evaluator parity (slice 5).
+      Slice 3 (object-literal lowering for `useState` initials and prop defaults) landed in
+      `604cfe212` (#339, `tests/unit/lowering_record_value_tests.cpp`); slice 4 (codegen struct +
+      designated initialization) and slice 5 (evaluator parity, `tests/unit/ir_eval_record_tests.cpp`)
+      followed (#833/#834 series; `codegen_record_*` tests); #158 closed 2026-11-15.
 - [x] Scene-side `EventType::Scroll` for virtual collections — dispatch test —
       `include/tessera/ui/scene/event.hpp`, `tests/unit/scene_scroll_event_tests.cpp`.
 - [x] Dynamic `orientation`/`columns`/`overscan` on virtual lists/grids — codegen runtime test —
@@ -705,10 +706,12 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       properties in `@layer` and the engine's own cascade resolves it in light, dark and high
       contrast (`theme_source`, `docs/specs/theme-source-v1.md`); the evidence and the three engine
       gaps are recorded in ADR-064 item 6.
-- [ ] Behavior hooks in the front end (ADR-064, waits for Acceptance): spec #638, analyzer and lowering
-      #639, code generation #641.
-- [ ] Custom hooks by inlining (ADR-065, waits for Acceptance): #645 expansion pass, #646
-      diagnostics, #647 typings, member names and preview state carry, #648 documentation sweep.
+- [x] Behavior hooks in the front end: spec #638, analyzer and lowering #639, code generation
+      #641 — all closed; the slices landed ahead of ADR-064's Acceptance (the ADR itself stays
+      Proposed, item 6 Accepted).
+- [x] Custom hooks by inlining: #645 expansion pass, #646 diagnostics, #647 typings, member
+      names and preview state carry, #648 documentation sweep — all closed; landed ahead of
+      ADR-065's Acceptance (the ADR itself stays Proposed).
 - [ ] React core additions (ADR-066, Proposed on purpose per owner direction 2026-11-22, so its
       items are open): #651 cheap acceptances **done** (arrow components, `export default function`,
       `import React`, `memo`, `StrictMode`/`Profiler`, `useId`, `useLayoutEffect`, the safe
