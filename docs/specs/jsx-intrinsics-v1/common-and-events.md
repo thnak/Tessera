@@ -114,7 +114,11 @@ boundary unchanged, so its readable fields are the handler's (`e.x`, `e.pointerI
 2. A handler may declare fewer parameters than the payload, never more than one: `onClick={() => ...}`
    and `onClick={(e) => ...}` are both accepted; `(a, b)` is `TESSERA_JSX_TYPE_MISMATCH`.
 3. **Inline setter arrow** (9.2): the parameter, if present, is typed by the event row and may be
-   used in arguments through member access (`e.target.value`, `e.key`). Examples that are accepted:
+   used in arguments through member access (`e.target.value`, `e.key`). The readable fields of
+   the payload records above (`e.value`, `e.x`, `e.key`, ...) are exposed to every action
+   expression of an inline handler — a setter, a service call, a store action or a condition —
+   not only to a setter (#1221, #1235; the two text records share the `value` field). Examples
+   that are accepted:
 
    ```tsx
    <TextInput value={name} onChange={(e) => setName(e.target.value)} />

@@ -246,6 +246,38 @@ void test_scalar_callback_value_reaches_a_setter() {
     check(generated.has_value() && !generated->empty(), "the scalar callback generates");
 }
 
+// #1235 item 2, dispatch half: ADR-066 item 4 limits `dispatch` to `dispatch({ type: "x" })` —
+// the action union carries only the `type` literal, so a payload member is refused with
+// `TESSERA_REACT_REDUCER_FORM` rather than silently dropped. Carrying a payload would change the
+// reducer's dispatch-table semantics and needs its own decision; this pins the refusal.
+void test_dispatch_payload_is_refused() {
+    const std::string text =
+        "type CounterState = { count: int };\n"
+        "type CounterAction = { type: \"increment\" } | { type: \"reset\" };\n"
+        "function reduce(state: CounterState, action: CounterAction): CounterState {\n"
+        "  switch (action.type) {\n"
+        "    case \"increment\":\n"
+        "      return { count: state.count + 1 };\n"
+        "    case \"reset\":\n"
+        "      return { count: 0 };\n"
+        "  }\n"
+        "}\n"
+        "export function A() {\n"
+        "  const [state, dispatch] = useReducer(reduce, { count: 0 });\n"
+        "  return <Button onClick={() => dispatch({ type: \"increment\", by: 2 })}><Text>x</Text></Button>;\n"
+        "}\n";
+    const Fixture file(text, nullptr);
+    lowering::ModuleLoweringResult lowered = lower(file);
+    check(!lowered.has_value(), "a dispatch carrying a payload member is refused");
+    if (!lowered) {
+        const std::string code = lowered.error().empty()
+                                     ? std::string()
+                                     : std::string(lowered.error().front().code);
+        check(code == "TESSERA_REACT_REDUCER_FORM",
+              "the refusal names the limited dispatch form: " + code);
+    }
+}
+
 } // namespace
 
 int main() {
@@ -254,6 +286,7 @@ int main() {
     test_text_value_reaches_a_service_call();
     test_text_submit_value_reaches_a_setter();
     test_scalar_callback_value_reaches_a_setter();
+    test_dispatch_payload_is_refused();
     if (jsx_test::failures == 0) {
         tessera::testing::out() << "effect payload #1235 tests passed\n";
     }
