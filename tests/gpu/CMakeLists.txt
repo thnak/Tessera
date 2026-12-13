@@ -866,7 +866,8 @@ if (TARGET tessera_rhi_vulkan)
     # rules, transforms, clips, one-draw batching, the table limit and frames in flight. Skips
     # without a Vulkan device.
     add_executable(gradient_gpu_tests
-        batched2d/gradient_gpu_tests.cpp)
+        batched2d/gradient_gpu_tests.cpp
+        batched2d/gradient_gpu_transform_checks.cpp)
     target_link_libraries(gradient_gpu_tests PRIVATE tessera_gpu tessera_rhi_vulkan)
     add_test(NAME gradient_gpu COMMAND gradient_gpu_tests)
     set_tests_properties(gradient_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")

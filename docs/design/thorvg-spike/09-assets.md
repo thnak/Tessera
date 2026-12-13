@@ -26,7 +26,8 @@ rendering, never the other way around.
   generator:
   - `/` is the only separator; a single optional leading `/` is stripped; `\` is invalid;
   - no empty segments (`//`), no `.` or `..` segments, no trailing `/`;
-  - allowed characters `A-Z a-z 0-9 . _ - /`;
+  - allowed characters `A-Z a-z 0-9 . _ - + @ ~ ( ) [ ] /` (the normative statement is
+    `assets.images` in [`project-config-v1.md`](../../specs/project-config-v1.md); #1727);
   - lookup is **case-sensitive**; a differently-cased name is `not_found`, a malformed one is
     `invalid_name`.
 

@@ -116,6 +116,28 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             locals.push_back({param.name + ".y", param.name + ".y", "float"});
             locals.push_back({param.name + ".width", param.name + ".width", "float"});
             locals.push_back({param.name + ".height", param.name + ".height", "float"});
+            // The pointer identity and modifier state of the record (#1728): `pointerId` is the
+            // uint32 device id, `button` the schema's code (0 left, 1 middle, 2 right, 3 back,
+            // 4 forward, 5 other; `common-and-events.md` section 2). The C++ `PointerButton`
+            // enumerator order differs (Left, Right, Middle), so the code is spelled out rather
+            // than cast. A callback prop carries the same record, so a drag that crosses a
+            // component boundary keeps the id it started with.
+            locals.push_back({param.name + ".pointerId",
+                              "static_cast<int>(" + param.name + ".pointer_id)", "int"});
+            locals.push_back(
+                {param.name + ".button",
+                 "(" + param.name +
+                     ".button == tessera::ui::PointerButton::Left ? 0 : " + param.name +
+                     ".button == tessera::ui::PointerButton::Middle ? 1 : " + param.name +
+                     ".button == tessera::ui::PointerButton::Right ? 2 : " + param.name +
+                     ".button == tessera::ui::PointerButton::Back ? 3 : " + param.name +
+                     ".button == tessera::ui::PointerButton::Forward ? 4 : " + param.name +
+                     ".button == tessera::ui::PointerButton::Other ? 5 : -1)",
+                 "int"});
+            locals.push_back({param.name + ".shift", param.name + ".shift", "bool"});
+            locals.push_back({param.name + ".ctrl", param.name + ".ctrl", "bool"});
+            locals.push_back({param.name + ".alt", param.name + ".alt", "bool"});
+            locals.push_back({param.name + ".meta", param.name + ".meta", "bool"});
             continue;
         }
         if (param.type == "ContextMenuEvent" && !param.name.empty()) {

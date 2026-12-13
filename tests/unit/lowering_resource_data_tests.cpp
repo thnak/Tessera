@@ -10,6 +10,7 @@
 #include "tessera/compiler/ir/ir_json.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>
@@ -165,7 +166,7 @@ int main() {
     test_structured_data_types();
     test_structured_data_diagnostics();
     if (failures == 0) {
-        std::cout << "lowering resource data tests passed\n";
+        tessera::testing::out() << "lowering resource data tests passed\n";
     }
     return failures == 0 ? 0 : 1;
 }

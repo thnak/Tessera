@@ -11,6 +11,7 @@
 #include "tessera/compiler/ir/ir_json.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>
@@ -464,7 +465,7 @@ int main() {
     test_deferred_value_over_a_prop();
     test_key_matches_the_method_parameters();
     if (failures == 0) {
-        std::cout << "lowering resource tests passed\n";
+        tessera::testing::out() << "lowering resource tests passed\n";
     }
     return failures == 0 ? 0 : 1;
 }

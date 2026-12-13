@@ -90,8 +90,20 @@ Rules:
   keeps its state. A component may forward its own slot into another component
   (`<Menu>{children}</Menu>`, `<Card header={header}>`). Slot content is always the caller's, as
   for `children`. IR rules: [`ir-v1-slots.md`](ir-v1-slots.md).
-- **A callback prop may carry one scalar** (#1069). Besides `() => void` and `(e: Record) => void`, a
-  prop may be `(value: int) => void`, `(value: float) => void` or `(value: bool) => void`; its IR type is
+- **A callback prop may carry one scalar or one event payload** (#1069, #1728). Besides `() => void`, a
+  prop may be `(value: int) => void`, `(value: float) => void`, `(value: bool) => void`, or
+  `(e: PointerEvent) => void` (or another payload record,
+  [`common-and-events.md`](jsx-intrinsics-v1/common-and-events.md) section 2: `ClickEvent`, `KeyEvent`,
+  `TextChangeEvent`, `ScrollEvent`, ...). An event-typed prop's IR type is the record name itself
+  (as for a form `onChange`), and the generated member is
+  `std::function<void(const tessera::ui::PointerEventInfo&)>` — the same record an intrinsic handler
+  on that event receives, so
+  a drag crosses a component boundary with `pointerId`, `button` and the modifier state intact. The
+  caller binds it with an annotated arrow (`onPaint={(e: PointerEvent) => setX(e.x)}`) or forwards its
+  own such prop (`<Pad onPaint={onPaint} />`); the callee calls it with its handler's whole payload
+  (`onPaint(e)`), never a field of it, and a different record on either side is an error naming both.
+  A record-typed prop is a callback (`onPaint: PointerEvent` is the same declaration). Its IR type for
+  the scalar forms is
   `callback<int>`, `callback<float>` or `callback<bool>`, and the generated member is
   `std::function<void(int)>` (resp. `float`, `bool`). The callee calls it with a pure expression of
   that type (`onChange(clamp(value + step, min, max))`); the caller binds it with an arrow whose single

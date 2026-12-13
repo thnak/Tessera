@@ -8,6 +8,7 @@
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>
@@ -272,7 +273,7 @@ int main() {
     test_a_ternary_of_service_calls();
     test_a_use_without_a_call_still_compiles();
     if (failures == 0) {
-        std::cout << "services frontend tests passed\n";
+        tessera::testing::out() << "services frontend tests passed\n";
     }
     return failures == 0 ? 0 : 1;
 }

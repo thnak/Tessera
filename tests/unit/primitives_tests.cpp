@@ -7,6 +7,7 @@
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <fstream>
 #include <iterator>
@@ -460,9 +461,9 @@ int main() {
     test_progress();
     test_disclosure();
     if (jsx_test::failures != 0) {
-        std::cerr << jsx_test::failures << " check(s) failed\n";
+        tessera::testing::err() << jsx_test::failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "primitives tests passed\n";
+    tessera::testing::out() << "primitives tests passed\n";
     return 0;
 }

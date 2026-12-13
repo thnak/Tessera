@@ -6,10 +6,11 @@
 // in package order and the shader ids with their SPIR-V includes, and each clash or bad
 // contribution stops the run with a stable code naming the packages.
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <string>
 #include <string_view>
@@ -26,7 +27,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -86,7 +87,7 @@ constexpr std::string_view kFrag =
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "usage: add_on_resources_cli_tests <codegen-cli>\n";
+        tessera::testing::err() << "usage: add_on_resources_cli_tests <codegen-cli>\n";
         return 2;
     }
     const std::string cli = argv[1];
@@ -208,9 +209,14 @@ int main(int argc, char** argv) {
           "two add-ons contributing one asset name (case-insensitively) collide");
     fs::remove(other / "icons" / "A.svg");
     write_file(other / "icons" / "has space.svg", "<svg/>");
-    check(run() == 1 && log_has("TESSERA_PACKAGE_ASSET_NAME"),
-          "an asset name outside the embedded set's charset is rejected");
+    check(run() == 1 && log_has("TESSERA_PACKAGE_ASSET_NAME") &&
+              log_has("the character ` ` is not allowed"),
+          "an asset name outside the embedded set's charset is rejected, naming the character");
     fs::remove(other / "icons" / "has space.svg");
+    // #1727: export punctuation in an add-on asset name embeds like any other name.
+    write_file(other / "icons" / "glow(1)@2x.svg", "<svg/>");
+    check(run() == 0, "a parenthesized/@ add-on asset name merges: " + read_file(log));
+    fs::remove(other / "icons" / "glow(1)@2x.svg");
     check(run() == 0, "distinct asset names merge: " + read_file(log));
 
     // Shaders.
@@ -266,10 +272,10 @@ int main(int argc, char** argv) {
     check(run() == 0, "the fixture is valid again: " + read_file(log));
 
     if (failures != 0) {
-        std::cerr << "add_on_resources_cli: " << failures << " failure(s)\n";
+        tessera::testing::err() << "add_on_resources_cli: " << failures << " failure(s)\n";
         return 1;
     }
     fs::remove_all(work, ignored);
-    std::cout << "add_on_resources_cli: ok\n";
+    tessera::testing::out() << "add_on_resources_cli: ok\n";
     return 0;
 }

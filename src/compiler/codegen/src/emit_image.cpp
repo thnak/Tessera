@@ -60,32 +60,6 @@ std::optional<std::string_view> literal_text_of(const ir::Expr* expr) {
     return std::nullopt;
 }
 
-// The normalized-asset-name rule of include/tessera/ui/assets/asset_bundle.hpp (the normative
-// source; codegen must not link the UI, so the ~15 lines are mirrored here exactly as
-// emit_vector.cpp mirrors the equivalent charset for SVG names). '/' is the only separator, one
-// optional leading '/' is stripped, no empty/"."/".." segments, no trailing '/', and only
-// A-Z a-z 0-9 '.' '_' '-' '/'. Lookup is case-sensitive.
-bool charset_ok(std::string_view name) {
-    std::size_t segment_start = 0;
-    for (std::size_t index = 0; index <= name.size(); ++index) {
-        if (index == name.size() || name[index] == '/') {
-            const std::string_view segment = name.substr(segment_start, index - segment_start);
-            if (segment.empty() || segment == "." || segment == "..") {
-                return false;
-            }
-            segment_start = index + 1;
-            continue;
-        }
-        const char c = name[index];
-        const bool allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                             (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
-        if (!allowed) {
-            return false;
-        }
-    }
-    return !name.empty();
-}
-
 // A literal `src` is a project-relative path or an `https://` URL (#1300 decision 1: the scheme
 // decides). A path has Windows style backslashes normalized to the '/' the bundle name rule
 // requires, the optional leading '/' dropped, and the segment/charset rule checked. A URL is kept
@@ -112,10 +86,10 @@ bool normalize_src(std::string_view src, std::string& out, std::string& error) {
     if (!path.empty() && path.front() == '/') {
         path.erase(path.begin());
     }
-    if (!charset_ok(path)) {
+    std::string reason;
+    if (!asset_name_ok(path, reason)) {
         return fail(error, "`Image` node `src` `" + std::string(src) +
-                               "` is not a normalized project-relative asset path (an absolute "
-                               "path, a `..` escape, an empty segment or a disallowed character)");
+                               "` is not a normalized project-relative asset path: " + reason);
     }
     out = std::move(path);
     return true;
@@ -209,6 +183,57 @@ bool parse_srcset(const ir::Node& node, std::string_view text, std::vector<SrcSe
 }
 
 } // namespace
+
+// The normalized-asset-name rule of include/tessera/ui/assets/asset_bundle.hpp (codegen must not
+// link the UI, so the lines are mirrored here; the normative statement is `assets.images` in
+// docs/specs/project-config-v1.md). '/' is the only separator, one optional leading '/' is stripped
+// by the caller, no empty/"."/".." segments, no trailing '/', and only
+// A-Z a-z 0-9 '.' '_' '-' '+' '@' '~' '(' ')' '[' ']' '/'. Lookup is case-sensitive. On failure the
+// reason names the offending character or segment (#1727): a file renamed by an export tool must
+// not need a hex dump to find the one byte the charset refuses. Declared in emit_image.hpp (not
+// the anonymous namespace) because emit_image_remote.cpp's placeholder path shares it.
+bool asset_name_ok(std::string_view name, std::string& reason) {
+    if (name.empty()) {
+        reason = "the path is empty";
+        return false;
+    }
+    std::size_t segment_start = 0;
+    for (std::size_t index = 0; index <= name.size(); ++index) {
+        if (index == name.size() || name[index] == '/') {
+            const std::string_view segment = name.substr(segment_start, index - segment_start);
+            if (segment.empty()) {
+                reason = "an empty path segment";
+                return false;
+            }
+            if (segment == "." || segment == "..") {
+                reason = "the segment `" + std::string(segment) + "` is not allowed";
+                return false;
+            }
+            segment_start = index + 1;
+            continue;
+        }
+        const char c = name[index];
+        const bool allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                             (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' ||
+                             c == '+' || c == '@' || c == '~' || c == '(' || c == ')' || c == '[' ||
+                             c == ']';
+        if (!allowed) {
+            const auto byte = static_cast<unsigned char>(c);
+            if (byte < 0x20 || byte == 0x7F) {
+                constexpr char kHex[] = "0123456789abcdef";
+                reason = "the control character U+00";
+                reason += kHex[(byte >> 4) & 0xF];
+                reason += kHex[byte & 0xF];
+            } else {
+                reason = "the character `" + std::string(1, c) + "`";
+            }
+            reason += " is not allowed in an asset name ([A-Za-z0-9._/+@~()\\[\\]/] and `/` "
+                      "separators only)";
+            return false;
+        }
+    }
+    return true;
+}
 
 // A structured `sources` list (ADR-092, #1299) lowers to one `ResponseSources`: each group's
 // candidates carry the group index, and the group's `sizes` becomes `group_sizes[group]`. The
