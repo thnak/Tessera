@@ -179,6 +179,30 @@ bool lower_button_type(NodeState& state, const ElementInfo& element,
 
 } // namespace
 
+// #1210: the browser popover attribute family (`popover`, `popovertarget`,
+// `popovertargetaction`, `showPopover`, `hidePopover`, `togglePopover`) names top-layer behavior
+// Tessera does not have; the library `Popover`/`Menu` components over `<Overlay>` are the mapping.
+// Checked for every element, alias or intrinsic: the family is rejected with the one suggestion
+// rather than the generic unknown-prop diagnostic.
+constexpr std::string_view kPopoverFamilySuggestion =
+    "use the library `Popover` (or `Menu`) component over `<Overlay>`";
+constexpr std::string_view kPopoverFamily[] = {
+    "popover",     "popovertarget", "popovertargetaction",
+    "showPopover", "hidePopover",   "togglePopover"};
+
+bool reject_popover_family_attribute(NodeState& state, const jsx::JsxAttribute& attribute) {
+    for (const std::string_view name : kPopoverFamily) {
+        if (attribute.name == name) {
+            fail_node(state, "TESSERA_JSX_SUBSET_HTML_ATTR",
+                      "`" + std::string(attribute.name) +
+                          "` has no V1 meaning: Tessera has no `popover` attribute or top layer",
+                      attribute.span, std::string(kPopoverFamilySuggestion));
+            return true;
+        }
+    }
+    return false;
+}
+
 // `ol start`, `ol reversed` and `li value` (html-aliases.md section 3.7): the alias row renames
 // them to `aria-*` pairs the marker painter reads. Only a rename to an `aria-*` name is applied
 // here (the other renames are still spec text); the value must be static, as the pair is emitted
@@ -186,6 +210,9 @@ bool lower_button_type(NodeState& state, const ElementInfo& element,
 // handled.
 std::optional<bool> lower_alias_attribute(NodeState& state, const ElementInfo& element,
                                           const jsx::JsxAttribute& attribute, ir::Node& node) {
+    if (reject_popover_family_attribute(state, attribute)) {
+        return false;
+    }
     if (element.alias_tag.empty()) {
         return std::nullopt;
     }

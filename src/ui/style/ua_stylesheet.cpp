@@ -51,6 +51,11 @@ std::string_view ua_stylesheet_text() noexcept {
     // Chrome's `disc`/`circle`/`square` by nesting depth and `decimal` for `ol`; the painter draws
     // it for a `role="listitem"` child.
     //
+    // `menu` (#1210): Chrome styles `<menu>` exactly like `<ul>` (`margin: 1em 0`, 40px start
+    // padding, `list-style-type: disc`), matched through the tag the alias keeps like `ul`. The
+    // alias injects `role="menu"` for accessibility, but a hand-written `<View role="menu">` (the
+    // library Menu's popup) is not a browser list and keeps no indent — the same rule as `ul`.
+    //
     // Tables (issue #543, docs/design/table-layout.md): the tags select by the tag the alias keeps,
     // like `pre`. `table` is `display: table`, `box-sizing: border-box` and `border-spacing: 2px`
     // as in Chrome, and shrinks to its content in a block parent (the inline marker, as for
@@ -72,8 +77,8 @@ std::string_view ua_stylesheet_text() noexcept {
            "Text[aria-level=\"6\"] { font-size: 0.67em; margin: 2.33em 0; }\n"
            "Text[role=\"paragraph\"] { display: block; margin: 1em 0; }\n"
            "Text[role=\"link\"] { color: #0000ee; text-decoration: underline; }\n"
-           "ul, ol { margin: 1em 0; padding-left: 40px; }\n"
-           "ul { list-style-type: disc; }\n"
+           "ul, ol, menu { margin: 1em 0; padding-left: 40px; }\n"
+           "ul, menu { list-style-type: disc; }\n"
            "ol { list-style-type: decimal; }\n"
            "ul ul, ol ul { list-style-type: circle; }\n"
            "ul ul ul, ol ul ul, ul ol ul, ol ol ul { list-style-type: square; }\n"

@@ -43,6 +43,7 @@ against it.
 |---|---|---|---|---|
 | `div`, `section`, `article`, `main`, `header`, `footer`, `nav`, `aside`, `figure` | `View` | - | mapped | Landmark roles are not in the accessibility role list, so none is injected |
 | `ul`, `ol` | `View` | `role="list"` | mapped | The user-agent sheet gives the list its marker type (`disc`, `circle`, `square` by depth; `decimal` for `ol`); the items draw it ([`list-style.md`](../../design/list-style.md)). `ol start` and `reversed` become `aria-start` and `aria-reversed` (section 3.7) |
+| `menu` | `View` | `role="menu"` | mapped | A browser `<menu>` is an inline list of commands, styled like `ul` by the user-agent sheet; items are `role="menuitem"` rows. It is **not** the library `Menu` button (section 3.8): an inline popup is a `Menu`/`Popover` component over `<Overlay>` (issue #1210) |
 | `p` | `Text` | `role="paragraph"` | mapped | the role lets the user-agent sheet give it a margin ([`ua-audit.md`](../../reference/ua-audit.md)) |
 | `li` | `View` | `role="listitem"` | mapped | Draws the inherited `list-style-type` marker outside its box, or inside the first line of its first `Text` for `list-style-position: inside` ([`list-style-inside.md`](../../design/list-style-inside.md)); numbered by position among the list's items, moved by `ol start`/`reversed` and reset by `value` (section 3.7) |
 | `span`, `figcaption` | `Text` | - | mapped | As a child of `Text`, `span` is an inline span ([`elements-basic.md`](elements-basic.md) section 2.1) |
@@ -102,6 +103,7 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 | `class` | `HTML_ATTR`: write `className` |
 | `accessKey`, `title`, `lang`, `dir`, `draggable`, `contentEditable`, `data-*` | `HTML_ATTR`: no V1 meaning; `title` is not a tooltip (use the overlay service or `aria-label`) |
 | `hidden` | `HTML_ATTR`: use `{cond && <X />}` or `style={{ display: "none" }}` |
+| `popover`, `popovertarget`, `popovertargetaction`, `showPopover`, `hidePopover`, `togglePopover` | `HTML_ATTR` on every element, alias or intrinsic (issue #1210): Tessera has no top layer; use the library `Popover` (or `Menu`) component over `<Overlay>` |
 | `button type="button"` | accepted, dropped |
 | `button type="submit"` or `"reset"` | the click runs the enclosing `form`'s submit or reset (section 3.8); outside a `form` it is a codegen error, with `onClick` beside it `TESSERA_IR_UNSUPPORTED`; any other `type` is `HTML_ATTR` |
 | `disabled` | unchanged (`props.disabled`) |
@@ -263,7 +265,7 @@ rejected tag has none, and the two lists agree.
 | `picture`, `source` | planned | #1159 | `picture` is rewritten to its `img` (section 5.1): one media-less `<source srcSet>` folds onto the `img`'s `srcSet`, other sources become the structured `sources` prop (#1299); a `source` outside a `picture` is `TESSERA_JSX_SUBSET_HTML_TAG` |
 | `video`, `audio`, `track`, `canvas` | planned | #1158 | The media ADR question. Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
 | `dialog` | planned | #1052 | The overlay service and library components ([`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md)) |
-| `menu`, `popover` | planned | #1210 | The overlay service and library components |
+| `popover` | rejected | - | There is no `<popover>` element: `popover` is a browser attribute; use the library `Popover` component over `<Overlay>` (issue #1210). The attribute family is rejected in section 3.1 |
 | `title`, `style` | planned | #1209 | None: the app shell, `tessera.json` and `import "./file.css"` replace them. `title` waits for the window-title setting, `style` for the stylesheet engine |
 | `noscript`, `template`, `slot` | rejected | - | There is no scripting-disabled state, no inert fragment and no shadow-DOM slot; a component or fragment is the reusable markup and `children` is the slot (ADR-059 section 1) |
 | `iframe`, `embed`, `object`, `script` | rejected | - | They need a web engine or a JavaScript runtime (ADR-024, ADR-059 owner answer 5). Permanent; the `dangerouslySetInnerHTML` prop is on the same list and keeps its own `TESSERA_JSX_SUBSET_DOM` |

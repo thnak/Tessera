@@ -155,6 +155,14 @@ int main() {
     ok &= value_is(virtual_list, "margin-top", "0");
     const style::ComputedStyle virtual_grid = compute_for("VirtualGrid", "", {{"role", "list"}});
     ok &= value_is(virtual_grid, "padding-left", "0");
+    // `<menu>` is styled like `<ul>` in Chrome (issue #1210), matched through the tag the alias
+    // keeps; a hand-written `<View role="menu">` (the library Menu's popup) stays bare.
+    const style::ComputedStyle menu = compute_for("View", "", {{"role", "menu"}}, false, "menu");
+    ok &= value_is(menu, "padding-left", "40px");
+    ok &= value_is(menu, "margin-top", "1em");
+    const style::ComputedStyle menu_popup = compute_for("View", "", {{"role", "menu"}});
+    ok &= value_is(menu_popup, "padding-left", "0");
+    ok &= value_is(menu_popup, "margin-top", "0");
 
     // Group A tags (issue #541) match through the tag the alias keeps: a block `pre`, the
     // `blockquote` indent and the `hr` rule. A plain Text or View is untouched.

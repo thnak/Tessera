@@ -69,7 +69,7 @@ void test_schema_version_and_counts() {
     check(schema::type_records().size() == 18,
           "18 payload records (section 2 plus ImageLoadEvent #1358, ContextMenuEvent #1327 "
           "and LongPressEvent #1328)");
-    check(schema::aliases().size() == 101, "60 mapped/partial and 41 unmapped aliases");
+    check(schema::aliases().size() == 101, "61 mapped/partial and 40 unmapped aliases");
     check(schema::dom_types().size() == 14, "14 DOM types (html-aliases.md section 4)");
     // 128 since ADR-068 slice 4 added `clip-path` (issue #672); 130 with `list-style-type` and
     // `list-style-position` (issue #541); 147 with the `-webkit-mask*` longhand aliases (#617).
@@ -337,6 +337,30 @@ void test_aliases() {
     check(form != nullptr && form->status == schema::AliasStatus::Mapped &&
               schema::find_library_lowering("form", "") != nullptr,
           "form is mapped and lowers onto the library Form (#1134)");
+    // #1210: `<menu>` is the browser's inline list of commands (`View` + `role="menu"`), never the
+    // library `Menu` button; there is no `<popover>` element at all.
+    const schema::AliasRow* menu = schema::find_alias("menu");
+    check(menu != nullptr && menu->status == schema::AliasStatus::Mapped &&
+              menu->target == "View" && menu->inject.size() == 1 &&
+              menu->inject[0].name == "role" && menu->inject[0].value == "menu" &&
+              schema::find_library_lowering("menu", "") == nullptr,
+          "menu maps to a View with role menu (#1210)");
+    const schema::AliasRow* popover = schema::find_alias("popover");
+    check(popover != nullptr && popover->status == schema::AliasStatus::Rejected &&
+              popover->issue == 0 && !popover->note.empty(),
+          "there is no popover element (#1210)");
+    bool popover_family_rejected = true;
+    for (const char* name : {"popover", "popovertarget", "popovertargetaction", "showPopover",
+                             "hidePopover", "togglePopover"}) {
+        bool found = false;
+        for (const schema::AliasAttr& attr : schema::common_alias_attrs()) {
+            found = found || (attr.name == name && attr.kind == schema::AliasAttrKind::Reject &&
+                              attr.suggestion.find("Popover") != std::string_view::npos);
+        }
+        popover_family_rejected = popover_family_rejected && found;
+    }
+    check(popover_family_rejected,
+          "the browser popover attribute family is rejected with the library suggestion (#1210)");
     check(schema::find_alias("nosuchtag") == nullptr, "an unknown lowercase tag is not found");
 
     // Issue #1041: tags that lower onto a library component resolve through their own table.
