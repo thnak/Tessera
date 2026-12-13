@@ -130,6 +130,11 @@ struct AppliedStyle {
 struct AppliedStyleKey {
     const void* storage = nullptr;
     ParentFill parent_fill = ParentFill::None;
+    ParentFlex parent_flex;
+    // The margins a contents ancestor declared for this node, edge for edge: two nodes
+    // sharing a style but sitting under hosts declaring different margins must not share the
+    // applied Yoga style, which carries those margins.
+    ParentMargins parent_margins;
     // Two nodes can share a computed style's storage but sit under different query containers, so
     // the same `width: 50cqw` resolves to different pixels. The context is part of the key.
     ContainerUnits container;
@@ -148,7 +153,13 @@ struct AppliedStyleKeyHash {
         const std::uint64_t mixed =
             (reinterpret_cast<std::uintptr_t>(key.storage) >> 4) * 0x9E3779B97F4A7C15ULL;
         const std::uint64_t base = mixed ^ (static_cast<std::uint64_t>(key.parent_fill) << 61);
-        return hash_container(base, key.container);
+        const std::uint64_t flex =
+            (static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(key.parent_flex.grow)) << 32) ^
+            std::bit_cast<std::uint32_t>(key.parent_flex.shrink) ^
+            (key.parent_flex.has_grow ? 0x2545F4914F6CDD1DULL : 0ULL) ^
+            (key.parent_flex.has_shrink ? 0x9E3779B97F4A7C15ULL : 0ULL);
+        const std::uint64_t margins = parent_margins_digest(key.parent_margins);
+        return hash_container(base ^ flex * 0x9E3779B97F4A7C15ULL ^ margins, key.container);
     }
 };
 
@@ -244,7 +255,8 @@ private:
 // Re-applies the style of a node whose layout digest changed and refreshes every fact the frame
 // path reads off it (layout_retained_style.cpp).
 void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input,
-                      ParentFill parent_fill);
+                      ParentFill parent_fill, ParentFlex parent_flex,
+                      const ParentMargins& parent_margins);
 
 // The digest the retained tree compares to decide whether a node's Yoga style must be rebuilt:
 // the style's layout digest mixed with the node's container-query context. A container resize that

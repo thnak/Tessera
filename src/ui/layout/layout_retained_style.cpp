@@ -19,6 +19,8 @@
 namespace tessera::ui::layout::detail {
 
 using detail::apply_parent_fill_style;
+using detail::apply_parent_flex_style;
+using detail::apply_parent_margins_style;
 using detail::apply_style;
 using detail::is_keyword;
 using detail::order_value;
@@ -60,10 +62,12 @@ std::uint64_t applied_style_digest(const LayoutInput& input) noexcept {
 // the retained tree equal to the from-scratch one: `apply_style` only writes the longhands the
 // style *has*, so a longhand the author just removed would otherwise keep its old Yoga value.
 void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input,
-                      ParentFill parent_fill) {
+                      ParentFill parent_fill, ParentFlex parent_flex,
+                      const ParentMargins& parent_margins) {
     // A sibling that shares the style's storage was already applied this pass: copy the result.
     const std::shared_ptr<const void> storage = input.style.identity();
-    const AppliedStyleKey key{storage.get(), parent_fill, input.container_units()};
+    const AppliedStyleKey key{storage.get(), parent_fill, parent_flex, parent_margins,
+                              input.container_units()};
     if (storage != nullptr) {
         if (const auto found = state.applied.find(key); found != state.applied.end()) {
             const AppliedStyle& template_style = found->second;
@@ -75,9 +79,11 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
             retained.aux->walk.grid = template_style.grid;
             retained.aux->walk.display_none = template_style.display_none;
             retained.aux->walk.child_fill = template_style.child_fill;
+            retained.aux->walk.parent_flex = parent_flex;
+            retained.aux->text.parent_margins_digest = parent_margins_digest(parent_margins);
             retained.aux->walk.rtl = template_style.rtl;
             retained.aux->walk.sizes_to_content = template_style.sizes_to_content;
-            retained.aux->walk.order = template_style.order;
+            retained.aux->text.order = template_style.order;
             retained.aux->style.text_style = template_style.text_style;
             retained.aux->text.pad_left = template_style.pad_left;
             retained.aux->text.pad_top = template_style.pad_top;
@@ -94,6 +100,11 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
     element.container = input.container_units();
     apply_style(retained.node, input.style, element);
     apply_parent_fill_style(retained.node, input.style, parent_fill);
+    apply_parent_flex_style(retained.node, input.style, parent_flex);
+    // As in the cold builder, the forwarded margins land only off the grid-item path (the grid
+    // engine owns a grid item's margins); the retained tree has no grid-item root, so this is
+    // unconditional here.
+    apply_parent_margins_style(retained.node, input.style, parent_margins, element);
     retained.aux->walk.style_digest = applied_style_digest(input);
     retained.aux->walk.viewport_dependent = viewport_unit_reads() != viewport_reads;
     invalidate_fit(retained); // text style, padding and `display` all feed the text-fit fact
@@ -102,10 +113,12 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
     retained.aux->walk.display_none =
         is_keyword(input.style.find(style::PropertyId::Display), "none");
     retained.aux->walk.child_fill = parent_fill_of(retained.node, input.style);
+    retained.aux->walk.parent_flex = parent_flex;
+    retained.aux->text.parent_margins_digest = parent_margins_digest(parent_margins);
     retained.aux->walk.rtl = is_keyword(input.style.find(style::PropertyId::Direction), "rtl");
     retained.aux->walk.sizes_to_content =
         is_keyword(input.style.find(style::PropertyId::FieldSizing), "content");
-    retained.aux->walk.order = order_value(input.style);
+    retained.aux->text.order = order_value(input.style);
     retained.aux->style.text_style = text::text_style_from(input.style);
     // The input builder already resolved the paragraph's features against the sheet's
     // `@font-feature-values` table; layout has no sheet pointer of its own (issue #1031).
@@ -130,7 +143,7 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
         entry.child_fill = retained.aux->walk.child_fill;
         entry.rtl = retained.aux->walk.rtl;
         entry.sizes_to_content = retained.aux->walk.sizes_to_content;
-        entry.order = retained.aux->walk.order;
+        entry.order = retained.aux->text.order;
         entry.text_style = retained.aux->style.text_style;
         entry.pad_left = retained.aux->text.pad_left;
         entry.pad_top = retained.aux->text.pad_top;

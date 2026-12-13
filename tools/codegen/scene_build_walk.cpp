@@ -202,6 +202,16 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
     // A Stage is an ordinary box in the 2D scene (ADR-126), like a View with an accessible name.
     scene.set_element_kind(
         instance || node.kind == ir::NodeKind::Stage ? "View" : ir::node_kind_name(node.kind));
+    if (instance) {
+        // Generated hosts are typed by component name (emit_composition.cpp); the cascade key is
+        // that name, and the host default (ADR-136) keys on it. Report the callee name when the
+        // module is known, otherwise the IR reference, so the preview host matches native code.
+        if (const ir::Component* callee = find_callee(node); callee != nullptr) {
+            scene.set_component_name(callee->name);
+        } else {
+            scene.set_component_name(node.component);
+        }
+    }
 
     // The IR span of the JSX element this node came from (issue #171's `source.patch` slice). It is
     // recorded here because this is the last point that holds the `ir::Node`: the scene node

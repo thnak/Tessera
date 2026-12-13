@@ -79,6 +79,19 @@ std::string reported(const cli::StyleInfoResult& result, std::string_view proper
     return {};
 }
 
+// The first node in the preview tree carrying `component_name`, anywhere below the session root.
+const ui::Node* find_component_host(const ui::Node& node, std::string_view component_name) {
+    if (node.component_name() == component_name) {
+        return &node;
+    }
+    for (const auto& child : node.children()) {
+        if (const ui::Node* found = find_component_host(*child, component_name)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
 // The index of the first matched rule whose selector is `selector`, or `npos`.
 std::size_t rule_index(const cli::StyleInfoResult& result, std::string_view selector) {
     for (std::size_t index = 0; index < result.matched.size(); ++index) {
@@ -360,6 +373,38 @@ export function Empty(): Node {
     }
 }
 
+void test_component_host_is_named_and_contents() {
+    // The preview host must carry the callee name just like generated code, or the cascade cannot
+    // see it as a component host and the ADR-136 contents default never reaches the preview.
+    constexpr std::string_view kHosted = R"(export function Page(): Node {
+  return (
+    <View>
+      <Card />
+    </View>
+  );
+}
+export function Card(): Node {
+  return <View><Text>Hello</Text></View>;
+}
+)";
+    cli::CanvasSessionSource source = source_for(kHosted, "ui/Hosted.tsx");
+    // An empty selection previews the entry's first component, which sorts `Card` before `Page`
+    // and would preview the callee itself; the host under test exists only when `Page` renders it.
+    source.component = "Page";
+    cli::CanvasSceneSession session;
+    expect(session.start(source).empty(), "the hosted source starts");
+    const ui::Node* root = session.root();
+    expect(root != nullptr, "the hosted session has a tree");
+    const ui::Node* host = root != nullptr ? find_component_host(*root, "Card") : nullptr;
+    if (host == nullptr) {
+        expect(false, "the hosted page has a Card host");
+        return;
+    }
+    expect(host->component_name() == "Card", "the preview host carries the callee component name");
+    expect(computed_of(session, *host, "display") == "contents",
+           "the preview host resolves to the ADR-136 contents default");
+}
+
 } // namespace
 
 int main() {
@@ -369,6 +414,7 @@ int main() {
     test_box_is_the_nodes_own();
     test_missing_node_is_no_such_node();
     test_empty_rule_block_is_not_invented();
+    test_component_host_is_named_and_contents();
     test_style_report_json();
     if (failures() != 0) {
         tessera::testing::err() << "scene_canvas_style: " << failures() << " failure(s)\n";

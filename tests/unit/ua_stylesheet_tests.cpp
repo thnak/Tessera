@@ -111,6 +111,16 @@ int main() {
                      *host.find("background-color") != "#efefef",
                  "the user-agent sheet must not style a component host named Button");
 
+    // A component host is `display: contents` by default (issue #1237, ADR-136), at user-agent
+    // origin: flex sizing on the callee's root reaches the caller's parent. Any author
+    // declaration on the host wins it back a box, and a non-host keeps its own display.
+    ok &= value_is(compute_for("Card", "", {}, true), "display", "contents");
+    ok &= value_is(compute_for("Card", "Card { display: flex; }", {}, true), "display", "flex");
+    ok &= value_is(compute_for("View", "View { display: contents; }"), "display", "contents");
+    ok &= expect(compute_for("Card", "").find("background-color") == nullptr ||
+                     *compute_for("Card", "").find("background-color") != "#efefef",
+                 "a contents host takes no built-in control look");
+
     // Controls do not inherit `line-height` (a browser resets it to `normal`).
     ok &= value_is(compute_for("Button", ""), "line-height", "normal");
     // The inline-block shrink is a marker the layout resolves per parent: a flex item stretches.

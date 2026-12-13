@@ -409,6 +409,7 @@ void CompiledStyleSheet::add_to_cascade(const StyleNode& node, CascadeTable& cas
         cascade.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
                                  source_order, match.rule->layer);
     }
+    add_host_display(node, cascade);
 }
 
 std::optional<ComputedStyle>
@@ -452,6 +453,11 @@ ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedS
         memo_items_.push_back(
             {static_cast<std::uint32_t>(match.rule - rules_.data()), match.specificity});
     }
+    if (node.component_host) {
+        // Sentinel: a universal/class selector matches hosts and plain nodes alike, so the matched
+        // list alone would share a memo entry (and its `display`) across the two.
+        memo_items_.push_back({UINT32_MAX, Specificity{}});
+    }
     ++compute_stats_.matches;
     if (const ComputedStyle* hit = has_inline ? nullptr : memo_.find(parent, memo_items_)) {
         ++compute_stats_.memo_hits;
@@ -463,6 +469,7 @@ ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedS
         table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
                                source_order, match.rule->layer);
     }
+    add_host_display(node, table); // the memo sentinel above keys this declaration
     if (has_inline) {
         // After every rule in source order; the origin already ranks inline above author rules.
         std::uint64_t source_order = std::numeric_limits<std::uint64_t>::max() / 2;

@@ -56,7 +56,8 @@ const ir::Component* Builder::find_callee(const ir::Node& node) const {
         return nullptr;
     }
     for (const ir::Component& candidate : module_->components) {
-        if (candidate.id == node.component || candidate.name == node.component) {
+        if (candidate.id == node.component || candidate.component_id == node.component ||
+            candidate.name == node.component) {
             return &candidate;
         }
     }

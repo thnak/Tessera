@@ -146,7 +146,7 @@ Light, dark and density come from the tokens in section 6.
 `tcal-picker`, `tcal-pick` (`-selected`/`-plain`, `-today`/`-other`, `-enabled`/`-disabled`),
 `tcal-presets` (`-list`/`-row`), `tcal-preset-slot`, `tcal-preset` (`-on`/`-off`,
 `-enabled`/`-disabled`). Component hosts `CalendarMonth`, `CalendarRow`, `CalendarDay`, `MonthGrid`,
-`YearGrid`, `CalendarPresets`, `CalendarPresetItem` are `display: contents`. Tokens: surface-hover,
+`YearGrid`, `CalendarPresets`, `CalendarPresetItem` are `display: contents` (the component-host default, ADR-136; `calendar.css` restates it). Tokens: surface-hover,
 accent, accent-hover, accent-subtle, on-accent, on-accent-subtle, on-surface(-muted), border,
 border-width, radius-md, control-height, focus-ring(-width), opacity-disabled, space-1/2/3, font
 tokens.

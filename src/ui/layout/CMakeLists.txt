@@ -64,6 +64,13 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(grid_layout_tests PRIVATE tessera_layout)
     add_test(NAME grid_layout COMMAND grid_layout_tests)
 
+    # The component-host default (issue #1237, ADR-136): `display: contents` lets a callee root's
+    # flex sizing reach the caller's parent, proven against hand-derived boxes.
+    add_executable(component_host_layout_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/component_host_layout_tests.cpp)
+    target_link_libraries(component_host_layout_tests PRIVATE tessera_layout)
+    add_test(NAME component_host_layout COMMAND component_host_layout_tests)
+
     add_executable(grid_auto_repeat_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_auto_repeat_tests.cpp)
     target_link_libraries(grid_auto_repeat_tests PRIVATE tessera_layout)

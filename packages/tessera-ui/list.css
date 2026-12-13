@@ -5,6 +5,9 @@
 
 .tlst {
   display: flex;
+  /* Border-box: `width: 100%` must include the border, or the list stands a border-width wider
+     than its container (the host no longer shrink-wraps it, ADR-136). */
+  box-sizing: border-box;
   width: 100%;
   margin: 0px;
   padding: 0px;
@@ -22,6 +25,9 @@
 
 .tli {
   display: flex;
+  /* Border-box, as `.tlst`: a row's `width: 100%` includes its padding and edges, so rows
+     exactly fill the list instead of bleeding past its right border. */
+  box-sizing: border-box;
   width: 100%;
   flex-direction: row;
   align-items: center;

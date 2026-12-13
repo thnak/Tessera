@@ -7,9 +7,11 @@
    narrow.css makes the layout one pane at a time. */
 
 /* A component's host box would shrink-wrap its content and hide the flex sizing of what it holds.
-   SettingsPage is deliberately absent: its root is the page's `<Scroll>`, and a `display: contents`
-   host would flatten that Scroll out of the layout tree (its Card would become a `.detail` child
-   and the scroller would measure no content). */
+   The component-host default (ADR-136) already makes every host `display: contents`; this rule
+   restates it so the sheet reads standalone. SettingsPage is the one deliberate exception below:
+   its root is the page's `<Scroll>`, and a contents host above a scroller breaks the content-size
+   measurement (`produce_scroll_content` reads the Scroll's direct children's bounds, so a
+   zero-size host would zero the extent and the card below the fold would be unreachable). */
 Shell,
 Sidebar,
 ListPane,
@@ -22,6 +24,15 @@ SideRow,
 MdRun,
 ListRow {
   display: contents;
+}
+
+/* The SettingsPage exception (above): the host is the flex item that carries the Scroll, so it
+   keeps a real box; the Scroll's own `.s-page` sizing then applies inside it. */
+SettingsPage {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0px;
 }
 
 .app {

@@ -27,6 +27,6 @@ Heading, Divider, Spacer, Card and Stack replaced the plain `View` classes the f
 the card; tracked in #1167), Select, Badge, Tooltip and a navigation shell, each an issue. The display name is the library
 `TextField` (it restates `Field`'s label/helper/error because `Field` needs a surrounding `Form`, #1064).
 
-`Spacer` and `Stack` rely on two author type selectors in `layout.css` (`Spacer`, `Stack` match the component host by
-name, `display: contents`): a component host box otherwise sizes to its content, so a grow or a cross-axis stretch never
-reached the flex parent.
+`Spacer` and `Stack` rely on the component-host default (ADR-136): a host is `display: contents`, so a grow or a
+cross-axis stretch on the root reaches the flex parent. The two type selectors in `layout.css` restate that default;
+they are kept so the sheet reads standalone.

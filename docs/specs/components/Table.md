@@ -101,4 +101,4 @@ no `aria-sort`, no row header cells, no zebra by index.
 ## 10. Decisions and open questions
 
 - DEC1: flex rows with equal cells instead of the table engine, because component hosts break `display: table-row` parentage.
-- Open: should a type selector (as `Stack` in `layout.css`) make hosts `display: contents` so the real table engine can be used?
+- Open: component hosts are `display: contents` by default now (ADR-136), so the type-selector question is answered; whether the real table engine's parentage survives a contents host is still open (the grid engine today treats a contents item as a plain item, see ADR-136's consequences).

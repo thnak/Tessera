@@ -35,10 +35,13 @@ using detail::apply_block_auto_margin_fill;
 using detail::apply_parent_fill_style;
 using detail::apply_root_min_height;
 using detail::apply_style;
+using detail::child_flex_of;
+using detail::child_margins_of;
 using detail::is_keyword;
 using detail::order_value;
 using detail::paint_padding_px;
 using detail::parent_fill_of;
+using detail::parent_margins_digest;
 using detail::ParentFill;
 using detail::root_auto_margin_offset;
 using detail::with_element_font_size;
@@ -93,6 +96,7 @@ void set_measure(RetainedTreeState& state, RetainedNode& retained, RetainedMeasu
 }
 
 RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, ParentFill parent_fill,
+                        ParentFlex parent_flex, const ParentMargins& parent_margins,
                         RetainedNode* hint = nullptr);
 
 // Counts `node` once when the sync is what turned it from clean to dirty (perf::Counter::
@@ -104,13 +108,23 @@ void count_if_dirtied(YGNodeRef node, bool was_dirty) {
 }
 
 // The container half of `sync_node`: sync every child, order them by CSS `order`, and reconcile.
-void sync_children(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input) {
+void sync_children(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input,
+                   const ParentMargins& effective_margins) {
     retained.aux->lists.desired.clear();
+    // The margins this node's children inherit: forwarded through a contents node from its own
+    // effective set, consumed by a boxed one - resolved against this node's viewport context,
+    // as the cold builder does. The effective set is threaded down by `sync_node`'s caller;
+    // only its digest is retained per node (see RetainedText), never the words.
+    LayoutViewport element = with_element_font_size(state.viewport, input.style);
+    element.container = input.container_units();
+    const ParentMargins child_margins = child_margins_of(input.style, effective_margins, element);
     std::size_t index = 0;
     for (const LayoutInput& child : input.children) {
         RetainedNode* const hint =
             index < retained.aux->lists.source.size() ? retained.aux->lists.source[index] : nullptr;
-        RetainedNode* const synced = sync_node(state, child, retained.aux->walk.child_fill, hint);
+        RetainedNode* const synced = sync_node(
+            state, child, retained.aux->walk.child_fill,
+            child_flex_of(input.style, retained.aux->walk.parent_flex), child_margins, hint);
         if (state.restart) {
             return;
         }
@@ -130,7 +144,7 @@ void sync_children(RetainedTreeState& state, RetainedNode& retained, const Layou
         RetainedNode* key = retained.aux->lists.desired[i];
         std::size_t j = i;
         while (j > 0 &&
-               retained.aux->lists.desired[j - 1]->aux->walk.order > key->aux->walk.order) {
+               retained.aux->lists.desired[j - 1]->aux->text.order > key->aux->text.order) {
             retained.aux->lists.desired[j] = retained.aux->lists.desired[j - 1];
             --j;
         }
@@ -142,6 +156,7 @@ void sync_children(RetainedTreeState& state, RetainedNode& retained, const Layou
 }
 
 RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, ParentFill parent_fill,
+                        ParentFlex parent_flex, const ParentMargins& parent_margins,
                         RetainedNode* hint) {
     if (state.restart) {
         return nullptr;
@@ -164,10 +179,14 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
         // The caller vouches (`LayoutInput::subtree_signature`) that nothing under this input
         // differs, in any field layout reads, from what this subtree was last synced from. The
         // style digest, text, wrap flag, child count and order are all inside that signature, so
-        // the walk would find nothing to do. `parent_fill` comes from the parent, not the subtree.
+        // the walk would find nothing to do. `parent_fill`, the forwarded flex factors and the
+        // forwarded margins come from the parent, not the subtree, so they are compared too:
+        // a host above this node declaring a new factor or margin must not be skipped over.
         if (state.may_skip && input.subtree_signature != 0 &&
             retained->aux->walk.subtree_signature == input.subtree_signature &&
-            retained->aux->walk.parent_fill == parent_fill) {
+            retained->aux->walk.parent_fill == parent_fill &&
+            retained->aux->walk.parent_flex == parent_flex &&
+            retained->aux->text.parent_margins_digest == parent_margins_digest(parent_margins)) {
             retained->aux->walk.visited = state.pass;
             ++state.skipped_subtrees;
             return retained;
@@ -182,9 +201,11 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
     retained->aux->walk.visited = state.pass;
 
     if (retained->aux->walk.style_digest != applied_style_digest(input) ||
-        retained->aux->walk.parent_fill != parent_fill) {
+        retained->aux->walk.parent_fill != parent_fill ||
+        retained->aux->walk.parent_flex != parent_flex ||
+        retained->aux->text.parent_margins_digest != parent_margins_digest(parent_margins)) {
         const bool was_dirty = YGNodeIsDirty(retained->node);
-        apply_node_style(state, *retained, input, parent_fill);
+        apply_node_style(state, *retained, input, parent_fill, parent_flex, parent_margins);
         count_if_dirtied(retained->node, was_dirty);
     }
 
@@ -261,7 +282,7 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
         return retained;
     }
 
-    sync_children(state, *retained, input);
+    sync_children(state, *retained, input, parent_margins);
     retained->aux->walk.subtree_signature = input.subtree_signature;
     return retained;
 }
@@ -347,7 +368,7 @@ void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
         ++state.rebuilds;
     }
 
-    RetainedNode* retained_root = sync_node(state, root, ParentFill::None);
+    RetainedNode* retained_root = sync_node(state, root, ParentFill::None, {}, {});
     // Nodes the pass dropped left their slots free; give back the chunks nothing uses any more.
     state.pool.trim();
     if (state.restart || retained_root == nullptr) {

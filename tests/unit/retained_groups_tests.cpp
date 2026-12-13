@@ -70,8 +70,8 @@ bool pool_round_trip() {
     a.walk.bulk_mark = 8;
     a.walk.visited = 9;
     a.walk.subtree_signature = 10;
-    a.walk.desired_slot = 11;
-    a.walk.order = -3;
+    a.text.desired_slot = 11;
+    a.text.order = -3;
     a.walk.grid = true;
     a.walk.text_wrap = true;
     a.walk.shape_changed = true;
@@ -92,8 +92,8 @@ bool pool_round_trip() {
     a.lists.grid_signature = 5;
     a.lists.desired.push_back(node);
     ok = expect(a.walk.style_digest == 7 && a.walk.bulk_mark == 8 && a.walk.visited == 9 &&
-                    a.walk.subtree_signature == 10 && a.walk.desired_slot == 11 &&
-                    a.walk.order == -3 && a.walk.grid && a.walk.text_wrap && a.walk.shape_changed,
+                    a.walk.subtree_signature == 10 && a.text.desired_slot == 11 &&
+                    a.text.order == -3 && a.walk.grid && a.walk.text_wrap && a.walk.shape_changed,
                 "every walk field reads back") &&
          ok;
     ok = expect(a.box.box_valid && a.box.box_left == 1.5f && a.box.box_width == 2.5f &&
@@ -114,8 +114,8 @@ bool pool_round_trip() {
                     again->children.empty(),
                 "the core is reset") &&
          ok;
-    ok = expect(r.walk.style_digest == 0 && r.walk.visited == 0 && r.walk.order == 0 &&
-                    !r.walk.grid && !r.walk.shape_changed && r.walk.desired_slot == UINT32_MAX,
+    ok = expect(r.walk.style_digest == 0 && r.walk.visited == 0 && r.text.order == 0 &&
+                    !r.walk.grid && !r.walk.shape_changed && r.text.desired_slot == UINT32_MAX,
                 "the walk group is reset") &&
          ok;
     ok = expect(!r.box.box_valid && r.box.box_width == 0.0f && r.box.fit_generation == 0,

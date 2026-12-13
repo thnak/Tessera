@@ -65,6 +65,9 @@ add_library(tessera_style STATIC
     color_oklch.cpp
     component_parts.cpp
     compiled_stylesheet.cpp
+    # The component-host `display: contents` default (issue #1237, ADR-136), split out so the
+    # cascade file stays under the source-size gate.
+    host_display.cpp
     static_stylesheet_flatten.cpp
     static_stylesheet_materialize.cpp
     static_stylesheet_emit.cpp
@@ -237,6 +240,17 @@ if (TESSERA_BUILD_TESTS)
         tessera_lowering
         tessera_ir)
     add_test(NAME part_attribute COMMAND part_attribute_tests)
+
+    # The component-host default (issue #1237, ADR-136): generated hosts carry no display
+    # declaration, including hosts of size-observing roots. Registered here beside the other
+    # host-name checks.
+    add_executable(component_host_codegen_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/component_host_codegen_tests.cpp)
+    target_link_libraries(component_host_codegen_tests PRIVATE
+        tessera_codegen
+        tessera_lowering
+        tessera_ir)
+    add_test(NAME component_host_codegen COMMAND component_host_codegen_tests)
 
     # The V1 compatibility matrix and the registry must agree (issue #250). The matrix's property
     # list is a machine-readable file next to the spec, so the test reads it instead of parsing the

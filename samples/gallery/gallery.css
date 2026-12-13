@@ -117,7 +117,8 @@
 
 /* The DataGrid page (issue #1531): the virtual list body needs a height of its own, the short bodies
    of the empty and loading grids leave room for their overlays. */
-/* The row component of the page renders a DataGridRow: its host must not be the flex item. */
+/* The row component of the page renders a DataGridRow: its host must not be the flex item. The
+   component-host default (ADR-136) already makes it `display: contents`; the rule restates it. */
 DataGridDemoRow,
 DataGridEditRow {
   display: contents;

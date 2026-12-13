@@ -5,6 +5,7 @@
 
 .tcard {
   display: flex;
+  flex-shrink: 0; /* a card keeps its natural height; a page taller than its window crops/scrolls (ADR-136: no host box absorbs the squeeze) */
   flex-direction: column;
   padding: var(--space-4);
   border-width: var(--border-width);

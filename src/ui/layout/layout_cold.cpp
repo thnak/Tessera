@@ -25,11 +25,17 @@ namespace {
 
 using detail::apply_block_auto_margin_fill;
 using detail::apply_parent_fill_style;
+using detail::apply_parent_flex_style;
+using detail::apply_parent_margins_style;
 using detail::apply_root_min_height;
 using detail::apply_style;
+using detail::child_flex_of;
+using detail::child_margins_of;
 using detail::is_keyword;
 using detail::parent_fill_of;
 using detail::ParentFill;
+using detail::ParentFlex;
+using detail::ParentMargins;
 using detail::root_auto_margin_offset;
 using detail::with_element_font_size;
 using style::ComputedStyle;
@@ -76,7 +82,8 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
                      text::TextMeasureCache& cache,
                      std::vector<std::unique_ptr<MeasureContext>>& measure_contexts,
                      std::vector<std::unique_ptr<GridContext>>& grid_contexts, bool as_grid_item,
-                     ParentFill parent_fill = ParentFill::None) {
+                     ParentFill parent_fill = ParentFill::None, ParentFlex parent_flex = {},
+                     ParentMargins parent_margins = {}) {
     YGNodeRef node = YGNodeNewWithConfig(unrounded_config());
     LayoutViewport element = with_element_font_size(viewport, input.style);
     // `cq*` lengths of this node resolve against its nearest ancestor container, which the host
@@ -85,6 +92,15 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
     apply_style(node, input.style, element);
     // Block: `margin: 0 auto` fill, no shrink (issue #611); flex column: stretch (issue #1028).
     apply_parent_fill_style(node, input.style, parent_fill);
+    // A contents ancestor's declared flex factors land on this box (see ParentFlex).
+    apply_parent_flex_style(node, input.style, parent_flex);
+    // The same for its declared margins (see ParentMargins): the spacing a sheet aimed at the
+    // host reaches the box Yoga lays out in its place. Skipped for a grid item, whose margins
+    // the grid engine owns - it zeroes the root's below, and a contents chain inside a grid
+    // subtree goes through that engine, not this path.
+    if (!as_grid_item) {
+        apply_parent_margins_style(node, input.style, parent_margins, element);
+    }
     if (as_grid_item) {
         // The grid engine already positions the item's border box and folds the margins into the
         // track sizes, so a root that re-applied them would double-count.
@@ -122,11 +138,18 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
     std::vector<int> keys;
     const bool permuted = child_layout_order(input, order, keys);
     const ParentFill child_fill = parent_fill_of(node, input.style);
+    const ParentFlex child_flex = child_flex_of(input.style, parent_flex);
+    // The margins a contents ancestor declared travel with the factors, resolved against this
+    // node's own viewport context (its font size and container), as `apply_margin` resolves its
+    // own - the host's `em` margins mean the host's font, the box's mean the box's.
+    LayoutViewport element_here = with_element_font_size(viewport, input.style);
+    element_here.container = input.container_units();
+    const ParentMargins child_margins = child_margins_of(input.style, parent_margins, element_here);
     for (std::size_t i = 0; i < input.children.size(); ++i) {
         const std::size_t index = permuted ? order[i] : i;
         YGNodeInsertChild(node,
                           build_tree(input.children[index], viewport, cache, measure_contexts,
-                                     grid_contexts, false, child_fill),
+                                     grid_contexts, false, child_fill, child_flex, child_margins),
                           i);
     }
     return node;

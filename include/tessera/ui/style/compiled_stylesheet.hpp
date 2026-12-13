@@ -109,7 +109,9 @@ public:
     // container-query filter plus the selector index; a second copy of that filter in the preview
     // would be a second definition of the cascade, and the first time the two disagreed the
     // inspector would name a rule that did not style the node. `add_to_cascade` is written in terms
-    // of this, so there is one implementation.
+    // of this, so there is one implementation. The one declaration it adds beyond the matched
+    // rules is the component-host `display: contents` default (ADR-136), which is not a rule and
+    // so is absent here; `style.info` reports it as a user-agent declaration.
     struct MatchedRule {
         const CompiledRule* rule = nullptr;
         Specificity specificity;
@@ -231,6 +233,9 @@ public:
 
 private:
     void resolve(const PreparedStyleSheet& prepared);
+    // The component-host `display: contents` default (issue #1237, ADR-136): a user-agent-origin
+    // declaration fed into `cascade` for a host node, below every author declaration.
+    void add_host_display(const StyleNode& node, CascadeTable& cascade) const;
     // Global slot of `name` (optionally namespaced by `prefix`), assigned on first use.
     [[nodiscard]] std::uint32_t layer_slot(std::string_view name, std::string_view prefix);
 
