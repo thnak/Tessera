@@ -9,6 +9,9 @@
 // - `FormPage`: the library `Form` with `initial`/`validate`/`onSubmit`, two Fields inside its
 //   slot and their TextInputs, a submit and a reset Button, the generated form-state binding
 //   (task-103, #1134).
+// - `NativeFieldPage`: the same binding reached through the synthesized Field of issue #1140
+//   item 1 -- the IR the label + `<input name required pattern>` pair lowering emits, with the
+//   input as the slot widget.
 //
 // The goldens are generated from this IR by `forms_codegen_tests --write`.
 
@@ -232,6 +235,41 @@ inline ir::Component make_form_page() {
     return page;
 }
 
+// The native-field page: `<form onSubmit={...}><label>Email<input name="email" required
+// pattern=".*@.+"/></label><button type="submit">Go</button></form>` after lowering -- the
+// synthesized library `Field` carrying `name`/`label`/`required` and the `pattern:` glob validator,
+// the input itself in its slot, and the submit button. This is the IR `lower_native_field` emits;
+// the lowering tests pin that it produces exactly this shape.
+inline ir::Component make_native_field_page() {
+    ir::Component page;
+    page.id = "comp::NativeFieldPage";
+    page.component_id = "72";
+    page.name = "NativeFieldPage";
+    page.source = span(0, 320, 1, 1, 24);
+
+    page.root = node_of(ir::NodeKind::Component, "node::1", "601", span(10, 300, 3, 3, 20));
+    page.root.component = "comp::Form";
+    page.root.events.emplace("onSubmit", "bind::on_submit_native");
+
+    ir::Node field = node_of(ir::NodeKind::Component, "node::2", "602", span(30, 120, 4, 5, 80));
+    field.component = "comp::Field";
+    field.props.emplace("name", text("email"));
+    field.props.emplace("label", text("Email"));
+    field.props.emplace("required", ir::make_literal(true));
+    std::vector<ir::ExprPtr> validators;
+    validators.push_back(text("pattern:*@?*"));
+    field.props.emplace("validators", ir::make_array(std::move(validators)));
+    field.children.push_back(text_input("node::3", "603", span(40, 20, 5, 7, 20)));
+
+    ir::Node submit = node_of(ir::NodeKind::Button, "node::4", "604", span(200, 40, 6, 5, 40));
+    submit.props.emplace("label", text("Go"));
+    submit.events.emplace("onClick", "form::submit");
+
+    page.root.children.push_back(std::move(field));
+    page.root.children.push_back(std::move(submit));
+    return page;
+}
+
 inline ir::IrModule make_forms_module() {
     ir::IrModule module;
     module.name = "demo";
@@ -253,6 +291,7 @@ inline ir::IrModule make_forms_module() {
     }
     module.components.push_back(make_field_page());
     module.components.push_back(make_form_page());
+    module.components.push_back(make_native_field_page());
 
     ir::Binding validate = event_binding("bind::on_validate", "comp::FieldPage", "on_validate",
                                          span(60, 12, 5, 60, 72));
@@ -262,6 +301,8 @@ inline ir::IrModule make_forms_module() {
                                             "on_validate_form", span(60, 12, 5, 60, 72)));
     module.bindings.push_back(
         event_binding("bind::on_submit", "comp::FormPage", "on_submit", span(70, 12, 6, 60, 72)));
+    module.bindings.push_back(event_binding("bind::on_submit_native", "comp::NativeFieldPage",
+                                            "on_submit_native", span(80, 12, 7, 60, 72)));
     // IR order: bindings are sorted by id.
     std::sort(module.bindings.begin(), module.bindings.end(),
               [](const ir::Binding& left, const ir::Binding& right) { return left.id < right.id; });

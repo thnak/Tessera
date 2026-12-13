@@ -109,8 +109,9 @@ void test_library_components_are_ordinary_components() {
         tessera::testing::err() << "  error: " << first_error(result) << "\n";
         return;
     }
-    // Field, the multi-root FieldLabel and FieldStatus it composes (ADR-133), Form and two pages.
-    check(result->size() == 6, "six components, one header-only base each");
+    // Field, the multi-root FieldLabel and FieldStatus it composes (ADR-133), Form and three
+    // pages (the third is the synthesized-field page of issue #1140 item 1).
+    check(result->size() == 7, "seven components, one header-only base each");
 
     const std::string field_header = file_text(*result, "Field.g.hpp");
     const std::string form_header = file_text(*result, "Form.g.hpp");

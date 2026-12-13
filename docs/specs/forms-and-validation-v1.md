@@ -248,12 +248,27 @@ this exception; a `Form` component reference written with a capital `Form` keeps
   template meanwhile cannot carry a `Field` (its text widget is deferred in templates too). The preview
   refuses the whole virtual collection (`TESSERA_SCENE_UNSUPPORTED`, `scene_build_walk.cpp`) because it
   realizes no rows; the refusal names the collection rather than leaving a button unrun.
-- **Native `name`/`required` (design note).** The library Field is the unit that carries `name`,
-  `label`, `required` and `validators`; a bare `<input name required>` has no Field to bind. So the
-  mapping stays explicit in this slice: write `<Field name="email" required>` around the input, and
-  `input`'s `name`/`required`/`form` keep their `TESSERA_JSX_SUBSET_HTML_ATTR` rejection with the
-  pointer to `Field`. The follow-up is the lowering of a `label` + `input name` pair onto a synthesized
-  Field (#1140); `select` and the date/time/file inputs are #1132 and #1133.
+- **Native `name`/`required`/`pattern` (#1140 item 1).** The library Field is the unit that carries
+  `name`, `label`, `required` and `validators`; a bare `<input name required>` has no Field to bind on its
+  own. Inside a `<form>`, a `label` + `input name` pair lowers onto a synthesized library `Field`: the
+  label text becomes the `label` prop, `required` rides the `required` prop, and `pattern` becomes the
+  `pattern:` glob validator. Two pair shapes are accepted: the wrapped form
+  (`<label>Email<input name="email" required /></label>`, the label's one element child is the input,
+  its static text before the input is the label) and the sibling form (`<label>Email</label>` immediately
+  before the input). The synthesized node is the ordinary `comp::Field` Component IR the explicit
+  `<Field name="email" label="Email" required>` produces, with the input itself as the slot widget, so
+  the section 5.2 binding (seeds, rules, edit routing, submit) consumes it unchanged; the bundled `Field`
+  declaration and its parts join the module without an import, unless a project component named `Field`
+  already won. `pattern` keeps its HTML meaning -- a regular expression anchored to the whole value --
+  and maps only where the schema importer's regex-to-glob conversion is exact (anchors, literals, `.`,
+  `.*`, `.+`); a pattern the glob cannot say (classes, groups, quantifiers) is `TESSERA_JSX_SUBSET_HTML_ATTR`
+  naming `pattern`, never approximated. Every other shape keeps its named rejection, all
+  `TESSERA_JSX_SUBSET_HTML_ATTR` with the pointer to `Field`: `name` without a label pair, `required` or
+  `pattern` without `name`, the pair outside a `<form>`, and `form` always (a Field binds the nearest
+  enclosing `<form>`). `select` and the date/time/file inputs are #1132 and #1133. Tests:
+  `lowering_native_field` (both pair shapes, the pattern mapping and every rejection),
+  `forms_codegen`/`forms_codegen_runtime` (`NativeFieldPage.*`: the synthesized Field binds, edits,
+  validates and submits like an explicit one).
 - **Preview.** The scene-build preview (`tools/codegen/scene_session_form.cpp`) runs the same
   binding over a real `forms::Form` controller: a scripted click on a submit/reset button performs
   `submit_form_N`/`reset_form_N` (seeds, rules, first-invalid focus/report, `onSubmit`/`validate`),

@@ -3847,7 +3847,8 @@ if (TESSERA_BUILD_TESTS)
     # over the committed bases, generated from the library IR by
     # `forms_codegen_tests --write`.
     if (EXISTS ${_tessera_codegen_golden_dir}/FormPage.g.hpp AND EXISTS
-        ${_tessera_codegen_golden_dir}/FieldPage.g.hpp)
+        ${_tessera_codegen_golden_dir}/FieldPage.g.hpp AND EXISTS
+        ${_tessera_codegen_golden_dir}/NativeFieldPage.g.hpp)
         add_executable(forms_codegen_runtime_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/forms_codegen_runtime_tests.cpp)
 
