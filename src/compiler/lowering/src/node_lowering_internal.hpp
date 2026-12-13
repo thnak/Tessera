@@ -60,6 +60,12 @@ struct NodeState {
     jsx::Span overlay_span{}; // the first `<Overlay>`: the source of the service it requires
     // Issue #1209: non-fatal findings of this component (TESSERA_JSX_HTML_DOCUMENT_TAG).
     std::vector<jsx::Diagnostic> warnings;
+    // Issue #1140 item 1: enclosing library `<form>` depth. A bare `<input name>` pair synthesizes
+    // a Field only inside one; the walkers bump it around a library-lowered form's slot children.
+    unsigned form_depth = 0;
+    // Issue #1140 item 1: while the widget of a synthesized Field is lowered, its form attributes
+    // (`name`/`required`/`pattern`) are dropped instead of rejected -- they ride the Field props.
+    bool native_field_widget = false;
 };
 
 // Issue #1209: reports TESSERA_JSX_HTML_DOCUMENT_TAG once per element when `element` is a document
@@ -118,6 +124,20 @@ struct ElementInfo {
                                               const ElementInfo& info, ir::Node& node);
 [[nodiscard]] bool lower_slot_children(NodeState& state, const jsx::JsxNode& element,
                                        ir::Node& node);
+
+// Issue #1140 item 1 (node_native_field.cpp): the `label` + `<input name>` pair synthesis. True
+// when `info` is a library-lowered `<form>`; `lower_native_field` builds the synthesized
+// `comp::Field` node around the input widget (the widget goes through the ordinary intrinsic
+// lowering copy with the form attributes stripped), and `native_field_attribute` reports an
+// unpaired form attribute. `lower_native_field` returns false with no node when the input carries
+// no form attributes at all (an ordinary widget, not a pair candidate).
+[[nodiscard]] bool is_library_form(const ElementInfo& info);
+[[nodiscard]] bool lower_native_field(NodeState& state, const jsx::JsxNode& label_node,
+                                      const jsx::JsxNode& input, bool inside_form, ir::Node& node);
+[[nodiscard]] bool native_field_attribute(NodeState& state, const jsx::JsxAttribute& attribute,
+                                          bool inside_form);
+[[nodiscard]] bool lower_sibling_native_field(NodeState& state, const jsx::JsxNode& label_node,
+                                              const jsx::JsxNode& input, ir::Node& parent);
 
 // Slice 4 (partial): the component's declared prop records, from its props type alias or inline
 // object type (docs/specs/ir-v1.md section 2).

@@ -60,6 +60,18 @@ void emit_form_state_source(CppWriter& writer, const ir::Component& component,
 void emit_form_field_notify(CppWriter& writer, const FormBinding& form,
                             const FormFieldBinding& field);
 
+// Enter-to-submit wiring (issue #1140 item 2; emit_form_submit.cpp): the first text Field of a
+// Form, the editor-types include, one widget's editor members and buffer sync, its submit
+// trampoline, and the slot-widget editor install.
+[[nodiscard]] const FormFieldBinding* first_text_field_of(const FormBinding& form);
+void emit_form_text_editor_include(CppWriter& writer, const FormPlan& plan);
+void emit_form_field_editor_members(CppWriter& writer, const FormFieldBinding& field);
+void emit_form_field_buffer_sync(CppWriter& writer, const FormFieldBinding& field);
+void emit_form_field_submit_trampoline(CppWriter& writer, const ir::Component& component,
+                                       unsigned form_ordinal, const FormFieldBinding& field);
+void emit_form_slot_widget_editor(CppWriter& writer, const std::string& variable,
+                                  const ir::Node& widget, const FormFieldBinding& form);
+
 // The binding method bodies: seeding, field refresh, validate, submit, focus setter and the edit
 // handlers.
 [[nodiscard]] bool emit_form_source(CppWriter& writer, const ir::Component& component,

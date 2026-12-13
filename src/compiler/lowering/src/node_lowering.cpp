@@ -142,6 +142,32 @@ void apply_alias_defaults(const ElementInfo& info, ir::Node& node) {
 } // namespace
 
 std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element) {
+    // Issue #1140 item 1: the wrapped pair. A `<label>` inside a form whose ONE element child is a
+    // bare `<input>` carrying form attributes becomes the synthesized Field directly, before the
+    // label's Text/span rules see the input. Anything else about the label (a second input, text
+    // after it) is not a pair and keeps the ordinary lowering, which reports the attribute.
+    if (element.tag == "label" && state.span_depth == 0) {
+        const jsx::JsxNode* input = nullptr;
+        std::size_t element_children = 0;
+        for (const jsx::JsxPtr& child : element.children) {
+            if (child && child->kind == jsx::JsxKind::Element) {
+                ++element_children;
+                if (child->tag == "input") {
+                    input = child.get();
+                }
+            }
+        }
+        if (element_children == 1 && input != nullptr) {
+            ir::Node field;
+            if (lower_native_field(state, element, *input, state.form_depth > 0, field)) {
+                return field;
+            }
+            if (state.error) {
+                return std::nullopt;
+            }
+            // No form attributes: an ordinary label holding an input keeps the span rejection.
+        }
+    }
     // ADR-126: `<Stage>` owns its whole subtree of catalog elements.
     if (is_stage_element(state, element)) {
         return lower_stage_node(state, element);
@@ -250,7 +276,15 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
         if (!lower_component_attributes(state, element, *info, node)) {
             return std::nullopt;
         }
-        if (!lower_slot_children(state, element, node)) {
+        // Issue #1140 item 1: a library `<form>`'s slot content may synthesize Fields, so the
+        // children walk runs with the form scope open; every other component closes it.
+        const unsigned saved_form_depth = state.form_depth;
+        if (is_library_form(*info)) {
+            ++state.form_depth;
+        }
+        const bool children_ok = lower_slot_children(state, element, node);
+        state.form_depth = saved_form_depth;
+        if (!children_ok) {
             return std::nullopt;
         }
         return node;

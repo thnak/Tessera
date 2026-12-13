@@ -3781,6 +3781,13 @@ target_link_libraries(lowering_tag_controls_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_tag_controls COMMAND lowering_tag_controls_tests)
 
+add_executable(lowering_native_field_tests
+    lowering_native_field_tests.cpp)
+
+target_link_libraries(lowering_native_field_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_native_field COMMAND lowering_native_field_tests)
+
 add_executable(lowering_module_reject_tests
     lowering_module_reject_tests.cpp)
 

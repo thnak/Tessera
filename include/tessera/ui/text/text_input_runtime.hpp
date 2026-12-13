@@ -113,6 +113,23 @@ public:
         return submit_on_enter_;
     }
 
+    // A form-scoped submit action (issue #1140 item 2): an owner that binds the field to a form
+    // installs the form's submit path here, and a plain Enter in the single-line field runs it --
+    // after the field's own `TextSubmit` handlers (and after its `TextChange` edit is folded in,
+    // which is a no-op for Enter), consuming the key even when the field bound no `onSubmit` of
+    // its own. Shift+Enter, auto-repeat and a multiline field never run it (Enter stays the line
+    // break). The action is a plain function pointer plus context, never a scene binding, so it
+    // costs no event-binding slot: the editor already takes six of a node's eight. `nullptr`
+    // clears it. The owner keeps the context alive for the runtime's lifetime.
+    using SubmitAction = void (*)(void* context);
+    void set_submit_action(SubmitAction action, void* context) {
+        submit_action_ = action;
+        submit_action_context_ = context;
+    }
+    [[nodiscard]] bool has_submit_action() const {
+        return submit_action_ != nullptr;
+    }
+
     // The input method's "delete surrounding text" (issue #1130): `before` bytes before the caret
     // and `after` bytes after it, as one committed edit and so one `TextChange`. Gated on the
     // node's focus bit like `handle_event`; false when nothing was deleted. Not routed through a
@@ -167,6 +184,9 @@ private:
     // Dispatches `EventType::TextSubmit` to the attached node and bubbles it; returns true when a
     // listener consumed it (the caller then skips the editor, like `preventDefault` on submit).
     bool dispatch_submit(Event& key_event);
+    // True when this key is a plain (unshifted, non-repeat) Enter in a single-line field: the
+    // only Enter that submits, whether by the field's own `onSubmit` or by a form submit action.
+    [[nodiscard]] bool is_submit_enter(const Event& event) const;
 
     EditController* controller_ = nullptr;
     Node* target_ = nullptr;
@@ -177,6 +197,8 @@ private:
     // the paint default, so a host that never wires a blink paints a steady caret.
     bool caret_blink_visible_ = true;
     bool submit_on_enter_ = false;
+    SubmitAction submit_action_ = nullptr;
+    void* submit_action_context_ = nullptr;
     float scroll_x_ = 0.0f;
     hal::TextInputPurpose purpose_ = hal::TextInputPurpose::Normal;
     std::string placeholder_;

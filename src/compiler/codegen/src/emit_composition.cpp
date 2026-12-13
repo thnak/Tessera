@@ -12,6 +12,7 @@
 #include "emit_dynamic.hpp"
 #include "emit_events.hpp"
 #include "emit_flow_figure.hpp"
+#include "emit_forms.hpp" // also brings in form_binding.hpp
 #include "emit_layout_observe.hpp"
 #include "emit_multi_root.hpp"
 #include "emit_node.hpp"
@@ -19,7 +20,6 @@
 #include "emit_services.hpp"
 #include "emit_slots.hpp"
 #include "emit_stage.hpp"
-#include "form_binding.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -249,6 +249,7 @@ bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& st
         if (form->text_widget) {
             writer.line(child_variable + "->bind_event(tessera::ui::EventType::TextChange, &" +
                         form_field_adapter(form->form_ordinal, form->symbol) + ", this);");
+            emit_form_slot_widget_editor(writer, child_variable, child, *form);
         }
     }
     if (kind == DynamicChildKind::Conditional) {

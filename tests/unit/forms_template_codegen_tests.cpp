@@ -81,10 +81,11 @@ ir::Node form_button_node(const char* id, const char* action) {
 }
 
 // Wraps `item` in a second VirtualList inside the Form's slot, repeating over the
-// fixture's own `state::items`. Ordinals follow the fixture (Form 2, Fields/buttons
-// 3..8, the fixture's list subtree 9..12), so this list takes ordinal 13 next.
+// fixture's own `state::items`. Ordinals follow the fixture (Form 2, Fields 3..6,
+// buttons 7/8, the fixture's list subtree 9..12, the multiline Field 13/14), so
+// this list takes ordinal 15 next.
 void add_virtual_list_with(ir::IrModule& module, ir::Node item) {
-    ir::Node list = node_of(ir::NodeKind::VirtualList, "node::13", "513", span(500, 60, 13, 5, 40));
+    ir::Node list = node_of(ir::NodeKind::VirtualList, "node::15", "515", span(500, 60, 13, 5, 40));
     list.props.emplace("itemSize", ir::make_literal(std::int64_t{32}));
     item.key = ir::make_ref("item");
     item.loop = ir::Loop{"item", "", ir::make_ref("state::items")};
@@ -95,28 +96,29 @@ void add_virtual_list_with(ir::IrModule& module, ir::Node item) {
 void test_template_submit_button_binds_the_enclosing_form() {
     // The fixture's own list already carries row submit/reset buttons (ordinals 11/12);
     // these cases add a second list/eager template with its own button. Pre-order:
-    // Form(2) Fields(3..6) buttons(7,8) fixture list(9) row(10) buttons(11,12), then the
-    // added list(13) row(14) button(15) / eager item(13) button(14).
+    // Form(2) Fields(3..6) buttons(7,8) fixture list(9) row(10) buttons(11,12)
+    // bio(13) area(14), then the added list(15) row(16) button(17) / eager item(15)
+    // button(16).
     {
         ir::IrModule module = make_forms_module();
-        ir::Node item = node_of(ir::NodeKind::View, "node::14", "514", span(510, 50, 14, 7, 40));
-        item.children.push_back(form_button_node("node::15", "form::submit"));
+        ir::Node item = node_of(ir::NodeKind::View, "node::16", "516", span(510, 50, 14, 7, 40));
+        item.children.push_back(form_button_node("node::17", "form::submit"));
         add_virtual_list_with(module, std::move(item));
         const std::string source = header_of(module);
         check(!source.empty(), "a submit button in a virtual item template generates");
-        check(source.find("event_adapter_15_onClick") != std::string::npos,
+        check(source.find("event_adapter_17_onClick") != std::string::npos,
               "the template submit button gets its click adapter");
         check(source.find("(void)component->submit_form_2();") != std::string::npos,
               "the template submit adapter runs the enclosing Form's submit");
-        check(source.find("node_15->bind_event(tessera::ui::EventType::Click, "
-                          "&Thunks<Self>::event_adapter_15_onClick, this);") != std::string::npos,
+        check(source.find("node_17->bind_event(tessera::ui::EventType::Click, "
+                          "&Thunks<Self>::event_adapter_17_onClick, this);") != std::string::npos,
               "build_item_<n>() binds the realized template button");
     }
     // Reset in a virtual template.
     {
         ir::IrModule module = make_forms_module();
-        ir::Node item = node_of(ir::NodeKind::View, "node::14", "514", span(510, 50, 14, 7, 40));
-        item.children.push_back(form_button_node("node::15", "form::reset"));
+        ir::Node item = node_of(ir::NodeKind::View, "node::16", "516", span(510, 50, 14, 7, 40));
+        item.children.push_back(form_button_node("node::17", "form::reset"));
         add_virtual_list_with(module, std::move(item));
         const std::string source = header_of(module);
         check(!source.empty(), "a reset button in a virtual item template generates");
@@ -126,16 +128,16 @@ void test_template_submit_button_binds_the_enclosing_form() {
     // Eager (.map) template: same single controller, same binding.
     {
         ir::IrModule module = make_forms_module();
-        ir::Node item = node_of(ir::NodeKind::View, "node::13", "513", span(500, 60, 13, 5, 40));
+        ir::Node item = node_of(ir::NodeKind::View, "node::15", "515", span(500, 60, 13, 5, 40));
         item.key = ir::make_ref("item");
         item.loop = ir::Loop{"item", "", ir::make_ref("state::items")};
-        item.children.push_back(form_button_node("node::14", "form::submit"));
+        item.children.push_back(form_button_node("node::16", "form::submit"));
         form_page(module).children.push_back(std::move(item));
         const std::string source = header_of(module);
         check(!source.empty(), "a submit button in an eager item template generates");
-        check(source.find("event_adapter_14_onClick") != std::string::npos,
+        check(source.find("event_adapter_16_onClick") != std::string::npos,
               "the eager template submit button gets its click adapter");
-        check(source.find("&Thunks<Self>::event_adapter_14_onClick, this);") != std::string::npos,
+        check(source.find("&Thunks<Self>::event_adapter_16_onClick, this);") != std::string::npos,
               "build_item_<n>() binds the realized eager-template button");
     }
 }
@@ -143,12 +145,12 @@ void test_template_submit_button_binds_the_enclosing_form() {
 void test_a_template_button_outside_a_form_is_rejected() {
     ir::IrModule module = make_forms_module();
     ir::Component& page = module.components[component_index(module, "FormPage")];
-    ir::Node list = node_of(ir::NodeKind::VirtualList, "node::13", "513", span(500, 60, 13, 5, 40));
+    ir::Node list = node_of(ir::NodeKind::VirtualList, "node::15", "515", span(500, 60, 13, 5, 40));
     list.props.emplace("itemSize", ir::make_literal(std::int64_t{32}));
-    ir::Node item = node_of(ir::NodeKind::View, "node::14", "514", span(510, 50, 14, 7, 40));
+    ir::Node item = node_of(ir::NodeKind::View, "node::16", "516", span(510, 50, 14, 7, 40));
     item.key = ir::make_ref("item");
     item.loop = ir::Loop{"item", "", ir::make_ref("state::items")};
-    item.children.push_back(form_button_node("node::15", "form::submit"));
+    item.children.push_back(form_button_node("node::17", "form::submit"));
     list.item_template = std::make_unique<ir::Node>(std::move(item));
     page.root.children.push_back(std::move(list));
     check_rejected(module, "is outside a `<form>`",

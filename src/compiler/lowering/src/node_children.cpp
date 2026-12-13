@@ -351,6 +351,38 @@ bool lower_slot_children(NodeState& state, const jsx::JsxNode& element, ir::Node
     }
     // Slot content is the caller's nodes. A Slot among them forwards this component's own slot
     // into the callee's (ADR-131 decision 5); the validator checks the forward's siblings.
+    //
+    // Issue #1140 item 1: lower the sibling label+input pair before the ordinary walk sees the
+    // input, so its form attributes synthesize a Field instead of being rejected. The walk is
+    // index-based here because the pair consumes two items at once.
+    if (state.form_depth > 0) {
+        std::vector<const ChildItem*> run;
+        for (std::size_t index = 0; index < items.size(); ++index) {
+            const ChildItem& item = items[index];
+            if (is_run_item(item)) {
+                run.push_back(&item);
+                continue;
+            }
+            if (!flush_run(state, run, node)) {
+                return false;
+            }
+            run.clear();
+            if (item.kind == ChildItem::Kind::Element && item.node != nullptr &&
+                item.node->tag == "label" && index + 1 < items.size() &&
+                items[index + 1].kind == ChildItem::Kind::Element &&
+                items[index + 1].node != nullptr && items[index + 1].node->tag == "input") {
+                if (!lower_sibling_native_field(state, *item.node, *items[index + 1].node, node)) {
+                    return false;
+                }
+                ++index;
+                continue;
+            }
+            if (!append_node_item(state, item, node)) {
+                return false;
+            }
+        }
+        return flush_run(state, run, node);
+    }
     return append_runs_and_elements(state, items, node);
 }
 

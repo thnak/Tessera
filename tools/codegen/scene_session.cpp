@@ -294,6 +294,7 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
     unrun_.clear();
     dirty_ = false;
     text_consumed_ = false;
+    pending_form_submit_ = -1;
     for (const auto& slot : slots_) {
         slot->reached = false;
     }
@@ -319,6 +320,16 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
     // dispatch; fold it into the controller now (the generated edit adapter's `set_value`), so
     // a handler this same dispatch runs -- a submit click -- reads the typed value.
     sync_form_fields();
+    // Issue #1140 item 2: an Enter in a form-bound field asked its Form to submit during the
+    // dispatch; run it now (after the fold above, so the just-typed value is in the controller)
+    // -- the generated `submit_form_N` path, exactly as a submit-button click runs it below.
+    if (pending_form_submit_ >= 0) {
+        const std::size_t form_index = static_cast<std::size_t>(pending_form_submit_);
+        pending_form_submit_ = -1;
+        if (!run_form_action("form::submit", form_index, 0)) {
+            unrun_.push_back("form::submit");
+        }
+    }
     for (const auto& slot : slots_) {
         if (!slot->reached) {
             continue;

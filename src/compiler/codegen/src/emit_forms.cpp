@@ -52,15 +52,6 @@ bool uses_numeric_bounds(const FormPlan& plan) {
     return false;
 }
 
-const FormFieldBinding* first_text_field(const FormBinding& form) {
-    for (const FormFieldBinding& field : form.fields) {
-        if (field.text_widget) {
-            return &field;
-        }
-    }
-    return nullptr;
-}
-
 void add_field_line(CppWriter& writer, const FormBinding& form, const FormFieldBinding& field) {
     const std::string member = form_field_member(form.ordinal, field.symbol, "id");
     writer.line("if (" + member + " == tessera::ui::forms::kInvalidFieldId) {");
@@ -96,6 +87,9 @@ void emit_field_refresh(CppWriter& writer, const FormBinding& form, const FormFi
     emit_form_field_notify(writer, form, field);
     --writer.indent;
     writer.line("}");
+    if (field.text_widget) {
+        emit_form_field_buffer_sync(writer, field);
+    }
     writer.line("// Surface issues only after interaction or an explicit validate/submit.");
     writer.line("const bool show_errors = state->touched || state->dirty ||");
     writer.line("    this->" + form.symbol + "errors_visible_;");
@@ -156,6 +150,7 @@ void emit_form_includes(CppWriter& writer, const FormPlan& plan) {
         return;
     }
     writer.line("#include \"tessera/ui/forms/form_model.hpp\"");
+    emit_form_text_editor_include(writer, plan);
     writer.line("#include \"tessera/ui/scene/focus.hpp\"");
     if (uses_numeric_bounds(plan)) {
         writer.line("#include <cstdint>"); // INT64_MIN/INT64_MAX of a one-sided bound
@@ -187,6 +182,9 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
                         " = tessera::ui::forms::kInvalidFieldId;");
             writer.line("tessera::ui::Node* " +
                         form_field_member(form.ordinal, field.symbol, "widget") + " = nullptr;");
+            if (field.text_widget) {
+                emit_form_field_editor_members(writer, field);
+            }
         }
     }
     if (plan.empty()) {
@@ -235,7 +233,7 @@ void emit_form_state_calls(CppWriter& writer, const FormPlan& plan) {
 void emit_form_adapters(CppWriter& writer, const ir::Component& component, const FormPlan& plan) {
     bool any = false;
     for (const FormBinding& form : plan.forms) {
-        any = any || first_text_field(form) != nullptr;
+        any = any || first_text_field_of(form) != nullptr;
     }
     if (!any) {
         return;
@@ -253,6 +251,7 @@ void emit_form_adapters(CppWriter& writer, const ir::Component& component, const
             writer.line("component->" + field_handler(form.ordinal, field) +
                         "(tessera::ui::text_change_event(event));");
             writer.close("");
+            emit_form_field_submit_trampoline(writer, component, form.ordinal, field);
             if (!helper_emitted) {
                 helper_emitted = true;
                 writer.line("");
