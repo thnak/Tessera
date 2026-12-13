@@ -4724,6 +4724,14 @@ target_link_libraries(ir_eval_prop_payload_tests PRIVATE tessera_ir_eval)
 
 add_test(NAME ir_eval_prop_payload COMMAND ir_eval_prop_payload_tests)
 
+# Issue #1728: an event callback call hands its whole payload record to the payload sink.
+add_executable(ir_eval_prop_event_tests
+    ir_eval_prop_event_tests.cpp)
+
+target_link_libraries(ir_eval_prop_event_tests PRIVATE tessera_ir_eval)
+
+add_test(NAME ir_eval_prop_event COMMAND ir_eval_prop_event_tests)
+
 # ADR-067 spike #661: the pending-UI model on its own (Suspense fallback/restore/keep-on-refresh,
 # the transition mark's isPending, the stale-epoch drop). Header-only, so it links nothing.
 add_executable(pending_model_tests
@@ -4944,6 +4952,12 @@ add_executable(lowering_scalar_callback_tests
     lowering_scalar_callback_tests.cpp)
 target_link_libraries(lowering_scalar_callback_tests PRIVATE tessera_lowering)
 add_test(NAME lowering_scalar_callback COMMAND lowering_scalar_callback_tests)
+
+# Issue #1728: a callback prop that carries one event payload record (`(e: PointerEvent) => void`).
+add_executable(lowering_event_callback_tests
+    lowering_event_callback_tests.cpp)
+target_link_libraries(lowering_event_callback_tests PRIVATE tessera_lowering)
+add_test(NAME lowering_event_callback COMMAND lowering_event_callback_tests)
 
 # Issue #291: an imported component shadows an intrinsic element of the same name.
 add_executable(lowering_import_shadow_tests

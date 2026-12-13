@@ -29,12 +29,22 @@ bool is_event_name(std::string_view name) {
 
 // `implied_param` is the scalar type of an unannotated arrow parameter, known only for a callback
 // attribute of a library-lowered tag (`input type="range"` `onChange`, #1072).
+bool is_callback_param_type(std::string_view type) {
+    // A scalar (`(v: int) => ...`, #1069) or an event payload record (`(e: PointerEvent) => ...`,
+    // #1728): the same two parameter shapes an intrinsic element handler takes, so the parent's
+    // arrow reads `e.x` exactly as it would on the element. The generated binding checks the
+    // annotation against the callee prop's declared type.
+    return type == "int" || type == "float" || type == "bool" ||
+           schema::find_type_record(type) != nullptr;
+}
+
 bool lower_component_event(NodeState& state, std::string_view name, const jsx::Expr& value,
                            jsx::Span span, ir::Node& node, std::string_view implied_param = {}) {
     if (value.kind == jsx::ExprKind::Arrow) {
-        // The callee's prop types are not known here, so the one payload an arrow may take is
-        // a scalar the caller annotates (`(v: int) => ...`, #1069); it must match the prop's
-        // `callback<T>`, which the generated binding checks.
+        // The callee's prop types are not known here, so the one payload an arrow may take is a
+        // scalar or an event payload record the caller annotates (`(v: int) => ...`, #1069;
+        // `(e: PointerEvent) => ...`, #1728); it must match the prop, which the generated binding
+        // checks.
         std::vector<ir::Param> params;
         const bool implied = !implied_param.empty() && value.params.size() == 1 &&
                              (value.param_types.empty() || !value.param_types[0]);
@@ -42,18 +52,20 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
                                         (value.param_types.size() != 1 || !value.param_types[0]))) {
             fail_node(state, "TESSERA_IR_UNSUPPORTED",
                       "a callback prop of a component reference takes no parameter, or one "
-                      "parameter annotated `int`, `float` or `bool` (component-model-v1 section 3)",
-                      span, "write `(v: int) => ...`");
+                      "parameter annotated `int`, `float`, `bool` or an event payload record "
+                      "(component-model-v1 section 3)",
+                      span, "write `(v: int) => ...` or `(e: PointerEvent) => ...`");
             return false;
         }
         if (implied) {
             params.push_back(ir::Param{value.params[0], std::string(implied_param)});
         } else if (value.params.size() == 1) {
             const std::optional<std::string> type = lower_written_type(*value.param_types[0]);
-            if (!type || (*type != "int" && *type != "float" && *type != "bool")) {
+            if (!type || !is_callback_param_type(*type)) {
                 fail_node(state, "TESSERA_IR_UNSUPPORTED",
                           "parameter `" + value.params[0] +
-                              "` of a callback prop must be `int`, `float` or `bool`",
+                              "` of a callback prop must be `int`, `float`, `bool` or an event "
+                              "payload record (for example `PointerEvent`)",
                           value.param_types[0]->span);
                 return false;
             }

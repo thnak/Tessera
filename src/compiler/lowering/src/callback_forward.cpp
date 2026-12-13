@@ -79,8 +79,10 @@ ForwardedCallback forward_callback_prop(NodeState& state, std::string_view name,
     action.target = "prop::" + prop->name;
     if (!payload_free) {
         // A payload callback receives the event's payload unchanged, so the record must be the
-        // one the event delivers.
-        if (payload.empty() || prop->type != payload) {
+        // one the event delivers. A component reference delivers no scene event: its prop's
+        // record is the payload, and the generated binding checks it against the callee's
+        // declared prop (#1728, as a scalar hands on above).
+        if (!component_target && (payload.empty() || prop->type != payload)) {
             fail_node(state, "TESSERA_IR_UNSUPPORTED",
                       "callback prop `" + std::string(name) + "` takes `" + prop->type + "` but `" +
                           std::string(event_name) + "` delivers " +
@@ -89,7 +91,7 @@ ForwardedCallback forward_callback_prop(NodeState& state, std::string_view name,
                       span);
             return result;
         }
-        params.push_back(ir::Param{"e", std::string(payload)});
+        params.push_back(ir::Param{"e", std::string(prop->type)});
         action.value = ir::make_ref("e");
     }
     std::vector<ir::Action> actions;
