@@ -111,9 +111,11 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
         }
         if ((param.type == "PointerEvent" || param.type == "ClickEvent") && !param.name.empty()) {
             // Node-local logical px (the binding adapter maps the position into the bound node's
-            // box space), so `e.x / width` is a fraction of the node's own box.
+            // box space), so `e.x / e.width` is a fraction of the node's own box (issue #1729).
             locals.push_back({param.name + ".x", param.name + ".x", "float"});
             locals.push_back({param.name + ".y", param.name + ".y", "float"});
+            locals.push_back({param.name + ".width", param.name + ".width", "float"});
+            locals.push_back({param.name + ".height", param.name + ".height", "float"});
             continue;
         }
         if (param.type == "ContextMenuEvent" && !param.name.empty()) {
@@ -125,14 +127,20 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             locals.push_back({param.name + ".y", param.name + ".y", "float"});
             locals.push_back({param.name + ".sceneX", param.name + ".scene_x", "float"});
             locals.push_back({param.name + ".sceneY", param.name + ".scene_y", "float"});
+            // The handler node's extent (issue #1729), like the pointer records.
+            locals.push_back({param.name + ".width", param.name + ".width", "float"});
+            locals.push_back({param.name + ".height", param.name + ".height", "float"});
             locals.push_back({param.name + ".keyboard", param.name + ".keyboard", "bool"});
             continue;
         }
         if (param.type == "LongPressEvent" && !param.name.empty()) {
             // The press position in node-local logical px and the held duration in seconds when
-            // the long press fired (issue #1328).
+            // the long press fired (issue #1328); `width`/`height` are the bound node's extent
+            // (issue #1729), like the pointer records.
             locals.push_back({param.name + ".x", param.name + ".x", "float"});
             locals.push_back({param.name + ".y", param.name + ".y", "float"});
+            locals.push_back({param.name + ".width", param.name + ".width", "float"});
+            locals.push_back({param.name + ".height", param.name + ".height", "float"});
             locals.push_back({param.name + ".duration", param.name + ".duration", "float"});
             continue;
         }

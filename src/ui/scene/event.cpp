@@ -43,8 +43,10 @@ bool carries_pointer_position(EventType type) {
 // section 2), so a handler can turn a pointer position into a fraction of its own box (a slider
 // track). Dispatch carries scene coordinates, which `Node::on_event` listeners keep; only the
 // read-only copy a binding receives is mapped into the bound node's box space, through the same
-// inverse world transform hit testing uses. A node without bindings pays nothing, and a singular
-// transform leaves the scene position (nothing meaningful to map to).
+// inverse world transform hit testing uses. The copy also carries the bound node's border-box
+// extent (`box_width`/`box_height`, issue #1729) -- the denominator of that same box space -- so
+// `e.x / e.width` is a fraction with no state round trip. A node without bindings pays nothing,
+// and a singular transform leaves the scene position (nothing meaningful to map to).
 void run_bindings_in_node_space(const Node& node, const Event& event) {
     if (node.event_bindings().empty()) {
         return;
@@ -56,6 +58,9 @@ void run_bindings_in_node_space(const Node& node, const Event& event) {
     }
     Event local = event;
     inverse.transform_point(event.x, event.y, local.x, local.y);
+    const rendering::rhi::Rect& bounds = node.bounds();
+    local.box_width = bounds.width;
+    local.box_height = bounds.height;
     node.run_event_bindings(local);
     // The one thing a binding may do to the event is end its propagation (ADR-100), so that
     // request is carried back from the node-space copy.

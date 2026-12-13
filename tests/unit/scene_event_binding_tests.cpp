@@ -71,6 +71,18 @@ void test_payload_mapping() {
     const ui::ClickEvent click = ui::click_event(event);
     check(click.x == 4.0f && click.y == 7.5f && click.button == ui::PointerButton::Right,
           "click maps the pointer fields");
+
+    // Issue #1729: the bound node's extent rides the node-space copy, so the payload carries
+    // the denominator beside the position. A bare scene event has none (zero).
+    check(pointer.width == 0.0f && pointer.height == 0.0f && click.width == 0.0f,
+          "a scene event without a bound node carries no extent");
+    event.box_width = 200.0f;
+    event.box_height = 20.0f;
+    check(ui::pointer_event_info(event).width == 200.0f &&
+              ui::pointer_event_info(event).height == 20.0f,
+          "pointer payload maps the bound-node extent");
+    check(ui::click_event(event).width == 200.0f && ui::click_event(event).height == 20.0f,
+          "click payload maps the bound-node extent");
     check(click.shift && click.ctrl, "click modifiers map");
 
     event.key = 0x1B;
@@ -117,6 +129,7 @@ void test_payload_mapping() {
     check(held.pointer_kind == ui::PointerKind::Pen && held.button == ui::PointerButton::Right,
           "long press maps kind and button");
     check(held.duration == 0.75f && held.is_primary, "long press maps duration and primary");
+    check(held.width == 200.0f && held.height == 20.0f, "long press maps the bound-node extent");
     check(held.shift && held.ctrl && !held.alt && !held.meta, "long press maps modifiers");
 
     const ui::FocusEventInfo focus = ui::focus_event_info(event);
@@ -224,6 +237,8 @@ void test_bindings_read_node_local_position() {
     struct Seen {
         float x = -1.0f;
         float y = -1.0f;
+        float width = -1.0f;
+        float height = -1.0f;
         int calls = 0;
     } seen;
     check(child_ref.bind_event(
@@ -232,6 +247,10 @@ void test_bindings_read_node_local_position() {
                   auto* out = static_cast<Seen*>(context);
                   out->x = event.x;
                   out->y = event.y;
+                  // The payload a generated handler reads (issue #1729).
+                  const ui::PointerEventInfo info = ui::pointer_event_info(event);
+                  out->width = info.width;
+                  out->height = info.height;
                   ++out->calls;
               },
               &seen),
@@ -245,11 +264,41 @@ void test_bindings_read_node_local_position() {
     check(seen.calls == 1 && seen.x == 50.0f && seen.y == 5.0f,
           "the binding reads node-local x/y (150-100, 55-50)");
     check(move.x == 150.0f && move.y == 55.0f, "the dispatched event keeps scene coordinates");
+    // Issue #1729: the binding copy carries the bound node's extent (200x20 at (100,50)), so
+    // x/width is a fraction with no state round trip; the scene event itself stays extent-free.
+    check(seen.width == 200.0f && seen.height == 20.0f,
+          "the binding payload carries the bound node's extent");
+    check(seen.x / seen.width == 0.25f && seen.y / seen.height == 0.25f,
+          "the node-local position normalizes against the payload extent");
+    check(move.box_width == 0.0f && move.box_height == 0.0f,
+          "the dispatched scene event keeps no extent (native listeners are untouched)");
 
     // A drag past the box edge (pointer capture) maps outside [0, width]: the handler clamps.
     move.x = 500.0f;
     ui::dispatch_event_to(child_ref, move);
     check(seen.x == 400.0f, "a position past the right edge maps beyond the width");
+    check(seen.width == 200.0f, "a captured drag still normalizes against the same extent");
+
+    // A node that never had a layout reports a zero extent (the handler guards the division).
+    ui::Node bare_root(5);
+    auto bare = std::make_unique<ui::Node>(6);
+    ui::Node& bare_ref = *bare;
+    bare_root.add_child(std::move(bare));
+    Seen bare_seen;
+    check(bare_ref.bind_event(
+              ui::EventType::PointerMove,
+              [](void* context, const ui::Event& event) {
+                  auto* out = static_cast<Seen*>(context);
+                  out->width = ui::pointer_event_info(event).width;
+              },
+              &bare_seen),
+          "the unlaid-out node's binding installs");
+    ui::Event bare_move;
+    bare_move.type = ui::EventType::PointerMove;
+    bare_move.x = 3.0f;
+    bare_move.y = 4.0f;
+    ui::dispatch_event_to(bare_ref, bare_move);
+    check(bare_seen.width == 0.0f, "a node without a layout reports a zero extent");
 
     // A non-pointer event is not remapped.
     ui::Node key_root(3);
