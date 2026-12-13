@@ -259,6 +259,73 @@ void test_form_diagnostics() {
     check_eq(first_code(dynamic->result), "TESSERA_JSX_SUBSET_HTML_ATTR", "type is a literal");
 }
 
+// #1140 item 3: the React idiom `onSubmit={(e) => { e.preventDefault(); ... }}`. A form never
+// navigates, so `preventDefault()` is a no-op: the handler slot accepts an unannotated parameter
+// whose only uses are that call, and the lowered handler carries no parameter (the `Form`
+// `onSubmit` callback prop is payload-free, `() => void`). Every other read of the parameter
+// keeps the existing rejection.
+void check_form_submit_accepted() {
+    const auto page = lower_page("import { Form } from \"./lib\";",
+                                 "<form onSubmit={(e) => { e.preventDefault(); setOn(true); }}>"
+                                 "</form>");
+    check(page->result.has_value(),
+          "the React submit idiom lowers onto Form: " + first_message(page->result));
+    if (page->root == nullptr || page->root->children.size() != 1) {
+        return;
+    }
+    const ir::Node& form = page->root->children[0];
+    const auto event = form.events.find("onSubmit");
+    check(event != form.events.end(), "onSubmit is still the callback prop event");
+    if (event == form.events.end()) {
+        return;
+    }
+    const ir::Component* owner = find_component(*page->result, "Page");
+    check(owner != nullptr, "the page component is lowered");
+    if (owner == nullptr) {
+        return;
+    }
+    for (const ir::Handler& handler : owner->handlers) {
+        if (handler.id == event->second) {
+            check(
+                handler.params.empty(),
+                "the preventDefault-only parameter is dropped: the Form callback is payload-free");
+            return;
+        }
+    }
+    check(false, "onSubmit names a handler of the page");
+}
+
+void test_form_submit_prevent_default() {
+    check_form_submit_accepted();
+    const auto annotated = lower_page("import { Form } from \"./lib\";",
+                                      "<form onSubmit={(e: PointerEvent) => { e.preventDefault(); "
+                                      "setOn(true); }}></form>");
+    check(!annotated->result.has_value(),
+          "an annotated event parameter on a form submit is still rejected");
+    check_eq(first_code(annotated->result), "TESSERA_IR_UNSUPPORTED",
+             "an annotated parameter keeps the callback-prop diagnostic");
+    const auto other_use =
+        lower_page("import { Form } from \"./lib\";",
+                   "<form onSubmit={(e) => { setOn(e.value !== \"\"); }}></form>");
+    check(!other_use->result.has_value(), "reading the submit parameter is still rejected");
+    const auto stop = lower_page("import { Form } from \"./lib\";",
+                                 "<form onSubmit={(e) => { e.stopPropagation(); setOn(true); }}>"
+                                 "</form>");
+    check(!stop->result.has_value(), "stopPropagation on a form submit is still rejected");
+    const auto two = lower_page("import { Form } from \"./lib\";",
+                                "<form onSubmit={(e, x) => { e.preventDefault(); setOn(true); }}>"
+                                "</form>");
+    check(!two->result.has_value(), "a second parameter is still rejected");
+    // Any other payload-free callback prop keeps the strict shape: only the form `onSubmit` of a
+    // lowercase `<form>` tag gains the idiom (a component reference named Form is the same tag,
+    // but a Checkbox callback is not a submit).
+    const auto checkbox =
+        lower_page(kAllImports, "<input type=\"checkbox\" aria-label=\"x\" "
+                                "onChange={(e) => { e.preventDefault(); setOn(true); }} />");
+    check(!checkbox->result.has_value(),
+          "a payload-free library callback other than form onSubmit keeps the rejection");
+}
+
 void test_text_input_is_unchanged() {
     const auto page = lower_page(kAllImports, "<input placeholder=\"Name\" />");
     check(page->result.has_value(), "a text input still lowers: " + first_message(page->result));
@@ -316,5 +383,6 @@ int main() {
     test_details_shape();
     test_form_and_submit_reset_buttons();
     test_form_diagnostics();
+    test_form_submit_prevent_default();
     return finish("lowering tag controls tests");
 }

@@ -14,6 +14,7 @@ set(_tessera_lowering_core_sources
     src/call_lowering.cpp
     src/method_lowering.cpp
     src/component_lowering.cpp
+    src/form_prevent_default.cpp
     src/component_names.cpp
     src/control_lowering.cpp
     src/callback_forward.cpp
