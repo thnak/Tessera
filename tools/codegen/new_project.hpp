@@ -2,7 +2,8 @@
 
 #pragma once
 
-#include <iosfwd>
+#include "tessera/harness/text_sink.hpp"
+
 #include <span>
 #include <string>
 #include <string_view>
@@ -56,7 +57,7 @@ struct Options {
 // 0 created, 1 a file could not be written, 2 usage or the target directory already holds files.
 // Refuses to touch a non-empty directory before writing anything, so a failed run never leaves a
 // half-scaffolded project and never overwrites a user's file.
-[[nodiscard]] int run_new(std::span<const std::string_view> args, std::ostream& out,
-                          std::ostream& err);
+[[nodiscard]] int run_new(std::span<const std::string_view> args, tessera::harness::TextSink& out,
+                          tessera::harness::TextSink& err);
 
 } // namespace tessera::generator

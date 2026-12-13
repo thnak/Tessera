@@ -31,7 +31,6 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <ostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -40,18 +39,19 @@
 
 namespace tessera::harness::detail {
 
-void print_script_error(std::ostream& err, std::string_view command, const ScriptError& error) {
-    err << "tessera " << command << ": " << to_string(error.code) << ": " << error.message;
+void print_script_error(TextSink& err, std::string_view command, const ScriptError& error) {
+    SinkWriter err_writer(err);
+    err_writer << "tessera " << command << ": " << to_string(error.code) << ": " << error.message;
     if (!error.detail.empty()) {
-        err << " (" << error.detail << ")";
+        err_writer << " (" << error.detail << ")";
     }
     if (error.protocol_code.has_value()) {
-        err << " [" << to_string(*error.protocol_code) << "]";
+        err_writer << " [" << to_string(*error.protocol_code) << "]";
     }
     if (error.step != kNoScriptStep) {
-        err << " at step " << error.step;
+        err_writer << " at step " << error.step;
     }
-    err << "\n";
+    err_writer << "\n";
 }
 
 // Simulated session clock for the script lane: it advances by one fixed tick per pump, so step
@@ -100,8 +100,10 @@ constexpr std::size_t kMaxScriptTicks = kMaxScriptSteps + 1;
                              std::string_view output_directory, const std::string& report_path,
                              bool diagnostics_enabled, const std::optional<LatencyProfile>& latency,
                              SessionClock& audit_clock, const automation::AppManifest* app,
-                             const std::optional<CliFrameRequest>& frame_request, std::ostream& out,
-                             std::ostream& err) {
+                             const std::optional<CliFrameRequest>& frame_request, TextSink& out,
+                             TextSink& err) {
+    SinkWriter out_writer(out);
+    SinkWriter err_writer(err);
     ui::Node root(1);
     // The fixture is the default scene; an app manifest (script `app.config`) replaces it.
     std::optional<automation::FixtureScene> fixture;
@@ -167,8 +169,8 @@ constexpr std::size_t kMaxScriptTicks = kMaxScriptSteps + 1;
         }
     }
     if (!runner.finished()) {
-        err << "tessera " << command << ": script did not settle within " << kMaxScriptTicks
-            << " ticks\n";
+        err_writer << "tessera " << command << ": script did not settle within " << kMaxScriptTicks
+                   << " ticks\n";
         return 2;
     }
 
@@ -183,7 +185,7 @@ constexpr std::size_t kMaxScriptTicks = kMaxScriptSteps + 1;
         const std::string audit_path =
             std::string(output_directory) + "/" + std::string(kLatencyAuditFile);
         if (!audit_document.has_value() || !sink.write(audit_path, *audit_document).has_value()) {
-            err << "tessera " << command << ": cannot write '" << audit_path << "'\n";
+            err_writer << "tessera " << command << ": cannot write '" << audit_path << "'\n";
             return 2;
         }
     }
@@ -196,29 +198,30 @@ constexpr std::size_t kMaxScriptTicks = kMaxScriptSteps + 1;
     }
     auto document = to_json(report_json);
     if (!document.has_value()) {
-        err << "tessera " << command << ": report could not be encoded\n";
+        err_writer << "tessera " << command << ": report could not be encoded\n";
         return 2;
     }
     if (!is_safe_artifact_path(report_path)) {
-        err << "tessera " << command << ": --report must be a safe relative path\n";
+        err_writer << "tessera " << command << ": --report must be a safe relative path\n";
         return 2;
     }
     if (auto written = sink.write(report_path, *document); !written.has_value()) {
-        err << "tessera " << command << ": cannot write '" << report_path
-            << "': " << written.error().message << "\n";
+        err_writer << "tessera " << command << ": cannot write '" << report_path
+                   << "': " << written.error().message << "\n";
         return 2;
     }
 
-    out << "tessera " << command << ": " << (report.passed ? "pass" : "fail") << ", "
-        << report.steps_executed << "/" << report.steps_total << " steps, " << report.elapsed_us
-        << " us, report " << report_path << "\n";
+    out_writer << "tessera " << command << ": " << (report.passed ? "pass" : "fail") << ", "
+               << report.steps_executed << "/" << report.steps_total << " steps, "
+               << report.elapsed_us << " us, report " << report_path << "\n";
     if (latency_audit.has_value()) {
-        out << "tessera " << command << ": latency audit '" << latency_audit->profile.name << "' "
-            << (latency_audit->passed ? "pass" : "fail") << ", p95 " << latency_audit->stats.p95_us
-            << " us, max " << latency_audit->stats.max_us << " us\n";
+        out_writer << "tessera " << command << ": latency audit '" << latency_audit->profile.name
+                   << "' " << (latency_audit->passed ? "pass" : "fail") << ", p95 "
+                   << latency_audit->stats.p95_us << " us, max " << latency_audit->stats.max_us
+                   << " us\n";
         for (const LatencyViolation& violation : latency_audit->violations) {
-            err << "tessera " << command << ": latency violation " << violation.id << ": "
-                << violation.actual_us << " us > " << violation.limit_us << " us\n";
+            err_writer << "tessera " << command << ": latency violation " << violation.id << ": "
+                       << violation.actual_us << " us > " << violation.limit_us << " us\n";
         }
     }
     if (report.passed) {

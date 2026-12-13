@@ -21,6 +21,7 @@
 #include "tessera/harness/script_runner.hpp"
 #include "tessera/harness/session.hpp"
 #include "tessera/harness/stdio_transport.hpp"
+#include "tessera/harness/text_sink.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -33,7 +34,6 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <ostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -71,9 +71,10 @@ enum class CliMode : std::uint8_t {
     return std::nullopt;
 }
 
-void print_version(std::ostream& out) {
-    out << "tessera " << kHarnessCliVersion << "\nheadless automation protocol " << kProtocolVersion
-        << "\n";
+void print_version(TextSink& out) {
+    SinkWriter out_writer(out);
+    out_writer << "tessera " << kHarnessCliVersion << "\nheadless automation protocol "
+               << kProtocolVersion << "\n";
 }
 
 } // namespace
@@ -104,33 +105,33 @@ std::string_view cli_usage() noexcept {
            "--update-goldens.\n";
 }
 
-static int run_cli_impl(std::span<const std::string_view> args, std::ostream& out,
-                        std::ostream& err, LineTransport* serve_transport,
-                        SessionClock* audit_clock);
+static int run_cli_impl(std::span<const std::string_view> args, TextSink& out, TextSink& err,
+                        LineTransport* serve_transport, SessionClock* audit_clock);
 
-int run_cli(std::span<const std::string_view> args, std::ostream& out, std::ostream& err) {
+int run_cli(std::span<const std::string_view> args, TextSink& out, TextSink& err) {
     return run_cli_impl(args, out, err, nullptr, nullptr);
 }
 
-int run_cli(std::span<const std::string_view> args, std::ostream& out, std::ostream& err,
+int run_cli(std::span<const std::string_view> args, TextSink& out, TextSink& err,
             LineTransport* serve_transport) {
     return run_cli_impl(args, out, err, serve_transport, nullptr);
 }
 
-int run_cli_with_audit_clock(std::span<const std::string_view> args, std::ostream& out,
-                             std::ostream& err, SessionClock* audit_clock) {
+int run_cli_with_audit_clock(std::span<const std::string_view> args, TextSink& out, TextSink& err,
+                             SessionClock* audit_clock) {
     return run_cli_impl(args, out, err, nullptr, audit_clock);
 }
 
-static int run_cli_impl(std::span<const std::string_view> args, std::ostream& out,
-                        std::ostream& err, LineTransport* serve_transport,
-                        SessionClock* audit_clock) {
+static int run_cli_impl(std::span<const std::string_view> args, TextSink& out, TextSink& err,
+                        LineTransport* serve_transport, SessionClock* audit_clock) {
+    SinkWriter out_writer(out);
+    SinkWriter err_writer(err);
     if (args.empty()) {
-        err << cli_usage();
+        err_writer << cli_usage();
         return 2;
     }
     if (args.front() == "--help" || args.front() == "-h") {
-        out << cli_usage();
+        out_writer << cli_usage();
         return 0;
     }
     if (args.front() == "--version" || args.front() == "-V") {
@@ -147,7 +148,7 @@ static int run_cli_impl(std::span<const std::string_view> args, std::ostream& ou
         return generator::run_new(args.subspan(1), out, err);
     }
     if (command != "test" && command != "headless") {
-        err << "tessera: unknown command '" << command << "'\n\n" << cli_usage();
+        err_writer << "tessera: unknown command '" << command << "'\n\n" << cli_usage();
         return 2;
     }
 
@@ -164,7 +165,7 @@ static int run_cli_impl(std::span<const std::string_view> args, std::ostream& ou
     for (std::size_t index = 1; index < args.size(); ++index) {
         const std::string_view argument = args[index];
         if (argument == "--help" || argument == "-h") {
-            out << cli_usage();
+            out_writer << cli_usage();
             return 0;
         }
         if (argument == "--version" || argument == "-V") {
@@ -173,7 +174,7 @@ static int run_cli_impl(std::span<const std::string_view> args, std::ostream& ou
         }
         const auto take_value = [&](std::string_view name) -> std::optional<std::string_view> {
             if (index + 1 >= args.size()) {
-                err << "tessera: " << name << " requires a value\n";
+                err_writer << "tessera: " << name << " requires a value\n";
                 return std::nullopt;
             }
             ++index;
@@ -230,37 +231,37 @@ static int run_cli_impl(std::span<const std::string_view> args, std::ostream& ou
             }
             profile = *value;
         } else {
-            err << "tessera: unknown option '" << argument << "'\n";
+            err_writer << "tessera: unknown option '" << argument << "'\n";
             return 2;
         }
     }
 
     if (out_directory.has_value() && out_directory->empty()) {
-        err << "tessera: --out must not be empty\n";
+        err_writer << "tessera: --out must not be empty\n";
         return 2;
     }
     if (report.has_value() && report->empty()) {
-        err << "tessera: --report must not be empty\n";
+        err_writer << "tessera: --report must not be empty\n";
         return 2;
     }
     if (profile.has_value() && profile->empty()) {
-        err << "tessera: --profile must not be empty\n";
+        err_writer << "tessera: --profile must not be empty\n";
         return 2;
     }
     if (script.has_value() && script->empty()) {
-        err << "tessera: --script must not be empty\n";
+        err_writer << "tessera: --script must not be empty\n";
         return 2;
     }
     if (mode_text.has_value() && !parse_mode(*mode_text).has_value()) {
-        err << "tessera: unknown mode '" << *mode_text << "'\n";
+        err_writer << "tessera: unknown mode '" << *mode_text << "'\n";
         return 2;
     }
     if (command == "headless" && !mode_text.has_value()) {
-        err << "tessera headless: --mode is required\n";
+        err_writer << "tessera headless: --mode is required\n";
         return 2;
     }
     if (command == "test" && !script.has_value()) {
-        err << "tessera test: --script is required\n";
+        err_writer << "tessera test: --script is required\n";
         return 2;
     }
 
@@ -271,25 +272,27 @@ static int run_cli_impl(std::span<const std::string_view> args, std::ostream& ou
     const CliMode mode = mode_text.has_value() ? *parse_mode(*mode_text) : CliMode::Structural;
     const bool frame_mode = mode == CliMode::Golden || mode == CliMode::GpuSmoke;
     if (!frame_mode && (baseline.has_value() || update_goldens)) {
-        err << "tessera " << command
+        err_writer
+            << "tessera " << command
             << ": --baseline and --update-goldens apply to --mode golden or gpu-smoke only\n";
         return 2;
     }
     if (frame_mode && !script.has_value()) {
-        err << "tessera " << command << ": --mode " << *mode_text << " needs --script\n";
+        err_writer << "tessera " << command << ": --mode " << *mode_text << " needs --script\n";
         return 2;
     }
     if (frame_mode && !baseline.has_value()) {
-        err << "tessera " << command << ": --mode " << *mode_text << " needs --baseline <png>\n";
+        err_writer << "tessera " << command << ": --mode " << *mode_text
+                   << " needs --baseline <png>\n";
         return 2;
     }
     if (baseline.has_value() && baseline->empty()) {
-        err << "tessera: --baseline must not be empty\n";
+        err_writer << "tessera: --baseline must not be empty\n";
         return 2;
     }
     if (update_goldens && mode != CliMode::Golden) {
-        err << "tessera " << command
-            << ": --update-goldens is only allowed with --mode golden (ADR-009)\n";
+        err_writer << "tessera " << command
+                   << ": --update-goldens is only allowed with --mode golden (ADR-009)\n";
         return 2;
     }
 
@@ -303,13 +306,14 @@ static int run_cli_impl(std::span<const std::string_view> args, std::ostream& ou
     };
     const std::string directory = artifact_path(out_directory.value_or("out"));
     if (!is_safe_artifact_path(directory)) {
-        err << "tessera: --out must be a safe relative path below the working directory\n";
+        err_writer << "tessera: --out must be a safe relative path below the working directory\n";
         return 2;
     }
     const std::string report_path =
         report.has_value() ? artifact_path(*report) : directory + "/report.json";
     if (!is_safe_artifact_path(report_path)) {
-        err << "tessera: --report must be a safe relative path below the working directory\n";
+        err_writer
+            << "tessera: --report must be a safe relative path below the working directory\n";
         return 2;
     }
 
@@ -325,8 +329,9 @@ static int run_cli_impl(std::span<const std::string_view> args, std::ostream& ou
         if (app_path.has_value()) {
             auto loaded = automation::load_app_manifest(artifact_path(*app_path));
             if (!loaded.has_value()) {
-                err << "tessera " << command << ": " << automation::to_string(loaded.error().code)
-                    << ": " << loaded.error().message << "\n";
+                err_writer << "tessera " << command << ": "
+                           << automation::to_string(loaded.error().code) << ": "
+                           << loaded.error().message << "\n";
                 return 2;
             }
             serve_app = std::move(*loaded);
@@ -336,17 +341,19 @@ static int run_cli_impl(std::span<const std::string_view> args, std::ostream& ou
     }
 
     if (app_path.has_value()) {
-        err << "tessera " << command << ": --app applies to serving without --script; scripts name "
-            << "app.config themselves\n";
+        err_writer << "tessera " << command
+                   << ": --app applies to serving without --script; scripts name "
+                   << "app.config themselves\n";
         return 2;
     }
     const auto text = read_script_file(*script);
     if (!text.has_value()) {
-        err << "tessera " << command << ": cannot read script '" << *script << "'\n";
+        err_writer << "tessera " << command << ": cannot read script '" << *script << "'\n";
         return 2;
     }
     if (text->size() > kMaxScriptBytes) {
-        err << "tessera " << command << ": script exceeds the " << kMaxScriptBytes << "-byte cap\n";
+        err_writer << "tessera " << command << ": script exceeds the " << kMaxScriptBytes
+                   << "-byte cap\n";
         return 2;
     }
     auto parsed = parse_script(*text);
@@ -358,7 +365,7 @@ static int run_cli_impl(std::span<const std::string_view> args, std::ostream& ou
     if (mode == CliMode::Audit) {
         auto resolved = resolve_latency_profile(profile.value_or("desktop"));
         if (!resolved.has_value()) {
-            err << "tessera " << command << ": " << resolved.error() << "\n";
+            err_writer << "tessera " << command << ": " << resolved.error() << "\n";
             return 2;
         }
         latency = std::move(*resolved);
@@ -369,8 +376,9 @@ static int run_cli_impl(std::span<const std::string_view> args, std::ostream& ou
     if (!parsed->app_config.empty()) {
         auto loaded = automation::load_app_manifest(artifact_path(parsed->app_config));
         if (!loaded.has_value()) {
-            err << "tessera " << command << ": " << automation::to_string(loaded.error().code)
-                << ": " << loaded.error().message << "\n";
+            err_writer << "tessera " << command << ": "
+                       << automation::to_string(loaded.error().code) << ": "
+                       << loaded.error().message << "\n";
             return 2;
         }
         app = std::move(*loaded);

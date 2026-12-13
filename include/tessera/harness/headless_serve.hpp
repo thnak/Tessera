@@ -4,9 +4,9 @@
 
 #include "tessera/automation/app_config.hpp"
 #include "tessera/harness/line_transport.hpp"
+#include "tessera/harness/text_sink.hpp"
 
 #include <atomic>
-#include <iosfwd>
 #include <string_view>
 
 namespace tessera::harness {
@@ -19,7 +19,6 @@ namespace tessera::harness {
 // the host cannot be built.
 [[nodiscard]] int run_headless_serve(LineTransport& transport, std::string_view output_directory,
                                      bool diagnostics_enabled, const std::atomic<bool>* stop,
-                                     std::ostream& err,
-                                     const automation::AppManifest* app = nullptr);
+                                     TextSink& err, const automation::AppManifest* app = nullptr);
 
 } // namespace tessera::harness
