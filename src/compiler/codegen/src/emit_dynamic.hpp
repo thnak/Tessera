@@ -56,9 +56,8 @@ struct DynamicChild {
 // generated item count.
 struct DynamicGroup {
     unsigned parent_ordinal = 0;
-    // Issue #1191: the slot list of `parent_ordinal`'s slot content. The group belongs to the
-    // outer template (`template_ordinal`), but its list entries reconcile per outer item over the
-    // inner table stored in that item's record, not over component members.
+    // Issue #1191: this slot host's content carries a retained inner list; its List entry
+    // reconciles per outer item over the inner table in that item's record.
     bool slot_list = false;
     std::vector<DynamicChild> children;
     // Non-zero when the group's parent is inside a list template: the walk then runs per item, over

@@ -384,11 +384,18 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
                     ordinal_text(owner->ordinal) + "& tessera_out, const " + owner->element_cpp +
                     "& " + owner->item + ", std::size_t tessera_index);");
         if (group.slot_list) {
-            // Issue #1191: the retained slot-list walk reconciles one outer item's inner table
-            // inside its callee's Slot parent; it is declared beside the outer walk.
-            writer.line("void apply_slot_list_" + ordinal_text(group.parent_ordinal) + "(Item_" +
-                        ordinal_text(owner->ordinal) + "& tessera_out, const " +
-                        owner->element_cpp + "& " + owner->item + ", std::size_t tessera_index);");
+            // Issue #1191: the retained reconcile for this host's inner list, called from the
+            // host's per-item walk at the List entry.
+            const ListTemplate* inner =
+                owner->slot_lists.empty() ? nullptr : plan.list(owner->slot_lists.front());
+            if (inner != nullptr) {
+                writer.line("void apply_slot_list_" + ordinal_text(inner->ordinal) + "(Item_" +
+                            ordinal_text(owner->ordinal) +
+                            "& tessera_out, tessera::ui::Node& parent, std::size_t position, "
+                            "const " +
+                            owner->element_cpp + "& " + owner->item +
+                            ", std::size_t tessera_index);");
+            }
         }
     }
     if (plan.has_idle_branches()) {
@@ -477,6 +484,20 @@ void emit_dynamic_helpers(CppWriter& writer, const DynamicPlan& plan) {
                     "kItemIdStride`.");
         writer.line("constexpr std::uint64_t kItemIdStride = " +
                     std::to_string(plan.max_ordinal + 1) + "ull;");
+        bool has_slot_lists = false;
+        for (const ListTemplate& list : plan.lists) {
+            has_slot_lists = has_slot_lists || !list.slot_lists.empty();
+        }
+        if (has_slot_lists) {
+            // Issue #1191: a retained inner row's id is `uiId + node_id_base_ + outer_slot *
+            // kItemIdStride + inner_slot * kInnerItemIdStride`. Both strides are `max_ordinal + 1`
+            // blocks, but slot counts are unbounded, so the inner multiplier is a wide odd
+            // constant: `outer * stride + inner * wide` is injective in the pair for any slots
+            // that fit a NodeId, where two equal small strides would alias (outer 1, inner 0) with
+            // (outer 0, inner 1). The odd wide factor matches `kNodeIdBaseStride`'s rationale.
+            writer.line("constexpr std::uint64_t kInnerItemIdStride = " +
+                        std::to_string(plan.max_ordinal + 1) + "ull * 0x9E3779B97F4A7C15ull;");
+        }
         writer.line("");
     }
     if (plan.has_conditionals || plan_has_windowed_lists(plan)) {

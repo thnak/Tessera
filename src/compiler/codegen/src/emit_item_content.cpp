@@ -40,6 +40,7 @@ bool emit_apply_item(CppWriter& writer, const ir::Component& component,
         return false;
     }
     // Per-item child sets next: a branch attaches/detaches inside the item, at its source position.
+    // A retained slot-list host's walk reconciles its inner list at the List entry (#1191).
     for (const DynamicGroup& group : plan.groups) {
         if (group.template_ordinal != list.ordinal) {
             continue;

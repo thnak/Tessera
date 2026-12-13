@@ -66,7 +66,13 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
                        std::vector<ComponentInstance>& instances, std::string& error) {
     const unsigned self = ++ordinal;
     if (node.loop) {
-        template_ordinal = self;
+        // Issue #1191: a retained inner list's loop does not become the owning template for the
+        // instances after it -- they belong to the outer item that owns the retained table, so
+        // the outer template ordinal stands (the plan records the retained list on the outer
+        // template, dynamically, while this collector only sees the IR).
+        if (template_ordinal == 0) {
+            template_ordinal = self;
+        }
     }
     const bool instance = node.kind == ir::NodeKind::Component;
     if (instance) {
@@ -209,6 +215,18 @@ bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& st
             state.plan != nullptr ? state.plan->list(child_ordinal) : nullptr;
         if (list == nullptr) {
             return fail(error, "the list template `" + child.id + "` is missing from the plan");
+        }
+        if (!state.item_out.empty()) {
+            // Issue #1191: inside an item builder the list is retained per outer item. It builds
+            // nothing here; the retained walk reconciles it inside the callee's Slot parent.
+            writer.line("// " + child.id +
+                        " is a retained list template in slot content (#1191): "
+                        "apply_slot_list_" +
+                        std::to_string(child_ordinal) +
+                        "() reconciles it per outer item inside the callee");
+            state.next_id = list->subtree_end;
+            state.next_var = list->subtree_end;
+            return true;
         }
         writer.line("// " + child.id + " is a list template in slot content: apply_list_" +
                     std::to_string(child_ordinal) + "() attaches its items inside the callee");

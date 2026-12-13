@@ -52,10 +52,17 @@ bool PlanWalk::validate_template_node(const ir::Node& node, unsigned node_ordina
     if (node.loop && !is_template_root) {
         // A retained per-item slot list (#1191) is registered by collect_slot_list before this
         // validation runs, with its table found through the enclosing template's `slot_lists`;
-        // it is not a nested template in the rejected sense.
-        const ListTemplate& owner = plan.lists[current_list];
-        const bool retained = std::find(owner.slot_lists.begin(), owner.slot_lists.end(),
-                                        node_ordinal) != owner.slot_lists.end();
+        // it is not a nested template in the rejected sense. `current_list` names the template
+        // being validated (the retained template itself while its subtree is walked), so its
+        // owner is found by scanning for the template whose `slot_lists` carry this ordinal.
+        bool retained = false;
+        for (const ListTemplate& candidate : plan.lists) {
+            if (std::find(candidate.slot_lists.begin(), candidate.slot_lists.end(), node_ordinal) !=
+                candidate.slot_lists.end()) {
+                retained = true;
+                break;
+            }
+        }
         if (!retained) {
             return fail(error, "a nested list template (`" + node.id +
                                    "`) is deferred (#1191); v1 generates one list level per "

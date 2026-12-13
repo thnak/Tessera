@@ -97,6 +97,8 @@ add_library(tessera_codegen STATIC
     # The per-item content pass (issue #1240), split from emit_list.cpp when that file reached the
     # line budget.
     src/emit_item_content.cpp
+    # Retained per-item slot lists (issue #1191), split from emit_list.cpp likewise.
+    src/emit_slot_list.cpp
     # The `#line` map of issue #78: markers the ADR-040 reshaping writes become directives before
     # the file is returned. Off by default, so the committed goldens stay byte-identical.
     src/emit_line_map.cpp
