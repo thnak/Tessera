@@ -1325,6 +1325,27 @@ if (TARGET tessera_app_window)
     set_tests_properties(app_window_capture PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # CSS animation/transition contact-sheet goldens (issue #1312): fixed-instant frames of the
+    # motion sample scene and one row per interpolation kind, tiled into one PNG per sheet so a
+    # failing cell names the instant. Lavapipe lane only, like style_remainder above.
+    add_executable(animation_contact_sheet_tests
+        animation_contact_sheet_tests.cpp)
+    target_compile_definitions(animation_contact_sheet_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_ANIMATION_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/gpu/animation")
+    target_link_libraries(animation_contact_sheet_tests PRIVATE tessera_app_window tessera_golden tessera_stb)
+    if (UNIX)
+        find_file(TESSERA_ANIMATION_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_ANIMATION_LAVAPIPE_ICD)
+            add_test(NAME animation_contact_sheet COMMAND animation_contact_sheet_tests)
+            set_tests_properties(animation_contact_sheet PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_ANIMATION_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped")
+        endif()
+    endif()
+
     # Weight-selected faces (issue #973): a 700 label paints with the extra bold face.
     add_executable(app_window_font_weight_tests
         app_window_font_weight_tests.cpp)
