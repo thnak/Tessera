@@ -60,8 +60,7 @@ bool form_free(const ir::Component& target) {
     return target.name != "Form" && target.name != "Field";
 }
 
-// Walks a node tree, appending every `Component` node to `instances`; false after the first
-// deferred form. `template_ordinal` is the enclosing loop-node ordinal (0 outside a template).
+// Appends every `Component` node of the tree to `instances`; false after the first deferred form.
 bool collect_instances(const ir::IrModule& module, const ir::Component& owner, const ir::Node& node,
                        unsigned template_ordinal, unsigned& ordinal,
                        std::vector<ComponentInstance>& instances, std::string& error) {
