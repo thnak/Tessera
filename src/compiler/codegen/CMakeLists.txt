@@ -3856,7 +3856,8 @@ if (TESSERA_BUILD_TESTS)
         target_link_libraries(forms_codegen_runtime_tests PRIVATE
             tessera_forms
             tessera_runtime
-            tessera_scene)
+            tessera_scene
+            tessera_virtual)
         target_compile_features(forms_codegen_runtime_tests PRIVATE cxx_std_23)
 
         add_test(NAME forms_codegen_runtime COMMAND forms_codegen_runtime_tests)
@@ -3875,6 +3876,17 @@ if (TESSERA_BUILD_TESTS)
         TESSERA_CODEGEN_GOLDEN_DIR="${_tessera_codegen_golden_dir}")
 
     add_test(NAME forms_form_codegen COMMAND forms_form_codegen_tests)
+
+    # Issue #1140 item 5: submit/reset buttons inside list item templates bind the one
+    # enclosing Form; a Form/Field component inside a template stays deferred.
+    add_executable(forms_template_codegen_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/forms_template_codegen_tests.cpp)
+
+    target_link_libraries(forms_template_codegen_tests PRIVATE
+        tessera_codegen
+        tessera_lowering)
+
+    add_test(NAME forms_template_codegen COMMAND forms_template_codegen_tests)
 
     # The machine-readable diagnostics document (issue #165, docs/specs/compiler-diagnostics-v1.md):
     # the CLI's --diagnostics-json output, its span fidelity against the printed diagnostic, and the

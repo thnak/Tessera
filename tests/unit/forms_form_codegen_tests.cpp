@@ -302,6 +302,39 @@ void test_form_and_callback_shape() {
     }
 }
 
+// #1140 item 3: the lowered shape of `<form onSubmit={(e) => { e.preventDefault(); ... }}>` is
+// a payload-free inline handler, exactly like `() => ...` (preventDefault is a no-op: a form
+// never navigates). Codegen accepts that shape, and the parameterized form stays rejected.
+void test_form_submit_prevent_default_shape() {
+    {
+        ir::IrModule module = make_forms_module();
+        ir::Component& page = module.components[component_index(module, "FormPage")];
+        ir::Handler handler;
+        handler.id = "handler::1";
+        handler.source = span(500, 40, 15, 7, 40);
+        ir::Action prevent;
+        prevent.kind = ir::ActionKind::PreventDefault;
+        handler.actions.push_back(std::move(prevent));
+        page.handlers.push_back(std::move(handler));
+        form_page(module).events["onSubmit"] = "handler::1";
+        const auto result = codegen::generate(module);
+        check(result.has_value(),
+              "a payload-free form onSubmit handler carrying a preventDefault request generates");
+    }
+    {
+        ir::IrModule module = make_forms_module();
+        ir::Component& page = module.components[component_index(module, "FormPage")];
+        ir::Handler handler;
+        handler.id = "handler::1";
+        handler.source = span(500, 40, 15, 7, 40);
+        handler.params = {{"e", "TextChangeEvent"}};
+        page.handlers.push_back(std::move(handler));
+        form_page(module).events["onSubmit"] = "handler::1";
+        check_rejected(module, "needs a handler taking no parameter",
+                       "a parameterized form onSubmit handler is rejected");
+    }
+}
+
 // #1134: a submit/reset button needs the controller of an enclosing Form.
 void test_form_buttons_need_a_form() {
     {
@@ -336,6 +369,7 @@ int main() {
     test_the_extended_rules_are_encoded_as_data();
     test_the_new_rules_are_validated();
     test_form_and_callback_shape();
+    test_form_submit_prevent_default_shape();
     test_form_buttons_need_a_form();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

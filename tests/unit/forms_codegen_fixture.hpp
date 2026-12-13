@@ -133,13 +133,22 @@ inline ir::Component make_field_page() {
 }
 
 // The form page: `<Form initial={["email=", "age=0"]} validate={...} onSubmit={...}>` with two
-// Fields in its slot. The generated binding owns the controller in this component.
+// Fields in its slot, a submit/reset Button per row of the virtual list in its slot, and the
+// generated form-state binding. The generated binding owns the controller in this component.
 inline ir::Component make_form_page() {
     ir::Component page;
     page.id = "comp::FormPage";
     page.component_id = "71";
     page.name = "FormPage";
     page.source = span(0, 520, 1, 1, 24);
+
+    // #1140 item 5: the virtual rows below repeat over this list state.
+    page.state.push_back({"state::items", "items", "list<string>", ir::make_array([] {
+                              std::vector<ir::ExprPtr> items;
+                              items.push_back(text("a"));
+                              items.push_back(text("b"));
+                              return items;
+                          }())});
 
     page.root = node_of(ir::NodeKind::View, "node::1", "501", span(10, 500, 3, 3, 30));
     page.root.props.emplace("className", text("form-page"));
@@ -179,10 +188,31 @@ inline ir::Component make_form_page() {
     reset.props.emplace("label", text("Reset"));
     reset.events.emplace("onClick", "form::reset");
 
+    // #1140 item 5: a virtual list in the Form's slot whose item template carries a
+    // submit/reset button per row. There is one enclosing Form, so every row's button
+    // runs that Form's `submit_form_2()`/`reset_form_2()`; a per-row Form would need
+    // per-item controller storage and stays deferred (emit_composition.cpp).
+    ir::Node list = node_of(ir::NodeKind::VirtualList, "node::9", "509", span(400, 160, 13, 5, 40));
+    list.props.emplace("itemSize", ir::make_literal(std::int64_t{32}));
+    ir::Node row = node_of(ir::NodeKind::View, "node::10", "510", span(410, 140, 14, 7, 40));
+    row.key = ir::make_ref("item");
+    row.loop = ir::Loop{"item", "", ir::make_ref("state::items")};
+    ir::Node row_submit =
+        node_of(ir::NodeKind::Button, "node::11", "511", span(420, 40, 15, 9, 40));
+    row_submit.props.emplace("label", text("RowSave"));
+    row_submit.events.emplace("onClick", "form::submit");
+    ir::Node row_reset = node_of(ir::NodeKind::Button, "node::12", "512", span(460, 40, 16, 9, 40));
+    row_reset.props.emplace("label", text("RowReset"));
+    row_reset.events.emplace("onClick", "form::reset");
+    row.children.push_back(std::move(row_submit));
+    row.children.push_back(std::move(row_reset));
+    list.item_template = std::make_unique<ir::Node>(std::move(row));
+
     form.children.push_back(std::move(email));
     form.children.push_back(std::move(age));
     form.children.push_back(std::move(submit));
     form.children.push_back(std::move(reset));
+    form.children.push_back(std::move(list));
     page.root.children.push_back(std::move(form));
     return page;
 }

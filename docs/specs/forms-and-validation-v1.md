@@ -211,7 +211,12 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
 The lowercase `form` tag is the library `Form` (`html-aliases.md` section 3.8, `library_lowering.cpp`), so
 the controller binding of section 5.2 applies unchanged: `<form onSubmit={() => ...}>` is a `Form` whose
 `onSubmit` callback prop runs after a successful submit. The file imports `Form` from `tessera-ui/Form`
-like any library-lowered tag.
+like any library-lowered tag. The React submit idiom is accepted too (#1140 item 3):
+`<form onSubmit={(e) => { e.preventDefault(); ... }}>` lowers to the same payload-free handler, because a
+form never navigates and `preventDefault()` is a no-op; the parameter may be read only through that call
+(any position among the statements), and every other read — including an annotated parameter or
+`e.stopPropagation()` — keeps the callback-parameter rejection. The form is the only callback prop with
+this exception; a `Form` component reference written with a capital `Form` keeps the strict shape.
 
 - **Buttons.** `<button type="submit">` and `<button type="reset">` lower to an ordinary Button whose
   click carries the IR action `form::submit` / `form::reset` ([`ir-v1.md`](ir-v1.md) node `events`)
@@ -223,6 +228,17 @@ like any library-lowered tag.
   the form (its `onSubmit` is the input's own Enter event).
 - **Reset.** `reset_form_N()` calls the controller's `reset()` (initial values, cleared touched/dirty/
   issues), hides the surfaced errors, clears the submit report and repaints every Field.
+- **Buttons in list item templates (#1140 item 5).** A submit/reset button inside a `VirtualList`/
+  `VirtualGrid` item template (or an eager `.map` template) binds the one enclosing `Form`: there is a
+  single controller per `Form` instance, and `build_item_<n>()` realizes the button per row with the
+  `this`-scoped adapter that calls `submit_form_N()`/`reset_form_N()`, exactly like a button in the
+  Form's direct slot content. A template button with no enclosing `Form` is the same outside-a-`<form>`
+  codegen error. A `Form` or `Field` *component* inside a template is a per-item binding and stays
+  deferred (`TESSERA_CODEGEN_UNSUPPORTED`: "inside a list template is deferred; a per-item form binding
+  needs per-item controller storage"); per-row forms await per-item controller storage, and a row
+  template meanwhile cannot carry a `Field` (its text widget is deferred in templates too). The preview
+  refuses the whole virtual collection (`TESSERA_SCENE_UNSUPPORTED`, `scene_build_walk.cpp`) because it
+  realizes no rows; the refusal names the collection rather than leaving a button unrun.
 - **Native `name`/`required` (design note).** The library Field is the unit that carries `name`,
   `label`, `required` and `validators`; a bare `<input name required>` has no Field to bind. So the
   mapping stays explicit in this slice: write `<Field name="email" required>` around the input, and
@@ -237,10 +253,16 @@ like any library-lowered tag.
   a named reason instead of a guessed binding. The form-state notifications of section 10.4
   (`onDirty`/`onSubmitting`/`onSubmitted`/`onValid`/`onSubmitCount`, `resetKey`) are not modeled in
   the preview.
-- **Tests:** `lowering_tag_controls` (form and button lowering, diagnostics), `forms_form_codegen`
-  (button outside a Form), `forms_codegen_runtime` (a submit click focuses/reports and runs `onSubmit`;
-  a reset click restores the seeds), `scene_input` (the preview's scripted submit/reset clicks run the
-  controller action); golden `tests/golden/codegen/FormPage.*`.
+- **Tests:** `lowering_tag_controls` (form and button lowering, diagnostics, the `preventDefault`
+  idiom and its rejections), `forms_form_codegen`
+  (button outside a Form; the payload-free `onSubmit` shape and its parameterized twin;
+  template buttons bind the enclosing Form, a template Form/Field is rejected;
+  `forms_template_codegen`),
+  `forms_codegen_runtime` (a submit click focuses/reports and runs `onSubmit`;
+  a reset click restores the seeds; a realized row's submit/reset button drives the same single
+  controller), `scene_input` and `scene_form_session` (the preview's scripted submit/reset clicks run
+  the controller action; a virtual collection inside a Form is refused by name);
+  golden `tests/golden/codegen/FormPage.*`.
 
 ## 6. Accessibility
 

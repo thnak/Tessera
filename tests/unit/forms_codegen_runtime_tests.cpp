@@ -126,7 +126,8 @@ void test_the_form_builds_through_the_controller() {
         return;
     }
     check_eq(view->class_name(), "form", "the library Form rendered its container");
-    check(view->children().size() == 4, "both Fields and the two buttons ride the Children slot");
+    check(view->children().size() == 5,
+          "both Fields, the two buttons and the VirtualList ride the Children slot");
 
     check_eq(paint_text(*field_part(root, 0, 0)), "Email", "the email label reached the Field");
     check_eq(paint_text(*field_part(root, 1, 0)), "Age", "the age label reached the Field");
@@ -237,8 +238,8 @@ void test_submit_and_reset_buttons_drive_the_controller() {
     focus.set_root(root);
     page.set_form_focus(&focus);
     ui::Node* view = form_view(root);
-    check(view != nullptr && view->children().size() == 4, "the form built its buttons");
-    if (view == nullptr || view->children().size() != 4) {
+    check(view != nullptr && view->children().size() == 5, "the form built its buttons");
+    if (view == nullptr || view->children().size() != 5) {
         return;
     }
     ui::Node& submit = *view->children()[2];
@@ -282,6 +283,82 @@ void test_submit_and_reset_buttons_drive_the_controller() {
     check_eq(paint_text(*field_part(root, 0, 1)), "", "the Field value repainted after reset");
     check_eq(paint_text(*field_part(root, 0, 2)), "", "the surfaced error is hidden after reset");
     check(page.form_controller_2_report_.empty(), "reset clears the submit report");
+}
+
+// #1140 item 5: a submit/reset button in a virtual item template runs the one enclosing
+// Form's controller. The list is realized through the generated `apply_virtual_9`
+// window (host-driven, as in codegen_virtual_runtime); clicking a realized row's button
+// dispatches the same `submit_form_2()`/`reset_form_2()` adapter as the Form's direct
+// buttons, so the report/focus/callback and the seed restore all land on the single
+// controller. The row button is the template's second child (submit first, reset next;
+// the realized row root carries them in template order).
+void test_template_buttons_drive_the_enclosing_form() {
+    demo::FormPage page;
+    ui::Node root(8000);
+    page.build(root);
+    ui::FocusManager focus;
+    focus.set_root(root);
+    page.set_form_focus(&focus);
+    ui::Node* view = form_view(root);
+    check(view != nullptr && view->children().size() == 5, "the form built its virtual list");
+    if (view == nullptr || view->children().size() != 5) {
+        return;
+    }
+    ui::Node& list = *view->children()[4];
+    check_eq(list.element_kind(), "VirtualList", "the template host is the VirtualList");
+    check(list.children().empty(), "no row is realized before the host applies a window");
+
+    // Realize both rows ([0, 2) over state::items = {"a", "b"}).
+    page.apply_virtual_9(0, 2);
+    check(list.children().size() == 2, "both rows realized");
+    if (list.children().size() != 2) {
+        return;
+    }
+    ui::Node& row_submit = *list.children()[0]->children()[0];
+    ui::Node& row_reset = *list.children()[1]->children()[1];
+    check_eq(row_submit.element_kind(), "Button", "the row submit control is a Button");
+    check_eq(paint_text(row_submit), "RowSave", "the row submit button carries its label");
+    check_eq(paint_text(row_reset), "RowReset", "the row reset button carries its label");
+
+    bool submitted = false;
+    page.child_2().prop_onSubmit_ = [&submitted]() { submitted = true; };
+
+    // A click on row 0's submit submits the (untouched, invalid) enclosing form.
+    click(row_submit);
+    check(page.form_controller_2_last_submit_.status == forms::SubmitStatus::Invalid,
+          "the row submit button submitted the enclosing form");
+    check_eq(page.form_controller_2_report_, "email",
+             "the row submit reported the first invalid field");
+    ui::Node* email_widget = field_widget(root, 0);
+    check(email_widget != nullptr && focus.focused() == email_widget,
+          "the row submit focused the first invalid widget");
+    check(!submitted, "an invalid row submit does not run onSubmit");
+
+    // Settle the form and submit from row 1's button: the same controller answers.
+    check(email_widget != nullptr, "the email widget exists");
+    if (email_widget == nullptr) {
+        return;
+    }
+    dispatch_text(*email_widget, "ada@example.com");
+    page.form_2().touch(page.form_controller_2_id_email_);
+    page.form_2().touch(page.form_controller_2_id_age_);
+    click(*list.children()[1]->children()[0]);
+    check(page.form_controller_2_last_submit_.status == forms::SubmitStatus::Ok,
+          "the second row's submit button submitted the settled form");
+    check(submitted, "the row submit ran onSubmit");
+
+    // Row 1's reset restores the seeds on the same single controller.
+    click(row_reset);
+    const forms::FieldState* email = page.form_2().field("email");
+    const forms::FieldState* age = page.form_2().field("age");
+    check(email != nullptr && age != nullptr, "the controller kept its fields across a row reset");
+    if (email == nullptr || age == nullptr) {
+        return;
+    }
+    check_eq(email->value.text, "", "the row reset restored the email seed");
+    check_eq(age->value.text, "0", "the row reset restored the age seed from `initial`");
+    check(!email->dirty && !email->touched, "the row reset cleared touched/dirty");
+    check(page.form_controller_2_report_.empty(), "the row reset clears the submit report");
 }
 
 runtime::Task<bool> not_taken(runtime::TaskContext, const forms::FormValue& value) {
@@ -380,6 +457,7 @@ int main() {
     test_submit_focuses_and_reports_the_first_invalid_field();
     test_async_validation_stays_on_the_completion_queue();
     test_submit_and_reset_buttons_drive_the_controller();
+    test_template_buttons_drive_the_enclosing_form();
     test_the_standalone_field_still_uses_explicit_props();
     test_the_build_is_deterministic();
     if (failures != 0) {
