@@ -80,7 +80,8 @@ set(NOTES_LIBRARY_COMPONENTS Button Spinner Card Chip Divider Heading Radio Radi
 set(NOTES_COMPONENTS App Shell Sidebar ListPane StatusBar NotebookFrame EditorPlaceholder NoteEditor TrashDetail
     SettingsPage SideRow MdRun ListRow)
 set(GENERATED_OUTPUTS ${GENERATED_DIR}/NotesUiStore.store.hpp ${GENERATED_DIR}/notes_types.hpp
-    ${GENERATED_DIR}/notes_locales.hpp)
+    ${GENERATED_DIR}/notes_locales.hpp ${GENERATED_DIR}/automation.manifest.json
+    ${GENERATED_DIR}/services.d.ts)
 set(GENERATED_SOURCES "")
 foreach (component IN LISTS NOTES_LIBRARY_COMPONENTS)
     list(APPEND GENERATED_OUTPUTS ${GENERATED_DIR}/${component}.g.hpp ${GENERATED_DIR}/${component}.hpp

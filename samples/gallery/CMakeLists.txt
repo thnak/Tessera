@@ -136,6 +136,7 @@ set(_gallery_outputs
     ${_gallery_gen}/DataGridEditRow.g.hpp ${_gallery_gen}/DataGridEditRow.hpp
     ${_gallery_gen}/DataGridEditRow.cpp
     ${_gallery_gen}/Badge.g.hpp ${_gallery_gen}/Badge.hpp ${_gallery_gen}/Badge.cpp
+    ${_gallery_gen}/StatusDot.g.hpp ${_gallery_gen}/StatusDot.hpp ${_gallery_gen}/StatusDot.cpp
     ${_gallery_gen}/Divider.g.hpp ${_gallery_gen}/Divider.hpp ${_gallery_gen}/Divider.cpp
     ${_gallery_gen}/Card.g.hpp ${_gallery_gen}/Card.hpp ${_gallery_gen}/Card.cpp
     ${_gallery_gen}/Avatar.g.hpp ${_gallery_gen}/Avatar.hpp ${_gallery_gen}/Avatar.cpp
@@ -151,10 +152,12 @@ set(_gallery_outputs
     ${_gallery_gen}/DonutChart.g.hpp ${_gallery_gen}/DonutChart.hpp ${_gallery_gen}/DonutChart.cpp
     ${_gallery_gen}/PieChart.g.hpp ${_gallery_gen}/PieChart.hpp ${_gallery_gen}/PieChart.cpp
     ${_gallery_gen}/BarChart.g.hpp ${_gallery_gen}/BarChart.hpp ${_gallery_gen}/BarChart.cpp
+    ${_gallery_gen}/Bar.g.hpp ${_gallery_gen}/Bar.hpp ${_gallery_gen}/Bar.cpp
     ${_gallery_gen}/ChartAxisX.g.hpp ${_gallery_gen}/ChartAxisX.hpp ${_gallery_gen}/ChartAxisX.cpp
     ${_gallery_gen}/ChartAxisY.g.hpp ${_gallery_gen}/ChartAxisY.hpp ${_gallery_gen}/ChartAxisY.cpp
     ${_gallery_gen}/ChartGrid.g.hpp ${_gallery_gen}/ChartGrid.hpp ${_gallery_gen}/ChartGrid.cpp
     ${_gallery_gen}/ChartLegend.g.hpp ${_gallery_gen}/ChartLegend.hpp ${_gallery_gen}/ChartLegend.cpp
+    ${_gallery_gen}/LegendItem.g.hpp ${_gallery_gen}/LegendItem.hpp ${_gallery_gen}/LegendItem.cpp
     ${_gallery_gen}/LineChart.g.hpp ${_gallery_gen}/LineChart.hpp ${_gallery_gen}/LineChart.cpp
     ${_gallery_gen}/Sparkline.g.hpp ${_gallery_gen}/Sparkline.hpp ${_gallery_gen}/Sparkline.cpp
     ${_gallery_gen}/FoundationsPage.g.hpp ${_gallery_gen}/FoundationsPage.hpp
@@ -164,6 +167,8 @@ set(_gallery_outputs
     ${_gallery_gen}/VisuallyHidden.cpp
     ${_gallery_gen}/Stack.g.hpp ${_gallery_gen}/Stack.hpp ${_gallery_gen}/Stack.cpp
     ${_gallery_gen}/Spacer.g.hpp ${_gallery_gen}/Spacer.hpp ${_gallery_gen}/Spacer.cpp
+    ${_gallery_gen}/gallery_types.hpp ${_gallery_gen}/gallery_style_tables.hpp
+    ${_gallery_gen}/gallery_vector_assets.hpp ${_gallery_gen}/automation.manifest.json
     ${_gallery_widget_outputs})
 add_custom_command(
     OUTPUT ${_gallery_outputs}

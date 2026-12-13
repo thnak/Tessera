@@ -99,7 +99,8 @@ endif ()
 # generated files is kept by hand (`--list-outputs` writes the real one for a check:
 # docs/guides/native-app.md, "Gaps").
 set(GUIBENCH_LIBRARY_COMPONENTS Button Spinner Checkbox Icon IconGlyph Switch)
-set(GUIBENCH_COMPONENTS App KpiCard NavRow SegmentButton ChartSlot SparkTick OrderLine MessageCard)
+set(GUIBENCH_COMPONENTS App KpiCard NavRow SegmentButton ChartSlot SparkTick OrderLine MessageCard
+    OverviewPage MessagesPage)
 set(GENERATED_OUTPUTS ${GENERATED_DIR}/guibench_types.hpp ${GENERATED_DIR}/guibench_vector_assets.hpp
     ${GENERATED_DIR}/automation.manifest.json ${GENERATED_DIR}/services.d.ts)
 set(GENERATED_SOURCES "")

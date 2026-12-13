@@ -73,7 +73,7 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | A list item template cannot take a dynamic class | [#1240](https://github.com/thnak/Tessera/issues/1240) |
 | Handler argument papercuts | [#1222](https://github.com/thnak/Tessera/issues/1222) |
 | Diagnostics of imported components name the entry file | [#1223](https://github.com/thnak/Tessera/issues/1223) |
-| Multi-component layout: developer classes live in `--out`; a custom command lists outputs by hand | [#1224](https://github.com/thnak/Tessera/issues/1224), [#1237](https://github.com/thnak/Tessera/issues/1237) (host `display: contents` default and `Routes` `className` fixed; the hand-kept output list remains, see below) |
+| Multi-component layout: developer classes live in `--out`; a custom command lists outputs by hand | [#1224](https://github.com/thnak/Tessera/issues/1224), [#1237](https://github.com/thnak/Tessera/issues/1237) (host `display: contents` default and `Routes` `className` fixed; the hand-kept output list remains but is now guarded, see below) |
 | No frame-boundary hook or app runtime helper | [#1225](https://github.com/thnak/Tessera/issues/1225), [#1238](https://github.com/thnak/Tessera/issues/1238) |
 | No runtime loader for `locales/*.json` | [#1226](https://github.com/thnak/Tessera/issues/1226) |
 | No zustand `persist` adapter | [#1227](https://github.com/thnak/Tessera/issues/1227) |
@@ -123,12 +123,14 @@ Fixed directly while building the sample:
   `.row > * { margin-inline-end: … }` still spaces components between each other. The one
   deliberate exception is a host above a `<Scroll>`, whose content extent is measured from direct
   children's bounds — see the comment in `samples/notes/ui/app.css`.
-- The codegen output list is still hand-kept in the sample CMake files (#1237 item 3): a custom
-  command must name its outputs at configure time, before the CLI exists, and the two candidate
-  mechanisms (a depfile, which only Ninja reads on the custom-command path, and a configure-time
-  `--list-outputs --dry-run`, which needs the tool built first) each break a lane the samples
-  support today. `--list-outputs` still writes the real list after a run for a check; the
-  component lists in `GROUP` variables keep the hand list to one line per component.
+- The codegen output list is still hand-kept in the sample CMake files (#1237 item 3, guarded
+  by #1224 item 2): a custom command must name its outputs at configure time, before the CLI
+  exists, and the two candidate mechanisms (a depfile, which only Ninja reads on the
+  custom-command path, and a configure-time `--list-outputs --dry-run`, which needs the tool
+  built first) each break a lane the samples support today. `--list-outputs` writes the real
+  list after a run, and `scripts/check_sample_outputs.py` replays each sample's codegen call
+  and fails on drift; the Linux lane runs it after its full build, where the CLI already
+  exists. The component lists in `GROUP` variables keep the hand list to one line per component.
 
 ## What a complete-app author still cannot do
 

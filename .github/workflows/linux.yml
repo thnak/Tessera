@@ -72,6 +72,15 @@ jobs:
       - name: Build
         run: cmake --build --preset ci
 
+      # Issue #1224 item 2: the samples' hand-kept OUTPUT lists must match what
+      # tessera_codegen --list-outputs reports. The full build above already
+      # produced the CLI, so this is a replay-and-compare, not a second build.
+      # It runs here rather than in `release-gates`, which has no build tree.
+      - name: Sample output lists match --list-outputs (#1224)
+        run: |
+          python3 -B scripts/check_sample_outputs.py \
+            --codegen build/ci/src/compiler/codegen/tessera_codegen
+
       - name: ccache summary and save
         if: always()
         uses: ./.github/actions/ccache-finish
