@@ -3856,7 +3856,8 @@ if (TESSERA_BUILD_TESTS)
         target_link_libraries(forms_codegen_runtime_tests PRIVATE
             tessera_forms
             tessera_runtime
-            tessera_scene)
+            tessera_scene
+            tessera_virtual)
         target_compile_features(forms_codegen_runtime_tests PRIVATE cxx_std_23)
 
         add_test(NAME forms_codegen_runtime COMMAND forms_codegen_runtime_tests)

@@ -172,10 +172,48 @@ export function Signup(): Node {
                text_cell(session.state(), "state::submitted"));
 }
 
+// #1140 item 5 (preview): a submit button inside a virtual item template is wired
+// natively to the one enclosing Form (one controller per Form, realized per row), but
+// the preview does not realize virtual collections at all: the whole build refuses with
+// `TESSERA_SCENE_UNSUPPORTED` naming the collection, before any form binding is
+// collected. The refusal is the documented preview behavior (scene_build_walk.cpp), so
+// a scripted click can never silently miss -- the preview names the collection instead
+// of guessing.
+void test_virtual_list_form_preview_is_refused_by_name() {
+    constexpr const char* kSource = R"(
+import { Form, Field } from "tessera-ui";
+export function Rows(): Node {
+  const [items, setItems] = useState<string[]>(["a", "b"]);
+  return (
+    <Form initial={["email="]} validateOnSubmit>
+      <Field name="email" label="Email" required><TextInput /></Field>
+      <VirtualList itemSize={32}>
+        {items.map((row) => <View key={row}><button type="submit">Save</button></View>)}
+      </VirtualList>
+    </Form>
+  );
+}
+)";
+    auto evaluated = cli::evaluate_source(kSource, options().file, options().salt, "Rows");
+    if (!expect(evaluated.has_value(),
+                "the virtual-form source evaluates: " +
+                    (evaluated ? std::string() : evaluated.error().detail))) {
+        return;
+    }
+    const ui::style::CompiledStyleSheet sheet = preview_sheet();
+    cli::PreviewSession::Options session_options;
+    cli::PreviewSession session(evaluated->module, evaluated->selected(), sheet, session_options);
+    expect(!session.built(), "a virtual collection inside a Form does not build in the preview");
+    expect(session.build_error().find("TESSERA_SCENE_UNSUPPORTED") != std::string::npos &&
+               session.build_error().find("virtual collection") != std::string::npos,
+           "the preview refusal names the virtual collection, got: " + session.build_error());
+}
+
 } // namespace
 
 int main() {
     test_form_submit_reset_buttons_run();
+    test_virtual_list_form_preview_is_refused_by_name();
     if (failures != 0) {
         tessera::testing::err() << "scene_form_session: " << failures << " failure(s)\n";
         return 1;
