@@ -7,6 +7,7 @@
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -18,7 +19,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <string>
 #include <utility>
@@ -62,7 +62,7 @@ inline constexpr std::uint32_t kTextRectH = 40;
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_text_gpu: " << message << "\n";
+        tessera::testing::err() << "paint_text_gpu: " << message << "\n";
     }
     return condition;
 }

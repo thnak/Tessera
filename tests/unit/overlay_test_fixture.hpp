@@ -8,13 +8,13 @@
 #include "a11y_test_helpers.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/overlay/overlay.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <algorithm>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -38,7 +38,7 @@ inline const char* suite = "overlay";
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << suite << ": " << message << "\n";
+        tessera::testing::err() << suite << ": " << message << "\n";
         ++failures;
     }
     return condition;

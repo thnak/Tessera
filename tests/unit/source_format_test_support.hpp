@@ -3,8 +3,8 @@
 #pragma once
 
 #include "tessera/compiler/format/format.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -18,7 +18,7 @@ inline int& failures() {
 inline void check(bool condition, const std::string& what) {
     if (!condition) {
         ++failures();
-        std::cerr << "FAIL: " << what << "\n";
+        tessera::testing::err() << "FAIL: " << what << "\n";
     }
 }
 

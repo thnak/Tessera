@@ -16,10 +16,10 @@
 #include "tessera/hal/filesystem.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <functional>
-#include <iostream>
 #include <map>
 #include <string>
 #include <string_view>
@@ -47,7 +47,7 @@ inline int g_failures = 0;
 
 inline bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_storage: " << message << "\n";
+        tessera::testing::err() << "appfw_storage: " << message << "\n";
         ++g_failures;
     }
     return condition;

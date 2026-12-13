@@ -5,6 +5,7 @@
 
 #include "../a11y_test_helpers.hpp"
 #include "a11y_atspi_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/atspi_mapping.hpp"
 
 #include <string>
@@ -162,6 +163,6 @@ int main() {
     if (!run(bridge, snapshot)) {
         return 1;
     }
-    std::cout << "a11y_atspi_table: ok\n";
+    tessera::testing::out() << "a11y_atspi_table: ok\n";
     return 0;
 }

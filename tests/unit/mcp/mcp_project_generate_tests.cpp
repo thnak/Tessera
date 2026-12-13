@@ -6,6 +6,7 @@
 
 #include "project_test_support.hpp"
 #include "regenerate.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/automation/sha256.hpp"
 
 #include <filesystem>
@@ -270,7 +271,7 @@ void test_generate_refusals_impl(const fs::path& base) {
         std::error_code error;
         fs::create_directory_symlink(elsewhere, root / "generated", error);
         if (error) {
-            std::cerr
+            tessera::testing::err()
                 << "mcp_project: symbolic links unavailable; the output-link case is skipped\n";
         } else {
             mcp::McpSession session;

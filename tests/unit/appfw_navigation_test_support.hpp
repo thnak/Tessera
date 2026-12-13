@@ -18,12 +18,12 @@
 #include "tessera/hal/filesystem.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <deque>
-#include <iostream>
 #include <map>
 #include <string>
 #include <string_view>
@@ -81,7 +81,7 @@ inline int g_failures = 0;
 
 inline bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_navigation: " << message << "\n";
+        tessera::testing::err() << "appfw_navigation: " << message << "\n";
         ++g_failures;
     }
     return condition;
@@ -90,9 +90,9 @@ inline bool expect(bool condition, std::string_view message) {
 // A fixture that cannot be built is a bug in this file, not an assertion about the module, so it
 // ends the binary with a message instead of returning a value no assertion could interpret.
 [[noreturn]] inline void fixture_failed(std::string_view what, std::string_view detail) {
-    std::cerr << "appfw_navigation: fixture failed: " << what << "\n";
+    tessera::testing::err() << "appfw_navigation: fixture failed: " << what << "\n";
     if (!detail.empty()) {
-        std::cerr << "  " << detail << "\n";
+        tessera::testing::err() << "  " << detail << "\n";
     }
     std::exit(1);
 }

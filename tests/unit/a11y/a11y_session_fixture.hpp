@@ -9,13 +9,13 @@
 #include "a11y_dbus_test_support.hpp"
 #include "tessera/dbus/auth.hpp"
 #include "tessera/dbus/transport.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/atspi_bridge.hpp"
 #include "tessera/ui/accessibility/atspi_session.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <span>
 #include <string>
@@ -186,9 +186,9 @@ inline bool pump_ok(AtspiSession& session, int timeout_ms, const char* what) {
     if (result) {
         return true;
     }
-    std::cerr << "a11y session: " << what << " failed ("
-              << tessera::ui::a11y::to_string(result.error()) << ", phase "
-              << tessera::ui::a11y::to_string(session.phase()) << ")\n";
+    tessera::testing::err() << "a11y session: " << what << " failed ("
+                            << tessera::ui::a11y::to_string(result.error()) << ", phase "
+                            << tessera::ui::a11y::to_string(session.phase()) << ")\n";
     return false;
 }
 
@@ -198,9 +198,9 @@ inline bool pump_sync_ok(AtspiSession& session, int timeout_ms, const char* what
     if (result) {
         return true;
     }
-    std::cerr << "a11y session: " << what << " failed ("
-              << tessera::ui::a11y::to_string(result.error()) << ", phase "
-              << tessera::ui::a11y::to_string(session.phase()) << ")\n";
+    tessera::testing::err() << "a11y session: " << what << " failed ("
+                            << tessera::ui::a11y::to_string(result.error()) << ", phase "
+                            << tessera::ui::a11y::to_string(session.phase()) << ")\n";
     return false;
 }
 

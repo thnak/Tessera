@@ -5,6 +5,7 @@
 
 #include "a11y_dbus_test_support.hpp"
 #include "tessera/dbus/wire.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <vector>
@@ -367,6 +368,6 @@ int main() {
     if (!unknown_header_field_is_skipped()) {
         return 8;
     }
-    std::cout << "a11y_dbus_wire: ok\n";
+    tessera::testing::out() << "a11y_dbus_wire: ok\n";
     return 0;
 }

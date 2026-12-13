@@ -10,6 +10,7 @@
 #include "mcp_protocol.hpp"
 #include "mcp_test_support.hpp"
 #include "session.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tool_session.hpp"
 
 #include <string>
@@ -206,7 +207,7 @@ int main() {
     test_open_project_tool();
     test_argument_validation();
     if (mcp_test::failures == 0) {
-        std::cout << "mcp_compile_tools: ok\n";
+        tessera::testing::out() << "mcp_compile_tools: ok\n";
     }
     return mcp_test::failures == 0 ? 0 : 1;
 }

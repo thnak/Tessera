@@ -12,6 +12,7 @@
 #include "scene_canvas_test_support.hpp"
 #include "scene_interaction.hpp"
 #include "scene_platform.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <string_view>
@@ -323,9 +324,9 @@ int main() {
     test_script_and_canvas_agree();
     test_script_errors();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_platform: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_platform: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_platform: ok\n";
+    tessera::testing::out() << "scene_canvas_platform: ok\n";
     return 0;
 }

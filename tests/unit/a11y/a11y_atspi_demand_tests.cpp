@@ -6,6 +6,7 @@
 // the start, as it was before the mode existed.
 
 #include "a11y_atspi_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <chrono>
 #include <string>
@@ -73,6 +74,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "a11y_atspi_demand: ok\n";
+    tessera::testing::out() << "a11y_atspi_demand: ok\n";
     return 0;
 }

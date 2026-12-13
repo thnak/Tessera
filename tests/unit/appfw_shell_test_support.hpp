@@ -25,10 +25,10 @@
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/task.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -68,7 +68,7 @@ inline int g_failures = 0;
 
 inline bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_shell: " << message << "\n";
+        tessera::testing::err() << "appfw_shell: " << message << "\n";
         ++g_failures;
     }
     return condition;

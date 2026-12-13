@@ -9,6 +9,7 @@
 #pragma once
 
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_series.hpp"
 
 #include <algorithm>
@@ -16,7 +17,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <iostream>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -28,7 +28,7 @@ namespace chart = tessera::ui::chart;
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "chart_line: " << message << "\n";
+        tessera::testing::err() << "chart_line: " << message << "\n";
     }
     return condition;
 }

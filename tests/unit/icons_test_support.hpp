@@ -6,11 +6,11 @@
 #pragma once
 
 #include "icon_import.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -23,7 +23,7 @@ namespace fs = std::filesystem;
 
 inline bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "icons: " << message << "\n";
+        tessera::testing::err() << "icons: " << message << "\n";
     }
     return condition;
 }

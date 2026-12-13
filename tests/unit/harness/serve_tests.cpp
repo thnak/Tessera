@@ -6,6 +6,7 @@
 
 #include "session_test_support.hpp"
 #include "tessera/harness/serve.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -165,7 +166,7 @@ int main() {
     }
 
     if (st::failures != 0) {
-        std::cerr << "harness_serve: " << st::failures << " failure(s)\n";
+        tessera::testing::err() << "harness_serve: " << st::failures << " failure(s)\n";
         return 1;
     }
     return 0;

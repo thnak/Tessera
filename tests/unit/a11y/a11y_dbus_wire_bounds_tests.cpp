@@ -5,6 +5,7 @@
 
 #include "a11y_dbus_test_support.hpp"
 #include "tessera/dbus/wire.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <vector>
@@ -351,6 +352,6 @@ int main() {
     if (!writer_failures()) {
         return 7;
     }
-    std::cout << "a11y_dbus_wire_bounds: ok\n";
+    tessera::testing::out() << "a11y_dbus_wire_bounds: ok\n";
     return 0;
 }

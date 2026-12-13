@@ -20,6 +20,7 @@
 //     diagnostic only, never the frame).
 
 #include "scene_canvas_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <string>
@@ -459,9 +460,9 @@ int main() {
     test_entry_components_feed_the_dropdown();
     test_state_carries_across_a_project_edit();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_session: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_session: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_session: ok\n";
+    tessera::testing::out() << "scene_canvas_session: ok\n";
     return 0;
 }

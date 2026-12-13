@@ -4,6 +4,7 @@
 // calls answered from the published semantics snapshot, plus the action-request queue.
 
 #include "a11y_atspi_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <string>
@@ -443,6 +444,6 @@ int main() {
     if (!failed_reply_is_counted_and_returned()) {
         return 7;
     }
-    std::cout << "a11y_atspi_bridge: ok\n";
+    tessera::testing::out() << "a11y_atspi_bridge: ok\n";
     return 0;
 }

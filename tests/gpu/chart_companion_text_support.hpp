@@ -8,13 +8,13 @@
 #include "chart_sankey_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/chart/chart_companion_text.hpp"
 #include "tessera/ui/chart/chart_text_font.hpp"
 
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <span>
@@ -129,7 +129,8 @@ inline bool check_golden(const std::string& name, const Image& image) {
         const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(image.width),
                                          static_cast<int>(image.height), 4, image.pixels.data(),
                                          static_cast<int>(image.width) * 4);
-        std::cout << "chart-companion-text-golden: wrote " << baseline.string() << "\n";
+        tessera::testing::out() << "chart-companion-text-golden: wrote " << baseline.string()
+                                << "\n";
         return wrote != 0;
     }
     int width = 0;
@@ -138,7 +139,7 @@ inline bool check_golden(const std::string& name, const Image& image) {
     stbi_uc* decoded =
         stbi_load(baseline.string().c_str(), &width, &height, &channels, STBI_rgb_alpha);
     if (decoded == nullptr) {
-        std::cerr << "cannot read baseline " << baseline.string() << "\n";
+        tessera::testing::err() << "cannot read baseline " << baseline.string() << "\n";
         return false;
     }
     const std::vector<std::uint8_t> expected(
@@ -148,7 +149,8 @@ inline bool check_golden(const std::string& name, const Image& image) {
         {image.width, image.height}, image.pixels,
         {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
     if (diff.mismatched != 0 || diff.size_mismatch) {
-        std::cerr << name << " differs from the baseline in " << diff.mismatched << " pixels\n";
+        tessera::testing::err() << name << " differs from the baseline in " << diff.mismatched
+                                << " pixels\n";
         return false;
     }
     return true;

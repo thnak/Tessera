@@ -6,6 +6,7 @@
 
 #include "a11y_dbus_test_support.hpp"
 #include "tessera/dbus/address.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 
@@ -280,6 +281,6 @@ int main() {
     if (!names_and_environment()) {
         return 11;
     }
-    std::cout << "a11y_dbus_address: ok\n";
+    tessera::testing::out() << "a11y_dbus_address: ok\n";
     return 0;
 }

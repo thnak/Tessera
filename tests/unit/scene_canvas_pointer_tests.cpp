@@ -22,6 +22,7 @@
 //     costs none, and a leave costs one.
 
 #include "scene_canvas_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "wasm_canvas_support.hpp"
 
@@ -400,9 +401,9 @@ int main() {
     test_keyboard_focus_and_activation();
     test_key_vocabulary();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_pointer: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_pointer: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_pointer: ok\n";
+    tessera::testing::out() << "scene_canvas_pointer: ok\n";
     return 0;
 }

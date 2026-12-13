@@ -6,6 +6,7 @@
 // scene is a real AppHost, so layout and style come from the shipped pipeline.
 
 #include "overlay_test_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <stdexcept>
@@ -436,7 +437,7 @@ int main() {
     test_host_destruction_detaches();
     test_root_reused_after_host();
     if (failures != 0) {
-        std::cerr << "overlay_host: " << failures << " failure(s)\n";
+        tessera::testing::err() << "overlay_host: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

@@ -6,9 +6,10 @@
 
 #pragma once
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <random>
 #include <unordered_map>
 #include <vector>
@@ -25,7 +26,7 @@ inline int failures = 0;
 
 inline void check(bool ok, const char* what) {
     if (!ok) {
-        std::cerr << "FAIL: " << what << "\n";
+        tessera::testing::err() << "FAIL: " << what << "\n";
         ++failures;
     }
 }

@@ -11,12 +11,12 @@
 #include "a11y_session_fixture.hpp"
 #include "a11y_uia_host_fixture.hpp"
 #include "fake_hal.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/atspi_session.hpp"
 #include "tessera/ui/accessibility/uia_host.hpp"
 
 #include <array>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -47,7 +47,7 @@ inline int failures = 0;
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "app_accessibility_host: " << message << "\n";
+        tessera::testing::err() << "app_accessibility_host: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -57,8 +57,8 @@ inline bool expect_eq(std::int64_t actual, std::int64_t expected, const char* me
     if (actual == expected) {
         return true;
     }
-    std::cerr << "app_accessibility_host: " << message << " (actual=" << actual
-              << ", expected=" << expected << ")\n";
+    tessera::testing::err() << "app_accessibility_host: " << message << " (actual=" << actual
+                            << ", expected=" << expected << ")\n";
     ++failures;
     return false;
 }

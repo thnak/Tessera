@@ -2,7 +2,8 @@
 
 #pragma once
 
-#include <iostream>
+#include "tessera/testing/err_stream.hpp"
+
 #include <string_view>
 
 // Shared fixtures for the preview's author-stylesheet cases (issues #390 and #463).
@@ -20,7 +21,7 @@ inline int& failures() {
 
 inline void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_stylesheet: " << message << "\n";
+        tessera::testing::err() << "scene_stylesheet: " << message << "\n";
         ++failures();
     }
 }
