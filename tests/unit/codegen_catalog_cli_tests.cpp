@@ -6,10 +6,11 @@
 // `--catalog` overrides it, and a key no `t()` reads is reported (a warning, an error with
 // `--strict-catalog`).
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -25,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -91,7 +92,7 @@ int run_cli(const std::string& cli, const std::string& arguments, const fs::path
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "usage: codegen_catalog_cli_tests <codegen-cli>\n";
+        tessera::testing::err() << "usage: codegen_catalog_cli_tests <codegen-cli>\n";
         return 2;
     }
     const std::string cli = argv[1];
@@ -254,10 +255,10 @@ int main(int argc, char** argv) {
     check(run("") == 2 && log_has("catalog"), "an unreadable catalog is an error");
 
     if (failures != 0) {
-        std::cerr << "codegen_catalog_cli: " << failures << " failure(s)\n";
+        tessera::testing::err() << "codegen_catalog_cli: " << failures << " failure(s)\n";
         return 1;
     }
     fs::remove_all(work, ignored);
-    std::cout << "codegen_catalog_cli: ok\n";
+    tessera::testing::out() << "codegen_catalog_cli: ok\n";
     return 0;
 }

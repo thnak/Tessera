@@ -6,10 +6,11 @@
 // this one covers the wiring: which packages are read, the file-existence check and the diagnostic
 // form.
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -25,7 +26,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -65,7 +66,7 @@ int run_cli(const std::string& cli, const std::string& arguments, const fs::path
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "usage: add_on_manifest_cli_tests <codegen-cli>\n";
+        tessera::testing::err() << "usage: add_on_manifest_cli_tests <codegen-cli>\n";
         return 2;
     }
     const std::string cli = argv[1];
@@ -162,10 +163,10 @@ int main(int argc, char** argv) {
           "an add-on naming another package stops");
 
     if (failures != 0) {
-        std::cerr << "add_on_manifest_cli: " << failures << " failure(s)\n";
+        tessera::testing::err() << "add_on_manifest_cli: " << failures << " failure(s)\n";
         return 1;
     }
     fs::remove_all(work, ignored);
-    std::cout << "add_on_manifest_cli: ok\n";
+    tessera::testing::out() << "add_on_manifest_cli: ok\n";
     return 0;
 }

@@ -7,6 +7,7 @@
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 
 #include <memory>
@@ -320,9 +321,9 @@ int main() {
     test_negated_guard_evaluates();
     test_unguarded_non_setter_is_still_rejected();
     if (jsx_test::failures != 0) {
-        std::cerr << jsx_test::failures << " check(s) failed\n";
+        tessera::testing::err() << jsx_test::failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "guarded handler tests passed\n";
+    tessera::testing::out() << "guarded handler tests passed\n";
     return 0;
 }

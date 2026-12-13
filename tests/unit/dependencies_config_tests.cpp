@@ -4,10 +4,11 @@
 // validates `includeDirs`, `linkLibraries`, `modules` (the opt-in SQLite module key) and
 // `licenseReview`. One config key per executable, like permissions_config_tests.
 
+#include "tessera/testing/err_stream.hpp"
+
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -23,7 +24,7 @@ int failures = 0;
 
 void check(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
+        tessera::testing::err() << "FAIL: " << message << "\n";
         ++failures;
     }
 }
@@ -89,7 +90,7 @@ int run_cli(const std::string& cli, const std::string& arguments, const fs::path
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "usage: dependencies_config_tests <codegen-cli>\n";
+        tessera::testing::err() << "usage: dependencies_config_tests <codegen-cli>\n";
         return 2;
     }
     const std::string cli = argv[1];
@@ -138,10 +139,10 @@ int main(int argc, char** argv) {
     check(run(R"(,"dependencies":[])") == 1, "a non-object dependencies is rejected");
 
     if (failures != 0) {
-        std::cerr << "dependencies_config: " << failures << " failure(s)\n";
+        tessera::testing::err() << "dependencies_config: " << failures << " failure(s)\n";
         return 1;
     }
     fs::remove_all(work, ignored);
-    std::cout << "dependencies_config: ok\n";
+    tessera::testing::out() << "dependencies_config: ok\n";
     return 0;
 }

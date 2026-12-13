@@ -28,6 +28,10 @@ using tessera::rendering::rhi::Device;
 constexpr std::size_t kMaxTextures = 1100; // more than the 1024-set descriptor pool holds
 
 // Routes the device's "[vulkan] ..." diagnostics into a string for the lifetime of the object.
+// The device writes them with std::cerr, which err_stream cannot redirect, so the capture keeps
+// the std::cerr.rdbuf swap (and <iostream>) for the device under test; only this test's own
+// evidence lines (std::clog) are not captured either way, so they stay on std::clog. The file
+// therefore remains on <iostream> (iostream batch 7, #1583: refused with reason).
 class CerrCapture {
 public:
     CerrCapture()
