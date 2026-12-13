@@ -2,7 +2,8 @@
 //
 // A light replacement for `std::cerr << ...` in tests. Including <iostream> costs about
 // 0.68 s of CPU per translation unit (gcc 15, -O0), and a test binary only ever needs "print a line
-// to stderr", so this header is built from <string>, <string_view> and <cstdio> alone: it measures
+// to stderr", so this header is built from <string>, <string_view>, <streambuf> and <cstdio>
+// alone: it measures
 // within noise of <string> by itself (docs/design/testing.md, section 12.2).
 //
 //   tessera::testing::err() << "FAIL: " << name << " = " << value << "\n";
@@ -23,9 +24,13 @@
 //     returning something convertible to std::string_view is visible, which is the hook for a
 //     readable name (a scoped enum does not compile with iostream at all);
 //   * std::endl and std::flush do not exist here: write "\n" (stderr is unbuffered, stdout is
-//     flushed by the C runtime).
-// Anything else (a user type with an iostream operator, std::hex, std::setw, ...) is a compile
-// error on purpose: such a statement keeps using <iostream>.
+//     flushed by the C runtime);
+//   * a std::streambuf* appends the buffer's bytes until it is exhausted (a null buffer appends
+//     nothing), which is the `text << in.rdbuf()` read-a-file idiom an std::ostringstream was used
+//     for; the bare `std::ostringstream <var>;` accumulator behind that idiom is a TextBuilder
+//     here, whose operator<< set above matches the iostream defaults for the supported types.
+// Anything else (a user type with an iostream operator, std::hex, std::setw, an std::istringstream,
+// ...) is a compile error on purpose: such a statement keeps using <iostream>.
 //
 // This header deliberately has no library dependency: the 1000+ tests that print a failure link
 // nothing but the code they test. The structured-record path (tessera::diagnostics, and the opt-in
@@ -37,6 +42,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <streambuf>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -114,13 +120,19 @@ public:
         }
         return *this;
     }
+    // A streambuf-derived pointer (std::filebuf* from `in.rdbuf()`) is excluded here so it drains
+    // into the accumulator through the std::streambuf* overload below instead of printing its
+    // address: an exact T* match would otherwise beat the base-class conversion. iostream gets
+    // this for free because its streambuf overload is non-template.
     template<typename T>
-        requires(!detail::TextChar<std::remove_cv_t<T>>)
+        requires(!detail::TextChar<std::remove_cv_t<T>> &&
+                 !std::is_base_of_v<std::streambuf, std::remove_cv_t<T>>)
     TextBuilder& operator<<(const T* pointer) {
         return append_pointer(static_cast<const void*>(pointer));
     }
     template<typename T>
-        requires(!detail::TextChar<std::remove_cv_t<T>>)
+        requires(!detail::TextChar<std::remove_cv_t<T>> &&
+                 !std::is_base_of_v<std::streambuf, std::remove_cv_t<T>>)
     TextBuilder& operator<<(T* pointer) {
         return append_pointer(static_cast<const volatile void*>(pointer));
     }
@@ -132,6 +144,18 @@ public:
         requires(std::is_enum_v<E> && !detail::NamedEnum<E>)
     TextBuilder& operator<<(E value) {
         return *this << static_cast<std::underlying_type_t<E>>(value);
+    }
+
+    // The std::ostringstream read-a-file idiom: drain a streambuf into the accumulator.
+    // Reading stops at the buffer's end (sbumpc() == EOF); a short final chunk is appended as-is.
+    TextBuilder& operator<<(std::streambuf* buffer) {
+        if (buffer != nullptr) {
+            char chunk[4096];
+            while (std::streamsize got = buffer->sgetn(chunk, sizeof chunk)) {
+                text_.append(chunk, static_cast<std::size_t>(got));
+            }
+        }
+        return *this;
     }
 
     [[nodiscard]] const std::string& str() const noexcept {
