@@ -426,7 +426,9 @@ selected row's class costs no per-frame allocation and no relayout of other rows
 `TESSERA_CODEGEN_UNSUPPORTED`: record element types, nested list templates, a non-`list<T>` source,
 a derived virtual item-template source, `TextInput`/`TextArea`/`useRef` inside a template, and a
 source without a `list<T>` type. A component instance inside a template is supported (one per item,
-[`compiler-node-state.md`](compiler-node-state.md) section 3); a longer source truncates.
+[`compiler-node-state.md`](compiler-node-state.md) section 3); a list directly in the slot of the
+template's own instance is retained per item (#1191, section 6.1 there), with derived-source and
+windowed inner lists rejected by name; a longer source truncates.
 
 **Virtualized collections (implemented).** A `VirtualList`/`VirtualGrid` node is a fixed container
 node (element kind `VirtualList`/`VirtualGrid`) plus one *static item template* (ir-v1.md section
