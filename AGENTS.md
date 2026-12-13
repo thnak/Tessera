@@ -726,9 +726,11 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       declares a `switch` is parsed rather than skipped), the form is recognised
       (`TESSERA_REACT_REDUCER_FORM` for anything outside it), and it lowers to one state cell plus
       one handler per action type with a dispatch table, so `dispatch({ type: "x" })` is a
-      `Dispatch` action. Corpus 38→39, 24→26. `useContext` is still rejected, and the generated
-      C++ for a reducer state is the next slice: codegen has no record table in its text-value
-      typing, so `{state.count}` reports `TESSERA_CODEGEN_UNSUPPORTED` even though the IR is valid.
+      `Dispatch` action. Corpus 38→39, 24→26. Static `useContext` landed in #802 and
+      text-position record reads in #833, so `{state.count}` generates. The reducer's state
+      parameter is now bound by identity, not spelling (`s` in the helper reads the `state`
+      binding's cell, and shadows a same-named `useState`), and `{...state, count: state.count + 1}`
+      lowers as a computed-field record update.
 - [ ] Pending UI (ADR-067, Accepted 2026-11-28): spec #655, front end and engine behaviors #656
       (preview support #657 belongs to V1-M4). #656 slice 3 landed: `useResource` (typed scalar
       `.data`, `.status`), `useDeferredValue`, `useTransition` end to end from TSX through the
