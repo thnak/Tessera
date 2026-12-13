@@ -7,17 +7,18 @@
 // `backend_unavailable` value instead of a link error.
 
 #include "path_texture_cache_test_fakes.hpp"
+#include "svg_loader_checks.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/path/path_texture_cache.hpp"
 #include "tessera/rendering/path/path_texture_key.hpp"
 #include "tessera/rendering/path/svg_loader.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <span>
 #include <string>
@@ -26,65 +27,21 @@
 
 namespace {
 
-namespace path = tessera::rendering::path;
-
 using tessera::test::path_texture::fake_texture;
 using tessera::test::path_texture::FakeDevice;
 using tessera::test::path_texture::fnv1a;
+namespace path = tessera::rendering::path;
 
-[[nodiscard]] bool expect(bool condition, const char* message) {
-    if (!condition) {
-        std::cerr << "svg_loader: " << message << "\n";
-    }
-    return condition;
-}
+using svg_loader_checks::expect;
+using svg_loader_checks::is_rect_outline;
+using svg_loader_checks::is_segment;
+using svg_loader_checks::load_fixture;
+using svg_loader_checks::near;
+using svg_loader_checks::read_fixture;
 
 constexpr std::uint32_t kIconSize = 64;
-
-// FNV-1a of the rasterized stroke_path.svg at 1x (64x64) and of the PathTextureCache 2x upload.
-// Checked in so any process producing different bytes fails; update only alongside a deliberate
-// fixture/rasterizer change.
 constexpr std::uint64_t kStrokePathFnv1x = 0xaf7e9adbb9f450e3ULL;
 constexpr std::uint64_t kStrokePathFnv2x = 0x4363862c336bf9c3ULL;
-
-[[nodiscard]] bool near(float lhs, float rhs) {
-    return std::fabs(lhs - rhs) <= 1.0e-4f;
-}
-
-[[nodiscard]] std::vector<std::uint8_t> read_fixture(std::string_view name) {
-    const std::string path = std::string(TESSERA_SVG_FIXTURE_DIR) + "/" + std::string(name);
-    std::ifstream input(path, std::ios::binary);
-    if (!input) {
-        std::cerr << "svg_loader: cannot open fixture " << path << "\n";
-        return {};
-    }
-    return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(input),
-                                     std::istreambuf_iterator<char>());
-}
-
-[[nodiscard]] std::expected<path::SvgDocument, path::SvgError>
-load_fixture(std::string_view name, path::SvgLimits limits = {}) {
-    const auto bytes = read_fixture(name);
-    if (bytes.empty()) {
-        return std::unexpected(path::SvgError::malformed);
-    }
-    return path::load_svg(std::span<const std::uint8_t>(bytes.data(), bytes.size()), limits);
-}
-
-[[nodiscard]] bool is_segment(const path::PathSegment& segment, path::SegmentKind kind, float x,
-                              float y) {
-    return segment.kind == kind && near(segment.p0.x, x) && near(segment.p0.y, y);
-}
-
-[[nodiscard]] bool is_rect_outline(const path::Path& path, float left, float top, float right,
-                                   float bottom) {
-    return path.segments.size() == 5 &&
-           is_segment(path.segments[0], path::SegmentKind::move_to, left, top) &&
-           is_segment(path.segments[1], path::SegmentKind::line_to, right, top) &&
-           is_segment(path.segments[2], path::SegmentKind::line_to, right, bottom) &&
-           is_segment(path.segments[3], path::SegmentKind::line_to, left, bottom) &&
-           path.segments[4].kind == path::SegmentKind::close;
-}
 
 bool backend_behavior() {
     if (path::svg_backend_available()) {
@@ -191,143 +148,6 @@ bool stroke_and_opacity_geometry() {
                     shape.paint.fill->a == 191,
                 "fill-opacity 0.75 folds into the fill alpha") &&
          expect(!shape.paint.stroke.has_value(), "stroke-only fixture has no fill-less stroke") &&
-         ok;
-    return ok;
-}
-
-bool reject_unsupported() {
-    const auto text = load_fixture("unsupported_text.svg");
-    bool ok = expect(!text.has_value() && text.error() == path::SvgError::unsupported,
-                     "text element is rejected as unsupported");
-
-    constexpr std::string_view kGradient =
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
-        "<defs><linearGradient id=\"g\"><stop offset=\"0\"/></linearGradient></defs>"
-        "<rect width=\"8\" height=\"8\" fill=\"url(#g)\"/></svg>";
-    const auto gradient = path::load_svg(std::span<const char>(kGradient));
-    ok = expect(!gradient.has_value() && gradient.error() == path::SvgError::unsupported,
-                "gradient paint server is rejected as unsupported") &&
-         ok;
-
-    constexpr std::string_view kImage =
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
-        "<image href=\"pixels.png\" width=\"8\" height=\"8\"/></svg>";
-    const auto image = path::load_svg(std::span<const char>(kImage));
-    ok = expect(!image.has_value() && image.error() == path::SvgError::unsupported,
-                "external image reference is rejected as unsupported") &&
-         ok;
-
-    constexpr std::string_view kDoctype =
-        "<!DOCTYPE svg SYSTEM \"http://example.invalid/svg.dtd\">"
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"/>";
-    const auto doctype = path::load_svg(std::span<const char>(kDoctype));
-    ok = expect(!doctype.has_value() && doctype.error() == path::SvgError::unsupported,
-                "DOCTYPE/external entity declaration is rejected") &&
-         ok;
-
-    // Regression (#1496): a `<style>` body is raw CSS, so the tag walk alone never examined it. A
-    // `url(#...)` paint-server reference, an `@import`, or an `href` inside it must reach the same
-    // reject rule as the equivalent attribute.
-    constexpr std::string_view kStyleUrl =
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
-        "<style>.a { fill: url(#grad); }</style>"
-        "<rect class=\"a\" width=\"8\" height=\"8\"/></svg>";
-    const auto style_url = path::load_svg(std::span<const char>(kStyleUrl));
-    ok = expect(!style_url.has_value() && style_url.error() == path::SvgError::unsupported,
-                "a url(...) inside <style> is rejected as unsupported") &&
-         ok;
-
-    constexpr std::string_view kStyleImport =
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
-        "<style>@import 'other.css';</style>"
-        "<rect width=\"8\" height=\"8\"/></svg>";
-    const auto style_import = path::load_svg(std::span<const char>(kStyleImport));
-    ok = expect(!style_import.has_value() && style_import.error() == path::SvgError::unsupported,
-                "an @import inside <style> is rejected as unsupported") &&
-         ok;
-
-    // A `<style>` that references nothing is still scanned and still loads: the gate rejects
-    // references, it does not reject author CSS wholesale.
-    constexpr std::string_view kStyleBenign =
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
-        "<style>.a { fill: #010203; }</style>"
-        "<rect class=\"a\" width=\"4\" height=\"4\"/></svg>";
-    const auto style_benign = path::load_svg(std::span<const char>(kStyleBenign));
-    ok = expect(style_benign.has_value(), "a <style> without a reference is not rejected") && ok;
-
-    constexpr std::string_view kIgnored =
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">"
-        "<title>ignored</title><desc>ignored</desc><metadata>ignored</metadata>"
-        "<rect width=\"4\" height=\"4\" fill=\"#010203\"/></svg>";
-    const auto ignored = path::load_svg(std::span<const char>(kIgnored));
-    ok = expect(ignored.has_value() && ignored->shapes.size() == 1,
-                "title/desc/metadata are ignored, not rejected") &&
-         ok;
-    return ok;
-}
-
-bool reject_malformed() {
-    const auto malformed = load_fixture("malformed.svg");
-    bool ok = expect(!malformed.has_value() && malformed.error() == path::SvgError::malformed,
-                     "truncated SVG reports malformed");
-    const auto empty = path::load_svg(std::span<const char>());
-    ok = expect(!empty.has_value() && empty.error() == path::SvgError::invalid_argument,
-                "empty input reports invalid_argument") &&
-         ok;
-    return ok;
-}
-
-// A `<rect>` under `groups` nested `<g>` elements, in the 8x8 document the icon fixtures use.
-[[nodiscard]] std::string nested_groups(std::size_t groups) {
-    std::string doc = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">";
-    for (std::size_t i = 0; i < groups; ++i) {
-        doc += "<g>";
-    }
-    doc += "<rect width=\"4\" height=\"4\" fill=\"#010203\"/>";
-    for (std::size_t i = 0; i < groups; ++i) {
-        doc += "</g>";
-    }
-    return doc + "</svg>";
-}
-
-// #1511: ThorVG's loader and accessor recurse once per level before the decode walk applies
-// max_depth, so a deeply nested document must be rejected by Tessera's pre-scan (a value) instead
-// of overflowing the stack inside ThorVG. The nesting is as deep as the 1 MiB input cap allows.
-bool pre_scan_depth_budget() {
-    constexpr std::size_t kNested = 149000; // 7 bytes per level, so ~1.04 MB: under the 1 MiB cap
-    const std::string deep = nested_groups(kNested);
-    const auto nested = path::load_svg(std::span<const char>(deep.data(), deep.size()));
-    bool ok = expect(deep.size() < path::SvgLimits{}.max_input_bytes,
-                     "the deep document is under the 1 MiB input cap") &&
-              expect(!nested.has_value() && nested.error() == path::SvgError::limit_exceeded,
-                     "deeply nested <g> is limit_exceeded, not a stack overflow");
-
-    // The pre-scan uses the caller's budget: 64 nested groups pass 128 and fail the default.
-    const std::string groups = nested_groups(64);
-    const auto flat = path::load_svg(std::span<const char>(groups.data(), groups.size()));
-    ok = expect(!flat.has_value() && flat.error() == path::SvgError::limit_exceeded,
-                "64 nested groups exceed the default depth budget") &&
-         ok;
-    path::SvgLimits roomy;
-    roomy.max_depth = 128;
-    const auto accepted =
-        path::load_svg(std::span<const char>(groups.data(), groups.size()), roomy);
-    ok = expect(accepted.has_value() && accepted->shapes.size() == 1,
-                "the same document decodes under a larger depth budget") &&
-         ok;
-
-    // The body skip of a `<style>` must close its scope: siblings do not nest, so a column of them
-    // must not accumulate depth and trip a budget the real tree never reaches.
-    std::string styles = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\">";
-    for (std::size_t i = 0; i < 40; ++i) {
-        styles += "<style>.a{fill:#010203}</style>";
-    }
-    styles += "<rect width=\"4\" height=\"4\" fill=\"#010203\"/></svg>";
-    path::SvgLimits tight;
-    tight.max_depth = 4; // root + rect + headroom; 40 leaked styles would exceed it
-    const auto siblings =
-        path::load_svg(std::span<const char>(styles.data(), styles.size()), tight);
-    ok = expect(siblings.has_value(), "sibling <style> elements do not accumulate nesting depth") &&
          ok;
     return ok;
 }
@@ -445,7 +265,8 @@ bool determinism() {
     const auto raster =
         rasterizer->rasterize(std::span<const path::PathShape>(&stroke->shapes[0], 1), target);
     const std::uint64_t hash_1x = fnv1a(pixels);
-    std::cout << "svg_loader: stroke_path_fnv_1x=0x" << std::hex << hash_1x << std::dec << "\n";
+    tessera::testing::out() << "svg_loader: stroke_path_fnv_1x=0x" << tessera::testing::hex
+                            << hash_1x << tessera::testing::dec << "\n";
     ok = expect(raster.has_value() && hash_1x == kStrokePathFnv1x,
                 "1x rasterization matches the checked-in cross-process FNV") &&
          ok;
@@ -465,7 +286,8 @@ bool determinism() {
         return false;
     }
     const std::uint64_t hash_2x = fnv1a(texture->bytes());
-    std::cout << "svg_loader: stroke_path_fnv_2x=0x" << std::hex << hash_2x << std::dec << "\n";
+    tessera::testing::out() << "svg_loader: stroke_path_fnv_2x=0x" << tessera::testing::hex
+                            << hash_2x << tessera::testing::dec << "\n";
     ok = expect(hash_2x == kStrokePathFnv2x,
                 "2x cache upload matches the checked-in cross-process FNV") &&
          ok;
@@ -482,19 +304,20 @@ int main() {
         ok = group_transform_geometry() && ok;
         ok = viewbox_geometry() && ok;
         ok = stroke_and_opacity_geometry() && ok;
-        ok = reject_unsupported() && ok;
-        ok = reject_malformed() && ok;
-        ok = pre_scan_depth_budget() && ok;
+        ok = svg_loader_checks::reject_unsupported() && ok;
+        ok = svg_loader_checks::reject_malformed() && ok;
+        ok = svg_loader_checks::pre_scan_depth_budget() && ok;
         ok = bounds() && ok;
         ok = determinism() && ok;
     } else {
-        std::cout << "svg_loader: ThorVG OFF, geometry checks skipped (backend_unavailable)";
-        std::cout << "\n";
+        tessera::testing::out()
+            << "svg_loader: ThorVG OFF, geometry checks skipped (backend_unavailable)";
+        tessera::testing::out() << "\n";
     }
     if (!ok) {
-        std::cerr << "svg_loader: FAILED\n";
+        tessera::testing::err() << "svg_loader: FAILED\n";
         return 1;
     }
-    std::cout << "svg_loader: ok\n";
+    tessera::testing::out() << "svg_loader: ok\n";
     return 0;
 }

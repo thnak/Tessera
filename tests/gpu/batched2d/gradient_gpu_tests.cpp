@@ -16,14 +16,18 @@
 //    instead of failing, and two frames in flight never read each other's records;
 //  - the run is validation-clean.
 //
-// Skips cleanly when the machine has no Vulkan device.
+// Skips cleanly when the machine has no Vulkan device. The transform/clip cases live in
+// gradient_gpu_transform_checks.cpp (shared harness in gradient_gpu_checks.hpp) so this file
+// stays under the source-size limit.
 
+#include "gradient_gpu_checks.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/gradient_math.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <array>
@@ -33,32 +37,22 @@
 #include <cstdlib>
 #include <exception>
 #include <functional>
-#include <iostream>
 #include <memory>
 #include <vector>
 
-namespace {
+namespace gradient_gpu_checks {
 
 namespace rhi = tessera::rendering::rhi;
 namespace gradient = tessera::rendering::gpu::gradient;
 using tessera::rendering::gpu::Batched2DConfig;
 using tessera::rendering::gpu::Batched2DRenderer;
 
-constexpr std::uint32_t kSize = 64;
-constexpr int kTolerance = 2; // out of 255
-
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "gradient_gpu: " << message << "\n";
+        tessera::testing::err() << "gradient_gpu: " << message << "\n";
     }
     return condition;
 }
-
-struct Harness {
-    std::unique_ptr<rhi::Device> device;
-    std::unique_ptr<rhi::Pipeline> pipeline;
-    std::unique_ptr<rhi::Texture> white;
-};
 
 rhi::RenderTargetDesc target_desc() {
     rhi::RenderTargetDesc desc;
@@ -88,14 +82,6 @@ std::array<int, 3> pixel_at(const std::vector<std::uint8_t>& pixels, std::uint32
 
 // One frame: `draw` records into a fresh renderer with AA off (hard edges, exact bytes). The
 // counters are read before the renderer goes away.
-struct Frame {
-    std::vector<std::uint8_t> pixels;
-    std::uint32_t quads = 0;
-    std::uint32_t fallbacks = 0;
-    std::uint32_t draw_calls = 0;
-    std::uint32_t vertices = 0;
-};
-
 Frame render(Harness& harness, const std::function<void(Batched2DRenderer&)>& draw) {
     auto target = harness.device->create_render_target(target_desc());
     auto commands = harness.device->create_command_list();
@@ -160,11 +146,11 @@ int worst_against_twin(const Frame& frame, const gradient::Fill& fill, float opa
     return worst;
 }
 
-constexpr rhi::Color kRed{1.0f, 0.0f, 0.0f, 1.0f};
-constexpr rhi::Color kGreen{0.0f, 1.0f, 0.0f, 1.0f};
-constexpr rhi::Color kBlue{0.0f, 0.0f, 1.0f, 1.0f};
-constexpr rhi::Color kYellow{1.0f, 1.0f, 0.0f, 1.0f};
-constexpr rhi::Rect kBox{8.0f, 8.0f, 48.0f, 48.0f};
+using gradient_gpu_checks::kBlue;
+using gradient_gpu_checks::kBox;
+using gradient_gpu_checks::kGreen;
+using gradient_gpu_checks::kRed;
+using gradient_gpu_checks::kYellow;
 
 bool kind_matches_twin(Harness& harness, const char* name, const gradient::Fill& fill) {
     const Frame frame =
@@ -174,18 +160,20 @@ bool kind_matches_twin(Harness& harness, const char* name, const gradient::Fill&
                          frame.draw_calls == 1,
                      name);
     if (worst > kTolerance) {
-        std::cerr << "gradient_gpu: " << name << " is " << worst << "/255 from the CPU twin\n";
+        tessera::testing::err() << "gradient_gpu: " << name << " is " << worst
+                                << "/255 from the CPU twin\n";
         for (const std::uint32_t at : {2u, 10u, 20u, 32u, 44u, 54u}) {
             const auto actual = pixel_at(frame.pixels, at, 32);
             const auto expected =
                 inside(fill.rect, at, 32) ? twin_pixel(fill, at, 32) : std::array<int, 3>{0, 0, 0};
-            std::cerr << "  (" << at << ",32) got " << actual[0] << "," << actual[1] << ","
-                      << actual[2] << " expected " << expected[0] << "," << expected[1] << ","
-                      << expected[2] << "\n";
+            tessera::testing::err()
+                << "  (" << at << ",32) got " << actual[0] << "," << actual[1] << "," << actual[2]
+                << " expected " << expected[0] << "," << expected[1] << "," << expected[2] << "\n";
         }
         ok = false;
     }
-    std::cout << "gradient_gpu: " << name << " worst against the CPU twin: " << worst << "/255\n";
+    tessera::testing::out() << "gradient_gpu: " << name << " worst against the CPU twin: " << worst
+                            << "/255\n";
     return ok;
 }
 
@@ -286,92 +274,6 @@ bool every_kind(Harness& harness) {
     return ok;
 }
 
-// A rotation about the box centre: the record is quad-local, so the ramp turns with the box. The
-// expected colour comes from inverse-mapping the pixel centre; pixels within a pixel and a half of
-// the rotated edge are skipped (the quad's own coverage there is the rasteriser's, not the ramp's).
-bool follows_a_transform(Harness& harness) {
-    constexpr float kAngle = 0.5235988f; // 30 degrees
-    const std::array<gradient::Stop, 2> two{{{0.0f, kRed}, {1.0f, kBlue}}};
-    gradient::Fill fill;
-    fill.rect = {16.0f, 20.0f, 32.0f, 24.0f};
-    fill.angle_degrees = 90.0f;
-    fill.stops = two;
-    const float cx = 32.0f;
-    const float cy = 32.0f;
-    const float c = std::cos(kAngle);
-    const float s = std::sin(kAngle);
-    rhi::Mat3 transform = rhi::Mat3::identity();
-    // Rotation about (cx, cy): translate, rotate, translate back (row-major 3x3, see rhi::Mat3).
-    transform.m[0] = c;
-    transform.m[1] = -s;
-    transform.m[2] = cx - c * cx + s * cy;
-    transform.m[3] = s;
-    transform.m[4] = c;
-    transform.m[5] = cy - s * cx - c * cy;
-    const Frame frame = render(harness, [&](Batched2DRenderer& renderer) {
-        renderer.push_transform(transform);
-        (void)renderer.push_gradient(fill);
-        renderer.pop_transform();
-    });
-    int worst = 0;
-    int checked = 0;
-    for (std::uint32_t y = 0; y < kSize; ++y) {
-        for (std::uint32_t x = 0; x < kSize; ++x) {
-            // Inverse rotation of the pixel centre back into the box's own frame.
-            const float px = static_cast<float>(x) + 0.5f - cx;
-            const float py = static_cast<float>(y) + 0.5f - cy;
-            const float lx = c * px + s * py;
-            const float ly = -s * px + c * py;
-            const float edge = std::min(fill.rect.width * 0.5f - std::abs(lx),
-                                        fill.rect.height * 0.5f - std::abs(ly));
-            if (edge < 1.5f) {
-                continue;
-            }
-            // The box's centre is (32, 32), so (lx, ly) is already the quad-local point.
-            gradient::Packed packed;
-            (void)gradient::pack(fill, packed);
-            const rhi::Color color = gradient::evaluate(packed, lx, ly);
-            const auto actual = pixel_at(frame.pixels, x, y);
-            worst = std::max(
-                {worst, std::abs(actual[0] - static_cast<int>(std::lround(color.r * 255.0f))),
-                 std::abs(actual[2] - static_cast<int>(std::lround(color.b * 255.0f)))});
-            ++checked;
-        }
-    }
-    bool ok = expect(checked > 400, "the rotated box has interior pixels to compare");
-    ok = expect(worst <= kTolerance + 1, "a rotated gradient turns with its box") && ok;
-    std::cout << "gradient_gpu: rotated 30deg worst against the inverse-mapped ramp: " << worst
-              << "/255 over " << checked << " pixels\n";
-    return ok;
-}
-
-bool rounded_clip_and_flat_opacity(Harness& harness) {
-    const std::array<gradient::Stop, 2> two{{{0.0f, kGreen}, {1.0f, kGreen}}};
-    gradient::Fill fill;
-    fill.rect = kBox;
-    fill.stops = two;
-    // A rounded clip cuts the corner pixels and keeps the interior.
-    const Frame clipped = render(harness, [&](Batched2DRenderer& renderer) {
-        renderer.push_clip(tessera::rendering::gpu::clip::uniform_rect(kBox, 16.0f));
-        (void)renderer.push_gradient(fill);
-        renderer.pop_clip();
-    });
-    bool ok = expect(pixel_at(clipped.pixels, 32, 32)[1] == 255, "the clipped interior is painted");
-    ok = expect(pixel_at(clipped.pixels, 9, 9)[1] == 0, "the rounded corner is cut") && ok;
-    ok = expect(pixel_at(clipped.pixels, 8, 32)[1] == 255, "the clip edge keeps the ramp") && ok;
-
-    // A flat layer folds its opacity into every colour, a gradient quad included.
-    const Frame faded = render(harness, [&](Batched2DRenderer& renderer) {
-        renderer.push_layer(kBox, 0.5f);
-        (void)renderer.push_gradient(fill);
-        renderer.pop_layer();
-    });
-    ok = expect(std::abs(pixel_at(faded.pixels, 32, 32)[1] - 128) <= kTolerance,
-                "a flat layer at 0.5 halves the ramp") &&
-         ok;
-    return ok;
-}
-
 // Many gradients are one draw call: the records ride in one buffer and the quads share a batch.
 bool batches_into_one_draw(Harness& harness) {
     const std::array<gradient::Stop, 2> two{{{0.0f, kRed}, {1.0f, kBlue}}};
@@ -454,47 +356,52 @@ bool frames_in_flight(Harness& harness) {
     return ok;
 }
 
-} // namespace
+} // namespace gradient_gpu_checks
 
 int main() {
-    rhi::DeviceDesc device_desc;
-    device_desc.backend = rhi::Backend::Vulkan;
+    tessera::rendering::rhi::DeviceDesc device_desc;
+    device_desc.backend = tessera::rendering::rhi::Backend::Vulkan;
     device_desc.validation = true;
 
-    Harness harness;
+    gradient_gpu_checks::Harness harness;
     try {
         harness.device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "gradient_gpu: skipped (Vulkan device unavailable: " << error.what() << ")\n";
+        tessera::testing::out() << "gradient_gpu: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
     if (!harness.device->supports_analytic_gradients()) {
-        std::cout << "gradient_gpu: skipped (device reports no analytic gradients)\n";
+        tessera::testing::out() << "gradient_gpu: skipped (device reports no analytic gradients)\n";
         return 0;
     }
-    harness.pipeline = harness.device->create_pipeline(
-        tessera::rendering::vulkan::batched2d_pipeline_desc(rhi::TextureFormat::R8G8B8A8Unorm));
+    harness.pipeline =
+        harness.device->create_pipeline(tessera::rendering::vulkan::batched2d_pipeline_desc(
+            tessera::rendering::rhi::TextureFormat::R8G8B8A8Unorm));
     const std::array<std::uint8_t, 4> white_pixel = {255, 255, 255, 255};
-    rhi::TextureDesc white_desc;
+    tessera::rendering::rhi::TextureDesc white_desc;
     white_desc.extent = {1, 1};
     white_desc.pixels = white_pixel.data();
     white_desc.row_pitch = 4;
     harness.white = harness.device->create_texture(white_desc);
 
-    bool ok = every_kind(harness);
-    ok = follows_a_transform(harness) && ok;
-    ok = rounded_clip_and_flat_opacity(harness) && ok;
-    ok = batches_into_one_draw(harness) && ok;
-    ok = table_limit_falls_back(harness) && ok;
-    ok = frames_in_flight(harness) && ok;
+    bool ok = gradient_gpu_checks::every_kind(harness);
+    ok = gradient_gpu_checks::follows_a_transform(harness) && ok;
+    ok = gradient_gpu_checks::rounded_clip_and_flat_opacity(harness) && ok;
+    ok = gradient_gpu_checks::batches_into_one_draw(harness) && ok;
+    ok = gradient_gpu_checks::table_limit_falls_back(harness) && ok;
+    ok = gradient_gpu_checks::frames_in_flight(harness) && ok;
 
     const std::uint64_t validation_messages =
         tessera::rendering::vulkan::validation_message_count();
-    ok = expect(validation_messages == 0, "the run produced no validation messages") && ok;
+    ok = gradient_gpu_checks::expect(validation_messages == 0,
+                                     "the run produced no validation messages") &&
+         ok;
     if (!ok) {
-        std::cerr << "gradient_gpu: failed (validation=" << validation_messages << ")\n";
+        tessera::testing::err() << "gradient_gpu: failed (validation=" << validation_messages
+                                << ")\n";
         return 1;
     }
-    std::cout << "gradient_gpu: ok\n";
+    tessera::testing::out() << "gradient_gpu: ok\n";
     return 0;
 }
