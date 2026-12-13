@@ -41,29 +41,58 @@ std::string asset_name_of(const fs::path& root, const fs::path& file) {
 }
 
 // A name the generated `AssetEntry` table can hold and an `Image src` can spell: relative, POSIX,
-// with no `.`/`..`/empty segment and no control or quote byte.
-bool valid_asset_name(std::string_view name) {
-    if (name.empty() || name.front() == '/') {
+// with no `.`/`..`/empty segment. This mirrors the normalized-asset-name rule of
+// include/tessera/ui/assets/asset_bundle.hpp (the normative statement is `assets.images` in
+// docs/specs/project-config-v1.md): only A-Z a-z 0-9 '.' '_' '-' '+' '@' '~' '(' ')' '[' ']' and
+// '/' separators. The earlier denylist (`" \ ' # ;` and controls) let names through that the
+// bundle lookup then refused as `invalid_name`, so only to fail at paint time (#1727); the
+// allowlist refuses them here, naming the offending character.
+bool valid_asset_name(std::string_view name, std::string& reason) {
+    if (name.empty()) {
+        reason = "the path is empty";
+        return false;
+    }
+    if (name.front() == '/') {
+        reason = "an absolute path is not a project-relative asset name";
         return false;
     }
     if (name.size() > 1 && name[1] == ':') { // Windows drive letter
+        reason = "the character `:` (a drive-letter prefix) is not allowed in an asset name";
         return false;
-    }
-    if (name.find_first_of("\"\\'#;\r\n\t") != std::string_view::npos) {
-        return false;
-    }
-    for (const char character : name) {
-        if (static_cast<unsigned char>(character) < 0x20) {
-            return false;
-        }
     }
     std::size_t start = 0;
     while (true) {
         const std::size_t slash = name.find('/', start);
-        const std::string_view segment = name.substr(
-            start, slash == std::string_view::npos ? std::string_view::npos : slash - start);
-        if (segment.empty() || segment == "." || segment == "..") {
+        const std::size_t end = slash == std::string_view::npos ? name.size() : slash;
+        const std::string_view segment = name.substr(start, end - start);
+        if (segment.empty()) {
+            reason = "an empty path segment";
             return false;
+        }
+        if (segment == "." || segment == "..") {
+            reason = "the segment `" + std::string(segment) + "` is not allowed";
+            return false;
+        }
+        for (const char character : segment) {
+            const auto byte = static_cast<unsigned char>(character);
+            const bool allowed =
+                (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
+                (character >= '0' && character <= '9') || character == '.' || character == '_' ||
+                character == '-' || character == '+' || character == '@' || character == '~' ||
+                character == '(' || character == ')' || character == '[' || character == ']';
+            if (!allowed) {
+                if (byte < 0x20 || byte == 0x7F) {
+                    constexpr char kHex[] = "0123456789abcdef";
+                    reason = "the control character U+00";
+                    reason += kHex[(byte >> 4) & 0xF];
+                    reason += kHex[byte & 0xF];
+                } else {
+                    reason = "the character `" + std::string(1, character) + "`";
+                }
+                reason += " is not allowed in an asset name ([A-Za-z0-9._/+@~()\\[\\]/] and `/` "
+                          "separators only)";
+                return false;
+            }
         }
         if (slash == std::string_view::npos) {
             return true;
@@ -221,13 +250,15 @@ bool collect_root(const ProjectIdentity& identity, const std::string& root_path,
         ImageAsset asset;
         asset.name = asset_name_of(identity.root, file);
         // The name is written into the generated `AssetEntry` table and looked up by `Image`
-        // nodes, so it is a project-relative POSIX path: no `..`, no absolute form, no control
-        // bytes (#1475, #1477). `fs::relative` of a file under a root cannot normally produce
-        // either, so this is the check that keeps that true if the collection changes.
-        if (!valid_asset_name(asset.name)) {
+        // nodes, so it is a project-relative POSIX path: no `..`, no absolute form, no byte outside
+        // the asset-name charset (#1475, #1477, #1727). `fs::relative` of a file under a root
+        // cannot normally produce either, so this is the check that keeps that true if the
+        // collection changes. The refusal names the offending character or segment.
+        std::string reason;
+        if (!valid_asset_name(asset.name, reason)) {
             report(outcome, true,
                    file.generic_string() + ": TESSERA_JSX_IMAGE_SRC: asset name `" + asset.name +
-                       "` is not a project-relative path without `..` or control bytes");
+                       "` is not a normalized project-relative asset path: " + reason);
             return false;
         }
         asset.mime = mime_of(format);
@@ -336,7 +367,9 @@ std::string emit_project_images_header(std::string_view module_name,
     writer.indent = "    ";
     writer.line("}");
     writer.indent = "  ";
-    writer.line("}");
+    writer.line("} // namespace images");
+    writer.indent = "  ";
+    writer.line("} // namespace gen");
     writer.indent.clear();
     writer.line("} // namespace " + std::string(module_name));
     return writer.text;

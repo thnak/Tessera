@@ -8,9 +8,9 @@
 
 #include "tessera/compiler/jsx/hook_manifest.hpp"
 #include "tessera/compiler/jsx/json.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -28,14 +28,14 @@ using tessera::compiler::jsx::parse_hook_manifest;
 // end will. `TESSERA_HOOKS_MANIFEST` points at it.
 std::string read_manifest() {
     std::ifstream file(TESSERA_HOOKS_MANIFEST, std::ios::binary);
-    std::ostringstream buffer;
+    tessera::testing::TextBuilder buffer;
     buffer << file.rdbuf();
     return buffer.str();
 }
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {
-        std::cerr << "hook_manifest: " << message << "\n";
+        tessera::testing::err() << "hook_manifest: " << message << "\n";
     }
     return condition;
 }
@@ -418,9 +418,9 @@ int main() {
     ok = test_core_hook_names() && ok;
     ok = test_json_reader() && ok;
     if (!ok) {
-        std::cerr << "hook_manifest: FAILED\n";
+        tessera::testing::err() << "hook_manifest: FAILED\n";
         return 1;
     }
-    std::cout << "hook_manifest: ok\n";
+    tessera::testing::out() << "hook_manifest: ok\n";
     return 0;
 }

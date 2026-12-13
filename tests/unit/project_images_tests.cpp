@@ -4,7 +4,8 @@
 // `assets.images` compiles an `<Image src>` into a `PaintKind::Image` payload naming the asset, and
 // the CLI writes `<module>_images.hpp` embedding exactly those bytes. A project with no such images
 // writes no header, so every existing project's output is byte-identical. A file outside the limits
-// fails the build with TESSERA_JSX_IMAGE_FORMAT/_SIZE.
+// fails the build with TESSERA_JSX_IMAGE_FORMAT/_SIZE. The emitted header also closes all three
+// namespaces it opens (#1725) and compiles standalone followed by a sentinel engine header.
 
 #include "tessera/testing/err_stream.hpp"
 
@@ -16,6 +17,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 #if !defined(_WIN32)
@@ -63,6 +65,48 @@ std::vector<std::uint8_t> read_bytes(const fs::path& path) {
 
 std::string quoted(const fs::path& path) {
     return "\"" + path.string() + "\"";
+}
+
+void check_namespace_tail(const std::string& header) {
+    const std::string_view images_close = "} // namespace images";
+    const std::string_view gen_close = "} // namespace gen\n";
+    const std::string_view module_close = "} // namespace app\n";
+    const std::size_t images_at = header.find(images_close);
+    const std::size_t gen_at = header.find(gen_close);
+    const std::size_t module_at = header.find(module_close);
+    check(images_at != std::string::npos && gen_at != std::string::npos &&
+              module_at != std::string::npos && images_at < gen_at && gen_at < module_at,
+          "the header closes images, gen and the module namespace in order (#1725)");
+    check(header.ends_with(std::string(module_close)),
+          "the module namespace close is the last line of the header (#1725)");
+}
+
+// #1725: the emitted header must compile standalone, and a sentinel engine header included after
+// it must still land in its own namespace (an unclosed `images` would nest it under the module).
+void check_header_compiles(const fs::path& work, const fs::path& source_dir,
+                           const std::string& compiler) {
+    const fs::path header = work / "with_images" / "generated" / "app_images.hpp";
+    const fs::path snippet = work / "images_header_probe.cpp";
+    write_text(snippet, "#include \"app_images.hpp\"\n"
+                        "#include \"tessera/ui/behavior/behavior.hpp\"\n"
+                        "#include <type_traits>\n"
+                        "static_assert(std::is_class_v<tessera::ui::behavior::Behavior>);\n"
+                        "static_assert(app::gen::images::kAssetEntries[0].size > 0);\n"
+                        "inline const bool kBundleNamesItsAsset = "
+                        "app::gen::images::bundle().contains(\"assets/scenes/checker.png\");\n");
+    const std::string command = "\"" + compiler + "\" -std=c++23 -fsyntax-only -I " +
+                                quoted(source_dir / "include") + " -I " +
+                                quoted(header.parent_path()) + " " + quoted(snippet) + " 2> " +
+                                quoted(work / "probe.log");
+    const int status = std::system(command.c_str());
+#ifdef _WIN32
+    const int exit_code = status;
+#else
+    const int exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+#endif
+    check(exit_code == 0,
+          "the emitted images header compiles standalone before a sentinel header (#1725): " +
+              read_file(work / "probe.log"));
 }
 
 int run_cli(const fs::path& cli, const std::string& arguments, const fs::path& log) {
@@ -121,8 +165,9 @@ std::string generate(const fs::path& cli, const fs::path& work, const fs::path& 
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 3) {
-        tessera::testing::err() << "usage: project_images_tests FIXTURE_DIR CLI\n";
+    if (argc < 3 || argc > 5) {
+        tessera::testing::err()
+            << "usage: project_images_tests FIXTURE_DIR CLI [SOURCE_DIR [CXX_COMPILER]]\n";
         return 2;
     }
     const fs::path fixture_dir(argv[1]);
@@ -148,6 +193,10 @@ int main(int argc, char** argv) {
               "the payload names the project image");
         check(base.find("set_aria(\"aria-label\", \"Checker\")") != std::string::npos,
               "alt becomes the accessible name");
+        check_namespace_tail(header);
+        if (argc >= 5) {
+            check_header_compiles(work, fs::path(argv[3]), argv[4]);
+        }
     }
 
     // A project with no `assets.images`: no header, so the output matches every existing golden.
@@ -170,6 +219,79 @@ export function App() {
                 work / "b.log");
         check(!fs::exists(out / "imgapp_images.hpp"),
               "a project with no assets.images writes no image header");
+    }
+
+    // #1727: an export file name with parentheses — and the other audited punctuation — embeds
+    // under its project path and is named by the `<Image>` payload. The name is a string key in
+    // the generated table (a C++ string literal), never an identifier, so the emitter needs no
+    // encoding. The bytes are a real PNG under a `.webp` name; the probe sniffs the content.
+    {
+        const fs::path project = work / "export_names";
+        write_text(project / "tessera.json", R"({
+  "schemaVersion": 2,
+  "app": { "name": "imgapp", "namespace": "imgapp", "entry": "ui/App.tsx" },
+  "assets": { "images": ["assets/scenes"] }
+}
+)");
+        write_text(project / "ui" / "App.tsx", R"(
+export function App() {
+  return (
+    <View className="root">
+      <Image src="assets/scenes/Britain-25-(1).webp" alt="Britain" />
+    </View>
+  );
+}
+)");
+        write_bytes(project / "assets" / "scenes" / "Britain-25-(1).webp",
+                    read_bytes(fixture_dir / "checker.png"));
+        write_bytes(project / "assets" / "scenes" / "photo@2x.png",
+                    read_bytes(fixture_dir / "checker.png"));
+        write_bytes(project / "assets" / "scenes" / "scan[final]+~.png",
+                    read_bytes(fixture_dir / "checker.png"));
+        const fs::path out = project / "generated";
+        const int status = run_cli(cli,
+                                   "--out " + quoted(out) + " --root " + quoted(project) + " " +
+                                       quoted(project / "ui" / "App.tsx"),
+                                   work / "d.log");
+        check(status == 0,
+              "export punctuation in asset names generates: " + read_file(work / "d.log"));
+        const std::string header = [&] {
+            for (const fs::directory_entry& entry : fs::directory_iterator(out)) {
+                if (entry.path().filename().string().ends_with("_images.hpp")) {
+                    return read_file(entry.path());
+                }
+            }
+            return std::string{};
+        }();
+        check(header.find("{\"assets/scenes/Britain-25-(1).webp\", ") != std::string::npos,
+              "the parenthesized name is embedded verbatim");
+        check(header.find("{\"assets/scenes/photo@2x.png\", ") != std::string::npos,
+              "the @ name is embedded verbatim");
+        check(header.find("{\"assets/scenes/scan[final]+~.png\", ") != std::string::npos,
+              "the bracket/plus/tilde name is embedded verbatim");
+        const std::string base = read_file(out / "App.g.hpp");
+        check(base.find("image_mut().asset = \"assets/scenes/Britain-25-(1).webp\"") !=
+                  std::string::npos,
+              "the payload names the parenthesized asset");
+    }
+
+    // #1727: a refused character fails the collection and is named — the space that drove the
+    // report — while the TESSERA_JSX_IMAGE_SRC code stays stable.
+    {
+        const fs::path project = work / "refused_space";
+        make_project(project, fixture_dir, R"({ "images": ["assets/scenes"] })");
+        write_bytes(project / "assets" / "scenes" / "my photo.png",
+                    read_bytes(fixture_dir / "checker.png"));
+        const int status = run_cli(cli,
+                                   "--out " + quoted(project / "generated") + " --root " +
+                                       quoted(project) + " " + quoted(project / "ui" / "App.tsx"),
+                                   work / "e.log");
+        check(status == 1, "a space in an asset name fails the run");
+        const std::string log = read_file(work / "e.log");
+        check(log.find("TESSERA_JSX_IMAGE_SRC") != std::string::npos,
+              "the refusal keeps TESSERA_JSX_IMAGE_SRC");
+        check(log.find("the character ` ` is not allowed") != std::string::npos,
+              "the refusal names the space: " + log);
     }
 
     // A file that is not PNG/JPEG/WebP fails the build with the format code.

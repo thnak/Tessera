@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "shadow_interpolation.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -188,7 +189,8 @@ std::optional<style::ColorRgba> interpolate_color(const std::optional<style::Col
 }
 
 bool is_empty(const PaintSample& sample) {
-    if (sample.transform || sample.opacity || sample.color || sample.background_color) {
+    if (sample.transform || sample.opacity || sample.color || sample.background_color ||
+        sample.box_shadow) {
         return false;
     }
     for (const auto& border : sample.border_colors) {
@@ -237,6 +239,11 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
             if (std::optional<style::ColorRgba> color = parse_paint_color(declaration.value)) {
                 captured.background_color = *color;
             }
+        } else if (property == "box-shadow") {
+            // Paint-only (issue #1731): the reach damages, it never lays out. Carried verbatim -
+            // a `none` value is a real sample (it clears the authoritative shadow), and a
+            // malformed one parses to no shadow at paint, exactly like a bad declaration.
+            captured.box_shadow = declaration.value;
         } else {
             for (int index = 0; index < 4; ++index) {
                 if (property == kBorderColorProperties[index]) {
@@ -294,6 +301,21 @@ void interpolate_paint_samples_into(PaintSamples& result, const PaintSamples& pr
             blended.border_colors[index] =
                 interpolate_color(source ? source->border_colors[index] : std::nullopt,
                                   target.border_colors[index], fraction);
+        }
+        // A shadow list blends with the animation shadow interpolator (the same one that sampled
+        // the two ticks), so a render between ticks shows the shadow midway. A pair it cannot
+        // blend (mixed `inset`, `currentColor`) holds the current tick's value, the discrete
+        // fallback the sampler itself uses - never an empty clear.
+        if (target.box_shadow) {
+            blended.box_shadow = target.box_shadow;
+            if (source != nullptr && source->box_shadow &&
+                *source->box_shadow != *target.box_shadow) {
+                std::string mixed;
+                if (animation::interpolate_box_shadow_into(mixed, *source->box_shadow,
+                                                           *target.box_shadow, fraction)) {
+                    blended.box_shadow = std::move(mixed);
+                }
+            }
         }
         result[node] = blended;
     }

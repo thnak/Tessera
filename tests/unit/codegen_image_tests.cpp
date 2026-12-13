@@ -169,6 +169,25 @@ void test_placeholder_and_loading() {
     ir::IrModule loading = make_image_module();
     child(loading, 0).props["loading"] = ir::make_literal(std::string("soon"));
     check(!codegen::generate(loading, {}, std::nullopt).has_value(), "an unknown loading fails");
+
+    // #1727: a placeholder asset follows the same normalized-name rule as `src` — export
+    // punctuation is valid, and a refused byte is named instead of emitting a bundle key the
+    // lookup would refuse as invalid_name.
+    ir::IrModule paren = make_image_module();
+    child(paren, 0).props["placeholder"] = ir::make_literal(std::string("assets/blur(1).png"));
+    const codegen::CodegenResult placed = codegen::generate(paren, {}, std::nullopt);
+    check(placed.has_value(), "a parenthesized placeholder generates: " + first_error(placed));
+    if (placed) {
+        check(contains(concatenated(*placed),
+                       "extras_mut().placeholder_asset = \"assets/blur(1).png\";"),
+              "the placeholder asset is named verbatim");
+    }
+    ir::IrModule spaced = make_image_module();
+    child(spaced, 0).props["placeholder"] = ir::make_literal(std::string("assets/my blur.png"));
+    const codegen::CodegenResult refused = codegen::generate(spaced, {}, std::nullopt);
+    check(!refused.has_value(), "a placeholder with a space is rejected");
+    check(contains(first_error(refused), "the character ` `"),
+          "the placeholder refusal names the character: " + first_error(refused));
 }
 
 void test_rejects_bad_path() {
@@ -176,6 +195,11 @@ void test_rejects_bad_path() {
     child(module, 0).props["src"] = ir::make_literal(std::string("../escape.png"));
     const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
     check(!result.has_value(), "a '..' escape is rejected");
+    // #1727: the refusal names the offending segment, not a generic "disallowed character".
+    check(contains(first_error(result), "the segment `..` is not allowed"),
+          "a '..' escape names the segment: " + first_error(result));
+    check(contains(first_error(result), "TESSERA_CODEGEN_UNSUPPORTED"),
+          "the diagnostic code is unchanged");
 }
 
 // Issue #1311: `fit` maps to the draw's `ImageFit`. `contain` is the default and emits no line; the

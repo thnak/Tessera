@@ -176,6 +176,17 @@ bool emit_image_remote_options(CppWriter& writer, const ir::Node& node, const st
             if (!path.empty() && path.front() == '/') {
                 path.erase(path.begin());
             }
+            // A placeholder asset is looked up in the same bundle, so it follows the same
+            // normalized-name rule as `src` (#1727): `photo@2x.png` and `scan[final].png` are
+            // valid placeholder names, and a refused byte is named here too.
+            std::string reason;
+            if (!asset_name_ok(path, reason)) {
+                return fail(error, "`Image` node `" + node.id + "` has `placeholder=\"" +
+                                       std::string(*text) +
+                                       "\"`, which is not a normalized project-relative asset "
+                                       "path: " +
+                                       reason);
+            }
             writer.line(paint + ".image_mut().extras_mut().placeholder_asset = " +
                         escape_string(path) + ";");
         } else {

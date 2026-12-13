@@ -13,6 +13,7 @@
 
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
@@ -426,9 +427,9 @@ int main() {
     test_minus_one_is_skipped_by_tab_but_focusable_by_request();
     test_auto_focus_picks_the_first_eligible_view();
     if (jsx_test::failures != 0) {
-        std::cerr << jsx_test::failures << " check(s) failed\n";
+        tessera::testing::err() << jsx_test::failures << " check(s) failed\n";
         return 1;
     }
-    std::cout << "focusable view tests passed\n";
+    tessera::testing::out() << "focusable view tests passed\n";
     return 0;
 }

@@ -6,6 +6,7 @@
 // C++ is pinned by `codegen_context_tests` (the provider push and the default fallback).
 
 #include "lowering_module_test_util.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <functional>
 #include <string>
@@ -209,7 +210,7 @@ int main() {
     test_consumer_without_provider_keeps_the_default();
     test_nested_provider_shadows_the_outer_one();
     if (failures == 0) {
-        std::cout << "lowering context tests passed\n";
+        tessera::testing::out() << "lowering context tests passed\n";
     }
     return failures == 0 ? 0 : 1;
 }
