@@ -12,6 +12,7 @@
 #include "emit_stage.hpp"
 #include "emit_virtual.hpp"
 
+#include <algorithm>
 #include <string>
 
 namespace tessera::compiler::codegen::internal {
@@ -58,7 +59,81 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
         writer.line("inline constexpr float kVirtualEndReachedThrottlePx = 200.0F;");
     }
     writer.line("");
+    // Issue #1191: retained inner records come first, so an outer `Item_<n>` can hold its inner
+    // table by value. An inner template keeps the ordinary item-record shape (texts, metadata,
+    // branch slots, group parents, instances); only its ownership differs.
     for (const ListTemplate& list : plan.lists) {
+        if (list.slot_lists.empty()) {
+            continue;
+        }
+        for (const unsigned inner_ordinal : list.slot_lists) {
+            const ListTemplate* inner = plan.list(inner_ordinal);
+            if (inner == nullptr) {
+                continue;
+            }
+            const std::string ordinal = ordinal_text(inner->ordinal);
+            writer.line("// Retained inner list of `node::" + ordinal_text(list.ordinal) +
+                        "` items: one generated row of one outer item's slot.");
+            writer.line("struct Item_" + ordinal + " {");
+            ++writer.indent;
+            writer.line("tessera::ui::Node* root = nullptr;");
+            writer.line("std::size_t id_slot = 0; // inner NodeId offset slot");
+            writer.line("std::array<tessera::ui::Node*, " +
+                        std::to_string(inner->text_sites.size()) + "> texts{};");
+            if (!inner->metadata_sites.empty()) {
+                const std::string count = std::to_string(inner->metadata_sites.size());
+                writer.line("std::array<tessera::ui::Node*, " + count + "> meta_nodes{};");
+                writer.line("std::array<std::string, " + count + "> meta_values{};");
+            }
+            if (adapters != nullptr) {
+                emit_item_capture_members(writer, *inner, *adapters);
+            }
+            for (const DynamicGroup& group : plan.groups) {
+                if (group.template_ordinal != inner->ordinal) {
+                    continue;
+                }
+                for (const DynamicChild& child : group.children) {
+                    if (child.kind != DynamicChildKind::Conditional) {
+                        continue;
+                    }
+                    const std::string branch = ordinal_text(child.ordinal);
+                    writer.line("std::unique_ptr<tessera::ui::Node> branch_" + branch + "_owned;");
+                    writer.line("tessera::ui::Node* branch_" + branch + "_node = nullptr;");
+                    writer.line("std::uint64_t branch_" + branch + "_hash = 0;");
+                    writer.line("bool branch_" + branch + "_set = false;");
+                    writer.line("bool branch_" + branch + "_present = false;");
+                }
+                writer.line("tessera::ui::Node* group_parent_" +
+                            ordinal_text(group.parent_ordinal) + " = nullptr;");
+            }
+            for (const ComponentInstance& instance : instances) {
+                if (instance.template_ordinal != inner->ordinal) {
+                    continue;
+                }
+                writer.line("std::unique_ptr<" + instance.type_name + "> child_" +
+                            ordinal_text(instance.ordinal) + ";");
+                for (const PropBinding& binding : instance.props) {
+                    if (prop_guard(binding.type) == PropGuard::Value ||
+                        !binding.captures.empty()) {
+                        writer.line("std::uint64_t " +
+                                    prop_guard_member(instance.ordinal, binding.name) + " = 0;");
+                    }
+                }
+            }
+            --writer.indent;
+            writer.line("};");
+            writer.line("");
+        }
+    }
+    for (const ListTemplate& list : plan.lists) {
+        const bool retained_inner =
+            std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {
+                return std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
+                       outer.slot_lists.end();
+            });
+        if (retained_inner) {
+            continue; // emitted above, before the outer record that holds its table
+        }
         writer.line("// Generated nodes of one `node::" + ordinal_text(list.ordinal) + "` item (" +
                     std::to_string(list.text_sites.size()) +
                     " interpolated text node(s), template order).");
@@ -105,6 +180,22 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
                         "` inside this item.");
             writer.line("tessera::ui::Node* group_parent_" + ordinal_text(group.parent_ordinal) +
                         " = nullptr;");
+        }
+        // Issue #1191: one retained inner-list table per outer item. It lives and dies with this
+        // record, exactly like the per-item instance whose slot it fills, so a removed outer key
+        // drops its inner rows with it and a parked outer row keeps them.
+        for (const unsigned inner_ordinal : list.slot_lists) {
+            const std::string inner = ordinal_text(inner_ordinal);
+            const std::string table = slot_list_table_prefix(inner_ordinal);
+            writer.line("// Retained `node::" + inner +
+                        "` list in this item's slot (one table per outer item, #1191).");
+            writer.line("std::vector<Item_" + inner + "> " + table + "_items;");
+            writer.line("std::vector<std::uint64_t> " + table + "_hashes;");
+            writer.line("std::vector<bool> " + table + "_set;");
+            writer.line("std::vector<std::string> " + table + "_keys;");
+            writer.line("std::size_t " + table + "_count = 0;");
+            writer.line("std::uint64_t " + table + "_order_hash = 0;");
+            writer.line("bool " + table + "_order_set = false;");
         }
         for (const ComponentInstance& instance : instances) {
             if (instance.template_ordinal != list.ordinal) {
@@ -212,6 +303,16 @@ void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
             }
             continue;
         }
+        // Issue #1191: a retained inner list's table lives in the outer item record, so the
+        // component declares no members for it.
+        const bool retained_inner =
+            std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {
+                return std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
+                       outer.slot_lists.end();
+            });
+        if (retained_inner) {
+            continue;
+        }
         writer.line("// `node::" + ordinal + "` keyed list over `" + list.element_type +
                     "` items (bounded item table; reused by key).");
         writer.line("std::vector<Item_" + ordinal + "> list_" + ordinal + "_items_{};");
@@ -282,6 +383,13 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
         writer.line("void apply_item_children_" + ordinal_text(group.parent_ordinal) + "(Item_" +
                     ordinal_text(owner->ordinal) + "& tessera_out, const " + owner->element_cpp +
                     "& " + owner->item + ", std::size_t tessera_index);");
+        if (group.slot_list) {
+            // Issue #1191: the retained slot-list walk reconciles one outer item's inner table
+            // inside its callee's Slot parent; it is declared beside the outer walk.
+            writer.line("void apply_slot_list_" + ordinal_text(group.parent_ordinal) + "(Item_" +
+                        ordinal_text(owner->ordinal) + "& tessera_out, const " +
+                        owner->element_cpp + "& " + owner->item + ", std::size_t tessera_index);");
+        }
     }
     if (plan.has_idle_branches()) {
         writer.line("// UpdateTicket::idle hook (mount=\"idle\"): builds one waiting branch, true "
@@ -313,6 +421,17 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
     }
     for (const ListTemplate& list : plan.lists) {
         const std::string ordinal = ordinal_text(list.ordinal);
+        // Issue #1191: a retained inner list builds its rows through the outer builder's item
+        // mode, so it has no member builder of its own; its content pass runs inside the outer
+        // item's pass.
+        const bool retained_inner =
+            std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {
+                return std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
+                       outer.slot_lists.end();
+            });
+        if (retained_inner) {
+            continue;
+        }
         writer.line("std::unique_ptr<tessera::ui::Node> build_item_" + ordinal + "(const " +
                     list.element_cpp + "& " + list.item +
                     ", std::size_t tessera_index, std::size_t tessera_id_slot, Item_" + ordinal +

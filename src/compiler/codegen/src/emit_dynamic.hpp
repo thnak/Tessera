@@ -56,6 +56,10 @@ struct DynamicChild {
 // generated item count.
 struct DynamicGroup {
     unsigned parent_ordinal = 0;
+    // Issue #1191: the slot list of `parent_ordinal`'s slot content. The group belongs to the
+    // outer template (`template_ordinal`), but its list entries reconcile per outer item over the
+    // inner table stored in that item's record, not over component members.
+    bool slot_list = false;
     std::vector<DynamicChild> children;
     // Non-zero when the group's parent is inside a list template: the walk then runs per item, over
     // the item record's own branch slots and group parent, not over the component's members
@@ -167,6 +171,16 @@ struct ListTemplate {
     // Ordinals of the `Component` nodes in this template subtree: one owned instance per item
     // (docs/design/compiler-node-state.md section 3).
     std::vector<unsigned> instance_ordinals;
+    // Issue #1191: a list directly in the slot content of a per-item instance of this template.
+    // Its table lives inside this template's `Item_<n>` record (one table per outer item, the same
+    // ownership the callee instance and its branch slots have) instead of on the component struct,
+    // with its own `Item_<inner>` record. Exactly one level: an inner list inside such a list is
+    // still rejected (#1191). `slot_lists` holds the inner templates; `slot_host_ordinal` is the
+    // per-item instance whose slot the list fills (its `slot_parent()`/`slot_index()` anchor the
+    // walk), and `slot_name` the slot it fills ("" is `children`, ADR-131).
+    std::vector<unsigned> slot_lists;
+    unsigned slot_host_ordinal = 0;
+    std::string slot_name;
     VirtualEventWiring events;    // collection-level events (virtual collections only)
     VirtualGeometrySpec geometry; // resolved geometry inputs (virtual collections only)
 };
@@ -401,6 +415,11 @@ void emit_window_spacers_after_rows(CppWriter& writer, const ListTemplate& list)
 
 // The generated member name for one conditional branch slot (`branch_7_owned_`).
 [[nodiscard]] std::string branch_member(unsigned ordinal, std::string_view suffix);
+
+// Issue #1191: the retained per-item slot-list table prefix inside an outer item record
+// (`slot_list_<inner>_`). An inner list template accepted as slot content of a per-item instance
+// stores its items/hashes/keys/count there, one table per outer item.
+[[nodiscard]] std::string slot_list_table_prefix(unsigned ordinal);
 
 // True when a loop source is a derived list (`listFilter`/`listSlice`, not a plain `Ref`), so
 // `apply_list_<n>()` materializes it into a cached component member instead of reading a ref.

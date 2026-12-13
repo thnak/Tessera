@@ -82,6 +82,10 @@ bool DynamicPlan::has_lazy_branches() const {
     return false;
 }
 
+std::string slot_list_table_prefix(unsigned ordinal) {
+    return "slot_list_" + std::to_string(ordinal);
+}
+
 std::string branch_member(unsigned ordinal, std::string_view suffix) {
     return "branch_" + std::to_string(ordinal) + "_" + std::string(suffix);
 }
