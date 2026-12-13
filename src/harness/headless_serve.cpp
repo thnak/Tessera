@@ -17,7 +17,6 @@
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <optional>
-#include <ostream>
 #include <string>
 #include <utility>
 
@@ -29,7 +28,7 @@ constexpr double kTickSeconds = 1.0 / 60.0;
 } // namespace
 
 int run_headless_serve(LineTransport& transport, std::string_view output_directory,
-                       bool diagnostics_enabled, const std::atomic<bool>* stop, std::ostream& err,
+                       bool diagnostics_enabled, const std::atomic<bool>* stop, TextSink& err,
                        const automation::AppManifest* app) {
     (void)err;
     const ScriptProfile profile;

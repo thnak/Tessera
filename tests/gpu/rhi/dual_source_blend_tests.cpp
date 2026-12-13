@@ -20,9 +20,9 @@
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
 
@@ -42,7 +42,7 @@ namespace rhi = tessera::rendering::rhi;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "dual_source_blend: " << message << "\n";
+        tessera::testing::err() << "dual_source_blend: " << message << "\n";
     }
     return condition;
 }
@@ -117,8 +117,8 @@ int check_vulkan_creates_or_rejects() {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "dual_source_blend: skipped (Vulkan device unavailable: " << error.what()
-                  << ")\n";
+        tessera::testing::out() << "dual_source_blend: skipped (Vulkan device unavailable: "
+                                << error.what() << ")\n";
         return 0;
     }
 
@@ -136,11 +136,12 @@ int check_vulkan_creates_or_rejects() {
         }
         if (!expect(rejected,
                     "a device without dualSrcBlend rejects a DualSource pipeline request")) {
-            std::cerr << "dual_source_blend: failed\n";
+            tessera::testing::err() << "dual_source_blend: failed\n";
             return 1;
         }
-        std::cout << "dual_source_blend: skipped (device reports no dualSrcBlend; the request was "
-                     "rejected as the contract requires)\n";
+        tessera::testing::out()
+            << "dual_source_blend: skipped (device reports no dualSrcBlend; the request was "
+               "rejected as the contract requires)\n";
         return 0;
     }
 
@@ -152,7 +153,8 @@ int check_vulkan_creates_or_rejects() {
                     "Vulkan creates the DualSource pipeline and reports its sample count") &&
              ok;
     } catch (const std::exception& error) {
-        std::cerr << "dual_source_blend: create_pipeline threw: " << error.what() << "\n";
+        tessera::testing::err() << "dual_source_blend: create_pipeline threw: " << error.what()
+                                << "\n";
         ok = false;
     }
 
@@ -162,15 +164,16 @@ int check_vulkan_creates_or_rejects() {
             tessera::rendering::vulkan::batched2d_pipeline_desc(TextureFormat::R8G8B8A8Unorm, 1));
         ok = expect(alpha != nullptr, "the Alpha batched2d pipeline still creates") && ok;
     } catch (const std::exception& error) {
-        std::cerr << "dual_source_blend: Alpha pipeline threw: " << error.what() << "\n";
+        tessera::testing::err() << "dual_source_blend: Alpha pipeline threw: " << error.what()
+                                << "\n";
         ok = false;
     }
 
     if (!ok) {
-        std::cerr << "dual_source_blend: failed\n";
+        tessera::testing::err() << "dual_source_blend: failed\n";
         return 1;
     }
-    std::cout << "dual_source_blend: Vulkan created a DualSource pipeline\n";
+    tessera::testing::out() << "dual_source_blend: Vulkan created a DualSource pipeline\n";
     return 0;
 }
 #endif // TESSERA_TEST_HAS_VULKAN
@@ -179,7 +182,7 @@ int check_vulkan_creates_or_rejects() {
 
 int main() {
     if (!check_null_records_the_mode()) {
-        std::cerr << "dual_source_blend: failed\n";
+        tessera::testing::err() << "dual_source_blend: failed\n";
         return 1;
     }
 #if defined(TESSERA_TEST_HAS_VULKAN)
@@ -188,8 +191,9 @@ int main() {
         return vulkan;
     }
 #else
-    std::cout << "dual_source_blend: skipped (built without the Vulkan backend; null checks ran)\n";
+    tessera::testing::out()
+        << "dual_source_blend: skipped (built without the Vulkan backend; null checks ran)\n";
 #endif
-    std::cout << "dual_source_blend: ok\n";
+    tessera::testing::out() << "dual_source_blend: ok\n";
     return 0;
 }

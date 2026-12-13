@@ -70,7 +70,11 @@ tessera test --script tests/agent/scroll.json --mode golden --out out/
 tessera headless --mode audit --profile desktop --script tests/audit/home.json
 ```
 
-Exit codes: `0` pass, `1` assertion/audit failure, `2` invalid script/config.
+Exit codes: `0` pass, `1` assertion/audit failure, `2` invalid script/config. The in-process
+entry points (`run_cli`/`run_cli_with_audit_clock` in `include/tessera/harness/cli.hpp`) take
+`TextSink&` out/err (`include/tessera/harness/text_sink.hpp`) rather than `std::ostream`:
+`cli_main.cpp` adapts the process streams with `StreamSink`, tests capture with `StringSink`;
+the printed bytes and exit codes are unchanged.
 
 Status: `tessera test --script FILE` and `tessera headless --mode structural|audit --script FILE`
 run the script against the built-in windowless fixture (section 6.8) or, when the script names

@@ -91,6 +91,78 @@ void test_matches_iostream() {
     same_as_iostream("mixed", "FAIL: ", "x", " = ", 5, " ratio ", 0.25, "\n");
 }
 
+void test_formatting_manipulators() {
+    // hex/dec: the base applies from that point in the chain onward, an integer renders in its own
+    // type width with no prefix (a negative shows its two's-complement bits, as iostream does:
+    // -1 as an int is eight digits, as an int64 sixteen), and char/bool are untouched by it.
+    check(capture_err([] {
+              tessera::testing::err() << "0x" << tessera::testing::hex << 255
+                                      << tessera::testing::dec << " " << 255 << "\n";
+          }) == "0xff 255\n",
+          "hex then dec inside one chain");
+    check(capture_err([] { tessera::testing::err() << tessera::testing::hex << -1; }) == "ffffffff",
+          "hex of -1 (int) is the 32-bit two's complement");
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::hex << std::int64_t{-1};
+          }) == "ffffffffffffffff",
+          "hex of -1 (int64) is the 64-bit two's complement");
+    check(capture_err([] {
+              tessera::testing::err()
+                  << tessera::testing::hex << std::uint64_t{0xcbf29ce484222325ULL};
+          }) == "cbf29ce484222325",
+          "hex of a uint64 hash, no prefix");
+    check(capture_err([] {
+              tessera::testing::err()
+                  << tessera::testing::hex << 'A' << std::uint16_t{65535} << true;
+          }) == "Affff1",
+          "hex leaves char and bool alone");
+    // fixed/setprecision: fixed alone means six digits after the point (the iostream precision
+    // default); setprecision(n) sets digits-after-the-point in fixed mode and significant digits
+    // in the default floatfield; a negative precision is ignored, like iostream.
+    check(capture_err([] { tessera::testing::err() << tessera::testing::fixed << 1.5; }) ==
+              "1.500000",
+          "fixed without setprecision keeps precision 6");
+    check(capture_err([] {
+              tessera::testing::err()
+                  << tessera::testing::fixed << tessera::testing::setprecision(3) << 0.12345;
+          }) == "0.123",
+          "fixed setprecision(3)");
+    check(capture_err([] {
+              tessera::testing::err()
+                  << tessera::testing::fixed << tessera::testing::setprecision(2) << 3.14159;
+          }) == "3.14",
+          "fixed setprecision(2)");
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::setprecision(2) << 3.14159;
+          }) == "3.1",
+          "setprecision(2) in the default floatfield is significant digits");
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::setprecision(-1) << 1.5;
+          }) == "1.5",
+          "a negative setprecision is ignored, like iostream");
+    check(capture_err([] {
+              tessera::testing::err()
+                  << tessera::testing::fixed << tessera::testing::setprecision(3) << 1e20;
+          }) == "100000000000000000000.000",
+          "fixed notation never switches to an exponent");
+    // The state belongs to the builder: a TextBuilder keeps it across statements (like the
+    // ostringstream it stands in for) and a fresh statement starts from the defaults again. The
+    // reference is again a real ostringstream, streamed identically.
+    {
+        std::ostringstream reference;
+        reference << std::hex << 255 << ' ' << 255;
+        tessera::testing::TextBuilder builder;
+        builder << tessera::testing::hex << 255 << ' ' << 255;
+        check(builder.str() == reference.str(), "TextBuilder keeps hex across statements");
+    }
+    check(capture_err([] {
+              tessera::testing::err()
+                  << tessera::testing::fixed << tessera::testing::setprecision(2) << 1.5;
+              tessera::testing::err() << 1.5;
+          }) == "1.501.5",
+          "a new statement starts from the default formatting again");
+}
+
 void test_pointers() {
     int object = 0;
     const int* p = &object;
@@ -190,6 +262,7 @@ void test_out_stream() {
 
 int main() {
     test_matches_iostream();
+    test_formatting_manipulators();
     test_pointers();
     test_enums();
     test_line_flushing();

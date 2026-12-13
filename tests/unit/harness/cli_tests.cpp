@@ -5,12 +5,12 @@
 // cli_integration_tests.
 
 #include "tessera/harness/cli.hpp"
+#include "tessera/harness/text_sink.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <chrono>
 #include <cstddef>
 #include <expected>
-#include <iostream>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,7 +25,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harness_cli: " << message << "\n";
+        tessera::testing::err() << "harness_cli: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -38,8 +38,8 @@ struct Outcome {
 };
 
 Outcome run(const std::vector<std::string_view>& args) {
-    std::ostringstream out;
-    std::ostringstream err;
+    tessera::harness::StringSink out;
+    tessera::harness::StringSink err;
     Outcome outcome;
     outcome.code = run_cli(args, out, err);
     outcome.out = out.str();
@@ -126,8 +126,8 @@ int main() {
         ScriptedTransport transport;
         transport.inbound = {R"({"protocolVersion":1,"id":1,"cmd":"snapshot"})"};
         transport.idle_waits = 2;
-        std::ostringstream out;
-        std::ostringstream err;
+        tessera::harness::StringSink out;
+        tessera::harness::StringSink err;
         const std::vector<std::string_view> args{"headless", "--mode", "structural"};
         const int code = tessera::harness::run_cli(args, out, err, &transport);
         expect(code == 0, "headless serve exits 0 on EOF");
@@ -229,9 +229,9 @@ int main() {
     }
 
     if (failures != 0) {
-        std::cerr << "harness_cli: " << failures << " failure(s)\n";
+        tessera::testing::err() << "harness_cli: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "harness_cli: ok\n";
+    tessera::testing::out() << "harness_cli: ok\n";
     return 0;
 }

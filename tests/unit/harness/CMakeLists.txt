@@ -96,6 +96,15 @@ target_link_libraries(harness_session_stream_tests PRIVATE tessera_harness)
 
 add_test(NAME harness_session_stream COMMAND harness_session_stream_tests)
 
+# The CLI text seam: StringSink accumulation, StreamSink forwarding and SinkWriter's
+# iostream-default rendering (`text_sink.hpp`), the byte oracle for every harness CLI test.
+add_executable(harness_text_sink_tests
+    text_sink_tests.cpp)
+
+target_link_libraries(harness_text_sink_tests PRIVATE tessera_harness tessera_testing)
+
+add_test(NAME harness_text_sink COMMAND harness_text_sink_tests)
+
 add_executable(harness_cli_tests
     cli_tests.cpp)
 

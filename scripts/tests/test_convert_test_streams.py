@@ -64,6 +64,8 @@ class ConvertTextTests(unittest.TestCase):
         self.assertEqual(reason, "ok")
 
     def test_unsupported_facilities_are_left_alone(self) -> None:
+        # The four with a header spelling (hex/dec/fixed/setprecision) refuse here too: used
+        # outside a converted chain they are just as unconvertible as the rest of the list.
         for facility in ("std::hex", "std::setw", "std::setprecision", "std::fixed", "std::ios",
                          "std::cin", "std::ostream", "std::ifstream"):
             with self.subTest(facility=facility):
@@ -71,9 +73,71 @@ class ConvertTextTests(unittest.TestCase):
                 self.assertIsNone(new)
                 self.assertIn(facility, reason)
 
+    def test_hex_dec_in_chain_convert(self) -> None:
+        new, reason = convert('    std::cerr << "h=0x" << std::hex << h << std::dec << "\\n";\n')
+        self.assertEqual(reason, "ok")
+        self.assertIn('err() << "h=0x" << tessera::testing::hex << h << tessera::testing::dec << "\\n";', new)
+
+    def test_fixed_setprecision_in_chain_convert(self) -> None:
+        new, reason = convert('    std::cout << std::fixed << std::setprecision(3) << x << "\\n";\n')
+        self.assertEqual(reason, "ok")
+        self.assertIn("out() << tessera::testing::fixed << tessera::testing::setprecision(3) << x", new)
+
+    def test_setprecision_variable_argument_is_refused(self) -> None:
+        new, reason = convert('    std::cout << std::setprecision(prec) << x;\n')
+        self.assertIsNone(new)
+        self.assertIn("setprecision", reason)
+
+    def test_setprecision_expression_argument_is_refused(self) -> None:
+        new, reason = convert('    std::cout << std::setprecision(1 + 2) << x;\n')
+        self.assertIsNone(new)
+        self.assertIn("setprecision", reason)
+
+    def test_manipulator_outside_a_chain_is_refused(self) -> None:
+        # Passed on, or applied in a statement that did not convert: the spelling would not compile
+        # against the header, so the file stays on <iostream> however convertible the rest is.
+        for body in ('    apply(std::hex);\n    std::cerr << "a";\n',
+                     '    auto& s = std::cerr;\n    s << std::hex << 1;\n'):
+            with self.subTest(body=body):
+                new, _ = convert(body)
+                self.assertIsNone(new)
+
+    def test_other_manipulators_stay_refused_in_a_chain(self) -> None:
+        for manip in ("std::setw(3)", "std::left", "std::scientific", "std::setfill('0')"):
+            with self.subTest(manip=manip):
+                new, reason = convert(f'    std::cout << {manip} << x;\n')
+                self.assertIsNone(new)
+                self.assertIn(manip.split("(")[0], reason)
+
     def test_using_namespace_std_is_left_alone(self) -> None:
         new, reason = convert("    using namespace std;\n    cerr << 1;\n")
         self.assertIsNone(new)
+
+    def test_using_namespace_chrono_literals_converts(self) -> None:
+        # `using namespace std::chrono_literals` brings in no stream facility; the bare-`std`
+        # alternative must not fire on the `std` inside it (live_capsule_tests.cpp shape).
+        new, reason = convert("    using namespace std::chrono_literals;\n    std::cerr << 1;\n")
+        self.assertEqual(reason, "ok")
+
+    def test_stream_after_preprocessor_boundary_converts(self) -> None:
+        for boundary in ("#endif\n", "#else\n", "#endif // FEATURE\n"):
+            with self.subTest(boundary=boundary):
+                new, reason = convert(
+                    "    return 0;\n" + boundary + '    std::cout << "ok\\n";\n')
+                self.assertEqual(reason, "ok")
+                self.assertIn('out() << "ok\\n";', new)
+
+    def test_stream_inside_preprocessor_branch_converts(self) -> None:
+        new, reason = convert('#if defined(X)\n    std::cout << "a";\n#else\n    std::cout << "b";\n#endif\n')
+        self.assertEqual(reason, "ok")
+        self.assertEqual(new.count("tessera::testing::out()"), 2)
+
+    def test_stream_after_ternary_comma_is_refused(self) -> None:
+        # The app_host_chrome shape: a stream as a comma-expression operand inside a return is a
+        # genuine mid-expression use; the mechanical rewrite is not auditable, so it stays refused.
+        new, reason = convert('    return failures == 0 ? (std::cout << "ok\\n", 0) : 1;\n')
+        self.assertIsNone(new)
+        self.assertIn("start of a statement", reason)
 
     def test_stream_not_at_statement_start(self) -> None:
         new, reason = convert('    return std::cerr << "a", 1;\n')
@@ -151,14 +215,27 @@ class OstringstreamTests(unittest.TestCase):
                 self.assertIn("ostringstream", reason)
 
     def test_manipulator_in_chain_is_refused(self) -> None:
+        # setw has no tessera::testing spelling; the chain stays refused (batch 5 added the four
+        # spellings the header provides, hex included -- see below).
+        new, reason = conv.convert_text(
+            '#include <iostream>\n#include <fstream>\n#include <sstream>\n\nint main() {\n'
+            '    std::ifstream in("x", std::ios::binary);\n'
+            '    std::ostringstream text;\n'
+            '    text << std::setw(4) << in.rdbuf();\n'
+            '    return text.str().empty() ? 1 : 0;\n}\n')
+        self.assertIsNone(new)
+        self.assertIn("std::setw", reason)
+
+    def test_hex_in_ostringstream_chain_converts(self) -> None:
+        # Batch 5: TextBuilder carries the iostream formatting state, so hex in a chain rewrites.
         new, reason = conv.convert_text(
             '#include <iostream>\n#include <fstream>\n#include <sstream>\n\nint main() {\n'
             '    std::ifstream in("x", std::ios::binary);\n'
             '    std::ostringstream text;\n'
             '    text << std::hex << in.rdbuf();\n'
             '    return text.str().empty() ? 1 : 0;\n}\n')
-        self.assertIsNone(new)
-        self.assertIn("std::hex", reason)
+        self.assertEqual(reason, "ok")
+        self.assertIn("text << tessera::testing::hex << in.rdbuf();", new)
 
     def test_rdbuf_without_fstream_is_refused(self) -> None:
         new, reason = conv.convert_text(
