@@ -434,39 +434,6 @@ constexpr PropRow kCommonProps[] = {
      "(`::part()`, stylesheet-v1 section 6.3)"},
 };
 
-constexpr AliasAttr kCommonAliasAttrs[] = {
-    {"class", AliasAttrKind::Reject, "", "write `className`", {}, ""},
-    {"tabIndex", AliasAttrKind::Keep, "", "", {}, ""},
-    {"accessKey", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},
-    {"title",
-     AliasAttrKind::Reject,
-     "",
-     "not a tooltip; use the overlay service or `aria-label`",
-     {},
-     ""},
-    {"lang", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},
-    {"dir", AliasAttrKind::Reject, "", "no V1 meaning; use the `direction` style", {}, ""},
-    {"draggable", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},
-    {"contentEditable", AliasAttrKind::Reject, "", "no V1 meaning; use `TextInput`", {}, ""},
-    {"data-*", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},
-    {"hidden",
-     AliasAttrKind::Reject,
-     "",
-     "use `{cond && <X />}` or `style={{ display: \"none\" }}`",
-     {},
-     ""},
-};
-
-constexpr std::string_view kRoleTokens[] = {
-    "generic",     "presentation", "none",       "button",   "link",         "heading",
-    "img",         "textbox",      "checkbox",   "radio",    "switch",       "slider",
-    "progressbar", "meter",        "list",       "listitem", "tab",          "tabpanel",
-    "dialog",      "menu",         "menuitem",   "tooltip",  "alert",        "alertdialog",
-    "paragraph",   "table",        "row",        "cell",     "columnheader", "rowheader",
-    "rowgroup",    "group",        "radiogroup", "status",   "tablist",      "listbox",
-    "option",      "grid",         "gridcell",
-};
-
 constexpr bool prop_names_are_unique(std::span<const PropRow> list) {
     for (std::size_t i = 0; i < list.size(); ++i) {
         for (std::size_t j = i + 1; j < list.size(); ++j) {
@@ -479,20 +446,11 @@ constexpr bool prop_names_are_unique(std::span<const PropRow> list) {
 }
 
 static_assert(prop_names_are_unique(kCommonProps), "common prop names are unique");
-static_assert(std::size(kRoleTokens) == 39, "the role token list of common-and-events.md 1.1");
 
 } // namespace
 
 std::span<const PropRow> common_prop_table() {
     return rows(kCommonProps);
-}
-
-std::span<const AliasAttr> common_alias_attr_table() {
-    return rows(kCommonAliasAttrs);
-}
-
-std::span<const std::string_view> role_token_table() {
-    return rows(kRoleTokens);
 }
 
 } // namespace tessera::schema::internal

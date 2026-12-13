@@ -35,6 +35,7 @@ constexpr AliasInject kInjectRoleCell[] = {{"role", "cell"}};
 constexpr AliasInject kInjectRoleColumnHeader[] = {{"role", "columnheader"}};
 constexpr AliasInject kInjectRoleRowGroup[] = {{"role", "rowgroup"}};
 constexpr AliasInject kInjectRoleLink[] = {{"role", "link"}};
+constexpr AliasInject kInjectRoleMenu[] = {{"role", "menu"}};
 
 // `input type="password"` injects secure; the text-ish types inject inputMode.
 constexpr AliasInject kInjectSecure[] = {{"secure", "true"}};
@@ -97,6 +98,9 @@ constexpr std::string_view kSvgNote =
 constexpr std::string_view kAltSvg = "`Path` with `d` and `viewBox`";
 constexpr std::string_view kAltMedia = "`CustomElement`";
 constexpr std::string_view kAltOverlay = "Overlay service and library components";
+constexpr std::string_view kAltPopoverElement =
+    "There is no `<popover>` element: `popover` is an attribute; use the library `Popover` "
+    "component over `<Overlay>` (issue #1210)";
 constexpr std::string_view kAltDocument =
     "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them";
 
@@ -109,6 +113,11 @@ constexpr std::string_view kRejectedTemplate =
     "(ADR-059)";
 constexpr std::string_view kRejectedSlot =
     "it is the shadow-DOM slot; a component takes its content as `children` (ADR-059)";
+// `popover` is an attribute in a browser, never an element: there is no tag to implement, however
+// long one waits (#1210). The attributes are rejected on every element the same way.
+constexpr std::string_view kRejectedPopover =
+    "there is no `<popover>` element; `popover` is a browser attribute, and the library `Popover` "
+    "component over `<Overlay>` is the mapping (issue #1210)";
 
 // A row with no injected props, attribute rewrites or type map.
 constexpr AliasRow plain(std::string_view tag, std::string_view target, AliasStatus status,
@@ -163,6 +172,16 @@ constexpr AliasRow kAliases[] = {
      false,
      "",
      "`value` resets the counter"},
+    {"menu",
+     "View",
+     AliasStatus::Mapped,
+     rows(kInjectRoleMenu),
+     {},
+     {},
+     false,
+     "",
+     "a browser `<menu>` is an inline list of commands (the library `Menu` is the button that "
+     "opens one in an overlay); items are `role=\"menuitem\"` rows"},
     {"span", "Text", AliasStatus::Mapped, {}, {}, {}, false, "", ""},
     plain("b", "Text", AliasStatus::Mapped, "inline span; injects font-weight: 700"),
     plain("strong", "Text", AliasStatus::Mapped, "inline span; injects font-weight: 700"),
@@ -320,8 +339,16 @@ constexpr AliasRow kAliases[] = {
     {"source", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1159},
     {"track", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
     {"dialog", "", AliasStatus::Planned, {}, {}, {}, false, kAltOverlay, "", 1052},
-    {"menu", "", AliasStatus::Planned, {}, {}, {}, false, kAltOverlay, "", 1210},
-    {"popover", "", AliasStatus::Planned, {}, {}, {}, false, kAltOverlay, "", 1210},
+    {"popover",
+     "",
+     AliasStatus::Rejected,
+     {},
+     {},
+     {},
+     false,
+     kAltPopoverElement,
+     kRejectedPopover,
+     0},
     {"html", "", AliasStatus::Ignored, {}, {}, {}, false, "", kIgnoredDocument, 0},
     {"head", "", AliasStatus::Ignored, {}, {}, {}, false, "", kIgnoredDocument, 0},
     {"body", "", AliasStatus::Ignored, {}, {}, {}, false, "", kIgnoredDocument, 0},
@@ -392,9 +419,9 @@ constexpr bool alias_rows_are_valid(std::span<const AliasRow> list) {
 }
 
 static_assert(alias_rows_are_valid(kAliases), "alias rows are unique and well-formed");
-// html-aliases.md section 2 (60 mapped or partial tags, 9 of them the svg rewrite) and section 5
-// (41 unmapped tags, 32 after the svg rewrite rows above).
-static_assert(std::size(kAliases) == 101, "60 mapped or partial tags plus 41 unmapped tags");
+// html-aliases.md section 2 (61 mapped or partial tags, 9 of them the svg rewrite; `menu` joined
+// at #1210) and section 5 (40 unmapped tags, 31 after the svg rewrite rows above).
+static_assert(std::size(kAliases) == 101, "61 mapped or partial tags plus 40 unmapped tags");
 
 constexpr bool alias_styles_are_grouped(std::span<const AliasStyle> list) {
     for (std::size_t i = 1; i < list.size(); ++i) {

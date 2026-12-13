@@ -138,7 +138,8 @@ int main() {
     }
     check(doc.size() == planned + rejected,
           "section 5 lists exactly the planned and rejected rows");
-    check(rejected == 7, "iframe, embed, object, script, noscript, template and slot are rejected");
+    check(rejected == 8,
+          "iframe, embed, object, script, noscript, template, slot and popover are rejected");
 
     if (failures != 0) {
         return 1;

@@ -57,6 +57,18 @@ with a reason, because there is no scripting-disabled state, no inert fragment a
 slot to give them a meaning; a component or fragment is the reusable markup and `children` is the
 slot. `title` and `style` stay `planned`.
 
+Issue #1210 settled the overlay pair. `menu` is `mapped`: a browser `<menu>` is an inline list of
+commands, so it resolves to a `View` with `role="menu"` (the user-agent sheet styles it like `ul`)
+— **not** to the library `Menu`, which is the trigger button that opens a popup over `<Overlay>`
+(ADR-081); an author who wants a popup writes the component. There is no `<popover>` element at
+all (`popover` is an attribute), so it is `rejected` with that reason, and the attribute family
+(`popover`, `popovertarget`, `popovertargetaction`, `showPopover`, `hidePopover`,
+`togglePopover`) is `TESSERA_JSX_SUBSET_HTML_ATTR` on every element, naming the library `Popover`/
+`Menu` over `<Overlay>`. `dialog` stays `planned` (#1052): the library `Dialog` exists, but the
+`<dialog open>`/imperative-show mapping is its own slice. The overlay library components
+(`Menu`, `Popover`, `Dialog` in `packages/tessera-ui`) already route onto the overlay layer
+through the declarative `<Overlay>` element (ADR-081); nothing in this issue adds a widget.
+
 `rejected` is limited to `iframe`, `embed`, `object`, `script`, `dangerouslySetInnerHTML` and
 attributes that name a browser-only concept (`contentEditable`, `srcDoc`). Everything else moves to
 `mapped`, `approximated` or `planned`, and the table shows which. Tags that exist only inside a web
@@ -104,7 +116,7 @@ group lands; the table, the typings and the tests change together (ADR-039 conse
 | **B. Links and labels** | `a href`, `label htmlFor` | `href` implemented in both forms in the first slice: an internal path resolves through the navigation service and its route table, an external URL opens through the shell service; label-to-control focus and activation |
 | **C. Browser look** | all mapped tags | the stylesheet of section 3 |
 | **D. Tables** | `table`, `thead`, `tbody`, `tfoot`, `tr`, `td`, `th`, `caption`, `colgroup`, `col` | a complete table layout (content-driven column sizing, `colspan`/`rowspan`, captions, header and footer groups, `border-collapse`) built on the grid machinery, or a node kind (section 2). **No approximation first**: the tags stay `planned` until the whole layout is implemented, by the owner's rule against patches that stretch over time |
-| **E. Forms and controls** | `form`, `select`, `option`, `optgroup`, `datalist`, `input` `checkbox`/`radio`/`range`/`date`/`time`/`file`, `progress`, `meter`, `dialog`, `details`, `summary` | library `Checkbox`, `Radio`, `Slider`, `Select`, `Progress`, overlay-backed `dialog`, and a form controller behind `form`/`onSubmit` |
+| **E. Forms and controls** | `form`, `select`, `option`, `optgroup`, `datalist`, `input` `checkbox`/`radio`/`range`/`date`/`time`/`file`, `progress`, `meter`, `dialog`, `details`, `summary`, `menu`, `popover` | library `Checkbox`, `Radio`, `Slider`, `Select`, `Progress`, overlay-backed `dialog`, and a form controller behind `form`/`onSubmit`; `menu`/`popover` settled by #1210 (section 1) |
 | **F. Media and graphics** | `svg` family, `canvas`, `video`, `audio`, `picture`, `source`, `track` | `svg` onto `Path` and the vector layer (ADR-057); `canvas`, `video`, `audio` are separate engine work and stay `planned` until a media ADR exists |
 
 ### 5. Compatibility is reported, not hidden

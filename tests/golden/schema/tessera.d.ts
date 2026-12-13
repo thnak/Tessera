@@ -650,6 +650,9 @@ export interface liProps extends ViewProps {
   value?: string;
 }
 
+export interface menuProps extends ViewProps {
+}
+
 export interface spanProps extends TextProps {
 }
 
@@ -1037,6 +1040,7 @@ declare global {
       ul: ulProps;
       ol: olProps;
       li: liProps;
+      menu: menuProps;
       span: spanProps;
       b: bProps;
       strong: strongProps;
