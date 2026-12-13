@@ -5,6 +5,7 @@
 #include "tessera/ui/behavior/behavior.hpp"
 
 #include <cstdint>
+#include <span>
 #include <string_view>
 
 // `window_event` (ADR-110, issue #1527): `useWindowEvent(name, handler)` runs a handler when the

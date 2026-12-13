@@ -42,6 +42,24 @@ class ListHeadersTests(unittest.TestCase):
         got = chk.list_headers(chk.REPO_ROOT / "include", [])
         self.assertIn("include/tessera/detail/cache_line.hpp", got)
 
+    def test_behavior_chain_is_in_the_scan_and_not_skipped(self) -> None:
+        # Issue #1726: the behavior/key-bindings chain must stay in the scan (an include-order
+        # lottery there is what the guard exists to catch); skipping one is a silent hole.
+        chain = [
+            "include/tessera/ui/behavior/behavior.hpp",
+            "include/tessera/ui/behavior/window_event.hpp",
+            "include/tessera/ui/behavior/window_title.hpp",
+            "include/tessera/ui/input/key_bindings.hpp",
+            "include/tessera/ui/scene/event_payloads.hpp",
+            "include/tessera/app/behavior_binding.hpp",
+            "include/tessera/app/behavior_host.hpp",
+        ]
+        got = chk.list_headers(chk.REPO_ROOT / "include", [])
+        skips = chk.load_skips(chk.SKIP_FILE)
+        for rel in chain:
+            self.assertIn(rel, got, rel)
+            self.assertNotIn(rel, skips, rel)
+
 
 @unittest.skipUnless(shutil.which("g++") or shutil.which("clang++"), "no C++ compiler")
 class CompileTests(unittest.TestCase):
