@@ -6,10 +6,10 @@
 // deletes, caret jumps and selection replacement.
 
 #include "edit_grapheme.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/edit_buffer.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -20,7 +20,7 @@ using tessera::ui::text::EditOffset;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "edit_position_cache: " << message << "\n";
+        tessera::testing::err() << "edit_position_cache: " << message << "\n";
     }
     return condition;
 }
@@ -34,16 +34,20 @@ bool matches_recount(const EditBuffer& buffer, const char* where) {
         position.codepoints ==
             tessera::ui::text::edit_detail::count_codepoints(buffer.text(), buffer.caret());
     if (!ok) {
-        std::cerr << "edit_position_cache: mismatch after " << where << ": caret " << position.bytes
-                  << " graphemes " << position.graphemes << " (recount "
-                  << tessera::ui::text::edit_detail::count_graphemes(buffer.text(), buffer.caret())
-                  << ") codepoints " << position.codepoints << " (recount "
-                  << tessera::ui::text::edit_detail::count_codepoints(buffer.text(), buffer.caret())
-                  << ") text:";
+        tessera::testing::err() << "edit_position_cache: mismatch after " << where << ": caret "
+                                << position.bytes << " graphemes " << position.graphemes
+                                << " (recount "
+                                << tessera::ui::text::edit_detail::count_graphemes(buffer.text(),
+                                                                                   buffer.caret())
+                                << ") codepoints " << position.codepoints << " (recount "
+                                << tessera::ui::text::edit_detail::count_codepoints(buffer.text(),
+                                                                                    buffer.caret())
+                                << ") text:";
         for (const unsigned char byte : buffer.text()) {
-            std::cerr << ' ' << std::hex << static_cast<int>(byte) << std::dec;
+            tessera::testing::err()
+                << ' ' << tessera::testing::hex << static_cast<int>(byte) << tessera::testing::dec;
         }
-        std::cerr << "\n";
+        tessera::testing::err() << "\n";
     }
     return ok;
 }
@@ -145,6 +149,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "edit_position_cache: ok\n";
+    tessera::testing::out() << "edit_position_cache: ok\n";
     return 0;
 }

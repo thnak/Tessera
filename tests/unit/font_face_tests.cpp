@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/text/font_face.hpp"
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <system_error>
 #include <utility>
@@ -25,7 +25,7 @@ using tessera::ui::text::kMaxFontBytes;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "font_face: " << message << "\n";
+        tessera::testing::err() << "font_face: " << message << "\n";
     }
     return condition;
 }
@@ -61,14 +61,15 @@ private:
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "font_face: missing font path" << "\n";
+        tessera::testing::err() << "font_face: missing font path" << "\n";
         return 1;
     }
     const char* font_path = argv[1];
 
     const auto loaded = FontFace::load_from_file(font_path);
     if (!loaded) {
-        std::cerr << "font_face: cannot load fixture: " << loaded.error().message << "\n";
+        tessera::testing::err() << "font_face: cannot load fixture: " << loaded.error().message
+                                << "\n";
         return 1;
     }
     const FontFace& face = *loaded;
@@ -97,8 +98,8 @@ int main(int argc, char** argv) {
     const std::vector<std::uint8_t> bytes = read_file(font_path);
     const auto from_memory = FontFace::load_from_memory(bytes);
     if (!from_memory) {
-        std::cerr << "font_face: cannot load fixture bytes: " << from_memory.error().message
-                  << "\n";
+        tessera::testing::err() << "font_face: cannot load fixture bytes: "
+                                << from_memory.error().message << "\n";
         return 5;
     }
     if (!expect(from_memory->design_metrics().units_per_em == metrics.units_per_em,
@@ -115,8 +116,12 @@ int main(int argc, char** argv) {
     }
 
     FontFace moved = std::move(copied);
-    if (!expect(moved.valid(), "moved handle is valid") ||
-        !expect(!copied.valid(), "moved-from handle is invalid")) {
+    // Not asserted here: the moved-from handle's state. The move is the defaulted shared_ptr move,
+    // which leaves `copied` valid-but-unspecified (in practice null, since a default move steals
+    // the pointer), so reading `copied.valid()` after the move is use-after-move: clang-tidy
+    // (bugprone-use-after-move) flags it, and the standard only guarantees the moved-from object
+    // stays valid for assignment/destruction. The destination holding the face is the contract.
+    if (!expect(moved.valid(), "moved handle is valid")) {
         return 8;
     }
 
@@ -176,7 +181,8 @@ int main(int argc, char** argv) {
         std::error_code code;
         std::filesystem::create_directory(not_regular.path(), code);
         if (code && code != std::errc::file_exists) {
-            std::cerr << "font_face: cannot create scratch directory: " << code.message() << "\n";
+            tessera::testing::err()
+                << "font_face: cannot create scratch directory: " << code.message() << "\n";
             return 15;
         }
     }
@@ -199,6 +205,6 @@ int main(int argc, char** argv) {
     }
 #endif
 
-    std::cout << "font_face: ok\n";
+    tessera::testing::out() << "font_face: ok\n";
     return 0;
 }

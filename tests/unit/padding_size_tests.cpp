@@ -11,12 +11,12 @@
 
 #include "tessera/runtime/frame_counters.hpp"
 #include "tessera/runtime/frame_pacer.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/overlay/placement.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -87,7 +87,8 @@ int main() {
     bool ok = true;
     const auto check = [&ok](const char* name, std::size_t actual, std::size_t budget) {
         if (actual != budget) {
-            std::cerr << "padding_size: " << name << "=" << actual << " budget=" << budget << "\n";
+            tessera::testing::err()
+                << "padding_size: " << name << "=" << actual << " budget=" << budget << "\n";
             ok = false;
         }
     };
@@ -98,9 +99,9 @@ int main() {
 #if INTPTR_MAX == INT64_MAX
     check("PaintData", sizeof(ui::PaintData), kPaintDataExpected);
 #endif
-    std::cout << "padding_size: PaceDecision=" << sizeof(runtime::PaceDecision)
-              << " AdaptiveQualitySample=" << sizeof(runtime::AdaptiveQualitySample)
-              << " OverlayPlacement=" << sizeof(ui::OverlayPlacement)
-              << " PaintData=" << sizeof(ui::PaintData) << "\n";
+    tessera::testing::out() << "padding_size: PaceDecision=" << sizeof(runtime::PaceDecision)
+                            << " AdaptiveQualitySample=" << sizeof(runtime::AdaptiveQualitySample)
+                            << " OverlayPlacement=" << sizeof(ui::OverlayPlacement)
+                            << " PaintData=" << sizeof(ui::PaintData) << "\n";
     return ok ? 0 : 1;
 }

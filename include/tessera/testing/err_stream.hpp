@@ -28,9 +28,15 @@
 //   * a std::streambuf* appends the buffer's bytes until it is exhausted (a null buffer appends
 //     nothing), which is the `text << in.rdbuf()` read-a-file idiom an std::ostringstream was used
 //     for; the bare `std::ostringstream <var>;` accumulator behind that idiom is a TextBuilder
-//     here, whose operator<< set above matches the iostream defaults for the supported types.
-// Anything else (a user type with an iostream operator, std::hex, std::setw, an std::istringstream,
-// ...) is a compile error on purpose: such a statement keeps using <iostream>.
+//     here, whose operator<< set above matches the iostream defaults for the supported types;
+//   * the stateful manipulators a test actually reaches for also exist, in the same spelling:
+//     `tessera::testing::hex`/`dec` (integers from that point in the chain onward, in the type's
+//     own width, lowercase, no prefix; char and bool unchanged) and `fixed`/`setprecision(n)`
+//     (floatfield and precision, defaults 6). They are state on the builder, like iostream's, and
+//     reset with every statement. printf renders fixed notation identically on MSVC and libstdc++
+//     for the values tests print; exact-half rounding may differ from iostream's last digit, and
+//     no test asserts on printed doubles. setw/setfill/left/right/scientific/... stay absent on
+//     purpose: such a statement keeps using <iostream>.
 //
 // The production twin of the formatting rules here is `SinkWriter` in
 // `tessera/harness/text_sink.hpp` (the CLI's text seam, which production code may use but tests
@@ -46,10 +52,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <streambuf>
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <utility>
 
 namespace tessera::testing {
 
@@ -73,7 +81,42 @@ concept NamedEnum = std::is_enum_v<E> && requires(E value) {
     { tessera_test_name(value) } -> std::convertible_to<std::string_view>;
 };
 
+// The integer rendered in hex mode at the type's own width, as iostream does: -1 as an int is
+// "ffffffff", as an int64 "ffffffffffffffff", as an int8 a single raw byte (a char). Masking to
+// the type width makes a 32-bit negative print 8 digits instead of the 16 a widened conversion
+// would give. Unsigned types mask to themselves.
+template<typename I> [[nodiscard]] constexpr std::make_unsigned_t<I> hex_bits(I value) noexcept {
+    using U = std::make_unsigned_t<I>;
+    constexpr U mask = static_cast<U>(std::numeric_limits<U>::max());
+    return static_cast<U>(static_cast<U>(value) & mask);
+}
+
 } // namespace detail
+
+// Stateful formatting tags, the spelling of the iostream manipulators they stand in for. Each is
+// consumed by one operator<< on a TextBuilder and changes the formatting from that point in the
+// chain onward, exactly like iostream's; the state lives on the builder (a Line dies with the
+// statement, a TextBuilder keeps it to the end of its scope, as an ostringstream would).
+struct HexTag {};
+struct DecTag {};
+struct FixedTag {};
+struct SetPrecisionTag {
+    int value;
+
+    // iostream ignores a negative precision (the stream keeps its current one); mirror that here
+    // rather than letting a negative reach printf, where a negative precision is UB-adjacent.
+    [[nodiscard]] constexpr int checked() const noexcept {
+        return value < 0 ? 6 : value;
+    }
+};
+
+inline constexpr HexTag hex{};
+inline constexpr DecTag dec{};
+inline constexpr FixedTag fixed{};
+
+[[nodiscard]] constexpr SetPrecisionTag setprecision(int value) noexcept {
+    return SetPrecisionTag{value};
+}
 
 // Accumulates text; the formatting rules above live here so expect.hpp's print_value can reuse them
 // on a string it owns.
@@ -104,6 +147,18 @@ public:
         return *this;
     }
     template<detail::TextInteger I> TextBuilder& operator<<(I value) {
+        if (hex_) {
+            char buffer[32];
+            // "llx" at the type's own width (hex_bits) is iostream's rendering: no prefix, and a
+            // negative value shows its two's-complement bits rather than a minus sign.
+            const int written =
+                std::snprintf(buffer, sizeof buffer, "%llx",
+                              static_cast<unsigned long long>(detail::hex_bits(value)));
+            if (written > 0) {
+                text_.append(buffer, static_cast<std::size_t>(written));
+            }
+            return *this;
+        }
         if constexpr (std::is_signed_v<I>) {
             text_.append(std::to_string(static_cast<long long>(value)));
         } else {
@@ -112,16 +167,41 @@ public:
         return *this;
     }
     template<std::floating_point F> TextBuilder& operator<<(F value) {
-        char buffer[64];
-        const int written =
-            std::is_same_v<F, long double>
-                ? std::snprintf(buffer, sizeof buffer, "%Lg", static_cast<long double>(value))
-                : std::snprintf(buffer, sizeof buffer, "%g", static_cast<double>(value));
-        if (written > 0) {
-            text_.append(buffer, static_cast<std::size_t>(written) < sizeof buffer
-                                     ? static_cast<std::size_t>(written)
-                                     : sizeof buffer - 1);
+        // fixed means digits-after-the-point at the set precision (default 6), defaultfloat means
+        // significant digits; both are printf's %f/%g at the same precision, so the defaults
+        // (untouched state) keep spelling exactly what the header always did. The buffer is sized
+        // lazily: fixed notation of a huge magnitude at high precision is genuinely long.
+        char stack_buffer[64];
+        const bool wide = fixed_ && precision_ > 20;
+        char* heap_buffer = nullptr;
+        char* buffer = stack_buffer;
+        std::size_t capacity = sizeof stack_buffer;
+        if (wide) {
+            capacity = static_cast<std::size_t>(precision_) + 64;
+            heap_buffer = new char[capacity];
+            buffer = heap_buffer;
         }
+        // Two separate calls, not a ternary picking the format string: clang's -Wformat rejects a
+        // format variable whose type depends on a runtime branch when the argument is long double,
+        // because it cannot prove the selected literal matches the argument at every call site.
+        int written = 0;
+        if constexpr (std::is_same_v<F, long double>) {
+            written = fixed_ ? std::snprintf(buffer, capacity, "%.*Lf", precision_,
+                                             static_cast<long double>(value))
+                             : std::snprintf(buffer, capacity, "%.*Lg", precision_,
+                                             static_cast<long double>(value));
+        } else {
+            written = fixed_ ? std::snprintf(buffer, capacity, "%.*f", precision_,
+                                             static_cast<double>(value))
+                             : std::snprintf(buffer, capacity, "%.*g", precision_,
+                                             static_cast<double>(value));
+        }
+        if (written > 0) {
+            text_.append(buffer, static_cast<std::size_t>(written) < capacity
+                                     ? static_cast<std::size_t>(written)
+                                     : capacity - 1);
+        }
+        delete[] heap_buffer;
         return *this;
     }
     // A streambuf-derived pointer (std::filebuf* from `in.rdbuf()`) is excluded here so it drains
@@ -162,12 +242,35 @@ public:
         return *this;
     }
 
+    // The stateful manipulators, in the iostream spelling: each one changes the formatting from
+    // this point in the chain onward and returns the builder to keep chaining.
+    TextBuilder& operator<<(HexTag) {
+        hex_ = true;
+        return *this;
+    }
+    TextBuilder& operator<<(DecTag) {
+        hex_ = false;
+        return *this;
+    }
+    TextBuilder& operator<<(FixedTag) {
+        fixed_ = true;
+        return *this;
+    }
+    TextBuilder& operator<<(SetPrecisionTag tag) {
+        precision_ = tag.checked();
+        return *this;
+    }
+
     [[nodiscard]] const std::string& str() const noexcept {
         return text_;
     }
 
 protected:
     std::string text_;
+    // iostream's formatting state, scoped to the builder: hex base off, defaultfloat, precision 6.
+    bool hex_ = false;
+    bool fixed_ = false;
+    int precision_ = 6;
 
 private:
     TextBuilder& append_pointer(const volatile void* pointer) {

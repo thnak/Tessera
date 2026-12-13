@@ -2550,11 +2550,17 @@ function include/tessera/testing/behavior_hook.hpp tessera::testing::make_behavi
 header include/tessera/testing/err_stream.hpp
 class include/tessera/testing/err_stream.hpp tessera::testing::Line
 class include/tessera/testing/err_stream.hpp tessera::testing::TextBuilder
+struct include/tessera/testing/err_stream.hpp tessera::testing::DecTag
+struct include/tessera/testing/err_stream.hpp tessera::testing::FixedTag
+struct include/tessera/testing/err_stream.hpp tessera::testing::HexTag
+struct include/tessera/testing/err_stream.hpp tessera::testing::SetPrecisionTag
 concept include/tessera/testing/err_stream.hpp tessera::testing::detail::NamedEnum
 concept include/tessera/testing/err_stream.hpp tessera::testing::detail::TextChar
 concept include/tessera/testing/err_stream.hpp tessera::testing::detail::TextInteger
+function include/tessera/testing/err_stream.hpp tessera::testing::detail::hex_bits
 function include/tessera/testing/err_stream.hpp tessera::testing::err
 function include/tessera/testing/err_stream.hpp tessera::testing::out
+function include/tessera/testing/err_stream.hpp tessera::testing::setprecision
 variable include/tessera/testing/err_stream.hpp tessera::testing::detail::g_err_file
 variable include/tessera/testing/err_stream.hpp tessera::testing::detail::g_out_file
 

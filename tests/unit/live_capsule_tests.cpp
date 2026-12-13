@@ -5,6 +5,7 @@
 // timeouts, in-place update and the announcements.
 
 #include "tessera/hal/window_cutout_fold.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/capsule/capsule_morph.hpp"
 #include "tessera/ui/capsule/capsule_placement.hpp"
 #include "tessera/ui/capsule/capsule_state.hpp"
@@ -12,7 +13,6 @@
 
 #include <chrono>
 #include <cmath>
-#include <iostream>
 
 namespace {
 
@@ -27,7 +27,7 @@ int failures = 0;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "live_capsule: " << message << "\n";
+        tessera::testing::err() << "live_capsule: " << message << "\n";
         ++failures;
     }
     return condition;
@@ -267,9 +267,9 @@ int main() {
     test_host_queue();
     test_host_update_timeout_announce();
     if (failures != 0) {
-        std::cerr << "live_capsule: " << failures << " failure(s)\n";
+        tessera::testing::err() << "live_capsule: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "live_capsule: ok\n";
+    tessera::testing::out() << "live_capsule: ok\n";
     return 0;
 }

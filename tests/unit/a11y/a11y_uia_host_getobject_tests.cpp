@@ -5,9 +5,9 @@
 // is deterministic and needs no desktop session or UIA client.
 
 #include "a11y_uia_host_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <thread>
 
@@ -20,7 +20,7 @@ using tessera::ui::a11y::UiaHost;
 using tessera::ui::a11y::UiaHostConfig;
 bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "a11y uia host: " << message << "\n";
+        tessera::testing::err() << "a11y uia host: " << message << "\n";
     }
     return condition;
 }
@@ -29,8 +29,8 @@ bool expect_eq(std::int64_t actual, std::int64_t expected, const char* message) 
     if (actual == expected) {
         return true;
     }
-    std::cerr << "a11y uia host: " << message << " (actual=" << actual << ", expected=" << expected
-              << ")\n";
+    tessera::testing::err() << "a11y uia host: " << message << " (actual=" << actual
+                            << ", expected=" << expected << ")\n";
     return false;
 }
 
@@ -231,6 +231,6 @@ int main() {
         return 8;
     }
 #endif
-    std::cout << "a11y_uia_host_getobject: ok\n";
+    tessera::testing::out() << "a11y_uia_host_getobject: ok\n";
     return 0;
 }

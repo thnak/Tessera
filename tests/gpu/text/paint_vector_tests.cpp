@@ -14,6 +14,7 @@
 #include "tessera/rendering/path/svg_document_cache.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/assets/asset_svg.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -28,7 +29,6 @@
 #include <cstdlib>
 #include <exception>
 #include <iomanip>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -72,7 +72,7 @@ constexpr std::uint32_t kNodeSize = 64;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_vector_gpu: " << message << "\n";
+        tessera::testing::err() << "paint_vector_gpu: " << message << "\n";
     }
     return condition;
 }
@@ -206,8 +206,9 @@ struct RenderHarness {
         try {
             device = tessera::rendering::vulkan::create_vulkan_device(desc);
         } catch (const std::exception& error) {
-            std::cout << "paint_vector_gpu: skipped (Vulkan device unavailable: " << error.what()
-                      << ")\n";
+            tessera::testing::out()
+                << "paint_vector_gpu: skipped (Vulkan device unavailable: " << error.what()
+                << ")\n";
             return false;
         }
         rasterizer = path::make_path_rasterizer(path::PathBackend::thorvg);
@@ -277,11 +278,11 @@ bool vulkan_paint_readback() {
         ok = expect(stats.draws == 0 && stats.unavailable_backend + stats.missing_resources == 3,
                     "ThorVG OFF counts each vector draw as a documented no-op") &&
              ok;
-        std::cout << "paint_vector_gpu: ThorVG OFF, readback skipped\n";
+        tessera::testing::out() << "paint_vector_gpu: ThorVG OFF, readback skipped\n";
         return ok;
     }
 
-    std::cout << "paint_vector_gpu: Vulkan device available\n";
+    tessera::testing::out() << "paint_vector_gpu: Vulkan device available\n";
 
     // First node content box (8,8)-(72,72): icon_shapes has a #3366cc rect at doc (8..32) and a
     // translucent #cc6633 circle at doc (24..56). Second node repeats the same asset (cache hit).
@@ -327,7 +328,7 @@ bool vulkan_paint_readback() {
                     "the sRGB target round-trips the encoded asset bytes") &&
              ok;
     } else {
-        std::cout << "paint_vector_gpu: sRGB case skipped\n";
+        tessera::testing::out() << "paint_vector_gpu: sRGB case skipped\n";
     }
     return ok;
 }
@@ -335,7 +336,7 @@ bool vulkan_paint_readback() {
 void measure_nodes() {
     RenderHarness harness;
     if (!harness.init(TextureFormat::R8G8B8A8Unorm) || !harness.software_path()) {
-        std::cout << "paint_vector_gpu: measure skipped\n";
+        tessera::testing::out() << "paint_vector_gpu: measure skipped\n";
         return;
     }
     for (const std::uint32_t nodes : {1U, 10U, 100U}) {
@@ -379,14 +380,14 @@ void measure_nodes() {
             paint_total_ms +=
                 std::chrono::duration<double, std::milli>(paint_end - paint_begin).count();
         }
-        std::cout << std::fixed << std::setprecision(3) << "paint_vector_measure: nodes=" << nodes
-                  << " cold_frame_ms="
-                  << std::chrono::duration<double, std::milli>(cold_end - cold_start).count()
-                  << " warm_paint_ms=" << (paint_total_ms / kWarmIterations)
-                  << " warm_frame_ms=" << (warm_total_ms / kWarmIterations)
-                  << " decodes=" << documents.stats().decodes
-                  << " uploads=" << textures.stats().uploads
-                  << " texture_hits=" << textures.stats().hits << "\n";
+        tessera::testing::out()
+            << tessera::testing::fixed << tessera::testing::setprecision(3)
+            << "paint_vector_measure: nodes=" << nodes << " cold_frame_ms="
+            << std::chrono::duration<double, std::milli>(cold_end - cold_start).count()
+            << " warm_paint_ms=" << (paint_total_ms / kWarmIterations)
+            << " warm_frame_ms=" << (warm_total_ms / kWarmIterations)
+            << " decodes=" << documents.stats().decodes << " uploads=" << textures.stats().uploads
+            << " texture_hits=" << textures.stats().hits << "\n";
     }
 }
 
@@ -399,9 +400,9 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (!vulkan_paint_readback()) {
-        std::cerr << "paint_vector_gpu: FAILED\n";
+        tessera::testing::err() << "paint_vector_gpu: FAILED\n";
         return 1;
     }
-    std::cout << "paint_vector_gpu: ok\n";
+    tessera::testing::out() << "paint_vector_gpu: ok\n";
     return 0;
 }

@@ -12,12 +12,12 @@
 #include "tessera/rendering/path/svg_document_cache.hpp"
 #include "tessera/rendering/path/svg_loader.hpp"
 #include "tessera/rendering/path/svg_texture.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <span>
 #include <string>
@@ -43,7 +43,7 @@ constexpr std::uint32_t kIconSize = 64;
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "svg_document_cache: " << message << "\n";
+        tessera::testing::err() << "svg_document_cache: " << message << "\n";
     }
     return condition;
 }
@@ -52,7 +52,7 @@ constexpr std::uint32_t kIconSize = 64;
     const std::string file = std::string(TESSERA_SVG_FIXTURE_DIR) + "/" + std::string(name);
     std::ifstream input(file, std::ios::binary);
     if (!input) {
-        std::cerr << "svg_document_cache: cannot open fixture " << file << "\n";
+        tessera::testing::err() << "svg_document_cache: cannot open fixture " << file << "\n";
         return {};
     }
     return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(input),
@@ -76,8 +76,9 @@ bool key_stability() {
     }
     const path::SvgDocumentKey first = path::make_svg_document_key(bytes);
     const path::SvgDocumentKey second = path::make_svg_document_key(bytes);
-    std::cout << "svg_document_cache: icon_shapes_key_hash=0x" << std::hex << first.content_hash
-              << std::dec << "\n";
+    tessera::testing::out() << "svg_document_cache: icon_shapes_key_hash=0x"
+                            << tessera::testing::hex << first.content_hash << tessera::testing::dec
+                            << "\n";
 
     path::SvgLimits strict;
     strict.max_shapes = 1;
@@ -280,8 +281,8 @@ bool document_texture_path() {
         return false;
     }
     const std::uint64_t hash_1x = fnv1a(texture->bytes());
-    std::cout << "svg_document_cache: icon_texture_fnv_1x=0x" << std::hex << hash_1x << std::dec
-              << "\n";
+    tessera::testing::out() << "svg_document_cache: icon_texture_fnv_1x=0x" << tessera::testing::hex
+                            << hash_1x << tessera::testing::dec << "\n";
     bool ok = expect(texture->bytes() == direct,
                      "the document texture equals a direct decode+rasterize") &&
               expect(hash_1x == kIconTextureFnv1x,
@@ -300,8 +301,9 @@ bool document_texture_path() {
                      "2x document texture is 128x128")) {
         const auto* scaled_texture = fake_texture(*scaled);
         const std::uint64_t hash_2x = fnv1a(scaled_texture->bytes());
-        std::cout << "svg_document_cache: icon_texture_fnv_2x=0x" << std::hex << hash_2x << std::dec
-                  << "\n";
+        tessera::testing::out() << "svg_document_cache: icon_texture_fnv_2x=0x"
+                                << tessera::testing::hex << hash_2x << tessera::testing::dec
+                                << "\n";
         ok = expect(hash_2x == kIconTextureFnv2x,
                     "2x document texture matches the checked-in cross-process FNV") &&
              ok;
@@ -331,7 +333,7 @@ int main() {
     ok = key_stability() && ok;
     if (!path::svg_backend_available()) {
         ok = offline_contract() && ok;
-        std::cout << "svg_document_cache: ThorVG OFF, online cache checks skipped\n";
+        tessera::testing::out() << "svg_document_cache: ThorVG OFF, online cache checks skipped\n";
     } else {
         ok = decode_once_then_hit() && ok;
         ok = failures_are_not_cached() && ok;
@@ -341,9 +343,9 @@ int main() {
         ok = document_texture_path() && ok;
     }
     if (!ok) {
-        std::cerr << "svg_document_cache: FAILED\n";
+        tessera::testing::err() << "svg_document_cache: FAILED\n";
         return 1;
     }
-    std::cout << "svg_document_cache: ok\n";
+    tessera::testing::out() << "svg_document_cache: ok\n";
     return 0;
 }
