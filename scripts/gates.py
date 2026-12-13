@@ -29,6 +29,9 @@ Gate order:
  17. package         only with --archive PATH: validates the distributable archive
  18. fixtures        only with --fixtures: the gate self-tests (unittest discovery)
  19. wgsl            only with --wgsl: authored WGSL passes the pinned naga (needs naga-cli)
+ 20. sample-outputs  only with --sample-outputs: the samples' hand-kept OUTPUT lists match
+                     tessera_codegen --list-outputs (needs a built CLI; the Linux lane runs
+                     it after its full build, issue #1224)
 
 The runner is cwd-independent (children run from the repository root) and forces UTF-8 for child
 processes while making its own stdout/stderr tolerant, so it behaves the same on Windows cp1252
@@ -168,6 +171,14 @@ OPTIONAL_GATES: List[Gate] = [
     Gate("package", "check_package.py", (), "distributable archive contents (needs --archive)"),
     Gate("fixtures", "-", (), "gate self-tests (unittest discovery, needs --fixtures)"),
     Gate("wgsl", "ci/validate_wgsl.py", (), "authored WGSL passes pinned naga (needs --wgsl)"),
+    Gate(
+        "sample-outputs",
+        "check_sample_outputs.py",
+        (),
+        "samples' hand-kept OUTPUT lists match tessera_codegen --list-outputs "
+        "(needs a built tessera_codegen; the Linux lane runs it after its build, "
+        "issue #1224)",
+    ),
 ]
 
 
@@ -292,6 +303,8 @@ def select_gates(args: argparse.Namespace) -> List[Gate]:
         gates.append(OPTIONAL_GATES[1])
     if args.wgsl:
         gates.append(OPTIONAL_GATES[2])
+    if args.sample_outputs:
+        gates.append(OPTIONAL_GATES[3])
     if not args.only:
         return gates
     requested = [name.strip() for name in args.only.split(",") if name.strip()]
@@ -348,6 +361,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--quiet", action="store_true", help="summary only, no gate output")
     parser.add_argument(
         "--wgsl", action="store_true", help="also validate authored WGSL (needs naga-cli)"
+    )
+    parser.add_argument(
+        "--sample-outputs",
+        action="store_true",
+        help="also check the samples' hand-kept OUTPUT lists against --list-outputs "
+        "(needs a built tessera_codegen; issue #1224)",
     )
     parser.add_argument(
         "--jobs",
