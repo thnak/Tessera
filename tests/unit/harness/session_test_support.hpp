@@ -7,11 +7,11 @@
 
 #include "tessera/harness/in_process_transport.hpp"
 #include "tessera/harness/session.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -47,7 +47,7 @@ inline int failures = 0;
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "harness_session: " << message << "\n";
+        tessera::testing::err() << "harness_session: " << message << "\n";
         ++failures;
     }
     return condition;

@@ -5,6 +5,7 @@
 // the safe area, Escape and back ordering, press-outside rules, window blur, and the pump filter.
 
 #include "overlay_test_fixture.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
@@ -314,7 +315,7 @@ int main() {
     test_blur_closes_transient_layers();
     test_pump_filter();
     if (failures != 0) {
-        std::cerr << "overlay_dismiss: " << failures << " failure(s)\n";
+        tessera::testing::err() << "overlay_dismiss: " << failures << " failure(s)\n";
         return 1;
     }
     return 0;

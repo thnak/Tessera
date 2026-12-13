@@ -4,6 +4,7 @@
 // boundary. Scheduling-order and cancellation-reason tests live in `task_cancellation_tests.cpp`.
 
 #include "task_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -348,6 +349,6 @@ int main() {
         }
     }
 
-    std::cout << "task: ok\n";
+    tessera::testing::out() << "task: ok\n";
     return 0;
 }

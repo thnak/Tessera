@@ -7,6 +7,7 @@
 // field keeps Enter for the line break, and a field with no submit handler leaves the key to the
 // editor.
 
+#include "tessera/testing/err_stream.hpp"
 #include "text_input_runtime_fixture.hpp"
 
 namespace {
@@ -106,6 +107,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "text_input_submit: ok\n";
+    tessera::testing::out() << "text_input_submit: ok\n";
     return 0;
 }

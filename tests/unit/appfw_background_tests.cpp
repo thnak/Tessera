@@ -6,6 +6,7 @@
 
 #include "appfw_task_scope_test_support.hpp"
 #include "tessera/appfw/background.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 namespace appfw_task_test {
 
@@ -162,9 +163,9 @@ int run_background_tests() {
 int main() {
     const int failures = appfw_task_test::run_background_tests();
     if (failures != 0) {
-        std::cerr << "appfw_background: " << failures << " failure(s)\n";
+        tessera::testing::err() << "appfw_background: " << failures << " failure(s)\n";
         return 1;
     }
-    std::cout << "appfw_background: ok\n";
+    tessera::testing::out() << "appfw_background: ok\n";
     return 0;
 }

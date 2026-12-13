@@ -6,9 +6,9 @@
 #pragma once
 
 #include "tessera/schema/manifest.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <expected>
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -19,7 +19,7 @@ public:
     void check(bool condition, std::string_view message) {
         if (!condition) {
             ++failures_;
-            std::cerr << "manifest: " << message << "\n";
+            tessera::testing::err() << "manifest: " << message << "\n";
         }
     }
 

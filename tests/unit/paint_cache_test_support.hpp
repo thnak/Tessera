@@ -5,6 +5,7 @@
 // captures every call verbatim, a style stub that counts resolutions, and the test-only metrics
 // source / PaintView overrides.
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
@@ -12,7 +13,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -60,7 +60,7 @@ using tessera::ui::text::TextStyle;
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "paint_cache: " << message << "\n";
+        tessera::testing::err() << "paint_cache: " << message << "\n";
     }
     return condition;
 }

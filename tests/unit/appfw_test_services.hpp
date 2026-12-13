@@ -11,10 +11,10 @@
 #include "tessera/appfw/service.hpp"
 #include "tessera/appfw/service_id.hpp"
 #include "tessera/runtime/async.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <coroutine>
 #include <cstddef>
-#include <iostream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -60,7 +60,7 @@ inline int g_failures = 0;
 
 inline bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_service: " << message << "\n";
+        tessera::testing::err() << "appfw_service: " << message << "\n";
         ++g_failures;
     }
     return condition;

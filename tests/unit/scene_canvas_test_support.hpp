@@ -14,13 +14,13 @@
 #include "canvas_report.hpp"
 #include "scene_canvas_session.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -42,7 +42,7 @@ inline int& failures() {
 
 inline void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_canvas_session: " << message << "\n";
+        tessera::testing::err() << "scene_canvas_session: " << message << "\n";
         ++failures();
     }
 }

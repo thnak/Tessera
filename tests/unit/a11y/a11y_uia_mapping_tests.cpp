@@ -5,6 +5,7 @@
 // platform, which is half of the "headers are guarded" check.
 
 #include "a11y_uia_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/uia_mapping.hpp"
 
 #include <array>
@@ -70,8 +71,8 @@ bool control_types() {
     }};
     for (const Case& item : kCases) {
         if (!expect(control_type_for(item.role) == item.type, "control type mapping")) {
-            std::cerr << "  role=" << to_string(item.role)
-                      << " type=" << to_string(control_type_for(item.role)) << "\n";
+            tessera::testing::err() << "  role=" << to_string(item.role)
+                                    << " type=" << to_string(control_type_for(item.role)) << "\n";
             return false;
         }
     }
@@ -154,6 +155,6 @@ int main() {
     if (!bit_operations()) {
         return 4;
     }
-    std::cout << "a11y_uia_mapping: ok\n";
+    tessera::testing::out() << "a11y_uia_mapping: ok\n";
     return 0;
 }

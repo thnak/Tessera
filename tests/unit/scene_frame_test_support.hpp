@@ -6,10 +6,10 @@
 #include "scene_frame.hpp"
 #include "scene_prepare.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <fstream>
-#include <iostream>
 #include <iterator>
 #include <string>
 #include <string_view>
@@ -34,7 +34,7 @@ inline int& failures() {
 
 inline void expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "scene_frame: " << message << "\n";
+        tessera::testing::err() << "scene_frame: " << message << "\n";
         ++failures();
     }
 }

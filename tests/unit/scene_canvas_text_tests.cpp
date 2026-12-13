@@ -7,6 +7,7 @@
 // a handler stored.
 
 #include "scene_canvas_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "wasm_canvas_support.hpp"
@@ -319,9 +320,9 @@ int main() {
     test_nothing_without_a_focused_field();
     test_report_and_vocabulary();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_text: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_text: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_text: ok\n";
+    tessera::testing::out() << "scene_canvas_text: ok\n";
     return 0;
 }

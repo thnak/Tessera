@@ -11,10 +11,10 @@
 #pragma once
 
 #include "tessera/appfw/task_scope.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <coroutine>
 #include <cstddef>
-#include <iostream>
 #include <stdexcept>
 #include <string_view>
 
@@ -27,7 +27,7 @@ inline int failures = 0;
 
 inline bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "appfw_task_scope: " << message << "\n";
+        tessera::testing::err() << "appfw_task_scope: " << message << "\n";
         ++failures;
     }
     return condition;

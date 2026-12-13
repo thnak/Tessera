@@ -8,6 +8,7 @@
 // the same table.
 
 #include "genui_spike_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <fstream>
 #include <map>
@@ -73,7 +74,7 @@ int main() {
                             std::to_string(total));
     check(ok * 100 >= total * 95, "at least 95 percent of the components evaluate to a scene: " +
                                       std::to_string(ok) + " of " + std::to_string(total));
-    std::cout << "tessera-ui components that evaluate to a scene: " << ok << " of " << total
-              << '\n';
+    tessera::testing::out() << "tessera-ui components that evaluate to a scene: " << ok << " of "
+                            << total << '\n';
     return finish("genui_spike_coverage_tests");
 }

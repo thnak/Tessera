@@ -7,10 +7,10 @@
 #pragma once
 
 #include "tessera/rendering/rhi/device.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
 #include <exception>
-#include <iostream>
 #include <memory>
 #include <vector>
 
@@ -30,7 +30,7 @@ struct Push {
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "compute_conformance: " << message << "\n";
+        tessera::testing::err() << "compute_conformance: " << message << "\n";
     }
     return condition;
 }
@@ -135,8 +135,8 @@ inline bool check_device(Device& device, const ComputePipelineDesc& desc) {
     for (std::uint32_t bin = 0; bin < kBins; ++bin) {
         const std::uint32_t want = kCount / kBins + (bin < kCount % kBins ? 1U : 0U);
         if (bins[bin] != want) {
-            std::cerr << "compute_conformance: histogram bin " << bin << " is " << bins[bin]
-                      << ", expected " << want << "\n";
+            tessera::testing::err() << "compute_conformance: histogram bin " << bin << " is "
+                                    << bins[bin] << ", expected " << want << "\n";
             return false;
         }
     }
@@ -144,8 +144,8 @@ inline bool check_device(Device& device, const ComputePipelineDesc& desc) {
     for (std::uint32_t i = 0; i < kScanCount; ++i) {
         const std::uint32_t want = i * (i + 1) / 2;
         if (sums[i] != want) {
-            std::cerr << "compute_conformance: prefix sum " << i << " is " << sums[i]
-                      << ", expected " << want << "\n";
+            tessera::testing::err() << "compute_conformance: prefix sum " << i << " is " << sums[i]
+                                    << ", expected " << want << "\n";
             return false;
         }
     }

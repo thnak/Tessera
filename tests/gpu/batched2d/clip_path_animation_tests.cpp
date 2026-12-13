@@ -13,6 +13,7 @@
 // CPU round the tie differently; that is a property of the fixture, not of the shader.
 
 #include "clip_shape_scene.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/style/keyframes.hpp"
 
@@ -74,6 +75,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "clip_path_animation: ok\n";
+    tessera::testing::out() << "clip_path_animation: ok\n";
     return 0;
 }

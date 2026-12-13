@@ -10,6 +10,7 @@
 #include "mcp_test_support.hpp"
 #include "session.hpp"
 #include "tessera/harness/json_write.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tool_registry.hpp"
 
 #include <fstream>
@@ -197,7 +198,7 @@ int main(int argc, char** argv) {
     test_tools_list();
     test_declared_tools_fail_cleanly();
     if (mcp_test::failures == 0) {
-        std::cout << "mcp_tools: ok\n";
+        tessera::testing::out() << "mcp_tools: ok\n";
     }
     return mcp_test::failures == 0 ? 0 : 1;
 }

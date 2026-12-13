@@ -21,6 +21,7 @@
 // in logical pixels, and a miss is a well-formed document rather than an error.
 
 #include "scene_canvas_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 
@@ -175,9 +176,9 @@ int main() {
     test_pick_changes_nothing();
     test_pick_report_json();
     if (failures() != 0) {
-        std::cerr << "scene_canvas_pick: " << failures() << " failure(s)\n";
+        tessera::testing::err() << "scene_canvas_pick: " << failures() << " failure(s)\n";
         return 1;
     }
-    std::cout << "scene_canvas_pick: ok\n";
+    tessera::testing::out() << "scene_canvas_pick: ok\n";
     return 0;
 }

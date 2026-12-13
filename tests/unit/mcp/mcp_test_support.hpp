@@ -8,8 +8,8 @@
 
 #include "session.hpp"
 #include "tessera/harness/json_parse.hpp"
+#include "tessera/testing/err_stream.hpp"
 
-#include <iostream>
 #include <string>
 #include <string_view>
 
@@ -22,7 +22,7 @@ inline int failures = 0;
 
 inline bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << message << "\n";
+        tessera::testing::err() << message << "\n";
         ++failures;
     }
     return condition;
@@ -33,7 +33,7 @@ inline bool expect(bool condition, std::string_view message) {
 inline harness::JsonValue decode(std::string_view line, std::string_view who) {
     auto parsed = harness::parse_json(line);
     if (!parsed) {
-        std::cerr << who << ": response is not strict JSON: " << line << "\n";
+        tessera::testing::err() << who << ": response is not strict JSON: " << line << "\n";
         ++failures;
         return harness::JsonValue::object();
     }
@@ -66,7 +66,7 @@ inline harness::JsonValue call(mcp::McpSession& session, std::string_view name,
                              R"(","arguments":)" + std::string(arguments_json) + "}}";
     auto reply = session.handle_line(line);
     if (!reply) {
-        std::cerr << who << ": the session could not answer a tools/call\n";
+        tessera::testing::err() << who << ": the session could not answer a tools/call\n";
         ++failures;
         return harness::JsonValue::object();
     }

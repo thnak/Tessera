@@ -4,6 +4,7 @@
 // content, the numeric Value surface, component layers, and object path round-trips.
 
 #include "a11y_dbus_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/atspi_bridge.hpp"
 #include "tessera/ui/accessibility/atspi_mapping.hpp"
 
@@ -282,6 +283,6 @@ int main() {
     if (!role_table_covers_every_role()) {
         return 9;
     }
-    std::cout << "a11y_atspi_mapping: ok\n";
+    tessera::testing::out() << "a11y_atspi_mapping: ok\n";
     return 0;
 }

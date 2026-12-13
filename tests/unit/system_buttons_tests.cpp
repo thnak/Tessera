@@ -11,6 +11,7 @@
 #include "tessera/appfw/navigation_stack.hpp"
 #include "tessera/appfw/saved_state.hpp"
 #include "tessera/hal/synthetic_events.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
@@ -418,7 +419,8 @@ int main() {
     process_death_then_relaunch_restores_state();
     closing_the_app_discards_the_record();
     if (failures != 0 || nav_test::g_failures != 0) {
-        std::cerr << "system_buttons: " << failures + nav_test::g_failures << " failure(s)\n";
+        tessera::testing::err() << "system_buttons: " << failures + nav_test::g_failures
+                                << " failure(s)\n";
         return 1;
     }
     return 0;

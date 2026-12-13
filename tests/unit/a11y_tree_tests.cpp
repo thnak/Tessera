@@ -3,6 +3,7 @@
 // Accessibility semantics snapshot: role/name precedence and the hidden/ignored rules.
 
 #include "a11y_test_helpers.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 namespace a11y_test {
@@ -280,6 +281,6 @@ int main() {
         return 12;
     }
 
-    std::cout << "a11y_tree: ok\n";
+    tessera::testing::out() << "a11y_tree: ok\n";
     return 0;
 }

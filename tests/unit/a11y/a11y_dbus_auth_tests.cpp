@@ -5,6 +5,7 @@
 
 #include "a11y_dbus_test_support.hpp"
 #include "tessera/dbus/auth.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <string>
 #include <vector>
@@ -222,6 +223,6 @@ int main() {
     if (!identity_bound()) {
         return 11;
     }
-    std::cout << "a11y_dbus_auth: ok\n";
+    tessera::testing::out() << "a11y_dbus_auth: ok\n";
     return 0;
 }

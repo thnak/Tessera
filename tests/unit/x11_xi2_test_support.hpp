@@ -6,16 +6,16 @@
 
 #pragma once
 
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 
-#include <iostream>
 #include <string>
 
 namespace x11_test {
 
 inline bool expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "x11_xi2_translation: " << message << "\n";
+        tessera::testing::err() << "x11_xi2_translation: " << message << "\n";
     }
     return condition;
 }
@@ -39,7 +39,7 @@ inline bool same_event(const tessera::ui::InputEvent& lhs, const tessera::ui::In
         left.text_truncated != right.text_truncated ||
         left.selection_start != right.selection_start ||
         left.selection_end != right.selection_end || left.text != right.text) {
-        std::cerr << "x11_xi2_translation: replay differs at " << what << "\n";
+        tessera::testing::err() << "x11_xi2_translation: replay differs at " << what << "\n";
         return false;
     }
     return true;

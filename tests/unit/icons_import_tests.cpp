@@ -10,6 +10,7 @@
 #include "icon_import.hpp"
 #include "icon_set.hpp"
 #include "icons_test_support.hpp"
+#include "tessera/testing/err_stream.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -122,7 +123,7 @@ int main() {
     const auto basic = icons::import_icons(fixture_request(references));
     ok = expect(basic.has_value(), "the basic import failed") && ok;
     if (!basic) {
-        std::cerr << "icons_import: " << basic.error() << "\n";
+        tessera::testing::err() << "icons_import: " << basic.error() << "\n";
         return 1;
     }
 
@@ -261,6 +262,6 @@ int main() {
     if (!ok) {
         return 1;
     }
-    std::cout << "icons_import: ok\n";
+    tessera::testing::out() << "icons_import: ok\n";
     return 0;
 }
