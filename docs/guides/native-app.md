@@ -55,7 +55,7 @@ cmake --build --preset dev
 
 | Need | Workaround | Gap |
 | --- | --- | --- |
-| Clickable rows | a `ListRow` component; its click passes the row id and Ctrl to `pick_id` | #1239 |
+| Clickable rows | a `ListRow` component; its click passes the row id and Ctrl to `pick_id` (a row handler may also read the loop record's fields directly, #1239) | — |
 | More than 4096 rows | the generated geometry now grows to 1048576; the notes service may lift its cap | #1244 |
 | Confirmation dialog | inline confirm row driven by `ask()`/`confirm()` | #1248 |
 | Enter in a text field | Ctrl+Enter hotkey with `allowInTextInput` | #1246 |
@@ -70,7 +70,7 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 
 | Gap | Issue |
 | --- | --- |
-| A list item template cannot close over a loop record or take a dynamic class | [#1239](https://github.com/thnak/Tessera/issues/1239), [#1240](https://github.com/thnak/Tessera/issues/1240) |
+| A list item template cannot take a dynamic class | [#1240](https://github.com/thnak/Tessera/issues/1240) |
 | Handler argument papercuts | [#1222](https://github.com/thnak/Tessera/issues/1222) |
 | Diagnostics of imported components name the entry file | [#1223](https://github.com/thnak/Tessera/issues/1223) |
 | Multi-component layout: developer classes live in `--out`; a custom command lists outputs by hand | [#1224](https://github.com/thnak/Tessera/issues/1224), [#1237](https://github.com/thnak/Tessera/issues/1237) (host `display: contents` default and `Routes` `className` fixed; the hand-kept output list remains, see below) |
@@ -128,6 +128,6 @@ Fixed directly while building the sample:
 
 ## What a complete-app author still cannot do
 
-- Close over a loop record in a row handler, or give a row a dynamic class (#1239, #1240).
+- Give a row a dynamic class (#1240). Closing over a loop record's fields in a row handler works (#1239): `onClick={() => open(n.id)}` and a component's `onOpen={() => open(n.id)}` both capture only the read fields.
 - Load a locale or persist a store without hand-written glue (#1226, #1227).
 - Submit a field with Enter, open a modal or pick a file (#1246, #1248, #1247).

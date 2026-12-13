@@ -62,6 +62,7 @@ struct include/tessera/app/host_config.hpp tessera::app::HostConfig
 header include/tessera/app/idle_policy.hpp
 class include/tessera/app/idle_policy.hpp tessera::app::LiveRecreateBudget
 function include/tessera/app/idle_policy.hpp tessera::app::idle_wait_seconds
+function include/tessera/app/idle_policy.hpp tessera::app::idle_wait_with_timer_seconds
 function include/tessera/app/idle_policy.hpp tessera::app::pacer_wait_seconds
 function include/tessera/app/idle_policy.hpp tessera::app::present_needs_repaint
 function include/tessera/app/idle_policy.hpp tessera::app::should_present
@@ -2553,7 +2554,10 @@ class include/tessera/testing/err_stream.hpp tessera::testing::TextBuilder
 struct include/tessera/testing/err_stream.hpp tessera::testing::DecTag
 struct include/tessera/testing/err_stream.hpp tessera::testing::FixedTag
 struct include/tessera/testing/err_stream.hpp tessera::testing::HexTag
+struct include/tessera/testing/err_stream.hpp tessera::testing::LeftTag
+struct include/tessera/testing/err_stream.hpp tessera::testing::RightTag
 struct include/tessera/testing/err_stream.hpp tessera::testing::SetPrecisionTag
+struct include/tessera/testing/err_stream.hpp tessera::testing::SetWidthTag
 concept include/tessera/testing/err_stream.hpp tessera::testing::detail::NamedEnum
 concept include/tessera/testing/err_stream.hpp tessera::testing::detail::TextChar
 concept include/tessera/testing/err_stream.hpp tessera::testing::detail::TextInteger
@@ -2561,6 +2565,7 @@ function include/tessera/testing/err_stream.hpp tessera::testing::detail::hex_bi
 function include/tessera/testing/err_stream.hpp tessera::testing::err
 function include/tessera/testing/err_stream.hpp tessera::testing::out
 function include/tessera/testing/err_stream.hpp tessera::testing::setprecision
+function include/tessera/testing/err_stream.hpp tessera::testing::setw
 variable include/tessera/testing/err_stream.hpp tessera::testing::detail::g_err_file
 variable include/tessera/testing/err_stream.hpp tessera::testing::detail::g_out_file
 

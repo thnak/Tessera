@@ -41,6 +41,31 @@ std::string capture_storage(std::size_t index) {
     return "v" + std::to_string(index);
 }
 
+// Issue #1239: the loop item root of a leaf path (`n` for `n.meta.id`).
+std::string capture_root(std::string_view path) {
+    return std::string(path.substr(0, path.find('.')));
+}
+
+// The C++ read of one capture from the template locals: the loop name for a whole capture, the
+// item local plus the field path for a leaf (`n` + `.meta.id`). Null when the name is not a loop
+// local of the template.
+const LocalBinding* capture_local(const LocalBindings& locals, const HandlerCapture& capture,
+                                  std::string& read) {
+    if (capture.leaf_path.empty()) {
+        const LocalBinding* local = find_local(locals, capture.name);
+        if (local != nullptr) {
+            read = local->cpp;
+        }
+        return local;
+    }
+    const std::string root = capture_root(capture.leaf_path);
+    const LocalBinding* local = find_local(locals, root);
+    if (local != nullptr) {
+        read = local->cpp + capture.leaf_path.substr(root.size());
+    }
+    return local;
+}
+
 } // namespace
 
 std::string item_capture_type(unsigned template_ordinal, unsigned slot) {
@@ -65,12 +90,12 @@ bool emit_dynamic_item_structs_with_captures(CppWriter& writer, const ir::Compon
                                              const std::vector<ControlledInput>& controlled_inputs,
                                              const DynamicPlan& plan,
                                              const std::vector<ComponentInstance>& instances,
-                                             HandlerCaptureTable& capture_table,
-                                             std::string& error) {
+                                             HandlerCaptureTable& capture_table, std::string& error,
+                                             std::span<const ir::RecordType> records) {
     std::vector<EventAdapter> adapters;
     unsigned ordinal = 0;
     if (!collect_event_adapters(component.root, component, bindings, controlled_inputs, ordinal,
-                                adapters, error, &plan)) {
+                                adapters, error, &plan, false, records)) {
         return false;
     }
     bool has_captures = false;
@@ -78,7 +103,7 @@ bool emit_dynamic_item_structs_with_captures(CppWriter& writer, const ir::Compon
         has_captures = has_captures || adapter.item_capture;
     }
     emit_dynamic_item_structs(writer, plan, instances, has_captures ? &adapters : nullptr);
-    return collect_handler_captures(component, plan, capture_table, error);
+    return collect_handler_captures(component, plan, capture_table, error, records);
 }
 
 void emit_item_capture_structs(CppWriter& writer, const std::vector<EventAdapter>& adapters) {
@@ -169,13 +194,13 @@ bool emit_item_capture_build(CppWriter& writer, unsigned node_ordinal,
         writer.line(field + "->owner = this;");
         for (std::size_t i = 0; i < adapter.captures.size(); ++i) {
             const HandlerCapture& capture = adapter.captures[i];
-            const LocalBinding* local = find_local(locals, capture.name);
-            if (local == nullptr) {
+            std::string read;
+            if (capture_local(locals, capture, read) == nullptr) {
                 return fail(error, "the scene-event handler of `" + adapter.jsx_name + "` reads `" +
                                        capture.name +
                                        "`, which is not a loop name of its list template");
             }
-            writer.line(field + "->" + capture_storage(i) + " = " + local->cpp + ";");
+            writer.line(field + "->" + capture_storage(i) + " = " + read + ";");
         }
         if (!node_variable.empty()) {
             writer.line(std::string(node_variable) + "->bind_event(" + adapter.event_type + ", &" +
@@ -197,23 +222,26 @@ bool emit_item_capture_apply(CppWriter& writer, const ListTemplate& list, std::s
         writer.open("if (" + field + ")");
         for (std::size_t i = 0; i < adapter->captures.size(); ++i) {
             const HandlerCapture& capture = adapter->captures[i];
-            const LocalBinding* local = find_local(locals, capture.name);
-            if (local == nullptr) {
+            std::string read;
+            if (capture_local(locals, capture, read) == nullptr) {
                 return fail(error, "the scene-event handler of `" + adapter->jsx_name +
                                        "` reads `" + capture.name +
                                        "`, which is not a loop name of its list template");
             }
             const std::string target = field + "->" + capture_storage(i);
             // A printable, unchanged value is not copied (the guarded-assignment contract the item
-            // props use); a record element assigns unconditionally.
-            if (capture.is_index || capture.cpp_type == "std::string" ||
-                capture.cpp_type == "bool" || capture.cpp_type == "int" ||
-                capture.cpp_type == "double") {
-                writer.open("if (" + target + " != " + local->cpp + ")");
-                writer.line(target + " = " + local->cpp + ";");
+            // props use); a record element assigns unconditionally. Issue #1239: a leaf capture
+            // refreshes its field the same way, so a changed `n.meta.id` reaches the next click.
+            if (capture.whole_record) {
+                writer.line(target + " = " + read + ";");
+            } else if (capture.is_index || capture.cpp_type == "std::string" ||
+                       capture.cpp_type == "bool" || capture.cpp_type == "int" ||
+                       capture.cpp_type == "double") {
+                writer.open("if (" + target + " != " + read + ")");
+                writer.line(target + " = " + read + ";");
                 writer.close("");
             } else {
-                writer.line(target + " = " + local->cpp + ";");
+                writer.line(target + " = " + read + ";");
             }
         }
         writer.close("");

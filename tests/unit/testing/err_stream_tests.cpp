@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -163,6 +164,89 @@ void test_formatting_manipulators() {
           "a new statement starts from the default formatting again");
 }
 
+void test_width_alignment() {
+    // setw pads the NEXT item only (right-aligned by default), with spaces; the text is never
+    // truncated when it is already at least the width, and setw(0) pads nothing. left/right set
+    // the alignment until changed; it persists across insertions of the same chain.
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::setw(6) << 42 << "|" << 7 << "\n";
+          }) == "    42|7\n",
+          "setw(6) pads the int, the following item is unpadded");
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::setw(6) << "hi" << "\n";
+          }) == "    hi\n",
+          "setw(6) pads a string");
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::setw(6) << 'x' << "\n";
+          }) == "     x\n",
+          "setw(6) pads a char");
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::setw(7) << 1.5 << "\n";
+          }) == "    1.5\n",
+          "setw(7) pads a double's default rendering");
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::setw(2) << 4200 << "\n";
+          }) == "4200\n",
+          "a width smaller than the text never truncates");
+    check(capture_err([] { tessera::testing::err() << tessera::testing::setw(0) << 42 << "\n"; }) ==
+              "42\n",
+          "setw(0) pads nothing");
+    check(capture_err([] {
+              tessera::testing::err()
+                  << tessera::testing::left << tessera::testing::setw(6) << "hi" << "\n";
+          }) == "hi    \n",
+          "left pads after the string");
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::left << tessera::testing::setw(6) << 'x'
+                                      << tessera::testing::setw(4) << 22 << "\n";
+          }) == "x     22  \n",
+          "left persists across insertions of the chain");
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::left << tessera::testing::setw(4) << 1
+                                      << tessera::testing::right << tessera::testing::setw(4) << 2
+                                      << tessera::testing::setw(4) << 3 << "\n";
+          }) == "1      2   3\n",
+          "right restores right alignment mid-chain");
+    check(capture_err([] { tessera::testing::err() << tessera::testing::setw(4) << true; }) ==
+              "   1",
+          "setw pads a bool's 1/0 rendering");
+    // Composition: setw pads the FORMATTED text of the next item (here the hex digits and the
+    // fixed-point rendering), and a manipulator between setw and its item does not consume the
+    // width -- measured against libstdc++ (`<< setw(6) << hex << 255` pads "ff" to width 6).
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::hex << tessera::testing::setw(6) << 255
+                                      << tessera::testing::dec << "\n";
+          }) == "    ff\n",
+          "hex + setw pads the hex digits");
+    check(capture_err([] {
+              tessera::testing::err()
+                  << tessera::testing::setw(6) << tessera::testing::hex << 255 << "\n";
+          }) == "    ff\n",
+          "a manipulator between setw and its item does not consume the width");
+    check(capture_err([] {
+              tessera::testing::err()
+                  << tessera::testing::fixed << tessera::testing::setprecision(2)
+                  << tessera::testing::setw(8) << 1.5 << "\n";
+          }) == "    1.50\n",
+          "fixed + setw pads the %f output");
+    // The width/alignment state, like the rest of the formatting state, belongs to the builder:
+    // a TextBuilder keeps alignment across statements and resets the width after one item, and a
+    // fresh Line statement starts from the defaults again. Reference: a real ostringstream.
+    {
+        std::ostringstream reference;
+        reference << std::left << std::setw(6) << "hi" << '|' << std::setw(4) << 7;
+        tessera::testing::TextBuilder builder;
+        builder << tessera::testing::left << tessera::testing::setw(6) << "hi" << '|'
+                << tessera::testing::setw(4) << 7;
+        check(builder.str() == reference.str(), "TextBuilder keeps left across statements");
+    }
+    check(capture_err([] {
+              tessera::testing::err() << tessera::testing::left << tessera::testing::setw(4) << 7;
+              tessera::testing::err() << tessera::testing::setw(4) << 7;
+          }) == "7      7",
+          "a new statement starts right-aligned with no pending width");
+}
+
 void test_pointers() {
     int object = 0;
     const int* p = &object;
@@ -263,6 +347,7 @@ void test_out_stream() {
 int main() {
     test_matches_iostream();
     test_formatting_manipulators();
+    test_width_alignment();
     test_pointers();
     test_enums();
     test_line_flushing();

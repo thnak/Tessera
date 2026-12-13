@@ -19,7 +19,8 @@ namespace measure {
 // write into a reused buffer and the whole Texture::write separately, per call.
 void measure_staging_hypothesis(rhi::Device& device, const std::vector<std::uint8_t>& frame) {
     constexpr std::size_t kCalls = 200;
-    std::cout << "\n[H1. Where do the upload spikes come from? " << kCalls << " calls each]\n";
+    tessera::testing::out() << "\n[H1. Where do the upload spikes come from? " << kCalls
+                            << " calls each]\n";
 
     std::vector<double> alloc;
     for (std::size_t i = 0; i < kCalls; ++i) {
@@ -79,7 +80,7 @@ void measure_staging_hypothesis(rhi::Device& device, const std::vector<std::uint
 }
 
 void measure_resample_hypothesis(const std::vector<std::uint8_t>& frame) {
-    std::cout << "\n[H2. CPU resample in isolation (no GPU, no cache)]\n";
+    tessera::testing::out() << "\n[H2. CPU resample in isolation (no GPU, no cache)]\n";
     std::vector<std::uint8_t> sink;
     const Sample same = time_it(
         [&] { sink = resample_like_cache(frame, k4kWidth, k4kHeight, k4kWidth, k4kHeight); });
@@ -88,12 +89,13 @@ void measure_resample_hypothesis(const std::vector<std::uint8_t>& frame) {
         time_it([&] { sink = resample_like_cache(frame, k4kWidth, k4kHeight, 1920, 1080); });
     print_row("resample 4K -> 1080p", down, static_cast<std::uint64_t>(1920) * 1080 * 4U);
     if (sink.empty()) {
-        std::cout << "(unreachable)\n";
+        tessera::testing::out() << "(unreachable)\n";
     }
 }
 
 void measure_downscale_box(const std::vector<std::uint8_t>& source_4k) {
-    std::cout << "\n[H6. The image path's decode-target downscale (downscale_box), CPU only]\n";
+    tessera::testing::out()
+        << "\n[H6. The image path's decode-target downscale (downscale_box), CPU only]\n";
     // The real function, not a copy: the whole question is what the code the image path calls
     // costs, and a reimplementation here could be faster or slower than the thing being judged.
     image::DecodedImage source;
@@ -199,7 +201,8 @@ void pack_range(const std::vector<path::PathSegment>& in, std::vector<PackedSegm
 } // namespace
 
 void measure_encode_hypothesis() {
-    std::cout << "\n[H3. CPU encode proxy: pack to 32-byte records + chunked bounds]\n";
+    tessera::testing::out()
+        << "\n[H3. CPU encode proxy: pack to 32-byte records + chunked bounds]\n";
     for (const std::size_t count : {std::size_t{1000}, std::size_t{100000}, std::size_t{1000000}}) {
         std::vector<path::PathSegment> in(count);
         std::uint32_t seed = 12345U;
@@ -242,7 +245,7 @@ void measure_encode_hypothesis() {
         print_row("encode delta " + label + " (1% dirty)", delta,
                   (end - begin) * sizeof(PackedSegment));
         if (total.max_x < total.min_x) {
-            std::cout << "(unreachable)\n";
+            tessera::testing::out() << "(unreachable)\n";
         }
     }
 }
@@ -293,7 +296,7 @@ namespace {
 } // namespace
 
 void measure_nearest_exactness(rhi::Device& device) {
-    std::cout << "\n[H2b. GPU nearest vs CPU resample rule: byte-exact?]\n";
+    tessera::testing::out() << "\n[H2b. GPU nearest vs CPU resample rule: byte-exact?]\n";
     constexpr std::uint32_t kSrcW = 240;
     constexpr std::uint32_t kSrcH = 144;
     std::vector<std::uint8_t> source(static_cast<std::size_t>(kSrcW) * kSrcH * 4U);
@@ -336,11 +339,14 @@ void measure_nearest_exactness(rhi::Device& device) {
             }
         }
         const std::size_t pixels = static_cast<std::size_t>(c.w) * c.h;
-        std::cout << std::left << std::setw(34) << c.name << std::right << " " << std::setw(4)
-                  << c.w << "x" << std::setw(4) << std::left << c.h << std::right
-                  << " differing bytes=" << std::setw(7) << different << " of " << cpu.size()
-                  << "  max channel diff=" << max_diff
-                  << (different == 0 ? "  EXACT" : "  MISMATCH") << " (" << pixels << " px)\n";
+        tessera::testing::out() << tessera::testing::left << tessera::testing::setw(34) << c.name
+                                << tessera::testing::right << " " << tessera::testing::setw(4)
+                                << c.w << "x" << tessera::testing::setw(4) << tessera::testing::left
+                                << c.h << tessera::testing::right
+                                << " differing bytes=" << tessera::testing::setw(7) << different
+                                << " of " << cpu.size() << "  max channel diff=" << max_diff
+                                << (different == 0 ? "  EXACT" : "  MISMATCH") << " (" << pixels
+                                << " px)\n";
     }
 }
 

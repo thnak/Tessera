@@ -7,6 +7,7 @@
 #include "emit_events.hpp"
 #include "emit_handler_captures.hpp"
 
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -52,13 +53,12 @@ void emit_item_capture_structs(CppWriter& writer, const std::vector<EventAdapter
 // Collects the adapters of `component` and emits the item structs, giving them their item-scoped
 // scene-event adapters when any template binds a capturing scene event (issue #1199). The
 // collection runs the same pre-order walk `emit_source` runs, so the two agree on every ordinal.
-[[nodiscard]] bool
-emit_dynamic_item_structs_with_captures(CppWriter& writer, const ir::Component& component,
-                                        const std::vector<const ir::Binding*>& bindings,
-                                        const std::vector<ControlledInput>& controlled_inputs,
-                                        const DynamicPlan& plan,
-                                        const std::vector<ComponentInstance>& instances,
-                                        HandlerCaptureTable& capture_table, std::string& error);
+[[nodiscard]] bool emit_dynamic_item_structs_with_captures(
+    CppWriter& writer, const ir::Component& component,
+    const std::vector<const ir::Binding*>& bindings,
+    const std::vector<ControlledInput>& controlled_inputs, const DynamicPlan& plan,
+    const std::vector<ComponentInstance>& instances, HandlerCaptureTable& capture_table,
+    std::string& error, std::span<const ir::RecordType> records = {});
 
 // Emits the item-record member of each capture slot of `list` (inside `struct Item_<n>`).
 void emit_item_capture_members(CppWriter& writer, const ListTemplate& list,

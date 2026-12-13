@@ -16,6 +16,7 @@
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -27,8 +28,6 @@
 #include <cstdlib>
 #include <exception>
 #include <functional>
-#include <iomanip>
-#include <iostream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -170,16 +169,22 @@ Stat measure(rhi::Device& device, int frames, const std::function<void(rhi::Comm
 }
 
 void row(const std::string& name, const Stat& s, double area_ratio) {
-    std::cout << "  " << std::left << std::setw(34) << name << std::right << std::fixed
-              << std::setprecision(3);
+    // One printed line across several statements: a fresh err-stream statement starts from the
+    // default formatting again, so the fixed/precision state the line relies on is restated in
+    // each statement (what the shared std::cout carried implicitly).
+    tessera::testing::out() << "  " << tessera::testing::left << tessera::testing::setw(34) << name
+                            << tessera::testing::right;
     if (s.gpu) {
-        std::cout << " gpu med " << std::setw(7) << s.gpu_median << " p95 " << std::setw(7)
-                  << s.gpu_p95;
+        tessera::testing::out() << tessera::testing::fixed << tessera::testing::setprecision(3)
+                                << " gpu med " << tessera::testing::setw(7) << s.gpu_median
+                                << " p95 " << tessera::testing::setw(7) << s.gpu_p95;
     } else {
-        std::cout << " gpu      n/a           ";
+        tessera::testing::out() << " gpu      n/a           ";
     }
-    std::cout << "  cpu " << std::setw(7) << s.cpu_median << " ms  area " << std::setprecision(4)
-              << std::setw(7) << area_ratio * 100.0 << "%\n";
+    tessera::testing::out() << tessera::testing::fixed << tessera::testing::setprecision(3)
+                            << "  cpu " << tessera::testing::setw(7) << s.cpu_median << " ms  area "
+                            << tessera::testing::setprecision(4) << tessera::testing::setw(7)
+                            << area_ratio * 100.0 << "%\n";
 }
 
 rhi::RenderTargetDesc desc_of(rhi::Extent2D extent, rhi::LoadOp load) {
@@ -233,7 +238,7 @@ int main(int argc, char** argv) {
     try {
         device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
     } catch (const std::exception& error) {
-        std::cout << "vulkan: skipped (" << error.what() << ")\n";
+        tessera::testing::out() << "vulkan: skipped (" << error.what() << ")\n";
         return 0;
     }
     const rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -245,8 +250,8 @@ int main(int argc, char** argv) {
     white_desc.pixels = white_pixel.data();
     white_desc.row_pitch = 4;
     auto white = device->create_texture(white_desc);
-    std::cout << "frame_target_measure: " << frames << " frames per row, RGBA8, " << columns
-              << " card columns\n";
+    tessera::testing::out() << "frame_target_measure: " << frames << " frames per row, RGBA8, "
+                            << columns << " card columns\n";
 
     for (const rhi::Extent2D extent : sizes) {
         Scene scene(extent, columns);
@@ -275,10 +280,10 @@ int main(int argc, char** argv) {
             renderer.end();
         };
 
-        std::cout << "\n"
-                  << extent.width << "x" << extent.height << " (" << scene.nodes << " nodes, "
-                  << std::setprecision(1) << static_cast<double>(bytes) / 1.0e6
-                  << " MB per full target)\n";
+        tessera::testing::out() << "\n"
+                                << extent.width << "x" << extent.height << " (" << scene.nodes
+                                << " nodes, " << tessera::testing::setprecision(1)
+                                << static_cast<double>(bytes) / 1.0e6 << " MB per full target)\n";
         const rhi::Rect whole{0.0f, 0.0f, static_cast<float>(extent.width),
                               static_cast<float>(extent.height)};
         row("full redraw (today's direct path)",

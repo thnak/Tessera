@@ -49,10 +49,12 @@ void print_block_events(const std::string& name, const std::vector<TimedCreate>&
         }
     }
     print_tail(name, tail_of(values), calls.size());
-    std::cout << "    calls that added a VMA block: " << with_count << " (avg " << std::fixed
-              << std::setprecision(2) << (with_count != 0 ? with_alloc / with_count : 0.0)
-              << " ms); calls that did not: " << without_count << " (avg "
-              << (without_count != 0 ? without_alloc / without_count : 0.0) << " ms)\n";
+    tessera::testing::out() << "    calls that added a VMA block: " << with_count << " (avg "
+                            << tessera::testing::fixed << tessera::testing::setprecision(2)
+                            << (with_count != 0 ? with_alloc / with_count : 0.0)
+                            << " ms); calls that did not: " << without_count << " (avg "
+                            << (without_count != 0 ? without_alloc / without_count : 0.0)
+                            << " ms)\n";
 }
 
 } // namespace
@@ -61,7 +63,8 @@ void print_block_events(const std::string& name, const std::vector<TimedCreate>&
 // block (memory freed and re-committed as textures churn), not image/view/sampler/descriptor
 // creation and not the upload. Each experiment records VMA block_count around every call.
 void measure_create_texture_tail(rhi::Device& device, const std::vector<std::uint8_t>& frame) {
-    std::cout << "\n[H1b. What is in the create_texture tail? block_count read around each call]\n";
+    tessera::testing::out()
+        << "\n[H1b. What is in the create_texture tail? block_count read around each call]\n";
     rhi::TextureDesc with_pixels;
     with_pixels.extent = {k4kWidth, k4kHeight};
     with_pixels.pixels = frame.data();
@@ -103,7 +106,7 @@ void measure_create_texture_tail(rhi::Device& device, const std::vector<std::uin
         device.wait_idle();
     }
     print_block_events("C. churn: 5 live, free all, x8 cycles", churn);
-    std::cout << "    VMA blocks now: " << blocks_of(device) << "\n";
+    tessera::testing::out() << "    VMA blocks now: " << blocks_of(device) << "\n";
 
     // D: image creation alone (no staging, no copy) and a small image, to separate the stages.
     std::vector<TimedCreate> bare;

@@ -25,6 +25,7 @@ namespace {
 using tessera::app::HostConfig;
 using tessera::app::HostFrame;
 using tessera::app::idle_wait_seconds;
+using tessera::app::idle_wait_with_timer_seconds;
 using tessera::app::kMaxIdleWaitSeconds;
 using tessera::app::LiveRecreateBudget;
 using tessera::app::pacer_wait_seconds;
@@ -353,6 +354,39 @@ int main() {
         !expect(!viewport_has_area(1, 1, 1, 0), "a zero logical height has no area") ||
         !expect(viewport_has_area(65535, 65535, 65535, 65535), "a huge window has an area")) {
         return 19;
+    }
+
+    // --- 7. The settled park joins the timer deadline (issues #1292/#1293) ---------------------
+    // The single-window driver parked only on the pacer deadline (up to the 250 ms clamp), so a
+    // periodic timer due sooner was noticed late -- and, under fast mouse input on a cold first
+    // run, only when an input event happened to wake the loop, delivering the accumulated periods
+    // late and in a burst while the driven counters ran ahead of wall time. The park budget must
+    // be the nearer deadline: a timer inside the clamp shortens it, a due timer asks for no park,
+    // and no timer (`kNoDeadline`) leaves the pacer budget untouched.
+    {
+        FramePacer uncapped(FramePacerConfig{0.0});
+        const PaceDecision due = uncapped.ready(10.0);
+        if (!expect(near(idle_wait_with_timer_seconds(due, 0.1), 0.1),
+                    "a timer inside the clamp shortens a settled park") ||
+            !expect(idle_wait_with_timer_seconds(due, 0.0) == 0.0,
+                    "a due timer asks for no park") ||
+            !expect(near(idle_wait_with_timer_seconds(due, tessera::runtime::kNoDeadline),
+                         kMaxIdleWaitSeconds),
+                    "no timer leaves the pacer park untouched") ||
+            !expect(near(idle_wait_with_timer_seconds(due, 5.0), kMaxIdleWaitSeconds),
+                    "a far timer is clamped like the pacer deadline")) {
+            return 21;
+        }
+        FramePacer capped(FramePacerConfig{60.0});
+        capped.present(0.0);
+        const PaceDecision waiting = capped.ready(0.0); // one interval out
+        const double interval = capped.interval_seconds();
+        if (!expect(near(idle_wait_with_timer_seconds(waiting, 0.1), interval),
+                    "a nearer pacer deadline still wins over a later timer") ||
+            !expect(near(idle_wait_with_timer_seconds(waiting, interval * 0.5), interval * 0.5),
+                    "a nearer timer wins over the pacer deadline")) {
+            return 22;
+        }
     }
 
     tessera::testing::out() << "app_idle: ok\n";
