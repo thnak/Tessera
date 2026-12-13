@@ -38,9 +38,10 @@ public:
           index_(index),
           start_(start),
           end_(end) {}
-    // `Release` deletes `this` through the concrete type; a virtual destructor keeps MSVC /W4
-    // (C5205) from treating that delete of an abstract-interface class as UB under /WX.
-    ~UiaComTextRange() override = default;
+    // `Release` deletes `this` through the concrete type, so the destructor is virtual: that keeps
+    // the delete well-defined and MSVC /W4 (C5205) quiet under /WX. It cannot say `override` (that
+    // was C3668): the MIDL COM bases declare no destructor to override.
+    virtual ~UiaComTextRange() = default;
 
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** out) override;
     ULONG STDMETHODCALLTYPE AddRef() override {
@@ -54,7 +55,7 @@ public:
         return remaining;
     }
 
-    // ITextRangeProvider (uia_com_text.cpp).
+    // ITextRangeProvider (uia_com_text_range.cpp).
     HRESULT STDMETHODCALLTYPE Clone(::ITextRangeProvider** out) override;
     HRESULT STDMETHODCALLTYPE Compare(::ITextRangeProvider* range, BOOL* out) override;
     HRESULT STDMETHODCALLTYPE CompareEndpoints(TextPatternRangeEndpoint endpoint,
@@ -76,6 +77,8 @@ public:
                         TextPatternRangeEndpoint target_endpoint) override;
     HRESULT STDMETHODCALLTYPE MoveEndpointByUnit(TextPatternRangeEndpoint endpoint, TextUnit unit,
                                                  int count, int* out) override;
+    HRESULT STDMETHODCALLTYPE AddToSelection() override;
+    HRESULT STDMETHODCALLTYPE GetChildren(SAFEARRAY** out) override;
     HRESULT STDMETHODCALLTYPE RemoveFromSelection() override;
     HRESULT STDMETHODCALLTYPE ScrollIntoView(BOOL align_to_top) override;
     HRESULT STDMETHODCALLTYPE Select() override;
@@ -110,8 +113,9 @@ public:
         : bridge_(bridge),
           index_(index),
           host_element_(host_element) {}
-    // Same C5205 reason as `UiaComTextRange`: `Release` deletes `this` through the concrete type.
-    ~UiaComProvider() override = default;
+    // Same C5205/C3668 reason as `UiaComTextRange`: `Release` deletes `this` through the concrete
+    // type, and the MIDL COM bases declare no destructor to override.
+    virtual ~UiaComProvider() = default;
 
     // IUnknown.
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** out) override;
