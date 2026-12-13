@@ -21,18 +21,21 @@ A file is converted when
   * it lives under tests/ (not tests/golden, a generated tree or third_party) and is a hand-written
     .cpp that includes <iostream>;
   * every `std::cerr`/`std::cout` use is a statement that starts with it and continues with `<<`
-    up to the closing semicolon (std::endl becomes "\n", std::flush is dropped);
-  * it uses no other iostream facility (std::hex, std::setw, std::setprecision, std::fixed,
-    std::cin, std::ostream, std::clog, ..., or `using namespace std`).
+    up to the closing semicolon (std::endl becomes "\n", std::flush is dropped, and the stateful
+    manipulators std::hex/std::dec/std::fixed/std::setprecision(<literal>) become their
+    tessera::testing spellings, in a converted chain only);
+  * it uses no other iostream facility (std::setw, std::left, std::cin, std::ostream, std::clog,
+    ..., or `using namespace std`).
     File streams are the one exception: a file that already includes <fstream> keeps it
     (std::ifstream/std::ofstream/std::ios::/std::streamsize/std::getline all come from there)
     and only loses <iostream>. Such files are reported as "still include another stream
     header", are not picked by --sample, and are taken only by --only after a build check.
   * a bare `std::ostringstream <var>;` declaration (no constructor arguments) becomes a
     `tessera::testing::TextBuilder <var>;` when every use of the variable inside its enclosing
-    block is either a statement starting with `<var> << ...` (no manipulator in the chain; a
-    `.rdbuf()` element requires the file to already include <fstream>, whose buffer the header
-    drains) or a `<var>.str()` read. Any other use (constructor arguments, the `.str(x)` setter,
+    block is either a statement starting with `<var> << ...` (the same four spelling-rewritten
+    manipulators are allowed in the chain; a `.rdbuf()` element requires the file to already
+    include <fstream>, whose buffer the header drains) or a `<var>.str()` read. Any other use
+    (constructor arguments, the `.str(x)` setter,
     passing the variable anywhere, a namespace-scope or class-member declaration, ...) refuses
     the file. The <sstream> include itself is kept, so such files stay "heavy" and are taken
     only by --only after a build check, like the <fstream> files above.
@@ -69,8 +72,11 @@ SKIP_DIRS = {"golden", "generated", "third_party", "fixtures", "gen"}
 # converting it only drops <iostream> (see FILE_STREAM_TOKENS and the checks in convert_text).
 # std::ostringstream is audited separately (audit_ostringstream): only the bare declaration
 # behind the `text << in.rdbuf()` idiom converts, to tessera::testing::TextBuilder.
+# hex/dec/fixed/setprecision are NOT here either (batch 5): the header spells them as its own
+# stateful tags, so a use inside a converted << chain rewrites; audit_manipulators refuses any
+# use outside one. Every other manipulator (setw, left, scientific, ...) stays refused here.
 UNSUPPORTED = (
-    "cin wcin wcout wcerr clog hex dec oct setw setfill setprecision setbase fixed scientific "
+    "cin wcin wcout wcerr clog oct setw setfill setbase scientific "
     "defaultfloat hexfloat boolalpha noboolalpha showpos noshowpos showbase noshowbase uppercase "
     "nouppercase left right internal skipws noskipws ws ios_base ostream istream iostream "
     "istringstream stringstream stringbuf "
@@ -92,13 +98,23 @@ GETLINE_RE = re.compile(r"\bstd::getline\s*\(([^,)]*)")
 OSSTREAM_DECL_RE = re.compile(r"\bstd::ostringstream\s+([A-Za-z_]\w*)\s*;")
 OSSTREAM_TOKEN_RE = re.compile(r"\bstd::ostringstream\b")
 STREAMBUF_TOKEN_RE = re.compile(r"\bstd::streambuf\b")
-# Manipulators a TextBuilder chain cannot honour (it has no formatting state at all).
+# Manipulators a TextBuilder chain cannot honour. hex/dec/fixed/setprecision are deliberately
+# absent (batch 5): the header provides them, so in a converted chain they rewrite instead of
+# refusing; audit_manipulators still refuses them anywhere else.
 CHAIN_MANIPULATORS_RE = re.compile(
-    r"\bstd::(endl|flush|hex|dec|oct|setw|setfill|setprecision|setbase|fixed|scientific"
+    r"\bstd::(endl|flush|oct|setw|setfill|setbase|scientific"
     r"|defaultfloat|hexfloat|boolalpha|noboolalpha|showpos|noshowpos|showbase|noshowbase"
     r"|uppercase|nouppercase|left|right|internal|skipws|noskipws|ws|put_time|quoted|ends)\b"
 )
-USING_RE = re.compile(r"\busing\s+(namespace\s+std\b|std::(cerr|cout|endl|flush|ostream)\b)")
+# The four stateful manipulators with a tessera::testing spelling. A setprecision call argument
+# must be an integer literal so the audit can see it is the precision tag and nothing else; a
+# variable or expression argument refuses (see audit_chain_manipulators).
+MANIPULATOR_RE = re.compile(r"\bstd::(hex|dec|fixed|setprecision)\b")
+SETPRECISION_CALL_RE = re.compile(r"\bstd::setprecision\s*\(\s*(-?\d+)\s*\)")
+USING_RE = re.compile(
+    r"\busing\s+(namespace\s+std"
+    # `using namespace std::chrono_literals` is not a stream facility; only the bare `std` is.
+    r"(?![\w:]*::)|std::(cerr|cout|endl|flush|ostream)\b)")
 STREAM_RE = re.compile(r"\bstd::(cerr|cout)\b")
 # After conversion these still pull in most of what <iostream> costs, so the saving is small.
 HEAVY_RE = re.compile(r"^[ \t]*#[ \t]*include[ \t]*<(sstream|fstream|istream|ostream|iomanip|format|print)>", re.M)
@@ -208,7 +224,14 @@ def split_chain(masked: str, start: int, end: int) -> list[tuple[int, int]]:
     return spans
 
 
-STATEMENT_START_OK = re.compile(r"(?:[;{})]|\belse|\bdo)\s*$")
+# A stream at the start of a statement: after ';', a closing brace (possibly of a case label's
+# block), ')' (an unbraced if/else/while/for body started on this line), else/do -- or right after
+# a preprocessor directive line, which ends the previous token stream however it reads masked
+# (the `#endif`/`#else` line itself is not code). The directive alternative anchors at a line
+# start so a `#` inside an expression (stringize in a macro, already refused) cannot sneak in, and
+# both alternatives anchor at the absolute end (\Z): `$` under MULTILINE would also match at any
+# interior newline, letting a directive line far above the stream count as its boundary.
+STATEMENT_START_OK = re.compile(r"(?:(?:[;{})]|\belse|\bdo)\s*|^[ \t]*#[^\n]*\n\s*)\Z", re.M)
 
 
 def enclosing_block(masked: str, pos: int) -> tuple[int, int]:
@@ -244,59 +267,102 @@ def enclosing_block(masked: str, pos: int) -> tuple[int, int]:
     return open_at + 1, len(masked)
 
 
-def audit_ostringstream(masked: str, text: str) -> tuple[list[tuple[int, int, str]], str | None]:
+def audit_chain_manipulators(masked: str, a: int, b: int) -> tuple[list[tuple[int, int, str]], str | None]:
+    """Audits the elements of one converted `<<` chain, masked[a:b] (the first `<<` excluded).
+
+    The four manipulators with a tessera::testing spelling rewrite in place; a setprecision
+    argument must be an integer literal (a variable or expression cannot be audited, so it
+    refuses). Any other manipulator refuses, exactly as before batch 5. Returns edits + reason.
+    """
+    edits: list[tuple[int, int, str]] = []
+    seg = masked[a:b]
+    for mm in MANIPULATOR_RE.finditer(seg):
+        name = mm.group(1)
+        if name == "setprecision":
+            call = SETPRECISION_CALL_RE.match(seg, mm.start())
+            if call is None:
+                return [], "std::setprecision without an integer-literal argument"
+            edits.append((a + mm.start(), a + call.end(), "tessera::testing::setprecision(" + call.group(1) + ")"))
+            continue
+        edits.append((a + mm.start(), a + mm.end(), "tessera::testing::" + name))
+    return edits, None
+
+
+def audit_manipulators(masked: str, allowed: list[tuple[int, int]]) -> str | None:
+    """Refuses any hex/dec/fixed/setprecision outside a converted chain span.
+
+    `allowed` holds the (start, end) spans of the chains already audited by
+    audit_chain_manipulators. A spelling anywhere else -- stored, passed, applied to a stream in
+    a statement that did not convert -- keeps the file on <iostream>. Assumes the caller already
+    refused the other manipulators.
+    """
+    for mm in MANIPULATOR_RE.finditer(masked):
+        if not any(lo <= mm.start() < hi for lo, hi in allowed):
+            return f"std::{mm.group(1)} outside a converted << chain"
+    return None
+
+
+def audit_ostringstream(masked: str, text: str) -> tuple[list[tuple[int, int, str]], str | None, list[tuple[int, int]]]:
     """Audits every std::ostringstream in the file; returns (decl edits, refusal reason).
 
     Only the bare `std::ostringstream <var>;` behind the read-a-file idiom converts (to a
     TextBuilder). Every use of the variable inside its enclosing block must be a statement
-    starting with `<var> << ...` (no manipulator in the chain; a `.rdbuf()` element needs a
-    <fstream> include, which the file keeps) or a `<var>.str()` read. Anything else refuses
-    the whole file: a refused file is a success for this conversion, a wrong one is not.
+    starting with `<var> << ...` (the four spelling-rewritten manipulators may appear in the
+    chain; a `.rdbuf()` element needs a <fstream> include, which the file keeps) or a
+    `<var>.str()` read. Anything else refuses the whole file: a refused file is a success for
+    this conversion, a wrong one is not. The returned spans are the statements audited here, so
+    audit_manipulators can tell a rewritten manipulator from a stray one.
     """
     decls = list(OSSTREAM_DECL_RE.finditer(masked))
     tokens = list(OSSTREAM_TOKEN_RE.finditer(masked))
     if not decls and not tokens:
-        return [], None
+        return [], None, []
     if len(decls) != len(tokens):
         if STREAMBUF_TOKEN_RE.search(masked):
-            return [], "uses std::streambuf"
-        return [], "uses std::ostringstream outside a bare declaration"
+            return [], "uses std::streambuf", []
+        return [], "uses std::ostringstream outside a bare declaration", []
     edits: list[tuple[int, int, str]] = []
+    keep_spans: list[tuple[int, int]] = []
     for decl in decls:
         var = decl.group(1)
         token_start, token_end = decl.span()
         var_at = token_start + decl.start(1) - token_start
         block_start, block_end = enclosing_block(masked, token_start)
         if block_start == 0:
-            return [], f"std::ostringstream {var} is declared at namespace scope, not in a block"
+            return [], f"std::ostringstream {var} is declared at namespace scope, not in a block", []
         for use in re.finditer(r"\b" + re.escape(var) + r"\b", masked[block_start:block_end]):
             at = block_start + use.start()
             if at == var_at:
                 continue  # the declaration's own variable name
             if at < token_start:
-                return [], f"std::ostringstream {var} is used before its declaration"
+                return [], f"std::ostringstream {var} is used before its declaration", []
             nxt = masked[at + len(var):].lstrip()
             if nxt.startswith(".str"):
                 if not re.match(r"\.str\s*\(\s*\)", nxt):
-                    return [], f"std::ostringstream {var} uses the .str(x) setter"
+                    return [], f"std::ostringstream {var} uses the .str(x) setter", []
                 continue
             if not nxt.startswith("<<"):
-                return [], f"std::ostringstream {var} is used outside a << statement or .str() read"
+                return [], f"std::ostringstream {var} is used outside a << statement or .str() read", []
             if not STATEMENT_START_OK.search(masked[:at]):
-                return [], f"std::ostringstream {var} << is not at the start of a statement"
+                return [], f"std::ostringstream {var} << is not at the start of a statement", []
             end = statement_end(masked, at)
             if end < 0:
-                return [], f"unterminated << statement on std::ostringstream {var}"
+                return [], f"unterminated << statement on std::ostringstream {var}", []
             seg = masked[at:end]
             manip = CHAIN_MANIPULATORS_RE.search(seg)
             if manip:
-                return [], f"std::ostringstream {var} chain uses std::{manip.group(1)}"
+                return [], f"std::ostringstream {var} chain uses std::{manip.group(1)}", []
             if ".rdbuf()" in seg and not FSTREAM_INCLUDE.search(text):
-                return [], f"std::ostringstream {var} streams .rdbuf() without including <fstream>"
+                return [], f"std::ostringstream {var} streams .rdbuf() without including <fstream>", []
+            chain_edits, chain_reason = audit_chain_manipulators(masked, at, end)
+            if chain_reason is not None:
+                return [], f"std::ostringstream {var} " + chain_reason, []
+            edits.extend(chain_edits)
+            keep_spans.append((at, end))
         edits.append((token_start, token_end, "tessera::testing::TextBuilder " + var + ";"))
     if STREAMBUF_TOKEN_RE.search(masked):
-        return [], "uses std::streambuf"
-    return edits, None
+        return [], "uses std::streambuf", []
+    return edits, None, keep_spans
 
 
 def convert_text(text: str) -> tuple[str | None, str]:
@@ -312,7 +378,7 @@ def convert_text(text: str) -> tuple[str | None, str]:
     # The ostringstream accumulator: audited per declaration (see audit_ostringstream); its
     # bare declarations rewrite to TextBuilder and every converted use keeps the file needing
     # the err_stream include, exactly like a converted cerr/cout statement.
-    oss_edits, oss_reason = audit_ostringstream(masked, text)
+    oss_edits, oss_reason, oss_spans = audit_ostringstream(masked, text)
     if oss_reason is not None:
         return None, oss_reason
     # File streams ride on the file's own <fstream> include, which conversion keeps. Claim only
@@ -348,6 +414,10 @@ def convert_text(text: str) -> tuple[str | None, str]:
             return None, "stream statement inside a macro"
         target = "err" if sm.group(1) == "cerr" else "out"
         edits.append((head_start, head_end, "tessera::testing::" + target + "()"))
+        chain_edits, chain_reason = audit_chain_manipulators(masked, head_end, end)
+        if chain_reason is not None:
+            return None, chain_reason
+        edits.extend(chain_edits)
         elems = split_chain(masked, head_end, end)[1:]
         for a, b in elems:
             token = masked[a:b].strip()
@@ -362,6 +432,16 @@ def convert_text(text: str) -> tuple[str | None, str]:
                     while op > head_end and masked[op - 1] in " \t\n":
                         op -= 1
                     edits.append((op, tb, ""))
+    # A hex/dec/fixed/setprecision anywhere but inside an audited chain keeps the file refused:
+    # its spelling is not rewritten, so it would not compile against the light header.
+    chain_spans = list(oss_spans)
+    for sm in STREAM_RE.finditer(masked):
+        chain_end = statement_end(masked, sm.end())
+        if chain_end >= 0:
+            chain_spans.append((sm.start(), chain_end))
+    stray = audit_manipulators(masked, chain_spans)
+    if stray is not None:
+        return None, stray
     # Any std::cerr/cout left inside a string is masked, so what remains is code we have handled.
     new = text
     for a, b, rep in sorted(edits, reverse=True):
