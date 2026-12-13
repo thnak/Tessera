@@ -5913,6 +5913,16 @@ target_link_libraries(observable_frontend_tests PRIVATE
 
 add_test(NAME observable_frontend COMMAND observable_frontend_tests)
 
+# Issue #1235 verification: an inline effect cleanup, a text field's `e.value` to a service call,
+# a `TextSubmitEvent` primary value, and a scalar callback payload, each without a native handler.
+add_executable(effect_payload_1235_tests
+    effect_payload_1235_tests.cpp)
+
+target_link_libraries(effect_payload_1235_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+
+add_test(NAME effect_payload_1235 COMMAND effect_payload_1235_tests)
+
 # Generic layer promotion policy and its paint-pass path (issue #967).
 add_executable(paint_layer_promotion_tests
     paint_layer_promotion_tests.cpp)
