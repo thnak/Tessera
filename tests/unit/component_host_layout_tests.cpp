@@ -104,6 +104,47 @@ LayoutInput overflow_scene(bool host_declares, bool first_declares, bool second_
                       {node(13, item(first_declares)), node(14, item(second_declares))})});
 }
 
+// A contents host's declared margins travel to the first real box below it (ParentMargins, the
+// margin half of ADR-136 decision 7): Yoga lays the host's children out as the parent's items
+// and reads margins from those children, so the `.row > * { margin-inline-end: … }` spacing a
+// sheet aims at component instances would otherwise vanish and the controls pack touching.
+// A margin the root itself declares wins edge for edge; an undeclared edge takes the host's.
+LayoutInput row_scene(bool second_declares) {
+    ComputedStyle second = style({{"width", "30px"}, {"height", "20px"}});
+    if (second_declares) {
+        // The same logical edge the host declares: a physical `margin-right` would lose to the
+        // forwarded logical edge in Yoga's resolution, not to the box's own declaration. A
+        // trailing sibling (id 26) reveals the margin: an end margin moves the next item, never
+        // the box itself.
+        second.set("margin-inline-end", "5px");
+    }
+    return node(21,
+                style({{"display", "flex"},
+                       {"flex-direction", "row"},
+                       {"width", "400px"},
+                       {"height", "100px"}}),
+                {node(22, style({{"display", "contents"}, {"margin-inline-end", "12px"}}),
+                      {node(23, style({{"width", "30px"}, {"height", "20px"}}),
+                            {node(24, style({{"width", "18px"}, {"height", "18px"}}))}),
+                       node(25, std::move(second)),
+                       node(26, style({{"width", "10px"}, {"height", "20px"}}))})});
+}
+
+// The vertical form: a column whose heading-and-field sections space by a bottom margin on the
+// host (the settings shape). Without forwarding the sections stack touching and their text
+// overlaps; with it the gap lands between the sections.
+LayoutInput column_scene() {
+    return node(31,
+                style({{"display", "flex"},
+                       {"flex-direction", "column"},
+                       {"width", "200px"},
+                       {"height", "200px"}}),
+                {node(32, style({{"display", "contents"}, {"margin-bottom", "10px"}}),
+                      {node(33, style({{"width", "100px"}, {"height", "30px"}}))}),
+                 node(34, style({{"display", "contents"}, {"margin-bottom", "6px"}}),
+                      {node(35, style({{"width", "100px"}, {"height", "30px"}}))})});
+}
+
 // The #1237 shape: a 400x200 column page, a component host whose root is a growing column, and a
 // fixed sibling below it. With the host at `display: contents` the grow reaches the page and the
 // root (id 3) fills the 200px height minus the 50px sibling; the host's own box is zero. Without
@@ -160,6 +201,27 @@ int main() {
     const LayoutResult own = engine.layout(overflow_scene(true, true, false), viewport);
     ok &= expect(box_is(own, 13, 0, 0, 200, 20), "the item's own shrink beats the host's");
     ok &= expect(box_is(own, 14, 0, 20, 200, 80), "the undeclared sibling takes the host's shrink");
+
+    // The host's `margin-inline-end` spacing reaches the root below it: the second control starts
+    // 30 (first box) + 12 (the forwarded margin) in, and its own content (id 24) rides along, so
+    // the row reads spaced, not packed.
+    const LayoutResult spaced = engine.layout(row_scene(false), viewport);
+    ok &= expect(box_is(spaced, 23, 0, 0, 30, 20), "the first control sits at the row start");
+    ok &= expect(box_is(spaced, 25, 42, 0, 30, 20), "the host's margin spaces the next control");
+    // Both controls take the forwarded 12px end margin, so the trailing sibling sits at
+    // 30 + 12 + 30 + 12.
+    ok &= expect(box_is(spaced, 26, 84, 0, 10, 20),
+                 "the second control also forwards the host's margin to the next item");
+    // A root that declares the same logical edge itself keeps its own margin: its end margin is
+    // 5px, so the trailing sibling sits at 30 + 12 + 30 + 5.
+    const LayoutResult own_margin = engine.layout(row_scene(true), viewport);
+    ok &= expect(box_is(own_margin, 26, 77, 0, 10, 20),
+                 "the root's own margin-inline-end edge wins over the host's");
+    // The vertical form (settings sections): bottom margins on the hosts land between sections.
+    const LayoutResult stacked = engine.layout(column_scene(), viewport);
+    ok &= expect(box_is(stacked, 33, 0, 0, 100, 30), "the first section sits at the top");
+    ok &= expect(box_is(stacked, 35, 0, 40, 100, 30),
+                 "the first host's bottom margin spaces the second section");
 
     return ok ? 0 : 1;
 }

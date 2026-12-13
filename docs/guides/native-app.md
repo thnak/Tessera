@@ -119,7 +119,8 @@ Fixed directly while building the sample:
   `<Routes className="…">` styles its wrapper (router-shim-v1 section 4.1, #1237). A `flex-grow` or
   `flex-shrink` declared on the host travels to the first real box below it when that box declares
   none of its own (ADR-136 decision 6), so `.page > * { flex-shrink: 0 }` keeps holding components.
-  The one
+  Margins declared on the host travel the same way, edge for edge (decision 7), so
+  `.row > * { margin-inline-end: … }` still spaces components between each other. The one
   deliberate exception is a host above a `<Scroll>`, whose content extent is measured from direct
   children's bounds — see the comment in `samples/notes/ui/app.css`.
 - The codegen output list is still hand-kept in the sample CMake files (#1237 item 3): a custom

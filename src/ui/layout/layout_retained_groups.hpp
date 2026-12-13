@@ -89,7 +89,6 @@ struct alignas(64) RetainedWalk {
     mutable bool shape_below = false;
     // The flex factors a contents ancestor declared for this node (ParentFlex), filled in by
     // `apply_parent_flex_style`; compared on the next sync so an ancestor's change re-applies it.
-    // Last in the group so the one-byte facts above pack ahead of its alignment.
     ParentFlex parent_flex;
 };
 
@@ -129,6 +128,12 @@ struct alignas(64) RetainedText {
     float pad_top = 0.0f;
     float pad_right = 0.0f;
     float pad_bottom = 0.0f;
+    // The digest of the margins a contents ancestor declared for this node (ParentMargins),
+    // compared on the next sync so an ancestor's margin change re-applies this node's style -
+    // and so a skipped subtree is not reused under changed forwarded margins. A digest rather
+    // than the six edges because this group had exactly these eight bytes left (the walk
+    // group is full), at the same collision odds the style digest accepts. Zero: never applied.
+    std::uint64_t parent_margins_digest = 0;
 };
 
 // The resolved text style, a value, so no style entry has to outlive the frame.

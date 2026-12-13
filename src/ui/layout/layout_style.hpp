@@ -102,6 +102,59 @@ void apply_parent_flex_style(YGNodeRef node, const style::ComputedStyle& style, 
 // consumes the inheritance, so its children inherit nothing.
 [[nodiscard]] ParentFlex child_flex_of(const style::ComputedStyle& style, ParentFlex effective);
 
+// The margins a `display: contents` ancestor itself declared, for the first real box below it -
+// the margin half of the transparency above. Yoga splices a contents host's children into the
+// nearest boxed ancestor and reads margins from those children, so spacing a sheet aims at the
+// (now invisible) host - the `.row > * { margin-inline-end: … }` between controls, the
+// `.section > * { margin-bottom: … }` between blocks - would otherwise vanish and the items pack
+// touching. Only edges the ancestor actually declared travel, edge for edge; an edge the real box
+// declares itself keeps the author's. Values are the parsed longhands, unresolved: a percentage
+// stays a percentage (Yoga resolves it against the containing block) and `auto` stays `auto`, so
+// the viewport context is applied where the margin is written, exactly as `apply_margin` does for
+// the node's own. One edge per entry in `apply_margin`'s order (top, right, bottom, left,
+// inline-start, inline-end): a kind tag and the full float value beside it (packing the kind into
+// the float's bits would corrupt the exponent - found the hard way). The retained tree stores
+// only a hash of these (`parent_margins_digest`), because the five cache-line groups are full -
+// the same trade the style digest already makes.
+struct ParentMargins {
+    enum class Kind : std::uint8_t { Undeclared, Points, Percent, Auto };
+    struct Edge {
+        float value = 0.0f;
+        Kind kind = Kind::Undeclared;
+        friend bool operator==(const Edge& other, const Edge& rhs) noexcept = default;
+    };
+    Edge edge[6] = {};
+    [[nodiscard]] bool empty() const noexcept {
+        bool all_clear = true;
+        for (const Edge& entry : edge) {
+            all_clear = all_clear && (entry.kind == Kind::Undeclared);
+        }
+        return all_clear;
+    }
+    friend bool operator==(const ParentMargins& other, const ParentMargins& rhs) noexcept = default;
+};
+
+// The margins `style` itself declares, parsed against `viewport` (the same longhands and order
+// `apply_margin` reads, physical edges first so a declared logical longhand still overrides the
+// physical side it maps to).
+[[nodiscard]] ParentMargins margins_of(const style::ComputedStyle& style,
+                                       const LayoutViewport& viewport);
+
+// Fills the edges `style` does not declare from `margins`, after `apply_style` ran.
+void apply_parent_margins_style(YGNodeRef node, const style::ComputedStyle& style,
+                                const ParentMargins& margins, const LayoutViewport& viewport);
+
+// What a node's children inherit: a contents node forwards its own effective margins; a boxed
+// node consumes the inheritance, so its children inherit nothing.
+[[nodiscard]] ParentMargins child_margins_of(const style::ComputedStyle& style,
+                                             const ParentMargins& effective,
+                                             const LayoutViewport& viewport);
+
+// A hash identifying one set of forwarded margins, for the retained tree's change test: it keeps
+// eight bytes where the six edges would take forty-eight (the walk group is full), at the same
+// collision odds the style digest already accepts. Consistent within a process only.
+[[nodiscard]] std::uint64_t parent_margins_digest(const ParentMargins& margins) noexcept;
+
 // The user-agent sheet's `align-self` for a control (Button): an inline-block in a block parent
 // takes its own width, but a flex item of a flex container stretches like any other (Chrome
 // blockifies it). The sheet cannot test the parent's display, so it writes this marker; the

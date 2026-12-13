@@ -4,6 +4,8 @@
 #include "layout_style.hpp"
 
 #include <algorithm>
+#include <bit>
+#include <cstddef>
 
 namespace tessera::ui::layout::detail {
 
@@ -175,6 +177,114 @@ ParentFlex child_flex_of(const style::ComputedStyle& style, ParentFlex effective
         child.has_shrink = true;
     }
     return child;
+}
+
+namespace {
+
+// `apply_margin`'s edge order (layout_style.cpp): physical edges first, then the logical
+// inline-axis ones Yoga prefers over the physical side they map to.
+constexpr const char* kMarginNames[] = {"margin-top",  "margin-right",        "margin-bottom",
+                                        "margin-left", "margin-inline-start", "margin-inline-end"};
+constexpr YGEdge kMarginEdges[] = {YGEdgeTop,  YGEdgeRight, YGEdgeBottom,
+                                   YGEdgeLeft, YGEdgeStart, YGEdgeEnd};
+
+// One forwarded edge, as the parsed longhand `apply_margin` would write it. An invalid
+// declaration stays Undeclared, which `apply_margin` also leaves alone.
+ParentMargins::Edge margin_edge_of(Length length) noexcept {
+    switch (length.kind) {
+    case Length::Kind::Points:
+        return {length.value, ParentMargins::Kind::Points};
+    case Length::Kind::Percent:
+        return {length.value, ParentMargins::Kind::Percent};
+    case Length::Kind::Auto:
+        return {0.0f, ParentMargins::Kind::Auto};
+    case Length::Kind::Invalid:
+        return {};
+    }
+    return {};
+}
+
+void apply_margin_edge(YGNodeRef node, YGEdge edge, const ParentMargins::Edge& entry) noexcept {
+    switch (entry.kind) {
+    case ParentMargins::Kind::Points:
+        YGNodeStyleSetMargin(node, edge, entry.value);
+        break;
+    case ParentMargins::Kind::Percent:
+        YGNodeStyleSetMarginPercent(node, edge, entry.value);
+        break;
+    case ParentMargins::Kind::Auto:
+        YGNodeStyleSetMarginAuto(node, edge);
+        break;
+    case ParentMargins::Kind::Undeclared:
+        break;
+    }
+}
+
+} // namespace
+
+ParentMargins margins_of(const style::ComputedStyle& style, const LayoutViewport& viewport) {
+    ParentMargins margins;
+    for (std::size_t i = 0; i < std::size(kMarginEdges); ++i) {
+        // `contains` is the style's own delta, as for the flex factors: a registry-defaulted
+        // `0px` margin is not the node's own and must not override the box below.
+        if (!style.contains(kMarginNames[i])) {
+            continue;
+        }
+        if (const auto value = computed_property(style, kMarginNames[i]); value != nullptr) {
+            margins.edge[i] = margin_edge_of(parse_length(*value, viewport));
+        }
+    }
+    return margins;
+}
+
+void apply_parent_margins_style(YGNodeRef node, const style::ComputedStyle& style,
+                                const ParentMargins& margins, const LayoutViewport& viewport) {
+    if (margins.empty()) {
+        return;
+    }
+    // The box's own declaration on an edge (or its logical partner, which Yoga prefers) keeps
+    // the author's value; the forwarded edge fills only edges the box leaves undeclared.
+    const ParentMargins own = margins_of(style, viewport);
+    for (std::size_t i = 0; i < std::size(kMarginEdges); ++i) {
+        if (own.edge[i].kind == ParentMargins::Kind::Undeclared &&
+            margins.edge[i].kind != ParentMargins::Kind::Undeclared) {
+            apply_margin_edge(node, kMarginEdges[i], margins.edge[i]);
+        }
+    }
+}
+
+ParentMargins child_margins_of(const style::ComputedStyle& style, const ParentMargins& effective,
+                               const LayoutViewport& viewport) {
+    if (!is_keyword(style.find(style::PropertyId::Display), "contents")) {
+        return {};
+    }
+    // A contents node forwards what it effectively declared, edge for edge, so a chain of hosts
+    // stays transparent to the real item - as `child_flex_of` does for the factors.
+    const ParentMargins own = margins_of(style, viewport);
+    ParentMargins child = effective;
+    for (std::size_t i = 0; i < std::size(kMarginEdges); ++i) {
+        if (own.edge[i].kind != ParentMargins::Kind::Undeclared) {
+            child.edge[i] = own.edge[i];
+        }
+    }
+    return child;
+}
+
+std::uint64_t parent_margins_digest(const ParentMargins& margins) noexcept {
+    // FNV-1a over each edge's kind and value bits. Only ever compared with a digest this
+    // function produced in this process, so the values are free to change; zero is mapped off
+    // because the retained tree reads zero as "never applied".
+    std::uint64_t digest = 14695981039346656037ULL;
+    const auto mix = [&digest](std::uint32_t word) {
+        for (unsigned shift = 0; shift < 32; shift += 8) {
+            digest = (digest ^ ((word >> shift) & 0xFFU)) * 1099511628211ULL;
+        }
+    };
+    for (const ParentMargins::Edge& entry : margins.edge) {
+        mix(static_cast<std::uint32_t>(entry.kind));
+        mix(std::bit_cast<std::uint32_t>(entry.value));
+    }
+    return digest == 0ULL ? 1ULL : digest;
 }
 
 float root_auto_margin_offset(YGNodeRef root, float available_width) {

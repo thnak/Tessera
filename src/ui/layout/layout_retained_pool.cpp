@@ -66,6 +66,7 @@ void RetainedNodePool::release(RetainedNode* node) {
     aux.text.pad_top = 0.0f;
     aux.text.pad_right = 0.0f;
     aux.text.pad_bottom = 0.0f;
+    aux.text.parent_margins_digest = 0;
     aux.style = RetainedStyle{};
     aux.lists.desired.clear();
     aux.lists.source.clear();

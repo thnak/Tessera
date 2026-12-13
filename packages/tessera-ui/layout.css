@@ -37,6 +37,11 @@ Stack {
 
 .tstk {
   display: flex;
+  /* A stack keeps its natural height in a definite-height column: contents hosts (ADR-136)
+     splice the stack root into the parent, so the parent's squeeze would otherwise reach
+     inside the stack and collapse its shrinkable children (a heading to zero) instead of
+     stopping at the host box as it did when the host was boxed. */
+  flex-shrink: 0;
 }
 
 .tstk-column {

@@ -168,7 +168,7 @@ Must handle:
 
 Lowest to highest:
 
-1. user-agent (Tessera's small built-in defaults, `ui::style::ua_stylesheet_text()`: each rule mirrors a browser's behavior for that element, ADR-063; the audited elements, the open gaps and the named exceptions are in [`ua-audit.md`](../reference/ua-audit.md)). One further user-agent declaration is not a rule: a component host defaults to `display: contents` (ADR-136), so a callee root's flex sizing reaches the caller's parent; a `flex-grow`/`flex-shrink` the host's computed style itself declares travels to that root when the root declares none (ADR-136 decision 6); an author declaration on the host name wins it a real box back; a root that observes its own size is unaffected, because the observation reads the root's own box
+1. user-agent (Tessera's small built-in defaults, `ui::style::ua_stylesheet_text()`: each rule mirrors a browser's behavior for that element, ADR-063; the audited elements, the open gaps and the named exceptions are in [`ua-audit.md`](../reference/ua-audit.md)). One further user-agent declaration is not a rule: a component host defaults to `display: contents` (ADR-136), so a callee root's flex sizing reaches the caller's parent; a `flex-grow`/`flex-shrink` the host's computed style itself declares travels to that root when the root declares none (ADR-136 decision 6), and so do the host's declared margins, edge for edge (decision 7); an author declaration on the host name wins it a real box back; a root that observes its own size is unaffected, because the observation reads the root's own box
 2. user
 3. author
 4. inline `style="..."`
